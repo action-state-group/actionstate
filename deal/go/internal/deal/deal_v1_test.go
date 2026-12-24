@@ -157,6 +157,28 @@ func TestAnOfferIsSealedAndSentWhole(t *testing.T) {
 	assert.Contains(t, v1Err(t, "offer", "--input", bad, "--out", filepath.Join(t.TempDir(), "bad.json")), "x-deal-v1 checks")
 }
 
+// An offer is to a key or to nobody: a `to` no one could agree as is refused
+// and seals nothing (actionstate#3094).
+func TestAnOfferToSomethingThatIsNoKeyIsRefused(t *testing.T) {
+	v1Fixture(t)
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
+	require.Contains(t, v1OfferInput, `"to": null`)
+	for name, to := range map[string]string{
+		"the word null": `"to": "null",`, "empty": `"to": "",`, "a name": `"to": "seller-key",`,
+		"too short": `"to": "abcd",`, "upper case": `"to": "` + strings.Repeat("AB", 32) + `",`, "absent": ``,
+	} {
+		in := writeJSON(t, strings.Replace(v1OfferInput, `"to": null,`, to, 1))
+		msg := v1Err(t, "offer", "--input", in, "--out", filepath.Join(t.TempDir(), "offer.json"))
+		assert.Contains(t, msg, "to must be the other side's key", name)
+	}
+	var tables int
+	require.NoError(t, v1DB(t).QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE name='deal_sent'`).Scan(&tables))
+	assert.Zero(t, tables, "a refused offer seals nothing")
+
+	in := writeJSON(t, strings.Replace(v1OfferInput, `"to": null`, `"to": "`+strings.Repeat("ab", 32)+`"`, 1))
+	dealRun(t, "offer", "--input", in, "--out", filepath.Join(t.TempDir(), "offer.json"))
+}
+
 func TestARerunWritesTheSameOfferAndSealsNothing(t *testing.T) {
 	now := clockAt(t, time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC))
 	dealFixture(t)

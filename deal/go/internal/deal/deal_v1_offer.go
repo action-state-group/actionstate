@@ -2,6 +2,9 @@ package deal
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/mldsa"
+	"encoding/hex"
 	"errors"
 	"os"
 	"slices"
@@ -96,6 +99,26 @@ x-deal-v1 is the default. A profile set to the legacy x-deal-v0 needs
 'deal set-version x-deal-v1' first, and a deal store in an older layout
 needs 'deal set-version x-deal-v1 --migrate' once.`
 
+// offerRecipient reports whether an offer's `to` names someone who could agree
+// to it: an explicit null (a party that keeps no signed records), or a public
+// key as `deal init` prints it. An absent member, or any other string (the
+// word "null" a script writes for a missing value), is refused
+// (actionstate#3094).
+func offerRecipient(to xdealv1.Null[string]) bool {
+	if to.V == nil {
+		return to.Present
+	}
+	key, err := hex.DecodeString(*to.V)
+	if err != nil || hex.EncodeToString(key) != *to.V {
+		return false
+	}
+	switch len(key) {
+	case ed25519.PublicKeySize, mldsa.MLDSA65PublicKeySize, mldsa.MLDSA87PublicKeySize:
+		return true
+	}
+	return false
+}
+
 func dealOfferCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "offer",
@@ -111,6 +134,9 @@ func dealOfferCommand() *cobra.Command {
 			var body xdealv1.ProposeBody
 			if err = cli.DecodeJSONAs("--input", raw, &body); err != nil {
 				return err
+			}
+			if !offerRecipient(body.To) {
+				return cli.InputError("to must be the other side's key, the public_key its `deal init` printed, or null when it keeps no signed records")
 			}
 			counterTo, _ := c.Flags().GetString("counter-to")
 			forums, _ := c.Flags().GetStringArray("forum")
