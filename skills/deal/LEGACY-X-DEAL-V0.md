@@ -143,7 +143,9 @@ play:
 - What you picked yourself (a size, a colour or a delivery option the user
   never mentioned) stays out of `asked` and in the cart's `terms`. The check
   then lists it as yours: `picked_by_agent` in its output, and on the card
-  "I picked …, which you didn't name" or "Good to know: I chose … for you". A choice you
+  "I picked …, which you didn't name" or "Good to know: I chose … for you" (for an item
+  with no `asked.item` that the user did not hand you: "Check the item: …" where it
+  pauses, and no line where it does not). A choice you
   made is never shown as the user's. A default (one of the item, free
   shipping) is nobody's pick: leave it out of `conditions`.
 

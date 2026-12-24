@@ -7385,7 +7385,7 @@
       var flat = foldKind(c) !== null;
       // The grey line under a row's title is inside the row, shown when it opens (Sherlock2, #713 step 6): the face keeps only the lines a
       // reader must not have to tap to learn something is wrong: the reason of a failed row and of a row not checked here (#631, #661).
-      var onFace = flat || c.state === "failed" || (c.state === "not_checked" && c.stated);
+      var onFace = flat || c.face === true || c.state === "failed" || (c.state === "not_checked" && c.stated);
       var head = [
         d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
         d.el("span", { class: "cv-rcpt-proof__text" }, [
@@ -7743,7 +7743,7 @@
     if (model.proof_file === null) return null;
     var d = this.d;
     var mode = this.mode(model);
-    var sub = mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
+    var sub = mode === "audit" ? "deal.action.sub.audit" : mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
     if (this.noDispute(model) && own(WORDS, sub + ".nodispute")) sub += ".nodispute";
     return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary", "deal.surface.save"), this.note(w(sub))]);
   };
@@ -8375,7 +8375,8 @@
         if (r.key === "interval_coverage" && r.state === "not_checked") { c.note = tw(T + "row.interval_coverage." + (r.selection ? "note" : "not_run")); c.stated = true; }
         // A check this page ran that gave no answer says so on its face, with the reason (Sherlock2 on #832).
         if (["producer_signatures", "checkpoint", "per_record_membership", "graph_closure"].indexOf(r.key) >= 0 && r.state === "not_checked") { c.note = w(T + (r.noWalk ? "row.graph_closure.no_walk" : r.noKey ? "row.no_key" : "row.not_run")); c.stated = true; }
-        if (r.key === "payments" || r.key === "exchange") c.note = tw(T + "row." + r.key + ".note");
+        // What this page did not check says so while the row is closed (actionstate#3000).
+        if (r.key === "payments" || r.key === "exchange") { c.note = tw(T + "row." + r.key + ".note"); c.stated = true; c.face = true; }
         if (r.key === "witnesses") {
           var named = r.witness.witness;
           var who = named ? mono(named.url, named.at) : null;

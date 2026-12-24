@@ -90,6 +90,13 @@ describe("the provider receipt's trust section on the real page (#832)", () => {
       expect(state("interval_coverage")).toBe("not_checked");
       expect(state("payments")).toBe("reported");
       expect(state("exchange")).toBe("reported");
+      // A row the page did not check says so while it is closed (actionstate#3000).
+      for (const key of ["payments", "exchange"])
+        expect(
+          section?.querySelector(`[data-trust-row="${key}"] summary`)
+            ?.textContent,
+          key,
+        ).toContain("Reported by this node, not checked here");
       expect(state("witnesses")).toBeNull();
       expect(state("countersigned")).toBeNull();
       expect(section?.querySelector("[data-trust-summary]")?.textContent).toBe(

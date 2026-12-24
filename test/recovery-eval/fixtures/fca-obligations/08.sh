@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-PACK=inference-deals
+PACK=uk-fca-handbook-obligations
 SEED=outcome
 . "$(dirname "$0")/../lib/pack.sh"
 dispatch "$@"

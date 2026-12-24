@@ -279,10 +279,12 @@ other_suites() {
     git init -q "$tmp/aac-charts"
     git -C "$tmp/aac-charts" fetch -q --depth 1 "$aac" "$rev"
     .venv/bin/python scripts/check-chart-golden.py --aac "$tmp/aac-charts"
-    # Warns, never fails, as in CI: a failed clone or comparison only warns.
-    if ! { git clone -q --depth 1 "$aac" "$tmp/aac-main" \
+    # Warns, never fails, as in CI: a failed fetch or comparison only warns.
+    if ! { git init -q "$tmp/aac-main" \
+      && git -C "$tmp/aac-main" fetch -q --depth 1 "$aac" "$(grep -v '^#' ../../.github/aac-ref)" \
+      && git -C "$tmp/aac-main" checkout -q FETCH_HEAD \
       && .venv/bin/python scripts/check-vendored-aac.py --aac "$tmp/aac-main"; }; then
-      echo "warning: vendored agent-action-capsule files differ from its main, or its main could not be fetched; re-vendor them with the next AAC pin bump" >&2
+      echo "warning: vendored agent-action-capsule files differ from .github/aac-ref, or it could not be fetched; re-vendor them with the next AAC pin bump" >&2
     fi
   fi
 

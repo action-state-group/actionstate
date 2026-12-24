@@ -76,7 +76,7 @@ func TestNoMaterialityPredicateFailsSafe(t *testing.T) {
 	assert.Equal(t, "pause", check["verdict"])
 	assert.ElementsMatch(t, []string{"item", "when", "place", "conditions.fare"}, pausedOn(check))
 	assert.Contains(t, differenceTexts(check), "I picked dates Oct 21 to Oct 24, which you didn't name")
-	assert.Contains(t, check["card"], "I picked WN 1234, dates Oct 21 to Oct 24, place HOU/SJC and fare Basic, which you didn't name.")
+	assert.Contains(t, check["card"], "Check the item: WN 1234, and I picked dates Oct 21 to Oct 24, place HOU/SJC and fare Basic, which you didn't name.")
 	assert.NotContains(t, check["card"], "Good to know", "no pick is set aside as minor")
 
 	materialityFixture(t, "--materiality", neutralMateriality)
@@ -109,7 +109,8 @@ func TestThePredicateDecidesWhichPicksPause(t *testing.T) {
 	check := flightCheck(t)
 	assert.Equal(t, []string{"when"}, pausedOn(check))
 	assert.Contains(t, check["card"], "Why I'm asking: I picked dates Oct 21 to Oct 24, which you didn't name.")
-	assert.Contains(t, check["card"], "Good to know: I chose WN 1234 for you.")
+	assert.NotContains(t, check["card"], "I chose", "nothing records an item as asked (#2837)")
+	assert.Contains(t, check["card"], "WN 1234?", "the card still names the item")
 
 	pin(t, writePredicate(t, `{"type":"materiality-predicate/v0","name":"nothing","version":"1","material":[]}`))
 	check = flightCheck(t)

@@ -495,8 +495,10 @@ def test_a_card_calls_the_item_the_agents_pick_only_when_the_user_did_not_name_i
                              (seller, seller.deliver(deal, str(tmp_path / "delivery.json")))):
             # a delivery whose item the user named has nothing to ask about, so it may not pause at all
             card = _card(node, paused) if paused.get("paused") else ""
-            assert ("I have no record that you named inference: 1k tokens" in card) is picked
-            assert "I picked" not in card
+            # nothing records an asked item, so the card asks to check it and claims nothing about who
+            # named or chose it (#2837)
+            assert ("Check the item: inference: 1k tokens." in card) is picked
+            assert "I have no record" not in card and "I picked" not in card and "I chose" not in card
             assert "not what you asked" not in card.lower() and "Not what you asked" not in card
             if node is buyer:
                 assert paused["paused"], "money on this rail can't be pulled back: the payment still asks"
