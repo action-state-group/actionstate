@@ -282,7 +282,7 @@ func TestAnMLDSABundleNeedsItsSignersKey(t *testing.T) {
 		// The page writers' own refusal, over the same records and keys.
 		err = refuseMLDSAPage(withPageKeys(t.Context(), keys), value)
 		require.ErrorContains(t, err, "the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys", name)
-		assert.ErrorContains(t, err, "because it replaces the list", name)
+		assert.ErrorContains(t, err, "This replaces the list", name)
 	}
 }
 
