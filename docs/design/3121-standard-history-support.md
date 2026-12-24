@@ -37,8 +37,9 @@ Counting rules:
 
 - A deal is `settled_outside` only when **every** row of kind `payment` has its own passing
   settlement. A deal with some rows covered is `no_outside_record`.
-- One settlement (network, asset, payer, authorization nonce) supports one row of one deal. A
-  settlement offered for a second is not counted there.
+- One settlement (network, asset, payer, authorization nonce) supports one row of one deal. When
+  two offer it, it goes to the deal with the earliest `agreed_at`, then the lowest deal id, then
+  the first row, so every recomputation gives the same counts.
 - `settlement_onchain` shows that an authorization was executed, not that it paid this deal. The
   settlement must also match the payee and the amount the deal agreed, and be bound to the deal
   by its records.
@@ -65,17 +66,20 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 - Each side's first commitment for the period is the one that counts, and both are registered with
   that witness.
 - The seed is the digest of the witness's signature over the **first checkpoint that includes both
-  commitments**. A verifier shows it is the first: inclusion of both, and the preceding
-  checkpoint, consistent with it, lacking one.
+  commitments**. That witness numbers its checkpoints consecutively, and each signed body names
+  the digest of the one before. A verifier shows it is the first: inclusion of both in it, and
+  the checkpoint numbered one less, named by it, lacking one. A consistency proof alone does not
+  show that two checkpoints are adjacent. A witness that gives no such numbering cannot be named.
 - No such checkpoint, a missing commitment or an empty candidate set: `no_draw` with that reason.
   No substitute seed is chosen afterwards.
 - **What this prevents.** A party cannot steer or predict the seed: it cannot compute the
   witness's signature, even though it may control the last leaf.
 - **What it does not.** It trusts the witness. A witness colluding with a party can sign twice and
   publish the signature it prefers, or publish nothing; neither Ed25519 nor ML-DSA lets a verifier
-  prove there is only one signature. A source whose output is verifiably unique (a threshold
-  randomness beacon, or a VRF, RFC 9381) would remove that trust. It is a change from the accepted
-  rule, so it is left as an open choice for Sherlock.
+  prove there is only one signature. A source whose output is verifiably unique for a fixed key
+  and input (a threshold randomness beacon, or a VRF, RFC 9381) would remove the choice among
+  signatures, not the risk that it publishes nothing or that the input is chosen. It is a change
+  from the accepted rule, so it is left as an open choice for Sherlock.
 
 The record is `sample-manifest/v2`, with `outcome` (`drawn` or `no_draw`), `draw_rule`, and, when
 drawn, `seed` and at least one case. The weekly judge already writes `seed`, `rule` and
