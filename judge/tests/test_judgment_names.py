@@ -19,7 +19,7 @@ from judge_pin import template_of  # noqa: E402
 from judgment_names import judge_parameters, name_judgment  # noqa: E402
 from recompute import OUT_OF_SCOPE_PRECHECKS  # noqa: E402
 from run_daily import as_asked, valid_verdicts  # noqa: E402
-from run_weekly import allowed_ratings, committed_by, delivery_rated  # noqa: E402
+from run_weekly import allowed_ratings, committed_by, delivered_packets, delivery_rated  # noqa: E402
 from test_run_case_set import FAKE_JUDGE, ShelfFixture  # noqa: E402
 from test_run_weekly import JUDGE_FIXTURE, OCT, WeeklyRun  # noqa: E402
 
@@ -238,6 +238,13 @@ class Preimages(unittest.TestCase):
         rated = committed_by("2026-11-03T09:00:00.123456Z", "t")
         self.assertGreater(committed_by("2026-11-03T09:00:00.123456900Z", "t"), rated)
         self.assertEqual(committed_by("2026-11-03T09:00:00.123456000Z", "t"), rated)
+
+    def test_deliveries_keep_their_order_within_a_microsecond(self):
+        first, second = "2026-11-03T09:00:00.1234569Z", "2026-11-03T09:00:00.123457Z"
+        records = [(c, None, {"inputs": [{"role": "packet-k", "digest": d}]}, at)
+                   for c, d, at in (("c1", "ff", first), ("c2", "aa", second))]
+        (deliveries,) = delivered_packets(records, {"c1": first, "c2": second}).values()
+        self.assertEqual(delivery_rated(deliveries, committed_by(second, "t")), "aa")
 
     def test_the_vectors_member_is_what_the_producer_builds(self):
         vectors = json.loads((ROOT / "testdata" / "judgment" / "vectors.json").read_text())

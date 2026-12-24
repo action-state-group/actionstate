@@ -575,11 +575,19 @@ def delivered_packets(records, exported):
     bodies = {c: b for c, _, b, _ in records}
     out = {}
     for capsule_id, at in exported.items():
-        committed = committed_by(at, f"the appended_at of blind-packets record {capsule_id}")
+        what = f"the appended_at of blind-packets record {capsule_id}"
+        committed, order = committed_by(at, what), appended_order(at, what)
         for entry in bodies[capsule_id].get("inputs") or []:
             if entry.get("role", "").startswith("packet-"):
-                out.setdefault(entry["role"][len("packet-"):], []).append((committed, entry.get("digest")))
-    return {key: sorted(deliveries) for key, deliveries in out.items()}
+                out.setdefault(entry["role"][len("packet-"):], []).append((order, committed, entry.get("digest")))
+    return {key: [(committed, digest) for _, committed, digest in sorted(deliveries)]
+            for key, deliveries in out.items()}
+
+
+def appended_order(appended_at, what):
+    """What orders two records' `appended_at`, to the nanosecond it is written to."""
+    finer = re.search(r"\.\d{6}(\d+)", appended_at)
+    return rfc3339(appended_at, what), int(finer.group(1).ljust(3, "0")[:3]) if finer else 0
 
 
 def committed_by(appended_at, what):
