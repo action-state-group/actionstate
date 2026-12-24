@@ -7315,14 +7315,14 @@
     return node;
   };
   // Under its circle the fact reads at the size of the captions beside it (#1361, Sherlock2), and its long word may take a
-  // second line, between "counter" and "signature", only where a third of the window is too narrow for it whole (under 380 px,
-  // receipt.css lets this <wbr> count; wider it is display:none). Wider, it is never broken: at 393 px "No counter / signature"
-  // was a defect (release set 7 hand run, #2576). The text is unchanged.
+  // second line, between "counter" and "signature" with a hyphen, only where a third of the window is too narrow for it whole (under 380 px,
+  // receipt.css puts a soft hyphen there, which the text does not carry; wider it sets hyphens: none). Wider, it is never broken: at 393 px
+  // "No counter / signature" was a defect (release set 7 hand run, #2576). The text is unchanged.
   function breakLongWord(d, node) {
     Array.prototype.slice.call(node.childNodes).forEach(function (child) {
       if (child.nodeType !== 3) return breakLongWord(d, child);
       var at = child.data.indexOf("countersignature");
-      if (at >= 0) node.insertBefore(d.el("wbr"), child.splitText(at + "counter".length));
+      if (at >= 0) node.insertBefore(d.el("span", { class: "cv-rcpt-shy" }), child.splitText(at + "counter".length));
     });
   }
   P.badges = function (list, verdict) {

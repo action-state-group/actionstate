@@ -34,6 +34,34 @@ export const dom: TreeFactory<Node> = (tag, attrs, ...children) => {
   return node;
 };
 
+/** A field name takes a second line only after "_" or "." (actionstate#2802). */
+const NAME_BREAK = /(?<=[_.])(?=[A-Za-z])/u;
+
+/** Put a `<wbr>`, which adds no text, after each "_" and "." of the names a record shows. */
+export function allowBreaks<T extends HTMLElement>(root: T): T {
+  const names = "dt, dd, code, pre, [data-derive], .l3-note, .td-t small";
+  // 4 is NodeFilter.SHOW_TEXT: a scripted draw may have no NodeFilter global.
+  const walk = root.ownerDocument.createTreeWalker(root, 4);
+  const texts: Text[] = [];
+  for (let n = walk.nextNode(); n; n = walk.nextNode())
+    // A History is drawn the same by a script and by the page, so it is left as drawn.
+    if (
+      n.parentElement?.closest(names) &&
+      !n.parentElement.closest(".cv-history")
+    )
+      texts.push(n as Text);
+  for (const text of texts) {
+    const parts = text.data.split(NAME_BREAK);
+    if (parts.length < 2) continue;
+    text.replaceWith(
+      ...parts.flatMap((p, i) =>
+        i === 0 ? [p] : [root.ownerDocument.createElement("wbr"), p],
+      ),
+    );
+  }
+  return root;
+}
+
 /** One rung of section 1: its closed line (number, name, what it counts, pills) and its body. */
 export function rungRow<N>(
   h: TreeFactory<N>,
@@ -340,6 +368,7 @@ html [data-technical-details][data-technical-details] .seal-checkpointed{color:#
 html [data-technical-details][data-technical-details] :is(.seal-uncheckpointed,.seal-membership_invalid){color:#b5462f;color:light-dark(#b5462f,#ff9a92)}
 html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
 @media (max-width:40rem){html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields)>dt:not([data-seal]){color:#8e8e93;color:light-dark(#8e8e93,#c2cad1)}html [data-technical-details] .cv-record-body dl.l3-kv{grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body dl.l3-kv>dt{color:var(--l3-muted)}}
+@media (max-width:40rem){html .cv-l3 .l3-fields{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:360px){.td-rec>summary,.td-head{column-gap:4px}.td-rung>summary{gap:0 4px}}
 @media (max-width:520px){.td-rung>summary{grid-template-columns:20px minmax(0,1fr) 14px}.td-rung>summary>.td-rn{grid-column:1;grid-row:1/3}.td-rung>summary>.td-t{grid-column:2;grid-row:1}.td-rung>summary>.td-pills{grid-column:2;grid-row:2;justify-self:start;margin-top:4px}.td-rung>summary>.td-chev{grid-column:3;grid-row:1/3}.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-start}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary:has(>:nth-child(4))>:nth-child(2){display:none}.td-rec>summary:not(:has(>:nth-child(4))){row-gap:2px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-cov{grid-column:1;grid-row:2;font-size:12px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-chev{grid-column:2;grid-row:1/3}}
 `;

@@ -214,6 +214,7 @@ import {
   TECHNICAL_DETAILS_REPORT_CSS,
   type TechnicalDetailsSections,
 } from "./technical-details.js";
+import { allowBreaks } from "./technical-details-tree.js";
 import {
   checkAnchorRows,
   claimDepthAddress,
@@ -2297,7 +2298,7 @@ async function memberRecords(
                 { ladder: false, fullPayload: false },
               ),
             );
-          return body;
+          return allowBreaks(body);
         },
       },
       "rows",
@@ -3399,7 +3400,7 @@ async function renderVerificationPage(
         );
       // This view's own pages explain the file's identifiers beside the anatomy, where v15 does not (#756, #693).
       if (explain && technical) body.append(fileIdentifiers.cloneNode(true));
-      return body;
+      return allowBreaks(body);
     },
   };
   // The page's one ladder counts each rung over every record the page shows.
@@ -3586,6 +3587,10 @@ async function renderVerificationPage(
           },
         ),
       );
+      for (const drawn of page.querySelectorAll<HTMLElement>(
+        "[data-technical-details]",
+      ))
+        allowBreaks(drawn);
     } else
       renderCheckpointCoverage(
         page,
@@ -9234,6 +9239,11 @@ async function drawVerifiedContext(
       : [...stylesAfter.adopted].filter(
           (sheet) => !stylesBefore.adopted.has(sheet),
         );
+  // Field and file names may take a second line after "_" or "." (#2802).
+  for (const drawn of root.querySelectorAll<HTMLElement>(
+    "[data-receipt-module]",
+  ))
+    allowBreaks(drawn);
   // The modules have drawn their cards (or none, on a refusal): a calendar
   // case link with no card points at its record, or is plain text (#942).
   settleCaseLinks(root);

@@ -272,28 +272,30 @@ describe.skipIf(executablePath === undefined)(
           const parent = n.parentElement!;
           if (parent.closest("script, style") !== null) continue;
           if (!parent.checkVisibility()) continue;
-          // Twenty characters or more without a space is an id or a hash.
-          for (const run of (n.textContent ?? "").matchAll(/\S+/g)) {
-            // A name with an underscore is a field or code name, an id too.
-            if (run[0].length >= 20 || run[0].includes("_")) continue;
-            for (const m of run[0].matchAll(/[A-Za-z]+/g)) {
-              const range = document.createRange();
-              range.setStart(n, run.index + m.index);
-              range.setEnd(n, run.index + m.index + m[0].length);
-              const tops = [...range.getClientRects()]
-                .filter((r) => r.width > 0.5)
-                .map((r) => Math.round(r.top));
-              if (new Set(tops).size > 1) {
-                let at = "";
-                for (
-                  let x: Element | null = parent;
-                  x && at.split("<").length < 5;
-                  x = x.parentElement
-                )
-                  at += `${x.tagName}.${String(x.getAttribute("class"))}<`;
-                split.push(`${at} ${run[0]}`);
-              }
-            }
+          // A line may break after "_", "." or "-". A part between those breaks
+          // inside only when it alone is wider than its box.
+          for (const m of (n.textContent ?? "").matchAll(
+            /[^\s_.\-/…·]+[_.\-/]?/g,
+          )) {
+            // A hash is an id: it may break anywhere.
+            if (/^[0-9a-f]{16,}/.test(m[0])) continue;
+            const range = document.createRange();
+            range.setStart(n, m.index);
+            range.setEnd(n, m.index + m[0].length);
+            const rects = [...range.getClientRects()].filter(
+              (r) => r.width > 0.5,
+            );
+            if (new Set(rects.map((r) => Math.round(r.top))).size < 2) continue;
+            let box = parent;
+            while (getComputedStyle(box).display.startsWith("inline"))
+              box = box.parentElement!;
+            const style = getComputedStyle(box);
+            const room =
+              box.clientWidth -
+              parseFloat(style.paddingLeft) -
+              parseFloat(style.paddingRight);
+            if (rects.reduce((w, r) => w + r.width, 0) <= room)
+              split.push(`${parent.tagName}.${parent.className} ${m[0]}`);
           }
         }
         return [...new Set(split)];
@@ -352,6 +354,37 @@ describe.skipIf(executablePath === undefined)(
           } finally {
             await page.close();
           }
+        }
+      },
+      120_000,
+    );
+
+    it.each([320, 393])(
+      "at %i px keeps the receipt's stamp labels in their columns",
+      async (width) => {
+        const page = await browser.newPage();
+        try {
+          await page.setViewportSize({ width: width - 15, height: 900 });
+          const file = join(directory, `stamps-${width}.html`);
+          const deal = visualPages().find((p) => p.id === "receipt-deal")!;
+          writeFileSync(file, await deal.html("light"));
+          await page.goto(`file://${file}`);
+          await page.waitForSelector(".cv-rcpt-circle__name");
+          expect(
+            await page.evaluate(() =>
+              [...document.querySelectorAll(".cv-rcpt-circle__label")]
+                .filter((label) => {
+                  const circle = label.closest(".cv-rcpt-circle")!;
+                  return (
+                    label.parentElement!.getBoundingClientRect().width >
+                    circle.getBoundingClientRect().width + 1
+                  );
+                })
+                .map((label) => label.textContent),
+            ),
+          ).toEqual([]);
+        } finally {
+          await page.close();
         }
       },
       120_000,
