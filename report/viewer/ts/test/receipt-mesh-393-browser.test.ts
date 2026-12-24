@@ -123,17 +123,20 @@ describe.skipIf(executablePath === undefined)(
       try {
         await page.goto(`file://${pageFile(name, mod, man, "laptop")}`);
         await waitForRendered(page);
-        const [tiles, box] = await page.evaluate(() => [
-          Math.max(
-            ...[...document.querySelectorAll(".cv-metric")].map(
-              (n) => n.getBoundingClientRect().right,
-            ),
-          ),
-          document
+        const edges = await page.evaluate(() => {
+          const tiles = [...document.querySelectorAll(".cv-metric")].map((n) =>
+            n.getBoundingClientRect(),
+          );
+          const box = document
             .querySelector('[data-surface="trust"]')!
-            .getBoundingClientRect().right,
-        ]);
-        expect(Math.abs(box - tiles)).toBeLessThanOrEqual(1);
+            .getBoundingClientRect();
+          return {
+            left: Math.min(...tiles.map((t) => t.left)) - box.left,
+            right: Math.max(...tiles.map((t) => t.right)) - box.right,
+          };
+        });
+        expect(Math.abs(edges.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(edges.right)).toBeLessThanOrEqual(1);
       } finally {
         await page.close();
       }
