@@ -832,14 +832,15 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		}
 		switch {
 		case m.kind == "same":
-			// The line says the shop's own name, so a new payee behind it is said too (#3061).
-			if newName(held, given.Payee) {
-				m.otherPayee, m.newPayee = true, given.Payee
-			}
 		case given.Name == "" && given.Payee == "":
 			m.kind = "nothing"
 		default:
 			m.kind = "other"
+		}
+		// A new payee the move's line does not name is said too (#3061), also one an earlier record
+		// already put on the deal, which given leaves out as copied.
+		if p := boundPayee(snap); newName(held, p) && (m.kind != "other" || !sameID("payee", p, cli.FirstNonEmpty(given.Payee, given.Name))) {
+			m.otherPayee, m.newPayee = true, p
 		}
 		if m.kind != "other" {
 			return newDomain, "", m

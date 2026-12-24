@@ -113,6 +113,15 @@ func TestANewPayeeBehindTheSameNameOnANewWebsiteIsSaid(t *testing.T) {
 		card := checkCard(cli.BuiltinWording(), state, snap, dealCheckResult{Action: "pay", Verdict: "pause", Differences: c.diffs, Options: []dealOption{{ID: "hold"}}}, nil)
 		assert.Equal(t, c.want, card.Why)
 	}
+
+	// An earlier record on the new website already put the new payee on the deal (#3061).
+	recorded := dealState{who: dealWho{Name: "Lamp Shop", Payee: "M. Torres", Domain: "other.example"}, legFirst: first}
+	for _, name := range []string{"Lamp Shop", ""} {
+		snap.Who = &dealWho{Name: name, Payee: "M. Torres", Domain: "other.example"}
+		card := checkCard(cli.BuiltinWording(), recorded, snap, dealCheckResult{Action: "pay", Verdict: "pause", Differences: []dealDifference{payee}, Options: []dealOption{{ID: "hold"}}}, nil)
+		require.Len(t, card.Why, 2, "%q", card.Why)
+		assert.Equal(t, was, card.Why[1], "%q", card.Why)
+	}
 }
 
 // The same site, or no site in the check, says nothing of a move.
