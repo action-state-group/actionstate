@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import feeds
+import dnsaid
 import party as pt
 from feeds import viewer_says, viewer_words  # noqa: F401
 import wording
@@ -395,8 +396,16 @@ def over_limit_line(a: Assessment, limits: Limits) -> str:
 HOSTED_GUEST_DEAL_LIMIT = 100
 
 
+def others_zone(domain: str) -> bool:
+    """Whether the sellers were looked up in a zone other than ours. Only ours are known to be run by Action State; a seller
+    publishes no operator of its own, so another zone's is named by the zone (evidencebook#2001 batch, coordinator 110231)."""
+    return domain.strip().rstrip(".").lower() != dnsaid.DOMAIN
+
+
 def hosted_demo_note(seller: str) -> str:
-    return ("Demo seller run by Action State, not an independent business. Payment is simulated and no money moves; its first "
+    who = (f"Seller run by whoever operates {dnsaid.domain()}, not by Action State, and Action State has not checked it."
+           if others_zone(dnsaid.domain()) else "Demo seller run by Action State, not an independent business.")
+    return (f"{who} Payment is simulated and no money moves; its first "
             f"{SAMPLE_DEALS.get(seller, 0)} deals are sample history made before the guest run. After "
             f"{HOSTED_GUEST_DEAL_LIMIT} guest deals it is replaced by a new demo seller with fresh records, so a deal made here may no longer be on its card.")
 
@@ -705,10 +714,12 @@ def discovery_lines(path: str, domain: str, asked: list[str], reasons: list[str]
     """Which way discovery went, in plain words, at the top of what Maya's agent says: the real DNS-AID lookup or the
     stand-in registry, and what is real and what is a stand-in."""
     if path == "dns-aid" and hosted:
+        who = (f"the sellers are run by whoever operates {domain}, not by Action State, and Action State has not checked them"
+               if others_zone(domain) else "the sellers are demo sellers run by Action State, not independent businesses")
         return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
                 f"What is real here: the DNS records on {domain}, the sellers' HTTPS endpoints that carry your deal files, each seller's "
                 "signed terms and History card, and the witness that time-stamps the records (Action State's public witness). What is "
-                "not: the sellers are demo sellers run by Action State, not independent businesses; the payment is simulated and no money "
+                f"not: {who}; the payment is simulated and no money "
                 "moves; the product catalog runs on this computer. There is no adjudicator in this run, and no disputes."]
     if path == "dns-aid":
         return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
