@@ -97,6 +97,18 @@ fi
 umask 022  # capsulectl refuses a plugin installed under a folder the group can write, this run's HOME included
 export HOME=$work/home XDG_CONFIG_HOME=$work/home/.config
 mkdir -p "$XDG_CONFIG_HOME"
+# BEGIN CI main source (checked by judge/tests/test_quickstart_guide_source.py)
+# In CI the pages are drawn by the commit under test (actionstate#3246): setup.sh --main builds evidencebook from
+# QUICKSTART_ORG_URL's main, so give it a repository whose main is the checked-out HEAD. Otherwise a pull request is
+# checked with its own script against the latest main's viewer, and a sentence changed on main fails it.
+if [[ "$MAIN" == 1 && -n "${CI:-}" && -z "${QUICKSTART_ORG_URL:-}" ]]; then
+  export QUICKSTART_ORG_URL=$work/org
+  git init -q --bare "$work/org/evidencebook"
+  git -C "$work/org/evidencebook" symbolic-ref HEAD refs/heads/main
+  git -C "$work/org/evidencebook" config receive.shallowUpdate true  # CI's checkout is shallow
+  git -C "$REPO" push -q "$work/org/evidencebook" HEAD:refs/heads/main
+fi
+# END CI main source
 if [[ "$MAIN" == 1 ]]; then
   step "step 1: setup.sh --main"
   unset CAPSULECTL CAPSULECTL_PLUGIN_ROOTS
