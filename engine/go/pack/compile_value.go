@@ -182,18 +182,22 @@ func isAdmissionNode(doc *yaml.Node) bool {
 	return kind != nil && kind.Kind == yaml.ScalarNode && kind.Value == "admission"
 }
 
-// childNode is the value of key in the mapping n, through aliases; nil when
-// there is none.
+// childNode is the value of key in the mapping n, aliases resolved on both
+// sides; nil when there is none.
 func childNode(n *yaml.Node, key string) *yaml.Node {
-	if n != nil && n.Kind == yaml.AliasNode {
-		n = n.Alias
+	resolve := func(n *yaml.Node) *yaml.Node {
+		if n != nil && n.Kind == yaml.AliasNode {
+			return n.Alias
+		}
+		return n
 	}
+	n = resolve(n)
 	if n == nil || n.Kind != yaml.MappingNode {
 		return nil
 	}
 	for i := 0; i+1 < len(n.Content); i += 2 {
-		if n.Content[i].Value == key {
-			return n.Content[i+1]
+		if resolve(n.Content[i]).Value == key {
+			return resolve(n.Content[i+1])
 		}
 	}
 	return nil

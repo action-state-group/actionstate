@@ -91,3 +91,14 @@ func TestACurrencyStartingWithNULIsAString(t *testing.T) {
 		t.Errorf("issues %v, err %v", issues, err)
 	}
 }
+
+// A kind reached through an alias is still an admission source, so the text
+// rules still refuse the alias.
+func TestAnAliasedKindIsStillAdmission(t *testing.T) {
+	text := bytes.Replace([]byte(readPackSource(t, "admission-baseline")), []byte("scope:\n  kind: admission\n"),
+		[]byte("x: &k admission\nscope: {kind: *k}\n"), 1)
+	_, issues, err := ValidateSource(text)
+	if err != nil || !strings.Contains(strings.Join(issues, "\n"), "anchors and aliases are not read") {
+		t.Errorf("issues %v, err %v", issues, err)
+	}
+}
