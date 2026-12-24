@@ -17,8 +17,7 @@ import (
 // The agent-action-capsule commit the whole third-party guide pins, and its
 // vectors/interop-profile-v3/vectors.json, vendored unchanged in testdata.
 const (
-	aacCommit         = "8e4a5d13d3a748c55326cb2d305be86b653c7b46"
-	regeneratedCommit = "6f8afae337d82149c493e836739ebd6e901c25b0"
+	aacCommit = "f01e887eb20c3ecf5b04676a29f3cbdcf82c4044"
 	// The guide's §7: checkpointed-local-log at tag
 	// crates/checkpointed-local-log-v0.3.1, and the evidence-network/loop
 	// commit that holds the node's bundle, and the one that holds the two-node
@@ -26,7 +25,7 @@ const (
 	cllCommit     = "0f74297761f3a0b81d27a116f32ac556c0ecb59d"
 	loopCommit    = "cfeaf098bde73d31ed9b08a0ba38a56cd8c333f8"
 	dealCommit    = "5905bf0970c76e8bf419a47e86a1b151b018d47a"
-	vectorsSHA256 = "2dabed764d60b29cebf3496caae05be16be7c13bc125278c6a8db9ad0be03b8f"
+	vectorsSHA256 = "2026bcace487ee011342f8db7fa8f01ff346f95206f96128402ccd368a171ae7"
 )
 
 type ipRow struct {
@@ -72,7 +71,7 @@ func loadIPVectors(t *testing.T) map[string]ipCase {
 	if err := json.Unmarshal(data, &v); err != nil {
 		t.Fatal(err)
 	}
-	if len(v.Cases) != 78 {
+	if len(v.Cases) != 85 {
 		t.Fatalf("%d cases", len(v.Cases))
 	}
 	out := map[string]ipCase{}
@@ -137,14 +136,14 @@ func TestGuideQuotesTheVectors(t *testing.T) {
 			t.Errorf("run.sh checks %s, which the guide does not state", v)
 		}
 	}
-	for _, q := range []string{tick(aacCommit), tick(regeneratedCommit), fmt.Sprintf("The vectors at this commit hold %d cases.", len(cases))} {
+	for _, q := range []string{tick(aacCommit), fmt.Sprintf("The vectors at this commit hold %d cases.", len(cases))} {
 		if !strings.Contains(guide, q) {
 			t.Errorf("the guide does not quote %s", q)
 		}
 	}
 	for _, sha := range regexp.MustCompile("`([0-9a-f]{40})`").FindAllStringSubmatch(guide, -1) {
 		switch sha[1] {
-		case aacCommit, regeneratedCommit, cllCommit, loopCommit, dealCommit:
+		case aacCommit, cllCommit, loopCommit, dealCommit:
 		default:
 			t.Errorf("the guide names another commit: %s", sha[1])
 		}

@@ -302,7 +302,7 @@ func run(ctx context.Context, dir, out string) error {
 	// answered its record bodies; the "bob" members below keep their names
 	// for the comparison with the Rust and Python runs.
 	sharing := evidencebook.DefaultSharePolicy()
-	manifest := evidencebook.ManifestOptions{Bindings: []string{evidencebook.BindingStream, evidencebook.BindingHTTP, evidencebook.BindingA2A, evidencebook.BindingMCP}}
+	manifest := evidencebook.ManifestOptions{Bindings: []string{evidencebook.BindingStream, evidencebook.BindingHTTP, evidencebook.BindingA2A, evidencebook.BindingMCP}, RequestURL: "https://responder.example/evidence-request"}
 	server, err := book.MCP(evidencebook.MCPOptions{Manifest: manifest, Policy: sharing})
 	if err != nil {
 		return err

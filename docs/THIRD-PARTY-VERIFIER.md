@@ -36,7 +36,7 @@ builds a container that holds only Debian, `git`, `curl` and Go to run it in
 
 All three come from the public
 [agent-action-capsule](https://github.com/action-state-group/agent-action-capsule)
-repository, pinned at commit `8e4a5d13d3a748c55326cb2d305be86b653c7b46`.
+repository, pinned at commit `f01e887eb20c3ecf5b04676a29f3cbdcf82c4044`.
 Read them at that commit, not at the tip of `main`, which may have moved on.
 The personal-evidence part (§6) is written against the same revision of the
 interop profile.
@@ -47,9 +47,7 @@ interop profile.
 | The request draft the profile builds on, at the revision it pins | `spec/draft-mih-agent-evidence-request-02.txt` |
 | The profile's conformance vectors | `vectors/interop-profile-v3/` (`vectors.json`, with `README.md` explaining how to read it) |
 
-The vectors at this commit hold 78 cases. They are byte-for-byte the same as
-when they were last regenerated, in commit
-`6f8afae337d82149c493e836739ebd6e901c25b0`. evidencebook's continuous
+The vectors at this commit hold 85 cases. evidencebook's continuous
 integration runs the profile's reference verifier against this responder over
 these same vectors.
 
@@ -57,7 +55,7 @@ Download them into a working directory:
 
 ```bash
 mkdir -p ~/eb-verifier-test && cd ~/eb-verifier-test
-AAC=8e4a5d13d3a748c55326cb2d305be86b653c7b46
+AAC=f01e887eb20c3ecf5b04676a29f3cbdcf82c4044
 for f in spec/interop-profile-v3.md spec/draft-mih-agent-evidence-request-02.txt \
   vectors/interop-profile-v3/README.md vectors/interop-profile-v3/manifest.json \
   vectors/interop-profile-v3/vectors.json vectors/interop-profile-v3/SHA256SUMS; do
@@ -319,7 +317,7 @@ corpus:
 
 ```bash
 cd ~/eb-verifier-test
-AAC=8e4a5d13d3a748c55326cb2d305be86b653c7b46
+AAC=f01e887eb20c3ecf5b04676a29f3cbdcf82c4044
 curl -fsSL --create-dirs -o aac/spec/evidence-result-v0.md \
   "https://raw.githubusercontent.com/action-state-group/agent-action-capsule/$AAC/spec/evidence-result-v0.md" &&
   cd evidencebook &&
@@ -503,7 +501,7 @@ own.
 
 | Input | Repository and commit | Path |
 |---|---|---|
-| The bundle format | agent-action-capsule `8e4a5d13d3a748c55326cb2d305be86b653c7b46` (§1) | `spec/draft-mih-zhang-agent-disclosure-bundle-01.md` |
+| The bundle format | agent-action-capsule `f01e887eb20c3ecf5b04676a29f3cbdcf82c4044` (§1) | `spec/draft-mih-zhang-agent-disclosure-bundle-01.md` |
 | The record format each enclosed Capsule follows | the same commit | `spec/draft-mih-scitt-agent-action-capsule-05.md` |
 | The disclosure member paths the bundle draft cites | the same commit | `spec/draft-mih-agent-disclosure-envelope-00.md` |
 | The log and its COSE checkpoint | [checkpointed-local-log](https://github.com/action-state-group/checkpointed-local-log) `0f74297761f3a0b81d27a116f32ac556c0ecb59d` (tag `crates/checkpointed-local-log-v0.3.1`, the log the node's book embeds) | `spec/draft-mih-scitt-checkpointed-local-log-01.md`, the form this checkpoint is in (§7.3) |
@@ -519,7 +517,7 @@ Download them next to the §1 inputs:
 
 ```bash
 cd ~/eb-verifier-test
-AAC=8e4a5d13d3a748c55326cb2d305be86b653c7b46
+AAC=f01e887eb20c3ecf5b04676a29f3cbdcf82c4044
 for f in spec/draft-mih-zhang-agent-disclosure-bundle-01.md spec/draft-mih-scitt-agent-action-capsule-05.md \
   spec/draft-mih-agent-disclosure-envelope-00.md; do
   curl -fsSL --create-dirs -o "aac/$f" \

@@ -52,15 +52,15 @@ CI also runs sets it does not vendor, from agent-action-capsule's default branch
 head at run time (each job records the commit): the interop profile's conformance
 vectors and registry conformance.
 
-The interop profile's vectors, counted at agent-action-capsule `8e4a5d13d3a7`: 78
+The interop profile's vectors, counted at agent-action-capsule `f01e887eb20c`: 85
 under `evidence-interop/3`. A responder's replies are run or mutated against them;
 the rest are skipped, and none fail.
 
 | Responder | Passed, skipped | Run by |
 |---|---|---|
-| Go | 36, 42 | `ci.yml` job `interop-profile`, `test/interop/responder` |
-| Python | 28, 50 | `ci.yml` job `python`, `test/interop/python-evidencebook/responder.py` |
-| Rust | 28, 50 | `rust.yml` job `interop`, `rust/interop/src/bin/responder.rs` |
+| Go | 36, 49 | `ci.yml` job `interop-profile`, `test/interop/responder` |
+| Python | 28, 57 | `ci.yml` job `python`, `test/interop/python-evidencebook/responder.py` |
+| Rust | 28, 57 | `rust.yml` job `interop`, `rust/interop/src/bin/responder.rs` |
 
 Python and Rust also skip the 8 A2A and MCP carriage cases: they answer over the
 native binding only.
