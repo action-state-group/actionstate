@@ -1,0 +1,1 @@
+- The judgment extension `x-judgment-v1` (`spec/judgment-extension-v1.md`) is ratified: its digest rules are final for that member name. No rule, schema constraint or vector case changed (#1892).

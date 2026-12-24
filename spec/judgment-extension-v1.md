@@ -1,11 +1,12 @@
 # Judgment extension v1 (`x-judgment-v1`)
 
-**Status: PROVISIONAL.** Held for ratification and not registered. The digest rules for
-`rubric_digest` and `judge_parameters_digest` are proposed and unratified, and so is
-everything this document adds.
+**Status: ratified** on 2026-12-24 ([record of the ruling](https://github.com/action-state-group/actionstate/issues/1892#issuecomment-8033249437)). The digest rules for
+`rubric_digest` and `judge_parameters_digest`, and everything else this document adds, are
+final for the member name `x-judgment-v1`; a change to them takes a new member name. The
+citation purposes `judged_from` and `calibrated_against` are not yet registered.
 
 **Companion schema.** `schemas/judgment/judgment-extension-v1.json`.
-**Vectors.** `vectors/judgment/` (members, digest rules, and cases in `vectors/judgment/README.md`).
+**Vectors.** `testdata/judgment/` (members, digest rules, and cases in `testdata/judgment/README.md`).
 Where this document and the schema disagree, this document governs and the schema is corrected
 to match.
 
