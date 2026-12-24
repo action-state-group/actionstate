@@ -71,15 +71,20 @@ func pageCases(ctx context.Context, opened openedBook, path string, producerKeys
 	if err != nil {
 		return servedPage{}, refused(err)
 	}
+	sealedIn := opened.book
 	if opened.shelf != nil {
 		// A page sealed in an earlier window: its seal is in that window's
 		// book (evidencebook#689, #1269).
-		if check, err = checkPageInWindowsWithKeys(ctx, opened, page, check, producerKeys); err != nil {
+		if check, sealedIn, err = checkPageInWindowsWithKeys(ctx, opened, page, check, producerKeys); err != nil {
 			return servedPage{}, refused(err)
 		}
 	}
 	if check.Refusal != nil || check.Outcome != report.PageMatch {
 		return servedPage{}, cli.InputError(fmt.Sprintf("--page %s is not a page this book sealed (%s): serve opens only the cases of pages the book sealed; check it with `capsulectl book report check`", path, check.Outcome))
+	}
+	// A request for a case is answered by the book its page was sealed in.
+	if err = answersRequests(sealedIn); err != nil {
+		return servedPage{}, fmt.Errorf("--page %s: %w", path, err)
 	}
 	raw, err := emitter.ExtractBundle(page)
 	if err != nil {
@@ -233,14 +238,14 @@ func serveHoldNotice(profile string, windowed bool) string {
 	return fmt.Sprintf("other book commands that open profile %s's book stop with an error until serve stops", profile)
 }
 
-// servesRequests refuses to serve a book on a log in the older format: it
+// answersRequests refuses to serve a book on a log in the older format: it
 // answers no request, so it has no manifest to serve either. A page's cases
-// are records of the log they were sealed in, so a new log needs them sealed
-// again.
-func servesRequests(book *evidencebook.Book) error {
+// are records of the log they were sealed in, so a new log, or a later window
+// of a windowed store, needs them sealed again.
+func answersRequests(book *evidencebook.Book) error {
 	_, err := book.Manifest(evidencebook.ManifestOptions{Bindings: []string{"http"}})
 	if errors.Is(err, evidencebook.ErrOlderLog) {
-		return cli.InputError("nothing to serve: " + err.Error() + ". The cases a page lists stay in the old log: seal them and their page again in the new one")
+		return cli.InputError("nothing to serve: " + err.Error() + ". The cases a page lists stay in the old log: seal them and their page again in the new one, or in the current window of a store that is already on a newer log")
 	}
 	return err
 }
@@ -278,7 +283,7 @@ func serveCommand() *cobra.Command {
 			return e
 		}
 		defer func() { err = errors.Join(err, opened.release()) }()
-		if e = servesRequests(opened.book); e != nil {
+		if e = answersRequests(opened.book); e != nil {
 			return e
 		}
 		respond, opts, e := setup.answerer(opened, p, c.ErrOrStderr())

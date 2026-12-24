@@ -398,18 +398,20 @@ func windowCoverage(bundle []byte, holderKey, witnessDirectory string, diagnosti
 // the newest window that holds a seal for the bundle (a mismatch), or the
 // newest window's own check when none does.
 func checkPageInWindows(ctx context.Context, opened openedBook, page []byte, newest report.Check) (report.Check, error) {
-	return checkPageInWindowsWithKeys(ctx, opened, page, newest, nil)
+	check, _, err := checkPageInWindowsWithKeys(ctx, opened, page, newest, nil)
+	return check, err
 }
 
 // checkPageInWindowsWithKeys is checkPageInWindows judging the page's
-// evidence under the caller's ML-DSA producer keys (evidencebook#1355).
-func checkPageInWindowsWithKeys(ctx context.Context, opened openedBook, page []byte, newest report.Check, keys []cosekey.Key) (report.Check, error) {
+// evidence under the caller's ML-DSA producer keys (evidencebook#1355). It
+// also returns the book that sealed a page that matches.
+func checkPageInWindowsWithKeys(ctx context.Context, opened openedBook, page []byte, newest report.Check, keys []cosekey.Key) (report.Check, *evidencebook.Book, error) {
 	if newest.Outcome == report.PageMatch {
-		return newest, nil
+		return newest, opened.book, nil
 	}
 	windows, err := opened.shelf.Windows(ctx)
 	if err != nil {
-		return report.Check{}, err
+		return report.Check{}, nil, err
 	}
 	var notCovered, mismatch *report.Check
 	keep := func(check report.Check) {
@@ -424,24 +426,24 @@ func checkPageInWindowsWithKeys(ctx context.Context, opened openedBook, page []b
 	for i := len(windows) - 2; i >= 0; i-- {
 		book, _, err := opened.shelf.WindowBook(ctx, windows[i].Label)
 		if err != nil {
-			return report.Check{}, err
+			return report.Check{}, nil, err
 		}
 		check, err := report.CheckPageWithKeys(ctx, book, page, keys)
 		if err != nil {
-			return report.Check{}, err
+			return report.Check{}, nil, err
 		}
 		if check.Outcome == report.PageMatch {
-			return check, nil
+			return check, book, nil
 		}
 		keep(check)
 	}
 	switch {
 	case notCovered != nil:
-		return *notCovered, nil
+		return *notCovered, nil, nil
 	case mismatch != nil:
-		return *mismatch, nil
+		return *mismatch, nil, nil
 	}
-	return newest, nil
+	return newest, nil, nil
 }
 
 // recordedChain is the window_chain record this book already holds for the

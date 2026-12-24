@@ -70,8 +70,8 @@ func (s *dealSession) respondStandardHistory(c *cobra.Command, check evidencereq
 // History card request, and what its owner does about it.
 const olderCadenceDetail = "this deal profile cannot answer " + evidencerequest.ProfileID + ": its log uses the older log format. " +
 	"Its owner can start a new store under the same keys: `capsulectl profile retire NAME`, then `capsulectl deal init --profile NAME " +
-	"--dir NEW_DIR --signing-key-file OLD_DIR/signing.seed --checkpoint-key-file OLD_DIR/checkpoint.seed` and `capsulectl deal standard-history declare --profile NAME`, " +
-	"with the same witness and answers as before. It answers after its first checkpoint. The old one stays readable"
+	"--dir NEW_DIR --signing-key-file OLD_DIR/signing.seed --checkpoint-key-file OLD_DIR/checkpoint.seed` and `capsulectl deal standard-history declare --profile NAME " +
+	"--holder-kind person|node`, with the same holder kind, witness and answers as before. It answers after its first checkpoint. The old one stays readable"
 
 // unsupportedProfile is why a request in evidence-interop's shape asks for a
 // profile this node does not speak, or none, and "" when it asks for one it

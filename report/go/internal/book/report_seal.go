@@ -63,7 +63,7 @@ func reportCheckCommand() *cobra.Command {
 			// A page sealed in an earlier window: its seal is in that
 			// window's book (evidencebook#689), even when a later window
 			// sealed another page of the same bundle (evidencebook#1269).
-			if check, e = checkPageInWindowsWithKeys(c.Context(), opened, page, check, keys); e != nil {
+			if check, _, e = checkPageInWindowsWithKeys(c.Context(), opened, page, check, keys); e != nil {
 				return refused(e)
 			}
 		}

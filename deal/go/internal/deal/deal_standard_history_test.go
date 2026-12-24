@@ -251,20 +251,29 @@ func TestARequestUnderAnotherProfileIsRefusedByName(t *testing.T) {
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
 	*now = now.Add(2 * time.Minute)
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
-	for _, derivation := range []string{standardhistory.Derivation, "outcome/1"} {
+	for _, derivation := range []string{standardhistory.Derivation, "outcome/1", ""} {
+		member := `"derivation":"` + derivation + `",`
+		if derivation == "" {
+			member = "" // it asks for the records themselves
+		}
 		for name, profile := range map[string]string{"0": `,"profile":"evidence-interop/0"`, "1": `,"profile":"evidence-interop/1"`, "2": `,"profile":"evidence-interop/2"`, "empty": `,"profile":""`, "none": ""} {
 			if name == "none" && derivation != standardhistory.Derivation {
 				continue // a deal-shaped request, which names no profile
 			}
 			for coverage, reason := range map[string]string{`{"min_freshness":1}`: evidencebook.ReasonRequestMalformed, `{}`: evidencebook.ReasonCoverageUnsatisfiable} {
 				request := filepath.Join(t.TempDir(), "request.json")
-				require.NoError(t, os.WriteFile(request, []byte(`{"coverage":`+coverage+`,"derivation":"`+derivation+`"`+profile+`,"subject":{"full_history":null}}`), 0o600))
+				require.NoError(t, os.WriteFile(request, []byte(`{`+member+`"coverage":`+coverage+profile+`,"subject":{"full_history":null}}`), 0o600))
 				reply := respondCard(t, request)
 				assert.Equal(t, reason, refusedWith(t, reply), "%s %s %s", derivation, name, coverage)
 				assert.Contains(t, reply.Refusal.Detail, "profiles supported: "+evidencerequest.ProfileID, "%s %s %s", derivation, name, coverage)
 			}
 		}
 	}
+
+	// Under the profile it speaks, a deal node holds no records to serve.
+	request := filepath.Join(t.TempDir(), "request.json")
+	require.NoError(t, os.WriteFile(request, []byte(`{"coverage":{"min_freshness":1},"profile":"`+evidencerequest.ProfileID+`","subject":{"full_history":null}}`), 0o600))
+	assert.Equal(t, evidencebook.ReasonNoSuchSubject, refusedWith(t, respondCard(t, request)))
 }
 
 // A node answers by default: the signed envelope's artifact is the card, its

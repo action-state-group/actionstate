@@ -224,7 +224,7 @@ func TestServeRefusesABookOnAnOlderLog(t *testing.T) {
 	opened, err := openBook(t.Context(), cp.p, false)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, opened.release()) }()
-	require.NoError(t, servesRequests(opened.book))
+	require.NoError(t, answersRequests(opened.book))
 }
 
 // TestServeAnswersOnlyTheListedCases: a listed case is served; a record the
@@ -391,6 +391,25 @@ func TestServeAnswersAPageSealedBeforeTheWindowRolled(t *testing.T) {
 	_, err := invoke(t, "", "window", "roll", "--profile", cp.p.Name)
 	require.NoError(t, err)
 	set(time.Now().UTC().AddDate(0, 2, 1))
+
+	// The book serve asks whether it can answer is the one that sealed the
+	// page, not the current window's.
+	opened, err := openBook(t.Context(), cp.p, true)
+	require.NoError(t, err)
+	page := mustRead(t, cp.page)
+	newest, err := report.CheckPageWithKeys(t.Context(), opened.book, page, nil)
+	require.NoError(t, err)
+	require.NotEqual(t, report.PageMatch, newest.Outcome)
+	windows, err := opened.shelf.Windows(t.Context())
+	require.NoError(t, err)
+	require.Greater(t, len(windows), 1)
+	earlier, _, err := opened.shelf.WindowBook(t.Context(), windows[0].Label)
+	require.NoError(t, err)
+	_, sealedIn, err := checkPageInWindowsWithKeys(t.Context(), opened, page, newest, nil)
+	require.NoError(t, err)
+	assert.Same(t, earlier, sealedIn)
+	require.NoError(t, opened.release())
+
 	srv := serveCases(t, cp.p, cp.page)
 	got := ask(t, srv, cp, cp.sealed.Cases[0].Record, pinOf(t, cp))
 	require.Nil(t, got.Refusal)
