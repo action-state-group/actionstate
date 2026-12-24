@@ -2058,6 +2058,9 @@ func dealNoteCommand() *cobra.Command {
 				}
 			}
 			out := stepOutput(dealID, se)
+			if s.v1 {
+				s.commitOrder(ctx, dealID, se.Event.Evidence, out)
+			}
 			switch kind {
 			case "intent":
 				if journeyMove != nil {

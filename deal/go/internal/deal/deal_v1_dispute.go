@@ -97,7 +97,9 @@ and the adjudicator read.
 The dispute names the adjudicator and the forum your agreement accepts:
 --forum picks one of the agreement's forums and may be left out when it names
 only one. An agreement with no adjudicator names no forum, so it allows no
-dispute. The dispute cites your own statements on the row that exist now.
+dispute. The dispute cites your own statements on the row that exist now. If you noted an order
+on this deal, the output lists order_openings: give the adjudicator each order
+file with its nonce, yourself; no file the dispute writes carries them.
 
 --withdraw takes back your open dispute on the row, in the same file form.
 
@@ -149,7 +151,17 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 				if err != nil {
 					return libErr(err)
 				}
-				return writeDispute(c, res, out, map[string]any{"deal_id": dealID, "row": row})
+				result := map[string]any{"deal_id": dealID, "row": row}
+				// What opens a sealed order commitment goes to the adjudicator
+				// with the order file, from the person, never in a copy.
+				openings, err := s.orderOpeningsOf(ctx, dealID)
+				if err != nil {
+					return err
+				}
+				if len(openings) > 0 && !withdraw {
+					result["order_openings"] = openings
+				}
+				return writeDispute(c, res, out, result)
 			})
 		},
 	}
