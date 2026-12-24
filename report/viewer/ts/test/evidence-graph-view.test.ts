@@ -337,10 +337,10 @@ it("renders the producer-key stamp as not independent", async () => {
   await renderEvidenceGraph(bundle, root);
   const stamp = root.querySelector('[data-stamp-kind="not-independent"]');
   expect(stamp?.querySelector("span")?.textContent).toBe(
-    "countersigned by the producer — not independent · recomputed 2026-09-10T00:00:00Z · not checked here",
+    "not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's · recomputed 2026-09-10T00:00:00Z · not checked here",
   );
   expect(stamp?.textContent).toContain(
-    "The producer's statement of what it recomputed:",
+    "This signer's statement of what it recomputed:",
   );
 });
 

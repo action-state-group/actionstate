@@ -1569,7 +1569,7 @@ function stampText(stamp: CountersignatureStamp, rung: RungStatus): string {
     case "invalid":
       return "a countersignature is present but failed to verify";
     case "not-independent":
-      return `countersigned by the producer — not independent · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
+      return `not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
     case "unresolved-signer":
       return `Countersigned by an unlisted key · not tied to any record key in this bundle · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
     case "resolved":
@@ -1626,7 +1626,7 @@ function renderStamps(
     if (stamp.kind === "resolved") {
       renderSignerStatement(item, stamp.name, stamp.statement);
     } else if (stamp.kind === "not-independent") {
-      renderSignerStatement(item, "The producer", stamp.statement);
+      renderSignerStatement(item, "This signer", stamp.statement);
     } else if (stamp.kind === "unresolved-signer") {
       renderSignerStatement(item, "The unlisted signer", stamp.statement);
     }
