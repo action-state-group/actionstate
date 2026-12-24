@@ -208,7 +208,10 @@ sample-manifest:
   outcome: "drawn" | "no_draw"
   seed: hex64                       # drawn only
   cases: [string, ...]              # drawn: >=1; no_draw: absent
-  one_sided: [{reference: string, listed_by: string, backed: boolean}, ...]  # the lists' differences; on no_draw, only unbacked ones
+  one_sided: [{reference: string, listed_by: string, backed: boolean}, ...]  # the lists' differences
+  candidate_count: integer          # the deals the sample is taken from
+  unbacked_shared_count: integer    # deals both lists name and neither backs
+                                    # these three: present exactly when lists has both sides
   no_draw_reason: string            # no_draw only
 ```
 
@@ -244,8 +247,14 @@ sample-manifest:
   record named by a digest and not supplied makes the draw `NOT_CHECKED`, naming the side.
 - **Findings.** A deal only one side lists is named in `one_sided`, "listed only by the buyer" or
   "listed only by the seller", with whether it is `backed`: shown, never dropped, and alone not
-  showing who is wrong.
-- **The cases** are the first `sample_size` candidates (all when fewer) ascending by the hex of
+  showing who is wrong. Anyone may also review a deal named in `one_sided`; that result is shown
+  apart from the sample and never counted in its rate.
+- **Whenever both lists are available**, whatever the outcome, the record names every one-sided
+  deal and carries `candidate_count` and `unbacked_shared_count`. So a `no_draw` (different rules,
+  a closed attempt) hides no difference between the lists. With one side uncommitted there is
+  nothing to compare.
+- **The cases** number the smaller of `sample_size` and `candidate_count`: the first of the
+  candidates ascending by the hex of
   `SHA-256( u32be(len(utf8(seed))) || utf8(seed) || utf8(reference) )`, ties by reference. A side
   that leaves a deal off its list, when the other side lists it with its records, changes no
   candidate and so no deal's chance; it adds a finding. (A different list is a different

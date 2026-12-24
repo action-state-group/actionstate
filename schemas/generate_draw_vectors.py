@@ -53,43 +53,70 @@ def closed(listing: list, attempt: int) -> bool:
     return any(all(e["statement"] == "move" or e["leaf_index"] > later for e in under[side]) for side in SIDES)
 
 
+def compare(listing: list, attempt: int, withheld: list) -> dict | None:
+    """The two counting lists against each other; None when a side's list is not available."""
+    counting = {}
+    for side in SIDES:
+        for e in sorted((e for e in listing if e["subject"] == subject(side, attempt)), key=lambda e: e["leaf_index"]):
+            if e["statement"] == "unobtained":
+                return None
+            if e["statement"] == "commitment":
+                counting[side] = e
+                break
+        if side not in counting:
+            return None
+    lists = {s: {d["reference"] for d in counting[s]["list"]} for s in SIDES}
+    held = {s: {d["reference"] for d in counting[s]["list"] if d["records"]} for s in SIDES}
+    both = lists["buyer"] & lists["seller"]
+    candidates = held["buyer"] | held["seller"]
+    return {
+        "counting": counting,
+        "candidates": candidates,
+        "missing": [s for s in SIDES if held[s] & set(withheld)],
+        "members": {
+            "candidate_count": len(candidates),
+            "unbacked_shared_count": len(both - candidates),
+            "one_sided": [{"reference": r, "listed_by": s, "backed": r in held[s]}
+                          for s in SIDES for r in sorted(lists[s] - both)],
+        },
+    }
+
+
 def draw(listing: list, attempt: int, withheld: list) -> dict:
     """``withheld``: references whose records, named by digest in a list, were not supplied."""
+    compared = compare(listing, attempt, withheld)
+
+    def not_supplied() -> dict:
+        return {"outcome": "not_checked", "reason": f"the {compared['missing'][0]} did not supply a listed record"}
+
     def no_draw(reason: str) -> dict:
-        return {"outcome": "no_draw", "reason": reason}
+        if compared and compared["missing"]:
+            return not_supplied()
+        return {"outcome": "no_draw", "reason": reason, **(compared["members"] if compared else {})}
 
     if closed(listing, attempt):
         return no_draw("attempt_closed")
     if not all(closed(listing, k) for k in range(1, attempt)):
         return no_draw("earlier_attempt_open")
-    counting = {}
     for side in SIDES:
-        for e in sorted((e for e in listing if e["subject"] == subject(side, attempt)), key=lambda e: e["leaf_index"]):
-            if e["statement"] == "unobtained":
-                return {"outcome": "not_checked", "reason": "an earlier entry under this subject is unexplained"}
-            if e["statement"] == "commitment":
-                counting[side] = e
-                break
-        if side not in counting:
+        under = sorted((e for e in listing if e["subject"] == subject(side, attempt)), key=lambda e: e["leaf_index"])
+        first = next((e for e in under if e["statement"] in ("unobtained", "commitment")), None)
+        if first is None:
             return no_draw("missing_commitment")
-    first, second = (counting[s] for s in SIDES)
+        if first["statement"] == "unobtained":
+            return {"outcome": "not_checked", "reason": "an earlier entry under this subject is unexplained"}
+    first, second = (compared["counting"][s] for s in SIDES)
     if first["rule_digest"] != second["rule_digest"]:
         return no_draw("different_rules")
+    if compared["missing"]:
+        return not_supplied()
+    candidates = compared["candidates"]
+    if not candidates:
+        return no_draw("no_candidate")
     later = max(first, second, key=lambda e: e["leaf_index"])
     seed = hashlib.sha256(bytes.fromhex(later["receipt_signature"])).hexdigest()
-    lists = {s: {d["reference"] for d in counting[s]["list"]} for s in SIDES}
-    held = {s: {d["reference"] for d in counting[s]["list"] if d["records"]} for s in SIDES}
-    both = lists["buyer"] & lists["seller"]
-    one_sided = [{"reference": r, "listed_by": s, "backed": r in held[s]}
-                 for s in SIDES for r in sorted(lists[s] - both)]
-    missing = [s for s in SIDES if held[s] & set(withheld)]
-    if missing:
-        return {"outcome": "not_checked", "reason": f"the {missing[0]} did not supply a listed record"}
-    candidates = held["buyer"] | held["seller"]
-    if not candidates:
-        return {**no_draw("no_candidate"), "one_sided": one_sided}
     cases = sorted(sorted(candidates, key=lambda r: (ordering(seed, r), r))[:RULE["sample_size"]])
-    return {"outcome": "drawn", "seed": seed, "candidates": sorted(candidates), "cases": cases, "one_sided": one_sided}
+    return {"outcome": "drawn", "seed": seed, "candidates": sorted(candidates), "cases": cases, **compared["members"]}
 
 
 BUYER = ["d1", "d2", "d3", "d4"]
@@ -152,8 +179,10 @@ def cases() -> list:
          "not_checked", "an earlier entry under this subject is unexplained")
     case("missing-commitment", "The seller committed nothing", [commit(10, "buyer", BUYER)], "no_draw",
          "missing_commitment")
-    case("different-rules", "The two commitments carry different draw rules",
-         [commit(10, "buyer", BUYER), commit(20, "seller", SELLER, rule="e" * 64)], "no_draw", "different_rules")
+    other = case("different-rules", "The seller leaves d3 off and commits to a different rule: no draw, and d3 is "
+                 "still named", [commit(10, "buyer", BUYER), commit(20, "seller", SELLER, rule="e" * 64)],
+                 "no_draw", "different_rules")
+    assert [o["reference"] for o in other["one_sided"]] == ["d3"]
     return out
 
 
@@ -181,10 +210,12 @@ def manifests() -> dict:
         "lists": {"buyer": {"digest": "a" * 64, "count": 4}, "seller": {"digest": "b" * 64, "count": 3}},
         "outcome": "drawn",
         "seed": "5" * 64,
-        "cases": ["d1", "d2", "d3"],
+        "cases": ["d1", "d3"],
+        "candidate_count": 4, "unbacked_shared_count": 0,
         "one_sided": [{"reference": "d3", "listed_by": "buyer", "backed": True}],
     }
-    no_draw = {k: v for k, v in drawn.items() if k not in ("seed", "cases", "one_sided")}
+    no_draw = {k: v for k, v in drawn.items() if k not in ("seed", "cases", "one_sided", "candidate_count",
+                                                     "unbacked_shared_count")}
     no_draw.update(outcome="no_draw", no_draw_reason="the seller registered no commitment for the period",
                    lists={"buyer": drawn["lists"]["buyer"]})
     named = {"pos-example-org-sample-manifest-drawn": drawn, "pos-example-org-sample-manifest-no-draw": no_draw,

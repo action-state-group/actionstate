@@ -1,8 +1,8 @@
 {
   "attempt": 1,
+  "candidate_count": 4,
   "cases": [
     "d1",
-    "d2",
     "d3"
   ],
   "draw_rule": {
@@ -50,5 +50,6 @@
   "seed": "5555555555555555555555555555555555555555555555555555555555555555",
   "stratification": {
     "held_out": 2
-  }
+  },
+  "unbacked_shared_count": 0
 }

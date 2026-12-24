@@ -263,8 +263,22 @@ def _without(rules: list, rule: object) -> list:
     return [r for r in rules if r != rule]
 
 
+def draw_count_findings(doc: dict) -> list:
+    """What JSON Schema cannot say: a drawn v2 sample has min(sample_size, candidate_count) cases."""
+    if doc.get("outcome") != "drawn":
+        return []
+    want = min(doc["draw_rule"]["sample_size"], doc["candidate_count"])
+    got = len(doc["cases"])
+    return [] if got == want else [f"SAMPLE-COUNT: {got} cases, the rule draws {want}"]
+
+
 def main() -> int:
     findings = []
+    drawn_path = Path(__file__).resolve().parents[1] / "testdata/judge/sample-manifest/pos-example-org-sample-manifest-drawn.json"
+    drawn_doc = json.loads(drawn_path.read_text(encoding="utf-8"))
+    findings += draw_count_findings(drawn_doc)
+    if not draw_count_findings({**drawn_doc, "cases": [*drawn_doc["cases"], "one-too-many"]}):
+        findings.append("TOOTHLESS: a case beyond sample_size is not reported")
     if generate_draw_vectors.main_check() != 0:
         findings.append("STALE-DRAW-VECTORS: schemas/generate_draw_vectors.py writes something else")
 

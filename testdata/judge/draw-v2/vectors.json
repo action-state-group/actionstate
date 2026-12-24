@@ -75,6 +75,8 @@
           "d2",
           "d3"
         ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
         "one_sided": [
           {
             "reference": "d3",
@@ -157,6 +159,8 @@
           "d2",
           "d3"
         ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
         "one_sided": []
       }
     },
@@ -237,6 +241,8 @@
           "d2",
           "d4"
         ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
         "one_sided": [
           {
             "reference": "d3",
@@ -429,6 +435,8 @@
       "expected": {
         "outcome": "no_draw",
         "reason": "no_candidate",
+        "candidate_count": 0,
+        "unbacked_shared_count": 1,
         "one_sided": [
           {
             "reference": "x1",
@@ -511,7 +519,16 @@
       },
       "expected": {
         "outcome": "no_draw",
-        "reason": "attempt_closed"
+        "reason": "attempt_closed",
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
       }
     },
     {
@@ -639,6 +656,8 @@
           "d1",
           "d2"
         ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
         "one_sided": [
           {
             "reference": "d3",
@@ -727,6 +746,8 @@
           "d2",
           "d3"
         ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
         "one_sided": [
           {
             "reference": "d3",
@@ -815,6 +836,8 @@
           "d2",
           "d3"
         ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
         "one_sided": [
           {
             "reference": "d3",
@@ -898,6 +921,8 @@
           "d2",
           "d3"
         ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
         "one_sided": [
           {
             "reference": "d3",
@@ -1011,7 +1036,16 @@
       },
       "expected": {
         "outcome": "no_draw",
-        "reason": "earlier_attempt_open"
+        "reason": "earlier_attempt_open",
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
       }
     },
     {
@@ -1122,7 +1156,7 @@
     },
     {
       "id": "different-rules",
-      "description": "The two commitments carry different draw rules",
+      "description": "The seller leaves d3 off and commits to a different rule: no draw, and d3 is still named",
       "inputs": {
         "sample_size": 2,
         "attempt": 1,
@@ -1178,7 +1212,16 @@
       },
       "expected": {
         "outcome": "no_draw",
-        "reason": "different_rules"
+        "reason": "different_rules",
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
       }
     }
   ]

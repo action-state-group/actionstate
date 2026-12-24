@@ -267,6 +267,14 @@
             }
           },
           "uniqueItems": true
+        },
+        "candidate_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unbacked_shared_count": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "allOf": [
@@ -348,17 +356,49 @@
                   ]
                 }
               ]
-            },
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "lists"
+            ],
             "properties": {
-              "one_sided": {
-                "items": {
-                  "properties": {
-                    "backed": {
-                      "const": false
-                    }
-                  }
-                }
+              "lists": {
+                "required": [
+                  "buyer",
+                  "seller"
+                ]
               }
+            }
+          },
+          "then": {
+            "required": [
+              "one_sided",
+              "candidate_count",
+              "unbacked_shared_count"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "one_sided"
+                  ]
+                },
+                {
+                  "required": [
+                    "candidate_count"
+                  ]
+                },
+                {
+                  "required": [
+                    "unbacked_shared_count"
+                  ]
+                }
+              ]
             }
           }
         }
