@@ -11,7 +11,7 @@ name: viewer
 on:
   push:
     branches: [main]
-    paths: ["report/viewer/**", ".github/workflows/viewer.yml", ".github/scripts/paths-changed.sh", ".github/scripts/viewer-ts-affected.sh", ".github/scripts/test_viewer_ts_affected.py"]
+    paths: ["report/viewer/**", ".github/workflows/viewer.yml", ".github/aac-ref", ".github/scripts/paths-changed.sh", ".github/scripts/viewer-ts-affected.sh", ".github/scripts/test_viewer_ts_affected.py"]
   # Every pull request, so `viewer result` can be a required check; the changes job
   # skips the rest when the pull request touches none of the push paths.
   pull_request:
@@ -120,14 +120,16 @@ jobs:
           git init -q "$RUNNER_TEMP/aac-charts"
           git -C "$RUNNER_TEMP/aac-charts" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$rev"
           python scripts/check-chart-golden.py --aac "$RUNNER_TEMP/aac-charts"
-      # Warns, never fails: a vendored agent-action-capsule file that AAC's
-      # main has since changed is due to be re-vendored, with the AAC release
+      # Warns, never fails: a vendored agent-action-capsule file that AAC (at .github/aac-ref)
+      # has since changed is due to be re-vendored, with the AAC release
       # capsule-viewer pins.
-      - name: Vendored agent-action-capsule files against its main (warning)
+      - name: Vendored agent-action-capsule files against .github/aac-ref (warning)
         continue-on-error: true
         run: |
-          git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$RUNNER_TEMP/aac-main"
-          python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac-main" || echo "::warning::vendored agent-action-capsule files differ from its main; re-vendor them with the next AAC pin bump"
+          git init -q "$RUNNER_TEMP/aac-main"
+          git -C "$RUNNER_TEMP/aac-main" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$(grep -v '^#' "$GITHUB_WORKSPACE/.github/aac-ref")"
+          git -C "$RUNNER_TEMP/aac-main" checkout -q FETCH_HEAD
+          python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac-main" || echo "::warning::vendored agent-action-capsule files differ from .github/aac-ref; re-vendor them with the next AAC pin bump"
       - name: Release helper
         run: pytest -q .github/test_release.py
       # Which ts tests a pull request runs (viewer-ts-affected.sh); the tests

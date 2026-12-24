@@ -78,6 +78,7 @@ import stage  # noqa: E402
 from acp import demo as acp_demo  # noqa: E402
 from ucp import checkout as ucp_checkout  # noqa: E402
 from ucp import demo as ucp_demo  # noqa: E402
+from ucp import shopper as ucp_shopper  # noqa: E402
 import wire  # noqa: E402
 import wording  # noqa: E402
 from cast import ADJUDICATOR, BUYER, HELD_FROM, SAMPLE_DEALS, SCENARIO, SELLERS, label  # noqa: E402
@@ -1046,6 +1047,12 @@ class Declined(Said):
     the agent's instruction text as any :class:`Said`."""
 
 
+def _not_opened(path) -> str:
+    """The words for a page that was written and not opened; with opening switched off, that nothing failed (#1890)."""
+    off = ", because opening pages is turned off here" if os.environ.get("ARD_OPEN_PAGES") == "0" else ""
+    return f"was written (not opened{off}): {path}"
+
+
 def _refusal(exc: BaseException) -> str:
     """A tool's refusal without raw output (evidencebook-skills#327). The demo's refusals and capsulectl's error words
     are written for a person and stay; a refusal that carries a verb's raw output (JSON, or a long dump), whatever
@@ -1054,6 +1061,10 @@ def _refusal(exc: BaseException) -> str:
     text = str(exc)
     if isinstance(exc, Said):
         return text
+    if isinstance(exc, LookupError):  # a bare Python error ("unknown encoding: ...", a missing key) says nothing to a person (#2448)
+        _log(f"a tool failed: {exc!r}")
+        return ("this step stopped on an unexpected error, so I can't say whether it finished. Check before you try it again "
+                "(the reason is in agent.log)")
     if "{" in text or len(text) > 400:  # whatever wrapped it (a tool that wraps capsulectl's refusal in a RuntimeError)
         _log(f"a tool refused: {exc!r}")
         return "this step was refused (the reason is in agent.log)"
@@ -1208,7 +1219,7 @@ def _proposed(per_order_msat: int | None, weekly_msat: int | None) -> dict[str, 
 #: What the search says when she has no spending limit and her ask named no amount, written to the person because the
 #: agent repeats a tool line word for word (#572; Sherlock2).
 NO_LIMIT_TO_SET = (" To set limits, name the most you'll pay on one order and the most over 7 days; you'll be asked to "
-                   "confirm each in a dialog, and it isn't your limit until you do.")
+                   "confirm each, and it isn't your limit until you do.")
 
 
 def no_limit_yet(s: Session) -> str:
@@ -1630,7 +1641,7 @@ def ard_ucp_find(query: str) -> None:
         return
     for i, f in enumerate(found, 1):
         o = f.offer
-        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {feeds.dollars(o.amount_cents)} each")
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {ucp_demo.usd(o.amount_cents)} each")
     print(ucp_demo.NOTE)
 
 
@@ -1645,8 +1656,10 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
     with _ucp_lock:  # one purchase at a time, and none twice from one search
         mine = [f for f in _ucp_found if f.offer.seller == key]
         if not mine:
-            raise Said(f"Search first with ard_ucp_find, then name a seller it listed (or search again if you already ordered "
-                       f"this). Nothing was ordered. {ucp_demo.NOTE}")
+            if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out
+                raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
+            raise Said(f"Search first, then name a seller the search listed (or search again if you already ordered this). "
+                       f"Nothing new was ordered. {ucp_demo.NOTE}")
         if product.strip():
             mine = [f for f in mine if f.offer.product_id == product.strip()]
             if not mine:
@@ -1655,7 +1668,7 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
             raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
                        f"which one, then pass its id as product. Nothing was ordered. {ucp_demo.NOTE}")
         if not _window_running({"id": key}, strict=True):  # closed since the search: nothing is sent to its endpoint
-            raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
+            raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
         try:
             got = _ucp().buy(mine[0], quantity)
         except ucp_demo.Refused as exc:
@@ -1663,7 +1676,15 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
                 _ucp_found = [f for f in _ucp_found if f is not mine[0]]
             raise Said(str(exc)) from None  # whole: an unknown order says so, and must not be shortened to a plain refusal
         _ucp_found = [f for f in _ucp_found if f is not mine[0]]
+    _on_rail(session(), key, got)
     print("\n".join(got.lines))
+
+
+def _on_rail(s, key: str, got: "ucp_demo.Bought") -> None:
+    """A placed UCP order's simulated payment, for the payment rail's screen (evidencebook#1747). The order's total is in US
+    cents and nothing is paid, so it is written on the dollar run only: the screen of an msat run would read cents as msat."""
+    if os.environ.get("ARD_RAIL") == "ucp":
+        feeds.payment(s.home, "paid", BUYER, key, got.purchase.total_cents, got.purchase.order_id, "simulated")
 
 
 @_tool("maya", *_B_BUYER)
@@ -1742,7 +1763,7 @@ def ard_acp_find(query: str) -> None:
         return
     for i, f in enumerate(found, 1):
         o = f.offer
-        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {feeds.dollars(o.amount_cents)} each")
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {acp_demo.usd(o.amount_cents)} each")
     print(acp_demo.NOTE)
 
 
@@ -1758,8 +1779,10 @@ def ard_acp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
     with _acp_lock:  # one purchase at a time, and none twice from one search
         mine = [f for f in _acp_found if f.offer.seller == key]
         if not mine:
-            raise Said(f"Search first with ard_acp_find, then name a seller it listed (or search again if you already ordered "
-                       f"this). Nothing was ordered. {acp_demo.NOTE}")
+            if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out
+                raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {acp_demo.NOTE}")
+            raise Said(f"Search first, then name a seller the search listed (or search again if you already ordered this). "
+                       f"Nothing new was ordered. {acp_demo.NOTE}")
         if product.strip():
             mine = [f for f in mine if f.offer.product_id == product.strip()]
             if not mine:
@@ -1768,7 +1791,7 @@ def ard_acp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
             raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
                        f"which one, then pass its id as product. Nothing was ordered. {acp_demo.NOTE}")
         if not _window_running({"id": key}, strict=True):
-            raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {acp_demo.NOTE}")
+            raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {acp_demo.NOTE}")
         try:
             got = _acp().buy(mine[0], quantity)
         except acp_demo.Refused as exc:
@@ -1963,19 +1986,9 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
               f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
         return
     guest = _guest(deal_id)
-    try:
-        shown = receipt.shown_rows(p, deal_id)
-    except (pt.Refused, receipt.ReceiptError) as exc:
-        p.log(f"the receipt's rows of {deal_id} after her statement: {exc!r}")
-        print(f"Your receipt for deal {deal_id[5:13]} could not be read, so its state is not shown here: "
-              f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
-        return
-    lines = receipt.row_lines(rep.get("report", rep), shown, record=flow.delivery_record(p, deal_id), real=_real(), guest=guest)
-    print(f"Your receipt for deal {deal_id[5:13]} now says:")
-    for line in lines:
-        print(f"{line[:1].upper()}{line[1:]}.")
-    if guest:
-        print(wording.HOSTED_CANNOT_DISPUTE)
+    rows = "; ".join(receipt.row_lines(rep.get("report", rep), record=flow.delivery_record(p, deal_id), real=_real(),
+                                      guest=guest))
+    print(f"Your receipt for deal {deal_id[5:13]} now says: {rows}." + (f" {wording.HOSTED_CANNOT_DISPUTE}" if guest else ""))
 
 
 def _guest(deal_id: str) -> bool:
@@ -2347,15 +2360,23 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
     deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)  # read before the order: a failure here orders nothing
     deal.product = product
     with _ucp_lock:
+        # the code may be spent: refuse before asking them to approve (#2448). Read under the lock, so a second call waits
+        # for the first's outcome; an order that may exist, or one this window could not save, counts too
+        spent = vars(s).setdefault("spent_codes", set())
+        if agreed.deal_id in spent or any(d.deal_id == agreed.deal_id for d in s.deals):
+            raise Said(f"{ucp_shopper.CODE_WORDS['discount_code_used'].format(seller=name)} {ucp_demo.NOTE}")
         try:
             got = _ucp().buy_agreed(key, name, product, agreed.terms["price_msat"], agreed.code, agreed.deal_id,
                                     seller_b.terms_words({k: v for k, v in agreed.terms.items() if k != "price_msat"}))
         except ucp_demo.Refused as exc:
             if exc.order_unknown:  # an order may exist: the limit counts the agreed amount, as it would for a placed order
+                spent.add(agreed.deal_id)
                 _count_order(s, agreed.deal_id, agreed.terms["price_msat"])
             raise Said(str(exc)) from None
+        spent.add(agreed.deal_id)
         _count_order(s, agreed.deal_id, got.purchase.total_cents)  # the 7-day limit counts this order (the claim and return follow)
         deal.price_msat = got.purchase.total_cents  # cents on the dollar run
+        _on_rail(s, key, got)
         _open_deal(s, deal, key, product)
     print("\n".join(got.lines))
 
@@ -2552,7 +2573,7 @@ def _ucp_order_lines(agent) -> list[str]:
                 False: " Your History card does not count this order: there is no agreement signed by both sides."
                 }.get(n.get("agreed"), "")
         via = "ACP checkout" if n.get("protocol") == "acp" else "UCP catalog"
-        out.append(f"Order placed through your {via}: {what}, {feeds.dollars(int(n.get('total', 0)))} in all, "
+        out.append(f"Order placed through your {via}: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
                    f"order {n['order_id']}. {link} The payment is simulated: no money moved. "
                    f"Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped.{card}")
     return out
@@ -2637,7 +2658,7 @@ def ard_return_item(seller: str, condition: str) -> None:
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is paid in this window. Nothing was sent.")
     try:
         buyer_b.return_item(s.home, s.maya, deal, seller_b.catalog()[key][getattr(deal, "product", None) or _b_product(key)]["title"],
-                            SELLERS[key]["label"], condition, print)
+                            SELLERS[key]["label"], condition, print, payee=buyer.payee(BUYER, key))
     except pt.Refused as exc:
         raise Said(f"{exc}.") from None
 
@@ -3053,7 +3074,7 @@ def _open_receipt_page(deal: str, seller: str = "", earlier: bool = False) -> No
         return
     opened = pages.open_page(path)
     head = f"{name}: your" if ROLE in SELLERS else "Your"  # Maya is spoken to, never named or called "its" (#659)
-    print(f"{head} receipt page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
+    print(f"{head} receipt page " + ("opened in the browser." if opened else _not_opened(path)))
 
 
 @_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)
@@ -3139,14 +3160,14 @@ def _open_card_page(seller: str) -> None:
         path = pages.received_card_page(s.maya, ev.read, key, agreed, got[0] if got else hosted, ev.listing,
                                         hosted=hosted is not None, on_drawn=drawn.append)
         opened = pages.open_page(path)
-        print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
+        print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else _not_opened(path)))
         if drawn and _predates_a_deal(s.home, drawn[0], [d for d in agreed if d.seller == key]):
             print(f"This page is from before your latest deal with {SELLERS[key]['label']}, so that deal may not be on it yet.")
         return
     p, name = _own()
     path = pages.card_page(p, name, rail=_rail_name(), seller=ROLE in SELLERS)
     opened = pages.open_page(path)
-    print("Your History card page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
+    print("Your History card page " + ("opened in the browser." if opened else _not_opened(path)))
 
 
 @_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)

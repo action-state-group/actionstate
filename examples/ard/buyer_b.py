@@ -318,20 +318,21 @@ def _collect_receipt(home: Path, p: pt.Party, deal: by.Deal, record_id: str, say
 
 
 def return_item(home: Path, p: pt.Party, deal: by.Deal, item: str, who: str, condition: str, say: Callable[[str], None],
-                seconds: float = 30) -> str:
+                seconds: float = 30, payee: dict | None = None) -> str:
     """Becket's return of the item on an agreed deal (#1818 Act 3): an event on the deal's own id, ``return_used`` or
     ``return_unused``, sealed here and sent to the seller, whose own record answers it (pairing the two on the card).
     A deal's item is returned once: a repeated call (a repeated model call) is refused, so it never counts a second
     return; one that finds the return sealed but not yet sent sends that same record. Returns stay free: this asks for
     no money back and sets no score. Returns the record's id."""
-    # ``who`` is the name the payment was checked under: another one reads as another shop (#2789)
+    # ``who`` and ``payee`` are the ones the payment was checked under: without them the shop reads as another website,
+    # and the check offers only Hold (#2789)
     if condition not in ("used", "unused"):
         raise pt.Refused("A return is used or unused")
     with _RETURN_LOCK:
         sealed = _noted(p, RETURNED, deal.deal_id)
         if sealed is None:
             f, record_id = p.perform_return(deal.deal_id, f"return_{condition}", item, who,
-                                            f"I am returning the item as {condition}.")
+                                            f"I am returning the item as {condition}.", payee=payee)
             sealed = {"deal_id": deal.deal_id, "record_id": record_id, "file": f, "condition": condition}
             p.note(RETURNED, sealed)
         record_id = sealed["record_id"]

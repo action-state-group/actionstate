@@ -1055,7 +1055,7 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 		return err
 	}
 	// Said last, once the session is closed.
-	defer func() { err = sayRulesRefusal(c, p, err) }()
+	defer func() { err = sayCodedRefusal(c, sayRulesRefusal(c, p, err)) }()
 	defer func() { err = errors.Join(err, s.close()) }()
 	var events []sealedEvent
 	if needDeal {
@@ -2241,7 +2241,11 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 			return cli.InputError("this check passed; no answer is needed")
 		}
 		if !slices.ContainsFunc(check.Options, func(o dealOption) bool { return o.ID == a.Choice }) {
-			return cli.InputError("--choice is not one of the options the check offered")
+			offered := make([]string, len(check.Options))
+			for j, o := range check.Options {
+				offered[j] = o.ID
+			}
+			return cli.InputError(fmt.Sprintf("--choice %q is not one of the options the check offered: %s", a.Choice, strings.Join(offered, ", ")))
 		}
 		if err := judgeShownOptions(check.Options, a.ShownOptions); err != nil {
 			return err
@@ -2256,9 +2260,12 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 			}
 		}
 		switch {
-		case answered:
+		case answered && a.Choice == "proceed":
 			a.Reason = approvalAnswered
-		case changed:
+		case a.Choice != "proceed": // a no is always the current answer (actionstate#2969)
+		// A card made before a yes was taken back authorizes nothing, so
+		// a yes to it is not applied either.
+		case changed, a.Choice == "proceed" && yesTakenBack(events, i):
 			a.Reason = approvalChanged
 		}
 		// The record says what the user chose. A stale answer cannot authorize
@@ -2623,6 +2630,7 @@ func dealCheckCommand() *cobra.Command {
 			// An earlier card promised to ask again before paying: the pay
 			// pauses for it, so the user's answer is sealed (capsule-cli#344).
 			state.promisedAsk = promisedPay(events, state, snap)
+			state.saidNo = saidNoTo(events, snap.Action)
 			result := evaluateDeal(state, snap)
 			result.Materiality = predicate.Ref()
 			if result.Remote, err = dealRemoteCheck(ctx, state, snap, result); err != nil {
@@ -2690,7 +2698,7 @@ func dealCheckCommand() *cobra.Command {
 			settleCheck(&result, state)
 			result.Snapshot = snapped.CapsuleID
 			// The card, in the profile's words (capsule-cli#344): one tag,
-			// one question, the facts, at most two reasons and the buttons.
+			// one question, the facts, the reasons and the buttons.
 			// On a pause or a deny its text is the card the answer is sealed
 			// against. A passing check has no card.
 			labelOptions(words, &result, snap, state)

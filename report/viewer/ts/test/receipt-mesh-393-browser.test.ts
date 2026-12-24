@@ -83,32 +83,69 @@ describe.skipIf(executablePath === undefined)(
         rmSync(directory, { recursive: true, force: true });
     });
 
+    const pageFile = (
+      name: string,
+      mod: string,
+      man: string,
+      label: string,
+    ): string => {
+      const code = repo("go", "receipt", mod);
+      const manifest = JSON.parse(repo("go", "receipt", man)) as {
+        executable: { style_sha256: string[] };
+      };
+      const bundle = JSON.parse(
+        repo("tests", "testdata", "receipt", `${name}.bundle.json`),
+      ) as unknown;
+      const report = JSON.parse(
+        repo("tests", "testdata", "receipt", `${name}.verify.json`),
+      ) as unknown;
+      const html = emitEvidenceGraphHtml(bundle as never, runtime, {
+        coreRuntimeSha256: hex(runtime),
+        modules: [
+          {
+            code,
+            sha256: hex(code),
+            styleSha256: manifest.executable.style_sha256,
+          },
+        ],
+        bootstrap: `const REPORT = ${escapeJsonForHtmlScript(JSON.stringify(report))}; renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { depth: "L2", verifierReport: REPORT, audience: "keep" }).then(() => { window.__RENDERED__ = true; });`,
+      });
+      const file = join(directory, `${name}-${label}.html`);
+      writeFileSync(file, html);
+      return file;
+    };
+
+    it("the provider page's tiles end where the boxes below end, on a laptop (actionstate#3001)", async () => {
+      const [, name, mod, man] = PAGES[1];
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      try {
+        await page.goto(`file://${pageFile(name, mod, man, "laptop")}`);
+        await waitForRendered(page);
+        const edges = await page.evaluate(() => {
+          const tiles = [...document.querySelectorAll(".cv-metric")].map((n) =>
+            n.getBoundingClientRect(),
+          );
+          const box = document
+            .querySelector('[data-surface="trust"]')!
+            .getBoundingClientRect();
+          return {
+            left: Math.min(...tiles.map((t) => t.left)) - box.left,
+            right: Math.max(...tiles.map((t) => t.right)) - box.right,
+          };
+        });
+        expect(Math.abs(edges.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(edges.right)).toBeLessThanOrEqual(1);
+      } finally {
+        await page.close();
+      }
+    }, 60_000);
+
     for (const [who, name, mod, man] of PAGES)
       for (const opened of [false, true])
         it(`the ${who} page's width is the window's, ${opened ? "every section open" : "as it first draws"}`, async () => {
-          const code = repo("go", "receipt", mod);
-          const manifest = JSON.parse(repo("go", "receipt", man)) as {
-            executable: { style_sha256: string[] };
-          };
-          const bundle = JSON.parse(
-            repo("tests", "testdata", "receipt", `${name}.bundle.json`),
-          ) as unknown;
-          const report = JSON.parse(
-            repo("tests", "testdata", "receipt", `${name}.verify.json`),
-          ) as unknown;
-          const html = emitEvidenceGraphHtml(bundle as never, runtime, {
-            coreRuntimeSha256: hex(runtime),
-            modules: [
-              {
-                code,
-                sha256: hex(code),
-                styleSha256: manifest.executable.style_sha256,
-              },
-            ],
-            bootstrap: `const REPORT = ${escapeJsonForHtmlScript(JSON.stringify(report))}; renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { depth: "L2", verifierReport: REPORT, audience: "keep" }).then(() => { window.__RENDERED__ = true; });`,
-          });
-          const file = join(directory, `${name}-${opened}.html`);
-          writeFileSync(file, html);
+          const file = pageFile(name, mod, man, String(opened));
           const page = await browser.newPage({
             viewport: { width: 393, height: 900 },
           });

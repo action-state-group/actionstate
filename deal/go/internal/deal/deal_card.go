@@ -16,8 +16,9 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
-// The check card (capsule-cli#344): one tag, one question, the facts, at
-// most two reasons, at most one thing good to know, what comes next, and the
+// The check card (capsule-cli#344): one tag, one question, the facts, two
+// reasons (more only for reasons that stop the payment and lines of the
+// user's own rule), at most one thing good to know, what comes next, and the
 // buttons. Its text (cardText) is what the user answers and what an answer
 // is sealed against (card_commitment). Rule ids, selector names, the ruleset,
 // unmeasured rules, defaults and ids never reach it: they stay in the sealed
@@ -56,6 +57,8 @@ type cardFacts struct {
 	// withinCap is the amount the person gave for this purchase ("$50") when the total is within it and a
 	// lower per-order limit is the one over (withinCap function); "" otherwise.
 	withinCap string
+	// limitShown is that the card's facts say "within your" or "over your" a limit (limitShown).
+	limitShown bool
 	// notAsked says what the user asked for beside what this is, or "" when
 	// the check found no such difference.
 	notAsked string
@@ -79,6 +82,8 @@ type cardFacts struct {
 	// beside another rule's deny says nothing about why that rule denied.
 	acceptanceRefused bool
 	unnamed           string
+	// owed, when set, receives the lines of the user's own rule that cardWhy said on a payment.
+	owed *[]string
 }
 
 // cardReasons is the collapse table, in priority order: a card shows the
@@ -90,6 +95,21 @@ type cardFacts struct {
 // and a rules escalation is not said again when a row above already says
 // why. Tested row by row (TestTheCardCollapsesReasons).
 var cardReasons = []cardReason{
+	{key: "card.why.said_no", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidOther })
+	}},
+	{key: "card.why.said_no.called", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidCalled })
+	}},
+	{key: "card.why.said_no.late_yes", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidLateYes })
+	}},
+	{key: "card.why.said_no.stopped", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidStopped })
+	}},
+	{key: "card.why.said_no.too_late", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == saidTooLate })
+	}},
 	{key: "card.why.payee_changed", rules: []string{"payee_or_contact_changed"}},
 	{key: "card.why.held_site", rules: []string{ruleSwitchedSite}},
 	{key: "card.why.credentials_requested", rules: []string{"credentials_requested", "verification_code_request"}},
@@ -151,6 +171,7 @@ var cardReasons = []cardReason{
 		return hasRule(r, "first_disclosure") && r.Recipient != nil && len(r.Recipient.Unapproved) > 0 && len(r.Recipient.First) == 0
 	}},
 	{key: "card.why.not_asked", rules: []string{"not_asked"}},
+	{key: "card.why.check_item", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return uncheckedItem(r) != "" }},
 	{key: "card.why.agent_picked", rules: []string{ruleAgentPicked}},
 	{key: "card.why.unattributed_pick", rules: []string{ruleUnattributedPick}},
 	{key: "card.why.terms_changed", rules: []string{"terms_changed"}},
@@ -168,22 +189,32 @@ var cardReasons = []cardReason{
 	{key: "card.why.first_dealing", when: func(r dealCheckResult, snap dealSnapshot, f cardFacts) bool {
 		return snap.Action == "pay" && r.Recipient != nil && (r.Recipient.FirstTime || firstPayeeFailed(r)) && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
 	}},
-	{key: "card.why.promised", rules: []string{"promised_ask"}},
+	{key: "card.why.promised", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
+		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "promised_ask" && !isSaidNo(d.Field) })
+	}},
 }
 
 // cardWhy are the card's reasons: the first two rows of the collapse table
 // that apply, each said once, plus the repeat line when it applies, which
 // takes neither place (Sherlock, evidencebook#2726): a repeat never removes a
 // reason the card would show without it. A rules escalation only speaks when
-// nothing above it does.
+// nothing above it does. A reason that stops the payment (stopRules) is never
+// dropped, by the two places or by a later cut (evidencebook#2981).
 func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) []string {
 	rules, questions := map[string]bool{}, map[string]bool{}
 	for _, d := range r.Differences {
 		rules[d.Rule], questions[d.Question] = true, true
 	}
 	var why []string
-	pickSaid, capSaid := false, false
-	places := 0 // of the two usual reasons; the repeat line counts in neither
+	pickSaid, capSaid, ruleAdded := false, false, false
+	ruleSaid := false
+	var stops []string // the reasons of stopRules that why says
+	// A rule of the user's own that holds a payment is always named, with the
+	// first dealing beside it: another reason taking a place or ranking higher
+	// never drops it. A limit of theirs that failed already names it.
+	held := snap.Action == "pay" && rules["rules_escalate"] && !rules["rules_deny"]
+	places := 0  // of the two usual reasons; the repeat line counts in neither
+	itemAt := -1 // where why says the unchecked item
 	for _, row := range cardReasons {
 		applies := row.when != nil && row.when(r, snap, f)
 		for _, rule := range row.rules {
@@ -193,9 +224,26 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			applies = applies || questions[q]
 		}
 		repeat := row.key == "card.why.repeat"
-		if !applies || (places == 2 && !repeat) || (row.key == "card.why.rules_ask" && places > 0) {
+		isPickRow := row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
+		skip := (places >= 2 && !repeat && !(itemAt >= 0 && isPickRow)) || (row.key == "card.why.rules_ask" && places > 0)
+		// The deal's cap with the rules' first-payee finding is already the rules'
+		// reason in their words (evidencebook#1857): nothing is added to it.
+		// A failed limit counts as said only if a line shown says its figure.
+		unsaid := slices.ContainsFunc(f.brokenLimit, func(l limitSaid) bool {
+			return !slices.ContainsFunc(why, func(s string) bool { return strings.Contains(s, l.phrase) })
+		})
+		limitSaidAlready := len(f.brokenLimit) > 0 && !unsaid ||
+			len(f.brokenLimit) == 0 && capSaid && (ruleLimitFailed(r) || firstPayeeFailed(r))
+		stop := slices.ContainsFunc(row.rules, func(rule string) bool { return stopRules[rule] })
+		// Beside a reason that stops the payment, what a rail with no way back
+		// cannot do is always said (Sherlock on evidencebook#2981).
+		owed := stop || row.key == "card.why.no_protection" && len(stops) > 0 || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
+		if !applies || (skip && !owed) {
 			continue
 		}
+		// A row said only because it is owed takes no place, so no other reason
+		// is displaced or newly let in by it.
+		extra := owed && (skip || row.key == "card.why.first_dealing" && ruleAdded && !pickSaid)
 		// A first dealing is said only beside the rules' own reason, never
 		// in its place; or beside the agent's pick when the rules asked too,
 		// whose reason the pick takes the place of (evidencebook#953).
@@ -205,6 +253,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			continue
 		}
 		what := f.picked
+		if row.key == "card.why.check_item" {
+			what = uncheckedItem(r)
+		}
 		if row.key == "card.why.unattributed_pick" {
 			what = f.unnamed
 		}
@@ -223,6 +274,12 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			if key == "card.why.limit_failed" {
 				key, v = limitFailedKey(f)
 			}
+			// Beside a limit the card shows, "your rules" means the rest of them (Sherlock on
+			// evidencebook#2756).
+			if key == "card.why.rules_not_checked" && f.limitShown && hasRule(r, "rules_not_checked") {
+				key = "card.why.rules_not_checked.rest"
+			}
+
 			// Said from the rules' finding alone, for a seller the deal memory knows, it claims no more than the
 			// finding proves (#1857, Sherlock2's words): a profile-wide finding found no payment in the history
 			// window; a per-deal one (r02 and r06 keyed by deal) cannot tell whether an earlier deal was paid.
@@ -253,20 +310,43 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		}
 		// The two kinds of pick are one reason, assembled whole before the
 		// cap is counted: neither takes the other reasons' place.
-		if row.key == "card.why.unattributed_pick" && pickSaid {
+		if row.key == "card.why.unattributed_pick" && (f.unnamed == "" || (pickSaid && f.picked != "")) {
 			continue
 		}
-		if row.key == "card.why.agent_picked" && rules[ruleUnattributedPick] && text != "" {
+		if row.key == "card.why.agent_picked" && rules[ruleUnattributedPick] && f.unnamed != "" && text != "" {
 			text += ", and " + w.Line("card.why.unattributed_pick", cli.V{"what": f.unnamed})
+		}
+		// The unchecked item and the other picks are one reason, so that neither
+		// takes the other reasons' place.
+		isPick := row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
+		if isPick && itemAt >= 0 && text != "" {
+			why[itemAt] = strings.TrimSuffix(why[itemAt], ".") + ", and " + text
+			continue
 		}
 		switch {
 		case text != "" && !slices.Contains(why, text):
 			why = append(why, text)
-			if !repeat {
+			if !repeat && !extra {
 				places++
 			}
+			ruleAdded = ruleAdded || row.key == "card.why.rules_ask" && extra
+			// A failed limit of the user's rules, or the first payment their rules
+			// found beside the deal's cap, is their rule, named.
+			limitNamed := held && (text == limitFailedLine(w, f) || row.key == "card.why.first_dealing" && capSaid && firstPayeeFailed(r))
+			ruleSaid = ruleSaid || row.key == "card.why.rules_ask" || limitNamed
+			// A held payment's line about a limit is the rules' too: no later cut
+			// drops it.
+			if stop {
+				stops = append(stops, text)
+			}
+			if f.owed != nil && (owed || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
+				*f.owed = append(*f.owed, text)
+			}
 			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
-			pickSaid = pickSaid || row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
+			pickSaid = pickSaid || row.key == "card.why.check_item" || row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
+		}
+		if row.key == "card.why.check_item" && text != "" {
+			itemAt = slices.Index(why, text)
 		}
 		// A refusal for an acceptance past the window ends on what to do:
 		// nothing is said after it.
@@ -274,12 +354,23 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			break
 		}
 	}
+	// On a rail with no way back, beside the user's rule that holds the payment
+	// or a reason that stops it, what the rail cannot do is said last and every
+	// other reason keeps its place, so nothing stands above a reason that stops
+	// the payment (Sherlock on evidencebook#2959, #2981). The rail line survives
+	// a later cut.
+	if rail := w.Line("card.why.no_protection", nil); (ruleSaid || len(stops) > 0) && slices.Contains(why, rail) {
+		why = append(slices.DeleteFunc(why, func(s string) bool { return s == rail }), rail)
+		if f.owed != nil {
+			*f.owed = append(*f.owed, rail)
+		}
+	}
 	// The refusal for an old acceptance is always said: it takes the
 	// second place when two reasons above it apply.
 	if f.acceptanceRefused && hasRule(r, "rules_deny") {
 		refusal := w.Line("card.why.rules_deny.acceptance_too_old", cli.V{"days": strconv.Itoa(cli.RulesHistoryDays)})
 		if refusal != "" && !slices.Contains(why, refusal) {
-			if len(why) == 2 {
+			if len(why) == 2 && !slices.Contains(stops, why[1]) {
 				why = why[:1]
 			}
 			why = append(why, refusal)
@@ -683,8 +774,11 @@ type siteMove struct {
 	// shop's own name or payee, which a copied checkout would also give).
 	kind                                string
 	oldName, oldDomain, name, newDomain string
-	// otherPayee is set on a renamed shop whose payee is a third one: the payee switch is said too.
+	// otherPayee is set when the payee is a new one the move's line does not name (a renamed shop
+	// with a third payee, or the old name kept on a new website): the payee switch is said too.
 	otherPayee bool
+	// newPayee is that payee where the card's question names the website in its place.
+	newPayee string
 }
 
 // foldedName is a name compared ignoring case and extra spaces.
@@ -742,6 +836,12 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 			m.kind = "nothing"
 		default:
 			m.kind = "other"
+		}
+		// A new payee the move's line does not name is said too (#3061), also one an earlier record
+		// already put on the deal, which given leaves out as copied.
+		// "New" is what the rules compare: the leg's first payee, or its name where it has none.
+		if p := boundPayee(snap); p != "" && !sameID("payee", p, cli.FirstNonEmpty(held.Payee, held.Name)) && (m.kind != "other" || !sameID("payee", p, cli.FirstNonEmpty(given.Payee, given.Name))) {
+			m.otherPayee, m.newPayee = true, p
 		}
 		if m.kind != "other" {
 			return newDomain, "", m
@@ -978,10 +1078,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	var ruleLines []string
+	ask.Why = cardWhy(w, r, snap, cardFacts{owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
-	ask.GoodToKnow = cardGoodToKnow(w, r)
+	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
 	// Said once, under good to know, never in the reasons. A line that ends in a link is followed by a
 	// line break, not a period (a period would read as part of the link).
 	extra := pickNoteList(w, r, withOfferValues(r.Picked, state), shopDomain(state, snap), false)
@@ -1007,27 +1108,46 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			// The line says the payee changed, so the plain line for that gives its place to the next
 			// reason: a checkout the rules did not admit keeps saying so.
 			changed := w.Line("card.why.payee_changed", nil)
-			if (siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere") && (siteMoved.otherPayee || slices.ContainsFunc(r.Differences, contactChanged)) {
+			if siteMoved.otherPayee || (siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere") && slices.ContainsFunc(r.Differences, contactChanged) {
 				// A contact or a third payee changed too: the plain line stays for it.
 				changed = ""
 			}
 			rest := slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })
 			if changed == "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return stopRules[d.Rule] && d.Rule != "payee_or_contact_changed" }) {
 				// The line above already says the shop differs: a scam warning comes before the
-				// plain line, which the two places would otherwise give it up for.
+				// plain line, which stays among the reasons that stop the payment.
 				plain := w.Line("card.why.payee_changed", nil)
 				if i := slices.Index(rest, plain); i >= 0 {
-					rest = append(slices.Delete(rest, i, i+1), plain)
+					rest = slices.Delete(rest, i, i+1)
+					after := len(rest) - 1
+					for j, why := range rest {
+						if why == w.Line("card.why.credentials_requested", nil) || why == w.Line("card.why.pay_before_seeing", nil) {
+							after = j
+						}
+					}
+					rest = slices.Insert(rest, after+1, plain)
 				}
 			}
 			ask.Why = append([]string{moved}, rest...)
 			if len(ask.Why) > 2 {
-				ask.Why = ask.Why[:2]
+				// The line about the site takes a place; the rules' own lines
+				// are never the ones cut.
+				kept := ask.Why[:2:2]
+				for _, why := range ask.Why[2:] {
+					if slices.Contains(ruleLines, why) {
+						kept = append(kept, why)
+					}
+				}
+				ask.Why = kept
 			}
 		}
 	}
 	// A line about the website or the new name already says who is paid, unless a third payee is.
-	sayWhatChanged(w, state, r, payee, siteMoved != nil && !siteMoved.otherPayee, &ask)
+	said := payee
+	if siteMoved != nil && siteMoved.newPayee != "" {
+		said = siteMoved.newPayee
+	}
+	sayWhatChanged(w, state, r, said, siteMoved != nil && !siteMoved.otherPayee, &ask)
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
@@ -1236,7 +1356,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	if recourse.Refundable != nil {
 		key := "card.facts.not_refundable"
 		if *recourse.Refundable {
-			key = "card.facts.refundable"
+			key = refundableKey(recourse.Rail, "card.facts.refundable")
 		}
 		parts = append(parts, w.Line(key, nil))
 	}
@@ -1262,9 +1382,33 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), " · ")
 }
 
+// limitShown is whether cardFactsLine says the total is within or over a limit.
+func limitShown(state dealState, snap dealSnapshot, r dealCheckResult, terms dealTerms, sameCur bool, broken []limitSaid) bool {
+	if snap.AmountMinor == nil && (terms.PriceMinor == nil || snap.Action != "commit" && snap.Action != "pay") {
+		return false // no facts line
+	}
+	return len(broken) > 0 || state.intent.MaxTotalMinor != nil && (sameCur || hasRule(r, "over_limit"))
+}
+
 // pickPausedOn reports whether the check paused on the pick of field.
 func pickPausedOn(r dealCheckResult, field string) bool {
 	return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return isPickRule(d.Rule) && d.Field == field })
+}
+
+// checkItemPrefix starts the difference of a paused item pick where nothing
+// records what item was asked for (evidencebook#2837).
+const checkItemPrefix = "Check the item: "
+
+// uncheckedItem is that item, or "" when the check holds no such difference.
+func uncheckedItem(r dealCheckResult) string {
+	for _, d := range r.Differences {
+		if isPickRule(d.Rule) && d.Field == "item" {
+			if item, ok := strings.CutPrefix(d.Text, checkItemPrefix); ok {
+				return item
+			}
+		}
+	}
+	return ""
 }
 
 // pickedWords are the agent's paused picks, as one phrase.
@@ -1273,7 +1417,7 @@ func pickPausedOn(r dealCheckResult, field string) bool {
 func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute, provenance bool) string {
 	var said, defaults []string
 	for _, a := range picks {
-		if !pickPausedOn(r, a.Field) || (provenance && provenanceSaid(picks, a.Field)) {
+		if !pickPausedOn(r, a.Field) || (a.Field == "item" && uncheckedItem(r) != "") || (provenance && provenanceSaid(picks, a.Field)) {
 			continue
 		}
 		if isDefaultPick(a) {
@@ -1558,12 +1702,19 @@ func outsideValue(a dealcheck.MaterialityAttribute) string {
 // cardGoodToKnow is at most one line: a choice the agent made that did not
 // pause (never a default: quantity 1, free shipping), or else a claim the
 // decision rests on that nobody checked.
-func cardGoodToKnow(w cli.Wording, r dealCheckResult) string {
+func cardGoodToKnow(w cli.Wording, r dealCheckResult, itemAsked bool) string {
+said:
 	for i, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		key := []string{"card.good_to_know.picked", "card.good_to_know.unattributed"}[i]
 		for _, a := range picks {
 			if isDefaultPick(a) || pickPausedOn(r, a.Field) || (i == 0 && provenanceSaid(picks, a.Field)) {
 				continue
+			}
+			// Where nothing records an item as asked, the card cannot say who
+			// chose it, unless the user handed the agent the choice: the line is
+			// dropped, not moved to the next pick (#2837).
+			if a.Field == "item" && !itemAsked && !a.Delegated {
+				break said
 			}
 			return w.Line(key, cli.V{"what": pickPhrase(a)})
 		}
@@ -1648,10 +1799,13 @@ func promisedPay(events []sealedEvent, state dealState, snap dealSnapshot) bool 
 	// leaves it standing.
 	promisedChecks := map[string]bool{}
 	for _, se := range events {
-		if c := se.Event.Check; se.Event.Kind == "check" && c != nil && hasRule(*c, "promised_ask") {
+		if c := se.Event.Check; se.Event.Kind == "check" && c != nil && c.Action == "pay" && hasRule(*c, "promised_ask") {
 			promisedChecks[se.CapsuleID] = true
 		}
 		if a := se.Event.Approval; a != nil && promisedChecks[a.Check] && a.Proceed && a.Reason == "" {
+			if _, no := laterNo(events, a.Check); no {
+				continue
+			}
 			return false
 		}
 	}
@@ -1748,4 +1902,23 @@ func cardDenial(w cli.Wording, snap dealSnapshot, v cli.V, seller bool) string {
 		}
 	}
 	return w.Line("card.deny.other", v)
+}
+
+// refundableKey is the line that says a payment is refundable: on a rail that
+// cannot be reversed it can only be the seller's promise, and says so
+// (Sherlock on evidencebook#2959).
+func refundableKey(rail, plain string) string {
+	if railsWithoutRecourse[normRail(rail)] {
+		return "card.facts.refundable.seller"
+	}
+	return plain
+}
+
+// ruleLimitFailed is whether a spending limit of the user's rules was exceeded:
+// beside the deal's cap, the line that says it has then named their rule.
+func ruleLimitFailed(r dealCheckResult) bool {
+	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		_, _, _, over := exceededLimit(f)
+		return over
+	})
 }

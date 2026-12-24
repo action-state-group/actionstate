@@ -1,5 +1,5 @@
 """docs/skills/claude-code.md runs the quickstart's commands on a small sample: its judge line is the
-quickstart's, it runs both packs live, and that judge line reaches the `claude` on PATH.
+quickstart's, it runs the three packs live, and that judge line reaches the `claude` on PATH.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
@@ -17,6 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PAGE = (ROOT / "docs" / "skills" / "claude-code.md").read_text()
 GUIDE = (ROOT / "examples" / "quickstart" / "RUNBOOK.md").read_text()
 MODEL_ID = "claude-cli:claude-sonnet-5-5"
+PACKS = ("airline-support-outcomes", "eu-ai-act-obligations", "uk-fca-handbook-obligations")
 JUDGE_LINE = re.compile(r"^judge_args=\((.*--cli claude .*)\)$", re.M)
 
 
@@ -31,7 +32,7 @@ def commands(text):
     joined = text.replace("\\\n", " ")
     found = {}
     for line in joined.splitlines():
-        for pack in ("airline-support-outcomes", "eu-ai-act-obligations"):
+        for pack in PACKS:
             if line.startswith("python3 judge/run_case_set.py ") and f"packs/{pack}/" in line:
                 found.setdefault(pack, line)
     return found
@@ -44,15 +45,22 @@ class ClaudeCodePage(unittest.TestCase):
         self.assertEqual(args[args.index("--judge-backend") + 1], "live")
         self.assertEqual(args[args.index("--judge-model-id") + 1], MODEL_ID)
 
-    def test_both_packs_run_with_the_judge_and_the_quickstarts_flags(self):
+    def test_each_pack_runs_with_the_judge_and_the_quickstarts_flags(self):
         page, guide = commands(PAGE), commands(GUIDE)
-        self.assertEqual(sorted(page), ["airline-support-outcomes", "eu-ai-act-obligations"])
+        self.assertEqual(sorted(page), sorted(PACKS))
+        # The quickstart has no FCA command: the page's is the EU pack's with its own pack and folder.
+        guide["uk-fca-handbook-obligations"] = guide["eu-ai-act-obligations"].replace(
+            "eu-ai-act-obligations", "uk-fca-handbook-obligations").replace("./eu-report", "./fca-report")
+        outs = []
         for pack, line in page.items():
             self.assertIn('"${judge_args[@]}"', line)
             wanted = shlex.split(guide[pack].replace('"${judge_args[@]}"', ""))
             if "--jobs" in wanted:  # the sample is small: no parallel judging
                 del wanted[wanted.index("--jobs"):wanted.index("--jobs") + 2]
-            self.assertEqual(shlex.split(line.replace('"${judge_args[@]}"', "")), wanted)
+            got = shlex.split(line.replace('"${judge_args[@]}"', ""))
+            self.assertEqual(got, wanted)
+            outs.append(got[got.index("--out") + 1])
+        self.assertEqual(len(set(outs)), len(PACKS))
 
     def test_the_sample_is_three_conversations(self):
         self.assertIn("--tasks 0,1,4 ", PAGE)

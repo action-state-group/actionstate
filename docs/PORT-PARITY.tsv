@@ -148,6 +148,7 @@ dealprofile	var	ErrNotNormalizable	x-deal-v0	not needed	not needed
 dealprofile	var	ErrUnknownVersion	x-deal-v0	not needed	not needed
 dealprofile	var	ErrUnpriced	x-deal-v0	not needed	not needed
 dealprofile/xdealv1	func	AgreementLogs	x-deal-v1	frozen #882	ported
+dealprofile/xdealv1	func	ApprovalAnswer	x-deal-v1	frozen #2969	frozen #2969
 dealprofile/xdealv1	func	BookEntry	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	BookPair	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	BuildReport	x-deal-v1	ported	ported

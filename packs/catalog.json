@@ -144,9 +144,9 @@
     {
       "path": "packs/eu-ai-act-obligations",
       "id": "eu-ai-act-obligations",
-      "version": "0.5.5",
+      "version": "0.5.7",
       "scope": "after_the_fact",
-      "definition_digest": "22662f1585665bed3aea334c118ad186ebbc863522544de3f6cde87cfadd878a",
+      "definition_digest": "3073d8908cca65ac417129d91faa8c5850e1d5134664d4d36b64f29c10d219e3",
       "source": "packs/eu-ai-act-obligations/pack-source.yaml",
       "compiled": "packs/eu-ai-act-obligations/compiled",
       "label": "example"
@@ -154,9 +154,9 @@
     {
       "path": "packs/everyday-rules",
       "id": "asg/everyday-rules",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "scope": "after_the_fact",
-      "definition_digest": "23881c8cb0d930a27ebb83ab9a093be45e1e759372685f53cc6a87a9f165190b",
+      "definition_digest": "3f95319c1160ed6ea8ffd7a7e7635cdd3856b019a2816a838d18a27e7fb1b20f",
       "source": "packs/everyday-rules/pack-source.yaml",
       "compiled": "packs/everyday-rules/compiled",
       "label": "supported"

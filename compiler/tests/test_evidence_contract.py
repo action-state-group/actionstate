@@ -281,8 +281,8 @@ class FromPack(unittest.TestCase):
             switches = source.get("switches") or {}
             for req in contract["requirements"]:
                 with self.subTest(pack=path.parent.name, row=req["id"]):
-                    self.assertEqual(ec.grants_out_of_scope(clauses[req["id"]], switches,
-                                                            ec.contract_ref(contract), source.get("evaluator")),
+                    self.assertEqual(ec.grants_out_of_scope(clauses[req["id"]], switches, ec.contract_ref(contract),
+                                                            source.get("evaluator") or source.get("code_check_ruleset")),
                                      req.get("out_of_scope_allowed") is True)
 
 
@@ -540,7 +540,7 @@ class RecomputedGrant798(unittest.TestCase):
 
     def test_each_new_version_is_what_its_source_compiles_to(self):
         for source, ref in ((REPO_ROOT / "packs/inference-deals/pack-source.yaml", "inference-deals@0.1.4"),
-                            (EU_SOURCE, "eu-ai-act-obligations@0.5.5"),
+                            (EU_SOURCE, "eu-ai-act-obligations@0.5.7"),
                             (REPO_ROOT / "compiler/specs/agent-activity-starter.yaml", "agent-activity-starter@2"),
                             (REPO_ROOT / "compiler/specs/tau2-airline-no-judge.yaml", "tau2-airline-no-judge@2")):
             with self.subTest(ref=ref):
@@ -556,12 +556,14 @@ class RecomputedGrant798(unittest.TestCase):
         self.assertEqual(before - after, {art50})
         self.assertEqual(after - before, set())
         # What a Result producer copies onto its claims (judge/rollup_day.py, judge_bundle.py).
-        # #891: 0.5.3 grants exactly what 0.5.2 does, as do 0.5.4 and 0.5.5, the current compiled pack.
+        # #891: 0.5.3 grants exactly what 0.5.2 does, as do 0.5.4 to 0.5.7, the current compiled pack.
         self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.3")), after)
         self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.4")), after)
         self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.5")), after)
+        self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.6")), after)
+        self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.7")), after)
         compiled = json.loads((REPO_ROOT / "packs/eu-ai-act-obligations/compiled/compiled.json").read_text())
-        self.assertEqual(compiled["contract_ref"], "eu-ai-act-obligations@0.5.5")
+        self.assertEqual(compiled["contract_ref"], "eu-ai-act-obligations@0.5.7")
         granted = {c["id"] for c in compiled["clauses"]
                    if ec.grants_out_of_scope(c, compiled["switches"], compiled["contract_ref"])}
         self.assertEqual(granted, after)
@@ -575,8 +577,9 @@ class RecomputedGrant798(unittest.TestCase):
             contract = ec.from_pack(load_pack(REPO_ROOT / f"packs/{name}/pack-source.yaml"))
             with self.subTest(pack=name):
                 self.assertTrue(_grants(contract))
-                self.assertEqual({r["mode"] for r in contract["requirements"] if r.get("out_of_scope_allowed")},
-                                 {"judged"})
+                # everyday-rules (#2875): a code-only row is granted too, for its code check's not_applicable.
+                self.assertEqual({r.get("mode") for r in contract["requirements"] if r.get("out_of_scope_allowed")},
+                                 {"judged"} if name != "everyday-rules" else {"judged", None})
 
     def test_a_row_is_granted_exactly_where_its_evidence_rule_offers_out_of_scope(self):
         # The grant follows the contract's own text: judged, evaluator and gated rows say they may

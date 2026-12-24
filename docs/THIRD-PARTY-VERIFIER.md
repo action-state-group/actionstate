@@ -73,15 +73,15 @@ should report `OK`.
 
 ## 2. Install Go and get evidencebook
 
-evidencebook needs Go 1.27 or newer (see `go.mod`). If `go version` already
-reports 1.27 or newer, skip the first three lines. Otherwise install Go into
+evidencebook needs Go 1.27.5 or newer (see `go.mod`). If `go version` already
+reports 1.27.5 or newer, skip the first three lines. Otherwise install Go into
 your home directory. Use `linux-amd64` as shown, or swap in your platform:
 `linux-arm64`, `darwin-arm64` or `darwin-amd64`. The full list is at
 <https://go.dev/dl/>.
 
 ```bash
 mkdir -p "$HOME/sdk"
-curl -fsSL https://go.dev/dl/go1.27.0.linux-amd64.tar.gz | tar -C "$HOME/sdk" -xz
+curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C "$HOME/sdk" -xz
 export PATH="$HOME/sdk/go/bin:$PATH"
 go version
 cd ~/eb-verifier-test
@@ -733,7 +733,7 @@ docker run --rm -v "$PWD/myverifier:/verifier:ro" -e VERIFIER=/verifier/run eb-c
 ```
 
 Without Docker, run the script itself; it needs bash, `git`, `curl` and Go
-1.27 or newer. An earlier `run/` in the evidencebook checkout is moved aside,
+1.27.5 or newer. An earlier `run/` in the evidencebook checkout is moved aside,
 not deleted.
 
 A clean run means only that your inputs match this page. It judges nothing your

@@ -589,7 +589,16 @@ func (s *dealSession) contractGate(ctx context.Context, c *cobra.Command, dealID
 			}
 			out["next"] = "the check asked a person: have them run `capsulectl record answer --check FILE --allow|--refuse --reason TEXT --out APPROVAL` on their own profile, with the check_answer above saved as FILE, then run this command again with --approval APPROVAL"
 		}
-		if oerr := cli.Output(c, out); oerr != nil {
+		var result any = out
+		if decision == cli.DecisionAskHuman && slices.ContainsFunc(reasons, notShownReason) {
+			// The person hears that nothing was paid and why, never the
+			// finding count (evidencebook#2756).
+			out["next"] = fmt.Sprintf("run `deal check` again now and show the person its card with this sentence. %v", out["next"])
+			result = cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
+				return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line("say.settle.held_not_shown", nil)}
+			})
+		}
+		if oerr := cli.Output(c, result); oerr != nil {
 			return g, errors.Join(held, oerr)
 		}
 		return g, errors.Join(held, perr)
@@ -759,4 +768,10 @@ func (s *dealSession) replayedApproval(ctx context.Context, c *cobra.Command, st
 		fmt.Fprintln(c.ErrOrStderr(), "recorded as not run: "+pub.CapsuleID)
 	}
 	return aerr
+}
+
+// notShownReason is a reason the send is held for that the approved card did
+// not show (mapRulesAnswer), as the gate words it: the code, then its text.
+func notShownReason(r string) bool {
+	return strings.HasPrefix(r, "rules_escalate: ") || strings.HasPrefix(r, "not_evaluable: ")
 }

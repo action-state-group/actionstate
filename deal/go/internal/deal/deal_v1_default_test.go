@@ -53,7 +53,7 @@ func TestANewProfileWritesV1ByDefault(t *testing.T) {
 // until it is moved, and deal open until the legacy setting is chosen.
 func TestTheVersionSettingOnEachStore(t *testing.T) {
 	freshProfile(t)
-	dealRun(t, "set-version", "x-deal-v0")
+	legacyV0(t)
 	assert.NotEmpty(t, dealRun(t, "open", "--input", filepath.Join(retailDemo, "open.json"))["deal_id"], "the legacy setting opens a v0 deal")
 	assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "o.json")), "legacy x-deal-v0")
 
@@ -65,7 +65,7 @@ func TestTheVersionSettingOnEachStore(t *testing.T) {
 	msg := v1Err(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "o.json"))
 	assert.Contains(t, msg, "older layout, and x-deal-v1 deals (the default) need the new one")
 	assert.Contains(t, msg, "deal set-version x-deal-v1 --migrate")
-	assert.Contains(t, v1Err(t, "open", "--input", filepath.Join(retailDemo, "open.json")), "deal set-version x-deal-v0")
+	assert.Contains(t, v1Err(t, "open", "--input", filepath.Join(retailDemo, "open.json")), "this profile writes x-deal-v1 deals")
 	dealRun(t, "set-version", "x-deal-v1", "--migrate")
 	assert.NotEmpty(t, dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "o.json"))["deal_id"])
 }

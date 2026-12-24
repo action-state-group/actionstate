@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -57,6 +58,111 @@ func TestACheckoutOnAnotherSiteNeverShowsTheStoredShopBesideIt(t *testing.T) {
 			assert.NotContains(t, card.Question, "Lamp Shop", c.name)
 		}
 	}
+}
+
+// A changed website never costs a reason that stops the payment its place, and the rail
+// line stays last (evidencebook#2981).
+func TestAChangedWebsiteKeepsEveryStoppingReason(t *testing.T) {
+	state := dealState{who: dealWho{Name: "Lamp Shop", Domain: "lamps.example"}}
+	amount := int64(4320)
+	snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: "Other Lamps", Domain: "other.example"}}
+	diff := func(rules ...string) []dealDifference {
+		var d []dealDifference
+		for _, rule := range rules {
+			d = append(d, dealDifference{Question: "safety", Rule: rule})
+		}
+		return d
+	}
+	w := cli.BuiltinWording()
+	for _, c := range []struct {
+		rules []string
+		want  []string
+	}{
+		{[]string{"payee_or_contact_changed", "credentials_requested", "pay_before_seeing"}, []string{"they asked for a login or a code", "you haven't seen the item yet"}},
+		{[]string{"pay_before_seeing", "irreversible_rail"}, []string{"you haven't seen the item yet", "money paid this way can't be pulled back"}},
+		{[]string{"payee_or_contact_changed", "credentials_requested", "irreversible_rail"}, []string{"they asked for a login or a code", "money paid this way can't be pulled back"}},
+	} {
+		card := checkCard(w, state, snap, dealCheckResult{Verdict: "pause", Differences: diff(c.rules...), Options: []dealOption{{ID: "hold"}}}, nil)
+		require.NotEmpty(t, card.Why)
+		got := card.Why[1:]
+		for i, want := range c.want {
+			require.Greater(t, len(got), i, "%v: %v", c.rules, card.Why)
+			assert.Contains(t, got[i], want, "%v: %v", c.rules, card.Why)
+		}
+		assert.Len(t, got, len(c.want), "%v: %v", c.rules, card.Why)
+	}
+}
+
+// The old name kept on a new website does not say who is paid: a new payee is said, with or
+// without a login request (evidencebook#3061).
+func TestANewPayeeBehindTheSameNameOnANewWebsiteIsSaid(t *testing.T) {
+	first := dealWho{Name: "Lamp Shop", Payee: "Lamp Shop Ltd", Domain: "lamps.example"}
+	state := dealState{who: first, legFirst: first}
+	amount := int64(4320)
+	snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: "Lamp Shop", Payee: "M. Torres", Domain: "other.example"}}
+	payee := dealDifference{Question: "safety", Rule: "payee_or_contact_changed", Field: "payee"}
+	login := dealDifference{Question: "safety", Rule: "credentials_requested"}
+	const was = "the payee was Lamp Shop Ltd when you first talked, and is M. Torres now"
+	const site = "Your order was with Lamp Shop at lamps.example. This checkout is at other.example and also says it's Lamp Shop. I haven't confirmed that."
+	for _, c := range []struct {
+		diffs []dealDifference
+		want  []string
+	}{
+		{[]dealDifference{payee}, []string{site, was}},
+		{[]dealDifference{payee, login}, []string{site, "they asked for a login or a code", was}},
+	} {
+		card := checkCard(cli.BuiltinWording(), state, snap, dealCheckResult{Action: "pay", Verdict: "pause", Differences: c.diffs, Options: []dealOption{{ID: "hold"}}}, nil)
+		assert.Equal(t, c.want, card.Why)
+	}
+
+	// An earlier record on the new website already put the new payee on the deal (#3061).
+	recorded := dealState{who: dealWho{Name: "Lamp Shop", Payee: "M. Torres", Domain: "other.example"}, legFirst: first}
+	for _, name := range []string{"Lamp Shop", ""} {
+		snap.Who = &dealWho{Name: name, Payee: "M. Torres", Domain: "other.example"}
+		card := checkCard(cli.BuiltinWording(), recorded, snap, dealCheckResult{Action: "pay", Verdict: "pause", Differences: []dealDifference{payee}, Options: []dealOption{{ID: "hold"}}}, nil)
+		require.Len(t, card.Why, 2, "%q", card.Why)
+		assert.Equal(t, was, card.Why[1], "%q", card.Why)
+	}
+}
+
+// Whatever the order's shop is recorded as, a payee the rules find changed on a new website is
+// named on the card (evidencebook#3061).
+func TestEveryPayeeTheRulesFindChangedOnANewWebsiteIsNamed(t *testing.T) {
+	names := []string{"Lamp Shop", "Lamp Shop Ltd", "M. Torres"}
+	found := 0
+	for _, name := range names {
+		for _, payee := range append([]string{""}, names...) {
+			for _, now := range names {
+				for _, newName := range append([]string{""}, names...) {
+					for _, recorded := range []bool{false, true} {
+						first := dealWho{Name: name, Payee: payee, Domain: "lamps.example"}
+						state := dealState{who: first, legFirst: first}
+						if recorded {
+							state.who = dealWho{Name: name, Payee: now, Domain: "other.example"}
+						}
+						amount := int64(4320)
+						snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: newName, Payee: now, Domain: "other.example"}}
+						r := evaluateDeal(state, snap)
+						if !slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "payee_or_contact_changed" && d.Field == "payee" }) {
+							continue
+						}
+						found++
+						card := checkCard(cli.BuiltinWording(), state, snap, r, nil)
+						// The line about the site names the shop it claims to be, which the identity rules
+						// may read as the payee itself ("Lamp Shop" for "Lamp Shop Ltd").
+						text := strings.Join(card.Why, "\n")
+						// What the line says of the order's own shop names nobody the payment goes to now.
+						if _, after, ok := strings.Cut(text, "at lamps.example. "); ok {
+							text = after
+						}
+						named := strings.Contains(text, now) || newName != "" && sameID("payee", newName, now) && strings.Contains(text, newName)
+						assert.True(t, named, "%q %q -> %q %q recorded=%v: %q", name, payee, newName, now, recorded, text)
+					}
+				}
+			}
+		}
+	}
+	require.NotZero(t, found)
 }
 
 // The same site, or no site in the check, says nothing of a move.

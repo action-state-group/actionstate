@@ -69,6 +69,11 @@ export const CORE_STRIP_CSS =
 .cv-counts p{margin:0 0 6px}
 .cv-counts .counts-notmet{font-weight:600;margin:8px 0 4px;color:var(--bad,var(--aac-lit-bad-b3261e,#B3261E))}
 .cv-counts .counts-line b{font-variant-numeric:tabular-nums}
+.cv-counts .counts-why{color:var(--rpt-muted,#5f6b7a)}
+.cv-counts .counts-why a{color:inherit;text-decoration:underline}
+.produced-by{margin:6px 0 0;font-size:13px;color:var(--rpt-muted,#5f6b7a)}
+.produced-by [data-ph="date"]{white-space:nowrap}
+@supports (color:light-dark(#000,#fff)){.produced-by,.cv-counts .counts-why{color:var(--rpt-muted,light-dark(#5f6b7a,#aab4bf))}}
 .cv-counts .counts-notmet:empty{margin:0}
 .cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
 .cv-counts .counts-failed:empty{padding:0}
@@ -508,6 +513,7 @@ function renderAggregate(
   result: ResultRoot,
   w: Words,
   judge?: string,
+  unitsNote?: string,
 ): DocumentFragment {
   const out = document.createDocumentFragment();
   const sealed = result.statedCoverage;
@@ -546,11 +552,13 @@ function renderAggregate(
     const marker = mismatchMarker(figure, field, w);
     if (marker !== undefined) line.append(" ", marker);
   };
+  const checks = w.p("front.agg.evaluations", stated.evaluatedPopulation, {
+    n: fmt(stated.evaluatedPopulation),
+  });
   marked(
     w.t("front.agg.evaluated", {
-      evaluations: w.p("front.agg.evaluations", stated.evaluatedPopulation, {
-        n: fmt(stated.evaluatedPopulation),
-      }),
+      // What one rule check is, beside the headline's conversations (#2995 A).
+      evaluations: unitsNote === undefined ? checks : `${checks} ${unitsNote}`,
       requirements: w.p("front.agg.requirements", requirements, {
         n: fmt(requirements),
       }),
@@ -909,6 +917,8 @@ export interface CoreStripModel {
    * private copy prints the reader's zone, named; a shared one UTC. Default private.
    */
   readonly copy: "private" | "shared";
+  /** What the headline and the tiles each count, on a case-set report. */
+  readonly unitsNote?: string | undefined;
   /**
    * That the sealed figures count informational rules the report's derived
    * figures leave out (#1044, #1163): the pack's sentence for the grouping,
@@ -972,6 +982,7 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
       model.result,
       model.words,
       judge === undefined ? undefined : model.words.t(`front.chip.${judge}`),
+      model.unitsNote,
     ),
   );
   if (model.sealedNote !== undefined) {
@@ -1182,7 +1193,9 @@ function detailsOf(bar: HTMLElement): HTMLElement[] {
       next.hasAttribute("data-witness-notice") ||
       next.hasAttribute("data-banner-checked"))
   ) {
-    found.push(next);
+    // What the check of the seals shows and does not show stays in view beside
+    // the line (#2434, contract-report-layout.md): it never folds.
+    if (!next.hasAttribute("data-banner-checked")) found.push(next);
     next = next.nextElementSibling;
   }
   return found;

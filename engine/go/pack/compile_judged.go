@@ -197,7 +197,7 @@ func wordingPack(source *pyMap) (*pyMap, []byte, issueList) {
 
 // wordingIssues is _wording_issues: what would stop every report on these
 // words, refused before anything is written.
-func wordingIssues(source *pyMap) issueList {
+func wordingIssues(source *pyMap, host Host) issueList {
 	// The Python compiler fails on this one, here, without a refusal of its own.
 	euPage := source.get("report").(*pyMap).get("template") == euTemplate
 	if v := source.get("quality_protocol"); euPage && truthy(v) && !isMap(v) {
@@ -212,7 +212,7 @@ func wordingIssues(source *pyMap) issueList {
 	if hasDate(entries) {
 		return append(issues, "the wording for the page is not JSON text (Object of type date is not JSON serializable)")
 	}
-	if err := checkWording(raw); err != nil {
+	if err := host.checkWording(raw); err != nil {
 		return append(issues, err.Error())
 	}
 	return issues

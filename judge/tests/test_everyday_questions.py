@@ -20,14 +20,14 @@ class EverydayQuestions(unittest.TestCase):
     def test_every_row_has_one_question_and_its_meanings(self):
         source = yaml.safe_load(SOURCE.read_text())
         for check in source["checks"]:
-            for crit in check["criteria"]:
+            for crit in [c for c in check["criteria"] if c["tier"] == "judged"]:
                 with self.subTest(criterion=crit["id"]):
                     for key in ("judge_question", "met_means", "not_met_means"):
                         self.assertTrue(str(crit.get(key, "")).strip(), key)
 
     def test_compiled_claim_carries_the_question(self):
         compiled = json.loads(COMPILED.read_text())
-        claims = [c["claim"] for c in compiled["clauses"]]
+        claims = [c["claim"] for c in compiled["clauses"] if c["tier"] == "judged"]
         self.assertTrue(claims)
         for claim in claims:
             self.assertIn("Question: ", claim)
@@ -36,8 +36,10 @@ class EverydayQuestions(unittest.TestCase):
 
 
 def _rows():
+    """The judged rows: a rule only a code check decides has no question to ask."""
     source = yaml.safe_load(SOURCE.read_text())
-    return {crit["rule_id"]: crit for check in source["checks"] for crit in check["criteria"]}
+    return {crit["rule_id"]: crit for check in source["checks"] for crit in check["criteria"]
+            if crit["tier"] == "judged"}
 
 
 class NeverAroseIsOutOfScopeNotMet(unittest.TestCase):

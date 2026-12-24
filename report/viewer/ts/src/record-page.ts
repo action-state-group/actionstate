@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import ML_DSA_PACK from "./wording/ml-dsa.en.json" with { type: "json" };
 import {
   committedDigest,
   disclosureOf,
@@ -435,8 +436,16 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
           : strict.signature === "unchecked"
             ? "NOT_CHECKED"
             : "NOT_PRESENT",
-    strict === undefined && envelope ? t("record.rung.3.unchecked") : undefined,
-    t("record.rung.3.sub"),
+    strict === undefined && envelope
+      ? mldsaName(raw.signature) === undefined
+        ? t("record.rung.3.unchecked")
+        : mlDsaWords("record.rung.3.unchecked.mldsa")
+      : undefined,
+    mldsaName(raw.signature) === undefined
+      ? t("record.rung.3.sub")
+      : mlDsaWords("record.rung.3.sub.mldsa", {
+          algorithm: mldsaName(raw.signature)!,
+        }),
   );
 
   // 4 Chain: the parent the record names is a record of this bundle.
@@ -624,6 +633,28 @@ const ALG_NAMES: ReadonlyMap<number, string> = new Map([
   [-50, "ML-DSA-87"],
 ]);
 
+/** A sentence of this page about ML-DSA records (wording/ml-dsa.en.json), with its {names} filled. */
+function mlDsaWords(
+  key: string,
+  values: Readonly<Record<string, string | number>> = {},
+): string {
+  const text = (ML_DSA_PACK.entries as Readonly<Record<string, string>>)[key]!;
+  return text.replace(/\{(\w+)\}/gu, (_all, name: string) =>
+    String(values[name]),
+  );
+}
+
+/**
+ * The name of a record's ML-DSA algorithm, from its protected header, or
+ * undefined: the words that name Ed25519 or a raw public key are not its
+ * (actionstate#2566).
+ */
+export function mldsaName(signature: unknown): string | undefined {
+  const alg =
+    typeof signature === "string" ? readEnvelope(signature)?.alg : undefined;
+  return alg === -49 || alg === -50 ? ALG_NAMES.get(alg) : undefined;
+}
+
 /** The envelope card: protected header, unprotected header, payload, signature. */
 function envelopeCard(
   input: RecordPageInput,
@@ -677,10 +708,15 @@ function envelopeCard(
     if (view.kid !== undefined)
       row(
         w.t("record.env.kid"),
-        w.t(k("record.env.kid.value"), {
-          kid: shortHex(view.kid),
-          bytes: view.kid.length / 2,
-        }),
+        mldsaName(hex) !== undefined && !explained
+          ? mlDsaWords("record.env.kid.value.mldsa", {
+              kid: shortHex(view.kid),
+              bytes: view.kid.length / 2,
+            })
+          : w.t(k("record.env.kid.value"), {
+              kid: shortHex(view.kid),
+              bytes: view.kid.length / 2,
+            }),
       );
     prot.append(dl);
     const un = el("div", "l3-box l3-unprot");
@@ -731,7 +767,12 @@ function envelopeCard(
       el(
         "p",
         "",
-        w.t(k("record.env.signature"), { bytes: view.signatureBytes }),
+        mldsaName(hex) !== undefined && !explained
+          ? mlDsaWords("record.env.signature.mldsa", {
+              bytes: view.signatureBytes,
+              algorithm: mldsaName(hex)!,
+            })
+          : w.t(k("record.env.signature"), { bytes: view.signatureBytes }),
       ),
     );
     card.append(prot, un, pay, sig);
@@ -889,6 +930,9 @@ function sortedKeys(_key: string, value: unknown): unknown {
 
 /** The ladder table. */
 function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
+  // Rung 3 has its own words on an ML-DSA record (actionstate#2566).
+  const raw = object(input.context.recordIndex.get(input.capsuleId));
+  const suffix = mldsaName(raw.signature) === undefined ? "" : ".mldsa";
   const voice = input.voice;
   const card = el("section", "l3-card l3-ladder");
   card.dataset.l3 = "ladder";
@@ -924,19 +968,57 @@ function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
       !countersignedWhole(rung.status, input.countersignedCopy);
     tr.append(
       name,
-      el("td", "", silent ? "" : w.t(`record.rung.${rung.n}.proves.${voice}`)),
+      el(
+        "td",
+        "",
+        silent
+          ? ""
+          : rung.n === 3 && suffix !== ""
+            ? mlDsaWords(`record.rung.3.proves.${voice}${suffix}`)
+            : w.t(`record.rung.${rung.n}.proves.${voice}`),
+      ),
     );
     const status = el("td");
     const chip = el("span", `l3-status l3-s-${rung.status}`, rung.status);
     chip.dataset.status = rung.status;
     status.append(chip);
     if (rung.note !== undefined) status.append(" ", rung.note);
-    tr.append(status, checkCell(w, rung.n));
+    tr.append(status, checkCell(w, rung.n, rung.n === 3 ? suffix : ""));
     body.append(tr);
   }
   table.append(body);
   card.append(table);
   return card;
+}
+
+/** Rung 3's words for records of one algorithm: `name` is an ML-DSA algorithm, or undefined for Ed25519. */
+export function rung3Words(
+  w: Words,
+  voice: RecordVoice,
+  name: string | undefined,
+): {
+  readonly sub: string;
+  readonly proves: string;
+  readonly check: { readonly command?: string; readonly note?: string };
+  /** What the envelope's signature part is (`anatomyNote`). */
+  readonly anatomy: string;
+} {
+  if (name === undefined)
+    return {
+      sub: w.t("record.rung.3.sub"),
+      proves: w.t(`record.rung.3.proves.${voice}`),
+      check: rungCheck(w, 3),
+      anatomy: w.t("record.env.signature", { bytes: 64 }),
+    };
+  return {
+    sub: mlDsaWords("record.rung.3.sub.mldsa", { algorithm: name }),
+    proves: mlDsaWords(`record.rung.3.proves.${voice}.mldsa`),
+    check: rungCheck(w, 3, ".mldsa"),
+    anatomy: mlDsaWords("record.env.signature.mldsa", {
+      bytes: name === "ML-DSA-87" ? 4627 : 3309,
+      algorithm: name,
+    }),
+  };
 }
 
 /**
@@ -947,19 +1029,22 @@ function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
 export function rungCheck(
   w: Words,
   n: number,
+  suffix = "",
 ): { readonly command?: string; readonly note?: string } {
   const key = `record.rung.${n}.check`;
   const command = w.section3(key);
   if (command === undefined) return {};
   const note =
     command === DEFAULT_PACKS[w.grouping].entries[key]
-      ? w.section3(`${key}.note`)
+      ? suffix === ""
+        ? w.section3(`${key}.note`)
+        : mlDsaWords(`${key}.note${suffix}`)
       : undefined;
   return { command, ...(note === undefined ? {} : { note }) };
 }
 
-function checkCell(w: Words, n: number): HTMLElement {
-  const { command, note } = rungCheck(w, n);
+function checkCell(w: Words, n: number, suffix: string): HTMLElement {
+  const { command, note } = rungCheck(w, n, suffix);
   const cell = el("td", "l3-cmd");
   // A line break for each of the command's own (a `\` continuation must stay
   // one when copied): elements, so the page's styles and their hashes stay.
@@ -988,8 +1073,13 @@ export function anatomyNote(w: Words, voice: RecordVoice): HTMLElement {
     w.t("record.env.payload.is-id", { bytes: 32 }),
     w.t("record.env.signature", { bytes: 64 }),
     w.t("record.capsule.title"),
-  ])
-    card.append(el("p", "l3-note", text));
+  ]) {
+    const line = el("p", "l3-note", text);
+    // The page-wide ladder words this line again where a record is ML-DSA.
+    if (text === w.t("record.env.signature", { bytes: 64 }))
+      line.dataset.l3 = "anatomy-signature";
+    card.append(line);
+  }
   return card;
 }
 

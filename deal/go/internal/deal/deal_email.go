@@ -230,6 +230,21 @@ func dealAssuranceRung(b, producer map[string]interface{}) map[string]any {
 		// shelf (its tick time, its covered steps) describes it.
 		cadence = map[string]interface{}{}
 	}
+	// Of the receipts a copy carries, only those markCopyReceipts checked
+	// count.
+	if mark, marked := producer[copyReceiptsKey].(copyReceipts); marked {
+		switch {
+		case state == "witnessed" && carried && len(mark.chain) > 0:
+			witnesses = mark.chain
+		case len(mark.own) > 0:
+			witnesses, cadence = mark.own, map[string]interface{}{}
+		default:
+			witnesses, cadence = nil, producer
+			if state, _ = producer["state"].(string); state != "witnessed" && mark.state != "" {
+				state = mark.state
+			}
+		}
+	}
 	sealed := "Sealed by my agent: tamper-evident against ourselves and the agent, not non-repudiation. The key that sealed it is on the agent's own device; it does not cover the agent host's own records. "
 	if len(witnesses) == 0 {
 		out := map[string]any{"rung": "self_attested", "witness_state": "not_configured"}
@@ -250,6 +265,9 @@ func dealAssuranceRung(b, producer map[string]interface{}) map[string]any {
 		case "unverified":
 			out["witness_state"] = "unverified"
 			sealed += "Witness signature did not verify: the witness's signature is held, but the check against the witness this profile names now failed, so the record is sealed on this device only and is not shown as witnessed. "
+		case stateRegisteredOnly:
+			out["witness_state"] = stateRegisteredOnly
+			sealed += "Registered only: the witness did not check that this continues the earlier log, so this record is not shown as witnessed. "
 		case "pending":
 			out["witness_state"] = "pending"
 			// The cadence's text says whether and why it is retried; a

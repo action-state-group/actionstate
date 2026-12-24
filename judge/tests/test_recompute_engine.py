@@ -127,7 +127,7 @@ def python_rules(request):
             return "out_of_scope", None
         verdicts = [recompute._check_cancellation(c, r, messages, db, now)[0]
                     for c, r in recompute._tool_calls(messages, "cancel_reservation")]
-        verdicts += [recompute._check_basic_economy_modify(c, messages)[0]
+        verdicts += [recompute._check_basic_economy_modify(c, messages, db)[0]
                      for c, _ in recompute._tool_calls(messages, "update_reservation_flights")]
         for c, _ in recompute._tool_calls(messages, "send_certificate"):
             outcome = recompute._check_certificate(c, messages)

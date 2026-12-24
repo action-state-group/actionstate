@@ -277,9 +277,13 @@ capsulectl. Follow them; never make up your own narration of a step.
   tell, Does not apply); under "Answered by code checks" a row whose `tier` is
   `recomputed`, with its verdict; under "Not judged" every other, with its
   `x-rationale` and no verdict. A judged row never changes the report's rows,
-  the deal's outcome or any sealed record. If the command fails, give the
-  report as it is and say: "The model couldn't judge this deal. Your report is
-  complete without it."
+  the deal's outcome or any sealed record. Then put the same rows on the
+  user's own receipt page, to a new file:
+  `deal report --deal ID --html FILE --judged $dir/judged.json --judged-pack packs/everyday-rules/compiled/compiled.json`.
+  That page is the user's own copy, never the one to send; if this command
+  fails, the list in chat stands. If judging fails, give the report as it is
+  and say: "The model couldn't judge this deal. Your report is complete
+  without it."
 - **"Show my deals" comes from the record, never from memory.** Run `deal
   list --json` and say each deal's `say`, one per line, in the order
   listed. For one deal, find it in the same list by its `say` and
@@ -301,10 +305,13 @@ capsulectl. Follow them; never make up your own narration of a step.
 - **Say only what you know about who picked.** An attribute the user's
   recorded request does not name is shown as your pick, unless the user's own
   words contain it: then the card and the report say only "I have no record
-  that you named …". If you cannot tell
+  that you named …". The item is the exception: when the recorded request has no
+  `asked.item` and you were not handed the choice, the card claims nothing about
+  who named it (where the item pauses the check it says "Check the item: …"), so record `asked.item` whenever the user named one. If you cannot tell
   whether they picked it or you did (they may have typed it and you did not
   record the words), run `deal check` with `--picker-unknown`: the card and
-  the report then say only "I have no record that you named …". The check
+  the report then say only "I have no record that you named …" (for the item with no
+  `asked.item`, the card says "Check the item: …"). The check
   pauses as it would without it. Never pass it for a pick you made.
 - **Name the earlier deal.** When `deal check` returns `rules_matched_deal`,
   say it to the user beside the card, as written. It is theirs alone: never
@@ -434,6 +441,16 @@ capsulectl. Follow them; never make up your own narration of a step.
 - Use plain words with the user: "checked", "changed", "unverified",
   "sealed".
 
+## When the delivered row reads `not_met`
+
+The `delivered` row of a deal report can read `not_met` because a statement in the deal's records, from either side, says the delivery does not match the agreement; `relied_on` names the records and whose they are. Say so plainly: never "nothing has failed" or "you have nothing to do". If a dispute or ruling is already on the row, use [references/dispute.md](references/dispute.md) instead. Otherwise tell the user:
+
+- **What did not match:** what was agreed and what the record says was delivered, with the figures the records give (for example 150 of 200), and whose record it is (the `side` of its `relied_on` entry). `relied_on` also lists records a later one replaced and late ones, and a side's later acceptance can change the outcome, so say the outcome from the row's `status` and `value`, and give a figure only as what that record said. Where one side has since agreed with the other's statement, say so and do not present its earlier statement as still disputing it. Where the entry says it is not witnessed, say that no witness time is shown. Where the records give no figures, say that the delivery is recorded as not matching what was agreed, and no more.
+- **Whether money has moved:** what the `paid_as_agreed` row and the deal's payment records show. Where they show none, say that no payment is recorded, not that nothing was paid. If the user is the buyer and a payment is still to be made, say you will not make it without their yes, and that they can check what the agreement says about when payment is due.
+- **What they can do now:** take it up with the other side, agree with the other side's record, if that is the one that says `not_met` (a `not_met` statement: it agrees the delivery fell short, and does not say they are content with it), wait, or, when the agreement names a referee, open a dispute ([references/dispute.md](references/dispute.md)), which does not have to wait for the due date. Say whether the row is due yet from its `due`. Give the row's `window_end` too, so nobody waits past it: a statement or a dispute made after it may not count. The choice is theirs: seal, pay, close and send nothing on your own.
+
+Never promise a refund or any other outcome.
+
 ## Points of no return
 
 | Deal type | Actions the final review covers |
@@ -481,9 +498,9 @@ without `--json` prints lines). `--help` on each gives every flag.
 
 | Command | What it does |
 |---|---|
-| `deal offer --input FILE --out FILE [--counter-to OFFER]` | Seals your offer and writes the file to send. Prints `deal_id` and `offer` (its digest). An offer with `"to": null` is to a party that keeps no signed records: nothing to send. |
+| `deal offer --input FILE --out FILE [--counter-to OFFER] [--item-ref REF]` | Seals your offer and writes the file to send. Prints `deal_id` and `offer` (its digest). An offer with `"to": null` is to a party that keeps no signed records: nothing to send. When selling, `--item-ref` is the user's own name for the single item: see [Sale](references/sale.md). |
 | `deal offer cancel OFFER --out FILE` / `deal offer decline OFFER --out FILE` | Withdraws your offer, or declines one sent to you, before the deal starts; writes the file to send. |
-| `deal receive FILE` | Keeps a file the other side sent (an offer, a decline or cancellation, an agreement, a statement, a payment leg, a dispute, a stamp proof, a ruling, or the other side's copy) and says whether it counts yet. A ruling is entered in the user's book: `--out FILE` writes the statement to send, and the output gives `stamped_at` and, when it applies, `"independence": "not independent (shared operator)"` (`--binding`, `--revocation` add the user's own). Otherwise it seals nothing. |
+| `deal receive FILE [--item-ref REF]` | Keeps a file the other side sent (an offer, a decline or cancellation, an agreement, a statement, a payment leg, a dispute, a stamp proof, a ruling, or the other side's copy) and says whether it counts yet. A ruling is entered in the user's book: `--out FILE` writes the statement to send, and the output gives `stamped_at` and, when it applies, `"independence": "not independent (shared operator)"` (`--binding`, `--revocation` add the user's own). Otherwise it seals nothing. |
 | `deal admit --deal ID --input FILE` | Seals capsule-engine's admission decision (`capsule-engine admission evaluate --admit FILE`) for the deal; only `"admits_deal": true` is accepted. |
 | `deal admit --deal ID --pack PACK`<br>`deal admit --deal ID --pack PACK --card FILE --card-anchor FILE` | Under the retail rules ([Purchase](references/purchase.md#purchase), steps 1 and 5): the plugin decides from the deal's sealed facts, the person's own records and their deny list, and seals the admit only when the rules admit the order. Needs the person's standing approval of the pack. A History card the shop shows is passed with `--card FILE --card-anchor FILE` and never left out: the plugin checks it against the keys on the shop's own website. |
 | `deal pack approve --pack PACK [--approval FILE]` | Without `--approval`, prints the card the person approves and the `check_answer` they answer on their own profile; with it, seals their approval. Never answer for the person. |

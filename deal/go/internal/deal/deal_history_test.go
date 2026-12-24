@@ -1907,3 +1907,38 @@ func TestDealHistoryHelpNamesV1Picks(t *testing.T) {
 		assert.Contains(t, out, want)
 	}
 }
+
+// A History onto a file that exists is refused by name, before anything is
+// sealed (evidencebook#2781).
+func TestDealHistoryOntoAnExistingFileSealsNothing(t *testing.T) {
+	dealID := stickerDeal(t, "card", false)
+	path := filepath.Join(t.TempDir(), "exists.json")
+	require.NoError(t, os.WriteFile(path, []byte("keep"), 0o600))
+	// Every row of every table: the store gains nothing.
+	count := func() (n int) {
+		withSession(t, func(s *dealSession) {
+			rows, err := s.db.QueryContext(t.Context(), `SELECT name FROM sqlite_master WHERE type='table'`)
+			require.NoError(t, err)
+			var tables []string
+			for rows.Next() {
+				var name string
+				require.NoError(t, rows.Scan(&name))
+				tables = append(tables, name)
+			}
+			require.NoError(t, rows.Close())
+			require.NotEmpty(t, tables)
+			for _, name := range tables {
+				var c int
+				require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM "`+name+`"`).Scan(&c))
+				n += c
+			}
+		})
+		return n
+	}
+	before := count()
+	_, err := invoke(t, "", "--profile", "deal", "deal", "history", "--to", "Sam", "--deal", dealID, "--with-payments", "--out", path)
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.ErrorContains(t, err, path+" already exists. Give --out the name of a file that doesn't exist yet.")
+	assert.Equal(t, before, count())
+	assert.Equal(t, "keep", string(mustRead(t, path)))
+}

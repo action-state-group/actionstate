@@ -220,6 +220,18 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			m.dealt = append(m.dealt, dealPartyDeal{keys: counterpartyKeys(w, opened[id].Channel), deal: id})
 		}
 	}
+	// The checks answered no at any time: a yes taken back is none
+	// (actionstate#2969).
+	saidNo := map[string]bool{}
+	for _, st := range steps {
+		var ev dealEvent
+		if err = json.Unmarshal([]byte(st.Local), &ev); err != nil {
+			return nil, err
+		}
+		if st.Kind == "approval" && ev.Approval != nil && !ev.Approval.Proceed {
+			saidNo[ev.Approval.Check] = true
+		}
+	}
 	for _, st := range steps {
 		id, kind := st.DealID, st.Kind
 		var ev dealEvent
@@ -229,7 +241,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 		switch {
 		case kind == "approval" && ev.Approval != nil:
 			// The user's own yes only: a standing authority's is none.
-			if on := checked[ev.Approval.Check]; on != "" && ev.Approval.Proceed && ev.Approval.Reason == "" && ev.Approval.Approver != "standing_intent" {
+			if on := checked[ev.Approval.Check]; on != "" && !saidNo[ev.Approval.Check] && ev.Approval.Proceed && ev.Approval.Reason == "" && ev.Approval.Approver != "standing_intent" {
 				m.paidOn = append(m.paidOn, siteEvent{site: on, deal: id, at: ev.At})
 			}
 		case kind == "open" && ev.Open != nil:

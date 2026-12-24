@@ -108,6 +108,8 @@ func TestACopyThatDoesNotVerifyIsRefused(t *testing.T) {
 	require.NoError(t, os.WriteFile(edited, broken, 0o600))
 	private := filepath.Join(t.TempDir(), "private.json")
 	require.NoError(t, os.WriteFile(private, bytes.Replace(raw, []byte(`"extensions":{`), []byte(`"extensions":{"`+v1HeldOrdersExtension+`":{"held_orders":[]},`), 1), 0o600))
+	answers := filepath.Join(t.TempDir(), "answers.json")
+	require.NoError(t, os.WriteFile(answers, bytes.Replace(raw, []byte(`"extensions":{`), []byte(`"extensions":{"`+v1CodeChecksExtension+`":{"rules":[]},`), 1), 0o600))
 	other := filepath.Join(t.TempDir(), "other.json")
 	require.NoError(t, os.WriteFile(other, []byte(`{"bundle":{}}`), 0o600))
 
@@ -116,6 +118,7 @@ func TestACopyThatDoesNotVerifyIsRefused(t *testing.T) {
 		"one byte changed": {edited, "nothing is written"},
 		"own copy":         {own, "party's own copy"},
 		"private member":   {private, "private held orders"},
+		"private answers":  {answers, "private rule answers"},
 		"not a report":     {other, "not a copy of a deal report"},
 		"no such file":     {filepath.Join(t.TempDir(), "none.json"), "cannot read"},
 	} {

@@ -15,7 +15,7 @@ name: skills
 on:
   push:
     branches: [main]
-    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "release-set/release-set.json", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/run-tmp.py", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
+    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/aac-ref", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "release-set/release-set.json", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/run-tmp.py", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -88,15 +88,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: agent-action-capsule's pinned commit (.github/aac-ref)
+        run: |
+          sha=$(grep -v '^#' "$GITHUB_WORKSPACE/.github/aac-ref")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/aac-ref holds no commit"; exit 1; }
+          echo "AAC_REF=$sha" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
-          ref: main
+          ref: ${{ env.AAC_REF }}
           path: .deps/agent-action-capsule
           persist-credentials: false
-      - name: the commit of agent-action-capsule main this run uses
+      - name: the commit of agent-action-capsule this run uses (.github/aac-ref)
         run: |
-          echo "agent-action-capsule main at $(git -C .deps/agent-action-capsule rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "agent-action-capsule (.github/aac-ref) at $(git -C .deps/agent-action-capsule rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
       # The pack compiler and report.sh ask capsulectl's own wording-pack check (`book report check-wording`,
       # evidencebook#1786), so the unit tests run against a capsulectl and the capsulectl-book plugin built from this commit,
       # as report-grades does: the verb under test is the one the run carries.
@@ -706,6 +711,9 @@ jobs:
           ARD_E2E=1 ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             python -m pytest -v examples/ard/tests/test_e2e.py
+          # the hosted seller's restore between its two stamp phases, on the same witness (evidencebook#1765)
+          ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" \
+            python -m pytest -v -rs examples/ard/hosted/tests/test_two_phase.py
       - name: the local witness took the run's stamps
         if: always() && steps.witness.outputs.log != ''
         env:

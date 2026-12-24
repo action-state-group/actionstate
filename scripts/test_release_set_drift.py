@@ -315,6 +315,20 @@ def test_resolve_release_takes_the_numerically_greatest_published_set_once_and_r
         rsd.resolve_release(_resolver(d, [_release(3, draft=True)]), "o/r")
 
 
+def test_resolve_release_passes_over_a_number_that_was_tagged_and_never_published():
+    # release-set/v9 is a tag without a release: the published releases decide, never the tags or a run of numbers
+    d = doc()
+    d["release_set"] = 10
+    r = _resolver(d, [_release(8), _release(10)])
+    r.tags[("o/r", "release-set/v9")] = "d" * 40
+    assert rsd.resolve_release(r, "o/r")["resolved"]["from"] == "release-set/v10"
+    only8 = doc()
+    only8["release_set"] = 8
+    r = _resolver(only8, [_release(8)])
+    r.tags.update({("o/r", "release-set/v8"): "e" * 40, ("o/r", "release-set/v9"): "d" * 40})
+    assert rsd.resolve_release(r, "o/r")["resolved"]["from"] == "release-set/v8"
+
+
 def test_resolve_release_refuses_a_manifest_that_is_not_the_tags_number():
     d = doc()  # release_set 1, attached to the v10 release
     with pytest.raises(rsd.Cannot, match="says release set 1"):
@@ -1432,9 +1446,16 @@ def test_the_committed_manifest_pins_a_viewer_that_reads_standard_history_6():
     ver = lambda v: tuple(int(x) for x in v.removeprefix("v").split("."))  # noqa: E731
     assert ver(c["capsule-viewer-go"]["go_version"]) >= (0, 42, 1)
     assert ver(c["capsule-viewer-ts"]["npm"]["version"]) >= (0, 42, 1)
-    # one minor; a TypeScript-only patch (0.43.1: the words command) has no Go tag, and capsulectl links the Go module it built with
+    # one minor; a TypeScript-only patch (0.43.1: the words command) has no Go tag, and capsulectl links the Go module it built with.
+    # A company release links the viewer under its path in actionstate, which the set's entry cannot name yet (the pinned
+    # validator accepts the old module path only), so there the Go entry may stay at the last tag of the old path.
     go, ts = ver(c["capsule-viewer-go"]["go_version"]), ver(c["capsule-viewer-ts"]["npm"]["version"])
-    assert go[:2] == ts[:2] and go <= ts
+    tag = c["capsulectl"]["tag"]
+    assert go <= ts
+    if tag.startswith("actionstate/"):  # one company version: the npm package is the release's (docs/design/one-release.md)
+        assert ts == ver(tag.rsplit("/", 1)[1])
+    else:
+        assert go[:2] == ts[:2]
 
 
 def test_capsule_evidence_go_must_name_its_module_and_an_exact_version():

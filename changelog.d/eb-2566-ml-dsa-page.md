@@ -1,0 +1,1 @@
+- viewer: a page over ML-DSA records can be checked. `emitter.OfflineOptions.CandidateKeys` carries the writer's public keys, a reader can load their own, the page says whose key it used, and rung 3 names the record's algorithm (#2566).

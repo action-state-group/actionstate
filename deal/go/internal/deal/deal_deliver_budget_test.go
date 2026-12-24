@@ -91,7 +91,7 @@ func (h *deliveryHook) receipt(ctx context.Context, store cll.WitnessStateStore,
 	next.LastError = ""
 	next.Marks = cll.WitnessMarks{}
 	next.Permanent = false
-	next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, key), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
+	next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, key, state.Checkpoint), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 	require.NoError(t, store.CommitWitness(ctx, state.Attempts, next))
 	return next
 }

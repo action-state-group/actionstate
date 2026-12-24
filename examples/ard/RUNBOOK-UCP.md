@@ -113,8 +113,10 @@ Maya's AP2 mandate appears only in `steps U4`, as the `checkout_mandate` in the 
 The order and its signed record live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrel's own window tells its owner that the order was placed, once per order (a buyer's retry adds no second line), but the line comes when the seller's agent is asked: it does not appear by itself in the chat. Its activity (`ard_seller_activity`, the window's first reply) lists it too. Type this into Kestrel's window:
 
 ```
-Call ard_seller_watch and show me the lines it prints exactly as printed.
+Call ard_seller_watch.
 ```
+
+The seller's agent does not repeat a tool's lines, so open the `ard_seller_watch` block in the chat to read them.
 
 **Expect:** the tool prints what your shop did since the window's first reply (waiting up to 50 seconds if there is nothing new), and among it this line for the order:
 
@@ -122,7 +124,7 @@ Call ard_seller_watch and show me the lines it prints exactly as printed.
 Order placed through your UCP catalog: 2 x 200 conference badges, delivered by Friday, $400.00 in all, order ord_.... It carries the buyer's evidence link (deal deal-...). The payment is simulated: no money moved. Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped. Your History card does not count this order: there is no agreement signed by both sides.
 ```
 
-It says "placed", not paid; the delivery is simulated. Type the same line again: the order is not shown a second time. Quit Kestrel's window and open it again with the same link: its first reply, the activity, lists the order again, because the seller's home keeps it (`.ucp-orders-kestrel.jsonl` in the demo's home folder, `~/.config/ard-commerce-demo` by default). The activity has just shown it, so the typed watch then prints no second copy. Alder's window has the same tool and shows no line for an order Kestrel took. If Kestrel's chat words the line differently from the tool's, the tool's line is the one to compare (evidencebook#2118).
+It says "placed", not paid; the delivery is simulated. Type the same line again: the order is not shown a second time. Quit Kestrel's window and open it again with the same link: its first reply, the activity, lists the order again, because the seller's home keeps it (`.ucp-orders-kestrel.jsonl` in the demo's home folder, `~/.config/ard-commerce-demo` by default). The activity has just shown it, so the typed watch then prints no second copy. Alder's window has the same tool and shows no line for an order Kestrel took.
 
 ### U5b. Maya's window: ask about the order
 
@@ -154,7 +156,7 @@ Find conference badges in the UCP catalogs.
 Kestrel Print: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Search first with ard_ucp_find, then name a seller it listed ...`, or, if the window closed after a search listed it, `... window is not running, so nothing was ordered`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --only kestrel --print`, with `--rail fake` added on the older msat run, then `open '<the link it printed>'`).
+Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Kestrel Print's window is not running, so nothing new was ordered. Start it, search again, then order. ...`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --only kestrel --print`, with `--rail fake` added on the older msat run, then `open '<the link it printed>'`).
 
 **Known, not yet fixed:** the first search right after a window closes can show Goose's own `The search didn't go through. The tool returned this error: Connection closed` in place of the line above. Ask again (evidencebook#2109 tracks it).
 

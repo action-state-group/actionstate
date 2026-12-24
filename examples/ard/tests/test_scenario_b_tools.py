@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import html
 import json
+import threading
+import types
 
 import pytest
 
@@ -16,6 +18,7 @@ import pay as rails
 from test_buyer_b import _limit, world  # noqa: F401  (world is a fixture)
 
 LABELS = {"tallbrook": "Tallbrook", "sparrow": "Sparrow Refurb"}
+_real_payee = buyer.payee  # before the fixture stands it in
 
 
 def _assessed(price_msat: int, verdict: str = "GO"):
@@ -373,18 +376,18 @@ def test_the_watch_says_a_ruling_entered_in_full_once(monkeypatch):
     assert said == [(new, "t")]  # said once
 
 
-def test_an_order_on_the_dollar_run_counts_against_the_7_day_limit(monkeypatch):
+def test_an_order_on_the_dollar_run_counts_against_the_7_day_limit(monkeypatch, tmp_path):
     """Sherlock on #2030 part 2: the order goes through the UCP checkout, and the person's 7-day limit still counts it."""
     import threading
     import types
     noted = []
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id="deal-0123456789abcdef", terms={"price_msat": 8000, "warranty_days": 60})
-    bought = types.SimpleNamespace(purchase=types.SimpleNamespace(total_cents=8000), lines=("Ordered ...",))
+    bought = types.SimpleNamespace(purchase=types.SimpleNamespace(total_cents=8000, order_id="order-1"), lines=("Ordered ...",))
     stub = types.SimpleNamespace(buy_agreed=lambda *a: bought)
     monkeypatch.setattr(ds, "_ucp", lambda: stub)
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
-    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda *a: None), pay_lock=threading.Lock(), keys={"sparrow": "k"},
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda *a: None), pay_lock=threading.Lock(), home=tmp_path, keys={"sparrow": "k"},
                               rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
     monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
@@ -486,3 +489,53 @@ def test_the_owners_dialog_says_its_prices_in_one_unit():
     q = {"buyer": "becket", "asked": {"price_msat": (8490, 7000)}, "terms": {"price_msat": 8000}, "counter_terms": {"price_msat": 8000}, "card": ""}
     text = ds._owner_dialog(q)[1]
     assert "price 8,490 msat → 7,000 msat" in text and "price 8,000 msat." in text and " sat" not in text
+
+
+def _paid_dock(s, monkeypatch, rail, payee):
+    """Tallbrook's dock, agreed and paid with ``payee``, on the dollar run's UCP order or on the simulated rail."""
+    monkeypatch.setattr(buyer, "payee", payee)
+    s.deals, s.picked, s.pay_lock = [], {}, threading.Lock()
+    s.latest = lambda key: next((d for d in reversed(s.deals) if d.seller_key == s.keys[key]), None)
+    if rail == "ucp":
+        monkeypatch.setenv("ARD_RAIL", "ucp")  # before the agreement: the seller issues its code on the dollar run only
+        _limit(s.maya, 10_000)  # a limit is sealed in the run's currency
+    ds.ard_ask_offer("Tallbrook")
+    assert "Tallbrook agreed:" in ds.ard_accept("Tallbrook")
+    if rail == "ucp":
+        s.rail = types.SimpleNamespace(SEALED="simulated")
+        got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=1500, order_id="order-1"))
+        monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=lambda *a: got))
+        monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+        ds._pay_b(s, "tallbrook")
+    else:
+        if rail == "lightning":  # the fake rail's own payment under Lightning's name, whose check is made differently
+            s.rail = type("Lightning", (rails.FakeRail,), {"SEALED": "lightning"})()
+        item = ds.seller_b.catalog()["tallbrook"]["dock-usb4"]["title"]
+        _, agreed = ds._b_negotiation("tallbrook")
+        deal = ds.buyer_b.agreed_deal("tallbrook", s.keys["tallbrook"], agreed, s.rail.SEALED, s.maya.name)
+        assert ds.buyer_b.pay_agreed(s.home, s.maya, deal, item, "Tallbrook", s.rail, "Pay?", lambda q: "yes", simulated=True,
+                                     payee=payee(ds.BUYER, "tallbrook")) is not None
+        s.deals.append(deal)
+
+
+def _website(me, seller):
+    return {"domain": f"{seller}.yzhang.io", "profile_id": f"{seller}.yzhang.io"}
+
+
+@pytest.mark.parametrize("payee", [_real_payee, _website], ids=["a plain name", "a website"])
+@pytest.mark.parametrize("rail", ["ucp", "fake", "lightning"])
+def test_a_used_return_on_a_paid_deal_runs_end_to_end(becket, monkeypatch, rail, payee):
+    """Run 16 of RUNBOOK-B: the return is checked against the payee the deal was paid to, so it is not held as another shop's."""
+    s, _ = becket
+    _paid_dock(s, monkeypatch, rail, payee)
+    out = ds.ard_return_item("Tallbrook", "used")
+    assert "return sent to the seller, as used" in out and "the seller recorded it received" in out, out
+
+
+def test_a_return_to_a_different_payee_is_still_held_and_sends_nothing(becket, monkeypatch):
+    s, _ = becket
+    _paid_dock(s, monkeypatch, "fake", _website)
+    monkeypatch.setattr(buyer, "payee", lambda me, seller: {"domain": "elsewhere.example", "profile_id": "elsewhere.example"})
+    out = ds.ard_return_item("Tallbrook", "used")
+    assert out.startswith("REFUSED:") and "not one of the options the check offered: hold" in out, out
+    assert "return sent" not in out and not s.maya.notes(ds.buyer_b.RETURN_SENT)

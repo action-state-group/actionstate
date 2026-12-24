@@ -14,10 +14,13 @@ import json
 from dataclasses import dataclass
 from typing import Callable
 
-import feeds
 from ucp import ap2, client, exchange, profile, shopper
 
 NOTE = "These are demo sellers, and the payment is simulated: no money moves."
+
+
+def usd(cents: int) -> str:
+    return f"${cents // 100:,}.{cents % 100:02d}"
 
 
 def terms_digest_of(octets: bytes) -> str:
@@ -118,7 +121,7 @@ class Demo:
             raise Refused(f"{found.label}'s signed terms were not read through ARD, so there is nothing to link this order to.")
         total = o.amount_cents * quantity if agreement is None else agreed_cents
         listed = o.amount_cents * quantity
-        cost = feeds.dollars(total) if agreement is None else (f"{feeds.dollars(total)}, the price you agreed" + (f" (listed at {feeds.dollars(listed)})" if total != listed else ""))
+        cost = usd(total) if agreement is None else (f"{usd(total)}, the price you agreed" + (f" (listed at {usd(listed)})" if total != listed else ""))
         agreed_terms = f" Agreed terms: {terms}." if terms else ""
         if self.approve(f"Buy {quantity} x {o.title} from {found.label} for {cost}?{agreed_terms} {NOTE}") is not True:
             raise Refused("Not approved, so no mandate was signed and nothing was ordered.")
@@ -144,9 +147,9 @@ class Demo:
             check = shopper.check_order(call, ard_get, p, o, quantity, card, keys, agreement)
         except Exception as exc:  # noqa: BLE001 - the order exists; its check could not be made
             check = shopper.OrderCheck(p.order_id, (f"the order could not be checked ({exc!r})",), unchecked=f"{type(exc).__name__}: {exc}"[:200])
-        head = (f"Ordered {quantity} x {o.title} from {found.label} for {feeds.dollars(p.total_cents)} (order {p.order_id})." if agreement is None else
-                f"Ordered {quantity} x {o.title} from {found.label} at the price you agreed, {feeds.dollars(p.total_cents)}"
-                + (f" (listed at {feeds.dollars(listed)})" if p.total_cents != listed else "") + f". Order {p.order_id}.")
+        head = (f"Ordered {quantity} x {o.title} from {found.label} for {usd(p.total_cents)} (order {p.order_id})." if agreement is None else
+                f"Ordered {quantity} x {o.title} from {found.label} at the price you agreed, {usd(p.total_cents)}"
+                + (f" (listed at {usd(listed)})" if p.total_cents != listed else "") + f". Order {p.order_id}.")
         if check.ok:
             both = " and names the checkout mandate and the payment mandate your agent signed after you approved" if p.mandates else ""
             lines = (head, f"The order carries our evidence link (deal {p.deal_id}), and the signed record it links matches this "

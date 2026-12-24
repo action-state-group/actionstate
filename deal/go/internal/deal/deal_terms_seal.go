@@ -32,7 +32,8 @@ import (
 
 // Witness states of a sealed Result (7.2): signed and under the results
 // book's local checkpoint, its time the producer's own clock; in a tick the
-// witness has not yet answered for; covered by a witnessed tick; or with a
+// witness has not yet answered for; covered by a witnessed tick; covered by a
+// tick whose receipt asserts no continuity (registered only); or with a
 // witness receipt held that did not verify (a failed check, never reported as
 // pending).
 const (
@@ -40,6 +41,7 @@ const (
 	termsUnverified     = "unverified"
 	termsPendingWitness = "pending_witness"
 	termsWitnessed      = "witnessed"
+	termsRegisteredOnly = stateRegisteredOnly
 )
 
 // dealTermsResultActionID is the action_id of a sealed terms Result's
@@ -230,7 +232,9 @@ func (s *dealSession) sealTermsResult(ctx context.Context, dealID string, result
 	if err != nil {
 		return seal, err
 	}
-	seal.State = termsWitnessState(cadence)
+	if seal.State, err = s.termsStateOf(ctx, cadence); err != nil {
+		return seal, err
+	}
 	return seal, nil
 }
 
@@ -247,6 +251,26 @@ func termsWitnessState(cadence map[string]interface{}) string {
 		return termsWitnessed
 	}
 	return termsPendingWitness
+}
+
+// termsStateOf is termsWitnessState with the receipts' claim read: a chain
+// whose receipts assert no continuity is registered only, not witnessed
+// (#2894). A failed check is still reported as one.
+func (s *dealSession) termsStateOf(ctx context.Context, cadence map[string]interface{}) (string, error) {
+	state := termsWitnessState(cadence)
+	// Only a witnessed state is read for the claim: a Result still waiting
+	// stays pending, whatever covers an earlier checkpoint.
+	if state != termsWitnessed {
+		return state, nil
+	}
+	worded, err := s.registeredOnly(ctx, s.p, cadence)
+	if err != nil {
+		return "", err
+	}
+	if worded["state"] == stateRegisteredOnly {
+		return termsRegisteredOnly, nil
+	}
+	return state, nil
 }
 
 // resultsBundle is a bundle of the deal's results book rooted on one Result
@@ -445,5 +469,9 @@ func (s *dealSession) shareTermsResult(c *cobra.Command, dealID string, events [
 	if err = cli.AtomicFile(out, encoded, false); err != nil {
 		return err
 	}
-	return cli.Output(c, map[string]any{"deal_id": dealID, "record_id": chosen.RecordID, "bundle": out, "share": share, "state": termsWitnessState(cadence)})
+	state, err := s.termsStateOf(ctx, cadence)
+	if err != nil {
+		return err
+	}
+	return cli.Output(c, map[string]any{"deal_id": dealID, "record_id": chosen.RecordID, "bundle": out, "share": share, "state": state})
 }

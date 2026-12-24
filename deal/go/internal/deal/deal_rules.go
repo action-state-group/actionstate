@@ -1191,6 +1191,9 @@ type dealState struct {
 	// promisedAsk is, on a pay, that an earlier card promised the user to
 	// ask again before paying (promisedPay).
 	promisedAsk bool
+	// saidNo is that a no of the user's to this action still stands, and what
+	// kind (saidNoTo): the check pauses and asks again.
+	saidNo string
 	// leg is whether the errand has a counterparty yet, and legFirst that
 	// leg's first contact: the opening's counterparty, or the one a leg
 	// start named (deal_journey.go). route is the merchant in play for
@@ -1257,8 +1260,15 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 	// lastRuleInputs is the rule inputs version lastSnapshot was sealed
 	// under: an approval adopts by its own check's rule.
 	var lastRuleInputs string
-	for _, se := range events[1:] {
+	for i, se := range events[1:] {
 		e := se.Event
+		// A yes the person later answered no to adopts nothing
+		// (actionstate#2969): the next check asks again.
+		if a := e.Approval; e.Kind == "approval" && a != nil && a.Proceed && a.Limits == nil {
+			if _, no := laterNo(events[i+2:], a.Check); no {
+				continue
+			}
+		}
 		switch e.Kind {
 		case "intent":
 			s.words += " " + e.Intent.Verbatim
@@ -1753,6 +1763,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	}
 	// A representation is judged against what the user ordered, and by
 	// nothing that judges a payment (deal_representations.go).
+	// The user said no to this: only a new yes lets it go ahead
+	// (actionstate#2969), so the check never passes on its own.
+	if s.saidNo != "" {
+		add("asked", "promised_ask", s.saidNo, "An earlier answer of yours wasn't a yes")
+	}
 	if snap.Action == representAction {
 		evaluateRepresentation(&r, s, snap, add)
 		settleCheck(&r, s)
@@ -1802,7 +1817,15 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 				continue
 			}
 			if s.materiality.IsMaterial(a) {
-				if unknown {
+				// With no item in what was recorded as asked, the person may
+				// still have named it: the check claims nothing (#2837).
+				if a.Field == "item" && strings.TrimSpace(intent.Asked.Item) == "" {
+					rule := ruleAgentPicked
+					if unknown {
+						rule = ruleUnattributedPick
+					}
+					add("asked", rule, a.Field, checkItemPrefix+a.Value)
+				} else if unknown {
 					add("asked", "unattributed_pick", a.Field, "I have no record that you named "+pickPhrase(a))
 				} else {
 					add("asked", "agent_picked", a.Field, "I picked "+pickPhrase(a)+", which you didn't name")
@@ -2108,6 +2131,177 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	r.Options = append(r.Options, dealOption{ID: "proceed"})
 }
 
+// laterNo is the choice of an answer to check that does not proceed, if one is
+// on record: it takes back any yes to that check (actionstate#2969). A new
+// check asked and answered yes counts again.
+func laterNo(events []sealedEvent, check string) (string, bool) {
+	for _, se := range events {
+		if a := se.Event.Approval; se.Event.Kind == "approval" && a != nil && a.Check == check && !a.Proceed && a.Choice != "confirm_limits" {
+			return a.Choice, true
+		}
+	}
+	return "", false
+}
+
+// yesTakenBackSaid refuses a step that rests on a yes the person took back.
+const yesTakenBackSaid = "the person took back a yes this check rests on, so it no longer authorizes anything: do not pay or act on it. Only if they ask to go ahead, run deal check again and ask them; only a yes to the new check counts"
+
+// The fields marking the promised_ask difference of a check that follows a no,
+// by what the user would recognise (Sherlock's lines, #2969): they stopped a
+// request; they said yes after stopping one, which did not count; they chose
+// to call first; their no came when a request had gone ahead; or anything
+// else (the OK of a denied card).
+const (
+	saidStopped = "said_no_stopped"
+	saidLateYes = "said_no_late_yes"
+	saidCalled  = "said_no_called"
+	saidTooLate = "said_no_too_late"
+	saidOther   = "said_no"
+)
+
+func isSaidNo(field string) bool {
+	return slices.Contains([]string{saidStopped, saidLateYes, saidCalled, saidTooLate, saidOther}, field)
+}
+
+// saidNoTo says a no to action still stands, an answer other than proceed
+// with no yes to a check made after it, and which kind; "" when none does.
+func saidNoTo(events []sealedEvent, action string) string {
+	// at is each check of action by its place; lastNo the place of the latest no.
+	at, denied, lastNo, kind := map[string]int{}, map[string]bool{}, -1, ""
+	for i, se := range events {
+		switch a := se.Event.Approval; {
+		case se.Event.Kind == "check" && se.Event.Check != nil && se.Event.Check.Action == action:
+			at[se.CapsuleID], denied[se.CapsuleID] = i, se.Event.Check.Verdict == "deny"
+		case se.Event.Kind != "approval" || a == nil || a.Choice == "confirm_limits":
+		default:
+			made, ok := at[a.Check]
+			switch {
+			case !ok:
+			case !a.Proceed:
+				lastNo = i
+				switch {
+				// A denied card has one button, OK: nothing was stopped.
+				case denied[a.Check]:
+					kind = saidOther
+				case actedSince(events[:i], a.Check) || checkActedOn(events[:i], a.Check):
+					kind = saidTooLate
+				case a.Choice == "verify_contact":
+					kind = saidCalled
+				case a.Choice == "hold":
+					kind = saidStopped
+				default:
+					kind = saidOther
+				}
+			// A yes that counts is never said not to; it lifts the no
+			// only on a check made after it.
+			case a.Reason == "" && !checkRefused(events, made):
+				if a.Approver != "standing_intent" && made > lastNo {
+					kind = ""
+				}
+			case kind == saidStopped || kind == saidLateYes:
+				kind = saidLateYes
+			case kind != "":
+				kind = saidOther
+			}
+		}
+	}
+	return kind
+}
+
+// checkRefused says nothing may rest on the check at events[i]: it was answered
+// no, or a yes another answer then took back was in force when it was made.
+func checkRefused(events []sealedEvent, i int) bool {
+	id := events[i].CapsuleID
+	_, no := laterNo(events[i+1:], id)
+	// A no with no yes on record is told by each step's own refusal.
+	return no && checkAllowed(events, id) || yesTakenBack(events, i)
+}
+
+// yesTakenBack says a yes to some check was answered no after events[i]:
+// what was checked before that no may rest on the yes (terms it adopted), so
+// it authorizes nothing any more (actionstate#2969).
+func yesTakenBack(events []sealedEvent, i int) bool {
+	allowed, refused := map[string]bool{}, map[string]bool{}
+	for j, se := range events {
+		a := se.Event.Approval
+		if se.Event.Kind != "approval" || a == nil {
+			continue
+		}
+		switch {
+		case a.Choice == "confirm_limits":
+		case a.Proceed:
+			// Any yes on record counts, applied or not, as the library's
+			// refusal reads it.
+			allowed[a.Check] = true
+		case !refused[a.Check]:
+			// Only the first no takes the yes back: saying it again changes
+			// nothing decided since.
+			refused[a.Check] = true
+			if j > i && allowed[a.Check] {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// checkAllowed says a yes to check is on record.
+func checkAllowed(events []sealedEvent, check string) bool {
+	return slices.ContainsFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Approval
+		return se.Event.Kind == "approval" && a != nil && a.Check == check && a.Proceed && a.Reason == ""
+	})
+}
+
+// actedSince says the same step was taken after check, whichever check
+// authorized it: the same action, amount and payment reference. An answer
+// given now stops nothing of that.
+func actedSince(events []sealedEvent, check string) bool {
+	snapshot, approved := map[string]*dealSnapshot{}, map[string]string{}
+	var asked *dealSnapshot
+	for _, se := range events {
+		switch e := se.Event; {
+		case e.Kind == "snapshot":
+			snapshot[se.CapsuleID] = e.Snapshot
+		case e.Kind == "check":
+			snapshot[se.CapsuleID] = snapshot[e.Check.Snapshot]
+			if se.CapsuleID == check {
+				asked = snapshot[se.CapsuleID]
+			}
+		case e.Kind == "approval":
+			approved[se.CapsuleID] = e.Approval.Check
+		case asked != nil && e.Kind == "act":
+			if s := snapshot[approved[e.Act.AuthorizedBy]]; s != nil && sameStep(asked, s) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// otherItem says both terms name an item and the names are unalike.
+func otherItem(a, b *dealTerms) bool {
+	return a != nil && b != nil && a.Item != "" && b.Item != "" && a.Item != b.Item
+}
+
+// sameStep says two checks were of one step. A payment reference names the
+// payment; without one, two items both named and unalike tell steps apart (a
+// check may leave the terms out, and the description is free text).
+func sameStep(a, b *dealSnapshot) bool {
+	return a.Action == b.Action && a.PaymentRef == b.PaymentRef &&
+		(a.PaymentRef != "" || !otherItem(a.Terms, b.Terms)) &&
+		(a.AmountMinor == nil) == (b.AmountMinor == nil) && (a.AmountMinor == nil || *a.AmountMinor == *b.AmountMinor)
+}
+
+// checkActedOn says something already went ahead on a yes to check.
+func checkActedOn(events []sealedEvent, check string) bool {
+	used := usedAuthorizations(events)
+	return used[check] || slices.ContainsFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Approval
+		return se.Event.Kind == "approval" && a != nil && a.Check == check && used[se.CapsuleID]
+	})
+}
+
 // usedAuthorizations are the approvals (and, typed, DO evaluations) a sealed
 // step already relied on: one covers at most one step, an action, a
 // disclosure or a seller's representation.
@@ -2167,6 +2361,9 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 			continue
 		}
 		verdict := events[i]
+		if checkRefused(events, i) {
+			return "", yesTakenBackSaid, "answer_was_not_proceed"
+		}
 		if sellerCommit && !sameMaterialTerms(events, acceptedOffer, verdict.Event.Check.Snapshot) {
 			return "", "the commit's terms differ from the offer the other party accepted: make that offer, and record its acceptance, before committing to it", "changed_after_acceptance"
 		}
@@ -2754,7 +2951,9 @@ func buildDealReport(events []sealedEvent, pin cli.ProfileRulesChecker) dealRepo
 	userApproved := map[string]bool{}
 	for _, se := range events {
 		if a := se.Event.Approval; a != nil && a.Approver == "user" && a.Proceed && a.Reason == "" && a.Limits == nil {
-			userApproved[a.Check] = true
+			if _, no := laterNo(events, a.Check); !no || checkActedOn(events, a.Check) {
+				userApproved[a.Check] = true
+			}
 		}
 	}
 	agent := func(kind, text string, steps ...string) {

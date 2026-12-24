@@ -136,6 +136,8 @@ jobs:
           (cd "$RUNNER_TEMP/dist" && sha256sum -c SHA256SUMS)
           scripts/check-standard-history-archive.sh "$RUNNER_TEMP/dist/capsulectl-book-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/standard-history-v0.0.0-ci.tar.gz"
           scripts/check-deal-view-archive.sh "$RUNNER_TEMP/dist/capsulectl-deal-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/deal-view-v0.0.0-ci.tar.gz"
+          scripts/check-deal-view-archive.sh "$RUNNER_TEMP/dist/capsulectl-actionstate-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/actionstate-view-v0.0.0-ci.tar.gz"
+          scripts/test-check-deal-view-archive.sh "$RUNNER_TEMP/dist/capsulectl-actionstate-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/actionstate-view-v0.0.0-ci.tar.gz"
           scripts/test-check-engine-assets.sh v0.0.0-ci "$RUNNER_TEMP/dist"
           scripts/test-check-admission-packs-archive.sh v0.0.0-ci "$RUNNER_TEMP/dist"
           # The core step needs a published capsule-evidence capsulectl release; a pin

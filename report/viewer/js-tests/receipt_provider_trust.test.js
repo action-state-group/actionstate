@@ -116,7 +116,7 @@ describe("the provider receipt's trust section (#832)", () => {
       expect(p.row(key).closest("[data-trust-fold]")).toBeNull();
     }
     expect(p.label("payments")).toBe("The payments were received and settled");
-    expect(p.note("payments")).toBe("Reported by this node, not checked here: this page checks no Lightning payment proof.");
+    expect(p.note("payments")).toContain("Reported by this node, not checked here: this page checks no Lightning payment proof.");
     expect(p.label("exchange")).toBe("The model was served as recorded");
     expect(p.section.textContent).not.toContain("your verifier");
   });
@@ -201,7 +201,7 @@ describe("the provider receipt's trust section (#832)", () => {
     expect(p.label("producer_signatures")).toBe("Each record is signed by the key it names");
     // One rule everywhere (Sherlock2 on #832): no line says "this node"; each says the node that made this file.
     expect(p.section.textContent).not.toMatch(/this node/i);
-    expect(p.note("payments")).toBe("Reported by the node that made this file, not checked here: this page checks no Lightning payment proof.");
+    expect(p.note("payments")).toContain("Reported by the node that made this file, not checked here: this page checks no Lightning payment proof.");
   });
 
   // AAC's own entries are always "unverified"; the row reads the page's classification of each (its stamps' kinds).

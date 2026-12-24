@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	aacwitness "github.com/action-state-group/agent-action-capsule/go/witness"
+
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
@@ -268,7 +270,12 @@ func (s *dealSession) checkpointStatus(ctx context.Context, dealID string) (map[
 	if err != nil {
 		return nil, err
 	}
-	out["witness"] = witnessStatus(cadence)
+	if cadence, err = s.registeredOnly(ctx, s.p, cadence); err != nil {
+		return nil, err
+	}
+	if out["witness"], err = s.refusalFirst(ctx, s.p, witnessStatus(cadence)); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -321,7 +328,11 @@ func (s *dealSession) v1CheckpointStatus(ctx context.Context, p cli.Profile, dea
 		"id": hex.EncodeToString(sum[:]), "at": record.Timestamp.UTC().Format(time.RFC3339),
 		"mmr_size": record.MMRSize, "entries": mmrLeafCount(record.MMRSize), "root": record.Root,
 	}
-	if out["witness"], err = s.v1WitnessStatus(ctx, agreementID.String, statement, read.Pending[logID.String] > 0); err != nil {
+	witness, err := s.v1WitnessStatus(ctx, agreementID.String, statement, read.Pending[logID.String] > 0)
+	if err != nil {
+		return nil, err
+	}
+	if out["witness"], err = s.refusalFirst(ctx, s.p, witness); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -358,22 +369,27 @@ func (s *dealSession) v1WitnessStatus(ctx context.Context, agreementID string, s
 	if err != nil {
 		return nil, err
 	}
-	verifies := func(shelfCheckpoint []byte) (verified, held bool, err error) {
+	// verified is a receipt that verifies and asserts continuity;
+	// registered, one that verifies and asserts none.
+	verifies := func(shelfCheckpoint []byte) (verified, registered, held bool, err error) {
 		receipts, err := cad.Receipts(ctx, shelfCheckpoint)
 		if err != nil {
-			return false, false, err
+			return false, false, false, err
 		}
 		for _, rc := range receipts {
 			if check, _, err := evidencebook.VerifyWitnessReceipt(shelfCheckpoint, rc, dir); err == nil && check.State == evidencebook.WitnessVerified {
-				return true, true, nil
+				if check.Continuity != aacwitness.ContinuityNotAsserted {
+					return true, false, true, nil
+				}
+				registered = true
 			}
 		}
-		return false, len(receipts) > 0, nil
+		return false, registered, len(receipts) > 0, nil
 	}
 	var current, earlier map[string]any
 	var earlierCheckpoint evidencebook.Checkpoint
 	err = eachStampProof(ctx, cad, agreementID, func(tick evidencebook.CadenceTick, p evidencebook.StampProof, v evidencebook.VerifiedStampProof) (bool, error) {
-		ok, held, err := verifies(p.ShelfCheckpoint)
+		ok, registered, held, err := verifies(p.ShelfCheckpoint)
 		if err != nil {
 			return true, err
 		}
@@ -392,6 +408,11 @@ func (s *dealSession) v1WitnessStatus(ctx context.Context, agreementID string, s
 			current = map[string]any{"state": "witnessed", "extent": "all", "witnessed_mmr_size": v.BookCheckpoint.TreeSize,
 				"tick": cli.Integer(tick.N), "tick_at": tick.At.UTC().Format(time.RFC3339)}
 			return true, nil
+		}
+		// A verified registration outlasts a newer stamp of the same
+		// checkpoint that is still waiting.
+		if registered && (current == nil || current["state"] != stateRegisteredOnly) {
+			current = map[string]any{"state": stateRegisteredOnly, "text": registeredOnlyText}
 		}
 		if current == nil {
 			if held {

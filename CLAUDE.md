@@ -156,7 +156,7 @@ python test/interop/python-cll/verify_bundle.py "$dir/bundle.json"
 ```
 
 CI (`ci.yml`) also runs the evidence interop profile, personal-history and
-registry conformance jobs against agent-action-capsule's default branch head,
+registry conformance jobs against the agent-action-capsule commit `.github/aac-ref` names (not its main until the consumers speak evidence-interop/3, capsule-evidence#1167),
 checked out at run time with the resolved commit printed in the job log and step
 summary (the released PyPI packages stay at their pinned versions); read the job
 for the exact steps before changing what they cover.
@@ -173,7 +173,7 @@ their changes do not reach (the `CI scripts` job runs on every pull request), an
 the change reaches (`.github/scripts/race-packages.sh`);
 `deal/go/internal/deal` is raced, in eight shards, only when the change touches
 it, what shards it, or the module's `go.mod` or `go.sum` (evidencebook#1404, #1614); the Goose loop runs only when its own
-files change. Push to main and the nightly (ci.yml and capsulectl.yml) run
+files, or `deal/go/internal/deal`'s Go files or wording, change. Push to main and the nightly (ci.yml and capsulectl.yml) run
 everything, and a red run there opens or comments on one `ci-red` issue per
 workflow (`.github/scripts/report-failure.sh`), which the coordinator's
 watchdog routes the same day. `bash .github/scripts/ci-scripts_test.sh` tests

@@ -207,7 +207,7 @@
       "--payment-ref-type",
       "ln.payment_hash"
     ],
-    "out": "",
+    "out": "{\"code\":\"send_in_flight\",\"error\":\"a payment on check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is in flight (4500 USD, ln.payment_hash abababababababababababababababababababababababababababababababab): when the rail answers, run deal settle --deal deal-7bc5c57c7aa9dff4 --check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 --status settled|failed --out FILE\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}\n",
     "error": "a payment on check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is in flight (4500 USD, ln.payment_hash abababababababababababababababababababababababababababababababab): when the rail answers, run deal settle --deal deal-7bc5c57c7aa9dff4 --check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 --status settled|failed --out FILE",
     "exit": 2
   },
@@ -277,7 +277,7 @@
       "--out",
       "\u003ctmp\u003e/021/x2.json"
     ],
-    "out": "",
+    "out": "{\"code\":\"check_used\",\"error\":\"the payment on check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is already sealed as leg 9670c29c9dfa33f2255cc055af83d0cae3a9a3e70790099b117aa1b38c1942bf with other inputs; a check authorizes one payment, and a payer leg is never sealed again\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}\n",
     "error": "the payment on check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is already sealed as leg 9670c29c9dfa33f2255cc055af83d0cae3a9a3e70790099b117aa1b38c1942bf with other inputs; a check authorizes one payment, and a payer leg is never sealed again",
     "exit": 2
   },
@@ -293,7 +293,7 @@
       "--payment-ref-type",
       "ln.payment_hash"
     ],
-    "out": "",
+    "out": "{\"code\":\"check_used\",\"error\":\"check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is used: its payment was sealed as leg 9670c29c9dfa33f2255cc055af83d0cae3a9a3e70790099b117aa1b38c1942bf, and a check authorizes one payment\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}\n",
     "error": "check 217500863b1bb75e83f2f428823c93ddc67f841ddae13fdb1c6df778ff39b3e2 is used: its payment was sealed as leg 9670c29c9dfa33f2255cc055af83d0cae3a9a3e70790099b117aa1b38c1942bf, and a check authorizes one payment",
     "exit": 2
   },

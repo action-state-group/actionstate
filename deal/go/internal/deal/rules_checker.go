@@ -976,6 +976,11 @@ func (s *dealSession) rulesInput(ctx context.Context, capsuleID string, events [
 	if item := events[0].Event.Open.ItemRef; item != "" {
 		input["item_ref"] = item
 	}
+	if dealID := s.checkedCommitDeal(capsuleID, events); dealID != "" {
+		if err := s.setCheckItemRef(ctx, dealID, input, history, scope.sent); err != nil {
+			return nil, nil, err
+		}
+	}
 	raw, err := json.Marshal(input)
 	return raw, scope, err
 }

@@ -67,6 +67,8 @@ import {
 } from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import {
+  PLACEHOLDER_CLAIMS,
+  ruleHelp,
   caseHref,
   byCaseNumber,
   ruleAddress,
@@ -96,6 +98,7 @@ import { renderLegend } from "./report-legend.js";
 import { isCaseSet } from "./case-day.js";
 import { stripMarks } from "./history-marks.js";
 import {
+  placeholderClaims,
   headlinePlaceholder,
   provenanceLines,
   registerStatedJudgePins,
@@ -241,7 +244,9 @@ function tierBadge(tier: TierReading, w: Words): HTMLElement {
   badge.title =
     tier === "judged" || tier === "recomputed"
       ? w.t(`groups.tier.${tier}.title`)
-      : "";
+      : tier === "mixed"
+        ? w.t("groups.tier.mixed.note")
+        : "";
   return badge;
 }
 
@@ -464,8 +469,16 @@ export function headlineSentence(
     ["undecided", "groups.headline.undecided"],
     ["nothing-applied", "groups.headline.nothing-applied"],
     ["none-counted", "groups.headline.none-counted"],
-  ] as const)
-    if (by(status) > 0) parts.push(w.t(key, { n: byText(status) }));
+  ] as const) {
+    const count = by(status);
+    if (count === 0) continue;
+    const vars = { n: byText(status) };
+    parts.push(
+      key === "groups.headline.undecided"
+        ? w.p(key, count, vars)
+        : w.t(key, vars),
+    );
+  }
   return parts.join(" ");
 }
 
@@ -749,6 +762,58 @@ function renderOutOfScopeFold(
 }
 
 /** Every claim for this test is not yet in force: readiness only, nothing in force to count (Result v0 section 4.3). */
+/**
+ * The words of a test no session decided, by why (#2995 B, #2910): the judge
+ * could not decide, the results could not be verified, or a code check could
+ * not check it. A mix names each with its count.
+ */
+function noneDecidedWords(
+  row: ObligationRowModel,
+  w: Words,
+): { text: string; saidUnverified: boolean } {
+  const tiers = row.byTier.filter((t) => t.notEvaluable > 0);
+  const ofJudged = tiers.filter((t) => t.tier === "judged");
+  const others = tiers.filter((t) => t.tier !== "judged");
+  const judged = ofJudged.reduce((sum, t) => sum + t.notEvaluable, 0);
+  // A claim that states no tier keeps the old words, as a code check's does.
+  const unchecked = row.notEvaluableCount - judged;
+  const unverified = row.unverifiedCount;
+  // Each count of a mix names where it is read from (#533).
+  const summed = (list: typeof tiers, n: number): string =>
+    modelDerived(
+      w,
+      "sum",
+      list.map((t) => [t, "notEvaluable"] as const),
+      fmt(n),
+    );
+  const parts = [
+    judged > 0
+      ? w.t("groups.row.part.undecided", { n: summed(ofJudged, judged) })
+      : undefined,
+    unverified > 0
+      ? w.t("groups.row.part.unverified", {
+          n: modelText(w, row, "unverifiedCount", fmt(unverified), "number"),
+        })
+      : undefined,
+    unchecked > 0
+      ? w.t("groups.row.part.unchecked", { n: summed(others, unchecked) })
+      : undefined,
+  ].filter((p): p is string => p !== undefined);
+  if (parts.length > 1)
+    return { text: parts.join(" · "), saidUnverified: unverified > 0 };
+  if (judged > 0)
+    return {
+      text: w.t("groups.row.none-decided.judged"),
+      saidUnverified: false,
+    };
+  if (unverified > 0)
+    return {
+      text: w.t("groups.row.none-decided.unverified"),
+      saidUnverified: true,
+    };
+  return { text: w.t("groups.row.none-decided"), saidUnverified: false };
+}
+
 function allLater(row: ObligationRowModel): boolean {
   return nothingChecked(row) && row.notYetInForceCount > 0;
 }
@@ -829,6 +894,7 @@ export function rowStatus(
   if (nothingChecked(row))
     return { cls: "ne", text: w.t("groups.row.nothing") };
   if (noneDecided(row)) {
+    const { text, saidUnverified } = noneDecidedWords(row, w);
     const packNotEvaluable =
       row.notEvaluableCount > 0
         ? w.row(row.criterionId, "not_evaluable")
@@ -837,7 +903,7 @@ export function rowStatus(
     // and not-yet-in-force claims can coexist with an undecided row, and
     // both must still be said, whichever of the two branches below applies.
     const moduleNotes = [
-      ...(row.unverifiedCount > 0
+      ...(row.unverifiedCount > 0 && !saidUnverified
         ? [w.t("groups.row.unverified-note", { n: fmt(row.unverifiedCount) })]
         : []),
       ...(row.notYetInForceCount > 0
@@ -847,19 +913,19 @@ export function rowStatus(
     if (packNotEvaluable !== undefined)
       return {
         cls: "ne",
-        text: w.t("groups.row.none-decided"),
+        text,
         note: [packNotEvaluable, ...moduleNotes].join("; "),
       };
     if (row.notEvaluableNote !== undefined && row.notEvaluableCount > 0)
       return {
         cls: "ne",
-        text: w.t("groups.row.none-decided"),
+        text,
         note: modelText(w, row, "notEvaluableNote", row.notEvaluableNote),
         producerNote: true,
       };
     return {
       cls: "ne",
-      text: w.t("groups.row.none-decided"),
+      text,
       ...(moduleNotes.length > 0 ? { note: moduleNotes.join("; ") } : {}),
     };
   }
@@ -1232,6 +1298,8 @@ function renderSummary(
       }),
     ),
   );
+  for (const key of ["groups.defs.rule", "groups.defs.met"] as const)
+    section.append(el("p", "lede", w.t(key)));
   // The sessions each requirement failed in, found without opening a
   // requirement: each a link to its card in the conversation list
   // (capsule-viewer#801, one card per view; #541).
@@ -1440,6 +1508,9 @@ function drawSummaryRows(
       const head = el("div", "tnh");
       const testName = rowName(w, "b", "", test);
       head.append(testName, tierBadge(test.tier, w));
+      // A mixed label sends the reader to the rules, which each say (#2995 B).
+      if (test.tier === "mixed")
+        head.append(el("span", "small muted", w.t("groups.tier.mixed.note")));
       const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
       if (test.notMetCount > 0) {
         const failed = (test.sessionsByVerdict.get("not_met") ?? []).flatMap(
@@ -2032,7 +2103,28 @@ function sessionBody(
       h.append(el("span", "applic", w.t("groups.unverified-note")));
     if (test.verdict === "not_yet_in_force")
       h.append(laterNote(test, w, "span"));
+    const help = ruleHelp(
+      test.verdict,
+      {
+        // The tier the badge beside the label shows.
+        tier: test.tier,
+        judged: judgedOf(test.reportState, test.judgePinDigest, test.tier),
+        reportState: test.reportState,
+        placeholder:
+          PLACEHOLDER_CLAIMS.get(model)?.has(test.claim?.id ?? "") ?? false,
+        beforeInForce:
+          session.dated.basis !== "judged" &&
+          test.claim?.appliesFrom !== undefined &&
+          session.day < test.claim.appliesFrom.slice(0, 10),
+      },
+      w,
+    );
     box.append(h);
+    if (help !== undefined) {
+      const line = el("p", "small muted", help);
+      line.dataset.ruleHelp = "";
+      box.append(line);
+    }
     if (test.rationale !== undefined)
       box.append(
         el(
@@ -4149,6 +4241,7 @@ export async function drawGroups(
   );
   // Each model object's place, so a value the card reads from one names its source (#533).
   registerModel(model);
+  PLACEHOLDER_CLAIMS.set(model, await placeholderClaims(result));
   const caseSet = isCaseSet(result);
   const draw: GroupsDraw = {
     levels,

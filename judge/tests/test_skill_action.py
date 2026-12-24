@@ -135,6 +135,22 @@ class Wrapper(unittest.TestCase):
     def sealed(self):
         return [json.loads(p.read_text()) for p in sorted(self.log.iterdir())]
 
+    def test_a_missing_input_says_to_fix_the_path_and_not_the_profile(self):
+        proc = self.wrap("--skill", "s", "--action", "a", "--input", f"source={self.tmp / 'pack.yaml'}")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("Correct the --input path and run the same command again.", proc.stderr)
+        self.assertNotIn("profile", proc.stderr)
+
+    def test_a_publish_failure_names_profiles_only_when_it_is_the_profile(self):
+        for said, names in (("profile p has no log_id", True), ("disk quota exceeded", False), ("read-only file system", False)):
+            with self.subTest(said):
+                self.ctl.write_text("#!/bin/sh\ncase \"$1 $2\" in 'profile show') echo '{\"Operator\": \"o\"}';; "
+                                    f"*) echo '{said}' >&2; exit 2;; esac\n")
+                proc = self.wrap("--skill", "s", "--action", "a")
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+                self.assertIn(said, proc.stderr)
+                self.assertEqual("capsulectl profile list" in proc.stderr, names, proc.stderr)
+
     def test_seals_one_record_and_passes_stdout_through(self):
         proc = self.wrap("--skill", "outcome-pack-author", "--action", "pack-validate",
                          "--input", f"contract={self.contract}")

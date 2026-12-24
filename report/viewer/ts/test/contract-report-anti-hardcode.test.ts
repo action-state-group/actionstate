@@ -1195,3 +1195,93 @@ it("the EU readiness line for a later calibration claim marks its count, and a w
     "later-calibration says 99, its sources give 1",
   );
 }, 60_000);
+
+it("names what each undecided count counts, on both case-set reports (#2995 A)", async () => {
+  const unit = "(each is one rule checked on one conversation)";
+  const caseSet = CASE_SET_CASES.find(
+    (c) => c.name === "outcome-case-set-none",
+  )!;
+  for (const c of [caseSet, EU_WEEK]) {
+    const { root } = await drawn(c);
+    // Once, in the line above the rule-check cards.
+    const line = root.querySelector(
+      "[data-section=aggregate] .agg-line, .agg-line",
+    )!;
+    expect(line.textContent, c.name).toMatch(
+      /rule checks? \(each is one rule /u,
+    );
+    expect(root.textContent!.split(unit), c.name).toHaveLength(2);
+    const headline = root.querySelector("[data-headline]")!.textContent!;
+    for (const [, n, word] of headline.matchAll(
+      /Could not decide: (\d+) (\w+)\./gu,
+    ))
+      expect(word).toBe(n === "1" ? "conversation" : "conversations");
+    for (const row of root.querySelectorAll<HTMLElement>(
+      ".ccounts[data-row-counts]",
+    )) {
+      const n = row.dataset.rowCounts!.split("/")[2];
+      expect(row.querySelector(".cc-undecided")!.textContent).toBe(
+        `${n} Could not decide (rule check${n === "1" ? "" : "s"})`,
+      );
+    }
+  }
+  const outcomes = (await drawn(caseSet)).root;
+  expect(outcomes.querySelectorAll(".ccounts").length).toBeGreaterThan(0);
+}, 120_000);
+
+it("says the checks not run each say why, and each one does (#2995 B)", async () => {
+  const { root } = await drawn(EU_WEEK);
+  const why = root.querySelector(".cv-counts .counts-why");
+  const n = Number(
+    root.querySelector('.cv-counts [data-count="notChecked"]')!.textContent,
+  );
+  expect(why?.textContent).toBe(" (Technical details says why)");
+  // Its first words open the section they name.
+  const details = root.querySelector("[data-technical-details]")!;
+  // A real fragment, so a page with no script reaches the section too.
+  expect(why!.querySelector("a")!.getAttribute("href")).toBe(`#${details.id}`);
+  expect(details.id).not.toBe("");
+  why!.querySelector("a")!.dispatchEvent(new MouseEvent("click"));
+  for (
+    let n = details.closest("details");
+    n;
+    n = n.parentElement!.closest("details")
+  )
+    expect(n.open).toBe(true);
+  expect(why?.parentElement?.className).toBe("counts-line");
+  const unrun = [
+    ...root.querySelectorAll<HTMLElement>(
+      // The rungs that are not checked outright: the two the line counts.
+      '[data-technical-details] li[data-rung-status="NOT_CHECKED"]',
+    ),
+  ];
+  expect(unrun).toHaveLength(n);
+  for (const rung of unrun)
+    expect(rung.textContent).toMatch(/does not run|not authenticated/u);
+}, 120_000);
+
+it("says what a requirement and a rule are, who produced the report, and that no one else checked it (#2995 C, D)", async () => {
+  const caseSet = CASE_SET_CASES.find(
+    (c) => c.name === "outcome-case-set-none",
+  )!;
+  for (const c of [caseSet, EU_WEEK]) {
+    const { root } = await drawn(c);
+    const text = root.textContent!;
+    expect(text).toContain(
+      "A requirement is one obligation this report covers. A rule is one test under it, checked on one conversation at a time.",
+    );
+    expect(text).toContain("Other software that can check this file.");
+    const line = root.querySelector("[data-headline] + .produced-by");
+    expect(line?.textContent).toMatch(
+      /^Produced by [^ ]+.*, as the records state, on \d{4}-\d{2}-\d{2}\./u,
+    );
+    // Only the date is kept on one line (core-strip.ts), so the rest wraps.
+    expect(line?.querySelector('[data-ph="date"]')?.textContent).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/u,
+    );
+    // The EU week carries a person's re-grades, so it says nothing of them.
+    expect(line?.textContent?.includes("no one else's check")).toBe(
+      c !== EU_WEEK,
+    );
+  }
+}, 120_000);

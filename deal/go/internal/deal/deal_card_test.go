@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -46,15 +47,23 @@ func TestTheCardCollapsesReasons(t *testing.T) {
 		{"a deny says the rules don't allow it", dealCheckResult{Differences: diffs("rules_deny", "rules_deny", "first_disclosure")}, share, []string{"your rules don't allow this", "first time they get your details"}},
 		{"a rules escalation alone speaks", dealCheckResult{Differences: diffs("rules_escalate")}, pay, []string{"your rules ask for your OK on this"}},
 		{"rules not checked", dealCheckResult{Differences: diffs("rules_not_checked")}, pay, []string{"I couldn't check this against your rules"}},
-		{"a first dealing never stands in for the rules", dealCheckResult{Differences: diffs("terms_changed", "rules_escalate"), Recipient: firstTime}, pay, []string{"the terms changed since you agreed"}},
-		{"a pick and an escalated first dealing say both (evidencebook#953)", dealCheckResult{Differences: diffs("agent_picked", "rules_escalate"), Recipient: firstTime}, pay, []string{"I picked 200 conference badges, which you didn't name", "first time dealing with this seller"}},
-		{"a pick and an escalation to someone known say only the pick", dealCheckResult{Differences: diffs("agent_picked", "rules_escalate")}, pay, []string{"I picked 200 conference badges, which you didn't name"}},
-		{"two higher reasons keep a first dealing out", dealCheckResult{Differences: diffs("payee_or_contact_changed", "agent_picked", "rules_escalate"), Recipient: firstTime}, pay, []string{"the payee or contact changed since you first talked", "I picked 200 conference badges, which you didn't name"}},
-		{"both kinds of pick are one reason", dealCheckResult{Differences: diffs("agent_picked", "unattributed_pick", "rules_escalate"), Recipient: firstTime}, pay, []string{"I picked 200 conference badges, which you didn't name, and I have no record that you named size small", "first time dealing with this seller"}},
+		{"a first dealing is said with the rules, never in their place", dealCheckResult{Differences: diffs("terms_changed", "rules_escalate"), Recipient: firstTime}, pay, []string{"the terms changed since you agreed", "your rules ask for your OK on this", "first time dealing with this seller"}},
+		{"a pick and an escalated first dealing say both (evidencebook#953)", dealCheckResult{Differences: diffs("agent_picked", "rules_escalate"), Recipient: firstTime}, pay, []string{"I picked 200 conference badges, which you didn't name", "your rules ask for your OK on this", "first time dealing with this seller"}},
+		{"a pick and an escalation to someone known say the pick and the rules", dealCheckResult{Differences: diffs("agent_picked", "rules_escalate")}, pay, []string{"I picked 200 conference badges, which you didn't name", "your rules ask for your OK on this"}},
+		{"two higher reasons never drop the rules", dealCheckResult{Differences: diffs("payee_or_contact_changed", "agent_picked", "rules_escalate"), Recipient: firstTime}, pay, []string{"the payee or contact changed since you first talked", "I picked 200 conference badges, which you didn't name", "your rules ask for your OK on this", "first time dealing with this seller"}},
+		{"both kinds of pick are one reason", dealCheckResult{Differences: diffs("agent_picked", "unattributed_pick", "rules_escalate"), Recipient: firstTime}, pay, []string{"I picked 200 conference badges, which you didn't name, and I have no record that you named size small", "your rules ask for your OK on this", "first time dealing with this seller"}},
 		{"both kinds of pick are whole as the second reason", dealCheckResult{Differences: diffs("payee_or_contact_changed", "agent_picked", "unattributed_pick")}, pay, []string{"the payee or contact changed since you first talked", "I picked 200 conference badges, which you didn't name, and I have no record that you named size small"}},
 		{"at most two", dealCheckResult{Differences: diffs("payee_or_contact_changed", "pay_before_seeing", "over_limit", "not_asked")}, pay, []string{"the payee or contact changed since you first talked", "you haven't seen the item yet"}},
+		{"a changed payee comes first on a rail with no way back", dealCheckResult{Differences: diffs("payee_or_contact_changed", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"the payee or contact changed since you first talked", "your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
+		{"three stopping reasons are all said, with the rules (evidencebook#2981)", dealCheckResult{Differences: diffs("payee_or_contact_changed", "credentials_requested", "pay_before_seeing", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"the payee or contact changed since you first talked", "they asked for a login or a code", "you haven't seen the item yet", "your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
+		{"three stopping reasons alone", dealCheckResult{Differences: diffs("payee_or_contact_changed", "verification_code_request", "pay_before_seeing", "irreversible_rail", "not_asked")}, pay, []string{"the payee or contact changed since you first talked", "they asked for a login or a code", "you haven't seen the item yet", "money paid this way can't be pulled back"}},
+		{"the rail line is last beside one stopping reason without the rules", dealCheckResult{Differences: diffs("pay_before_seeing", "irreversible_rail")}, pay, []string{"you haven't seen the item yet", "money paid this way can't be pulled back"}},
+		{"changed terms stay above the rules on a rail with no way back", dealCheckResult{Differences: diffs("terms_changed", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"the terms changed since you agreed", "your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
 		{"a changed way back", dealCheckResult{Differences: diffs("recourse_changed")}, pay, []string{"the way to get your money back changed"}},
 		{"a rail with no way back, as agreed", dealCheckResult{Differences: diffs("irreversible_rail")}, pay, []string{"money paid this way can't be pulled back"}},
+		{"the rules are named on a rail with no way back", dealCheckResult{Differences: diffs("irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
+		{"the rules are named on a rail that can give money back", dealCheckResult{Differences: diffs("rules_escalate"), Recipient: firstTime}, pay, []string{"your rules ask for your OK on this", "first time dealing with this seller"}},
+		{"the rules are named beside changed terms", dealCheckResult{Differences: diffs("terms_changed", "rules_escalate"), Recipient: firstTime}, pay, []string{"the terms changed since you agreed", "your rules ask for your OK on this", "first time dealing with this seller"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.want, cardWhy(w, tc.r, tc.snap, cardFacts{limit: limitSaid{"$2 per-order limit", true}, payee: "shop", picked: "200 conference badges", unnamed: "size small"}))
@@ -84,10 +93,10 @@ func TestTheCardTagNamesWhatKindOfStopItIs(t *testing.T) {
 func TestDefaultsAreNotPicks(t *testing.T) {
 	w := cli.BuiltinWording()
 	r := dealCheckResult{Picked: []dealcheck.MaterialityAttribute{{Field: "quantity", Label: "quantity", Value: "1"}, {Field: "conditions.shipping", Label: "shipping", Value: "Free shipping"}}}
-	assert.Empty(t, cardGoodToKnow(w, r))
+	assert.Empty(t, cardGoodToKnow(w, r, true))
 	r.Picked = append(r.Picked, dealcheck.MaterialityAttribute{Field: "item", Label: "item", Value: "Fawn Sticker"})
-	assert.Equal(t, "I chose Fawn Sticker for you.", cardGoodToKnow(w, r))
-	assert.Equal(t, "Listed at $3.00 (not checked).", cardGoodToKnow(w, dealCheckResult{Unverified: []string{"Listed at $3.00"}}))
+	assert.Equal(t, "I chose Fawn Sticker for you.", cardGoodToKnow(w, r, true))
+	assert.Equal(t, "Listed at $3.00 (not checked).", cardGoodToKnow(w, dealCheckResult{Unverified: []string{"Listed at $3.00"}}, true))
 }
 
 // cardOf is a check's card as the user reads it, then its buttons.
@@ -496,4 +505,175 @@ func TestTheNotAskedCardKeepsLongItemsApart(t *testing.T) {
 	long = strings.Repeat("x", packWordMax+10)
 	state = dealState{terms: dealTerms{Item: long + "blue"}, intent: dealIntent{Asked: dealTerms{Item: long + "red"}}}
 	assert.Equal(t, "it's not what you asked for (item: it differs from what you asked for)", notAskedWords(w, r, state, dealSnapshot{Action: "pay"}, state.terms))
+}
+
+// With a limit on the card, a rules check that gave no answer is said of the
+// rest of the rules; with none shown it is said as before (evidencebook#2756).
+// Each card still asks.
+func TestCardSaysTheRestOfTheRulesBesideALimit(t *testing.T) {
+	dealFixture(t)
+	path := stubChecker(t, "rules-silent", "exit 1")
+	pinChecker(t, map[string]any{"command": []string{path}})
+	const rest, plain = "I couldn't check the rest of your rules, including any other spending limits", "I couldn't check this against your rules"
+	open := func(max string) string {
+		return dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","intent":{"verbatim":"buy the lamp"`+max+`},"who":{"name":"Kettle Shop","domain":"kettle.example"},"terms":{"item":"lamp","currency":"USD"},"recourse":{"rail":"card","refundable":true}}`))["deal_id"].(string)
+	}
+	for name, c := range map[string]struct{ max, facts, why string }{
+		"within the limit": {`,"max_total_minor":5000`, "within your", rest},
+		"over the limit":   {`,"max_total_minor":4000`, "over your", rest},
+		"no limit shown":   {"", "", plain},
+	} {
+		out := dealRun(t, "check", "--deal", open(c.max), "--input", writeJSON(t, `{"action":"pay","amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
+		require.Equal(t, "pause", out["verdict"], name)
+		card := out["card"].(string)
+		assert.Contains(t, card, c.why, name)
+		if c.facts != "" {
+			assert.Contains(t, card, c.facts, name)
+		} else {
+			assert.NotContains(t, card, "your $", name)
+		}
+		if c.why == plain {
+			assert.NotContains(t, card, "rest of your rules", name)
+		}
+	}
+}
+
+// On a rail that cannot be reversed, "refundable" is the seller's promise: on
+// the card's facts and on a retail pay line. A card payment and "not
+// refundable" read as before.
+func TestRefundableNamesTheSellerOnARailWithNoWayBack(t *testing.T) {
+	w := cli.BuiltinWording()
+	yes, no := true, false
+	money := func(int64) string { return "$45" }
+	amount := int64(4500)
+	for _, tc := range []struct {
+		rail       string
+		refundable *bool
+		facts, pay string
+	}{
+		{"lightning", &yes, "the seller offers refunds", "the seller offers refunds"},
+		{"lightning", &no, "not refundable", w.Line("retail.pay.not_refundable", nil)},
+		{"card", &yes, "refundable", w.Line("retail.pay.refundable", nil)},
+	} {
+		snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: tc.rail, Refundable: tc.refundable}}
+		facts := cardFactsLine(w, dealState{}, snap, dealCheckResult{}, dealTerms{}, money, money, true, false, nil)
+		assert.Contains(t, facts, "· "+tc.facts, tc.rail)
+		lines := (&retailCoverage{rail: tc.rail, refundable: tc.refundable}).payLines(w)
+		require.NotEmpty(t, lines)
+		assert.Contains(t, lines[0], ", "+tc.pay+".", tc.rail)
+	}
+}
+
+// The rendered card with a changed payee line keeps the user's rule, the first
+// dealing and the rail fact: the two-reason cut after it drops none of them.
+func TestARenamedCheckoutKeepsTheRulesAndTheRailLine(t *testing.T) {
+	w := cli.BuiltinWording()
+	amount := int64(4320)
+	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "pen Shop"}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	who := dealWho{Name: "Pen Traders", Domain: "pen.example", Payee: "Pen Traders"}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}, {ID: "proceed"}}, Recipient: &dealRecipient{Name: "Pen Traders", FirstTime: true},
+		Differences: []dealDifference{{Question: "safety", Rule: "payee_or_contact_changed", Field: "name", Text: "x"}, {Rule: "irreversible_rail"}, {Rule: "rules_escalate"}}}
+	c := checkCard(w, state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &who, Recourse: &dealRecourse{Rail: "lightning"}}, r, nil)
+	require.Len(t, c.Why, 4)
+	assert.Contains(t, c.Why[0], "same website")
+	assert.Equal(t, []string{w.Line("card.why.rules_ask", nil), w.Line("card.why.first_dealing", nil), w.Line("card.why.no_protection", nil)}, c.Why[1:])
+}
+
+// A failed limit of the user's rules leads too, with the rail fact last.
+func TestAFailedLimitLeadsOnARailWithNoWayBack(t *testing.T) {
+	w := cli.BuiltinWording()
+	f := cardFacts{brokenLimit: []limitSaid{{"$10 per-order limit", true}}}
+	limit := limitFailedLine(w, f)
+	require.NotEmpty(t, limit)
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "irreversible_rail"}, {Rule: "rules_escalate"}}, Recipient: &dealRecipient{Name: "shop", FirstTime: true}}
+	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
+	assert.Equal(t, []string{limit, w.Line("card.why.first_dealing", nil), w.Line("card.why.no_protection", nil)}, got)
+}
+
+// A limit of the user's rules that no shown line says is not taken as said
+// because the deal's cap was: it is said, past the two places.
+func TestALimitNoLineSaysIsStillSaid(t *testing.T) {
+	w := cli.BuiltinWording()
+	f := cardFacts{limit: limitSaid{"$35 per-order limit", true}, brokenLimit: []limitSaid{{"$50 7-day limit", true}}, askedOver: true}
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "payee_or_contact_changed"}, {Rule: "over_limit"}, {Rule: "rules_escalate"}}}
+	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
+	assert.True(t, slices.ContainsFunc(got, func(s string) bool { return strings.Contains(s, "$50 7-day limit") }), "%q", got)
+}
+
+// The changed-payee line and a third payee's own line fill the two places: the
+// line naming the failed limit is still on the card.
+func TestARenamedCheckoutKeepsTheFailedLimitLine(t *testing.T) {
+	w := cli.BuiltinWording()
+	amount, limit := int64(4320), int64(3500)
+	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "pen Shop"}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened, intent: dealIntent{Verbatim: "buy it", MaxTotalMinor: &limit},
+		terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	who := dealWho{Name: "Pen Traders", Domain: "pen.example", Payee: "M. Torres"}
+	win := dealRulesFinding{ID: "r05-spending-limits#7d", Verdict: "fail", Reason: "over the limit you set", Limit: json.RawMessage("4000"), Value: json.RawMessage("6100")}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}, {ID: "proceed"}},
+		Rules:       &dealRules{Status: "evaluated", Verdict: "escalate", Findings: []dealRulesFinding{win}},
+		Differences: []dealDifference{{Question: "safety", Rule: "payee_or_contact_changed", Field: "name", Text: "x"}, {Rule: "over_limit"}, {Rule: "rules_escalate"}}}
+	c := checkCard(w, state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &who}, r, nil)
+	assert.Contains(t, strings.Join(c.Why, " | "), "7-day limit", "%q", c.Why)
+	assert.Contains(t, c.Why[0], "same website")
+}
+
+// Two reasons that stop a payment leave the cap's line no place: the failed
+// limit it would name is still said.
+func TestAFailedLimitSurvivesTwoHigherReasons(t *testing.T) {
+	w := cli.BuiltinWording()
+	f := cardFacts{limit: limitSaid{"$35 per-order limit", true}, brokenLimit: []limitSaid{{"$50 7-day limit", true}}}
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "payee_or_contact_changed"}, {Rule: "pay_before_seeing"}, {Rule: "over_limit"}, {Rule: "rules_escalate"}}}
+	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
+	assert.Contains(t, strings.Join(got, " | "), "$50 7-day limit", "%q", got)
+}
+
+// A per-order rules limit over beside the deal's cap is said in the cap's
+// line only: two higher reasons do not drop that line.
+func TestAPerOrderLimitAloneSurvivesTwoHigherReasons(t *testing.T) {
+	w := cli.BuiltinWording()
+	per := dealRulesFinding{ID: "r05-spending-limits#per_purchase", Verdict: "fail", Reason: "over the limit you set", Limit: json.RawMessage("2500"), Value: json.RawMessage("3200")}
+	f := cardFacts{limit: limitSaid{"$25 per-order limit", true}}
+	r := dealCheckResult{Rules: &dealRules{Status: "evaluated", Verdict: "escalate", Findings: []dealRulesFinding{per}},
+		Differences: []dealDifference{{Rule: "payee_or_contact_changed"}, {Rule: "pay_before_seeing"}, {Rule: "over_limit"}, {Rule: "rules_escalate"}}}
+	got := cardWhy(w, r, dealSnapshot{Action: "pay"}, f)
+	assert.Contains(t, strings.Join(got, " | "), "$25 per-order limit", "%q", got)
+}
+
+// With a changed website, the login-or-code line stays on a rail with no way
+// back, as it does on any other.
+func TestARenamedCheckoutKeepsTheCodeRequestOnARailWithNoWayBack(t *testing.T) {
+	w := cli.BuiltinWording()
+	amount := int64(4320)
+	opened := dealWho{Name: "pen Shop", Domain: "pen.example", Payee: "pen Shop"}
+	state := dealState{open: dealOpen{Who: opened}, legFirst: opened, who: opened, terms: dealTerms{Item: "desk lamp", Currency: "USD"}}
+	who := dealWho{Name: "Pen Traders", Domain: "pen.example", Payee: "M. Torres"}
+	r := dealCheckResult{Verdict: "pause", Options: []dealOption{{ID: "hold"}, {ID: "proceed"}},
+		Differences: []dealDifference{{Question: "safety", Rule: "payee_or_contact_changed", Field: "name", Text: "x"}, {Question: "safety", Rule: "verification_code_request", Text: "x"}, {Rule: "irreversible_rail"}, {Rule: "rules_escalate"}}}
+	c := checkCard(w, state, dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &who, Recourse: &dealRecourse{Rail: "lightning"}}, r, nil)
+	code, ask, rail := w.Line("card.why.credentials_requested", nil), w.Line("card.why.rules_ask", nil), w.Line("card.why.no_protection", nil)
+	require.Contains(t, c.Why, code, "%q", c.Why)
+	assert.Less(t, slices.Index(c.Why, code), slices.Index(c.Why, ask), "%q", c.Why)
+	assert.Equal(t, rail, c.Why[len(c.Why)-1], "a stopping reason keeps the rail line, last: %q", c.Why)
+}
+
+// The unchecked item and another pick are one reason: the higher reason
+// beside them keeps its place, and neither pick is lost (#2837).
+func TestTheUncheckedItemAndAnotherPickTakeOneReason(t *testing.T) {
+	r := dealCheckResult{Differences: []dealDifference{{Rule: "over_limit"},
+		{Rule: ruleAgentPicked, Field: "item", Text: checkItemPrefix + "desk lamp"}, {Rule: ruleAgentPicked, Field: "quantity"}}}
+	got := cardWhy(cli.BuiltinWording(), r, dealSnapshot{Action: "pay"}, cardFacts{limit: limitSaid{"$2 per-order limit", true}, picked: "quantity 2"})
+	assert.Equal(t, []string{"it's over your $2 per-order limit", "Check the item: desk lamp, and I picked quantity 2, which you didn't name"}, got)
+}
+
+// "I chose X" is said of an item only where one is on record as asked (#2837).
+func TestTheCardClaimsNoChooserForAnItemNobodyRecorded(t *testing.T) {
+	w := cli.BuiltinWording()
+	r := dealCheckResult{Picked: []dealcheck.MaterialityAttribute{{Field: "item", Label: "item", Value: "desk lamp"}, {Field: "conditions.checkout_sha256", Label: "checkout sha256", Value: "0b62"}}}
+	assert.Empty(t, cardGoodToKnow(w, r, false))
+	assert.Equal(t, "I chose desk lamp for you.", cardGoodToKnow(w, r, true))
+	// Handed the choice, the agent did choose it, though nothing was asked.
+	r.Picked[0].Delegated = true
+	assert.Equal(t, "I chose desk lamp for you.", cardGoodToKnow(w, r, false))
 }

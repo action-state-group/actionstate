@@ -1,11 +1,11 @@
 module github.com/action-state-group/actionstate/judge/tests/aacverify
 
-go 1.27.0
+go 1.27.5
 
-require github.com/action-state-group/agent-action-capsule/go v0.26.0
+require github.com/action-state-group/agent-action-capsule/go v0.34.0
 
 require (
-	github.com/action-state-group/checkpointed-local-log/go v0.4.0 // indirect
+	github.com/action-state-group/checkpointed-local-log/go v0.10.0 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect

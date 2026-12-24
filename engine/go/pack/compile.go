@@ -44,6 +44,11 @@ func ValidationJSON(issues []string) []byte {
 // ValidateSource reads and validates a pack source. It returns every issue
 // found; the Compiled is usable only when there is none.
 func ValidateSource(text []byte) (Compiled, []string, error) {
+	return ValidateSourceWith(text, Host{})
+}
+
+// ValidateSourceWith is ValidateSource with host answering what it can.
+func ValidateSourceWith(text []byte, host Host) (Compiled, []string, error) {
 	v, err := parseSource(text)
 	if err != nil {
 		return Compiled{}, nil, err
@@ -56,7 +61,7 @@ func ValidateSource(text []byte) (Compiled, []string, error) {
 			v = stripStrings(v)
 		}
 	}
-	if issues := validateSource(v); len(issues) > 0 {
+	if issues := validateSource(v, host); len(issues) > 0 {
 		return Compiled{}, issues, nil
 	}
 	return Compiled{v.(*pyMap)}, nil, nil

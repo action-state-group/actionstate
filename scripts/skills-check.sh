@@ -583,7 +583,7 @@ ce_main() {
     # (or copies over) a half-written $dir/cli.mod (evidencebook#2613: `cp: cannot create regular file .../cli.mod: File exists`).
     work=$(mktemp -d "$tmp/ce-work.XXXXXX") || { echo "check.sh: could not make a folder to resolve capsule-evidence's main in" >&2; return 1; }
     cp "$root/plugin/go/go.mod" "$work/cli.mod" && cp "$root/plugin/go/go.sum" "$work/cli.sum" || { echo "check.sh: could not copy capsulectl's module files" >&2; return 1; }
-    (cd "$root/plugin/go" && go get -modfile="$work/cli.mod" "$ce@main") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
+    (cd "$root/plugin/go" && go get -modfile="$work/cli.mod" "$ce/cmd/capsulectl@main") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
     version=$(cd "$root/plugin/go" && go list -modfile="$work/cli.mod" -m -f '{{.Version}}' "$ce") || { echo "check.sh: could not read the capsule-evidence version it resolved" >&2; return 1; }
     json=$(cd "$root/plugin/go" && go mod download -modfile="$work/cli.mod" -json "$ce@$version") || { echo "check.sh: could not download capsule-evidence $version" >&2; return 1; }
     commit=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["Origin"]["Hash"])' <<<"$json") || commit=
@@ -816,6 +816,11 @@ main_sha() {
     sha=$(git -C "$root" rev-parse HEAD)
     [[ $1 != capsule-viewer ]] || echo "check.sh: capsule-viewer is action-state-group/evidencebook report/viewer at $sha" >&2
     printf '%s\n' "$sha"; return 0 ;;
+  agent-action-capsule)
+    # .github/aac-ref, not its main, until the consumers speak evidence-interop/3 (capsule-evidence#1167)
+    sha=$(grep -v '^#' "$root/.github/aac-ref") || return 1
+    echo "check.sh: agent-action-capsule at $sha (.github/aac-ref)" >&2
+    printf '%s\n' "$sha"; return 0 ;;
   esac
   # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha)
   # while every other job asking for it waits on the folder lock, then reads it.
@@ -936,6 +941,10 @@ print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))[
     HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 \
     NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1 \
     python -m pytest -v "$t/test_e2e.py"
+  # the hosted seller's restore between its two stamp phases, on the same witness (evidencebook#1765)
+  HOME="$home" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+    ARD_E2E_WITNESS_URL="$url" ARD_E2E_WITNESS_KEY="$key" SSL_CERT_FILE="$ca" \
+    python -m pytest -v -rs "$t/../hosted/tests/test_two_phase.py"
   # The run stamped on this witness, not on none (capsule-anchor's ci/local-witness/check does the same in CI).
   grep -qE '"POST /checkpoints HTTP/[0-9.]+" 2[0-9][0-9]' "$log" || { cat "$log" >&2; echo "ard-demo: the local witness took no stamp" >&2; return 1; }
   # How many checkpoints the run sent, all to this witness (evidencebook-skills#453): the hosted one gets none.

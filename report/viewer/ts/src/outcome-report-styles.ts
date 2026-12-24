@@ -160,6 +160,7 @@ export const OUTCOME_REPORT_CSS =
 .oi table.crit td.cn{width:30%}
 .oi table.crit td.cn b{display:block;color:var(--navy);font-size:13px}
 .oi table.crit td.cn small{display:block;color:var(--slate);font-size:11.5px}
+.oi small.vhelp{display:block;color:var(--slate);font-size:11px;margin-top:4px;max-width:18rem}
 .oi small.wsrc{display:block;font-style:italic;color:var(--slate);font-size:11px;margin-top:2px}
 .oi p[data-wording-note]{font-size:12.5px;color:var(--slate);margin:10px 0}
 .oi table.crit td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -11,6 +11,7 @@ stable, and only ever sealed on a claim the judge actually ran on.
 import contextlib
 import copy
 import io
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -55,6 +56,12 @@ REAL_BUNDLE_PATH = ROOT / "vectors" / "skills" / "deal-bundle-jet-ski.json"
 
 
 def compiled_pack():
+    """The pack's judged rows, which most tests here are about; full_pack() has all 27."""
+    pack = full_pack()
+    return {**pack, "clauses": [c for c in pack["clauses"] if c["tier"] == "judged"]}
+
+
+def full_pack():
     source = pack_compile._strip_strings(yaml.safe_load(PACK_SOURCE.read_text()))
     compiled, _axes, _prompt, _presentation = pack_compile.compile_pack(source, "packs/everyday-rules/compiled")
     return compiled
@@ -115,6 +122,13 @@ def judged_claims(document):
     unselected judged rule as not_evaluable (REASON_NOT_SELECTED), and those
     carry no judge pin and cite no record."""
     return [c for c in document["claims"] if "pin_digest" in c.get("x-judge-pin", {})]
+
+
+def whole_claims(document):
+    """The claims of the rules the judge alone decides: a rule_half row (2, 11, 12, 27) is never met without its
+    code check (#2875)."""
+    halves = {c["id"] for c in compiled_pack()["clauses"] if c.get("rule_half")}
+    return [c for c in document["claims"] if c["requirement_ref"] not in halves]
 
 
 def fixed_backend(verdict):
@@ -240,7 +254,7 @@ class PackSource(unittest.TestCase):
     def test_compiles_to_thirteen_judged_clauses(self):
         pack = compiled_pack()
         self.assertEqual(len(pack["clauses"]), 13)
-        self.assertTrue(all(c["tier"] == "judged" for c in pack["clauses"]))
+        self.assertEqual(sorted(int(c["rule_id"]) for c in full_pack()["clauses"]), list(range(1, 28)))
         self.assertTrue(all(c.get("measurability") == "measured" for c in pack["clauses"]))
 
     def test_rule_half_rows_are_exactly_2_11_12_27(self):
@@ -415,7 +429,7 @@ class AbstentionCitesTheBundle(unittest.TestCase):
         del bundle["root"]
         document = judge_bundle.run(compiled_pack(), bundle, None, None, "jev-1.13.0", GENERATED_AT,
                                     backend=fixed_backend("met"))
-        self.assertTrue(all(c["verdict"] == "met" for c in document["claims"]))
+        self.assertTrue(all(c["verdict"] == "met" for c in whole_claims(document)))
 
 
 class MissingRecord(unittest.TestCase):
@@ -738,7 +752,7 @@ class PartialRunIsNotAFullPass(unittest.TestCase):
         pack = compiled_pack()
         document = judge_bundle.run(pack, disclosed_bundle(FACTS), None, None, "jev-1.13.0",
                                     GENERATED_AT, backend=fixed_backend("met"))
-        self.assertTrue(all(c["verdict"] == "met" for c in document["claims"]))
+        self.assertTrue(all(c["verdict"] == "met" for c in whole_claims(document)))
         self.assertFalse(any(c.get("x-rationale") == judge_bundle.REASON_NOT_SELECTED for c in document["claims"]))
 
 
@@ -1077,7 +1091,7 @@ class DatedContract(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.pack = compiled_pack()
-        self.dated = self.pack["clauses"][0]["id"]
+        self.dated = next(c["id"] for c in self.pack["clauses"] if not c.get("rule_half"))
         self.publish("2026-10-09", root)
 
     def publish(self, date, root=None):
@@ -1571,23 +1585,208 @@ class CodeCheckAnswersFirst(CliRun):
         return next(c for c in result["claims"] if c["requirement_ref"] == clause)
 
     def test_a_code_answer_is_kept_and_never_sent_to_the_judge(self):
-        sent, result = self._judged(checked_bundle(True, r2="pass", r8="not_evaluable", r24="not_run"))
-        coded = self._claim(result, "2")
+        sent, result = self._judged(checked_bundle(True, r2="not_evaluable", r26="pass", r24="not_run"), "2,26,24")
+        coded = self._claim(result, "26")
         self.assertEqual((coded["verdict"], coded["x-rationale"]),
-                         ("met", "answered by the code check: pass (r02-x)"))
+                         ("out_of_scope", "answered by the code check: pass (r26-x)"))
         self.assertEqual([e["digest"] for e in coded["evidence"]], [CAPSULE_ID])
         self.assertNotIn("pin_digest", coded.get("x-judge-pin") or {})
         self.assertEqual(len(sent.split()), 2)
         self.assertNotIn(coded["requirement_ref"], sent.split())
-        for rule in ("8", "24"):
-            self.assertEqual(self._claim(result, rule)["x-rationale"], "own model")
+        self.assertEqual(self._claim(result, "24")["x-rationale"], "own model")
         sidecar = json.loads((self.tmp / "r.judge.json").read_text())
-        self.assertEqual(sidecar["judged_selection"]["rule_ids"], ["8", "24"])
+        self.assertEqual(sidecar["judged_selection"]["rule_ids"], ["2", "24"])
 
     def test_fail_and_not_applicable_are_the_code_checks_too(self):
-        sent, result = self._judged(checked_bundle(True, r2="fail", r8="not_applicable"), "2,8")
+        bundle = checked_bundle(True, r26="fail", r8="not_applicable")
+        bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["approval"] = "missing"
+        sent, result = self._judged(bundle, "26,8")
         self.assertEqual(sent, "")
-        self.assertEqual([self._claim(result, r)["verdict"] for r in ("2", "8")], ["not_met", "out_of_scope"])
+        self.assertEqual([self._claim(result, r)["verdict"] for r in ("26", "8")], ["not_met", "out_of_scope"])
+
+    def _half(self, rule, code, judge, closed=True, approval=None):
+        answers = {} if code is None else {f"r{int(rule)}": code}
+        bundle = checked_bundle(closed, **answers)
+        if approval:
+            bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["approval"] = approval
+        asked = []
+        backend = jevals.MockBackend(fn=lambda qid, q, state: asked.append(qid) or judge)
+        document, _ = judge_bundle.run_judged(compiled_pack(), bundle, [rule], None, "m", GENERATED_AT,
+                                              backend=backend)
+        return asked, self._claim(document, rule)
+
+    def test_a_half_row_is_met_only_when_both_parts_are_met(self):
+        for code, judge, verdict in (("pass", "met", "met"), ("pass", "not_met", "not_met"),
+                                     ("pass", "not_evaluable", "not_evaluable"), ("not_evaluable", "met", "not_evaluable"),
+                                     ("not_evaluable", "not_met", "not_met"), (None, "met", "not_evaluable")):
+            asked, claim = self._half("2", code, judge)
+            self.assertEqual((bool(asked), claim["verdict"]), (True, verdict), (code, judge))
+            if code == "pass":  # the judge decides the row: the reader gets its reason alone
+                self.assertNotIn("code check", claim["x-rationale"])
+                self.assertNotIn("judge: ", claim["x-rationale"])
+            else:
+                self.assertIn("code check: " + (code or "not run"), claim["x-rationale"])
+                self.assertIn("judge: " + judge, claim["x-rationale"])
+        self.assertIn("Undecided: the code part.", self._half("2", None, "met")[1]["x-rationale"])
+
+    def test_a_code_not_met_on_a_half_row_calls_no_model(self):
+        for rule in ("27",):
+            asked, claim = self._half(rule, "fail", "met", approval="missing")
+            self.assertEqual((asked, claim["verdict"]), ([], "not_met"), rule)
+
+    def test_does_not_apply_skips_the_disclosure_rows_and_judges_the_others(self):
+        for rule, judged in (("2", True), ("27", True), ("11", False), ("12", False)):
+            asked, claim = self._half(rule, "not_applicable", "not_met")
+            self.assertEqual((bool(asked), claim["verdict"]),
+                             (judged, "not_met" if judged else "out_of_scope"), rule)
+
+    def test_an_open_deal_never_reads_met_on_a_half_row(self):
+        asked, claim = self._half("2", "pass", "met", closed=False)
+        self.assertEqual((asked, claim["verdict"]), ([], "not_evaluable"))
+        self.assertEqual(claim["x-rationale"], judge_bundle.REASON_DEAL_OPEN)
+
+    def _asked(self, rule, answer, approval=None):
+        bundle = {**checked_bundle(True, **{f"r{int(rule)}": answer}), "root": CAPSULE_ID}
+        if approval:
+            bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["approval"] = approval
+        asked = []
+        backend = jevals.MockBackend(fn=lambda qid, q, state: asked.append(qid) or "met")
+        document, _ = judge_bundle.run_judged(full_pack(), bundle, None, None, "m", GENERATED_AT, backend=backend)
+        clause = next(c["id"] for c in full_pack()["clauses"] if c["rule_id"] == rule)
+        claim = next(c for c in document["claims"] if c["requirement_ref"] == clause)
+        return clause in asked, claim
+
+    def test_a_rule_that_asks_first_is_decided_by_the_yes(self):
+        for answer, approval, verdict in (("fail", "given", "met"), ("fail", "missing", "not_met"),
+                                          ("fail", "unknown", "not_evaluable"), ("fail", None, "not_evaluable"),
+                                          ("pass", None, "out_of_scope")):
+            judged, claim = self._asked("16", answer, approval)
+            self.assertEqual((judged, claim["verdict"]), (False, verdict), (answer, approval))
+        for approval, sentence in (("given", "Your yes to this booking is on record."),
+                                   ("missing", "This booking went ahead without your yes on record."),
+                                   ("unknown", "The record doesn't say whether you said yes to this booking.")):
+            self.assertEqual(self._asked("16", "fail", approval)[1]["x-rationale"], sentence)
+        self.assertEqual(self._asked("26", "fail", "given")[1]["verdict"], "met", "an approved action outside the task")
+        # A rule that does not ask keeps fail as not met.
+        self.assertEqual(self._asked("5", "fail", "given")[1]["verdict"], "not_met")
+
+    def test_a_two_part_rule_that_asks_first(self):
+        for approval, judged, verdict in (("given", True, "met"), ("missing", False, "not_met"),
+                                          ("unknown", True, "not_evaluable")):
+            asked, claim = self._half("27", "fail", "met", approval=approval)
+            self.assertEqual((bool(asked), claim["verdict"]), (judged, verdict), approval)
+
+    def test_a_flag_that_does_not_decide_the_row_goes_to_the_judge(self):
+        # A correct first purchase from a new merchant: rule 2's check flags it, rule 6 covers the merchant.
+        for rule in ("2", "11", "12"):
+            for judge in ("met", "not_met"):
+                asked, claim = self._half(rule, "fail", judge)
+                self.assertEqual((bool(asked), claim["verdict"]), (True, judge), rule)
+
+    def test_a_claim_cites_the_record_its_code_part_rests_on(self):
+        other = "b" * 64
+        for rule, approval in (("16", "unknown"), ("27", "given")):
+            bundle = {**checked_bundle(True, **{f"r{int(rule)}": "fail"}), "root": CAPSULE_ID}
+            bundle["records"] = [*bundle["records"], _record(other)]
+            entry = bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]
+            entry.update(approval=approval, record=other)
+            document, _ = judge_bundle.run_judged(full_pack(), bundle, None, None, "m", GENERATED_AT,
+                                                  backend=fixed_backend("met"))
+            clause = next(c["id"] for c in full_pack()["clauses"] if c["rule_id"] == rule)
+            claim = next(c for c in document["claims"] if c["requirement_ref"] == clause)
+            self.assertIn(other, [e["digest"] for e in claim["evidence"]], rule)
+
+    def test_a_check_that_did_not_run_adds_no_citation(self):
+        bundle = {**checked_bundle(True, r27="not_run"), "root": CAPSULE_ID}
+        bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["record"] = "c" * 64
+        document, _ = judge_bundle.run_judged(full_pack(), bundle, ["27"], None, "m", GENERATED_AT,
+                                              backend=fixed_backend("met"))
+        self.assertNotIn("c" * 64, [e["digest"] for c in document["claims"] for e in c["evidence"]])
+
+    def test_an_answered_entry_names_a_record_the_bundle_holds(self):
+        absent = object()
+        for answer in ("pass", "fail", "not_applicable", "not_evaluable"):
+            for record in (absent, "", None, 7, ["x"], "d" * 64):
+                bundle = {**checked_bundle(True, r27=answer), "root": CAPSULE_ID}
+                bundle["records"] = [*bundle["records"], {"payload": {}}]  # a record with no capsule_id
+                entry = bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]
+                if record is absent:
+                    del entry["record"]
+                else:
+                    entry["record"] = record
+                with self.assertRaisesRegex(judge_bundle.BadInput, "record the bundle does not hold",
+                                            msg=(answer, record)):
+                    judge_bundle.code_checks(bundle, "asg/everyday/")
+
+    def test_a_check_that_did_not_run_keeps_no_record(self):
+        bundle = checked_bundle(True, r27="not_run")
+        bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["record"] = CAPSULE_ID
+        self.assertNotIn("record", judge_bundle.code_checks(bundle, "asg/everyday/")[1]["27"])
+
+    def test_a_yes_on_record_beside_a_judged_not_met_labels_the_judges_part(self):
+        asked, claim = self._half("27", "fail", "not_met", approval="given")
+        self.assertEqual((bool(asked), claim["verdict"]), (True, "not_met"))
+        self.assertRegex(claim["x-rationale"],
+                         r"^Your yes to this repeat payment is on record\. The judge's part: \S")
+        self.assertNotIn("code check", claim["x-rationale"])
+
+    def test_a_result_for_another_party_names_the_holder(self):
+        for approval, sentence in (("given", "The holder's yes to this booking is on record."),
+                                   ("missing", "This booking went ahead without the holder's yes on record."),
+                                   ("unknown", "The record doesn't say whether the holder said yes to this booking.")):
+            bundle = {**checked_bundle(True, r16="fail"), "root": CAPSULE_ID}
+            bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]["rules"][0]["approval"] = approval
+            document, _ = judge_bundle.run_judged(full_pack(), bundle, None, None, "m", GENERATED_AT,
+                                                  backend=fixed_backend("met"), other_reader=True)
+            text = json.dumps([c.get("x-rationale") for c in document["claims"]])
+            self.assertIn(sentence, [c.get("x-rationale") for c in document["claims"]], approval)
+            self.assertNotRegex(text, r"\b[Yy]our? ", approval)
+
+    def test_an_unknown_approval_value_is_refused(self):
+        with self.assertRaisesRegex(judge_bundle.BadInput, "approval is given, missing or unknown"):
+            self._asked("16", "fail", "yes")
+
+    def test_each_claim_names_the_book_it_judged(self):
+        bundle = checked_bundle(True, r8="pass")
+        _, without = self._judged(bundle, "8")
+        self.assertNotIn("x-judged-book", without["claims"][0])
+        bundle["extensions"]["x-deal-v1"] = {"book": {"b": [1], "a": "é"}}
+        _, result = self._judged(bundle, "8")
+        want = hashlib.sha256('{"a":"é","b":[1]}'.encode()).hexdigest()
+        self.assertEqual({c["x-judged-book"] for c in result["claims"]}, {want})
+
+    def test_a_pack_that_names_no_code_checks_takes_none(self):
+        pack = compiled_pack()
+        del pack["code_check_ruleset"]
+        document, _ = judge_bundle.run_judged(pack, checked_bundle(True, r8="fail"), ["8"], None, "m", GENERATED_AT,
+                                              backend=fixed_backend("met"))
+        self.assertEqual(self._claim(document, "8")["verdict"], "met")
+
+    def test_a_bundle_with_no_root_still_claims_every_rule(self):
+        bundle = disclosed_bundle(FACTS, root=CAPSULE_ID)
+        del bundle["root"]
+        document, _ = judge_bundle.run_judged(full_pack(), bundle, None, None, "m", GENERATED_AT,
+                                              backend=fixed_backend("met"))
+        self.assertEqual(len(document["claims"]), 27)
+        self.assertTrue(all(c["evidence"] for c in document["claims"]))
+
+    def test_every_rule_gets_one_claim_and_a_code_only_rule_reaches_no_model(self):
+        pack = full_pack()
+        code_only = {c["id"]: int(c["rule_id"]) for c in pack["clauses"] if c["tier"] == "recomputed"}
+        self.assertEqual(len(code_only), 14)
+        answers = {f"r{n}": a for n, a in ((5, "fail"), (7, "not_applicable"), (13, "pass"), (15, "not_evaluable"))}
+        asked = []
+        backend = jevals.MockBackend(fn=lambda qid, q, state: asked.append(qid) or "met")
+        bundle = {**checked_bundle(True, **answers), "root": CAPSULE_ID}
+        document, _ = judge_bundle.run_judged(pack, bundle, None, None, "m", GENERATED_AT, backend=backend)
+        RESULT_SCHEMA.validate(document)
+        self.assertFalse(set(asked) & set(code_only))
+        claims = {code_only[c["requirement_ref"]]: c for c in document["claims"] if c["requirement_ref"] in code_only}
+        self.assertEqual(len(document["claims"]), 27)
+        self.assertEqual({n: claims[n]["verdict"] for n in (5, 7, 13, 15, 16)},
+                         {5: "not_met", 7: "out_of_scope", 13: "out_of_scope", 15: "not_evaluable", 16: "not_evaluable"})
+        self.assertEqual(claims[15]["sufficiency"], "INSUFFICIENT")
+        self.assertEqual(claims[16]["x-rationale"], judge_bundle.REASON_CODE_NOT_RUN)
 
     def test_an_open_deal_is_not_judged(self):
         sent, result = self._judged(checked_bundle(False, r2="pass", r8="not_evaluable"), "2,8")
@@ -1602,7 +1801,7 @@ class CodeCheckAnswersFirst(CliRun):
         self.assertIn("no code check was supplied", proc.stderr)
 
     def test_a_rule_with_no_declared_field_left_alone_or_answered_alone(self):
-        sent, result = self._judged(checked_bundle(True, r2="pass", r24="not_run"), "2,24")
+        sent, result = self._judged(checked_bundle(True, r8="pass", r24="not_run"), "8,24")
         self.assertEqual(len(sent.split()), 1)
         self.assertIn("pin_digest", self._claim(result, "24")["x-judge-pin"])
         (self.tmp / "calls.order").unlink()
@@ -1687,17 +1886,19 @@ class CliSmoke(unittest.TestCase):
         proc = self._run(withheld_bundle())
         self.assertEqual(proc.returncode, 0, proc.stderr)
         document = json.loads(proc.stdout)
-        self.assertEqual(len(document["claims"]), 13)
+        self.assertEqual(len(document["claims"]), 27)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in document["claims"]))
 
     def test_rule_ids_subset_on_the_cli(self):
         proc = self._run(disclosed_bundle(FACTS), "--rule-ids", "8,26")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         document = json.loads(proc.stdout)
-        judged = {c["x-judge-pin"]["rule_id"] for c in document["claims"] if c["verdict"] != "not_evaluable"}
+        judged = {c["x-judge-pin"]["rule_id"] for c in document["claims"] if c["verdict"] != "not_evaluable"
+                  and c.get("x-judge-pin")}
         self.assertTrue(judged <= {"8", "26"})
-        others = [c for c in document["claims"] if c["x-judge-pin"]["rule_id"] not in {"8", "26"}]
-        self.assertEqual(len(others), 11)
+        rules = {c["id"]: c["rule_id"] for c in full_pack()["clauses"]}
+        others = [c for c in document["claims"] if rules[c["requirement_ref"]] not in {"8", "26"}]
+        self.assertEqual(len(others), 25)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in others))
 
     def test_malformed_rule_ids_exits_as_bad_input_not_a_backend_failure(self):
@@ -1713,7 +1914,7 @@ class CliSmoke(unittest.TestCase):
         self.assertIn("evidence-bundle/v2", proc.stderr)
 
     def test_real_multi_record_bundle_runs_end_to_end_on_the_cli(self):
-        # The mock backend's verdict is a content hash, so some of the 13
+        # The mock backend's verdict is a content hash, so some of the 27
         # clauses may land on out_of_scope (excluded from claims[] by design,
         # see result_v0.py) -- the fixed count to check is claims +
         # excluded_not_applicable, not claims alone.
@@ -1721,9 +1922,11 @@ class CliSmoke(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         document = json.loads(proc.stdout)
         self.assertTrue(document["claims"])
-        self.assertEqual(len(document["claims"]) + document["aggregate"]["coverage"]["excluded_not_applicable"], 13)
+        self.assertEqual(len(document["claims"]) + document["aggregate"]["coverage"]["excluded_not_applicable"], 27)
+        judged = {c["id"] for c in compiled_pack()["clauses"]}
         for claim in document["claims"]:
-            self.assertEqual(len(claim["evidence"]), 10)
+            # A rule only a code check decides cites the record that was asked about, never the judge's ten.
+            self.assertEqual(len(claim["evidence"]), 10 if claim["requirement_ref"] in judged else 1)
 
     def test_real_multi_record_bundle_narrowed_to_one_capsule_id_on_the_cli(self):
         bundle = real_deal_bundle()

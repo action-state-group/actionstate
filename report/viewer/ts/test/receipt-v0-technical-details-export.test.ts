@@ -131,7 +131,7 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
         receipt(`${name}.verify.json`).bundle_digest,
       );
       expect(expected.textContent).toMatch(
-        /^Expect: proof fingerprint [0-9a-f]{8}.*\.$/u,
+        /^Expect: proof fingerprint \(bundle_digest\) [0-9a-f]{8}.*\.$/u,
       );
       expect(expected.textContent).not.toMatch(/VALID|INCOMPLETE/u);
       expect(box.textContent).toContain("verify.agentactioncapsule.org");

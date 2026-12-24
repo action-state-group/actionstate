@@ -18,6 +18,7 @@ import (
 	"github.com/action-state-group/actionstate/report/viewer/go/chartspec"
 	"github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 )
 
 // The offline packaging of the presentation builder
@@ -241,6 +242,11 @@ type OfflineOptions struct {
 	// trust.copy, the only member of trust a host sets; the page's check time
 	// stays the page's own. Any other value refuses the build.
 	TrustCopy string
+	// CandidateKeys are the public COSE_Keys the writing program already
+	// trusts for ML-DSA producer signatures (a bundle carries none). The page
+	// checks the records that name one and says the page's writer supplied it;
+	// a reader can load their own instead (actionstate#2566).
+	CandidateKeys []cosekey.Key
 	// CaseDays is the UTC day (YYYY-MM-DD) of each case of a case-set Result,
 	// by the id of the case_bundle record a claim cites (capsule-viewer#828):
 	// the day of the case's first source row, which evidencebook's report
@@ -579,6 +585,19 @@ func integerSpelling(value interface{}) interface{} {
 // chart specs and verifier hint when set.
 func renderOptions(o OfflineOptions, format string, charts []interface{}) (string, error) {
 	options := map[string]interface{}{"audience": o.Audience, "format": format}
+	if len(o.CandidateKeys) > 0 {
+		keys := make([]interface{}, len(o.CandidateKeys))
+		for i, k := range o.CandidateKeys {
+			// pub as numbers: the runtime reads it back with Uint8Array.from.
+			pub := make([]interface{}, len(k.Pub))
+			for j, b := range k.Pub {
+				pub[j] = json.Number(strconv.Itoa(int(b)))
+			}
+			keys[i] = map[string]interface{}{"kty": json.Number(strconv.FormatInt(k.Kty, 10)), "alg": json.Number(strconv.FormatInt(k.Alg, 10)), "crv": json.Number(strconv.FormatInt(k.Crv, 10)), "pub": pub}
+		}
+		options["candidateKeys"] = keys
+		options["candidateKeysSource"] = "page"
+	}
 	if len(charts) > 0 {
 		options["charts"] = charts
 	}
@@ -718,7 +737,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		return "", err
 	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || len(o.CaseDays) > 0 {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || len(o.CaseDays) > 0 || len(o.CandidateKeys) > 0 {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err

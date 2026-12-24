@@ -465,10 +465,17 @@ against the live services.
   loses the claim reloads without ever having stamped, so the witness only sees the surviving chain.
 - **Review round 3 (Codex), applied:** the deploy step assigns `hosts` again (a test checks each shell variable is assigned before use); a dirty book is
   committed *before* the generation check and is never wiped by a failure while dirty; an offer is checked against the limit again where the agent takes it
-  (`HostedAgent` wraps `_take_offer`), so offers stored while the seller could not take them cannot all be accepted later. **Known limit, not fixed:** a
-  stamp the witness gave and an instance that dies before the bucket took the book (a wedge or a kill during the upload) leaves the book one checkpoint
-  behind the witness; that needs the checkpoint made durable before it is submitted, which is the seller's own stamping code (not this layer). The
-  detection is the `witness pending` log line, the recovery is the identity replacement (DEPLOY.md 8); the window is one upload.
+  (`HostedAgent` wraps `_take_offer`), so offers stored while the seller could not take them cannot all be accepted later. **Fixed (evidencebook#1765):** an
+  instance that died after the witness took a checkpoint and before the bucket took the book left the book one checkpoint behind the witness. Each
+  `deal tick` of the hosted seller is now two: a cut that records the checkpoint and sends nothing (`--deliver-for 1ms`, below the 2 s minimum it needs to send, so
+  nothing is sent), a save of the book to the bucket, then the tick that sends it (`server.two_phase`). A stamp taken inside another verb (`deal agree`) is
+  only recorded there and goes with the next such tick, and a poll within 10 s of a due checkpoint sends nothing, so a checkpoint can reach the witness
+  late by design. A book restored from the save between the two sends the same checkpoint again and keeps the receipt
+  (`tests/test_two_phase.py`). A save that fails sends nothing
+  (`test_a_book_that_cannot_be_saved_sends_nothing`; on a witness, `test_a_checkpoint_whose_save_failed_never_reached_the_witness`). One narrow case is left open:
+  the delivering tick cuts a checkpoint that comes due as it runs, so an instance stalled more than 10 s between the due check and that tick, and then
+  dying before the request's save, is still left behind; closing it needs a send that never cuts, which `deal tick` does not have. The two-instance
+  overlap below also remains; it shows as the `witness pending` log line.
 - **Review round 4 (Codex verify on the merged code):** a dirty book that loses the generation to another instance is reloaded from the winner instead of retrying
   the stale commit for good; a deal already accepted (its own `agreed` mark) is completed at the cap rather than rejected. **Known limit, not fixed:** the
   generation claim (commit before the agent stamps) narrows but does not exclude two overlapping instances: A claims G+1, B restores G+1 and claims G+2
@@ -480,8 +487,7 @@ against the live services.
   restores automatic scaling; a failed run leaves the service off. If the witness refuses a checkpoint as not continuing its chain (HTTP 409) anyway,
   the request answers 503 (`books.StampRefused`) and the instance reloads the bucket's book, so a buyer is never told its deal will show on the card
   by a seller that can no longer stamp; the `witness pending` log line carries the witness's own text, including `HTTP 409`. What remains: a Cloud Run
-  overshoot of max-instances outside a deploy (not seen; one instance, one stamping lock), and the crash-before-durable-checkpoint window
-  (evidencebook#1172); both end in 503 for guests, a log line, and the identity replacement of DEPLOY.md 8 (the seller's key and demo deals are lost).
+  overshoot of max-instances outside a deploy (not seen; one instance, one stamping lock); it ends in 503 for guests, a log line, and the identity replacement of DEPLOY.md 8 (the seller's key and demo deals are lost).
 - **Round 5 findings (Codex on 3028b9f), applied:** a refusal while the agent is *built* (construction stamps) is watched too (the `Party` class methods are wrapped
   while it is built) and raised before the book is committed; the drain wait is 180 s and a test ties it to the code's own request bound. Codex
   also observed that a timeout does not terminate a container: the argument rests on the code's request deadline and exit (books.py), not on Cloud Run's

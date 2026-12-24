@@ -61,14 +61,17 @@ const testWitness = "https://witness.example"
 // mintReceipt is an RFC 9162 COSE receipt from a one-entry log over the
 // signed checkpoint's entry hash, signed by key (as the witness protocol's
 // own tests mint them).
-func mintReceipt(t *testing.T, entry []byte, key ed25519.PrivateKey) []byte {
+func mintReceipt(t *testing.T, entry []byte, key ed25519.PrivateKey, continues ...[]byte) []byte {
 	t.Helper()
-	return mintReceiptAt(t, entry, key, time.Time{})
+	return mintReceiptAt(t, entry, key, time.Time{}, continues...)
 }
 
 // mintReceiptAt is mintReceipt with the witness's registration time: the iat
-// of the protected CWT claims, omitted when iat is the zero time.
-func mintReceiptAt(t *testing.T, entry []byte, key ed25519.PrivateKey, iat time.Time) []byte {
+// of the protected CWT claims, omitted when iat is the zero time. Given the
+// signed checkpoint statement (continues), the receipt asserts, as a witness
+// that checks continuity does, that it continues the log (cll-continuity,
+// status 1); without it, it asserts nothing.
+func mintReceiptAt(t *testing.T, entry []byte, key ed25519.PrivateKey, iat time.Time, continues ...[]byte) []byte {
 	t.Helper()
 	proof, err := cbor.Marshal([]any{int64(1), int64(0), [][]byte{}})
 	require.NoError(t, err)
@@ -78,6 +81,9 @@ func mintReceiptAt(t *testing.T, entry []byte, key ed25519.PrivateKey, iat time.
 	message.Headers.Protected[int64(395)] = int64(1)
 	if !iat.IsZero() {
 		message.Headers.Protected[int64(15)] = map[any]any{int64(6): iat.Unix()}
+	}
+	for _, statement := range continues {
+		message.Headers.Protected[int64(-65538)] = []any{uint64(1), checkpointDigest(t, statement)}
 	}
 	message.Headers.Unprotected[int64(396)] = map[any]any{int64(-1): []any{proof}}
 	message.Payload = leaf[:]
@@ -877,4 +883,22 @@ func confirmTypedBuyerOpen(t *testing.T, args []string) {
 	raw, err = json.Marshal(doc)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(args[i+1], raw, 0o600))
+}
+
+// checkpointDigest is SHA-256 of a signed checkpoint's Sig_structure, as
+// cll-continuity names it.
+func checkpointDigest(t *testing.T, statement []byte) []byte {
+	t.Helper()
+	var tag cbor.RawTag
+	require.NoError(t, cbor.Unmarshal(statement, &tag))
+	var parts []cbor.RawMessage
+	require.NoError(t, cbor.Unmarshal(tag.Content, &parts))
+	require.Len(t, parts, 4)
+	var protected, payload []byte
+	require.NoError(t, cbor.Unmarshal(parts[0], &protected))
+	require.NoError(t, cbor.Unmarshal(parts[2], &payload))
+	structure, err := cbor.Marshal([]any{"Signature1", protected, []byte{}, payload})
+	require.NoError(t, err)
+	sum := sha256.Sum256(structure)
+	return sum[:]
 }
