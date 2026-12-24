@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"regexp"
 	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
@@ -102,26 +101,12 @@ func returnWords(events []sealedEvent, condition string) (string, error) {
 		if ev.Message == nil || ev.Message.From != "user" {
 			continue
 		}
-		if !namesCondition(ev.Message.Text, condition) {
-			return "", cli.InputError("the person's latest words do not say the item is " + condition + ": ask them, and seal what they say with `deal note --kind message`, from user (a return may also rest on a passing --check)")
+		if !dealapi.NamesCondition(ev.Message.Text, condition) {
+			return "", cli.InputError("the person's latest words are not plainly \"" + condition + "\": ask them \"Is it used or unused?\", and seal their answer as it is with `deal note --kind message`, from user (a return may also rest on a passing --check)")
 		}
 		return events[i].Digest, nil
 	}
 	return "", cli.InputError("a return with no --check rests on the person's own words: seal what they said with `deal note --kind message`, from user, first")
-}
-
-var (
-	usedWord   = regexp.MustCompile(`(?i)\bused\b`)
-	unusedWord = regexp.MustCompile(`(?i)\bunused\b`)
-	notUsed    = regexp.MustCompile(`(?i)(\bnot|\bnever|n't)\s+(been\s+)?used\b`)
-)
-
-// namesCondition reports whether words say the condition as a whole word.
-func namesCondition(words, condition string) bool {
-	if condition == "unused" {
-		return unusedWord.MatchString(words)
-	}
-	return usedWord.MatchString(words) && !notUsed.MatchString(words)
 }
 
 // refuseExistingOut refuses an --out that is already there for a new record:
@@ -348,8 +333,9 @@ seller's --act return_received_used or return_received_unused, the
 condition stated or found. Neither side needs --check for it. A seller's
 receipt needs nothing more. A buyer's return with no --check rests on the
 person's own words: seal them first with deal note --kind message, from
-user, naming
-the condition (used or unused); one note covers one return. A return that
+user. They are a plain answer to "Is it used or unused?" (like "used", "I
+used it, return it" or "it's unused"); anything else is asked again. One
+message covers one return. A return that
 changes the shop, the address or a fee still rests on a check. Whichever side records second passes --answers
 with the record_id the other side's perform printed for its return or
 receipt. The two pair when the named record is the other side's return or

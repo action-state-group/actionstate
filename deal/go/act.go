@@ -7,7 +7,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -646,6 +648,22 @@ func (s *Store) returnNote(ctx context.Context, a *actDeal, digest string) (*xde
 		return &r, body.ContentCommitment, nil
 	}
 	return nil, "", inputError("those words are not about deal " + a.d.DealID)
+}
+
+// returnWords is a plain answer to "Is it used or unused?", asking for the
+// return or not: "used", "I used it, return it", "it's unused". Free text is
+// not read for its meaning (a negation, an item named "Used ..."), so anything
+// else is asked again.
+var returnWords = regexp.MustCompile(`^(?:please )?(?:(?:return|send) it(?: back)?[,.;:]? )?` +
+	`(?:(?:it is |it's |i have |i've |i )?(used|unused)(?: it)?)` +
+	`(?:[,.;:]? (?:and )?(?:i )?(?:please )?(?:return|send) it(?: back)?)?[.!]?$`)
+
+// NamesCondition reports whether words are plainly the person's answer that
+// the item is condition (used or unused).
+func NamesCondition(words, condition string) bool {
+	s := strings.ToLower(strings.Join(strings.Fields(strings.ReplaceAll(words, "\u2019", "'")), " "))
+	m := returnWords.FindStringSubmatch(s)
+	return m != nil && m[1] == condition
 }
 
 func performOf(r xdealv1.Record) (*xdealv1.PerformBody, bool) {

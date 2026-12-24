@@ -39,8 +39,8 @@ STREAMS = 2
 MIN_LEFT_S = 20
 #: The sample buyer's answer to its own payment check: the demo operator's, for the sample buyer it runs.
 SAMPLE_APPROVAL = "Sample deal: the operator approves this payment for the sample buyer it runs. No money moves."
-#: What the sample buyer says to return a sample purchase: the demo operator's words, naming the condition.
-SAMPLE_RETURN = "Sample return: the operator returns this purchase, used, for the sample buyer it runs."
+#: What the sample buyer says to return a sample purchase: the demo operator's plain answer, as the writer takes it.
+SAMPLE_RETURN = "Used. Return it."
 
 
 def parties(home: Path) -> dict[str, pt.Party]:

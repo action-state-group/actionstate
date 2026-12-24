@@ -107,3 +107,22 @@ func TestOnlyAReturnActCitesNoCheck(t *testing.T) {
 	assert.Equal(t, "only a buyer's return with no check rests on the person's words", inputReason(t, err))
 	buyer.tick()
 }
+
+// The words are a plain answer or they are asked again: nothing is read into
+// free text (Sherlock on actionstate#3227).
+func TestNamesConditionTakesOnlyAPlainAnswer(t *testing.T) {
+	for words, want := range map[string]string{
+		"used": "used", "Unused.": "unused", "I used it, return it": "used", "Please return it, I used it.": "used",
+		"It\u2019s unused": "unused", "I have used it": "used", "Used. Return it.": "used", "I used it, I return it.": "used",
+	} {
+		assert.True(t, NamesCondition(words, want), words)
+	}
+	for _, words := range []string{
+		"I haven\u2019t used it", "I haven't really used it", "I never actually used it", "I have not used it, send it back.",
+		"Return the Used business laptop, I never opened it", "It is not unused, I opened it", "Please send it back.",
+		"used or unused, I don't know", "",
+	} {
+		assert.False(t, NamesCondition(words, "used"), words)
+		assert.False(t, NamesCondition(words, "unused"), words)
+	}
+}

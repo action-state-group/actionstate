@@ -217,7 +217,8 @@ answers, as `seen` names a record).
   cite no `check` (section 8). A receipt then states what the seller found and needs nothing
   more. A buyer's return with no `check` rests on the buyer's own words: a `message` record of
   theirs (`from` `user`) in the deal's journal, sealed after the agreement and before the return,
-  whose words name the condition. The return carries that message's `content_commitment` as its
+  whose words are plainly the condition: the producer takes a plain answer ("used", "I used it, return
+  it") and asks again for anything else, so free text is never read for its meaning. The return carries that message's `content_commitment` as its
   `detail_commitment`, and one message covers one return. The producer checks all of this
   (`capsulectl deal perform`); the record checks do not. Only the seller seals a
   receipt, in its own: `act` `return_received_used` or `return_received_unused`, the condition it
