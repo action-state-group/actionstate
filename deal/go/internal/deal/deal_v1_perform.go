@@ -329,7 +329,8 @@ The output lists the record digests the person must sign with their own key
 rely on this act. The person cannot add them yet: where they travel is still
 being defined (agent-action-capsule#627).
 
-The act rests on your passing commit check (--check, from deal check): it is
+The act rests on your passing commit check (--check, from deal check; a return
+or a receipt may cite none, see below): it is
 sealed only when that check's verdict has its approval, that answer was
 applied (deal note said "proceed": true: no later check or changed detail
 came first), and the approval has authorized no other act. Your first act is refused
@@ -452,7 +453,7 @@ func dealPerformCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal (required)")
-	cmd.Flags().String("check", "", "Your passing commit check: the check_id deal check printed (or the check record's digest); required")
+	cmd.Flags().String("check", "", "Your passing commit check: the check_id deal check printed (or the check record's digest); required except for a return or a receipt")
 	cmd.Flags().String("act", "", "What you did, a token such as deliver (required)")
 	cmd.Flags().String("observed", "", "How it was observed, a token such as carrier_scan (required)")
 	cmd.Flags().StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable)")

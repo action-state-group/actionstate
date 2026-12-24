@@ -2391,6 +2391,8 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
         deal.price_msat = got.purchase.total_cents  # cents on the dollar run
         _on_rail(s, key, got)
         _open_deal(s, deal, key, product)
+        if hasattr(s.maya, "ordered"):  # a return is of this item
+            s.maya.ordered(deal.deal_id, seller_b.catalog()[key][product or _b_product(key)]["title"])
     print("\n".join(got.lines))
 
 

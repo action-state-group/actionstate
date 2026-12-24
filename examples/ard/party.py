@@ -637,6 +637,10 @@ class Party:
         held = json.loads(path.read_text()) if path.is_file() else {}
         path.write_text(json.dumps({**held, **terms}))
 
+    def ordered(self, deal_id: str, item: str) -> None:
+        """Keep the item of a dollar order, which its checkout checked, not :meth:`check`: a return is of this item."""
+        self._record_terms(deal_id, item=item)
+
     def deal_terms(self, deal_id: str) -> dict:
         """What this side last said the deal is on (its intent, then its checks): the rail and refundability, and after
         a check the item and price. A return is checked against them, so its check reports no change to them (#3175)."""
@@ -741,8 +745,7 @@ class Party:
             if not said.strip():
                 raise Refused("Nothing was returned. A return needs the person's own words, saying used or unused")
             terms = self.deal_terms(deal_id)
-            # no item recorded: the dollar order's checkout checked it, and the caller names the agreed product's title
-            if item != terms.get("item", item) or (payee or {}) != terms.get("payee", {}):
+            if item != terms.get("item") or (payee or {}) != terms.get("payee", {}):
                 self._refuse_changed_return(deal_id, item, who, said, payee, terms, price)
             self.run("note", "--deal", deal_id, "--kind", "message", "--input",
                      self.write("return-words.json", {"from": "user", "text": said}))

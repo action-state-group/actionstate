@@ -28,9 +28,10 @@ def test_a_return_under_another_shop_id_is_the_persons_to_answer(becket, monkeyp
     assert not s.maya.notes(ds.buyer_b.RETURNED) and not s.maya.notes(ds.buyer_b.RETURN_SENT)
 
 
-def test_a_return_of_another_item_is_the_persons_to_answer(becket, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("rail", ["ucp", "fake"])
+def test_a_return_of_another_item_is_the_persons_to_answer(becket, monkeypatch, rail):  # noqa: F811
     s, _ = becket
-    _paid_dock(s, monkeypatch, "fake", _website)
+    _paid_dock(s, monkeypatch, rail, _website)
     deal = s.deals[-1]
     with pytest.raises(pt.Refused, match="Nothing was returned"):
         s.maya.perform_return(deal.deal_id, "return_used", "A different thing", "Tallbrook", "I am returning it.",

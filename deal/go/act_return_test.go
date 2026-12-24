@@ -4,6 +4,7 @@ package deal
 
 import (
 	"testing"
+	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -59,6 +60,28 @@ func TestAReturnRestsOnThePersonsWords(t *testing.T) {
 
 	_, err = buyer.store.Perform(ctx, dealID, PerformIn{Act: xdealv1.ActReturnUnused, Observed: "self", Note: note})
 	assert.Contains(t, inputReason(t, err), "already used by an earlier return")
+}
+
+// Times are whole seconds: words sealed in the agreement's own second are not
+// taken as said after it.
+func TestWordsOfTheAgreementsSecondAreRefused(t *testing.T) {
+	buyer, _, dealID := agreedFull(t)
+	var agreedAt string
+	d, err := buyer.store.Deal(t.Context(), dealID)
+	require.NoError(t, err)
+	book, err := buyer.store.OwnBook(t.Context(), d)
+	require.NoError(t, err)
+	for _, r := range book {
+		if r.Block.RecordType == xdealv1.TypeAgree {
+			agreedAt = r.Block.At
+		}
+	}
+	at, err := time.Parse(time.RFC3339, agreedAt)
+	require.NoError(t, err)
+	buyer.now = at.Add(-time.Minute) // the journal writer ticks one minute on
+	note := buyer.words(dealID, "return it, used")
+	_, err = buyer.store.Perform(t.Context(), dealID, PerformIn{Act: xdealv1.ActReturnUsed, Observed: "self", Note: note})
+	assert.Contains(t, inputReason(t, err), "same second")
 }
 
 // A receipt states what the shop found: no check and no words. Every other act
