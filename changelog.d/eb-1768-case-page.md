@@ -1,0 +1,1 @@
+- The ARD adjudicator can draw a ruled case as a page: the receipt page of the copy a party sent it, the one that holds the record the ruling rests on, with the adjudicator's reason said beside it in chat (#1768).

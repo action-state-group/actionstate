@@ -22,6 +22,7 @@ starting ``REFUSED:`` and changes nothing.
     ard_case          ->  the cases sent to it: what the adjudicator ruled and why, and what each side's books show
                           (it rules without a person: evidencebook-skills#416)
     ard_ruling        ->  what the adjudicator ruled and why, under the line that it is not independent (#446)
+    ard_open_case_page ->  a ruled case as a page in the browser, with the adjudicator's reason in chat (#1768)
     ard_case_activity ->  whether each party entered the ruling in its own book
 Every party's window also has ard_open_card_page and ard_open_receipt_page: its own History card and its own receipt,
 each as a page (the adjudicator holds no deal of its own, so not those). Maya's also has ard_show_limit.
@@ -2873,6 +2874,31 @@ def ard_ruling() -> None:
         print(flow.case_header(c, names))
         print("\n".join(f"  {line}" for line in flow.ruling_lines(c, names)))
         _sent_line(raw)
+
+
+@_tool("adjudicator", plain=True)
+def ard_open_case_page(deal: str = "") -> None:
+    """Open a ruled case as a page in the browser: capsulectl's own receipt page of the copy a party sent this adjudicator
+    with the ruling entered, then the adjudicator's reason in chat. Call it when the person asks to see the case or the
+    ruling as a page or in the browser. Leave `deal` empty for the latest ruled case, or pass a deal number a tool
+    printed, never a guess. It reads only. Its output is the whole answer: the person reads it as printed."""
+    import case_page
+    import pages
+
+    a = _adjudicator()
+    cases = [c for c in a.cases() if c["deal_id"][5:].startswith(deal.strip().lower())]
+    if not cases:
+        print(NO_CASE_LINE)
+        return
+    case = next((c for c in reversed(cases) if c["ruling"]), cases[-1])
+    try:
+        page = case_page.case_page(a, case)
+    except pt.Refused as exc:
+        print(str(exc))
+        return
+    opened = pages.open_page(page.path)
+    print("The case page opened in the browser." if opened else f"The case page was written (not opened): {page.path}")
+    print("\n".join(page.lines))
 
 
 def _settle(a: adj.Adjudicator, cases: list[dict]) -> list[dict]:
