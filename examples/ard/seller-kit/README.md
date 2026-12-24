@@ -87,7 +87,7 @@ has not checked who runs them.
 
 A dispute needs an adjudicator your sellers can reach. The buyer runs it: on their own host, with `demo.py run --hosted`
 and `ARD_ADJUDICATOR_URL=https://<their name>/mcp` set, behind a TLS proxy that passes that name to the adjudicator's
-port (`ARD_STAGE_PORT` + 4, 47485 by default) with the Host header unchanged. To take disputes:
+port (`ARD_STAGE_PORT` + 22, 47503 by default) with the Host header unchanged, and `/adjudicator/rules` to `ARD_STAGE_PORT`. To take disputes:
 
 1. Put the same `ARD_ADJUDICATOR_URL` in `.env` and run `docker compose up -d`.
 2. For a deal whose agreement names the adjudicator at that address, Kestrel then records a delivery of 150 of 200 (the

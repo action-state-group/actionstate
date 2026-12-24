@@ -328,7 +328,7 @@ def hosted_entries(script: "Script", deal: buyer.Deal) -> None:
         script.adjudicator.gather(1)
         case = next(c for c in script.adjudicator.cases() if c["deal_id"] == deal.deal_id)
         entries = script.adjudicator.entries(case)
-        if len(entries) == 2 and all(e.get("entered") for e in entries):
+        if len(entries) == 2 and all(e.get("state") == "entered" for e in entries):
             print("Both parties entered the ruling.")
             return
         if time.time() > stop:
