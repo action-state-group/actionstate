@@ -82,13 +82,50 @@ def _due_within(due, seconds: float) -> bool:
     return (at - datetime.now(timezone.utc)).total_seconds() < seconds
 
 
+#: The sellers a hosted service can be: scenario A's two, and scenario B's two (run with ``ARD_SCENARIO=b``).
+SELLER_NAMES = ("alder", "kestrel", "tallbrook", "sparrow")
+#: Standing terms only the hosted server loads: a hosted seller has no owner to ask (evidencebook#1820).
+HOSTED_TERMS = Path(__file__).resolve().parent / "terms"
+#: The adjudicator as an agreement names it (key id, rules), kept in the seller's folder. Public: a hosted seller never
+#: holds the adjudicator's private key.
+ADJUDICATOR_FILE = "adjudicator.json"
+
+
+def offer_terms_file(seller: str) -> Path:
+    """The offer-terms file a hosted scenario B seller negotiates under."""
+    import seller_b as sb
+
+    own = HOSTED_TERMS / f"{seller}.md"
+    return own if own.is_file() else sb.TERMS_DIR / f"{seller}.md"
+
+
+def seller_agent_class():
+    """``flow.SellerAgent`` whose scenario B negotiation needs no adjudicator key and no owner."""
+    import flow
+
+    class HostedSellerAgent(flow.SellerAgent):
+        def negotiation(self):
+            if flow.SCENARIO != "b":
+                return None
+            import offer_terms as ot
+            import seller_b as sb
+
+            named = json.loads((Path(self.home) / self.name / ADJUDICATOR_FILE).read_text())
+            b = sb.SellerB(self.home, self.party, ot.load(offer_terms_file(self.name)), named,
+                           flow.SELLERS[self.name]["terms_pack"])
+            b.keeps_agreements = False  # as flow.SellerAgent: the buyer's agreement is its own step's
+            b.tell = self.event
+            return b
+
+    return HostedSellerAgent
+
+
 class HostedAgent:
     refused = False  # set while a round runs when the witness refuses the chain (class default: a test builds the agent without __init__)
     """One book's seller agent, driven request by request: its loop body is one :meth:`round` (a request to
     ``flow.SellerAgent``'s steps, then the cadence-gated card publication). Built once per loaded book."""
 
     def __init__(self, home: Path, seller: str):
-        import flow
         import party as party_mod
 
         self.seller, self.last_card, self.card_now, self.last_stamp = seller, float("-inf"), False, float("-inf")
@@ -99,7 +136,7 @@ class HostedAgent:
         try:
             for n in saved:
                 setattr(party_mod.Party, n, self._watched(n, saved[n]))
-            self.agent = flow.SellerAgent(home, seller, start=False, hosted=True)
+            self.agent = seller_agent_class()(home, seller, start=False, hosted=True)
         finally:
             for n, f in saved.items():
                 setattr(party_mod.Party, n, f)
@@ -154,7 +191,9 @@ class HostedAgent:
 
     def round(self) -> None:
         a = self.agent
-        for what, step in (("taking the buyer's offer", a._offers), ("keeping the buyer's agreement", a._agreements),
+        negotiation = getattr(a, "b", None)  # scenario B: asks and counters, as flow.SellerAgent's own loop takes them
+        for what, step in (*((("answering the buyer's ask or counter", negotiation.step),) if negotiation else ()),
+                           ("taking the buyer's offer", a._offers), ("keeping the buyer's agreement", a._agreements),
                            ("taking the payment and delivering", a._payments),
                            ("keeping the buyer's statement", a._statements), ("keeping the dispute", a._disputes),
                            ("answering the adjudicator's request for your books", a._requests),
@@ -284,6 +323,12 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
         raise SystemExit(f"{home} holds {seller}'s profile from a seed that did not finish: delete it, then run the seed again")
     named = adj.Adjudicator(home).create().named()
     s = pt.Party(home, seller).create("node", neutral=True, witness=False)
+    if flow.SCENARIO == "b":  # the negotiation's two inputs a restored book must hold: the public naming, the sealed terms
+        import authorize as az
+        import offer_terms as ot
+
+        (home / seller / ADJUDICATOR_FILE).write_text(json.dumps(named))
+        az.seal_terms(s, ot.load(offer_terms_file(seller)))
     b = pt.Party(home, sample_buyer(seller)).create("person", neutral=True, witness=False)
     window_end = int(time.time()) + sd.MAKE_S
     errors: list[str] = []
@@ -314,7 +359,7 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
         time.sleep(1)
     held_from = sd._floor_minute(window_end) + 60
     (home / HELD_FROM).write_text(str(held_from))
-    agent = flow.SellerAgent(home, seller, start=False, hosted=True)  # waits for the held-from minute, then cuts the card and commitment
+    agent = seller_agent_class()(home, seller, start=False, hosted=True)  # waits for the held-from minute, then cuts the card and commitment
     agent.stop()
     state.Book(store, seller, home).publish_base()
     say(f"{seller}: base published (sample history {SAMPLE_DEALS[seller]} deals)")
@@ -363,12 +408,12 @@ USAGE = ("usage: server.py serve|seed <alder|kestrel>\n"
 
 
 def main(argv: list[str]) -> None:
-    if len(argv) >= 3 and argv[1] == "publish" and set(argv[2:]) <= {"alder", "kestrel"}:
+    if len(argv) >= 3 and argv[1] == "publish" and set(argv[2:]) <= set(SELLER_NAMES):
         import publish
 
         publish.publish(store_from_env(), argv[2:])
         return
-    if len(argv) == 5 and argv[1] == "restore" and argv[2] in ("alder", "kestrel") and argv[4].isdigit():
+    if len(argv) == 5 and argv[1] == "restore" and argv[2] in SELLER_NAMES and argv[4].isdigit():
         import publish
 
         print(f"restored; base generation {publish.restore(store_from_env(), argv[2], argv[3], int(argv[4]))}")
