@@ -178,7 +178,7 @@ edits `packs/airline-support-outcomes/pack-source.yaml` (tier, wording, the
 These commands are the same for the default set-up and `--main`.
 
 ```bash
-python3 compiler/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \
+capsulectl book pack compile packs/airline-support-outcomes/pack-source.yaml \
   --out packs/airline-support-outcomes/compiled
 git diff --exit-code --stat -- packs/airline-support-outcomes/compiled && echo "compiled files unchanged"
 ```
@@ -521,12 +521,13 @@ mean, yourself or by asking the agent. When you agree with all of it, compile
 it in your terminal:
 
 ```bash
-python3 compiler/pack_compile.py compile packs/my-airline-outcomes/pack-source.yaml \
+capsulectl book pack compile packs/my-airline-outcomes/pack-source.yaml \
   --out packs/my-airline-outcomes/compiled
 ```
 
-It prints `"valid": true` and the files it wrote. If it lists issues instead,
-nothing was written: fix the source and run it again.
+It prints `"valid": true` and the files it wrote. If it exits with an error instead,
+the error line lists the problems and nothing was written: fix the source and run
+it again.
 
 Then judge with it. The page lands in `./my-report`, so the airline page
 stays:
@@ -617,7 +618,7 @@ Compile, judge the conversations and check the page. A changed pack is judged af
 so with step 5's live judge this is 50 more judge calls:
 
 ```bash
-python3 compiler/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \
+capsulectl book pack compile packs/airline-support-outcomes/pack-source.yaml \
   --out packs/airline-support-outcomes/compiled &&
 python3 judge/run_case_set.py --profile tau2 \
   --spec packs/airline-support-outcomes/compiled/compiled.json \

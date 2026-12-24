@@ -328,7 +328,7 @@ class GuideAndScript(unittest.TestCase):
         # compile, the month and the check, each only if the one before it passed, so a stale page is never checked
         joined = next(re.sub(r"\\\n\s*", " ", b) for b in bash_blocks(step) if "run_case_set.py" in b)
         first, month, check = joined.split(" &&\n")
-        self.assertIn(f"pack_compile.py compile {pack}/pack-source.yaml", first)
+        self.assertIn(f"capsulectl book pack compile {pack}/pack-source.yaml", first)
         for words in (f"--spec {pack}/compiled/compiled.json", "--from 2025-06-05 --to 2025-06-05",
                       "--payloads selected --seal --out ./tfr-report"):
             self.assertIn(words, month)

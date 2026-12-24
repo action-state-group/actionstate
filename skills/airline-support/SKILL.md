@@ -23,7 +23,7 @@ The general procedure for drafting and judging an outcome pack is [`outcome-pack
 the nightly run is [`daily-judge-and-close`](../daily-judge-and-close/SKILL.md); a report over the results is
 [`evidencebook-report`](../evidencebook-report/SKILL.md). This file repeats none of them.
 
-`capsulectl` must be on `PATH` (or `$CAPSULECTL`): `validate` and `compile` ask its wording check, and without it they stop and say so.
+`validate` and `compile` are `capsulectl book pack`, in the `capsulectl-book` plugin of release `actionstate/v0.45.0` or later.
 
 Run from the repository root, after `pip install -r scripts/skills-requirements.txt`.
 
@@ -31,8 +31,8 @@ Run from the repository root, after `pip install -r scripts/skills-requirements.
 
 | To | Run |
 |---|---|
-| Check the outcomes source | `python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml` |
-| Recompile after editing it | `python3 compiler/pack_compile.py compile --out packs/airline-support-outcomes/compiled packs/airline-support-outcomes/pack-source.yaml`, then `git diff packs/airline-support-outcomes/compiled` |
+| Check the outcomes source | `capsulectl book pack validate packs/airline-support-outcomes/pack-source.yaml` |
+| Recompile after editing it | `capsulectl book pack compile --out packs/airline-support-outcomes/compiled packs/airline-support-outcomes/pack-source.yaml`, then `git diff packs/airline-support-outcomes/compiled` |
 | Check both packs against the catalog | `python3 compiler/check_catalog.py` (also recomputes the admission pack's digest) |
 | Judge a day of tau2 cases and write the report | `judge/report.sh --spec packs/airline-support-outcomes/compiled/compiled.json --profile tau2 --date YYYY-MM-DD --out report.html --judge-backend live --judge-cmd CMD --judge-model-id ID`; the judge command and id are in `docs/skills/cli-judge.md`, the other flags in the usage `bash judge/report.sh --help` prints (it exits 2) |
 

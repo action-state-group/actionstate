@@ -14,7 +14,7 @@ person edits it, and scripts compile it. Nothing else is edited: compiled files 
 fix the source and compile again, never patch `compiled.json`, `axes.json` or a contract.
 
 1. **Draft (LLM).** From the person's value proposition and a named source, write `pack-source.yaml`.
-2. **Compile (no LLM).** `compiler/pack_compile.py` writes the judge spec;
+2. **Compile (no LLM).** `capsulectl book pack compile` writes the judge spec;
    `compiler/evidence_contract.py` writes the Evidence Contract v0. Judging stays with
    `judge/run_daily.py`'s pinned judge (through `judge/run_case_set.py` over case books, or
    `judge/report.sh` over a producer's own book) and the audit with
@@ -123,21 +123,20 @@ record.
 ```sh
 python3 judge/skill_action.py --profile BOOK --skill outcome-pack-author --action pack-validate \
     --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --input source=packs/NAME/pack-source.yaml \
-    -- python3 compiler/pack_compile.py validate packs/NAME/pack-source.yaml
+    -- capsulectl book pack validate packs/NAME/pack-source.yaml
 ```
 
-It prints `{"valid": bool, "issues": [...]}` with every issue. A failing validation stops everything
-downstream. If your own draft broke it, fix the draft and validate again; if the person's edit did,
-report the `issues[]` verbatim. Never read an offending field loosely to get past it.
+It prints `{"valid": true, "issues": []}`. A source with a problem makes it exit nonzero and list every problem
+on the error line. A failing validation stops everything downstream. If your own draft broke it, fix the draft and validate again; if the person's edit did,
+report the error line's problems verbatim. Never read an offending field loosely to get past it.
 
 When your own uncommitted edit broke a source that is already committed, `git diff HEAD --
 packs/NAME/pack-source.yaml` shows what you changed: put the broken lines back to what the committed
 ones say. Never write wording, an id, a tier or a version of your own in their place.
 
-The check, like the compile in Step 2, asks capsulectl's own wording check (`capsulectl book report
-check-wording`, capsulectl v0.1.15 or later), so it needs the capsulectl the later steps use: `$CAPSULECTL`,
-else `capsulectl` on PATH. An issue that says capsulectl cannot be run, or that it has no such check, is
-the install and not the pack: report it verbatim and do not edit the draft for it.
+`validate` and `compile` are `capsulectl book pack`, in the `capsulectl-book` plugin of release
+`actionstate/v0.45.0` or later. An error that says capsulectl has no `pack` command is the install and not the
+pack: report it verbatim and do not edit the draft for it.
 
 ## Step 2: compile and judge
 
@@ -145,7 +144,7 @@ Only a valid source goes on. The pack's compiled files sit at its `packs/NAME/co
 an `--out` outside the repository or one segment deep):
 
 ```sh
-python3 compiler/pack_compile.py compile packs/NAME/pack-source.yaml --out packs/NAME/compiled
+capsulectl book pack compile packs/NAME/pack-source.yaml --out packs/NAME/compiled
 python3 compiler/evidence_contract.py compile packs/NAME/pack-source.yaml
 ```
 
@@ -190,7 +189,7 @@ environment.
 ```sh
 python3 judge/skill_action.py --profile NAME --skill outcome-pack-author --action pack-validate \
     --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --input source=packs/NAME/pack-source.yaml \
-    -- python3 compiler/pack_compile.py validate packs/NAME/pack-source.yaml
+    -- capsulectl book pack validate packs/NAME/pack-source.yaml
 ```
 
 `--at` is required and is the capsule's timestamp: pass the time the action ran, read from the clock when you run it (never a time copied from an example), because the same `--at` on a re-run seals nothing new. To retry one action without sealing twice, repeat the `--at` you used for it. A failed action is
