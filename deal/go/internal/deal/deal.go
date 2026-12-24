@@ -2241,7 +2241,11 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 			return cli.InputError("this check passed; no answer is needed")
 		}
 		if !slices.ContainsFunc(check.Options, func(o dealOption) bool { return o.ID == a.Choice }) {
-			return cli.InputError("--choice is not one of the options the check offered")
+			offered := make([]string, len(check.Options))
+			for j, o := range check.Options {
+				offered[j] = o.ID
+			}
+			return cli.InputError(fmt.Sprintf("--choice %q is not one of the options the check offered: %s", a.Choice, strings.Join(offered, ", ")))
 		}
 		if err := judgeShownOptions(check.Options, a.ShownOptions); err != nil {
 			return err
