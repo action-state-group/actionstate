@@ -309,6 +309,17 @@ func TestARefundCreditSurvivesARerun(t *testing.T) {
 		}
 		return n
 	}
+	size := func() (n int) {
+		withSession(t, func(s *dealSession) {
+			d, err := s.v1DealOf(t.Context(), h.dealID)
+			require.NoError(t, err)
+			book, err := s.ownBookV1(t.Context(), d)
+			require.NoError(t, err)
+			n = len(book)
+		})
+		return n
+	}
+	before := size()
 	p := dealProfile(t)
 	db, _, err := cli.SqliteConnection(p)
 	require.NoError(t, err)
@@ -320,11 +331,13 @@ func TestARefundCreditSurvivesARerun(t *testing.T) {
 	first := v1Err(t, args...)
 	require.Contains(t, first, "crash before the credit")
 	require.Equal(t, 0, credits())
+	require.Equal(t, before+1, size(), "the leg is in the book, only its credit is missing")
 	_, err = db.Exec(`DROP TRIGGER no_credit`)
 	require.NoError(t, err)
 	out2, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
 	require.NoError(t, err, out2)
 	assert.Equal(t, 1, credits(), "the rerun credits the refund")
+	assert.Equal(t, before+1, size(), "and no second leg")
 }
 
 // buyerCheckedFor is buyerChecked on an offer of the deal's choosing, paying
