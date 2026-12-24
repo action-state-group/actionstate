@@ -323,9 +323,9 @@ class JudgePin:
     judgment record's ``judge_parameters_digest`` from the published
     ``JudgeParameters``. It is never compared with
     ``JudgeParameters.prompt_file_digest``, a SHA-256 of a published prompt
-    file's raw bytes. That extension, ``x-judgment-v1``, is provisional and
-    not registered. ``schema_hash`` is the SHA-256
-    hex of the answer schema the judge must return. ``input_refs`` names the
+    file's raw bytes. That extension, ``x-judgment-v1``, is ratified (final
+    since 2026-12-24). ``schema_hash`` is the SHA-256 hex of the answer schema
+    the judge must return. ``input_refs`` names the
     normalized action fields the template reads. The interpolated prompt carries the action's
     content -- which can be identity or a secret -- so it never enters a
     pack, and the loader refuses any prompt-text field outright.
