@@ -1011,6 +1011,11 @@ mkdir -p "$lp/fakegit"
 printf '#!/usr/bin/env bash\n[[ "$1" == status ]] && { echo "fatal: injected" >&2; exit 128; }\nexec %q "$@"\n' "$(command -v git)" > "$lp/fakegit/git"
 chmod +x "$lp/fakegit/git"
 PATH="$lp/fakegit:$PATH" listing "listing: ci Goose loop with a failing git status" ci changes 0 goose=true "python/examples/goose/a.json"
+listing "listing: ci Goose loop for the card's wording" ci changes 0 goose=true deal/go/internal/deal/assets/wording/capsulectl-deal-en.json
+listing "listing: ci Goose loop for the card's code" ci changes 0 goose=true deal/go/internal/deal/deal_card.go
+listing "listing: ci Goose loop for the card's rules" ci changes 0 goose=true deal/go/internal/deal/deal_rules.go
+listing "listing: ci Goose loop for the check itself" ci changes 0 goose=true deal/go/internal/deal/deal.go
+listing "listing: ci no Goose loop for a deal golden" ci changes 0 goose=false deal/go/internal/deal/testdata/card-golden/a.txt
 listing "listing: ci skips root jobs for design notes" ci changes 0 root=false docs/design.md docs/design/é.md plugin/go/a.go
 listing "listing: ci root jobs for a document a test reads" ci changes 0 root=true docs/design.md docs/THIRD-PARTY-VERIFIER.md
 listing "listing: ci root jobs for a non-Markdown file beside the design notes" ci changes 0 root=true docs/design/a.json

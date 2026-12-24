@@ -1676,7 +1676,15 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
                 _ucp_found = [f for f in _ucp_found if f is not mine[0]]
             raise Said(str(exc)) from None  # whole: an unknown order says so, and must not be shortened to a plain refusal
         _ucp_found = [f for f in _ucp_found if f is not mine[0]]
+    _on_rail(session(), key, got)
     print("\n".join(got.lines))
+
+
+def _on_rail(s, key: str, got: "ucp_demo.Bought") -> None:
+    """A placed UCP order's simulated payment, for the payment rail's screen (evidencebook#1747). The order's total is in US
+    cents and nothing is paid, so it is written on the dollar run only: the screen of an msat run would read cents as msat."""
+    if os.environ.get("ARD_RAIL") == "ucp":
+        feeds.payment(s.home, "paid", BUYER, key, got.purchase.total_cents, got.purchase.order_id, "simulated")
 
 
 @_tool("maya", *_B_BUYER)
@@ -2346,6 +2354,8 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
     checkout, and the order is placed only at exactly that total. The person's dialog is the approval, as ``ard_ucp_buy``'s."""
     if not agreed.code:
         raise RuntimeError(f"{name} sent no code for the agreed price, so nothing was ordered. Ask {name} for its offer again.")
+    if any(d.deal_id == agreed.deal_id for d in s.deals):  # its code is spent: refuse before asking them to approve (#2448)
+        raise Said(f"{ucp_shopper.CODE_WORDS['discount_code_used'].format(seller=name)} {ucp_demo.NOTE}")
     if not _window_running({"id": key}, strict=True):
         raise Said(f"{name}'s window is not running, so nothing was ordered. Start it, then order. {ucp_demo.NOTE}")
     product = product or _b_product(key)  # read with the agreement (_pay_b): a later ask about another item must not change this deal's
@@ -2368,6 +2378,7 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
         spent.add(agreed.deal_id)
         _count_order(s, agreed.deal_id, got.purchase.total_cents)  # the 7-day limit counts this order (the claim and return follow)
         deal.price_msat = got.purchase.total_cents  # cents on the dollar run
+        _on_rail(s, key, got)
         _open_deal(s, deal, key, product)
     print("\n".join(got.lines))
 

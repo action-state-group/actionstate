@@ -54,7 +54,7 @@ SCREENS = ("witness", "rail", "catalog", "countersigner")
 #: A screen's window title where the role's name alone would say too little once its heading scrolls away.
 TITLES = {"countersigner": "Countersigner (testbed, not independent)"}
 WITNESSES = ("public", "local", "off")
-RAILS = ("fake",)  # a rail that moves real money stays behind the RUNBOOK's real-rail steps
+RAILS = ("ucp", "fake")  # a rail that moves real money stays behind the RUNBOOK's real-rail steps
 #: capsule-anchor at the release Action State's hosted witness runs (v0.1.4: Cloud Run capsule-witness, label
 #: git-sha=78a69853bc83, read 2026-11-26, evidencebook-skills#371), and the commit whose ci/local-witness/start.sh
 #: starts it (capsule-anchor#219: a certificate Go accepts also from LibreSSL, evidencebook#2846). The testbed's own pins: CI and scripts/skills-check.sh follow capsule-anchor main instead,
@@ -265,7 +265,7 @@ def open_screen(role: str, env: dict[str, str]) -> None:
     """One window of the testbed's tmux session (:data:`TMUX_SESSION`) running ``watch.py <role>``, named for the role."""
     if not shutil.which("tmux"):
         raise Stop("tmux is not installed, and the testbed's screens run in it: brew install tmux, then run this again")
-    keep = ("ARD_HOME",)
+    keep = ("ARD_HOME", "ARD_RAIL")  # the screens word the amounts and the catalog for the run's rail
     exports = "".join(f"export {k}={shlex.quote(env[k])}; " for k in keep if env.get(k))
     cmd = f"{exports}exec {shlex.quote(_python())} {shlex.quote(str(HERE / 'watch.py'))} {role}"
     _new_window(TITLES.get(role, role.capitalize() + " (testbed)"), cmd, f"the {role} screen")
@@ -362,6 +362,8 @@ def open_agents_cli(env: dict[str, str], rail: str, refresh: bool, say=print) ->
     """Start the agents that are not running as goose command line sessions, Maya last, each a window of the testbed's tmux
     session. 0 once they all run after :data:`START_WAIT_S`, else 1 with the ones that ended (their windows go with them)."""
     ow = _open_windows_module()
+    if problem := ow.rail_problem(home(), rail):  # as the Desktop windows: a history in the other currency reads as none
+        raise Stop(problem, "not_set_up")
     try:
         commands = ow.cli_commands(rail, env, state_dir() / "agents", refresh=refresh)
     except ow.ConfigError as e:
@@ -468,6 +470,9 @@ def main_resolved_by_set_up(now: float | None = None) -> bool:
 
 def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
     cli = c.get("agents") == "cli"
+    # the seed, the screens and the windows are one run, on the config's rail; in this process too, since the modules it
+    # loads for a command line run (cast's catalog) read the rail when they are imported
+    os.environ["ARD_RAIL"] = c["rail"]
     # testbed.sh's set-up has just resolved and built main (evidencebook-skills#542): only this run's reset is told so
     # (a testbed.sh from #543 exports the flag itself: take it out of this environment, so only the marker, which that
     # file's set-up also leaves, says so for this run's reset and nothing started later inherits it)
@@ -545,6 +550,7 @@ def stop_screens(h: Path) -> None:
 def reopen(c: dict) -> int:
     """The agents again, on the witness ``up`` started (``witness.env``), or the hosted one: the Goose Desktop windows, or
     with ``agents: cli`` the goose sessions that are not running (on the same Goose root, home and witness)."""
+    os.environ["ARD_RAIL"] = c["rail"]
     witness = read_env(witness_env_file())
     if witness.get("ARD_WITNESS") == "local":
         try:

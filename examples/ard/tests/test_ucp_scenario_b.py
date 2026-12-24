@@ -238,7 +238,7 @@ def test_an_unknown_message_code_falls_back_to_the_sellers_own_text():
     assert str(shopper._said({})) == "the seller's answer was not a success"
 
 
-def test_an_order_that_may_exist_still_counts_against_the_7_day_limit(monkeypatch):
+def test_an_order_that_may_exist_still_counts_against_the_7_day_limit(monkeypatch, tmp_path):
     import threading
     import types
     from ucp import demo as d
@@ -253,7 +253,7 @@ def test_an_order_that_may_exist_still_counts_against_the_7_day_limit(monkeypatc
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
     with pytest.raises(ds.Said):
-        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), keys={"sparrow": "k"}, deals=[], rail=types.SimpleNamespace(SEALED="simulated")), "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), home=tmp_path, keys={"sparrow": "k"}, deals=[], rail=types.SimpleNamespace(SEALED="simulated")), "sparrow", "Sparrow Refurb", agreed)
     assert noted == [(DEAL, 8000)]
 
 
@@ -265,16 +265,16 @@ def test_a_limit_refusal_reads_in_dollars_on_the_dollar_run(monkeypatch):
     assert str(bb._not_covered(None, 1500)) .startswith("$15.00 is outside the limit you set")
 
 
-def test_a_placed_order_is_held_as_the_paid_deal_so_the_claim_and_return_find_it(monkeypatch, capsys):
+def test_a_placed_order_is_held_as_the_paid_deal_so_the_claim_and_return_find_it(monkeypatch, capsys, tmp_path):
     import threading
     import types
     import buyer
     import desktop_server as ds
     notes, counted = [], []
     s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda kind, st: notes.append((kind, st))), pay_lock=threading.Lock(),
-                              keys={"sparrow": "k-sparrow"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
+                              keys={"sparrow": "k-sparrow"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[], home=tmp_path)
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000, "warranty_days": 30})
-    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000, order_id="order-1"))
     monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=lambda *a: got))
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
@@ -285,12 +285,12 @@ def test_a_placed_order_is_held_as_the_paid_deal_so_the_claim_and_return_find_it
     assert counted == [(DEAL, 8000)]
 
 
-def test_an_order_that_did_not_happen_opens_no_deal(monkeypatch):
+def test_an_order_that_did_not_happen_opens_no_deal(monkeypatch, tmp_path):
     import threading
     import types
     from ucp import demo as d
     import desktop_server as ds
-    s = types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), deals=[], keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"))
+    s = types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), home=tmp_path, deals=[], keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"))
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
 
     def refused(*a):
@@ -303,7 +303,7 @@ def test_an_order_that_did_not_happen_opens_no_deal(monkeypatch):
     assert s.deals == []
 
 
-def test_a_failure_to_save_the_deal_does_not_hide_the_order_and_a_missing_key_orders_nothing(monkeypatch, capsys):
+def test_a_failure_to_save_the_deal_does_not_hide_the_order_and_a_missing_key_orders_nothing(monkeypatch, capsys, tmp_path):
     import threading
     import types
     import desktop_server as ds
@@ -311,31 +311,31 @@ def test_a_failure_to_save_the_deal_does_not_hide_the_order_and_a_missing_key_or
     def broken(kind, st):
         raise OSError("disk full")
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
-    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000, order_id="order-1"))
     ordered = []
     monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=lambda *a: ordered.append(a) or got))
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     monkeypatch.setattr(ds.az, "note_paid", lambda *a: None)
-    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=broken), pay_lock=threading.Lock(), keys={"sparrow": "k"},
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=broken), pay_lock=threading.Lock(), home=tmp_path, keys={"sparrow": "k"},
                               rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
     out = capsys.readouterr().out
     assert "ordered" in out and "could not be saved" in out and s.deals == []
-    s2 = types.SimpleNamespace(maya=None, pay_lock=threading.Lock(), keys={}, rail=s.rail, deals=[])
+    s2 = types.SimpleNamespace(maya=None, pay_lock=threading.Lock(), home=tmp_path, keys={}, rail=s.rail, deals=[])
     ordered.clear()
     with pytest.raises(KeyError):
         ds._pay_b_ucp(s2, "sparrow", "Sparrow Refurb", agreed)
     assert ordered == [] and s2.deals == []
 
 
-def test_the_deal_notes_the_product_it_was_ordered_for_even_if_another_item_is_asked_about_meanwhile(monkeypatch):
+def test_the_deal_notes_the_product_it_was_ordered_for_even_if_another_item_is_asked_about_meanwhile(monkeypatch, tmp_path):
     import threading
     import types
     import desktop_server as ds
     notes, asked = [], []
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
-    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000, order_id="order-1"))
     monkeypatch.setattr(ds, "_b_products", {"sparrow": "laptop-x1-used"})
     monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4"})  # _b_product's default is read even when a choice exists
 
@@ -347,7 +347,7 @@ def test_the_deal_notes_the_product_it_was_ordered_for_even_if_another_item_is_a
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds.az, "note_paid", lambda *a: None)
     s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda kind, st: notes.append(st)), pay_lock=threading.Lock(),
-                              keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
+                              keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[], home=tmp_path)
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
     assert asked == ["laptop-x1-used"] and notes[0]["product"] == "laptop-x1-used"
 
@@ -428,7 +428,7 @@ def test_a_spent_agreement_is_refused_before_the_person_is_asked(monkeypatch):
 
 
 @pytest.mark.parametrize("outcome", ["placed, not saved", "answer lost"])
-def test_a_code_that_may_be_spent_is_not_asked_about_again(monkeypatch, outcome):
+def test_a_code_that_may_be_spent_is_not_asked_about_again(monkeypatch, tmp_path, outcome):
     """#2448: an order that may exist, or one this window could not save, is not put to the person a second time."""
     import threading
     import types
@@ -444,7 +444,7 @@ def test_a_code_that_may_be_spent_is_not_asked_about_again(monkeypatch, outcome)
 
     def broken(*a):
         raise OSError("disk full")
-    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=broken), pay_lock=threading.Lock(), deals=[], keys={"sparrow": "k"},
+    s = types.SimpleNamespace(home=tmp_path, maya=types.SimpleNamespace(note=broken), pay_lock=threading.Lock(), deals=[], keys={"sparrow": "k"},
                               rail=types.SimpleNamespace(SEALED="simulated"))
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
     monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=buy))
@@ -462,7 +462,7 @@ def test_a_code_that_may_be_spent_is_not_asked_about_again(monkeypatch, outcome)
     assert len(calls) == 1
 
 
-def test_two_payments_of_one_agreement_at_once_put_it_to_the_person_once(monkeypatch):
+def test_two_payments_of_one_agreement_at_once_put_it_to_the_person_once(monkeypatch, tmp_path):
     """#2448: the second call waits for the order lock, then finds the code spent; it is never put to the person."""
     import threading
     import types
@@ -475,7 +475,7 @@ def test_two_payments_of_one_agreement_at_once_put_it_to_the_person_once(monkeyp
         assert release.wait(10)
         return types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
 
-    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda *a: None), pay_lock=threading.Lock(), deals=[],
+    s = types.SimpleNamespace(home=tmp_path, maya=types.SimpleNamespace(note=lambda *a: None), pay_lock=threading.Lock(), deals=[],
                               keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"))
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
     monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=buy))
