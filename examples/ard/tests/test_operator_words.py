@@ -17,7 +17,8 @@ def test_only_our_own_sellers_are_said_to_be_run_by_action_state(monkeypatch, do
         assert behind.startswith("The hosted demo sellers") and behind.endswith(screens.HOSTED_SELLER_BEHIND)
         return
     assert note == (f"Seller found at {domain}, which is not one of Action State's demo sellers. Action State has not checked "
-                    "who runs it. This is a demo purchase: payment is simulated and no money moves.")
+                    "who runs it. This is a demo purchase: payment is simulated and no money moves. Its history may include sample deals "
+                    "made before anyone bought from it.")
     assert f"the sellers were found at {domain} and are not Action State's demo sellers" in intro
     assert behind.startswith(f"The sellers at {domain}") and f"it is the sellers at {domain} that need" in behind
     assert behind.endswith(f"Only whoever runs the sellers at {domain} can update them.")

@@ -404,9 +404,10 @@ def others_zone(domain: str) -> bool:
 
 def hosted_demo_note(seller: str) -> str:
     domain = dnsaid.domain()
-    if others_zone(domain):  # Sherlock's words (Buzz eb735ab4): nothing about sample deals or replacement
+    if others_zone(domain):  # Sherlock's words (Buzz eb735ab4): no count and no replacement; the kit always seeds samples
         return (f"Seller found at {domain}, which is not one of Action State's demo sellers. Action State has not checked who "
-                "runs it. This is a demo purchase: payment is simulated and no money moves.")
+                "runs it. This is a demo purchase: payment is simulated and no money moves. Its history may include sample deals made "
+                "before anyone bought from it.")
     return ("Demo seller run by Action State, not an independent business. Payment is simulated and no money moves; its first "
             f"{SAMPLE_DEALS.get(seller, 0)} deals are sample history made before the guest run. After "
             f"{HOSTED_GUEST_DEAL_LIMIT} guest deals it is replaced by a new demo seller with fresh records, so a deal made here may no longer be on its card.")
