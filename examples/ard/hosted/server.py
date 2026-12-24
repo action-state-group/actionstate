@@ -222,7 +222,8 @@ class HostedAgent:
         import link  # the adjudicator's link, when this seller has one: its calls share what is left of the request
 
         if judge := link.adjudicators.get(self.seller):
-            judge.until = min(self.deadline, time.monotonic() + ADJUDICATOR_ROUND_S)
+            # short of the deadline by the margin a step needs: the round still ends and its snapshot is committed
+            judge.until = min(self.deadline - STEP_MARGIN_S, time.monotonic() + ADJUDICATOR_ROUND_S)
         negotiation = getattr(a, "b", None)  # scenario B: asks and counters, as flow.SellerAgent's own loop takes them
         for what, step in (*((("answering the buyer's ask or counter", negotiation.step),) if negotiation else ()),
                            ("taking the buyer's offer", a._offers), ("keeping the buyer's agreement", a._agreements),

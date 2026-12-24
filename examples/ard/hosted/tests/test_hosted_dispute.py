@@ -235,7 +235,7 @@ def test_a_record_file_states_its_type_and_deal_before_it_is_kept(tmp_path):
     f = tmp_path / "r.json"
     block = {"record_type": "ruling", "deal_id": DEAL}
     for member in ("payload", "agent_input"):
-        f.write_text(json.dumps({member: {"x-deal-v1": block, "body": {}}}))
+        f.write_text(json.dumps({"record": {member: {"x-deal-v1": block, "body": {}}}}))
         assert adj.record_of(f) == ("ruling", DEAL)
     f.write_text("[]")
     assert adj.record_of(f) == ("", "")
@@ -258,3 +258,20 @@ def test_a_spent_share_of_time_calls_nothing_more(tmp_path, monkeypatch):
     lk = link.SellerLink(tmp_path, "kestrel", lambda s: URL)
     lk.until = time.monotonic() - 1
     assert lk.sync("adjudicator") == 0
+
+
+def test_the_demo_reads_a_cards_count_and_time(tmp_path, monkeypatch):
+    import demo
+
+    card = {"disputes": {"received": {"by_outcome": {"against": 2}}}}
+    bundle = {"records": [{"capsule_id": "c", "key_id": "k"}], "disclosures": {"c": {"agent_input": card}},
+              "extensions": {"x-standard-history/v0": {"as_of": {"anchor": "a", "anchor_time": "2026-12-24T19:24:00Z"}}}}
+    monkeypatch.setattr(demo.link, "ard_get", lambda me, seller, path: json.dumps(bundle).encode())
+
+    class Maya:
+        def write(self, name, content):
+            (tmp_path / name).write_text(json.dumps(content))
+            return tmp_path / name
+
+    script = type("S", (), {"maya": Maya()})()
+    assert demo.Script.card_counts(script, "kestrel") == (2, adj.epoch("2026-12-24T19:24:00Z"))

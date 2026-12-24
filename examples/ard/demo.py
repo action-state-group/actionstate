@@ -266,7 +266,7 @@ class Script:
     def card_counts(self, seller: str) -> tuple[int, float]:
         """A hosted seller's card as it serves it now: disputes ruled against it, and the time it is as of."""
         card, as_of, _ = flow.read_card(self.maya.write("card.json", json.loads(link.ard_get(BUYER, seller, f"/cards/{seller}.json"))))
-        return card["disputes"]["received"]["by_outcome"]["against"], adj.epoch(as_of)
+        return card["disputes"]["received"]["by_outcome"]["against"], adj.epoch(as_of["anchor_time"])
 
     def dispute(self, deal: buyer.Deal) -> bool:
         """False when a hosted dispute did not end with both parties' entries and a card that counts the ruling."""
