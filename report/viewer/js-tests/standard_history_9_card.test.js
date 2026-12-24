@@ -103,7 +103,7 @@ describe("a business holder's card with its entries and no check reports", () =>
     const input = { ...SHELL, card: c.card, deals: c.deals, as_of: c.as_of, policy: c.policy };
     const model = JSON.parse(JSON.stringify(loaded.api.buildModelSync(contextOf(input))));
     const out = text(renderAll(loaded, model));
-    expect(out).toContain("but not the settlement check reports, so the counts were not recounted");
+    expect(out).toContain("but not the check results for the outside payment records, so the counts were not recounted: they are the holder's own statement.");
     expect(out).toContain("Disputes buyers raised on your sales and not answered: ");
     expect(out).toContain("Where your sales said disputes would go");
   });

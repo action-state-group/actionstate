@@ -144,7 +144,7 @@
     "checks.not_held.policy": "the policy",
     "checks.not_held.as_of": "the snapshot's time",
     "checks.not_held.deals": "the deal entries",
-    "checks.not_held.settlement_reports": "the settlement check reports",
+    "checks.not_held.settlement_reports": "the check results for the outside payment records",
     "window.as_of": "as of {month} {day} {hh}:{mm} UTC",
     "lead.level": "Level they see: Standard · {window} · snapshot {date}",
     "card.not_counted": "{n} of {of} deals in the window are not counted.",
