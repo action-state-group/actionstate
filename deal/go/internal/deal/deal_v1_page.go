@@ -182,6 +182,13 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, ownO
 		}
 		boot["candidate_keys"], keyOption = list, `, candidateKeys: capsulectlDealPage.candidate_keys, candidateKeysSource: "page"`
 	}
+	// A page that is not your own is a copy made for someone else, so it says so
+	// (the viewer's trust.copy): its times then print in UTC, as the sender saw
+	// them, not in the reader's zone (evidencebook#3208).
+	trustOption := ""
+	if !own {
+		trustOption = `, trust: { copy: "shared" }`
+	}
 	// json.Marshal escapes <, > and &, so the data cannot close its element.
 	data, err := json.Marshal(boot)
 	if err != nil {
@@ -193,7 +200,7 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, ownO
 	// keeps the decoded value and breaks every placeholder.
 	data = bytes.ReplaceAll(data, []byte("__"), []byte(`\u005f\u005f`))
 	bootstrap := `globalThis.capsulectlDealPage = Object.freeze(` + string(data) + `);
-renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + approvalOption + judgedOption + orderOption + guestOption + keyOption + ` });`
+renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + approvalOption + judgedOption + orderOption + guestOption + keyOption + trustOption + ` });`
 	page, err := emitter.EmitEvidenceGraphHTMLWithOptions(b, pageruntime.IIFE, emitter.Options{
 		Title:             "Deal report",
 		CoreRuntimeSHA256: pageruntime.SHA256,

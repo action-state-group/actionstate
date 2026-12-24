@@ -9,13 +9,15 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
+	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 )
 
 // ResultVersion is the Evidence Result v0 document version.
 const ResultVersion = "evidence-result-v0"
 
-// ResultRecordType is the record_type of an Evidence Result book record header.
-const ResultRecordType = "evidence_result"
+// ResultRecordType is the record_type of an Evidence Result book record header,
+// as agent-action-capsule states it.
+const ResultRecordType = evidenceresult.RecordTypeResult
 
 // The bundle extension blocks a report page reads.
 const (
@@ -108,27 +110,6 @@ func (c verifiedContext) payload(id, member string) (interface{}, bool) {
 	return value, present
 }
 
-// carriesResult is the Result-root test: a disclosed member of the root that
-// carries an Evidence Result v0, in payload form (result_version) in
-// agent_output or agent_input, or in book form (an agent_input record header
-// of record_type evidence_result).
-func (c verifiedContext) carriesResult(root string) bool {
-	for _, member := range []string{"agent_output", "agent_input"} {
-		value, _ := c.payload(root, member)
-		document, ok := object(value)
-		if !ok {
-			continue
-		}
-		if document["result_version"] == ResultVersion {
-			return true
-		}
-		if member == "agent_input" && document["record_type"] == ResultRecordType {
-			return true
-		}
-	}
-	return false
-}
-
 // Describe is the descriptor of spec section 4.2 for value, the bundle as
 // decoded (with json.Number numbers, as bundle.DecodeFragment decodes it),
 // and result, bundle.VerifyBundle's result for that same value.
@@ -160,7 +141,8 @@ func Describe(value interface{}, result bundle.VerificationResult) Descriptor {
 				d.Profiles = append(d.Profiles, "spec_version:"+version)
 			}
 		}
-		if ctx.carriesResult(root) {
+		// agent-action-capsule owns the Result-root test (its #755).
+		if evidenceresult.CarriesResult(value, result) {
 			d.Profiles = append(d.Profiles, "result_version:"+ResultVersion)
 		}
 	}

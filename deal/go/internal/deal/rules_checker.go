@@ -1979,6 +1979,25 @@ func rulesShown(w cli.Wording, r *dealRules, state dealState, snap dealSnapshot,
 	return shown
 }
 
+// pricedRules is r as a card and a difference say it: each failed price row's
+// reason is its words (findingWords), so its amounts, which the checker does
+// not state (evidencebook#3205), are said from its value and limit in this
+// command's money forms. The sealed block keeps the checker's words.
+func pricedRules(w cli.Wording, r *dealRules, state dealState, snap dealSnapshot, events []sealedEvent) *dealRules {
+	shown := rulesShown(w, r, state, snap, events)
+	if shown == nil {
+		return nil
+	}
+	priced := *r
+	priced.Findings = slices.Clone(r.Findings)
+	for i, f := range shown.Findings {
+		if f.Verdict == "fail" && f.Check == priceAsOfferedCheck {
+			priced.Findings[i].Reason = f.Words
+		}
+	}
+	return &priced
+}
+
 // checkCurrency is the currency a check's card states money in: the deal's
 // terms, as the snapshot overlays them, else the deal's opening, else the one
 // the user asked in (the one resolver of checkCard, cardAmount and the
@@ -2037,12 +2056,12 @@ type findingMoney struct {
 // units of the deal's currency (evidencebook-skills scripts/studio/terms-checker).
 const priceAsOfferedCheck = "price_as_offered"
 
-// priceTail is the money the terms-checker itself put at the end of a failed
-// price finding's reason, in its own form ("(the commit was $0.60, the offer
-// $0.50)", its money() form and the only one it writes there), so other
-// words in brackets stay. The words say those figures again in spokenMoney's
-// form instead.
-var priceTail = regexp.MustCompile(`\s*\(the commit was \$-?\d+\.\d{2}, the offer \$-?\d+\.\d{2}\)$`)
+// priceTail is what the terms-checker puts at the end of a failed price
+// finding's reason in place of the figures, "(the commit price is not the
+// price offered)"; a checker pinned before evidencebook#3205 put them there in
+// its own form ("(the commit was $0.60, the offer $0.50)"). Other words in
+// brackets stay. The words say the figures in spokenMoney's form instead.
+var priceTail = regexp.MustCompile(`\s*\((?:the commit price is not the price offered|the commit was \$-?\d+\.\d{2}, the offer \$-?\d+\.\d{2})\)$`)
 
 // sellerReasons are the checker's reasons this command says in its own words,
 // matched whole: capsule-engine's r02 and r06 call the party "merchant", the

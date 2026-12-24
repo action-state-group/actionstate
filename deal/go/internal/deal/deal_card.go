@@ -1032,6 +1032,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	}
 	// The proposal's currency: the snapshot's, else the deal's, else the one
 	// the user asked in, as evaluateDeal reads it.
+	r.Rules = pricedRules(w, r.Rules, state, snap, events)
 	currency := checkCurrency(state, snap)
 	money := func(v int64) string { return markedMoney(v, currency) }
 	// The user's limit and floor are in their intent's currency (the one they
