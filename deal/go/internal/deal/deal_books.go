@@ -324,8 +324,8 @@ func dealOfResultsBook(bookID string) (string, bool) {
 // It is private: no copy of the deal carries it and no verb shares it.
 func dealRulesLogID(dealID string) string { return dealLogID(dealID) + "/rules" }
 
-// dealOfSideBook is the deal a results book or a rules book belongs to, from
-// its id deal/<id>/results or deal/<id>/rules.
+// dealOfSideBook is the deal a results, rules or order checks book belongs to,
+// from its id deal/<id>/results, /rules or /order.
 func dealOfSideBook(bookID string) (string, bool) {
 	if id, ok := dealOfResultsBook(bookID); ok {
 		return id, true
@@ -335,6 +335,9 @@ func dealOfSideBook(bookID string) (string, bool) {
 		return "", false
 	}
 	id, ok := strings.CutSuffix(rest, "/rules")
+	if !ok {
+		id, ok = strings.CutSuffix(rest, "/order")
+	}
 	return id, ok && dealIDPattern.MatchString(id)
 }
 

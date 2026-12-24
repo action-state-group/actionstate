@@ -66,7 +66,7 @@ func TestTheJudgedSectionIsOnYourOwnPageOnly(t *testing.T) {
 	require.NoError(t, err)
 	judged := map[string]interface{}{"model": "claude-cli:m", "rows": []interface{}{}}
 	for own, want := range map[bool]bool{true: true, false: false} {
-		page, err := v1ReportPageJudged(t.Context(), judged, bundle, "capsulectl deal verify --bundle keep.json", nil, "", nil, false, own, nil, false, nil)
+		page, err := v1ReportPageJudged(t.Context(), judged, nil, bundle, "capsulectl deal verify --bundle keep.json", nil, "", nil, false, own, nil, false, nil)
 		require.NoError(t, err)
 		assert.Equal(t, want, strings.Contains(string(page), "judged: capsulectlDealPage.judged"), "own %v", own)
 	}

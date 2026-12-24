@@ -1,0 +1,30 @@
+{
+  "protocol": "ucp",
+  "order_id": "order-91",
+  "order_sha256": "abababababababababababababababababababababababababababababababab",
+  "adapter": {
+    "name": "adapt-order",
+    "version": "1.2.0"
+  },
+  "checks": [
+    {
+      "property": "possession",
+      "status": "PASS",
+      "method": "SHA-256 of the held bytes"
+    }
+  ],
+  "own_checks": [
+    {
+      "property": "completed",
+      "status": "NOT_CHECKED",
+      "method": "own completed-checkout check"
+    }
+  ],
+  "expectations": [
+    {
+      "requirement": "the order says delivered",
+      "verdict": "not_evaluable",
+      "would_settle": "a fulfillment event"
+    }
+  ]
+}

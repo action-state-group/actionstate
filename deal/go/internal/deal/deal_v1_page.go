@@ -62,12 +62,12 @@ const v1PageVerifyTimeout = 2 * time.Minute
 // embedded report (stampOwnChecks), so the page can say "checked by your
 // capsulectl at <time>"; a copy for someone else carries neither.
 func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose []string, youSaidNo bool, approvalNotes []string, verified ...[]byte) ([]byte, error) {
-	return v1ReportPageJudged(ctx, nil, bundle, verifyCommand, proof, dirPath, countersigned, guestRun, own, youChose, youSaidNo, approvalNotes, verified...)
+	return v1ReportPageJudged(ctx, nil, nil, bundle, verifyCommand, proof, dirPath, countersigned, guestRun, own, youChose, youSaidNo, approvalNotes, verified...)
 }
 
 // v1ReportPageJudged is v1ReportPage with the judged section of your own page
 // (judgedSection; nil for none).
-func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose []string, youSaidNo bool, approvalNotes []string, verified ...[]byte) ([]byte, error) {
+func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, ownOrderChecks *orderChecks, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose []string, youSaidNo bool, approvalNotes []string, verified ...[]byte) ([]byte, error) {
 	// The page draws no held order, so it carries none (evidencebook#2107). It is
 	// taken out before anything reads the bundle, so the report and the page
 	// speak of the same bytes (#2844); a report already made over a bundle that
@@ -155,6 +155,11 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, bund
 	if own && judged != nil {
 		boot["judged"], judgedOption = judged, ", judged: capsulectlDealPage.judged"
 	}
+	// The holder's order checks, on your own page only (actionstate#3185).
+	orderOption := ""
+	if own && ownOrderChecks != nil {
+		boot["order_checks"], orderOption = ownOrderChecks, ", orderChecks: capsulectlDealPage.order_checks"
+	}
 	// Added only for a guest run, so every other page is written as before.
 	guestOption := ""
 	if guestRun {
@@ -188,7 +193,7 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, bund
 	// keeps the decoded value and breaks every placeholder.
 	data = bytes.ReplaceAll(data, []byte("__"), []byte(`\u005f\u005f`))
 	bootstrap := `globalThis.capsulectlDealPage = Object.freeze(` + string(data) + `);
-renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + approvalOption + judgedOption + guestOption + keyOption + ` });`
+renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + approvalOption + judgedOption + orderOption + guestOption + keyOption + ` });`
 	page, err := emitter.EmitEvidenceGraphHTMLWithOptions(b, pageruntime.IIFE, emitter.Options{
 		Title:             "Deal report",
 		CoreRuntimeSHA256: pageruntime.SHA256,
