@@ -48,8 +48,11 @@ interface Counted {
   othersPassed: number;
 }
 
-/** The verifier's own verdict on each record the bundle lists, kept or refused. */
-function count(context: VerifiedBundleContext): Counted {
+/**
+ * The verifier's own verdict on each record the bundle lists, kept or refused;
+ * undefined where the verdicts cannot be set beside their records.
+ */
+function count(context: VerifiedBundleContext): Counted | undefined {
   const counted: Counted = {
     total: 0,
     passed: 0,
@@ -59,14 +62,15 @@ function count(context: VerifiedBundleContext): Counted {
     others: 0,
     othersPassed: 0,
   };
-  // The verifier gives no result for an entry that is not an object: skip them
-  // too, so that each result stands beside its own record.
-  const records = (
-    (context.bundle as { records?: unknown[] }).records ?? []
-  ).filter(
+  const listed = (context.bundle as { records?: unknown }).records;
+  // The verifier gives no result for an entry that is not an object. Any entry
+  // kept here that it skipped leaves the two lengths apart.
+  const records = (Array.isArray(listed) ? listed : []).filter(
     (entry) =>
       typeof entry === "object" && entry !== null && !Array.isArray(entry),
   );
+  if (context.strict && records.length !== context.strict.records.length)
+    return undefined;
   (context.strict?.records ?? []).forEach((record, index) => {
     if (record.signature === "unclaimed") return;
     const hex = (records[index] as { signature?: unknown } | undefined)
@@ -101,11 +105,13 @@ async function otherSide(
   ).extensions?.["x-deal-v1-counterparty-half"]?.bundle;
   if (half === undefined) return undefined;
   try {
-    return count(
-      await buildVerifiedBundleContext(
-        half,
-        keys === undefined ? {} : { candidateKeys: keys },
-      ),
+    return (
+      count(
+        await buildVerifiedBundleContext(
+          half,
+          keys === undefined ? {} : { candidateKeys: keys },
+        ),
+      ) ?? "unreadable"
     );
   } catch {
     return "unreadable";
@@ -222,6 +228,7 @@ export async function addReaderKeyControl(
   const drawn = root.firstElementChild;
   root.querySelectorAll("[data-reader-key]").forEach((node) => node.remove());
   const own = count(context);
+  if (own === undefined) return;
   const half = await otherSide(context, keys);
   const theirs = half === "unreadable" ? undefined : half;
   if (root.firstElementChild !== drawn) return;

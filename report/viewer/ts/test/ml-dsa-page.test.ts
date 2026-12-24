@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { parseCoseKey } from "@action-state-group/agent-action-capsule";
+// Not exported by the package: the verifier's own class, to make the entry it skips.
+import { JsonNumber } from "../node_modules/@action-state-group/agent-action-capsule/dist/json.js";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { checkedSummaryLine } from "../src/evidence-graph-view.js";
 import { matchedLine, otherSideLine, readKeyFile } from "../src/reader-keys.js";
@@ -370,6 +372,29 @@ describe("an ML-DSA page", async () => {
         };
         const root = await draw(withHalf(own, padded), page);
         expect(note(root).textContent).not.toContain("ML-DSA signatures match");
+      },
+    );
+
+    it.runIf(capable).each([
+      ["a number kept with its spelling", new JsonNumber("1")],
+      ["a string", "x"],
+    ])("claims no match past %s among the records", async (_name, entry) => {
+      const padded = {
+        ...unnamed,
+        records: [entry as never, ...unnamed.records],
+      };
+      const root = await draw(withHalf(own, padded), page);
+      expect(root.textContent).not.toContain("ML-DSA signatures match");
+    });
+
+    it.each([{}, "bad"])(
+      "draws a page whose other side lists records as %j",
+      async (records) => {
+        const root = await draw(
+          withHalf(own, { records: records as never }),
+          page,
+        );
+        expect(verify(root)).not.toBe("verified");
       },
     );
 
