@@ -8,9 +8,9 @@ import (
 	"crypto/mldsa"
 	"encoding/hex"
 	"encoding/json"
-	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -258,10 +258,32 @@ func TestAnMLDSABundleNeedsItsSignersKey(t *testing.T) {
 		assert.NotContains(t, verify(changed), `"verdict":"VALID"`, name)
 	}
 
-	// No page is made for it: the page runtime would draw it as failed.
+	// The page carries the profile's keys and says its writer supplied them (#2566).
 	page := filepath.Join(t.TempDir(), "page.html")
-	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--html", page), "no page can be made yet")
-	assert.NoFileExists(t, page)
+	dealRun(t, "report", "--deal", h.dealID, "--html", page)
+	assert.Contains(t, string(mustRead(t, page)), `candidateKeysSource: "page"`)
+
+	// A trusted key no record names stays out of the page.
+	p.TrustedCOSEKeys = append([]string{mldsaCOSEKey(t, other)}, listed...)
+	require.NoError(t, cli.SaveProfile(p, true))
+	both := filepath.Join(t.TempDir(), "both.html")
+	dealRun(t, "report", "--deal", h.dealID, "--html", both)
+	assert.Equal(t, strings.Count(string(mustRead(t, page)), `"alg":-49,"crv"`), strings.Count(string(mustRead(t, both)), `"alg":-49,"crv"`))
+
+	// With another key or none the page is refused and no file is written.
+	for name, keys := range map[string][]string{"another key": {mldsaCOSEKey(t, other)}, "no key": nil} {
+		p.TrustedCOSEKeys = keys
+		require.NoError(t, cli.SaveProfile(p, true))
+		refused := filepath.Join(t.TempDir(), "refused.html")
+		_, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--html", refused)
+		require.Error(t, err, name)
+		assert.NoFileExists(t, refused, name)
+
+		// The page writers' own refusal, over the same records and keys.
+		err = refuseMLDSAPage(withPageKeys(t.Context(), keys), value)
+		require.ErrorContains(t, err, "the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys", name)
+		assert.ErrorContains(t, err, "because it replaces the list", name)
+	}
 }
 
 // A record signed with ML-DSA-87 is checked by the plugin's own signature
@@ -454,9 +476,11 @@ func TestDealInitMakesAnMLDSARecordKey(t *testing.T) {
 	old := dealNoticeOut
 	dealNoticeOut = &notice
 	t.Cleanup(func() { dealNoticeOut = old })
+	var printed bytes.Buffer
 	init := func(name, dir string, more ...string) error {
+		printed.Reset()
 		cmd := dealInitCommand()
-		cmd.SetOut(io.Discard)
+		cmd.SetOut(&printed)
 		cmd.Flags().String("profile", "", "")
 		cmd.SetArgs(append([]string{"--profile", name, "--dir", dir, "--no-witness"}, more...))
 		cmd.SetContext(t.Context())
@@ -473,6 +497,12 @@ func TestDealInitMakesAnMLDSARecordKey(t *testing.T) {
 		var doc recordkey.Doc
 		require.NoError(t, json.Unmarshal(data, &doc))
 		assert.Equal(t, []string{doc.COSEKey}, p.TrustedCOSEKeys)
+		// The printed key is the one an offer names (actionstate#3092).
+		var out struct {
+			PublicKey string `json:"public_key"`
+		}
+		require.NoError(t, json.Unmarshal(printed.Bytes(), &out), printed.String())
+		assert.Equal(t, doc.PublicKey, out.PublicKey)
 	}
 	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
 

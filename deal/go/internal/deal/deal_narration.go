@@ -576,7 +576,7 @@ func (s *dealSession) writeReceiptPage(ctx context.Context, events []sealedEvent
 	if err != nil {
 		return err
 	}
-	page, err := dealReportHTML(ctx, b, nil, nil, dealVerifyCommand(htmlPath), false)
+	page, err := dealReportHTML(withPageKeys(ctx, s.p.TrustedCOSEKeys), b, nil, nil, dealVerifyCommand(htmlPath), false)
 	if err != nil {
 		return err
 	}

@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
@@ -1770,10 +1771,30 @@ func TestAnMLDSAV1History(t *testing.T) {
 	page := filepath.Join(t.TempDir(), "history.html")
 	_, err = invoke(t, "", "--profile", "deal", "deal", "history", "--deal", h.dealID, "--to", "buyer B",
 		"--out", filepath.Join(t.TempDir(), "again.json"), "--html", page)
+	// The profile lists the key, so the page is made and carries it (#2566).
+	require.NoError(t, err)
+	html, err := os.ReadFile(page)
+	require.NoError(t, err)
+	assert.Contains(t, string(html), `"candidateKeysSource":"page"`)
+
+	// A trusted key no record names stays out of the page.
+	unused, err := recordkey.Create(t.TempDir())
+	require.NoError(t, err)
+	listed := p.TrustedCOSEKeys
+	p.TrustedCOSEKeys = append([]string{mldsaCOSEKey(t, unused)}, listed...)
+	require.NoError(t, cli.SaveProfile(p, true))
+	both := filepath.Join(t.TempDir(), "both.html")
+	dealRun(t, "history", "--deal", h.dealID, "--to", "buyer B", "--out", filepath.Join(t.TempDir(), "both.json"), "--html", both)
+	assert.Equal(t, strings.Count(string(html), `"alg":-49,"crv"`), strings.Count(string(mustRead(t, both)), `"alg":-49,"crv"`))
+
+	// With no key listed the page is refused and no file is written.
+	p.TrustedCOSEKeys = nil
+	require.NoError(t, cli.SaveProfile(p, true))
+	refused := filepath.Join(t.TempDir(), "refused.html")
+	_, err = invoke(t, "", "--profile", "deal", "deal", "history", "--deal", h.dealID, "--to", "buyer B",
+		"--out", filepath.Join(t.TempDir(), "third.json"), "--html", refused)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "no page can be made yet for records signed with ML-DSA")
-	_, err = os.Lstat(page)
-	assert.ErrorIs(t, err, os.ErrNotExist)
+	assert.NoFileExists(t, refused)
 }
 
 // `deal history` reads a v1 pick's steps as stored: a step whose journal

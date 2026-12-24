@@ -21,6 +21,7 @@ import {
   addReaderKeyControl,
   otherSideSignatures,
   withOtherSide,
+  signedWith,
 } from "./reader-keys.js";
 import { checkCounterpartyHalfLines } from "./counterparty-half.js";
 import {
@@ -8560,6 +8561,7 @@ async function drawVerifiedContext(
             {
               ...options.trust,
               copy: copyOf(options),
+              signed: signedWith(context.bundle),
               // Only the Outcomes report says what its copy carries; other case-set pages keep the old line.
               caseSet:
                 plan?.drawn?.frame.statesCopyCarried === true &&

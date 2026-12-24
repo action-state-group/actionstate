@@ -449,7 +449,7 @@ func runV1Report(c *cobra.Command) (err error) {
 				if err != nil {
 					return err
 				}
-				page, err := v1ReportPageJudged(ctx, judged, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
+				page, err := v1ReportPageJudged(withPageKeys(ctx, s.p.TrustedCOSEKeys), judged, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
 				if err != nil {
 					return err
 				}
@@ -1242,11 +1242,18 @@ func runV1CopyPage(c *cobra.Command) error {
 	if err != nil {
 		return cli.InputError("cannot read --copy " + path + ": " + err.Error())
 	}
-	audience, dealID, verified, err := v1CopyOf(c.Context(), bundle)
+	// The reader's profile, where one is named, lists the keys an ML-DSA copy
+	// is checked with; without one the command still reads an Ed25519 copy.
+	selected, err := cli.Selected(c)
+	if name, _ := c.Flags().GetString("profile"); err != nil && name != "" {
+		return err
+	}
+	ctx := withPageKeys(c.Context(), selected.TrustedCOSEKeys)
+	audience, dealID, verified, err := v1CopyOf(ctx, bundle)
 	if err != nil {
 		return err
 	}
-	page, err := v1ReportPage(c.Context(), bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, []string{v1CopyNote(bundle, audience)}, verified)
+	page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, []string{v1CopyNote(bundle, audience)}, verified)
 	if err != nil {
 		return err
 	}
