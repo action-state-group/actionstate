@@ -130,6 +130,11 @@ class SellerLink:
         left = self.until - time.monotonic()
         return left if self.call_s is None else min(self.call_s, left)
 
+    def _bounded(self) -> dict:
+        """``_run``'s time limit, said only when this link has one of its own."""
+        limit = self._limit()
+        return {} if limit is None else {"timeout": limit}
+
     def _spent(self) -> bool:
         return self.until is not None and self.until <= time.monotonic()
 
@@ -243,7 +248,7 @@ class SellerLink:
                     except Refused:  # no endpoint known yet: the file waits
                         break
                     try:
-                        _run(_call, url, "deal_put", {"deal_id": deal_id, "kind": kind, "content": f.read_text()}, self.private, timeout=self._limit())
+                        _run(_call, url, "deal_put", {"deal_id": deal_id, "kind": kind, "content": f.read_text()}, self.private, **self._bounded())
                     except Refused as exc:  # the endpoint answered and will never take this file: not retried
                         f.with_suffix(".rejected").write_text(str(exc))
                         f.unlink(missing_ok=True)
@@ -311,7 +316,7 @@ class SellerLink:
         try:
             if self._spent():
                 return 0
-            listed = json.loads(_run(_call, url, "deal_list", {"buyer": self.me}, self.private, timeout=self._limit()))
+            listed = json.loads(_run(_call, url, "deal_list", {"buyer": self.me}, self.private, **self._bounded()))
         except Exception:  # noqa: BLE001
             return 0
         got = 0
@@ -323,7 +328,7 @@ class SellerLink:
                 break
             try:
                 body = _run(_call, url, "deal_get", {"deal_id": item["deal_id"], "kind": item["kind"], "buyer": self.me}, self.private,
-                            timeout=self._limit())
+                            **self._bounded())
             except Exception:  # noqa: BLE001
                 if seller == ADJUDICATOR:
                     break  # in order: a ruling never arrives without the basis listed before it
