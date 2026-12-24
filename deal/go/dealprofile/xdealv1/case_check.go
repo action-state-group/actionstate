@@ -422,14 +422,16 @@ type caseEntry struct {
 	seq    uint64
 }
 
-// replacements is which of a case book's decisions of one deal replace a
-// ruling, read in book order. A replacement counts only when both rulings are
-// sealed before it, the new one is final with the old one's row, keys, forum
-// and rules digest, the old one is the ruling that applies to the row (or none
-// does yet), neither has been replaced, and the decided challenge, where the
-// reader holds it, names the old one.
+// replacements is which of a case book's decisions of one deal count, read in
+// book order: the first one on each challenge that holds. A decision holds
+// when the challenge, where the reader holds it, names its ruling; a
+// "replaced" one also needs both rulings sealed before it, both final, the new
+// one with the old one's row, keys, forum and rules digest, the old one the
+// ruling that applies to the row, and neither replaced before. One that does
+// not hold decides nothing.
 type replacements struct {
 	applied  map[string]string // row -> digest of the ruling that applies
+	decided  map[string]int    // challenge digest -> its decision's entry
 	replaced map[string]int    // ruling digest -> its decision's entry
 	replaces map[string]int    // ruling digest -> the decision's entry that put it in place
 }
@@ -437,13 +439,13 @@ type replacements struct {
 // sameTerms says whether new may replace old: a final ruling on its row, with
 // its keys, forum and rules digest.
 func sameTerms(old, new *RulingBody) bool {
-	return new.Final && new.Row == old.Row && new.Keys == old.Keys && new.Forum == old.Forum && new.RulesDigest == old.RulesDigest
+	return old.Final && new.Final && new.Row == old.Row && new.Keys == old.Keys && new.Forum == old.Forum && new.RulesDigest == old.RulesDigest
 }
 
 // replacementsOf reads entries. challenged is the ruling digest each held
 // challenge names, by the challenge's record digest.
 func replacementsOf(entries []caseEntry, challenged map[string]string) replacements {
-	out := replacements{applied: map[string]string{}, replaced: map[string]int{}, replaces: map[string]int{}}
+	out := replacements{applied: map[string]string{}, decided: map[string]int{}, replaced: map[string]int{}, replaces: map[string]int{}}
 	rulings := map[string]*RulingBody{}
 	for i, e := range entries {
 		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok {
@@ -454,14 +456,24 @@ func replacementsOf(entries []caseEntry, challenged map[string]string) replaceme
 			continue
 		}
 		d, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
-		if !ok || d.Outcome != OutcomeReplaced || d.Replacement == nil {
+		if !ok {
+			continue
+		}
+		if _, seen := out.decided[d.Challenge.Digest]; seen {
+			continue
+		}
+		if named, held := challenged[d.Challenge.Digest]; held && named != d.Ruling.Digest {
+			continue
+		}
+		if d.Outcome != OutcomeReplaced {
+			out.decided[d.Challenge.Digest] = i
+			continue
+		}
+		if d.Replacement == nil {
 			continue
 		}
 		old, next := rulings[d.Ruling.Digest], rulings[d.Replacement.Digest]
 		if old == nil || next == nil || d.Ruling.Digest == d.Replacement.Digest || !sameTerms(old, next) {
-			continue
-		}
-		if named, held := challenged[d.Challenge.Digest]; held && named != d.Ruling.Digest {
 			continue
 		}
 		_, oldGone := out.replaced[d.Ruling.Digest]
@@ -472,6 +484,7 @@ func replacementsOf(entries []caseEntry, challenged map[string]string) replaceme
 		out.replaced[d.Ruling.Digest] = i
 		out.replaces[d.Replacement.Digest] = i
 		out.applied[old.Row] = d.Replacement.Digest
+		out.decided[d.Challenge.Digest] = i
 	}
 	return out
 }

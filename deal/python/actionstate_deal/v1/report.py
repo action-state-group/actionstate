@@ -21,7 +21,7 @@ from ..report import normalize_referee
 from .check import digest, utc_second
 from . import golenient
 from .gotypes import NIL_RAW
-from .names import PROFILE, ROLE_BUYER, ROLE_SELLER, VALUE_NOT_MET
+from .names import PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_CHALLENGE_DECISION, VALUE_NOT_MET
 from .start import STATE_STARTED, FirstAct, StartInput, start
 from .status import (
     StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _row_inputs, _rulings_at, _Sources, _times_of, build_status,
@@ -125,7 +125,11 @@ def build_report_rows(books: dict, copy: dict) -> tuple[dict, list[dict]]:
     own = sb.own[0].record.body
 
     def resolve(rs: list[TimedRecord]) -> list[TimedRecord]:
-        return [TimedRecord(r.record, r.record_id, resolve_time(r.time, stamps)) for r in rs]
+        # A decision's stamp is never resolved: the status value's disputes
+        # were computed with it not made.
+        return [TimedRecord(r.record, r.record_id,
+                            resolve_time(r.time, {} if r.record.record_type == TYPE_CHALLENGE_DECISION else stamps))
+                for r in rs]
 
     rb = _Books(sb.offer, resolve(sb.own), resolve(sb.counterpart), resolve(sb.case_book), sb.conflicting,
                 sb.payments, sb.checks)

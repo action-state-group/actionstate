@@ -103,3 +103,30 @@ func TestResolveRowRemediesAndStampedDecision(t *testing.T) {
 		assert.Equal(t, ValueNotMet, got.Rulings[0].Value)
 	}
 }
+
+// A decision that does not hold decides nothing: the challenge stays
+// undecided, and a later one of it that holds counts. A second decision of a
+// challenge never does.
+func TestReplacementsOfDecided(t *testing.T) {
+	ruling := func(digest, row string, final bool) caseEntry {
+		return caseEntry{digest: digest, rec: Record{Body: &RulingBody{Row: row, Final: final}}}
+	}
+	decision := func(old, challenge, outcome, next string) caseEntry {
+		body := &ChallengeDecisionBody{Ruling: RefTo(old), Challenge: RefTo(challenge), Outcome: outcome}
+		if next != "" {
+			ref := RefTo(next)
+			body.Replacement = &ref
+		}
+		return caseEntry{rec: Record{Body: body}}
+	}
+	got := replacementsOf([]caseEntry{ruling("a", "r", true), ruling("b", "s", true),
+		decision("a", "c", OutcomeReplaced, "b")}, nil)
+	assert.Empty(t, got.decided, "a replacement on another row")
+	got = replacementsOf([]caseEntry{ruling("a", "r", false), ruling("b", "r", true),
+		decision("a", "c", OutcomeReplaced, "b")}, nil)
+	assert.Empty(t, got.replaced, "a ruling not marked final is not replaced")
+	got = replacementsOf([]caseEntry{ruling("a", "r", true), ruling("b", "r", true),
+		decision("a", "c", OutcomeUpheld, ""), decision("a", "c", OutcomeReplaced, "b")}, nil)
+	assert.Empty(t, got.replaced, "a second decision of one challenge")
+	assert.Equal(t, map[string]int{"c": 2}, got.decided)
+}

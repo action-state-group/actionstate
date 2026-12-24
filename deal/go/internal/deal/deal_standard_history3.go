@@ -688,8 +688,9 @@ func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.Status
 			}
 			challenge := standardhistory.Challenge{At: *t}
 			if i < len(sr.ChallengesDecided) {
-				if d := resolvedTime(sr.ChallengesDecided[i], stamps); d != nil {
-					challenge.DecidedAt = d
+				// A decision's stamp is never resolved (ResolveRow).
+				if d := sr.ChallengesDecided[i].Known; d != "" {
+					challenge.DecidedAt = &d
 				}
 			}
 			ruling.Challenges = append(ruling.Challenges, challenge)
