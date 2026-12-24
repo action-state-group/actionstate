@@ -265,6 +265,8 @@ ledger-cloud's end-to-end run (PR 3) repeats acceptance 5 with two real capsulec
 
 ## 4. Hosting and API (ledger-cloud#40)
 
+This section, §5 item 3 and the release sentences of §3.2 and §5 item 2 are replaced by the [amending note on ledger-cloud#40](https://github.com/action-state-group/ledger-cloud/issues/40#issuecomment-7179140809) (revision 3, 2026-11-26).
+
 ### 4.1 Where it runs
 
 The hosted adjudicator is built (ledger-cloud#36, merged at `95cdec76`; #38 since) and not
