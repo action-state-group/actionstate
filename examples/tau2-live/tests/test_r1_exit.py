@@ -66,6 +66,20 @@ def test_a_missing_capsulectl_is_a_failed_operation_not_wrong_input(tmp_path):
     assert (proc.returncode, json.loads(line)["error_class"]) == (1, "operation_failed"), proc.stderr
 
 
+def test_a_missing_tool_is_not_a_file_of_theirs_under_the_folder_they_named(tmp_path, monkeypatch, capsys):
+    sys.path.insert(0, str(DEMO))
+    import r1_exit
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["deal_report.py", "case", "--state", "."])
+
+    def stopped():
+        raise FileNotFoundError(2, "No such file or directory", "capsulectl")
+
+    with pytest.raises(SystemExit):
+        r1_exit.run(stopped)
+    assert json.loads(capsys.readouterr().out)["error_class"] == "operation_failed"
+
+
 @pytest.mark.parametrize(("output", "error_class"), [
     ('{"spec_version":"capsule-cli-result/v1","error_class":"conflict","requirement":"conflict","reason":"r",'
      '"retryable":false,"available_actions":[]}\n capsulectl-book: said why', "conflict"),

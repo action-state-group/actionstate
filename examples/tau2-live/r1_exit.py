@@ -49,10 +49,13 @@ def _relay(output: str) -> None:
     _say("other")
 
 
+_TOOLS = ("capsulectl", "capsule-engine", "goose")
+
+
 def _given(path: object) -> bool:
     """True when `path` is, or is inside, something the person named on the command line: a missing case or file of
     theirs is wrong input; a missing tool is not."""
-    if path is None:
+    if path is None or str(path) in _TOOLS:  # a tool that is not installed, even under `--state .`
         return False
     missing = pathlib.Path(str(path)).resolve()
     return any(missing.is_relative_to(pathlib.Path(a).resolve()) for a in sys.argv[1:] if not a.startswith("-"))
