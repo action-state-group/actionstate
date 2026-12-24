@@ -185,13 +185,14 @@ def capsulectl_commands(text):
     lines = [line for block in fence.findall(text) for line in block.replace("\\\n", " ").splitlines()]
     lines += re.findall(r"`([^`]+)`", fence.sub("", text))
     found = []
-    for line in lines:
-        words = line.split()
+    # each command of a line on its own: `a && capsulectl ...` and `capsulectl ... | b` hold one each
+    for part in (p for line in lines for p in re.split(r"&&|\|\||[|;]", line)):
+        words = part.split()
         if "capsulectl" not in words:
             continue
         rest = words[words.index("capsulectl") + 1:]
         for end, word in enumerate(rest):
-            if word in ("|", "||", "&&", ";", ">", "2>", "<", "#"):
+            if word in (">", "2>", "<", "#"):
                 rest = rest[:end]
                 break
         start = 0
@@ -199,7 +200,8 @@ def capsulectl_commands(text):
             start += 2 if rest[start] == "--profile" else 1
         command = []
         for word in rest[start:]:
-            if not re.fullmatch(r"[a-z][A-Za-z0-9_-]*", word):
+            # a flag, path, variable or PLACEHOLDER ends the command; anything else names a subcommand, typos included
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", word) or re.fullmatch(r"[A-Z][A-Z0-9_]*", word):
                 break
             command.append(word)
         if command:
@@ -258,6 +260,9 @@ class AirlineSkillCommands(unittest.TestCase):
         self.assertEqual(capsulectl_commands("`capsulectl --profile P deal bad2 -Z`"), [(["deal", "bad2"], ["--profile", "-Z"])])
         self.assertEqual(capsulectl_commands("```sh\n$ X=1 capsulectl deal verify \\\n  --bundle b.json | jq -r .x\n```\n"),
                          [(["deal", "verify"], ["--bundle"])])
+        self.assertEqual(capsulectl_commands("`capsulectl book pack 2validate a.yaml && capsulectl deal verify -Z`"),
+                         [(["book", "pack", "2validate"], []), (["deal", "verify"], ["-Z"])])
+        self.assertEqual(capsulectl_commands("`capsulectl book pack Validate SOURCE`"), [(["book", "pack", "Validate"], [])])
         self.assertEqual(declared_flags("Says --raw.\n\nFlags:\n  -o, --out string   x\n      --in string   y\n\nMore --no.\n"),
                          {"-o", "--out", "--in"})
 
