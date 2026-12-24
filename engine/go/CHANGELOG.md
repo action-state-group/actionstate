@@ -11,8 +11,9 @@ Pack list: adds `everyday` 0.3.11 (`packs/everyday-0.3.11`). Definition list: un
 
 - A rule with a missing fact says so, and asks only when the pack says to (actionstate#2875).
 - Deal, conduct and admission packs are compiled in Go (actionstate#2937, #3139), and what YAML aliases expand to is limited (actionstate#3146).
-- Every exit 2 of `capsule-engine` prints one `capsule-cli-result/v1` failure object (actionstate#3141).
-- `standard_history/9` cards are derived and checked (actionstate#3121).
+- A `negotiation` Terms Pack scope, compiled by the same compiler and decided by `capsule-engine negotiation evaluate` (actionstate#2167).
+- A `capsule-engine` command that exits 2, `pack` commands included, prints one `capsule-cli-result/v1` failure object when stdout is writable and no output has started (actionstate#3141, #3181, #3183).
+- Admission reads a `standard_history/9` card with the same counts as `/8` (actionstate#3121).
 
 ## Up to 0.45.0
 
