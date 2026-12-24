@@ -828,6 +828,10 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.rtier.totals.unstated",
   "groups.rtier.totals.failed",
   "generic.reason.says",
+  "generic.unusable.shown",
+  "generic.unusable.absent",
+  "generic.unusable.unknown",
+  "generic.unusable.zero",
   "generic.reason.token.capsule_signature_did_not_verify",
   "generic.reason.token.capsule_signer_not_trusted",
   "generic.reason.token.counterparty_leg_signature_did_not_verify",
@@ -1848,7 +1852,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
 > = Object.freeze({
   lines: "51f1d9e627f4cca2be8f2b7ae45235ab764f77c3795ff3bc428f07af67db4d58",
   groups: "775426e5118b1f6c1cc1387ebd0e9fc3caa498395cbb8613502ac28c215d1ae0",
-  generic: "9b182098f9327d9f79d71ad9ee520b775fc0d2b04d227516e0454e7db02c0cdb",
+  generic: "2f944688453ac5c6827ec1f283c9a6d6b29bdbc2eb2808f7d66ac2b311a0a44e",
 });
 
 export interface Words {

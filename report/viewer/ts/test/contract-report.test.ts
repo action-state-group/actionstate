@@ -529,6 +529,7 @@ it("the default packs' digests are the sha256 of the files as this package ships
   for (const [grouping, file] of [
     ["lines", "contract-report-outcomes.en.json"],
     ["groups", "contract-report-eu-ai-act.en.json"],
+    ["generic", "contract-report-generic.en.json"],
   ] as const) {
     const bytes = readFileSync(resolve(process.cwd(), "src", "wording", file));
     const hash = createHash("sha256").update(bytes).digest("hex");

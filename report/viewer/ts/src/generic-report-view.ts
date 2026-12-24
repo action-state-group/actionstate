@@ -15,6 +15,7 @@ import {
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import type { ClaimReason } from "./claim-reasons.js";
+import { unusableLine } from "./not-evaluable.js";
 import type { Words } from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import { GENERIC_REPORT_CSS } from "./generic-report-styles.js";
@@ -566,6 +567,7 @@ function claimItem(
     claimBox,
     ...(withheldNote === undefined ? [] : [withheldNote]),
     ...reasonLines(claim, w, reasons),
+    ...unusableLine(claim, w),
     ...(receipts === undefined ? [] : receiptLine(claim, w, receipts)),
   );
   return item;
