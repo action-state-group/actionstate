@@ -28,5 +28,6 @@ func TestTheShareGateReadsAPayloadWithANonPrintableByte(t *testing.T) {
 		assert.Error(t, gateCheck(bundle(payload), nil, []string{"Grace"}, nil, nil, 0), "a word, "+name)
 		assert.Error(t, gateCheck(bundle(payload), []string{"Grace"}, nil, nil, nil, 0), "a private value, "+name)
 	}
+	require.NoError(t, gateCheck(bundle("[1234]"), []string{"12341234"}, nil, nil, nil, 0), "two readings of one number are not one number")
 	require.NoError(t, gateCheck(bundle("{\"note\":\"it\u0092s a disgrace\"}"), nil, []string{"Grace"}, nil, nil, 0))
 }

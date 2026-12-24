@@ -584,7 +584,9 @@ func gatePayload(b []byte) (string, bool) {
 			}
 			return r
 		}, strings.ToValidUTF8(s, " ")))
-		out.WriteString(" ; ") // ends a number, a word and an email address
+		// Ends a number, a word and an email address; the NUL keeps the
+		// digits of two values from reading as one number.
+		out.WriteString(" ;\x00; ")
 	}
 	readable(string(body))
 	var walk func(any)

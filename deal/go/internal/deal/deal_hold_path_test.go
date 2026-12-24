@@ -19,6 +19,7 @@ func TestOurRulesHoldIsToldByThePinsCommand(t *testing.T) {
 	assert.True(t, ourRulesHold(ours, rules))
 	assert.True(t, ourRulesHold([]string{"/p/capsulectl-deal-v0.1.8-linux-amd64", checkAdapterName}, rules), "a release file name")
 	assert.False(t, ourRulesHold([]string{"/p/other-check", checkAdapterName}, rules))
+	assert.False(t, ourRulesHold([]string{"/p/capsulectl-deal-custom", checkAdapterName}, rules), "another program")
 	assert.False(t, ourRulesHold([]string{"/p/capsulectl-deal", "something"}, rules))
 	assert.False(t, ourRulesHold(ours, append(rules, "needs_manager: ask")))
 	assert.False(t, ourRulesHold(ours, nil))
@@ -98,8 +99,10 @@ func TestAnAutomaticApprovalIsNotThePersonsAnswer(t *testing.T) {
 	require.NotEmpty(t, action)
 	withSession(t, func(s *dealSession) {
 		events := []sealedEvent{
-			{Digest: check}, {Event: dealEvent{Check: &dealCheckResult{}}}, {Event: dealEvent{Check: &dealCheckResult{}}},
-			{Event: dealEvent{Approval: &dealApproval{Proceed: true, Approver: "standing_intent"}}},
+			{Digest: check}, // what the held send names
+			{CapsuleID: "c1", Event: dealEvent{Check: &dealCheckResult{Action: "pay"}}},
+			{CapsuleID: "c2", Event: dealEvent{Check: &dealCheckResult{Action: "pay"}}},
+			{Event: dealEvent{Approval: &dealApproval{Check: "c2", Proceed: true, Approver: "standing_intent"}}},
 		}
 		s.contract = &checkContract{}
 		checker, err := s.checker(t.Context())
@@ -107,5 +110,7 @@ func TestAnAutomaticApprovalIsNotThePersonsAnswer(t *testing.T) {
 		assert.False(t, heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "another"))
 		events[3].Event.Approval.Approver = "user"
 		assert.True(t, heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "another"))
+		events[2].Event.Check.Action = "share_contact"
+		assert.False(t, heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "another"), "a yes to another action's card")
 	})
 }

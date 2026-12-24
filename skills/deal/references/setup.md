@@ -80,7 +80,9 @@ their own machine, never yours:
    commands again with the same key, unless its `rules-check.json` was changed
    from what the first command writes (its own `--limits`, say): then keep that
    file, take `--pack` out of its command, add `definition_digest` and `roles`
-   as above, and run only the second and third commands.
+   as above, and run only the second and third commands. If it named another
+   buying pack than the first command does, keep that one: the buyer role and
+   the top `definition_digest` take that pack and its digest.
 
    This check compares no spending cap. The limit you state for each order is
    checked separately: when the order is admitted, and again before each

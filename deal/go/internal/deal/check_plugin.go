@@ -14,6 +14,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -803,16 +804,21 @@ func notShownReason(r string) bool {
 	return strings.HasPrefix(r, "rules_escalate: ") || strings.HasPrefix(r, "not_evaluable: ")
 }
 
+// adapterName is our check-adapter's program: installed, or as a release names
+// its file. Another program whose name only starts the same is not it.
+var adapterName = regexp.MustCompile(`^capsulectl-deal(-v[0-9][0-9A-Za-z.+-]*-(linux|darwin|windows)-(amd64|arm64))?(\.exe)?$`)
+
 // ourRulesHold says whether a hold is our check-adapter's over the rules alone:
 // the pin runs the adapter (never told from the reason codes, which any plugin
 // can reuse) and every reason is one a new card can show.
 func ourRulesHold(command, reasons []string) bool {
-	return len(command) > 1 && strings.HasPrefix(filepath.Base(command[0]), "capsulectl-deal") && command[1] == checkAdapterName &&
+	return len(command) > 1 && adapterName.MatchString(filepath.Base(command[0])) && command[1] == checkAdapterName &&
 		len(reasons) > 0 && !slices.ContainsFunc(reasons, func(r string) bool { return !notShownReason(r) })
 }
 
 // heldAfterAnAnswer says whether an earlier hold on this deal's action was
-// followed by a later card and the person's yes to it: they have answered in
+// followed by a later card for that action and the person's yes to it (a yes
+// to another action's card is not one): they have answered in
 // chat once, and are not asked to again. A log that cannot be read counts as
 // answered, so the stricter path is taken.
 func heldAfterAnAnswer(ctx context.Context, log cli.CheckLog, events []sealedEvent, dealID, action, check string) bool {
@@ -840,15 +846,20 @@ func heldAfterAnAnswer(ctx context.Context, log cli.CheckLog, events []sealedEve
 		if !held[se.Digest] {
 			continue
 		}
-		cards := 0
+		cards := map[string]string{} // the later cards' actions, by check
+		n, action := 0, ""
 		for _, later := range events[i+1:] {
-			if later.Event.Check != nil {
-				cards++
+			if c := later.Event.Check; c != nil {
+				if n++; n == 1 {
+					action = c.Action
+				}
+				cards[later.CapsuleID] = c.Action
 			}
 			// The held check's own result is the first; a later card follows it.
 			// A check that passed is approved by the standing intent: no one
 			// was asked, so it is not their answer.
-			if a := later.Event.Approval; a != nil && a.Proceed && a.Approver != "standing_intent" && cards > 1 {
+			if a := later.Event.Approval; a != nil && a.Proceed && a.Approver != "standing_intent" && n > 1 &&
+				cards[a.Check] == action {
 				return true
 			}
 		}
