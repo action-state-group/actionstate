@@ -8,7 +8,8 @@ set -euo pipefail
 # the buyer's check before paying pauses -> the user holds -> the report.
 # Prints the card and fails if it is not the expected one.
 # Uses CAPSULECTL if set (a downloaded release binary), else builds from
-# source. Touches nothing outside its own temp directory. No real people or
+# source in the repository, else (the skill unpacked on its own) the
+# capsulectl on PATH, which must have the deal plugin. Touches nothing outside its own temp directory. No real people or
 # money. The admission decisions (demo/lamp/admission-*.json) are
 # capsule-engine's real output, kept so the demo needs no engine install; a
 # real deal seals the engine's output for its own counterparty and amount.
@@ -22,6 +23,12 @@ export XDG_CONFIG_HOME="$work/config"
 unset CAPSULE_DEAL_CHECK_URL
 
 bin="${CAPSULECTL:-}"
+if [[ -z "$bin" && ! -d "$skill_dir/../../deal/go" ]]; then
+  bin="$(command -v capsulectl)" || {
+    echo "run-demo.sh: set CAPSULECTL to a capsulectl that has the deal plugin installed" >&2
+    exit 1
+  }
+fi
 if [[ -z "$bin" ]]; then
   # The core from the capsule-evidence release this repository builds against,
   # and this repository's deal plugin on a plugin root of the run's own.
