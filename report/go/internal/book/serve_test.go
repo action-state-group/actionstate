@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -198,6 +199,32 @@ func TestServeManifest(t *testing.T) {
 	assert.Equal(t, evidencebook.MediaTypeJSON, resp.Header.Get("Content-Type"))
 	assert.JSONEq(t, `{"bindings":["http"],"derivations":["record_payload/1"],"drafts":["draft-mih-agent-evidence-request-05"],"profiles":["evidence-interop/3"],"request_url":"/evidence-request","subject_forms":["record"]}`, string(raw))
 	assert.NotContains(t, string(raw), " ", "JCS has no whitespace")
+}
+
+// TestServeRefusesABookOnAnOlderLog: such a book answers no request, so serve
+// names no manifest for it and says what its owner does. A new book serves.
+func TestServeRefusesABookOnAnOlderLog(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	seed := sha256.Sum256([]byte("capsulectl: older log test store"))
+	public := hex.EncodeToString(ed25519.NewKeyFromSeed(seed[:]).Public().(ed25519.PublicKey))
+	p := cli.Profile{Name: "seller", Type: "jsonl", LogID: "seller-log", Log: Name, Namespace: "capsule", Operator: "test-operator", TrustedKeys: []string{public}}
+	p.Connection.Database = filepath.Join(t.TempDir(), "db")
+	p.Signing.Value = hex.EncodeToString(seed[:])
+	p.Checkpoint.Signing.Value, p.Checkpoint.TrustedKeys = p.Signing.Value, p.TrustedKeys
+	require.NoError(t, os.MkdirAll(filepath.Join(p.Connection.Database, "book", "records"), 0o700))
+	for from, to := range map[string]string{"artifacts": cli.JSONLArtifactFile, "log": "book/log.jsonl", "records": "book/records/records.jsonl", "checkpoints": "book/records/checkpoints.jsonl"} {
+		require.NoError(t, os.WriteFile(filepath.Join(p.Connection.Database, filepath.FromSlash(to)), mustRead(t, filepath.Join("testdata", "older-store", from+".ndjson")), 0o600))
+	}
+	require.NoError(t, cli.SaveProfile(p, false))
+	_, err := invoke(t, "", "serve", "--profile", p.Name, "--page", "none.html", "--listen", "127.0.0.1:0")
+	require.ErrorContains(t, err, "nothing to serve: "+evidencebook.ErrOlderLog.Error())
+	require.ErrorContains(t, err, "seal them and their page again")
+
+	cp := sealedCasePage(t)
+	opened, err := openBook(t.Context(), cp.p, false)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, opened.release()) }()
+	require.NoError(t, servesRequests(opened.book))
 }
 
 // TestServeAnswersOnlyTheListedCases: a listed case is served; a record the

@@ -241,6 +241,32 @@ func TestAnOlderCadenceLogAnswersNoCard(t *testing.T) {
 	require.NotNil(t, reply.Envelope, "%+v", reply.Refusal)
 }
 
+// A request under an earlier profile, or under none, is refused in
+// evidence-interop's reply with the profiles this node speaks: for the card,
+// and for a derivation it would otherwise hold and never answer.
+func TestARequestUnderAnotherProfileIsRefusedByName(t *testing.T) {
+	dealFixture(t)
+	now := clockAt(t, time.Date(2026, 10, 4, 18, 24, 0, 0, time.UTC))
+	retailDeal(t)
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	*now = now.Add(2 * time.Minute)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	for _, derivation := range []string{standardhistory.Derivation, "outcome/1"} {
+		for name, profile := range map[string]string{"0": `,"profile":"evidence-interop/0"`, "1": `,"profile":"evidence-interop/1"`, "2": `,"profile":"evidence-interop/2"`, "empty": `,"profile":""`, "none": ""} {
+			if name == "none" && derivation != standardhistory.Derivation {
+				continue // a deal-shaped request, which names no profile
+			}
+			for coverage, reason := range map[string]string{`{"min_freshness":1}`: evidencebook.ReasonRequestMalformed, `{}`: evidencebook.ReasonCoverageUnsatisfiable} {
+				request := filepath.Join(t.TempDir(), "request.json")
+				require.NoError(t, os.WriteFile(request, []byte(`{"coverage":`+coverage+`,"derivation":"`+derivation+`"`+profile+`,"subject":{"full_history":null}}`), 0o600))
+				reply := respondCard(t, request)
+				assert.Equal(t, reason, refusedWith(t, reply), "%s %s %s", derivation, name, coverage)
+				assert.Contains(t, reply.Refusal.Detail, "profiles supported: "+evidencerequest.ProfileID, "%s %s %s", derivation, name, coverage)
+			}
+		}
+	}
+}
+
 // A node answers by default: the signed envelope's artifact is the card, its
 // anchor is the cadence checkpoint the bundle's as_of names, and the shared
 // bundle's block carries the same anchor and policy.

@@ -192,8 +192,8 @@ written in the request's encoding: JCS for JSON, deterministic CBOR for CBOR.
 the resolved anchor and the derivation. For a `record` subject it is the
 record's own octets, the capsule preimage whose SHA-256 is the record id, so
 the envelope proves it with the profile's Checkpointed Local Log material
-(`cll-checkpoint`, `cll-inclusion-proof`, and `cll-consistency-proof` when the
-anchor extends an earlier checkpoint). The anchor is a checkpoint, named by
+(`cll-checkpoint`, which carries the consistency proof from the checkpoint
+before it, and `cll-inclusion-proof`). The anchor is a checkpoint, named by
 the SHA-256 of its signed statement; that digest is what a requester pins.
 For the other forms it is JCS JSON in the stream binding's member names
 (`anchor`, `evidence_stream`, `subject`, `records` with `leaf_index`,
@@ -329,7 +329,7 @@ request; it names no requester.
 
 **Cost and abuse.** `Config.Responder` (`ResponderPolicy`) sets a per-requester
 rate limit (`RequestLimiter`, reference `WindowLimiter`), a request size cap
-and an answer size cap, each refused `policy_declined` before any work, and
+and an answer size cap, each refused `capacity_exceeded`, and
 the refusal policy: `specific`, or `uniform`, which answers `policy_declined`
 wherever `not_authorized`, `no_such_subject` or `coverage_unsatisfiable` would
 say what the policy protects. A deadline already passed, or passed while the
@@ -519,8 +519,8 @@ not by validating produced headers against it.
   verified, so they are never served as checkpoints or proofs, and its bundle
   inclusion evidence is labelled `scitt-receipt-unverified`.
 - **The checkpoint's identity claims are cll-go's.** cll-go writes the
-  checkpoint's CWT `sub` as `<log id>#<size>` and its `log_size` claim as the
-  MMR size, so a relying party pins `(iss, sub, kid)` per checkpoint, and an
+  log id as the checkpoint's CWT `iss` and `sub`, and its `log_size` claim as
+  the MMR size, so a relying party pins `(iss, sub, kid)` once per log, and an
   envelope's size freshness is the MMR size. The size floor itself is
   compared with the number of entries, which never exceeds it, so no floor is
   met by weaker coverage.

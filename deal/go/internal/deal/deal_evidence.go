@@ -675,14 +675,21 @@ func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path st
 		return s.respondAdjudicatorCopy(c, p, raw, requester, path, signer)
 	}
 	if json.Unmarshal(members["derivation"], &derivation) == nil && (derivation == evidencebook.DerivationStandardHistory || keptCard(derivation)) {
-		check := evidencerequest.ParseRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
-		check.Request.Derivation = derivation
+		check := evidencerequest.ParseProfileRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+		check.Request.Derivation, check.Detail = derivation, unsupportedProfile(check)
 		return s.respondStandardHistory(c, check, raw, requester, path, signer)
 	}
 	// Any other derivation asked in evidence-interop's request shape is above
 	// the standard card too: held, once the request reads as well formed.
 	if _, interop := members["profile"]; interop && derivation != "" {
-		check := evidencerequest.ParseRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+		check := evidencerequest.ParseProfileRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+		// A profile this node does not speak is refused in evidence-interop's
+		// reply, with the profiles it speaks, before anything is held: the one
+		// who asked reads no other reply, and an answer would never come.
+		if detail := unsupportedProfile(check); detail != "" {
+			check.Detail = detail
+			return s.respondStandardHistory(c, check, raw, requester, path, signer)
+		}
 		// A coverage that is not exactly one member is no reason to refuse a
 		// derivation the holder does not serve: held, as a deal-shaped one is.
 		if check.Reason == "" || check.Reason == evidencebook.ReasonCoverageUnsatisfiable {

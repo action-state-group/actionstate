@@ -233,6 +233,18 @@ func serveHoldNotice(profile string, windowed bool) string {
 	return fmt.Sprintf("other book commands that open profile %s's book stop with an error until serve stops", profile)
 }
 
+// servesRequests refuses to serve a book on a log in the older format: it
+// answers no request, so it has no manifest to serve either. A page's cases
+// are records of the log they were sealed in, so a new log needs them sealed
+// again.
+func servesRequests(book *evidencebook.Book) error {
+	_, err := book.Manifest(evidencebook.ManifestOptions{Bindings: []string{"http"}})
+	if errors.Is(err, evidencebook.ErrOlderLog) {
+		return cli.InputError("nothing to serve: " + err.Error() + ". The cases a page lists stay in the old log: seal them and their page again in the new one")
+	}
+	return err
+}
+
 // serveCommand is `capsulectl book serve`.
 func serveCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "serve", Short: "Answer auditors' fetches of the cases a sealed report page lists, over the Evidence Request HTTP API", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
@@ -266,6 +278,9 @@ func serveCommand() *cobra.Command {
 			return e
 		}
 		defer func() { err = errors.Join(err, opened.release()) }()
+		if e = servesRequests(opened.book); e != nil {
+			return e
+		}
 		respond, opts, e := setup.answerer(opened, p, c.ErrOrStderr())
 		if e != nil {
 			return e

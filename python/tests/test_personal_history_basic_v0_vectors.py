@@ -268,7 +268,8 @@ def tick_path_status(case: dict, anchor: str, streams: set, anchor_tick: str, pa
     if not earlier.claims["log_size"] < anchor_cp.claims["log_size"]:  # step 4
         return "FAIL"
     if consistency and cll.consistency_failure(earlier.commitment, anchor_cp.commitment,  # step 5
-                                               bytes.fromhex(path["consistency"])):
+                                               bytes.fromhex(path["consistency"]),
+                                               (earlier.claims["log_size"], anchor_cp.claims["log_size"])):
         return "FAIL"
     return "PASS"
 
@@ -548,6 +549,23 @@ def test_tick_path_cases():
     swapped = copy.deepcopy(positive)
     swapped["inputs"]["tick_paths"]["paths"][0]["tick"] = tp["anchor_tick"]
     assert tick_paths(swapped, envs) == [{"evidence_stream": path["evidence_stream"], "status": "FAIL"}]
+
+
+def test_a_tick_path_proof_names_the_two_signed_sizes(monkeypatch):
+    """Step 5: a proof that holds between the two commitments still fails when a tick states another log_size."""
+    case = next(c for c in CASES if c["id"] == "multi-stream-earlier-tick")
+    envs = accepted_envs(case)
+    assert [p["status"] for p in tick_paths(case, envs)] == ["PASS"]
+    anchor_tick, decode = bytes.fromhex(case["inputs"]["tick_paths"]["anchor_tick"]), cll._decode_checkpoint
+
+    def restated(octets):
+        cp = decode(octets)
+        if octets == anchor_tick:
+            cp.claims["log_size"] += 1
+        return cp
+
+    monkeypatch.setattr(cll, "_decode_checkpoint", restated)
+    assert {p["status"] for p in tick_paths(case, envs)} == {"FAIL"}
 
 
 def test_accepting_every_envelope_is_caught():
