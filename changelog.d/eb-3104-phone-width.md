@@ -1,2 +1,2 @@
 <!-- changelog: report/viewer/CHANGELOG.md -->
-- The Evidence result page's claims table stacks each claim's cells on a phone instead of running off the screen (#3104).
+- On a phone: a report's opened receipt no longer cuts off its composition tables or splits words in the assurance line (#2802); the deal receipt's three stamps keep their second lines level and its check lines are separated by semicolons (#2909).

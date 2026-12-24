@@ -467,3 +467,8 @@
  * rules above read through it, and the layout is the one the unwrapped children had.
  */
 [data-receipt-module] [data-block]:not([data-level]) { display: contents; }
+/* Three stamps side by side on a phone: each name keeps room for two lines, so one that wraps does not drop its second line
+   below the others' (#2909). Narrower than 15rem the circles stack. */
+@container (min-width: 15rem) and (max-width: 24rem) {
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle__name { min-height: 2lh; }
+}
