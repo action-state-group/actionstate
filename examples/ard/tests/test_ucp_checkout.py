@@ -81,7 +81,6 @@ LINE = {"line_items": [{"item": {"id": "badges-200"}, "quantity": 1}], "currency
     {**LINE, checkout.CAP_EVIDENCE: {"buyer_card": {**CARD, "digest": "short"}}},
     {**LINE, checkout.CAP_EVIDENCE: {"buyer_card": {**CARD, "extra": 1}}},
     {**LINE, checkout.CAP_EVIDENCE: {"buyer_card": CARD, "deal_id": "mine"}},
-    {**LINE, checkout.CAP_EVIDENCE: {}},
 ])
 def test_a_request_the_binding_cannot_take_is_refused(store, bad):
     with pytest.raises(checkout.CheckoutError):

@@ -166,8 +166,11 @@ def _platform_keys(meta: dict) -> list[dict]:
     return [dict(k) for k in keys]
 
 
-def _buyer_card(link) -> dict:
-    """The buyer's card pointer of an evidence link, checked in the shape the extension's schema gives it."""
+def _buyer_card(link) -> dict | None:
+    """The buyer's card pointer of an evidence link, checked in the shape the extension's schema gives it; None for a request
+    that offers none (the pointer is optional)."""
+    if link == {}:
+        return None
     if not isinstance(link, dict) or not isinstance(link.get("buyer_card"), dict):
         raise CheckoutError(f"{CAP_EVIDENCE} carries a buyer_card object")
     if set(link) != {"buyer_card"}:
@@ -386,7 +389,7 @@ class Store:
             terms = self._terms_link()
             if not terms:
                 raise CheckoutError("this seller has no signed terms to link; send no evidence link")
-            c[CAP_EVIDENCE] = {"deal_id": "deal-" + c["id"][4:], "terms": dict(terms), "buyer_card": card}
+            c[CAP_EVIDENCE] = {"deal_id": "deal-" + c["id"][4:], "terms": dict(terms), **({} if card is None else {"buyer_card": card})}
         with self._lock:
             messages: list[dict] = []
             if disc is not None:

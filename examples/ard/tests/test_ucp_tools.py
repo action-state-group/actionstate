@@ -125,12 +125,14 @@ def test_a_search_with_no_result_says_demo_and_simulated(desk):
 def test_the_card_pointer_names_the_cards_anchor(desk, monkeypatch):
     monkeypatch.setenv("ARD_APPROVAL", "none")
     desk.ard_ucp_find("badges")
-    desk.ard_ucp_buy("kestrel", 1)
+    out = desk.ard_ucp_buy("kestrel", 1)
     (checkout,) = _ep(desk, "kestrel").checkout._checkouts.values()
     from ucp import checkout as ck
 
-    card = checkout[ck.CAP_EVIDENCE]["buyer_card"]
+    card = desk._ucp()._card()
     assert card["expected_pin"] == "a" * 64 and card["form"] == "standard_history/6"
+    # her card has no public address, so the order carries no pointer to it, and the answer says so
+    assert "buyer_card" not in checkout[ck.CAP_EVIDENCE] and "no public https address" in out
 
 
 def test_an_order_of_unknown_state_keeps_its_whole_warning(desk, monkeypatch):

@@ -338,11 +338,11 @@ class Platform:
         return ap2.jwk(self.key.public_key(), self.kid)
 
 
-def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents: int, terms_digest: str,
+def buy(call: Call, offer: Offer, quantity: int, card: dict | None, agreed_total_cents: int, terms_digest: str,
         platform: Platform | None = None, merchant_keys: list[dict] | None = None, approved: bool = False,
         agreement: Agreement | None = None, read: Callable[[str], str] | None = None) -> Purchase:
     """Create the seller's checkout for ``quantity`` of ``offer`` carrying our evidence link (``card``: the buyer's card
-    pointer), check what the seller answers against what was agreed (:func:`_verify`), and only then place the order (payment is
+    pointer, or None for a card with no public address), check what the seller answers against what was agreed (:func:`_verify`), and only then place the order (payment is
     simulated). ``terms_digest`` is the digest of the signed terms the buyer read through ARD.
 
     Refused, with the checkout cancelled when it can be, whenever the seller's answer differs from the agreement, before the order
@@ -354,7 +354,7 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents:
     meta = _meta()
     if platform is not None:
         meta["ucp-agent"]["keys"] = [platform.jwk]
-    co = {"currency": "USD", "line_items": [{"item": {"id": offer.product_id}, "quantity": quantity}], EVIDENCE: {"buyer_card": dict(card)}}
+    co = {"currency": "USD", "line_items": [{"item": {"id": offer.product_id}, "quantity": quantity}], EVIDENCE: {} if card is None else {"buyer_card": dict(card)}}
     if agreement is not None:
         co["discounts"] = {"codes": [agreement.code]}
         meta["idempotency-key"] = str(uuid.uuid4())  # a retry of this request spends the code once

@@ -135,6 +135,25 @@ def test_the_card_pointer_is_read_once_per_purchase(world):
     assert len(reads) == 1
 
 
+def test_a_card_with_no_public_address_is_not_pointed_to_and_the_answer_says_so(world):
+    eps, asked = world
+    urn = {**CARD, "uri": "urn:ard:maya:history-card"}
+    d = demo.Demo({n: e.url for n, e in eps.items()}, BUYER, lambda: dict(urn), lambda t: True,
+                  lambda s: demo.terms_digest_of(COMMIT[s]))
+    got = d.buy(d.find("badges")[0], 1)
+    assert got.order.ok, got.order.problems
+    assert "no public https address" in got.lines[1]
+    held = d.endpoints and eps[got.purchase.seller].checkout
+    assert "buyer_card" not in held._completed[got.purchase.checkout_id][demo.shopper.EVIDENCE]
+
+
+def test_a_card_with_an_https_address_is_pointed_to(world):
+    eps, asked = world
+    got = _demo(eps, asked).buy(_demo(eps, asked).find("badges")[0], 1)
+    held = eps[got.purchase.seller].checkout._completed[got.purchase.checkout_id][demo.shopper.EVIDENCE]
+    assert held["buyer_card"] == CARD and "no public https address" not in got.lines[1]
+
+
 @pytest.mark.parametrize("how", ["finding", "raises"])
 def test_a_failed_order_check_does_not_claim_the_link_is_right(world, monkeypatch, how):
     eps, asked = world

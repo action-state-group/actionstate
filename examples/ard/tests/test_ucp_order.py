@@ -22,7 +22,7 @@ KEY, KID = ap2.new_key(), "alder-ap2"
 PLAT = shopper.Platform(ap2.new_key(), "buyer-platform")
 
 
-def _world(caller=ME, signing=True):
+def _world(caller=ME, signing=True, card=CARD):
     st = checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(KEY, KID) if signing else None, require_mandate=signing)
     call = lambda tool, args: getattr(st, tool)(args, caller)  # noqa: E731
 
@@ -39,8 +39,8 @@ def _world(caller=ME, signing=True):
     v = st.catalog.variant("badges-200")
     offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
     keys = [st.records.jwk(), *([st.merchant_jwk] if signing else [])]
-    p = shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], PLAT, keys, approved=True, read=ard_get) if signing else \
-        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=ard_get)
+    p = shopper.buy(call, offer, 2, card, 48000, TERMS["digest"], PLAT, keys, approved=True, read=ard_get) if signing else \
+        shopper.buy(call, offer, 2, card, 48000, TERMS["digest"], merchant_keys=keys, read=ard_get)
     return st, call, ard_get, offer, p, keys
 
 
@@ -434,10 +434,11 @@ def test_a_delivery_record_that_is_not_this_delivery_is_reported(change):
     assert not got.ok and any("delivery" in x for x in got.problems), got.problems
 
 
+@pytest.mark.parametrize("card", [CARD, None], ids=["with a card pointer", "without one"])
 @pytest.mark.skipif(not os.environ.get("UCP_LINK_READER"), reason="UCP_LINK_READER names the built test/interop/ucp-link")
-def test_the_pinned_capsule_evidence_reader_reads_the_three_capsules_and_matches_them_to_the_purchase():
+def test_the_pinned_capsule_evidence_reader_reads_the_three_capsules_and_matches_them_to_the_purchase(card):
     """actionstate#2175: the reader every other party runs, over what one purchase writes."""
-    st, call, ard_get, offer, p, keys = _world()
+    st, call, ard_get, offer, p, keys = _world(card=card)
     st.deliver(p.order_id)
     order = call("get_order", {"meta": META, "id": p.order_id})
     done = call("get_checkout", {"meta": META, "id": p.checkout_id})

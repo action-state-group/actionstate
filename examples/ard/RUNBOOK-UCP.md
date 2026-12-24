@@ -71,7 +71,7 @@ Ask again (`Buy 2 from Kestrel Print's UCP catalog.`), then type exactly `Buy`.
 
 ```
 Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_...).
-The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase and names the checkout mandate your agent signed after you approved. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (the seller's window tells its owner that the order was placed: U5). These are demo sellers, and the payment is simulated: no money moves.
+The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase and names the checkout mandate your agent signed after you approved. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (the seller's window tells its owner that the order was placed: U5). Your History card has no public https address, so the order carries no pointer to it. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
 "Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed capsules and compared what was bought, the total, the deal, the terms she read and the checkout mandate her agent signed (the seller's payment handler also checked the payment mandate before it placed the order). If the record does not match, the line says so instead and names what differs.
@@ -102,7 +102,7 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 **Point at:**
 
 - `profile`: under `capabilities`, `org.agentactioncapsule.shopping.evidence_link` (our evidence link) and `dev.ucp.common.payment.ap2_mandate` (the AP2 mandate capability the seller requires), beside the UCP shopping ones.
-- `checkout`: the `org.agentactioncapsule.shopping.evidence_link` object (the `deal_id`; `terms`, the link to the capsule over the seller's signed terms; `buyer_card`, the digest of Maya's `standard_history/6` card) and `ap2.merchant_authorization`, the seller's signature over the checkout as printed here (now `completed`, with the order in it). The line items and totals are in cents (`20000` is $200.00).
+- `checkout`: the `org.agentactioncapsule.shopping.evidence_link` object (the `deal_id`; `terms`, the link to the capsule over the seller's signed terms; no `buyer_card`: Maya's History card has no public `https` address, so the order carries no pointer to it) and `ap2.merchant_authorization`, the seller's signature over the checkout as printed here (now `completed`, with the order in it). The line items and totals are in cents (`20000` is $200.00).
 - `record`: the deal capsule (`effect.type` `commerce.deal`): `external_ref` is the deal id, `response_digest` commits to the completed checkout, `references` cite the terms capsule, that checkout and Maya's checkout mandate, and `signature` is the seller's under its record key.
 - `order`: the UCP order. Its evidence link has the same `deal_id`, a `deal` link to that capsule (its `capsule_id` and address) and, once the order is delivered, `records` with the delivery's capsule.
 
