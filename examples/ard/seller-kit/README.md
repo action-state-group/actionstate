@@ -68,7 +68,8 @@ The buyer runs the demo's hosted path with your zone. Follow [RUNBOOK-DNS.md](..
 software must match the sellers': both take it from a release set. `curl https://alder-svc.<your zone>/build.json` names
 the sellers' set (`release-set:`), and the buyer's `demo.py seed --hosted` compares the builds and stops on a difference.
 Your sellers run the set that `examples/release-set.pin` names in your clone. On a difference, first see which side is
-behind: the buyer runs the release set-up again, never with `--main`. If the sellers are the older side:
+behind: the buyer runs the release set-up again, never with `--main`. If the sellers are the older side (if you checked out a
+fixed commit, run `git checkout main` first):
 
 ```bash
 git pull
