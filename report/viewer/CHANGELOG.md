@@ -30,6 +30,8 @@ here. The format follows
 
 - ts 0.43.1, the first npm release published from this repository (`publish-ts.yml`, trusted publisher `action-state-group/actionstate`, tag `report/viewer/ts/v0.43.1`; #1628). Its `viewerVersion` and the receipt goldens that embed it move from 0.43.0 to 0.43.1. It carries what merged to `report/viewer/ts` after 0.43.0: the deal terms pack line on the receipt (#1647), the Outcomes report opening on its outcome and its compact evidence-status line (#2423, #2446), the History card's file totals, tallies and status line (#2451, #2483), the unsealed receipt state (#2488), Status and Group controls inside Conversations (#2490), the case-set notice naming the rules no carried case shows (#2491), the deflate-packed embedded bundle for the Go page emitter (#2495), the sealed page opening on Summary (#2532), the closure-depth wording (#2504, #2546, #2579), the provisional ruling with its record digest and its finality (#2556, #2604), the receipt saying final only when the History card would (#2590), and the page-clock and viewer-CI test changes (#2500, #2514, #2620).
 
+- The Outcomes and EU AI Act report pages say what their counts, labels and rules mean: each "Could not decide" count names its unit, each rule's label says whether a judge, a code check or a placeholder decided it, a test no session decided says why, and a mixed tier label and a "reported, not checked here" row say whose statement it is, the page defines requirement and rule, and it says who produced the report (#2995).
+
 ## ts 0.43.1 (2026-12-22)
 
 The first npm release from `action-state-group/actionstate`, tagged `report/viewer/ts/v0.43.1`. Changes to the viewer since 0.43.0:

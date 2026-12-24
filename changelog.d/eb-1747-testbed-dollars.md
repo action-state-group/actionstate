@@ -1,1 +1,0 @@
-- ARD demo testbed: it runs the dollar run by default (`rail: ucp`), so the catalog screen lists each seller's own UCP catalog and the payment rail screen shows the simulated UCP payment in US dollars; `rail: fake` keeps the older msat run.

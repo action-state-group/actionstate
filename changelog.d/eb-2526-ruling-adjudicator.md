@@ -1,1 +1,0 @@
-- The ARD buyer feeds a final ruling to the assessment with its adjudicator's key, read from the buyer's own agreement, so a pack that lists adjudicators counts it (#2526). Under such a pack, a key that cannot be read stops the assessment.

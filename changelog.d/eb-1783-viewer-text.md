@@ -1,1 +1,0 @@
-- `capsule-viewer-words text --key deal.NAME [--set NAME=VALUE ...]` prints a deal receipt sentence, so a host such as the ARD demo's chat prints the page's words instead of keeping its own (#1783).

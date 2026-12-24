@@ -1,1 +1,0 @@
-- `capsule-engine outcomes check`: an insured cancellation whose reason the check does not recognise is `not_evaluable`, not `not_met` (a traveller who said "I'm not feeling well" was read as breaking the fare rules).

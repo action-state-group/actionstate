@@ -1,1 +1,0 @@
-- `capsulectl-book result build` names the claims a `--contract` mismatch refuses by their position in the document, the first five and a count of the rest (evidencebook#2804).

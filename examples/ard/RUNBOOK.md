@@ -355,7 +355,7 @@ A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence req
    ```
    cd "$(mktemp -d)"
    capsulectl key generate -o ask.seed
-   printf '{"coverage":{"min_freshness":1},"derivation":"standard_history/5","nonce":"%s","profile":"evidence-interop/1","subject":{"full_history":null}}' "$(openssl rand -hex 8)" > request.json
+   printf '{"coverage":{"min_freshness":1},"derivation":"standard_history/6","nonce":"%s","profile":"evidence-interop/1","subject":{"full_history":null}}' "$(openssl rand -hex 8)" > request.json
    ```
 
 3. Ask. The reply is written to `reply.json`:
@@ -369,7 +369,7 @@ A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence req
 4. Verify the reply offline, from two files and the seller's key, with no network and no profile. Replace `SELLER_KEY_ID` with the key id of step 1:
 
    ```
-   python3 -c 'import json,sys; w=lambda f:{"media_type":"application/json","octets_text":open(f).read()}; print(json.dumps({"history":"standard_history/5","request":w("request.json"),"reply":w("reply.json")}))' > staple.json
+   python3 -c 'import json,sys; w=lambda f:{"media_type":"application/json","octets_text":open(f).read()}; print(json.dumps({"history":"standard_history/6","request":w("request.json"),"reply":w("reply.json")}))' > staple.json
    capsulectl verify --history staple.json --holder-key SELLER_KEY_ID
    ```
 
