@@ -3,8 +3,8 @@
 """
 check_judgment_extension_examples.py
 
-Validates the judgment extension vectors (vectors/judgment/vectors.json,
-PROVISIONAL) against schemas/judgment/judgment-extension-v1.json:
+Validates the judgment extension vectors (testdata/judgment/vectors.json)
+against schemas/judgment/judgment-extension-v1.json:
 
   1. Every case's Capsule validates (or is rejected) as its expect.schema_valid
      says.

@@ -74,7 +74,7 @@ checksums and case count (18 sets, 607 cases) and that this table lists it; the 
 | Path | What it is (cases) | Owning spec | Read by |
 |---|---|---|---|
 | `testdata/judge/` | judge record family fixtures, 25 | `spec/judge-record-family-v1.md` | `schemas/check_judge_record_examples.py`, `schemas/generate_judge_examples.py` |
-| `testdata/judgment/` | `x-judgment-v1` extension (provisional), 5 | `spec/judgment-extension-v1.md` | `schemas/check_judgment_extension_examples.py`, `python/tests/test_judgment_extension_vectors.py` |
+| `testdata/judgment/` | `x-judgment-v1` extension, 5 | `spec/judgment-extension-v1.md` | `schemas/check_judgment_extension_examples.py`, `python/tests/test_judgment_extension_vectors.py` |
 | `testdata/deal-reconcile-v0/` | Deal Reconcile Contract (`ec:deal-reconcile@1`), 14 | `spec/deal-reconcile-contract-v0.md` | `python/tests/test_deal_reconcile_v0_vectors.py`, `docs/GUIDE.md` |
 | `testdata/evidence-dataset/` | dataset plans and datasets, 32 | `spec/evidence-plan-ir-v0.md` §5.1, §6.2 | `go/vectors/evidenceplan/` in capsule-evidence, `schemas/check_evidence_dataset_examples.py` |
 | `testdata/viewer-core-text/` | the verification display's fixed text, 24 | `spec/verification-display-v0.md` §6.1, §6.2 | `ts/test/verification-states.test.ts` |

@@ -1,10 +1,8 @@
-# Judgment extension vectors (provisional)
+# Judgment extension vectors
 
-**Status: PROVISIONAL.** The judgment extension is held for ratification and is
-not registered. **The `rubric_digest` and `judge_parameters_digest` rules below
-are proposed and unratified.** They may change before ratification; if they do,
-these vectors are regenerated under a new member name rather than rewritten in
-place once released.
+**Status: ratified.** The `rubric_digest` and `judge_parameters_digest` rules
+below are final for `x-judgment-v1`; a change to them takes a new member name.
+The ruling is recorded in `spec/judgment-extension-v1.md`.
 
 Schema: `schemas/judgment/judgment-extension-v1.json`.
 
@@ -26,7 +24,7 @@ entry naming the evidence by digest. The binding makes a judgment re-runnable,
 not reproducible: a verifier never re-runs a model. It recomputes digests from
 published preimages.
 
-## Digest rules (proposed, unratified)
+## Digest rules
 
 JSON-DIGEST is the base profile's rule: lowercase-hex SHA-256 of
 `UTF8(JCS(value))` (RFC 8785), with no member filtering at any depth.
