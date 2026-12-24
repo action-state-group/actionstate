@@ -33,11 +33,11 @@ import ard  # noqa: E402
 import commitment as cm  # noqa: E402
 
 SOURCES = {"alder": "https://alder-svc.yzhang.io", "kestrel": "https://kestrel-svc.yzhang.io"}
-#: Seller -> (public name, public label). The hosted keys and host names keep the seller's own name; "Kestrel Print" is a
-#: real printer's name (evidencebook#1737), so the public listing says Kestrelwick.
-PUBLIC = {"alder": ("alder", "Alder Print Co. (fictional ARD demo seller)"),
+#: Seller -> (public name, public label). The hosted keys and host names keep the seller's own name; the public names are
+#: made up, because companies of the demo's own names exist or existed (evidencebook#1737).
+PUBLIC = {"alder": ("aldermoss", "Aldermoss Badge Works (fictional ARD demo seller)"),
           "kestrel": ("kestrelwick", "Kestrelwick Badge Works (fictional ARD demo seller)")}
-DESCRIPTION = "Fictional demo seller of conference badges; sample history, simulated payment"
+DESCRIPTION = "Fictional demo seller of conference badges; nothing is for sale. Sample history, simulated payment"
 TAGS = ["evidence-request", "print", "badges"]
 QUERIES = ["conference badges print", "200 conference badges delivered by Friday", "badge printing evidence request"]
 CATALOG_FILES = (".well-known/ai-catalog.json", ".well-known/ard.json")

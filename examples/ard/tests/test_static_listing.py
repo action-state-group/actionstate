@@ -56,7 +56,7 @@ def test_the_tree_holds_the_sellers_own_bytes_under_public_names(sellers):
     files = built(sellers)
     assert files[".well-known/ard.json"] == files[".well-known/ai-catalog.json"]
     assert files["commitments/kestrelwick.json"] == sellers["https://kestrel.invalid/commitments/kestrel.json"]
-    for name in ("alder", "kestrelwick"):
+    for name in ("aldermoss", "kestrelwick"):
         uri = json.loads(files[f"commitments/{name}.json"])["lcap"]["policy_uri"]
         assert f"commitments/{uri}" in files
     manifest = json.loads(files[".well-known/ard.json"])
@@ -64,12 +64,12 @@ def test_the_tree_holds_the_sellers_own_bytes_under_public_names(sellers):
     alder, kestrel = manifest["entries"]
     assert kestrel["identifier"] == "urn:air:demo.example.ai:print:kestrelwick"
     assert kestrel["displayName"] == "Kestrelwick Badge Works (fictional ARD demo seller)"
-    assert alder["displayName"] == "Alder Print Co. (fictional ARD demo seller)"
-    assert alder["description"] == "Fictional demo seller of conference badges; sample history, simulated payment"
+    assert alder["displayName"] == "Aldermoss Badge Works (fictional ARD demo seller)"
+    assert alder["description"] == "Fictional demo seller of conference badges; nothing is for sale. Sample history, simulated payment"
     assert 2 <= len(alder["representativeQueries"]) <= 5
     assert alder["x-demo-offer"] == {"item": "200 badges", "price_msat": 2000, "currency": "msat"}
     text = files[".well-known/ard.json"].decode()
-    assert "Kestrel Print" not in text and ".test" not in text and "127.0.0.1" not in text and "yzhang" not in text
+    assert "Kestrel Print" not in text and "Alder Print" not in text and ".test" not in text and "127.0.0.1" not in text and "yzhang" not in text
 
 
 def test_the_buyers_lookup_accepts_the_tree(sellers, monkeypatch):
@@ -78,7 +78,7 @@ def test_the_buyers_lookup_accepts_the_tree(sellers, monkeypatch):
     monkeypatch.setattr(ard, "search", lambda url, text: {"results": entries})
     monkeypatch.setattr(ard, "_fetch", lambda url, body=None: files[url.removeprefix(ORIGIN + "/")])
     found = ard.lookup("https://registry.invalid/search", {PUBLISHER: ORIGIN}, "conference badges print")
-    assert [(f["id"], f.get("problem")) for f in found] == [("alder", None), ("kestrelwick", None)]
+    assert [(f["id"], f.get("problem")) for f in found] == [("aldermoss", None), ("kestrelwick", None)]
 
 
 @pytest.mark.parametrize("origin,publisher", [
@@ -93,7 +93,7 @@ def test_a_publisher_or_origin_that_is_not_the_sites_own_is_refused(sellers, ori
 
 def test_the_publisher_may_be_the_parent_domain(sellers):
     files = built(sellers, publisher="example.ai")
-    assert b"urn:air:example.ai:print:alder" in files[".well-known/ard.json"]
+    assert b"urn:air:example.ai:print:aldermoss" in files[".well-known/ard.json"]
 
 
 @pytest.mark.parametrize("page", ["commitments/alder.json", "policy", ard.WELL_KNOWN.lstrip("/")])

@@ -25,7 +25,7 @@ The tree holds:
 | Path | What it is |
 |---|---|
 | `.well-known/ai-catalog.json`, `.well-known/ard.json` | The same ARD manifest (spec version 1.0) with one entry per seller |
-| `commitments/alder.json`, `commitments/kestrelwick.json` | Each seller's signed `evidence-commitment/1`, byte for byte as the seller serves it |
+| `commitments/aldermoss.json`, `commitments/kestrelwick.json` | Each seller's signed `evidence-commitment/1`, byte for byte as the seller serves it |
 | `commitments/policies/*.json` | The disclosure policy each commitment names |
 | `robots.txt` | The `Agentmap` line that points at the catalog |
 
