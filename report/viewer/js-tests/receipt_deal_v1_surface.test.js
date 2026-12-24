@@ -1289,7 +1289,7 @@ describe("is this record intact, and check it yourself", () => {
       "capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json",
     );
     expect(q(host.L2, "[data-expect]").textContent).toBe(
-      "Expect: VALID, proof fingerprint cb525e5c…b59a (a new report of the same deal is a new file with a new code; adding a countersignature does not change it).",
+      "Expect: VALID, proof fingerprint (bundle_digest) cb525e5c…b59a (a new report of the same deal is a new file with a new code; adding a countersignature does not change it).",
     );
     const bare = await draw(bundleOf(SELLER, asKeep), {
       assurance: { verify_command: null },
@@ -1301,7 +1301,7 @@ describe("is this record intact, and check it yourself", () => {
       assurance: { verdict: "INCOMPLETE" },
     });
     expect(q(selection.host.L2, "[data-expect]").textContent).toBe(
-      "Expect: INCOMPLETE, proof fingerprint cb525e5c…b59a (a new report of the same deal is a new file with a new code; adding a countersignature does not change it).",
+      "Expect: INCOMPLETE, proof fingerprint (bundle_digest) cb525e5c…b59a (a new report of the same deal is a new file with a new code; adding a countersignature does not change it).",
     );
   });
 
@@ -3182,6 +3182,15 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       "Save proof",
       "For your records or a challenge.",
     ]);
+    // An audit copy is for an outside reader, whichever side made it (#2812).
+    const audit = (c) => ({ ...c, audience: "audit" });
+    for (const side of [SELLER, BUYER_PAID]) {
+      const bundle = bundleOf(side === BUYER_PAID ? BUYER_PAID() : side, audit);
+      expect(await line(await draw(bundle))).toEqual([
+        "Save proof",
+        "For an outside review.",
+      ]);
+    }
     expect(
       q(
         (await draw(bundleOf(SELLER, asKeep))).host.L0,

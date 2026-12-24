@@ -816,6 +816,11 @@ main_sha() {
     sha=$(git -C "$root" rev-parse HEAD)
     [[ $1 != capsule-viewer ]] || echo "check.sh: capsule-viewer is action-state-group/evidencebook report/viewer at $sha" >&2
     printf '%s\n' "$sha"; return 0 ;;
+  agent-action-capsule)
+    # .github/aac-ref, not its main, until the consumers speak evidence-interop/3 (capsule-evidence#1167)
+    sha=$(grep -v '^#' "$root/.github/aac-ref") || return 1
+    echo "check.sh: agent-action-capsule at $sha (.github/aac-ref)" >&2
+    printf '%s\n' "$sha"; return 0 ;;
   esac
   # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha)
   # while every other job asking for it waits on the folder lock, then reads it.

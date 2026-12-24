@@ -437,6 +437,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: evidencebook
+      - name: agent-action-capsule's pinned commit (.github/aac-ref)
+        run: |
+          sha=$(grep -v '^#' "$GITHUB_WORKSPACE/evidencebook/.github/aac-ref")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/aac-ref holds no commit"; exit 1; }
+          echo "AAC_REF=$sha" >> "$GITHUB_ENV"
       # The profile's reference verifier (AAC #238), its conformance vectors
       # (AAC #237) and evidence-interop/1's vectors, at AAC's default branch
       # head at run time; the step after records the commit.
@@ -444,8 +449,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          ref: ${{ env.AAC_REF }}
           path: agent-action-capsule
-      - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
+      - name: Record the resolved action-state-group/agent-action-capsule commit (.github/aac-ref)
         run: |
           sha=$(git -C "$GITHUB_WORKSPACE/agent-action-capsule" rev-parse HEAD)
           echo "action-state-group/agent-action-capsule at $sha"
@@ -504,12 +510,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Check out evidencebook
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: evidencebook
+      - name: agent-action-capsule's pinned commit (.github/aac-ref)
+        run: |
+          sha=$(grep -v '^#' "$GITHUB_WORKSPACE/evidencebook/.github/aac-ref")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/aac-ref holds no commit"; exit 1; }
+          echo "AAC_REF=$sha" >> "$GITHUB_ENV"
       - name: Check out agent-action-capsule
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          ref: ${{ env.AAC_REF }}
           path: agent-action-capsule
-      - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
+      - name: Record the resolved action-state-group/agent-action-capsule commit (.github/aac-ref)
         run: |
           sha=$(git -C "$GITHUB_WORKSPACE/agent-action-capsule" rev-parse HEAD)
           echo "action-state-group/agent-action-capsule at $sha"
@@ -542,10 +558,6 @@ jobs:
           set -o pipefail
           python3 agent-action-capsule/scripts/run_vectors.py go | tee "$RUNNER_TEMP/aac-vectors.txt"
           { echo "AAC vectors (Go):"; echo '```'; tail -n 5 "$RUNNER_TEMP/aac-vectors.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Check out evidencebook
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: evidencebook
       - name: The engine's and the judge's Result producers against AAC's Result vectors
         run: |
           set -o pipefail
@@ -587,6 +599,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: evidencebook
+      - name: agent-action-capsule's pinned commit (.github/aac-ref)
+        run: |
+          sha=$(grep -v '^#' "$GITHUB_WORKSPACE/evidencebook/.github/aac-ref")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/aac-ref holds no commit"; exit 1; }
+          echo "AAC_REF=$sha" >> "$GITHUB_ENV"
       # testdata/personal-history-basic-v0/ is built from a run of this
       # repository's Respond by test/interop/personal-history. The profile's
       # reference verifier and the interop-profile generator stay in
@@ -595,8 +612,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          ref: ${{ env.AAC_REF }}
           path: agent-action-capsule
-      - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
+      - name: Record the resolved action-state-group/agent-action-capsule commit (.github/aac-ref)
         run: |
           sha=$(git -C "$GITHUB_WORKSPACE/agent-action-capsule" rev-parse HEAD)
           echo "action-state-group/agent-action-capsule at $sha"
@@ -1241,6 +1259,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: evidencebook
+      - name: agent-action-capsule's pinned commit (.github/aac-ref)
+        run: |
+          sha=$(grep -v '^#' "$GITHUB_WORKSPACE/evidencebook/.github/aac-ref")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/aac-ref holds no commit"; exit 1; }
+          echo "AAC_REF=$sha" >> "$GITHUB_ENV"
       # The producer-side registry conformance check
       # (agent_action_capsule.registry_conformance), at AAC's default branch head
       # at run time (#241 merged it).
@@ -1248,8 +1271,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          ref: ${{ env.AAC_REF }}
           path: agent-action-capsule
-      - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
+      - name: Record the resolved action-state-group/agent-action-capsule commit (.github/aac-ref)
         run: |
           sha=$(git -C "$GITHUB_WORKSPACE/agent-action-capsule" rev-parse HEAD)
           echo "action-state-group/agent-action-capsule at $sha"
@@ -1299,14 +1323,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: evidencebook
+      - name: agent-action-capsule's pinned commit (.github/aac-ref)
+        run: |
+          sha=$(grep -v '^#' "$GITHUB_WORKSPACE/evidencebook/.github/aac-ref")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/aac-ref holds no commit"; exit 1; }
+          echo "AAC_REF=$sha" >> "$GITHUB_ENV"
       # The profile's reference verifier and vectors, at AAC's default branch
       # head at run time.
       - name: Check out the profile's reference verifier
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          ref: ${{ env.AAC_REF }}
           path: agent-action-capsule
-      - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
+      - name: Record the resolved action-state-group/agent-action-capsule commit (.github/aac-ref)
         run: |
           sha=$(git -C "$GITHUB_WORKSPACE/agent-action-capsule" rev-parse HEAD)
           echo "action-state-group/agent-action-capsule at $sha"
@@ -1434,12 +1464,18 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: evidencebook
+      - name: agent-action-capsule's pinned commit (.github/aac-ref)
+        run: |
+          sha=$(grep -v '^#' "$GITHUB_WORKSPACE/evidencebook/.github/aac-ref")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/aac-ref holds no commit"; exit 1; }
+          echo "AAC_REF=$sha" >> "$GITHUB_ENV"
       - name: Check out agent-action-capsule (the donated code the moved tests import)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          ref: ${{ env.AAC_REF }}
           path: agent-action-capsule
-      - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
+      - name: Record the resolved action-state-group/agent-action-capsule commit (.github/aac-ref)
         run: |
           sha=$(git -C "$GITHUB_WORKSPACE/agent-action-capsule" rev-parse HEAD)
           echo "action-state-group/agent-action-capsule at $sha"
