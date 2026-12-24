@@ -48,7 +48,8 @@ func TestEveryCommandFailsWithTheObject(t *testing.T) {
 
 // A step of the engine's own that fails is not the caller's input.
 func TestAFailedOwnStepIsOperationFailed(t *testing.T) {
-	for _, args := range [][]string{{"guard", "check"}, {"outcomes", "check"}} {
+	for _, args := range [][]string{{"guard", "check"}, {"outcomes", "check"},
+		{"admission", "evaluate", "--pack", filepath.Join(vectorDir, "admission-retail-1.0.0", "pack-definition.json")}} {
 		var out, errs bytes.Buffer
 		code := run(args, iotest.ErrReader(io.ErrUnexpectedEOF), &out, &errs)
 		if code != exitUnusable || out.String() != ownFailure || !strings.Contains(errs.String(), io.ErrUnexpectedEOF.Error()) {
@@ -62,20 +63,20 @@ func TestAFailedOwnStepIsOperationFailed(t *testing.T) {
 	}
 }
 
-// broken takes n bytes, then fails.
-type broken struct {
-	n   int
-	got bytes.Buffer
+// shortOnce takes n bytes of the first write and fails it, then takes the rest.
+type shortOnce struct {
+	n, writes int
+	got       bytes.Buffer
 }
 
-func (w *broken) Write(p []byte) (int, error) {
-	k := min(len(p), w.n)
-	w.n -= k
-	w.got.Write(p[:k])
-	if k < len(p) {
-		return k, io.ErrShortWrite
+func (w *shortOnce) Write(p []byte) (int, error) {
+	w.writes++
+	if w.writes > 1 {
+		return w.got.Write(p)
 	}
-	return k, nil
+	k := min(len(p), w.n)
+	w.got.Write(p[:k])
+	return k, io.ErrShortWrite
 }
 
 // Output that fails part way takes no second object; output that never began
@@ -83,9 +84,9 @@ func (w *broken) Write(p []byte) (int, error) {
 func TestAFailedWriteAppendsNothingToHalfAnAnswer(t *testing.T) {
 	pack := []string{"admission", "validate", "--pack", filepath.Join(vectorDir, "admission-retail-1.0.0", "pack-definition.json")}
 	var errs bytes.Buffer
-	half := &broken{n: 10}
-	if code := run(pack, strings.NewReader(""), half, &errs); code != exitUnusable || half.got.Len() != 10 {
-		t.Errorf("exit %d, stdout %q, stderr %q", code, half.got.String(), errs.String())
+	half := &shortOnce{n: 10}
+	if code := run(pack, strings.NewReader(""), half, &errs); code != exitUnusable || half.writes != 1 || half.got.Len() != 10 {
+		t.Errorf("exit %d, %d writes, stdout %q, stderr %q", code, half.writes, half.got.String(), errs.String())
 	}
 	once := &failOnce{}
 	if code := run(pack, strings.NewReader(""), once, &errs); code != exitUnusable || once.got.String() != ownFailure {
@@ -128,6 +129,23 @@ func TestAClosedStdoutKeepsExit2(t *testing.T) {
 	var exit *exec.ExitError
 	if err := cmd.Run(); !errors.As(err, &exit) || exit.ExitCode() != exitUnusable || !strings.Contains(errs.String(), "usage") {
 		t.Errorf("%v, stderr %q", err, errs.String())
+	}
+}
+
+// A compiled pack that cannot be written is the engine's own failure.
+func TestACompileThatCannotWriteIsOperationFailed(t *testing.T) {
+	source, err := filepath.Abs("../../../../packs/inference-deals/pack-source.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("a", 0o500); err != nil {
+		t.Fatal(err)
+	}
+	var out, errs bytes.Buffer
+	code := run([]string{"pack", "compile", source, "--out", "a/b"}, strings.NewReader(""), &out, &errs)
+	if code != exitUnusable || out.String() != ownFailure {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, out.String(), errs.String())
 	}
 }
 
