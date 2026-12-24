@@ -25,10 +25,6 @@ const WORDS = {
   otherSideOne: ENTRIES["reader-key.other-side.one"],
   otherSideMatched: ENTRIES["reader-key.other-side.matched"],
   otherSideMatchedPage: ENTRIES["reader-key.other-side.matched.page"],
-  otherSideMany: ENTRIES["reader-key.other-side.matched.many"],
-  otherSideManyPage: ENTRIES["reader-key.other-side.matched.many.page"],
-  listed: ENTRIES["reader-key.listed.matched"],
-  listedPage: ENTRIES["reader-key.listed.matched.page"],
   otherSideFailed: ENTRIES["reader-key.other-side.failed"],
   notShownListed: ENTRIES["reader-key.not-shown.listed"],
   unmatched: ENTRIES["reader-key.unmatched"],
@@ -42,6 +38,8 @@ interface Counted {
   kids: (string | undefined)[];
   /** ML-DSA records left unchecked because the key they name was not given. */
   missing: number;
+  /** Signatures, of any algorithm, that did not verify. */
+  invalid: number;
   /** Other signed (Ed25519) records, and how many of those passed. */
   others: number;
   othersPassed: number;
@@ -59,12 +57,15 @@ function count(context: VerifiedBundleContext): Counted {
     passed: 0,
     kids: [],
     missing: 0,
+    invalid: 0,
     others: 0,
     othersPassed: 0,
   };
   for (const [id, record] of context.recordIndex) {
     const hex = (record as { signature?: unknown }).signature;
     if (typeof hex !== "string") continue;
+    if (claim?.findings.includes(`producer_signature_invalid:${id}`))
+      counted.invalid += 1;
     if (mldsaName(hex) === undefined) {
       counted.others += 1;
       if (!left(id)) counted.othersPassed += 1;
@@ -102,6 +103,23 @@ async function otherSide(
   }
 }
 
+/**
+ * What the other side's signatures add to the page's own checks: "failed" where
+ * one does not verify (or the part cannot be read), "unchecked" where the key
+ * one names was not given, undefined where there is nothing to add.
+ */
+export async function otherSideSignatures(
+  context: VerifiedBundleContext,
+  keys: ReaderKey[] | undefined,
+): Promise<"failed" | "unchecked" | undefined> {
+  const half = await otherSide(context, keys);
+  if (half === undefined) return undefined;
+  if (half === "unreadable" || half.invalid > 0) return "failed";
+  return half.passed < half.total || half.othersPassed < half.others
+    ? "unchecked"
+    : undefined;
+}
+
 /** A COSE_Key file, its hex, or a JSON file with a `cose_key` member (a store's record-key.json). */
 export function readKeyFile(bytes: Uint8Array): ReaderKey | undefined {
   let text = new TextDecoder().decode(bytes).trim();
@@ -128,14 +146,23 @@ export function otherSideLine(unchecked: number, records: number): string {
         .replace("{total}", String(records));
 }
 
-/** The line for the other side's `records`, all matching the reader's keys or the page's. */
-export function matchedLine(records: number, reader: boolean): string {
+/**
+ * The line saying which side the keys matched: the `records` of that side, all
+ * naming `signers` keys, checked with the reader's keys or the page maker's.
+ */
+export function matchedLine(
+  side: "listed" | "other-side",
+  records: number,
+  signers: number,
+  reader: boolean,
+): string {
+  const page = reader ? "" : ".page";
   if (records === 1)
-    return reader ? WORDS.otherSideMatched : WORDS.otherSideMatchedPage;
-  return (reader ? WORDS.otherSideMany : WORDS.otherSideManyPage).replace(
-    "{total}",
-    String(records),
-  );
+    return ENTRIES[`reader-key.${side}.matched${page}` as const];
+  const one = signers === 1 ? ".one-key" : "";
+  return ENTRIES[
+    `reader-key.${side}.matched.many${page}${one}` as const
+  ].replace("{total}", String(records));
 }
 
 /**
@@ -214,35 +241,41 @@ export async function addReaderKeyControl(
   const matched =
     source !== undefined && root.querySelector("[data-refusal]") === null;
   const reader = source === "reader";
-  // The other side's records and none of this page's own: say so, and narrow
-  // the page's "checked no record" line to the listed ones.
+  // The other side's records and none of this page's own: narrow the page's
+  // "checked no record" line to the listed ones, and say so where all matched.
   if (
     matched &&
-    own.total > 0 &&
     own.passed === 0 &&
     theirs !== undefined &&
-    theirs.others === 0 &&
-    theirs.total > 0 &&
-    theirs.passed === theirs.total
+    theirs.passed > 0
   ) {
-    say("matched", matchedLine(records, reader));
     const bullet = root.querySelector<HTMLElement>(
       'li[data-not-shown="signature.unchecked"]',
     );
     if (bullet !== null) bullet.textContent = WORDS.notShownListed;
+    if (theirs.others === 0 && theirs.passed === theirs.total)
+      say(
+        "matched",
+        matchedLine("other-side", records, new Set(theirs.kids).size, reader),
+      );
   }
-  // The one listed record, while the other side's are not all checked.
+  // Every listed record matched, while the other side's are not all checked.
   if (
     matched &&
-    own.total === 1 &&
+    own.total > 0 &&
     own.others === 0 &&
-    own.passed === 1 &&
+    own.passed === own.total &&
     half !== undefined &&
     passed < total + (half === "unreadable" ? 1 : 0)
   ) {
     const line = document.createElement("p");
     line.dataset.listed = "matched";
-    line.textContent = reader ? WORDS.listed : WORDS.listedPage;
+    line.textContent = matchedLine(
+      "listed",
+      own.total,
+      new Set(own.kids).size,
+      reader,
+    );
     box.prepend(line);
   }
   // The browser's own file control says "No file chosen" after the page is

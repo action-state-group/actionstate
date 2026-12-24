@@ -148,11 +148,26 @@ describe("an ML-DSA page", async () => {
     expect(readKeyFile(new TextEncoder().encode("no key"))).toBeUndefined();
   });
 
-  it("counts the other side's matched records only when there are several", () => {
-    expect(matchedLine(1, true)).not.toMatch(/\d|records/u);
-    expect(matchedLine(3, true)).toContain("3 records");
-    expect(matchedLine(3, false)).toContain("whoever made this page");
-  });
+  it.each(["listed", "other-side"] as const)(
+    "words every variant of a match on the %s records",
+    (side) => {
+      for (const reader of [true, false]) {
+        const who = reader ? "you loaded" : "whoever made this page";
+        const one = matchedLine(side, 1, 1, reader);
+        expect(one).toContain(who);
+        expect(one).not.toMatch(/\d|records/u);
+        const oneKey = matchedLine(side, 3, 1, reader);
+        expect(oneKey).toContain("3 records");
+        expect(oneKey).toContain(who);
+        expect(oneKey).toContain(
+          reader ? "the public key you" : "a public key",
+        );
+        const keysMany = matchedLine(side, 3, 2, reader);
+        expect(keysMany).toContain("public keys");
+        expect(keysMany).toContain(who);
+      }
+    },
+  );
 
   it("words one record of the other side in the singular", () => {
     expect(otherSideLine(1, 1)).not.toMatch(/\d|records/u);
@@ -262,6 +277,42 @@ describe("an ML-DSA page", async () => {
           "on the record listed below matches the public key you loaded",
         );
         expect(note(root).textContent).toContain("was not given");
+      },
+    );
+
+    const summary = (root: HTMLElement) =>
+      /(\d+) passed · (\d+) failed · (\d+) not checked/u
+        .exec(root.textContent!)!
+        .slice(1)
+        .map(Number);
+
+    it.runIf(capable)(
+      "counts the other side's missing key as a check not run",
+      async () => {
+        const alone = await draw(only(own), page);
+        const root = await draw(withHalf(only(own), only(unnamed)), page);
+        const [passed, failed, notChecked] = summary(alone);
+        expect(summary(root)).toEqual([passed, failed, notChecked! + 1]);
+        expect(verify(root)).toBe("incomplete");
+        expect(root.querySelector("[data-verify]")!.textContent).toContain(
+          "some were not run",
+        );
+        expect(
+          root.querySelector('[data-check="other-side-signatures"]'),
+        ).not.toBeNull();
+      },
+    );
+
+    it.runIf(capable)(
+      "fails the page on the other side's bad signature",
+      async () => {
+        const root = await draw(withHalf(own, forged), page);
+        expect(verify(root)).toBe("failed");
+        expect(root.textContent).toContain("1 check on this page failed");
+        expect(root.querySelector("[data-refusal]")).not.toBeNull();
+        expect(
+          root.querySelector('[data-check="deal-report-other-side-signature"]'),
+        ).not.toBeNull();
       },
     );
   });
