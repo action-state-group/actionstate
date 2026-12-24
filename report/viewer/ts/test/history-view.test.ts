@@ -1722,6 +1722,49 @@ describe("the page names the directory's own witness only on a key mark (#638, #
       expect(got).not.toContain("true|the witness");
     }
   });
+  it("keeps a later mention in full only when it says something new of the witness (#2555)", () => {
+    const sameName = (details: Json[], extra: Json = {}): string[] => {
+      const input = twoOwn(details, extra);
+      (input["sharing"] as Json)["witnesses"] = ["same", "same"];
+      // One name on the whole page, so the shortening rule is in play.
+      (input["chain"] as Json)["witness"] = { state: "none" };
+      return listed(input);
+    };
+    expect(sameName([{ place: 1, own_witness_name: "Second" }])).toEqual([
+      `true|${PHRASE}`,
+      `true|${PHRASE} (“Second”)`,
+    ]);
+    expect(
+      sameName([
+        { place: 0, own_witness_domain: "one.example.test" },
+        { place: 1, own_witness_name: "one.example.test" },
+      ]),
+    ).toEqual([
+      `true|${PHRASE} (one.example.test)`,
+      `true|${PHRASE} (“one.example.test”)`,
+    ]);
+    // A shared domain is what both say, whatever names sit under it.
+    expect(
+      sameName(
+        [
+          { place: 0, own_witness_name: "First" },
+          { place: 1, own_witness_name: "Second" },
+        ],
+        { own_witness_domain: "all.example.test" },
+      ),
+    ).toEqual([`true|${PHRASE} (all.example.test)`, "true|the witness"]);
+  });
+  it("reads an empty directory name as none, on the list and on the slot (#2555)", () => {
+    expect(listed(twoOwn([{ place: 0, own_witness_name: "" }]))[0]).toBe(
+      `true|${PHRASE}`,
+    );
+    const m = clone(vectors.cases["mesh-witness-own"] as Json) as Json;
+    const slot = (m["chain"] as Json)["witness"] as Json;
+    delete slot["own_witness_domain"];
+    delete (m["sharing"] as Json)["own_witness_domain"];
+    slot["own_witness_name"] = "";
+    expect(mentions(drawn(m))[0]).toBe(`true|${PHRASE}`);
+  });
   it("refuses details for a witness the list does not mark as own (#2555)", () => {
     const input = twoOwn([{ place: 1, own_witness_name: "x" }]);
     (input["sharing"] as Json)["own_witnesses"] = [0];

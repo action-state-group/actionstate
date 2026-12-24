@@ -935,8 +935,8 @@ function readDirectoryName(
   v: Json,
   path: string,
 ): string | undefined {
-  const s = r.string(v, path, 200);
-  return s === undefined || s.trim() === "" ? undefined : s;
+  if (typeof v === "string" && v.trim() === "") return undefined;
+  return r.string(v, path, 200);
 }
 
 /** A host-given domain: a plain hostname, never a URL or markup (#782). */
@@ -7449,19 +7449,8 @@ function drawRowsPage(
       ...(sharing?.witnesses ?? []),
     ].map(witnessKey),
   );
-  // Own witnesses the directory tells apart are two, whatever names the node gave them (#2555).
-  const ownWords = new Set<string>(
-    [
-      ...rows.map((x) => x.witness),
-      ...(chain ? [chain.witness] : []),
-      ...[...(sharing?.ownDetails?.values() ?? [])].map((d) => ({
-        ownDomain: d.domain,
-        ownName: d.name,
-      })),
-    ].flatMap((x) => x.ownDomain ?? x.ownName ?? []),
-  );
-  if (sharing?.own_witness_domain !== undefined)
-    ownWords.add(sharing.own_witness_domain);
+  // What each own mention says of the directory beyond the phrase, so shortening never drops it (#2555).
+  const directoryWords = new WeakMap<HistoryElement, string>();
   const WITNESS_MARK = "\u0000";
   const witnessMention = (
     raw: string,
@@ -7473,7 +7462,7 @@ function drawRowsPage(
     namePtr?: string,
   ): HistoryElement => {
     const key = witnessKey(raw);
-    return el(
+    const mention = el(
       "span",
       {
         "data-witness-mention": "",
@@ -7510,6 +7499,14 @@ function drawRowsPage(
             ? raw
             : inputText(ptr, raw),
     );
+    const word =
+      domain !== undefined
+        ? `domain:${domain}`
+        : directoryName !== undefined
+          ? `name:${directoryName}`
+          : undefined;
+    if (own && word !== undefined) directoryWords.set(mention, word);
+    return mention;
   };
   // A pack line with each WITNESS_MARK replaced, in order, by a mention.
   const withMentions = (
@@ -9872,12 +9869,13 @@ function drawRowsPage(
   return {
     ok: true,
     tree:
-      witnessNames.size > 1 || ownWords.size > 1
+      witnessNames.size > 1
         ? tree
         : shortenLaterWitnessMentions(
             tree,
             // Built through `el`, which turns the pack's marked words into their elements.
             () => el("span", null, say("witness.short")).children,
+            (mention) => directoryWords.get(mention),
           ),
   };
 }
@@ -9886,22 +9884,30 @@ function drawRowsPage(
  * The witness's full name goes at its first mention in reading order (#607), whatever order the code built the
  * mentions in (#1282: the trust block comes before the settings list). Every mention is built from its own
  * source in full; the later ones are shortened here. With two different witnesses every one stays in full,
- * since "the witness" would not say which.
+ * since "the witness" would not say which. A later mention that says a domain or a directory name not yet said
+ * of that name stays in full too (#2555).
  */
 function shortenLaterWitnessMentions(
   root: HistoryElement,
   short: () => HistoryElement["children"],
+  words: (mention: HistoryElement) => string | undefined,
 ): HistoryElement {
   const attr = (e: HistoryElement, name: string): string | undefined =>
     e.attrs.find(([k]) => k === name)?.[1];
-  const seen = new Set<string>();
+  const seen = new Map<string, Set<string>>();
   const rebuild = (n: HistoryElement | string): HistoryElement | string => {
     if (typeof n === "string") return n;
     if (attr(n, "data-witness-mention") === undefined)
       return { ...n, children: n.children.map(rebuild) };
     const key = attr(n, "data-witness-name") ?? "";
-    if (!seen.has(key)) {
-      seen.add(key);
+    const word = words(n);
+    const said = seen.get(key);
+    if (said === undefined) {
+      seen.set(key, new Set(word === undefined ? [] : [word]));
+      return n;
+    }
+    if (word !== undefined && !said.has(word)) {
+      said.add(word);
       return n;
     }
     return {
