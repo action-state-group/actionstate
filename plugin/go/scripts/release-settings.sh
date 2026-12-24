@@ -9,7 +9,9 @@
 #   plugin/go/scripts/release-settings.sh --show     print what GitHub holds
 #
 # It sets:
-#   1. Two deployment environments, each approved by one of REVIEWERS:
+#   1. Three deployment environments, each approved by one of REVIEWERS:
+#      `engine-go-release` for release-engine.yml (one engine/go tag), accepting only the
+#      main branch;
 #      `capsulectl-release` for full releases, accepting only actionstate/v*
 #      tags (whoever pushed the tag may approve the run, evidencebook#1049); and
 #      `capsulectl-release-candidate` for pre-releases, accepting only
@@ -46,7 +48,7 @@ case "$mode" in
 esac
 
 show() {
-  for env in capsulectl-release capsulectl-release-candidate; do
+  for env in capsulectl-release capsulectl-release-candidate engine-go-release; do
     echo "== environment $env"
     gh api "repos/$REPO/environments/$env" \
       --jq '{can_admins_bypass, protection_rules, deployment_branch_policy}' || true
@@ -73,8 +75,9 @@ for login in $REVIEWERS; do
   reviewers_json="$(jq -c --argjson id "$id" '. + [{type: "User", id: $id}]' <<<"$reviewers_json")"
 done
 
-# environment NAME PREVENT_SELF_REVIEW TAG_PATTERN
+# environment NAME PREVENT_SELF_REVIEW PATTERN [tag|branch]
 environment() {
+  local kind="${4:-tag}"
   local body
   body="$(jq -n --argjson reviewers "$reviewers_json" --argjson prevent "$2" '{
     wait_timer: 0,
@@ -85,23 +88,23 @@ environment() {
   }')"
   if [ "$mode" != --apply ]; then
     printf 'PUT repos/%s/environments/%s\n%s\n' "$REPO" "$1" "$body"
-    printf 'POST repos/%s/environments/%s/deployment-branch-policies {"name": "%s", "type": "tag"}\n\n' "$REPO" "$1" "$3"
+    printf 'POST repos/%s/environments/%s/deployment-branch-policies {"name": "%s", "type": "%s"}\n\n' "$REPO" "$1" "$3" "$kind"
     return
   fi
   gh api -X PUT "repos/$REPO/environments/$1" --input - <<<"$body" >/dev/null
   local policies id
   policies="$(gh api "repos/$REPO/environments/$1/deployment-branch-policies" --jq '.branch_policies')"
-  # Any other pattern could let a tag of the wrong kind into this environment.
-  for id in $(jq -r --arg want "$3" '.[] | select(.type != "tag" or .name != $want) | .id' <<<"$policies"); do
+  # Any other pattern could let a ref of the wrong kind into this environment.
+  for id in $(jq -r --arg want "$3" --arg kind "$kind" '.[] | select(.type != $kind or .name != $want) | .id' <<<"$policies"); do
     gh api -X DELETE "repos/$REPO/environments/$1/deployment-branch-policies/$id" >/dev/null
   done
-  if ! jq -e --arg want "$3" 'any(.[]; .type == "tag" and .name == $want)' <<<"$policies" >/dev/null; then
+  if ! jq -e --arg want "$3" --arg kind "$kind" 'any(.[]; .type == $kind and .name == $want)' <<<"$policies" >/dev/null; then
     gh api -X POST "repos/$REPO/environments/$1/deployment-branch-policies" \
-      -f name="$3" -f type=tag >/dev/null
+      -f name="$3" -f type="$kind" >/dev/null
   fi
 }
 
-# environment_holds PREVENT_SELF_REVIEW TAG_PATTERN ENVIRONMENT_JSON POLICIES_JSON
+# environment_holds PREVENT_SELF_REVIEW PATTERN ENVIRONMENT_JSON POLICIES_JSON [tag|branch]
 # succeeds when GitHub's answers for an environment are what environment set.
 environment_holds() {
   jq -e --argjson prevent "$1" --argjson reviewers "$reviewers_json" '
@@ -110,16 +113,16 @@ environment_holds() {
     and any(.protection_rules[]; .type == "required_reviewers"
       and .prevent_self_review == $prevent
       and ([.reviewers[] | {type, id: .reviewer.id}] | sort) == ($reviewers | sort))' <<<"$3" >/dev/null \
-    && jq -e --arg want "$2" '[.branch_policies[] | {name, type}] == [{name: $want, type: "tag"}]' <<<"$4" >/dev/null
+    && jq -e --arg want "$2" --arg kind "${5:-tag}" '[.branch_policies[] | {name, type}] == [{name: $want, type: $kind}]' <<<"$4" >/dev/null
 }
 
-# check_environment NAME PREVENT_SELF_REVIEW TAG_PATTERN: fail unless GitHub
+# check_environment NAME PREVENT_SELF_REVIEW PATTERN [tag|branch]: fail unless GitHub
 # holds exactly what environment set.
 check_environment() {
   local got policies
   got="$(gh api "repos/$REPO/environments/$1")"
   policies="$(gh api "repos/$REPO/environments/$1/deployment-branch-policies")"
-  if ! environment_holds "$2" "$3" "$got" "$policies"; then
+  if ! environment_holds "$2" "$3" "$got" "$policies" "${4:-tag}"; then
     echo "environment $1 does not hold the settings (see --show). If can_admins_bypass is" >&2
     echo "not false, clear \"Allow administrators to bypass\" in its settings page." >&2
     return 1
@@ -151,6 +154,7 @@ ruleset() {
 
 environment capsulectl-release false 'actionstate/v*'
 environment capsulectl-release-candidate false 'actionstate/v*-*'
+environment engine-go-release false main branch
 
 # Repository role ids: 2 is maintain, 5 is admin.
 ruleset "company release tags: maintainers create" '[{"type": "creation"}]' \
@@ -173,6 +177,7 @@ if [ "$mode" = --apply ]; then
   show
   check_environment capsulectl-release false 'actionstate/v*'
   check_environment capsulectl-release-candidate false 'actionstate/v*-*'
+  check_environment engine-go-release false main branch
   if [ "$(gh api "repos/$REPO/immutable-releases" --jq .enabled)" != true ]; then
     echo "immutable releases are not enabled (see --show)" >&2
     exit 1

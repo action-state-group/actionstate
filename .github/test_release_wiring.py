@@ -336,3 +336,23 @@ def test_the_old_identity_check_names_a_release_built_under_the_old_name() -> No
     # The newest earlier release (never a draft, never this one) is checked under the current name.
     step = text.split("- name: Verify the newest earlier release")[1].split("- name: Publish the GitHub release")[0]
     assert "--exclude-drafts" in step and 'select(. < (' in step and '--repo "$GITHUB_REPOSITORY" --signer-workflow' in step
+
+
+def test_the_engine_tag_workflow_and_the_company_release_cannot_run_at_once() -> None:
+    engine = (GITHUB / "workflows" / "release-engine.yml").read_text()
+    company = (GITHUB / "workflows" / "release.yml").read_text()
+    assert "concurrency:\n  group: go-module-tags\n  cancel-in-progress: false\n  queue: max" in engine
+    assert "group: ${{ github.event_name == 'push' && 'go-module-tags' || format('release-{0}', github.ref) }}\n" \
+        "  cancel-in-progress: false\n  queue: max\n" in company
+
+
+def test_the_engine_tag_workflow_writes_one_tag_after_the_check_and_the_approval() -> None:
+    text = (GITHUB / "workflows" / "release-engine.yml").read_text()
+    check, tag = text.split("\n  tag:\n")[0], text.split("\n  tag:\n")[1].split("\n  verify:\n")[0]
+    assert "workflow_dispatch" in check and "push:" not in check and "if: github.ref == 'refs/heads/main'" in check
+    assert "contents: write" not in check and text.count("contents: write") == 1 and "contents: write" in tag
+    assert "needs: check" in tag and "environment: engine-go-release" in tag
+    assert tag.index("release_plan.py engine-tag") < tag.index('gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs"')
+    assert text.count("git/refs") == 1 and "git push" not in text
+    # The inputs reach a shell only as environment variables, never spliced into a script.
+    assert [line.strip() for line in text.splitlines() if "inputs." in line] == ["TAG: ${{ inputs.tag }}", "SHA: ${{ inputs.sha }}"]

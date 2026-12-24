@@ -1389,3 +1389,136 @@ def test_install_pins_tolerate_spacing_a_missing_final_newline_and_a_repeat(mini
     (mini / "README.md").write_text("go get github.com/action-state-group/actionstate/deal/go/agentact@v0.0.0-20261223035900-0dd8dab7db06\n")
     rp.rewrite_install_pins(mini, "1.2.0")  # a second release moves both files
     assert "@v1.2.0" in guide.read_text() and "@v1.2.0" in (mini / "README.md").read_text()
+
+
+# ---------------------------------------------------------------- the engine module alone (actionstate#3199)
+
+def engine_repo(tmp_path: Path) -> tuple[Path, str]:
+    """A repository whose main holds the engine module and one earlier engine tag."""
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True)
+    for path, text in (("engine/go/go.mod", "module github.com/action-state-group/actionstate/engine/go\n"),
+                       ("docs/a.md", "a\n")):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text)
+    commit_all(tmp_path, "engine")
+    subprocess.run(["git", "tag", "engine/go/v0.45.0"], cwd=tmp_path, check=True)
+    return tmp_path, head_of(tmp_path)
+
+
+def head_of(repo: Path) -> str:
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def change(repo: Path, path: str, text: str) -> str:
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (repo / path).write_text(text)
+    commit_all(repo, path)
+    return head_of(repo)
+
+
+def engine_problems(repo: Path, sha: str, green: list[str], tag: str = "engine/go/v0.46.0") -> list[str]:
+    return rp.engine_tag_problems(repo, tag, sha, "main", lambda: green)
+
+
+def test_engine_tag_at_a_green_commit_alone(tmp_path):
+    repo, green = engine_repo(tmp_path)
+    assert engine_problems(repo, green, [green]) == []
+    later = change(repo, "docs/x.md", "x\n")  # engine tests read files outside engine.yml's paths, so no run is inherited
+    assert any("no successful engine.yml run" in p for p in engine_problems(repo, later, [green]))
+    assert any("no successful engine.yml run" in p for p in engine_problems(repo, green, [later]))
+
+
+@pytest.mark.parametrize("tag, words", [
+    ("engine/go/v0.46.0-rc.1", "is not engine/go/v"),
+    ("engine/go/0.46.0", "is not engine/go/v"),
+    ("deal/go/v0.46.0", "is not engine/go/v"),
+    ("engine/go/v0.45.0", "already exists"),
+    ("engine/go/v0.44.9", "not above the newest"),
+    ("engine/go/v2.0.0", "needs a new module path"),
+])
+def test_engine_tag_refuses_the_name(tmp_path, tag, words):
+    repo, green = engine_repo(tmp_path)
+    assert any(words in p for p in engine_problems(repo, green, [green], tag))
+
+
+def test_engine_tag_refuses_the_commit(tmp_path):
+    repo, green = engine_repo(tmp_path)
+    assert "not a full commit SHA" in engine_problems(repo, green[:12], [green])[0]
+    assert "not a commit" in engine_problems(repo, "c" * 40, [green])[0]
+    subprocess.run(["git", "checkout", "-q", "-b", "side"], cwd=repo, check=True)
+    side = change(repo, "engine/go/x.go", "package x\n")
+    assert "is not on main" in engine_problems(repo, side, [side])[0]
+
+
+def test_engine_tag_refuses_a_version_the_company_release_holds(tmp_path):
+    # The company tag is pushed first; its Go tags follow only in phase 5.
+    repo, green = engine_repo(tmp_path)
+    subprocess.run(["git", "tag", "actionstate/v0.46.0"], cwd=repo, check=True)
+    assert any("company release holds" in p for p in engine_problems(repo, green, [green]))
+
+
+def test_engine_tag_refuses_an_annotated_tags_object(tmp_path):
+    repo, green = engine_repo(tmp_path)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "tag", "-a", "-m", "x", "other"], cwd=repo, check=True)
+    obj = subprocess.run(["git", "rev-parse", "other"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+    assert obj != green and "not a commit" in engine_problems(repo, obj, [obj])[0]
+
+
+def test_engine_tag_refuses_another_module_path(tmp_path):
+    repo, _ = engine_repo(tmp_path)
+    old = change(repo, "engine/go/go.mod", "module github.com/action-state-group/capsule-engine/go\n")
+    assert any("does not declare" in p for p in engine_problems(repo, old, [old]))
+
+
+def test_engine_green_runs_counts_only_full_runs_on_main_at_the_commit(fake):
+    base = f"/repos/o/r/actions/workflows/engine.yml/runs?head_sha={COMMIT}&branch=main&event="
+    run = {"head_branch": "main", "conclusion": "success", "head_sha": COMMIT, "event": "push"}
+    others = [{**run, "event": "pull_request"}, {**run, "head_sha": OTHER}]
+    fake.put(f"{base}push&status=success&per_page=100", {"workflow_runs": [run, *others]})
+    for event in ("schedule", "workflow_dispatch"):
+        fake.put(f"{base}{event}&status=success&per_page=100", {"workflow_runs": others})
+    assert rp.engine_green_runs("o/r", fake.url, COMMIT) == [COMMIT]
+
+
+def test_engine_green_runs_refuses_what_it_cannot_read(fake):
+    with pytest.raises(rp.PlanError):
+        rp.engine_green_runs("o/r", fake.url, COMMIT)
+
+
+def test_engine_environment_must_already_require_review_from_main(fake):
+    base = "/repos/o/r/environments/engine-go-release"
+    assert "does not exist" in rp.engine_environment_problems("o/r", fake.url)[0]
+    fake.put(base, {"protection_rules": [], "deployment_branch_policy": None})  # as GitHub creates one by itself
+    fake.put(f"{base}/deployment-branch-policies", {"branch_policies": []})
+    assert len(rp.engine_environment_problems("o/r", fake.url)) == 3
+    held = {"can_admins_bypass": False,
+            "protection_rules": [{"type": "required_reviewers", "reviewers": [{"type": "User"}]}],
+            "deployment_branch_policy": {"custom_branch_policies": True, "protected_branches": False}}
+    fake.put(base, held)
+    main = {"name": "main", "type": "branch"}
+    fake.put(f"{base}/deployment-branch-policies", {"branch_policies": [main]})
+    assert rp.engine_environment_problems("o/r", fake.url) == []
+    for bypass in ({**held, "can_admins_bypass": True}, {k: v for k, v in held.items() if k != "can_admins_bypass"}):
+        fake.put(base, bypass)
+        assert "bypass" in rp.engine_environment_problems("o/r", fake.url)[0]
+    fake.put(base, held)
+    fake.put(f"{base}/deployment-branch-policies", {"branch_policies": [main, {"name": "v*", "type": "tag"}]})
+    assert "main alone" in rp.engine_environment_problems("o/r", fake.url)[0]
+
+
+def test_a_company_release_refuses_a_go_tag_on_another_commit(tmp_path):
+    repo, first = engine_repo(tmp_path)
+    packages = {"engine/go": {"kind": "go", "path": "engine/go", "tag_prefix": "engine/go/v", "company": True}}
+    later = change(repo, "docs/x.md", "x\n")
+    assert rp.tags_elsewhere(repo, packages, "0.45.0", first) == []  # its own tag: a re-run
+    assert "another object" in rp.tags_elsewhere(repo, packages, "0.45.0", later)[0]
+    assert rp.tags_elsewhere(repo, packages, "0.46.0", later) == []
+    tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(["git", "tag", "engine/go/v0.46.0", tree], cwd=repo, check=True)
+    assert "not a commit" in rp.tags_elsewhere(repo, packages, "0.46.0", later)[0]
+
+
+def test_the_candidate_is_above_an_engine_tag(tmp_path):
+    repo, _ = engine_repo(tmp_path)
+    subprocess.run(["git", "tag", "engine/go/v0.46.0"], cwd=repo, check=True)
+    assert rp.candidate_version(repo, {}) == "0.47.0"

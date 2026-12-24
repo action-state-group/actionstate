@@ -17,7 +17,7 @@ A company release publishes, all at `V`:
 | crate `actionstate-deal` (`deal/rust`) | crates.io | `crates/actionstate-deal-v<V>` | `publish-rust.yml`, `crates-io` |
 | `@action-state-group/capsule-viewer` (`report/viewer/ts`) | npm | `report/viewer/ts/v<V>` | `publish-ts.yml`, `npm` |
 | the launchers, the engine command, the archives, `pairing.json` | the GitHub release | `actionstate/v<V>` | `release.yml`, `capsulectl-release` |
-| Go modules `engine/go`, `deal/go`, `report/go`, `report/viewer/go`, `plugin/go` | Go proxy | `<module dir>/v<V>` | the tag itself, pushed by `release.yml` |
+| Go modules `engine/go`, `deal/go`, `report/go`, `report/viewer/go`, `plugin/go` | Go proxy | `<module dir>/v<V>` | the tag itself, pushed by `release.yml` (`engine/go` alone: also `release-engine.yml`) |
 
 The authority for what is a company package is [`.github/company-packages.json`](.github/company-packages.json);
 [`.github/release_plan.py`](.github/release_plan.py) reads it (and every manifest, every `go.mod`, every
@@ -257,6 +257,18 @@ It must succeed, which verifies the module against sum.golang.org, and its `Orig
 `git rev-parse engine/go/vX.Y.Z^{commit}` (for an annotated tag, `git ls-remote` shows the tag object first).
 A bad Go release is withdrawn only with a `retract` directive in a later version.
 
+### The engine module alone
+
+Between company releases, [Release · engine](https://github.com/action-state-group/actionstate/actions/workflows/release-engine.yml)
+creates one `engine/go/vX.Y.Z` tag and publishes nothing else (actionstate#3199). Add the version's
+`engine/go/CHANGELOG.md` entry, merge it, wait for `engine result` on main, then run the workflow from `main` with the
+tag and that commit's full SHA; a reviewer of the `engine-go-release` environment approves it. It refuses a commit that
+is not on main or has no successful `engine.yml` run on main of its own (re-run a cancelled one), a version not above the newest engine tag or
+already held by a company tag, and a major version of 2 or more (a new module path). It then fetches the module through
+the proxy and the checksum database. The next company release takes a version above it: a company release refuses a Go
+tag that already sits on another commit. A company tag push shares its concurrency group, so the two never run at once. It also refuses to run while the
+`engine-go-release` environment is missing or lacks its reviewers: GitHub would create the environment unprotected.
+
 `engine/go/CHANGELOG.md` has the version's entry (its pack and definition lists come from the diff of
 `engine/go/packs/*/PROVENANCE.json` and `portedDefinitions` since the last tag). Before the tag, `engine go` is
 green on the commit, and the Python side of the shared vectors (`engine vectors`, nightly and on a push to main when its
@@ -317,6 +329,9 @@ The release set, one manifest of the versions that belong together, is described
   a new version.
 
 ## Repository settings
+
+The `engine-go-release` environment (deployments from `main`, the same reviewers) must exist before the first engine
+tag; `plugin/go/scripts/release-settings.sh --apply` makes it.
 
 [`plugin/go/scripts/release-settings.sh`](plugin/go/scripts/release-settings.sh) applies the two release environments, the
 two tag rulesets and immutable releases. A repository admin runs it with `--apply`; without an argument it prints what it

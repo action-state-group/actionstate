@@ -230,7 +230,8 @@ package (`.github/company-packages.json`) and pairs with a released capsulectl c
 Run **Release · Prepare** with `company`, merge its pull request, and a maintainer pushes `actionstate/v<V>` at
 the merge commit; `release.yml` runs the phases, and an environment reviewer approves it. The final pointer releases of the old names are cut from protected
 `deprecate/<name>` branches (RELEASING.md, Final releases of the old names). Never create release tags by hand: `actionstate/v*` and
-`report/v*` are pushed by a maintainer, the per-package and Go module tags by `release.yml`. Do not rename `publish-rust.yml`,
+`report/v*` are pushed by a maintainer, the per-package and Go module tags by `release.yml` (an `engine/go` tag between
+company releases by `release-engine.yml`, RELEASING.md, The engine module alone). Do not rename `publish-rust.yml`,
 `publish-python.yml`, `publish-ts.yml` or `release.yml`: a trusted publisher or the attestation identity names each,
 so publishing breaks until the registry is updated first.
 `.github/release.py` and `.github/test_release.py` are copies shared with the other

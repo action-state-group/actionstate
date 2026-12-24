@@ -1,0 +1,102 @@
+# The engine Go module alone (actionstate#3199): one engine/go/vX.Y.Z tag at a commit of main, between
+# company releases. It publishes nothing else. proxy.golang.org keeps a Go tag for good, so it is made
+# only after .github/release_plan.py engine-tag accepts it and a reviewer of the engine-go-release
+# environment (plugin/go/scripts/release-settings.sh) approves the run.
+name: release engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "engine/go/vMAJOR.MINOR.PATCH"
+        required: true
+        type: string
+      sha:
+        description: "The full SHA of the commit on main to tag"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# Shared with release.yml: a company tag pushed during this run waits, and its phase 0 then sees this tag.
+concurrency:
+  group: go-module-tags
+  cancel-in-progress: false
+  queue: max # a newcomer never cancels a pending run
+
+env:
+  TAG: ${{ inputs.tag }}
+  SHA: ${{ inputs.sha }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # engine.yml's runs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: May this tag be created
+        run: python3 .github/release_plan.py engine-tag --tag "$TAG" --sha "$SHA" --repo-slug "$GITHUB_REPOSITORY"
+
+  tag:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: engine-go-release
+    permissions:
+      contents: write # the one tag ref
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Check again, after the approval
+        run: python3 .github/release_plan.py engine-tag --tag "$TAG" --sha "$SHA" --repo-slug "$GITHUB_REPOSITORY"
+      - name: Create the tag
+        # The API refuses a ref that exists, so this never moves one.
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA"
+
+  verify:
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Fetch it through the proxy and the checksum database from an empty module cache
+        run: |
+          set -euo pipefail
+          module="github.com/action-state-group/actionstate/engine/go@${TAG#engine/go/}"
+          for _ in $(seq 1 30); do
+            dir=$(mktemp -d)
+            if (cd "$dir" && GOENV=off GOFLAGS= GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org GOPRIVATE= \
+              GONOPROXY= GONOSUMDB= GOMODCACHE="$dir/mod" go mod download -json "$module" > "$RUNNER_TEMP/module.json"); then
+              test "$(jq -r .Origin.Hash "$RUNNER_TEMP/module.json")" = "$SHA" \
+                || { echo "::error::the proxy serves $module from another commit"; exit 1; }
+              echo "- $TAG served by the proxy at $SHA" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::the proxy did not serve $module"; exit 1
