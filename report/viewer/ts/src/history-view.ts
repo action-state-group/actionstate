@@ -85,6 +85,11 @@ export interface HistorySlot {
    * says it beside "a witness your directory lists as its own" as plain text; absent, it says none (#782).
    */
   readonly own_witness_domain?: string;
+  /**
+   * Only with `own`: the name the reader's own directory gives that witness, never one the node gave (#2555). Said
+   * beside the own phrase when there is no domain; absent, the phrase stands alone.
+   */
+  readonly own_witness_name?: string;
 }
 
 export interface DealRow {
@@ -147,8 +152,19 @@ export interface HistorySharing {
    * the list. Absent means no mark.
    */
   readonly own_witnesses?: readonly number[];
-  /** Only with `own_witnesses`: the domain the host's directory gives them, said beside each one (#782). */
+  /** What the reader's directory says of each own witness (#2555): one entry per place in `own_witnesses` at most. */
+  readonly own_witness_details?: readonly HistoryOwnWitness[];
+  /** Only with `own_witnesses`: one domain for all of them (#782). A witness's own entry wins over it. */
   readonly own_witness_domain?: string;
+}
+
+/** One own witness of the settings list (its place is also in `own_witnesses`), with what the reader's own directory says of it (#2555). */
+export interface HistoryOwnWitness {
+  /** Its place (0-based) in `witnesses`. */
+  readonly place: number;
+  readonly own_witness_domain?: string;
+  /** The reader's directory's name for it, never the node's. */
+  readonly own_witness_name?: string;
 }
 
 /**
@@ -895,8 +911,32 @@ interface Slot {
   readonly own: boolean;
   /** The domain the host's directory gives the own witness (#782); only with `own`. */
   readonly ownDomain?: string;
+  /** The name the reader's directory gives the own witness (#2555); only with `own`. */
+  readonly ownName?: string;
   /** The source reference of the slot's object. */
   readonly src?: string;
+}
+
+/** What an own witness's entry in the settings list says, and where the input says it (#2555). */
+interface OwnDetail {
+  readonly pointer: string;
+  readonly domain: string | undefined;
+  readonly name: string | undefined;
+}
+
+/** The settings as checked: `own_witnesses` as places, each entry's words beside them. */
+type CheckedSharing = HistorySharing & {
+  readonly ownDetails?: ReadonlyMap<number, OwnDetail>;
+};
+
+/** The reader's directory's name of an own witness (#2555); a blank one is none. */
+function readDirectoryName(
+  r: Reader,
+  v: Json,
+  path: string,
+): string | undefined {
+  if (typeof v === "string" && v.trim() === "") return undefined;
+  return r.string(v, path, 200);
 }
 
 /** A host-given domain: a plain hostname, never a URL or markup (#782). */
@@ -924,7 +964,15 @@ function readSlot(
     v,
     path,
     allowOwn
-      ? ["state", "by", "at", "through", "own", "own_witness_domain"]
+      ? [
+          "state",
+          "by",
+          "at",
+          "through",
+          "own",
+          "own_witness_domain",
+          "own_witness_name",
+        ]
       : ["state", "by", "at", "through"],
     ["state"],
   );
@@ -973,6 +1021,17 @@ function readSlot(
         `${path}.own_witness_domain`,
       );
   }
+  let ownName: string | undefined;
+  if (o && "own_witness_name" in o) {
+    if (!own)
+      r.refuse(`${path}.own_witness_name`, "is only for an own witness");
+    else
+      ownName = readDirectoryName(
+        r,
+        o["own_witness_name"],
+        `${path}.own_witness_name`,
+      );
+  }
   if (state === "passed") {
     if (!o || !("at" in o)) r.refuse(path, "a passed slot needs at");
     if (needBy && !(o && "by" in o))
@@ -985,6 +1044,7 @@ function readSlot(
     through,
     own,
     ...(ownDomain !== undefined ? { ownDomain } : {}),
+    ...(ownName !== undefined ? { ownName } : {}),
     src: `input:${bp}`,
   };
 }
@@ -6899,7 +6959,7 @@ export function buildHistoryView(
     else r.refuse("input.periods", "is not a list");
   }
 
-  let sharing: HistorySharing | undefined;
+  let sharing: CheckedSharing | undefined;
   if (isNode && !("sharing" in o))
     r.refuse(
       "input.sharing",
@@ -6917,6 +6977,7 @@ export function buildHistoryView(
       "witnesses",
       "own_witnesses",
       "own_witness_domain",
+      "own_witness_details",
       "share_deal_half",
       "stranger_safe",
       "stranger_may_be_refused",
@@ -6952,6 +7013,46 @@ export function buildHistoryView(
             else ownWitnesses.push(place);
           }
         else r.refuse("input.sharing.own_witnesses", "is not a list");
+      }
+      const ownDetails = new Map<number, OwnDetail>();
+      if ("own_witness_details" in so) {
+        const list = so["own_witness_details"];
+        if (Array.isArray(list))
+          for (const [i, w] of list.entries()) {
+            const at = `input.sharing.own_witness_details[${i}]`;
+            const entry = r.object(
+              w,
+              at,
+              ["place", "own_witness_domain", "own_witness_name"],
+              ["place"],
+            );
+            if (!entry) continue;
+            const place = count(entry["place"]);
+            if (place === undefined || !ownWitnesses?.includes(place))
+              r.refuse(at, "is not a place in own_witnesses");
+            else if (ownDetails.has(place)) r.refuse(at, "is listed twice");
+            else
+              ownDetails.set(place, {
+                pointer: `/sharing/own_witness_details/${i}`,
+                domain:
+                  "own_witness_domain" in entry
+                    ? readDomain(
+                        r,
+                        entry["own_witness_domain"],
+                        `${at}.own_witness_domain`,
+                      )
+                    : undefined,
+                name:
+                  "own_witness_name" in entry
+                    ? readDirectoryName(
+                        r,
+                        entry["own_witness_name"],
+                        `${at}.own_witness_name`,
+                      )
+                    : undefined,
+              });
+          }
+        else r.refuse("input.sharing.own_witness_details", "is not a list");
       }
       let strangerSafe: string[] | undefined;
       if ("stranger_safe" in so) {
@@ -7019,7 +7120,10 @@ export function buildHistoryView(
           ...(stated as HistorySharing),
           ...(witnesses !== undefined ? { witnesses } : {}),
           ...(ownWitnesses !== undefined && ownWitnesses.length > 0
-            ? { own_witnesses: ownWitnesses.sort((a, b) => a - b) }
+            ? {
+                own_witnesses: ownWitnesses.sort((a, b) => a - b),
+                ownDetails,
+              }
             : {}),
           ...(ownWitnessDomain !== undefined
             ? { own_witness_domain: ownWitnessDomain }
@@ -7170,7 +7274,7 @@ interface RowsPageParts {
     to: Instant;
     cells: { what: string; value: string | undefined; at: string }[];
   }[];
-  readonly sharing: HistorySharing | undefined;
+  readonly sharing: CheckedSharing | undefined;
   readonly directory: string | undefined;
   readonly period: { from: Instant; to: Instant } | undefined;
   readonly options: { readonly static?: boolean };
@@ -7345,6 +7449,8 @@ function drawRowsPage(
       ...(sharing?.witnesses ?? []),
     ].map(witnessKey),
   );
+  // What each own mention says of the directory beyond the phrase, so shortening never drops it (#2555).
+  const directoryWords = new WeakMap<HistoryElement, string>();
   const WITNESS_MARK = "\u0000";
   const witnessMention = (
     raw: string,
@@ -7352,9 +7458,11 @@ function drawRowsPage(
     ptr?: string,
     domain?: string,
     domainPtr?: string,
+    directoryName?: string,
+    namePtr?: string,
   ): HistoryElement => {
     const key = witnessKey(raw);
-    return el(
+    const mention = el(
       "span",
       {
         "data-witness-mention": "",
@@ -7364,15 +7472,23 @@ function drawRowsPage(
       },
       own
         ? // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
+          // Told apart by the domain, else by the name the reader's directory gives it, never the node's (#2555).
           say("witness.own") +
-            (domain === undefined
-              ? ""
-              : say("witness.domain", {
+            (domain !== undefined
+              ? say("witness.domain", {
                   domain:
                     domainPtr === undefined
                       ? domain
                       : inputText(domainPtr, domain),
-                }))
+                })
+              : directoryName !== undefined
+                ? say("witness.directory", {
+                    name:
+                      namePtr === undefined
+                        ? directoryName
+                        : inputText(namePtr, directoryName),
+                  })
+                : "")
         : // No key marks it, so the name is the node's own words: quoted, unless the whole string is a URL or a
           // bare hostname, which read as the node's string without help (#659, Sherlock2).
           !isUrlOrHost(raw)
@@ -7383,6 +7499,14 @@ function drawRowsPage(
             ? raw
             : inputText(ptr, raw),
     );
+    const word =
+      domain !== undefined
+        ? `domain:${domain}`
+        : directoryName !== undefined
+          ? `name:${directoryName}`
+          : undefined;
+    if (own && word !== undefined) directoryWords.set(mention, word);
+    return mention;
   };
   // A pack line with each WITNESS_MARK replaced, in order, by a mention.
   const withMentions = (
@@ -7643,6 +7767,10 @@ function drawRowsPage(
                 s.src === undefined
                   ? undefined
                   : `${s.src.slice("input:".length)}/own_witness_domain`,
+                s.ownName,
+                s.src === undefined
+                  ? undefined
+                  : `${s.src.slice("input:".length)}/own_witness_name`,
               ),
             ])
           : [say("slot.timestamped.at", { at })];
@@ -7980,15 +8108,20 @@ function drawRowsPage(
                   ", ",
                 ),
               }),
-              sharing.witnesses.map((w, i) =>
-                witnessMention(
+              sharing.witnesses.map((w, i) => {
+                const detail = sharing.ownDetails?.get(i);
+                return witnessMention(
                   w,
                   sharing.own_witnesses?.includes(i) === true,
                   `/sharing/witnesses/${i}`,
-                  sharing.own_witness_domain,
-                  "/sharing/own_witness_domain",
-                ),
-              ),
+                  detail?.domain ?? sharing.own_witness_domain,
+                  detail?.domain !== undefined
+                    ? `${detail.pointer}/own_witness_domain`
+                    : "/sharing/own_witness_domain",
+                  detail?.name,
+                  detail && `${detail.pointer}/own_witness_name`,
+                );
+              }),
             )
           : say("shares.witnesses.none"),
       );
@@ -8250,6 +8383,8 @@ function drawRowsPage(
               "/chain/witness/by",
               w.ownDomain,
               "/chain/witness/own_witness_domain",
+              w.ownName,
+              "/chain/witness/own_witness_name",
             ),
           ])
         : []),
@@ -9740,6 +9875,7 @@ function drawRowsPage(
             tree,
             // Built through `el`, which turns the pack's marked words into their elements.
             () => el("span", null, say("witness.short")).children,
+            (mention) => directoryWords.get(mention),
           ),
   };
 }
@@ -9748,24 +9884,43 @@ function drawRowsPage(
  * The witness's full name goes at its first mention in reading order (#607), whatever order the code built the
  * mentions in (#1282: the trust block comes before the settings list). Every mention is built from its own
  * source in full; the later ones are shortened here. With two different witnesses every one stays in full,
- * since "the witness" would not say which.
+ * since "the witness" would not say which. So do the mentions of one name when the reader's directory says two
+ * different things of it (domains or names, as shown), and the first mention that says the one thing it says
+ * (#2555).
  */
 function shortenLaterWitnessMentions(
   root: HistoryElement,
   short: () => HistoryElement["children"],
+  words: (mention: HistoryElement) => string | undefined,
 ): HistoryElement {
   const attr = (e: HistoryElement, name: string): string | undefined =>
     e.attrs.find(([k]) => k === name)?.[1];
-  const seen = new Set<string>();
+  // Everything the directory says of each name, over the whole page, before any mention is shortened.
+  const all = new Map<string, Set<string>>();
+  const collect = (n: HistoryElement | string): void => {
+    if (typeof n === "string") return;
+    const word = words(n);
+    if (word !== undefined) {
+      const key = attr(n, "data-witness-name") ?? "";
+      all.set(key, (all.get(key) ?? new Set()).add(word));
+    }
+    n.children.forEach(collect);
+  };
+  collect(root);
+  const seen = new Map<string, Set<string>>();
   const rebuild = (n: HistoryElement | string): HistoryElement | string => {
     if (typeof n === "string") return n;
     if (attr(n, "data-witness-mention") === undefined)
       return { ...n, children: n.children.map(rebuild) };
     const key = attr(n, "data-witness-name") ?? "";
-    if (!seen.has(key)) {
-      seen.add(key);
+    const word = words(n);
+    const earlier = seen.get(key);
+    const said = earlier ?? new Set<string>();
+    seen.set(key, said);
+    const fresh = word !== undefined && !said.has(word);
+    if (word !== undefined) said.add(word);
+    if (earlier === undefined || fresh || (all.get(key)?.size ?? 0) > 1)
       return n;
-    }
     return {
       ...n,
       attrs: n.attrs.map(

@@ -80,6 +80,7 @@
     "witness.short": "the witness",
     "witness.own": "a witness your directory lists as its own",
     "witness.domain": " ({domain})",
+    "witness.directory": " (“{name}”)",
     "witness.quoted": "“{name}”",
     "slot.timestamped.by": "{at} · by {by}",
     "slot.part": "through step {k} of {n}",

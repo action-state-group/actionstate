@@ -241,6 +241,8 @@ describe("the view's own pack", () => {
           k !== "card.stamp.state.no_countersign" &&
           // Sherlock2's wording for a witness the directory's key marks as ours (#638), the receipt's own words.
           k !== "witness.own" &&
+          // Sherlock's wording for the reader's directory's name of an own witness (#2555).
+          k !== "witness.directory" &&
           // Sherlock2's words for an owner page's "none": "No countersignature" in both places it is said, the row's
           // result line (#825 ruling, #877 item 3; #790 had "not countersigned").
           !(
@@ -1610,6 +1612,200 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     slot["own"] = true;
     slot["own_witness_domain"] = DOMAIN;
     expect(mentions(drawn(m))).toEqual([`true|${LABEL}`]);
+  });
+  const PHRASE = "a witness your directory lists as its own";
+  /** A settings list of two own witnesses, `entries` as `own_witnesses`, the chain's witness left unmarked. */
+  const twoOwn = (entries: Json[], extra: Json = {}): Json => {
+    const m = clone(vectors.cases["mesh-witness-own"] as Json) as Json;
+    const chainWitness = (m["chain"] as Json)["witness"] as Json;
+    delete chainWitness["own"];
+    delete chainWitness["own_witness_domain"];
+    chainWitness["by"] = "third.example.test";
+    const sharing = m["sharing"] as Json;
+    delete sharing["own_witness_domain"];
+    sharing["witnesses"] = ["node says one", "node says two"];
+    sharing["own_witnesses"] = [0, 1];
+    sharing["own_witness_details"] = entries;
+    Object.assign(sharing, extra);
+    return m;
+  };
+  const listed = (input: Json): string[] =>
+    mentions(drawn(input)).filter((m) => m.startsWith("true|"));
+  it("tells two own witnesses apart by their domains, each beside its own place (#2555)", () => {
+    expect(
+      listed(
+        twoOwn([
+          { place: 1, own_witness_domain: "two.example.test" },
+          { place: 0, own_witness_domain: "one.example.test" },
+        ]),
+      ),
+    ).toEqual([
+      `true|${PHRASE} (one.example.test)`,
+      `true|${PHRASE} (two.example.test)`,
+    ]);
+  });
+  it("tells them apart by the names of the reader's directory, never the node's (#2555)", () => {
+    const got = listed(
+      twoOwn([
+        { place: 0, own_witness_name: "First" },
+        { place: 1, own_witness_name: '<b>"Second"</b>' },
+      ]),
+    );
+    expect(got).toEqual([
+      `true|${PHRASE} (“First”)`,
+      `true|${PHRASE} (“<b>"Second"</b>”)`,
+    ]);
+    expect(got.join(" ")).not.toContain("node says");
+    expect(
+      drawn(twoOwn([{ place: 0, own_witness_name: "<b>x</b>" }])).querySelector(
+        "[data-witness-mention] b",
+      ),
+    ).toBeNull();
+  });
+  it("keeps the phrase alone with no directory name, says the domain over a name, and reads the old single domain (#2555)", () => {
+    expect(listed(twoOwn([{ place: 1, own_witness_name: "   " }]))).toEqual([
+      `true|${PHRASE}`,
+      `true|${PHRASE}`,
+    ]);
+    expect(
+      listed(
+        twoOwn(
+          [
+            { place: 0, own_witness_name: "First" },
+            { place: 1, own_witness_domain: "two.example.test" },
+          ],
+          { own_witness_domain: "all.example.test" },
+        ),
+      ),
+    ).toEqual([
+      `true|${PHRASE} (all.example.test)`,
+      `true|${PHRASE} (two.example.test)`,
+    ]);
+  });
+  it("says the directory's name on the chain's own witness, and refuses one without the own mark (#2555)", () => {
+    const m = clone(vectors.cases["mesh-witness-own"] as Json) as Json;
+    const slot = (m["chain"] as Json)["witness"] as Json;
+    delete slot["own_witness_domain"];
+    delete (m["sharing"] as Json)["own_witness_domain"];
+    slot["own_witness_name"] = "Ours";
+    expect(mentions(drawn(m))[0]).toBe(`true|${PHRASE} (“Ours”)`);
+    delete slot["own"];
+    expect(renderHistoryView(m, document.createElement("div"))).toBe(false);
+  });
+  it("refuses an own witness entry out of range, twice, or with an unknown member (#2555)", () => {
+    for (const entries of [
+      [{ place: 2 }],
+      [{ place: 0 }, { place: 0 }],
+      [{ place: 0, name: "node's" }],
+      [{ own_witness_name: "no place" }],
+    ])
+      expect(
+        renderHistoryView(twoOwn(entries), document.createElement("div")),
+      ).toBe(false);
+  });
+  it("never calls two own witnesses the witness when the node gave them one name (#2555)", () => {
+    for (const member of ["own_witness_name", "own_witness_domain"]) {
+      const input = twoOwn([
+        { place: 0, [member]: "one.example.test" },
+        { place: 1, [member]: "two.example.test" },
+      ]);
+      (input["sharing"] as Json)["witnesses"] = ["same", "same"];
+      (input["chain"] as Json)["witness"] = clone(
+        (vectors.cases["mesh-witness-own"] as Json)["chain"] as Json,
+      )["witness"];
+      const chainWitness = (input["chain"] as Json)["witness"] as Json;
+      chainWitness["by"] = "same";
+      delete chainWitness["own_witness_domain"];
+      const got = listed(input);
+      expect(got.join(" ")).toContain("one.example.test");
+      expect(got.join(" ")).toContain("two.example.test");
+      expect(got).not.toContain("true|the witness");
+    }
+  });
+  it("keeps a later mention in full only when it says something new of the witness (#2555)", () => {
+    const sameName = (details: Json[], extra: Json = {}): string[] => {
+      const input = twoOwn(details, extra);
+      (input["sharing"] as Json)["witnesses"] = ["same", "same"];
+      // One name on the whole page, so the shortening rule is in play.
+      (input["chain"] as Json)["witness"] = { state: "none" };
+      return listed(input);
+    };
+    expect(sameName([{ place: 1, own_witness_name: "Second" }])).toEqual([
+      `true|${PHRASE}`,
+      `true|${PHRASE} (“Second”)`,
+    ]);
+    expect(
+      sameName([
+        { place: 0, own_witness_domain: "one.example.test" },
+        { place: 1, own_witness_name: "one.example.test" },
+      ]),
+    ).toEqual([
+      `true|${PHRASE} (one.example.test)`,
+      `true|${PHRASE} (“one.example.test”)`,
+    ]);
+    // A shared domain is what both say, whatever names sit under it.
+    expect(
+      sameName(
+        [
+          { place: 0, own_witness_name: "First" },
+          { place: 1, own_witness_name: "Second" },
+        ],
+        { own_witness_domain: "all.example.test" },
+      ),
+    ).toEqual([`true|${PHRASE} (all.example.test)`, "true|the witness"]);
+  });
+  it("drops nothing the directory says, and never says the witness for two of them, in any combination (#2555)", () => {
+    const WORDS = [
+      undefined,
+      ["own_witness_name", "a.example.test", "(“a.example.test”)"],
+      ["own_witness_name", "b.example.test", "(“b.example.test”)"],
+      ["own_witness_domain", "a.example.test", "(a.example.test)"],
+    ] as const;
+    for (const chain of WORDS)
+      for (const first of WORDS)
+        for (const second of WORDS) {
+          const input = twoOwn(
+            [first, second].flatMap((w, place) =>
+              w ? [{ place, [w[0]]: w[1] }] : [],
+            ),
+          );
+          (input["sharing"] as Json)["witnesses"] = ["same", "same"];
+          const slot = clone(
+            ((vectors.cases["mesh-witness-own"] as Json)["chain"] as Json)[
+              "witness"
+            ] as Json,
+          ) as Json;
+          slot["by"] = "same";
+          delete slot["own_witness_domain"];
+          if (chain) slot[chain[0]] = chain[1];
+          (input["chain"] as Json)["witness"] = slot;
+          const got = listed(input);
+          const label = JSON.stringify([chain, first, second]);
+          const shown = new Set(
+            [chain, first, second].flatMap((w) => (w ? [w[2]] : [])),
+          );
+          expect(got.length, label).toBe(3);
+          for (const word of shown)
+            expect(got.join(" "), label).toContain(word);
+          if (shown.size > 1)
+            expect(got, label).not.toContain("true|the witness");
+        }
+  });
+  it("reads an empty directory name as none, on the list and on the slot (#2555)", () => {
+    expect(listed(twoOwn([{ place: 0, own_witness_name: "" }]))[0]).toBe(
+      `true|${PHRASE}`,
+    );
+    const m = clone(vectors.cases["mesh-witness-own"] as Json) as Json;
+    const slot = (m["chain"] as Json)["witness"] as Json;
+    delete slot["own_witness_domain"];
+    delete (m["sharing"] as Json)["own_witness_domain"];
+    slot["own_witness_name"] = "";
+    expect(mentions(drawn(m))[0]).toBe(`true|${PHRASE}`);
+  });
+  it("refuses details for a witness the list does not mark as own (#2555)", () => {
+    const input = twoOwn([{ place: 1, own_witness_name: "x" }]);
+    (input["sharing"] as Json)["own_witnesses"] = [0];
+    expect(renderHistoryView(input, document.createElement("div"))).toBe(false);
   });
   it("an own witness says no domain unless the host gave one, and says the one it gave as plain text (#782)", () => {
     const m = clone(vectors.cases["mesh-witness-own"]) as Json;
