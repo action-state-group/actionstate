@@ -460,3 +460,41 @@ def test_a_code_that_may_be_spent_is_not_asked_about_again(monkeypatch, outcome)
     with pytest.raises(ds.Said, match="already used"):
         ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
     assert len(calls) == 1
+
+
+def test_two_payments_of_one_agreement_at_once_put_it_to_the_person_once(monkeypatch):
+    """#2448: the second call waits for the order lock, then finds the code spent; it is never put to the person."""
+    import threading
+    import types
+    import desktop_server as ds
+    asked, entered, release, refused = [], threading.Event(), threading.Event(), []
+
+    def buy(*a):
+        asked.append(a)
+        entered.set()
+        assert release.wait(10)
+        return types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda *a: None), pay_lock=threading.Lock(), deals=[],
+                              keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"))
+    agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
+    monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=buy))
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
+    monkeypatch.setattr(ds, "_count_order", lambda *a: None)
+
+    def pay():
+        try:
+            ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+        except ds.Said as exc:
+            refused.append(str(exc))
+    first, second = threading.Thread(target=pay), threading.Thread(target=pay)
+    first.start()
+    assert entered.wait(10)
+    second.start()
+    second.join(0.2)
+    assert second.is_alive() and not refused  # it waits for the first's outcome
+    release.set()
+    first.join(10)
+    second.join(10)
+    assert len(asked) == 1 and len(refused) == 1 and "already used" in refused[0]
