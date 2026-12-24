@@ -373,24 +373,68 @@ describe.skipIf(executablePath === undefined)(
           writeFileSync(file, await deal.html("light"));
           await page.goto(`file://${file}`);
           await page.waitForSelector(".cv-rcpt-circle__name");
-          expect(
-            await page.evaluate(() =>
-              [...document.querySelectorAll(".cv-rcpt-circle__label")]
-                .filter((label) => {
-                  const circle = label.closest(".cv-rcpt-circle")!;
-                  return (
-                    label.parentElement!.getBoundingClientRect().width >
-                    circle.getBoundingClientRect().width + 1
-                  );
-                })
-                .map((label) => label.textContent),
-            ),
-          ).toEqual([]);
+          // The words themselves, the fact caption's too: each line of text
+          // stands between its circle's edges.
+          const measured = await page.evaluate(() => {
+            const outside: string[] = [];
+            const circles = [...document.querySelectorAll(".cv-rcpt-circle")];
+            for (const circle of circles) {
+              const edge = circle.getBoundingClientRect();
+              for (const said of circle.querySelectorAll(
+                ".cv-rcpt-circle__label, [data-fact-words]",
+              )) {
+                const range = document.createRange();
+                range.selectNodeContents(said);
+                for (const r of range.getClientRects())
+                  if (r.left < edge.left - 1 || r.right > edge.right + 1)
+                    outside.push(said.textContent!);
+              }
+            }
+            return {
+              outside: [...new Set(outside)],
+              facts: document.querySelectorAll("[data-fact-words]").length,
+            };
+          });
+          expect(measured.facts).toBeGreaterThan(0);
+          expect(measured.outside).toEqual([]);
         } finally {
           await page.close();
         }
       },
       120_000,
     );
+
+    it("draws the line-break points over a very long record without failing", async () => {
+      const page = await browser.newPage();
+      try {
+        const built = await build({
+          entryPoints: ["src/technical-details-tree.ts"],
+          bundle: true,
+          format: "iife",
+          globalName: "Tree",
+          write: false,
+        });
+        await page.setContent("<!doctype html><body></body>");
+        await page.addScriptTag({ content: built.outputFiles[0]!.text });
+        expect(
+          await page.evaluate(() => {
+            const pre = document.createElement("pre");
+            const text = "long_field_name " + "a ".repeat(70_000);
+            pre.textContent = text;
+            (
+              window as unknown as {
+                Tree: { allowBreaks: (el: HTMLElement) => void };
+              }
+            ).Tree.allowBreaks(pre);
+            return {
+              same: pre.textContent === text,
+              breaks: pre.querySelectorAll("wbr").length,
+            };
+          }),
+        ).toEqual({ same: true, breaks: 2 });
+      } finally {
+        await page.close();
+      }
+    }, 120_000);
   },
 );

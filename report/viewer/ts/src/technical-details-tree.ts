@@ -58,7 +58,8 @@ export function allowBreaks<T extends HTMLElement>(root: T): T {
       texts.push(n as Text);
   for (const text of texts) {
     const command = text.parentElement?.closest("code, pre, .td-mono") !== null;
-    const nodes: (Node | string)[] = [];
+    // A fragment, not an argument list: a long record holds more pieces than a call can take.
+    const nodes = doc.createDocumentFragment();
     let cut = false;
     for (const run of text.data.split(/(\s+)/u)) {
       for (const [i, piece] of (command ? run.split(FLAG) : [run]).entries()) {
@@ -66,19 +67,19 @@ export function allowBreaks<T extends HTMLElement>(root: T): T {
           const flag = doc.createElement("span");
           flag.className = "cv-flag";
           flag.textContent = piece;
-          nodes.push(flag);
+          nodes.append(flag);
           cut = true;
           continue;
         }
         const parts = run.length < LONG_RUN ? [piece] : piece.split(NAME_BREAK);
         cut ||= parts.length > 1;
         parts.forEach((p, j) => {
-          if (j > 0) nodes.push(doc.createElement("wbr"));
-          nodes.push(p);
+          if (j > 0) nodes.append(doc.createElement("wbr"));
+          nodes.append(p);
         });
       }
     }
-    if (cut) text.replaceWith(...nodes);
+    if (cut) text.replaceWith(nodes);
   }
   return root;
 }
