@@ -457,6 +457,15 @@ grep -q "Could not decide" "$work/airline-report.txt" || fail "airline report: t
 grep -qE "(^|[^0-9])0 (evaluations|rule checks) with an unknown result" "$work/airline-report.txt" || fail "airline report: the page does not say how many evaluations are unknown"
 grep -q "of 50" "$work/airline-report.txt" || fail "airline report: the page does not count its 50 conversations"
 echo "airline report page: 50 case lines, tallies drawn"
+
+step "step 8c (optional): the page where the holder withheld content"
+PATH="$(dirname "$CTL"):$PATH" bash "$REPO/examples/quickstart/withheld_page.sh" ./airline-report ./withheld-report \
+  >"$work/withheld.out" 2>&1 || { tail -n 20 "$work/withheld.out"; fail "withheld_page.sh did not build the page"; }
+python3 "$REPO/judge/tests/dump_dom.py" "$CHROME" "file://$work/w/withheld-report/report.html" "$work/chrome-withheld" \
+  >"$work/withheld.dom" 2>"$work/chrome-withheld.log" || { tail -n 20 "$work/chrome-withheld.log"; fail "withheld page: Chrome gave no DOM"; }
+page_text "$work/withheld.dom" >"$work/withheld.txt"
+grep -q "Withheld by the holder" "$work/withheld.txt" || fail "withheld page: no claim reads Withheld by the holder"
+echo "withheld page: claims read Withheld by the holder"
 fi
 
 if [[ "$PART" != airline ]]; then  # part eu
