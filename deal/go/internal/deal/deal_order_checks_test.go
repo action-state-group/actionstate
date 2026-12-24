@@ -144,5 +144,5 @@ func TestOrderChecksNewestWinsAndTheDealStillReads(t *testing.T) {
 	require.NoError(t, err, listed)
 	assert.Equal(t, 1, strings.Count(listed, "\tdeal\topen\t"), "the order book is no deal of its own: %s", listed)
 	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
-	assert.NotContains(t, reportFile(t, dealID, "--withheld", "--bundle"), "a second event")
+	assert.NotContains(t, reportFile(t, dealID, "--bundle", "--withheld"), "a second event")
 }
