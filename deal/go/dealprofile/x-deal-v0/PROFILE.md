@@ -1194,7 +1194,12 @@ At every check, after the `check` record is sealed:
     per failing finding (with its limit and value), and the check pauses. A finding the
     checker reports as `not_evaluable` with the reason `declared, not measured` (a rule its
     ruleset declares and it does not measure) is never a difference: it never moves the verdict,
-    and the approval text and the user's own receipt name it quietly beside it;
+    and the approval text and the user's own receipt name it quietly beside it. A `not_evaluable`
+    finding with no `check`, for a fact the check found missing and the ruleset says is only
+    recorded when missing, never moves the verdict and, unless the checker's own `verdict` is
+    `not_evaluable`, adds no difference. It stays
+    `not_evaluable` ("could not tell"): a check looked for the fact, so it is not
+    called unmeasured;
   - `deny` adds `rules_deny` differences, and the verdict is `deny` with no way to proceed.
   - Each difference's words follow its own finding's `disposition`: under a `deny`, a rule
     that only asks reads "Your rules ask for approval", and one with no disposition reads
