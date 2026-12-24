@@ -1,0 +1,1826 @@
+{
+  "set": "sample-manifest-draw-v2",
+  "spec": "spec/judge-record-family-v1.md",
+  "sides": [
+    "buyer",
+    "seller"
+  ],
+  "cases": [
+    {
+      "id": "drawn",
+      "description": "The seller leaves d3 off its list: d3, backed, is a candidate, and two of the four are drawn",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "drawn",
+        "seed": "7a8739e8f3d57e975f8f3e9f0043c1f6d9b493e5cc7b1e9fe223910b479678c1",
+        "candidates": [
+          "d1",
+          "d2",
+          "d3",
+          "d4"
+        ],
+        "cases": [
+          "d2",
+          "d3"
+        ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "both-list-everything",
+      "description": "The seller lists d3 too: the same candidates, and no finding",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "d2853ae107ff9dfc05d7e02e15e4020f593a2d5f1ce5b2571696d41fd7039503d2853ae107ff9dfc05d7e02e15e4020f593a2d5f1ce5b2571696d41fd7039503"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "drawn",
+        "seed": "8fc1899e40d068bf2fe44db2a97867d82c0be3fe68463a2b665d200a3548b13c",
+        "candidates": [
+          "d1",
+          "d2",
+          "d3",
+          "d4"
+        ],
+        "cases": [
+          "d2",
+          "d3"
+        ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": []
+      }
+    },
+    {
+      "id": "invented-references",
+      "description": "The seller adds two references with no record both signed: named, closed, and the same candidates",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              },
+              {
+                "reference": "x1",
+                "records": false
+              },
+              {
+                "reference": "x2",
+                "records": false
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "85c4e486954264b7406130b2a64efd308c7f48ca70934e015bb6695211896a5e85c4e486954264b7406130b2a64efd308c7f48ca70934e015bb6695211896a5e"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "drawn",
+        "seed": "e91e743ed7348f2c61d8009eb061f4407a376ce78bf66057d436a77677cfcbde",
+        "candidates": [
+          "d1",
+          "d2",
+          "d3",
+          "d4"
+        ],
+        "cases": [
+          "d2",
+          "d4"
+        ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          },
+          {
+            "reference": "x1",
+            "listed_by": "seller",
+            "backed": false
+          },
+          {
+            "reference": "x2",
+            "listed_by": "seller",
+            "backed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "record-withheld",
+      "description": "The records the buyer's list names for d3 are not supplied: not checked, never closed as unbacked",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          }
+        ],
+        "withheld": [
+          "d3"
+        ]
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "the buyer did not supply a listed record",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "record-withheld-on-a-shared-deal",
+      "description": "Both list d1, only the buyer's list names its records, and they are not supplied: not checked",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": false
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "416a111100fd8ca6339b08f8fdb2c0ab0c2e28b95d6df156d21952be8b9480b3416a111100fd8ca6339b08f8fdb2c0ab0c2e28b95d6df156d21952be8b9480b3"
+          }
+        ],
+        "withheld": [
+          "d1"
+        ]
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "the buyer did not supply a listed record",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nothing-backed",
+      "description": "No list carries records for any deal, one of them on both: no candidate",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "x1",
+                "records": false
+              },
+              {
+                "reference": "z1",
+                "records": false
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "f71897a1e4242da74ff0c4c59297ce807bb104e349141db2cd28bcfdaf87a05af71897a1e4242da74ff0c4c59297ce807bb104e349141db2cd28bcfdaf87a05a"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "y1",
+                "records": false
+              },
+              {
+                "reference": "z1",
+                "records": false
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "34ec44fbfeb62545ef861d1f918d3e36a45aba30953735e2638a0440d789226934ec44fbfeb62545ef861d1f918d3e36a45aba30953735e2638a0440d7892269"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "no_draw",
+        "reason": "no_candidate",
+        "candidate_count": 0,
+        "unbacked_shared_count": 1,
+        "one_sided": [
+          {
+            "reference": "x1",
+            "listed_by": "buyer",
+            "backed": false
+          },
+          {
+            "reference": "y1",
+            "listed_by": "seller",
+            "backed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "move-closes-attempt",
+      "description": "A move registered under both subjects before the seller committed; the seller's later commitment under the old attempt draws nothing",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 11,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 12,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "no_draw",
+        "reason": "attempt_closed",
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "after-a-move",
+      "description": "The new attempt, after the counting move, draws",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 2,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 11,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 12,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 13,
+            "subject": "example-pair/2026-W39/buyer/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "111e8fae677d90aeec5838f41202063e2c1b7b71ad60da74a15c85d1bba780ce111e8fae677d90aeec5838f41202063e2c1b7b71ad60da74a15c85d1bba780ce"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "92160995a611998acb79ed42022a5a050ee592bc390a22d73129002b1ddbaf5892160995a611998acb79ed42022a5a050ee592bc390a22d73129002b1ddbaf58"
+          },
+          {
+            "leaf_index": 30,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "6cafd683b9acc3e8717f66997e5b04a92d4cd37fde3c59f83db9c1d33bd10f216cafd683b9acc3e8717f66997e5b04a92d4cd37fde3c59f83db9c1d33bd10f21"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "drawn",
+        "seed": "a6dede75c1cef0dd186b939af646251de5bba78153bab91dc246ef075e81b1a3",
+        "candidates": [
+          "d1",
+          "d2",
+          "d3",
+          "d4"
+        ],
+        "cases": [
+          "d1",
+          "d2"
+        ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "move-after-seed",
+      "description": "A move registered after both commitments does not count: the old attempt still draws",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          },
+          {
+            "leaf_index": 21,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 22,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "move"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "drawn",
+        "seed": "7a8739e8f3d57e975f8f3e9f0043c1f6d9b493e5cc7b1e9fe223910b479678c1",
+        "candidates": [
+          "d1",
+          "d2",
+          "d3",
+          "d4"
+        ],
+        "cases": [
+          "d2",
+          "d3"
+        ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "move-held-back",
+      "description": "One half of a move registered before the seller committed, the other after: at the later one both subjects had a commitment, so it does not count",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 11,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          },
+          {
+            "leaf_index": 21,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "move"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "drawn",
+        "seed": "7a8739e8f3d57e975f8f3e9f0043c1f6d9b493e5cc7b1e9fe223910b479678c1",
+        "candidates": [
+          "d1",
+          "d2",
+          "d3",
+          "d4"
+        ],
+        "cases": [
+          "d2",
+          "d3"
+        ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "move-under-one-subject",
+      "description": "A move registered under one subject only does not count",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          },
+          {
+            "leaf_index": 21,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "move"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "drawn",
+        "seed": "7a8739e8f3d57e975f8f3e9f0043c1f6d9b493e5cc7b1e9fe223910b479678c1",
+        "candidates": [
+          "d1",
+          "d2",
+          "d3",
+          "d4"
+        ],
+        "cases": [
+          "d2",
+          "d3"
+        ],
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "second-attempt-without-a-move",
+      "description": "A second attempt while the first is still open draws nothing",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 2,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          },
+          {
+            "leaf_index": 30,
+            "subject": "example-pair/2026-W39/buyer/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "066c492912db390d815f4afc693fa16827cce24525082eade5518524372e5794066c492912db390d815f4afc693fa16827cce24525082eade5518524372e5794"
+          },
+          {
+            "leaf_index": 31,
+            "subject": "example-pair/2026-W39/seller/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "4fceb13224a4affbc6a4ab3e755c668fcb01a20265c5c98a91b95ba462acd6224fceb13224a4affbc6a4ab3e755c668fcb01a20265c5c98a91b95ba462acd622"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "no_draw",
+        "reason": "earlier_attempt_open",
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "unobtained-earlier-entry",
+      "description": "An entry before the seller's commitment whose statement nobody supplies",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 15,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "unobtained"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "an earlier entry under this subject is unexplained",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unobtained-buyer-entry",
+      "description": "An entry before the buyer's commitment whose statement nobody supplies",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 5,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "unobtained"
+          },
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "an earlier entry under this subject is unexplained",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unobtained-on-a-closed-attempt",
+      "description": "A closed attempt with an unexplained entry: not checked, not no_draw",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 11,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 12,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 15,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "unobtained"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "an earlier entry under this subject is unexplained",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unobtained-on-an-early-second-attempt",
+      "description": "A second attempt, the first still open, with an unexplained entry",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 2,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          },
+          {
+            "leaf_index": 30,
+            "subject": "example-pair/2026-W39/buyer/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "066c492912db390d815f4afc693fa16827cce24525082eade5518524372e5794066c492912db390d815f4afc693fa16827cce24525082eade5518524372e5794"
+          },
+          {
+            "leaf_index": 31,
+            "subject": "example-pair/2026-W39/seller/2",
+            "statement": "unobtained"
+          },
+          {
+            "leaf_index": 32,
+            "subject": "example-pair/2026-W39/seller/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "ebf4808cfb8d372ad26a3c679b430fabe453e5e745c9e0268a920392a0ed1ab8ebf4808cfb8d372ad26a3c679b430fabe453e5e745c9e0268a920392a0ed1ab8"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "an earlier entry under this subject is unexplained",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "record-withheld-on-a-closed-attempt",
+      "description": "A closed attempt, and a listed record is not supplied",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 11,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 12,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "move"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          }
+        ],
+        "withheld": [
+          "d3"
+        ]
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "the buyer did not supply a listed record",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "record-withheld-on-an-early-second-attempt",
+      "description": "A second attempt, the first still open, and a listed record is not supplied",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 2,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6894f97aaa23eea713ba5c327aafb0b8435fff1a10e7de80daf76a9fd437e6ab6"
+          },
+          {
+            "leaf_index": 30,
+            "subject": "example-pair/2026-W39/buyer/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "066c492912db390d815f4afc693fa16827cce24525082eade5518524372e5794066c492912db390d815f4afc693fa16827cce24525082eade5518524372e5794"
+          },
+          {
+            "leaf_index": 31,
+            "subject": "example-pair/2026-W39/seller/2",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "4fceb13224a4affbc6a4ab3e755c668fcb01a20265c5c98a91b95ba462acd6224fceb13224a4affbc6a4ab3e755c668fcb01a20265c5c98a91b95ba462acd622"
+          }
+        ],
+        "withheld": [
+          "d3"
+        ]
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "the buyer did not supply a listed record",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "record-withheld-with-different-rules",
+      "description": "The commitments carry different rules, and a listed record is not supplied",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "receipt_signature": "f92664e9f2b7562941f151dbbd48584bc3b9d3fcf77f0cdc092d92511a3b5217f92664e9f2b7562941f151dbbd48584bc3b9d3fcf77f0cdc092d92511a3b5217"
+          }
+        ],
+        "withheld": [
+          "d3"
+        ]
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "the buyer did not supply a listed record",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unobtained-and-no-commitment",
+      "description": "An unexplained entry and no commitment of the seller: nothing to compare",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 15,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "unobtained"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "not_checked",
+        "reason": "an earlier entry under this subject is unexplained"
+      }
+    },
+    {
+      "id": "missing-commitment",
+      "description": "The seller committed nothing",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "no_draw",
+        "reason": "missing_commitment"
+      }
+    },
+    {
+      "id": "different-rules",
+      "description": "The seller leaves d3 off and commits to a different rule: no draw, and d3 is still named",
+      "inputs": {
+        "sample_size": 2,
+        "attempt": 1,
+        "listing": [
+          {
+            "leaf_index": 10,
+            "subject": "example-pair/2026-W39/buyer/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d3",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "receipt_signature": "78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d78612816cb2d216319c599c6211e2d34c9a7e277a02f8b9d6e5cdc8aa40bc61d"
+          },
+          {
+            "leaf_index": 20,
+            "subject": "example-pair/2026-W39/seller/1",
+            "statement": "commitment",
+            "list": [
+              {
+                "reference": "d1",
+                "records": true
+              },
+              {
+                "reference": "d2",
+                "records": true
+              },
+              {
+                "reference": "d4",
+                "records": true
+              }
+            ],
+            "rule_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "receipt_signature": "f92664e9f2b7562941f151dbbd48584bc3b9d3fcf77f0cdc092d92511a3b5217f92664e9f2b7562941f151dbbd48584bc3b9d3fcf77f0cdc092d92511a3b5217"
+          }
+        ],
+        "withheld": []
+      },
+      "expected": {
+        "outcome": "no_draw",
+        "reason": "different_rules",
+        "candidate_count": 4,
+        "unbacked_shared_count": 0,
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer",
+            "backed": true
+          }
+        ]
+      }
+    }
+  ]
+}

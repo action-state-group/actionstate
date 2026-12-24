@@ -63,6 +63,8 @@ STATUS_8 = ("Conformance vectors for the informational Standard History Derivati
             "(spec/standard-history-v0.md), standard_history/8: /7 with two seller tallies: the disputes "
             "received on deals the holder provided that are still unanswered with the response window passed, or that "
             "still wait for an answer, and those deals by the forum classes their agreements name. Every digest is a label digest for these vectors only.")
+STATUS_9 = ("Conformance vectors for the informational Standard History Derivation v0 "
+            "(spec/standard-history-v0.md), standard_history/9 (SH §18).")
 STATUS_F = ("Conformance vectors for the informational Standard History Derivation v0 "
             "(spec/standard-history-v0.md section 16.1): a ruling's finality as of the card's time, from its "
             "mark, its challenge_by and a challenge. Every time is a UTC time to the second.")
@@ -71,6 +73,7 @@ SH5 = "standard_history/5"
 SH6 = "standard_history/6"
 SH7 = "standard_history/7"
 SH8 = "standard_history/8"
+SH9 = "standard_history/9"
 PROPERTIES = ("card_form", "counts_integral", "denominator", "window_from_policy", "as_of",
               "counts_recompute")
 
@@ -1590,6 +1593,152 @@ def cases_8() -> list:
     ]
 
 
+# SH §18.2: the settlements the holder's records name, one label per x402 settlement.
+def settlement(name: str) -> str:
+    return label("x402 settlement " + name)
+
+
+# deal -> the settlement of each of its payment rows, in order; None, or no entry, where none passed.
+# deal-306's second payment has none; deal-303 names deal-301's, and deal-603 that of deal-600, which is
+# outside the window.
+SETTLED_9 = {"deal-301": [settlement("a")], "deal-302": [settlement("b")], "deal-303": [settlement("a")],
+             "deal-306": [settlement("c"), None], "deal-314": [settlement("d")], "deal-600": [settlement("e")],
+             "deal-603": [settlement("e")]}
+
+
+def deals9(settled: dict | None = None) -> list:
+    """DEALS_8 as /9 entries: each row result gains `settlement`."""
+    named = {**SETTLED_9, **(settled or {})}
+    out = copy.deepcopy(DEALS_8)
+    for d in out:
+        passed = list(named.get(d["deal"], []))
+        for r in d["rows"]:
+            r["settlement"] = passed.pop(0) if r["kind"] == "payment" and passed else None
+        assert not passed, d["deal"]
+    return out
+
+
+DEALS_9 = deals9()
+
+
+def outside_payment(deals: list) -> dict:
+    """SH §18.2 and §18.3 over ``deals``: one settlement supports one row, over every deal held; the
+    tally is over the deals in the window that have a payment row."""
+    winner: dict = {}
+    for d in sorted(deals, key=lambda d: (d["agreed_at"], d["deal"])):
+        for i, r in enumerate(d["rows"]):
+            if r["settlement"] is not None:
+                winner.setdefault(r["settlement"], (d["deal"], i))
+    of = settled = 0
+    for d in deals:
+        if d["agreed_at"] < "2026-07-28T12:00:00Z":
+            continue
+        payments = [(i, r) for i, r in enumerate(d["rows"]) if r["kind"] == "payment"]
+        if payments:
+            of += 1
+            settled += all(winner.get(r["settlement"]) == (d["deal"], i) for i, r in payments)
+    return {"of": of, "settled_outside": settled, "no_outside_record": of - settled}
+
+
+def card9(base: dict, *, business: dict | None = None) -> dict:
+    """A /9 card: ``base``, a /8 card, under SH9 with `counts_label`; with ``business``, its
+    outside_payment tally, a node holder's declared to be a business."""
+    c: dict = {}
+    for k, v in base.items():
+        c[k] = v
+        if k == "controller_class":
+            if business is not None:
+                c["holder_kind"], c["controller_class"] = "node", "node_declared"
+                c["holder_business"] = "declared"
+            c["counts_label"] = "self_reported"
+        if k == "agreed_forums" and business is not None:
+            c["outside_payment"] = business
+    c["derivation"] = SH9
+    return copy.deepcopy(c)
+
+
+# By hand (SH §18.2, §18.3): 18 counted deals have a payment row; deal-301, deal-302 and deal-314 are
+# settled outside.
+OUTSIDE_9 = {"of": 18, "settled_outside": 3, "no_outside_record": 15}
+PERSON_3M_9 = card9(PERSON_3M_8)
+BUSINESS_9 = card9(PERSON_3M_8, business=OUTSIDE_9)
+FULL_9 = {"policy": POLICY_3M, "as_of": AS_OF_3, "deals": DEALS_9, "derivation": SH9}
+
+
+def cases_9() -> list:
+    both_306 = deals9({"deal-306": [settlement("c"), settlement("f")]})
+    same_twice = deals9({"deal-306": [settlement("c"), settlement("c")]})
+    assert outside_payment(DEALS_9) == OUTSIDE_9 == outside_payment(same_twice)
+    covered = {"of": 18, "settled_outside": 4, "no_outside_record": 14}
+    assert outside_payment(both_306) == covered
+
+    def reports(deals: list) -> list:
+        return sorted({r["settlement"] for d in deals for r in d["rows"] if r["settlement"] is not None})
+
+    def c9(cid: str, description: str, sections: list, card_value: dict, expected: dict, *,
+           deals: list | None = None, handed: list | None = None, **inputs) -> dict:
+        deals = DEALS_9 if deals is None else deals
+        inputs = {**FULL_9, "deals": deals, **inputs}
+        out = case(cid, description, sections, card_value, expected, **inputs)
+        out["inputs"]["settlement_reports"] = reports(deals) if handed is None else handed
+        return out
+
+    def bad(cid: str, description: str, sections: list, card_value: dict, **kwargs) -> dict:
+        return c9(cid, description, sections, card_value, props(card_form="FAIL", denominator=NC,
+                                                                 counts_recompute=NC), **kwargs)
+
+    def recount(cid: str, description: str, settled: int, **kwargs) -> dict:
+        tallied = {"of": 18, "settled_outside": settled, "no_outside_record": 18 - settled}
+        return c9(cid, description, ["§18.2"], mutate(BUSINESS_9, _set("outside_payment", tallied)),
+                  props(counts_recompute="FAIL"), **kwargs)
+
+    return [
+        c9("label-only", "PERSON_3M_8 as a /9 card: every count self reported, no business members",
+           ["§18.1", "§18.3"], PERSON_3M_9, props()),
+        c9("business", "A node holder that declares itself a business: of its 18 counted deals with a payment, "
+           "three are settled outside; one with a second payment unsettled, one naming a settlement an earlier "
+           "deal has, and one naming the settlement of a deal outside the window are not", ["§18.2", "§18.3"],
+           BUSINESS_9, props()),
+        c9("business-every-row-settled", "deal-306's second payment has its own settlement too", ["§18.2"],
+           card9(PERSON_3M_8, business=covered), props(), deals=both_306),
+        c9("business-one-settlement-two-rows", "deal-306's two payments name one settlement: it supports one "
+           "row, so the deal is not settled outside", ["§18.2"], BUSINESS_9, props(), deals=same_twice),
+        c9("business-without-reports", "The deal entries handed over without the check reports: the counts "
+           "cannot be recomputed", ["§18.3"], BUSINESS_9, props(counts_recompute=NC), handed=[]),
+        case("business-card-only", "The same card, checked with nothing beside it", ["§18"], BUSINESS_9,
+             props(window_from_policy=NC, as_of=NC, counts_recompute=NC), derivation=SH9),
+        recount("partial-deal-counted-settled", "deal-306, with one of its two payments settled, counted as "
+                "settled outside", 4),
+        recount("settlement-counted-twice", "deal-303 counted on the settlement deal-301 has", 4),
+        recount("settlement-reused-from-outside-window", "deal-603 counted on the settlement of deal-600, which "
+                "is outside the window", 4),
+        recount("one-settlement-two-rows-counted", "one settlement counted for both of deal-306's payments", 4,
+                deals=same_twice),
+        c9("outside-payment-parts", "outside_payment's parts do not add up to its total", ["§18.3"],
+           mutate(BUSINESS_9, _set("outside_payment", {"of": 18, "settled_outside": 3, "no_outside_record": 14})),
+           props(denominator="FAIL", counts_recompute=NC)),
+        c9("outside-payment-above-counted", "outside_payment counts more deals than are counted", ["§18.3"],
+           mutate(BUSINESS_9, _set("outside_payment", {"of": 23, "settled_outside": 3, "no_outside_record": 20})),
+           props(denominator="FAIL", counts_recompute=NC)),
+        bad("label-missing", "A /9 card without counts_label", ["§18.1"],
+            mutate(PERSON_3M_9, lambda c: c.pop("counts_label"))),
+        bad("label-other-value", "counts_label with another value", ["§18.1"],
+            mutate(PERSON_3M_9, _set("counts_label", "peer_confirmed"))),
+        bad("person-declared-business", "A person holder's card carrying holder_business", ["§18.3"],
+            mutate(BUSINESS_9, lambda c: c.update(holder_kind="person", controller_class="person_declared"))),
+        bad("business-other-value", "holder_business with another value", ["§18.3"],
+            mutate(BUSINESS_9, _set("holder_business", "verified"))),
+        bad("business-without-outside-payment", "holder_business without outside_payment", ["§18.3"],
+            mutate(BUSINESS_9, lambda c: c.pop("outside_payment"))),
+        bad("outside-payment-without-business", "outside_payment without holder_business", ["§18.3"],
+            mutate(BUSINESS_9, lambda c: c.pop("holder_business"))),
+        c9("v8-card-for-v9-request", "A /8 card answering a /9 request", ["§18.3"], PERSON_3M_8,
+           props(card_form="FAIL", denominator=NC, counts_recompute=NC)),
+        case("v9-card-for-v8-request", "A /9 card answering a /8 request", ["§18.3"], PERSON_3M_9,
+             props(card_form="FAIL", denominator=NC, counts_recompute=NC), **FULL_8),
+    ]
+
+
 def finality_cases() -> list:
     """SH §16.1: a ruling's finality as of the card's time, from its mark, its challenge_by and a challenge."""
     def z(day: str) -> str:
@@ -1704,6 +1853,11 @@ PACK_STRINGS_8 = {**PACK_STRINGS_7,  # §17.3 "What a verifier shows"
                                               "window still open",
                   "deals.agreed_forums": "the holder's sales by the forums their agreements name: how many name "
                                          "none, and how many name each kind"}
+PACK_STRINGS_9 = {**PACK_STRINGS_8,  # §18.3 "What a verifier shows"
+                  "deals.self_reported": "every count on this card is self reported",
+                  "deals.holder_business": "the holder declares itself a business",
+                  "deals.outside_payment": "of the holder's deals with a payment, how many an outside record "
+                                           "shows settled, and how many have no outside record"}
 ROW_KINDS = ["delivery", "condition", "warranty", "payment", "other", "not_stated"]  # §15.1
 STATED_BY = ["none", "holder", "counterparty", "both"]  # §15.2
 RETURN_RESULT = ["at", "recorded_by", "condition"]  # §15.2
@@ -1713,7 +1867,7 @@ def check_frame(all_cases: list, instance: str = SH1) -> None:
     """HF §6.3: the instance's counting table and wording pack (``spec/history-frame/``) equal, member
     for member, what this generator's constants and cases give, and every case's ``standard`` is
     HF §4.5's acceptance rule under the table's ``may_be_not_checked``."""
-    if instance in (SH3, SH4, SH5, SH6, SH7, SH8):
+    if instance in (SH3, SH4, SH5, SH6, SH7, SH8, SH9):
         check_frame_3(all_cases, instance)
         return
     table, pack = history_frame.load(instance)
@@ -1757,19 +1911,20 @@ def check_frame(all_cases: list, instance: str = SH1) -> None:
 def check_frame_3(all_cases: list, instance: str = SH3) -> None:
     """HF §6.3 for /3 (SH §11), /4 (SH §12), /5 (SH §14) and /6 (SH §15): its counting table and
     wording pack restate the section and this generator's cases."""
-    v8 = instance == SH8
+    v9 = instance == SH9
+    v8 = instance == SH8 or v9
     v7 = instance == SH7 or v8
     v6 = instance == SH6 or v7
     v5 = instance == SH5 or v6
     v4 = instance == SH4 or v5
     table, pack = history_frame.load(instance)
-    model = PERSON_3M_8 if v8 else PERSON_3M_7 if v7 else PERSON_3M_6 if v6 else PERSON_3M_5 if v5 else PERSON_3M_4 if v4 else PERSON_3M_3
+    model = BUSINESS_9 if v9 else PERSON_3M_8 if v8 else PERSON_3M_7 if v7 else PERSON_3M_6 if v6 else PERSON_3M_5 if v5 else PERSON_3M_4 if v4 else PERSON_3M_3
     raised = model["disputes"]["raised"]
     # Only the cases checked under this token: a card answering another token's request may carry
     # that token's deals.
     every_deal = [d for c in all_cases if c["inputs"]["derivation"] == instance for d in c["inputs"].get("deals", [])]
     deal_entry = DEAL_ENTRY_4 + ["returns"] + (["forums"] if v8 else []) if v6 else DEAL_ENTRY_4 if v4 else DEAL_ENTRY_3
-    row_result = ROW_RESULT + ["kind", "stated_by"] if v6 else ROW_RESULT
+    row_result = ROW_RESULT + ["kind", "stated_by"] + (["settlement"] if v9 else []) if v6 else ROW_RESULT
     dispute_entry = (["side", "outcome", "forum"] + (["row_kind"] if v6 else []) + (["finality"] if v7 else [])
                      + (["answer"] if v8 else []))
     assert all(set(d) <= set(deal_entry) for d in every_deal), "deal entry"
@@ -1816,6 +1971,7 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
                     **({name: list(model[name]) for name in ("returns", "condition_claims", "deliveries",
                                                              "kind_not_stated")} if v6 else {}),
                     **({name: list(model[name]) for name in ("unanswered", "agreed_forums")} if v8 else {}),
+                    **({"outside_payment": list(model["outside_payment"])} if v9 else {}),
                     "band": list(model["bands"][0]), "unpriced": list(model["unpriced"]),
                     **{name: list(model[name]) for name in ("roles", "happened", "disputes")},
                     "dispute": list(raised), "by_outcome": list(raised["by_outcome"]),
@@ -1826,7 +1982,7 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
     }
     assert table == expected_table, "counting table differs from this generator"
     assert pack == {**history_frame.header("wording_pack", instance), "language": "en",
-                    "strings": PACK_STRINGS_8 if v8 else PACK_STRINGS_7 if v7 else PACK_STRINGS_6 if v6 else PACK_STRINGS_5 if v5 else PACK_STRINGS_4 if v4
+                    "strings": PACK_STRINGS_9 if v9 else PACK_STRINGS_8 if v8 else PACK_STRINGS_7 if v7 else PACK_STRINGS_6 if v6 else PACK_STRINGS_5 if v5 else PACK_STRINGS_4 if v4
                     else PACK_STRINGS_3}, \
         "wording pack differs from this generator"
     for c in all_cases:
@@ -1837,8 +1993,9 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
 def build() -> dict:
     all_cases, all_cases_2, all_cases_3, all_cases_4 = cases(), cases_2(), cases_3(), cases_4()
     all_cases_5, all_cases_6, all_cases_7, all_cases_8 = cases_5(), cases_6(), cases_7(), cases_8()
+    all_cases_9 = cases_9()
     ids = [c["id"] for c in all_cases + all_cases_2 + all_cases_3 + all_cases_4 + all_cases_5 + all_cases_6 + all_cases_7
-           + all_cases_8]
+           + all_cases_8 + all_cases_9]
     assert len(ids) == len(set(ids)), "duplicate case id"
     check_frame(all_cases)
     check_frame([c for c in all_cases_2 if c["inputs"]["derivation"] == SH2], SH2)
@@ -1848,6 +2005,7 @@ def build() -> dict:
     check_frame([c for c in all_cases_6 if c["inputs"]["derivation"] == SH6], SH6)
     check_frame([c for c in all_cases_7 if c["inputs"]["derivation"] == SH7], SH7)
     check_frame([c for c in all_cases_8 if c["inputs"]["derivation"] == SH8], SH8)
+    check_frame([c for c in all_cases_9 if c["inputs"]["derivation"] == SH9], SH9)
     corpus = {"set": SET, "status": STATUS, "spec": SPEC, "properties": list(PROPERTIES),
               "count": len(all_cases), "cases": all_cases}
     corpus_2 = {"set": SET, "status": STATUS_2, "spec": SPEC, "derivation": SH2, "properties": list(PROPERTIES),
@@ -1864,11 +2022,14 @@ def build() -> dict:
                 "count": len(all_cases_7), "cases": all_cases_7}
     corpus_8 = {"set": SET, "status": STATUS_8, "spec": SPEC, "derivation": SH8, "properties": list(PROPERTIES),
                 "count": len(all_cases_8), "cases": all_cases_8}
+    corpus_9 = {"set": SET, "status": STATUS_9, "spec": SPEC, "derivation": SH9, "properties": list(PROPERTIES),
+                "count": len(all_cases_9), "cases": all_cases_9}
     cases_f = finality_cases()
     corpus_f = {"set": SET, "status": STATUS_F, "spec": SPEC, "count": len(cases_f), "cases": cases_f}
     files = {"vectors.json": _dump(corpus), "vectors-2.json": _dump(corpus_2), "vectors-3.json": _dump(corpus_3),
              "vectors-4.json": _dump(corpus_4), "vectors-5.json": _dump(corpus_5), "vectors-6.json": _dump(corpus_6),
-             "vectors-7.json": _dump(corpus_7), "vectors-8.json": _dump(corpus_8), "finality-7.json": _dump(corpus_f)}
+             "vectors-7.json": _dump(corpus_7), "vectors-8.json": _dump(corpus_8), "vectors-9.json": _dump(corpus_9),
+             "finality-7.json": _dump(corpus_f)}
     files["manifest.json"] = _dump({
         "set": SET, "status": STATUS, "spec": SPEC, "generator": GENERATOR,
         "files": [{"path": name, "sha256": hashlib.sha256(data).hexdigest(), "count": json.loads(data).get("count")}

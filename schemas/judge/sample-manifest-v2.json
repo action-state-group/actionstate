@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentactioncapsule.org/schemas/judge/sample-manifest-v2.json",
+  "title": "Sample Manifest v2",
+  "description": "Companion schema for spec/judge-record-family-v1.md section 4.1: a sample drawn between two parties so that neither chose its cases. outcome drawn carries the seed and at least one case; no_draw carries its reason and neither.",
+  "$ref": "#/$defs/SampleManifest",
+  "$defs": {
+    "HexDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "DigestRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "digest_alg",
+        "digest"
+      ],
+      "properties": {
+        "digest_alg": {
+          "const": "SHA-256"
+        },
+        "digest": {
+          "$ref": "#/$defs/HexDigest"
+        }
+      }
+    },
+    "Citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "digest_alg",
+        "digest",
+        "citation_purpose"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest_alg": {
+          "const": "SHA-256"
+        },
+        "digest": {
+          "$ref": "#/$defs/HexDigest"
+        },
+        "citation_purpose": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "PolicyCitation": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Citation"
+        },
+        {
+          "properties": {
+            "citation_purpose": {
+              "const": "sampling_policy"
+            }
+          }
+        }
+      ]
+    },
+    "SampleManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_version",
+        "record_id",
+        "epistemic_type",
+        "generated_at",
+        "policy",
+        "stratification",
+        "draw_rule",
+        "outcome",
+        "attempt",
+        "lists"
+      ],
+      "properties": {
+        "record_version": {
+          "const": "sample-manifest/v2"
+        },
+        "record_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "epistemic_type": {
+          "const": "producer_claim"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "policy": {
+          "$ref": "#/$defs/PolicyCitation"
+        },
+        "stratification": {
+          "description": "Case count by stratum, e.g. {\"held_out\": 40, \"regression\": 10}. Open keys -- strata are policy-defined, not a closed vocabulary this schema owns.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "draw_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "witness",
+            "operator",
+            "key_id",
+            "period",
+            "sample_size",
+            "subjects"
+          ],
+          "properties": {
+            "witness": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "key_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "period": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "until"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "Z$"
+                },
+                "until": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "Z$"
+                }
+              }
+            },
+            "sample_size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "subjects": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "buyer",
+                "seller"
+              ],
+              "properties": {
+                "buyer": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "seller": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "outcome": {
+          "enum": [
+            "drawn",
+            "no_draw"
+          ]
+        },
+        "seed": {
+          "$ref": "#/$defs/HexDigest"
+        },
+        "no_draw_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lists": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "buyer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "count"
+              ],
+              "properties": {
+                "digest": {
+                  "$ref": "#/$defs/HexDigest"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "seller": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "count"
+              ],
+              "properties": {
+                "digest": {
+                  "$ref": "#/$defs/HexDigest"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "one_sided": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reference",
+              "listed_by",
+              "backed"
+            ],
+            "properties": {
+              "reference": {
+                "type": "string",
+                "minLength": 1
+              },
+              "listed_by": {
+                "enum": [
+                  "buyer",
+                  "seller"
+                ]
+              },
+              "backed": {
+                "type": "boolean"
+              }
+            }
+          },
+          "uniqueItems": true
+        },
+        "candidate_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unbacked_shared_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "drawn"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "seed",
+              "cases",
+              "one_sided"
+            ],
+            "properties": {
+              "lists": {
+                "required": [
+                  "buyer",
+                  "seller"
+                ],
+                "not": {
+                  "properties": {
+                    "buyer": {
+                      "properties": {
+                        "count": {
+                          "const": 0
+                        }
+                      }
+                    },
+                    "seller": {
+                      "properties": {
+                        "count": {
+                          "const": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "candidate_count": {
+                "minimum": 1
+              }
+            },
+            "not": {
+              "required": [
+                "no_draw_reason"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "no_draw"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "no_draw_reason"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "seed"
+                  ]
+                },
+                {
+                  "required": [
+                    "cases"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "lists"
+            ],
+            "properties": {
+              "lists": {
+                "required": [
+                  "buyer",
+                  "seller"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "one_sided",
+              "candidate_count",
+              "unbacked_shared_count"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "one_sided"
+                  ]
+                },
+                {
+                  "required": [
+                    "candidate_count"
+                  ]
+                },
+                {
+                  "required": [
+                    "unbacked_shared_count"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -25,6 +25,7 @@ names a company.
 | `evaluation-report-v1.json` | `pos-example-org-evaluation-report-clause-ref` | `neg-empty-clause-ref` | `Case.clause_ref`, when present, is a non-empty string; an unknown clause id is a verifier check against the pinned contract, not a schema one (spec section 2) |
 | `close-v1.json` | `pos-example-org-close-linked` | `neg-reconcile-without-peer-close` | a Close with `reconcile` requires `x-evidence-links` with exactly one `cites` link to the peer's Close (evidence-result-v0 section 4.6) |
 | `sample-manifest-v1.json` | `pos-example-org-sample-manifest` | `neg-cases-empty` | `cases` requires `minItems: 1` — a manifest naming zero cases is not a sample |
+| `sample-manifest-v2.json` | `pos-example-org-sample-manifest-drawn`, `-no-draw` | `neg-drawn-without-seed` | `outcome` `drawn` requires `seed`, `cases` and `one_sided` |
 | `human-rating-v1.json` | `pos-example-org-human-rating` | `neg-blind-false` | `blind` is fixed `true` (section 5) — a non-blind rating is not this schema |
 | `human-rating-v1.json` | `pos-example-org-human-rating-stated-qualification` | `neg-rater-missing-role` | the optional `rater` statement requires `role`, `qualification` and `stated_by` (section 5); `pos-example-org-human-rating`, released before `rater` existed, carries none and stays valid byte-for-byte (its SHA-256 is pinned in the checker) |
 | `human-rating-v1.json` | (as above) | `neg-rater-unknown-stated-by` | `stated_by` is `rater` or `designator` (section 5) |
@@ -73,3 +74,6 @@ also runs the three-way `epistemic_type` parity check (schema const × `SCHEMA_E
 cd evidencebook   # repo root; needs agent-action-capsule and jsonschema installed
 python3 schemas/check_judge_record_examples.py
 ```
+
+`draw-v2/vectors.json` holds the cases of the draw of `sample-manifest/v2` (spec §4.1), written by
+`schemas/generate_draw_vectors.py`, which also writes the `v2` schema examples.

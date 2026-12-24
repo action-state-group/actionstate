@@ -183,6 +183,109 @@ sample-manifest:
   cases: [string, ...]              # case ids, >=1
 ```
 
+### 4.1 `sample-manifest/v2`: a draw neither party chose
+
+For a sample drawn between two parties, so that neither chose which cases are in it. `/1` is
+unchanged; a sampler that draws by its own policy keeps writing it.
+
+```
+sample-manifest:
+  record_version: "sample-manifest/v2"
+  record_id: string
+  epistemic_type: "producer_claim"
+  generated_at: date-time
+  policy: citation                  # citation_purpose: sampling_policy
+  stratification: { <stratum>: integer, ... }
+  draw_rule:
+    witness: string                 # the witness's address
+    operator: string                # who operates it: neither party
+    key_id: string                  # its receipt key, Ed25519
+    period: {from: date-time, until: date-time}   # UTC; from included, until excluded
+    sample_size: integer            # n, >=1
+    subjects: {buyer: string, seller: string}   # naming the deal or holder, the period and the side
+  attempt: integer                  # >=1
+  lists: { buyer|seller: {digest: hex64, count: integer}, ... }   # each side that committed
+  outcome: "drawn" | "no_draw"
+  seed: hex64                       # drawn only
+  cases: [string, ...]              # drawn: >=1; no_draw: absent
+  one_sided: [{reference: string, listed_by: string, backed: boolean}, ...]  # the lists' differences
+  candidate_count: integer          # the deals the sample is taken from
+  unbacked_shared_count: integer    # deals both lists name and neither backs
+                                    # these three: present exactly when lists has both sides
+  no_draw_reason: string            # no_draw only
+```
+
+- **The rule is fixed by both sides.** `draw_rule` is named before the period, and each side's
+  commitment carries its digest; two commitments with different rules give `no_draw`.
+- **Which deals are in the period.** A deal's reference is its `deal_id`. It belongs to the period
+  that contains the `at` of its **offer record**, the `propose` record both sides' agreements cite
+  by digest, read as a UTC instant against `from` (included) and `until` (excluded). Neither side's
+  own book time decides it, so two honest sides never put one deal in two periods.
+- **A commitment** is a statement signed by a side's own key that names the deal or holder, the
+  period, both sides' roles, its attempt, its subject and the rule's digest, and fixes its side's
+  list: the SHA-256 of the JCS form of the array of one `{"agreement", "offer", "reference"}` per
+  deal of the period, sorted by `reference`, each reference once, and its count. `offer` is the
+  record digest of the deal's offer and `agreement` that of the agreement citing it that carries
+  the signature the offer does not; both are `null` when the side does not hold records carrying
+  both sides' signatures. Its subject is the rule's subject for its side, then `/` and the attempt
+  number. The side registers the
+  commitment with the witness as the **payload** of a statement under its subject, so that the
+  witness's entry hash covers the side's signature. The statement's subject equals the
+  commitment's. A list supplied that does not match the digest and count is not the side's list.
+- **Which counts.** For each side, the earliest entry under its subject whose payload is a valid
+  commitment of that side for that period. Entries differ by entry hash; a repeat of one entry
+  returns one Receipt.
+- **The seed** is the lowercase hex of the SHA-256 of the signature of the Receipt the witness
+  issued when the later of the two counting commitments was registered, under `key_id`. In it
+  `leaf_index` is `tree_size - 1`, and the other side's counting Receipt has a smaller
+  `leaf_index`. A Receipt issued again under another key or algorithm never counts.
+- **One candidate set.** A deal is **backed** when either side's list carries its `offer` and
+  `agreement` digests, and the records supplied under them carry both sides' signatures, that
+  `deal_id` and an offer `at` in the period. The candidates are the backed deals, whichever lists
+  name them. A deal no list backs is not a candidate, even when both name it, so an invented
+  reference costs a check and no review. Which deals are backed is fixed by the commitments: a
+  record named by a digest and not supplied makes the draw `NOT_CHECKED`, naming the side.
+- **Findings.** A deal only one side lists is named in `one_sided`, "listed only by the buyer" or
+  "listed only by the seller", with whether it is `backed`: shown, never dropped, and alone not
+  showing who is wrong. Anyone may also review a deal named in `one_sided`; that result is shown
+  apart from the sample and never counted in its rate.
+- **Whenever both lists are available**, whatever the outcome, the record names every one-sided
+  deal and carries `candidate_count` and `unbacked_shared_count`. So a `no_draw` (different rules,
+  a closed attempt) hides no difference between the lists. With one side uncommitted there is
+  nothing to compare. A `NOT_CHECKED` result over two available lists (a record not supplied, an
+  unexplained earlier entry) still shows every one-sided deal of the lists claimed, with no
+  `backed` and no counts, which what is missing would decide.
+- **The cases** number the smaller of `sample_size` and `candidate_count`: the first of the
+  candidates ascending by the hex of
+  `SHA-256( u32be(len(utf8(seed))) || utf8(seed) || utf8(reference) )`, ties by reference. A side
+  that leaves a deal off its list, when the other side lists it with its records, changes no
+  candidate and so no deal's chance; it adds a finding. (A different list is a different
+  commitment and may give a different seed, which no side can predict or try twice.) For an agreed
+  deal each side holds records carrying both signatures; a deal whose records only one side still
+  holds is a candidate only if that side lists it.
+- **A verifier asks the witness** for everything registered under both subjects, never a list a
+  party hands over, and checks each statement supplied against its entry hash. If any entry at or
+  before a side's claimed commitment cannot be obtained, or a side's list is not supplied, the
+  draw is `NOT_CHECKED`: never verified, and never read as not registered. A missing claimed
+  statement or list names its side; an entry nobody claims is "an earlier entry under this
+  subject is unexplained", and blames nobody.
+- **A new attempt closes the old one.** To leave a subject that is not clean, both sides sign one
+  move statement naming the attempt they leave, and it is registered under **both** of that
+  attempt's subjects. It **counts** when both registrations exist and, at the `leaf_index` of the
+  later one, at least one of the two subjects held no entry but the move, so no seed existed. Once
+  it counts, the abandoned attempt has no draw: nothing registered under it, earlier or later, can
+  produce one. A move registered under one subject only does not count. A manifest for attempt
+  `k` above 1 rests on counting moves from each earlier attempt, and shows `attempt`.
+- **`no_draw`**, with its reason: an attempt a counting move has closed, a missing commitment,
+  commitments with different rules, no such Receipt, two different signatures seen for it, or no
+  candidate (two empty lists among them). No other seed is chosen afterwards.
+- **What it shows.** A page says the sample was drawn using the named witness, never that it is
+  random or independent. The rule trusts that witness, which could sign twice and publish one, or
+  publish nothing; two sides acting together choose their own lists; a side that wants no sample
+  can refuse to commit, post an entry it never claims, or withhold its statement or list, and so
+  gets no verified draw, never a chosen one. The witness must keep the Receipts and list them by
+  subject for as long as the draw can be reviewed.
+
 ## 5. Human Rating — `human-rating/v1`
 
 `epistemic_type: human_report` — asserted by a human, not machine-observed.

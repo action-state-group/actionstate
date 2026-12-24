@@ -71,6 +71,7 @@ from typing import Callable, Dict, List, Set, Tuple, TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import generate_draw_vectors  # noqa: E402
 from _judge_types import JudgeRecordDoc  # noqa: E402
 
 
@@ -98,6 +99,7 @@ SCHEMA_EPISTEMIC_TYPES = {
     "evaluation-report/v1": ("evaluation-report-v1.json", "EvaluationReport", "semantic_judgment"),
     "close/v1": ("close-v1.json", "Close", "producer_claim"),
     "sample-manifest/v1": ("sample-manifest-v1.json", "SampleManifest", "producer_claim"),
+    "sample-manifest/v2": ("sample-manifest-v2.json", "SampleManifest", "producer_claim"),
     "human-rating/v1": ("human-rating-v1.json", "HumanRating", "human_report"),
     "calibration-summary/v1": (
         "calibration-summary-v1.json", "CalibrationSummary", "derived_metric",
@@ -114,6 +116,7 @@ FIXTURES = {
     "evaluation-report/v1": ("evaluation-report", "pos-example-org-evaluation-report", "neg-case-without-method"),
     "close/v1": ("close", "pos-example-org-close-linked", "neg-reconcile-without-peer-close"),
     "sample-manifest/v1": ("sample-manifest", "pos-example-org-sample-manifest", "neg-cases-empty"),
+    "sample-manifest/v2": ("sample-manifest", "pos-example-org-sample-manifest-drawn", "neg-drawn-without-seed"),
     "human-rating/v1": ("human-rating", "pos-example-org-human-rating", "neg-blind-false"),
     "calibration-summary/v1": (
         "calibration-summary", "pos-example-org-calibration-summary", "neg-clause-with-rate-field",
@@ -122,6 +125,9 @@ FIXTURES = {
 
 # Further positives: record_version -> [(vectors subdir, name)].
 EXTRA_POSITIVES = {
+    "sample-manifest/v2": [
+        ("sample-manifest", "pos-example-org-sample-manifest-no-draw"),
+    ],
     "evaluation-report/v1": [
         ("evaluation-report", "pos-example-org-evaluation-report-out-of-scope"),
         ("evaluation-report", "pos-example-org-evaluation-report-clause-ref"),
@@ -257,8 +263,24 @@ def _without(rules: list, rule: object) -> list:
     return [r for r in rules if r != rule]
 
 
+def draw_count_findings(doc: dict) -> list:
+    """What JSON Schema cannot say: a drawn v2 sample has min(sample_size, candidate_count) cases."""
+    if doc.get("outcome") != "drawn":
+        return []
+    want = min(doc["draw_rule"]["sample_size"], doc["candidate_count"])
+    got = len(doc["cases"])
+    return [] if got == want else [f"SAMPLE-COUNT: {got} cases, the rule draws {want}"]
+
+
 def main() -> int:
     findings = []
+    drawn_path = Path(__file__).resolve().parents[1] / "testdata/judge/sample-manifest/pos-example-org-sample-manifest-drawn.json"
+    drawn_doc = json.loads(drawn_path.read_text(encoding="utf-8"))
+    findings += draw_count_findings(drawn_doc)
+    if not draw_count_findings({**drawn_doc, "cases": [*drawn_doc["cases"], "one-too-many"]}):
+        findings.append("TOOTHLESS: a case beyond sample_size is not reported")
+    if generate_draw_vectors.main_check() != 0:
+        findings.append("STALE-DRAW-VECTORS: schemas/generate_draw_vectors.py writes something else")
 
     # --- schema-specific mutant producers, keyed by record_version ---------
     # `schema` is an arbitrary JSON Schema document -- justified above
@@ -306,6 +328,13 @@ def main() -> int:
     def mutant_sample_manifest(schema: dict) -> dict:
         mutant = copy.deepcopy(schema)
         del mutant["$defs"]["SampleManifest"]["properties"]["cases"]["minItems"]
+        return mutant
+
+    # `schema` is an arbitrary JSON Schema document -- justified above
+    # _load_schema/_validator_for.
+    def mutant_sample_manifest_v2(schema: dict) -> dict:
+        mutant = copy.deepcopy(schema)
+        mutant["$defs"]["SampleManifest"]["allOf"] = []
         return mutant
 
     # `schema` is an arbitrary JSON Schema document -- justified above
@@ -367,6 +396,7 @@ def main() -> int:
         "evaluation-report/v1": (mutant_evaluation_report, "Case.required's 'method' entry"),
         "close/v1": (mutant_close, "Close's reconcile => exactly one x-evidence-links `cites` link rule"),
         "sample-manifest/v1": (mutant_sample_manifest, "SampleManifest.properties.cases.minItems"),
+        "sample-manifest/v2": (mutant_sample_manifest_v2, "SampleManifest's drawn/no_draw rules"),
         "human-rating/v1": (mutant_human_rating, "HumanRating.properties.blind's const restriction"),
         "calibration-summary/v1": (
             mutant_calibration_summary, "KOfN.additionalProperties's closure",

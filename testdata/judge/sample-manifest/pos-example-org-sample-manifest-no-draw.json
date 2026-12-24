@@ -1,0 +1,38 @@
+{
+  "attempt": 1,
+  "draw_rule": {
+    "key_id": "example-receipt-key",
+    "operator": "Example Witness Operator",
+    "period": {
+      "from": "2026-09-21T00:00:00Z",
+      "until": "2026-09-28T00:00:00Z"
+    },
+    "sample_size": 2,
+    "subjects": {
+      "buyer": "example-pair/2026-W39/buyer",
+      "seller": "example-pair/2026-W39/seller"
+    },
+    "witness": "https://witness.example.org"
+  },
+  "epistemic_type": "producer_claim",
+  "generated_at": "2026-09-25T00:00:00Z",
+  "lists": {
+    "buyer": {
+      "count": 4,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "no_draw_reason": "the seller registered no commitment for the period",
+  "outcome": "no_draw",
+  "policy": {
+    "citation_purpose": "sampling_policy",
+    "digest": "be88a787354759ae1733c407b8e500bbe8f341571c9d034bc414c109f33a47b6",
+    "digest_alg": "SHA-256",
+    "type": "sampling-policy"
+  },
+  "record_id": "sm-example-org-2",
+  "record_version": "sample-manifest/v2",
+  "stratification": {
+    "held_out": 2
+  }
+}

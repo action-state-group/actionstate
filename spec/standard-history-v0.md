@@ -1746,3 +1746,131 @@ received, and disputes in `unanswered` with no sale (each `denominator`); `agree
 valid answer and when a window has passed (§17.1) are the host mapping's tests, as §16.1's finality
 is: a card checks only the `answer` an entry states, so the window's edges (a `T` just inside it and
 just past it) are `waiting` and `unanswered` entries here.
+
+## 18. `standard_history/9`
+
+`standard_history/9` is `/8` (§17) with three things added, each about what supports a count: the
+card says its counts are **self reported**; a holder that declares itself a business says so; and
+such a card tallies its deals with a payment by whether a **record from neither party** shows each
+payment settled. Everything §17 says of `/8` holds of `/9`, `/8`'s rules wherever they name a
+token, except where this section says otherwise. `/1` to `/8` are unchanged by it, in every
+member, value, rule, document and vector.
+
+Where it applies, `/9` takes the place of `/8` as the commerce card: a holder that serves it
+answers a `/8` request with a `/8` card as before, and a requester that wants these members names
+`/9`.
+
+### 18.1 The label
+
+A `/9` card has one more member, REQUIRED: `counts_label`, whose only value is `"self_reported"`
+(the label of `inference-service-history-profile-v0.md` §7.1). It covers every count on the card.
+A verifier or page that shows any count, a single one included, shows the label with it. It does
+not replace what a count says of itself: `happened.stamped_by_both` remains the holder's statement
+that it holds the other half, which a reader of the card has not checked.
+
+A deal entry, where entries are handed over (§6), MAY be shown as `peer_confirmed` only when every
+condition of that profile's §7.2 holds: the holder's half verifies under the holder key; the other
+half verifies under a key the relying party accepts, not the holder's; both carry one join
+reference; the holder's half cites the other half by its digest; and the two roles are opposite.
+`stamped_by_both` alone is never `peer_confirmed`. `x-deal-v1`'s counterparty check covers the
+key, the deal, the offer and the role, and no citation of the other half by digest, so an
+`x-deal-v1` entry that passes only that check is `self_reported`. No card and no entry under `/9`
+is `corroborated`.
+
+### 18.2 What the records give: a settlement
+
+A payment row is **settled outside** only by a check of a record that neither party made, whose
+result the holder's book holds as of the card's time (§11.1 "One card, one time"): a check report
+recorded after the anchor changes no earlier card. A host profile states which checks qualify and
+where their reports are (SH-2). A qualifying check shows that the payment was executed by a party
+outside the deal; an executed payment alone is not enough. The holder's host MUST also find that
+the settlement pays the payee and the amount the deal agreed, and that the deal's own records name
+it. In `x-deal-v1` deals the one qualifying check today is the x402 settlement check
+`settlement_onchain`. An object signed by the business that sells is the seller's own record, not
+an outside one.
+
+**The deal entry.** Each row result (§15.2) of a `/9` deal entry has one more member, REQUIRED:
+`settlement`, `null`, or 64 lowercase hex: the SHA-256 of the JCS form of
+`{"asset", "network", "nonce", "payer"}` of the settlement that passed for this row, `nonce` the
+authorization's nonce. It is `null` for a row whose `kind` is not `payment` and for a payment row
+with no passing settlement.
+
+**One settlement, one row.** When more than one payment row names the same `settlement`, it
+supports exactly one of them: the row of the deal with the earliest `agreed_at`, then the lowest
+`deal`, by code point, then the first such row in that deal's order. The rule runs over every deal
+entry the holder's stream holds at the anchor, counted or not, so a deal leaving the window never
+passes its settlement to another. A row that does not get its settlement is as one with none.
+
+A settlement the holder's records do not name is not found: the card covers what the holder's book
+holds as of its time, not activity outside it.
+
+### 18.3 The card
+
+A `/9` card is `/8`'s with `counts_label` added, and, for a business holder, two members more:
+
+- **`holder_business`**, whose only value is `"declared"`: the holder's own declaration that it is
+  a business, as its host's holder setting states it. It is not a verified identity. It goes only
+  with `holder_kind` `"node"`; a card with `holder_kind` `"person"` MUST NOT carry it. A node
+  holder is not a business unless it says so.
+- **`outside_payment`**, REQUIRED with `holder_business` and absent without it:
+  `{"of", "settled_outside", "no_outside_record"}`, over the counted deals that have at least one
+  row of kind `payment`, whatever the holder's role. A deal is in `settled_outside` only when
+  every one of its payment rows is supported by its own settlement (§18.2), and otherwise in
+  `no_outside_record`.
+
+`holder_kind` keeps §4's two values, so a business holder still answers a `/1` to `/8` request. A
+holder sets its kind once: a business whose holder is set to `person` cannot declare itself one,
+and a new holder set to `node` starts a new History.
+
+Its `derivation` is `"standard_history/9"`. No other member is allowed in a `/9` card, at any
+level. Any change to a member, a value list or a counting rule of `/9` is a new token, and `/9`
+stays as it is.
+
+**Denominators** (§17, as it holds them), and also: `outside_payment`'s `settled_outside` and
+`no_outside_record` partition its `of`, which is at most `outcomes.of`.
+
+**Card properties** (§11.7, as §17 holds them): `card_form` checks this section's members, the
+`person` card carrying `holder_business` and `outside_payment` without `holder_business` or the
+reverse among what it fails. A `/9` card answering a `/1` to `/8` request, or a `/1` to `/8` card
+answering a `/9` request, fails `card_form`. `counts_recompute` derives `outside_payment` by
+§18.2's rule from the deal entries. An entry's `settlement` is the holder's host's reading of a
+check report: a verifier that is handed entries and not the reports they rest on reports
+`counts_recompute` as `NOT_CHECKED` for a card with `outside_payment`, never `PASS`. A verifier
+that does not implement `/9`, given a `/9` card, reports its `derivation` as unknown, checks no
+property of it and shows none of its counts: never `PASS`.
+
+**What a verifier shows** (§11.8, as §17 holds it), and also: that every count is self reported;
+that a business holder declared itself one; and its deals with a payment that an outside record
+shows settled, and those with no outside record, beside their total. No outside record is never
+shown as a failed payment or as a finding against the holder.
+
+**Differencing** (§11.9): a holder key that serves Standard Histories under
+`inference-service-history/0`, `/1` or `/2` MUST NOT serve a `standard_history/9` card either.
+
+**Referee verdicts** are not a member of `/9`. A ruling on a deal's dispute is already counted in
+`disputes` (§16); no other verdict record for a deal exists to count.
+
+**Documents.** The counting table `spec/history-frame/standard-history-9-table.json` and the
+wording pack `spec/history-frame/standard-history-9-pack.json`, with their digests, are `/8`'s with
+`settlement` added to `row_result`, `counts_label`, `holder_business` and `outside_payment` to the
+card members, the tally `outside_payment`, and in the pack the strings `deals.self_reported`,
+`deals.holder_business` and `deals.outside_payment` added.
+
+**Why a new token.** `/8` fixes its members (§17), and HF §5.4 pins its documents' bytes.
+
+### 18.4 Vectors
+
+`testdata/standard-history-v0/vectors-9.json` holds the `/9` cases, each naming its token in
+`inputs.derivation`: `/8`'s shelf with each payment row's `settlement`, as a card with the label
+alone and as a business holder's card. A case's `inputs.settlement_reports` lists the settlements
+whose check reports are handed over with the deal entries; `counts_recompute` of a card with
+`outside_payment` is `NOT_CHECKED` when an entry names one that is not listed. Positives: every
+payment row settled, one settlement named by two rows of a deal, the reports withheld, and the
+card checked with nothing beside it. Negatives, each failing the property named: a deal with one
+of two payments settled counted as settled, one settlement counted for two deals, for a deal
+outside the window and another inside it, or for two rows (each `counts_recompute`);
+`outside_payment`'s parts not adding up, and its total above the counted deals (each
+`denominator`); `counts_label` missing or other, `holder_business` on a `person` card or with
+another value, `holder_business` without `outside_payment` and the reverse, and a `/8` card
+answering a `/9` request and the reverse (`card_form`). Which check qualifies and when it was
+recorded (§18.2) are the host mapping's tests.
