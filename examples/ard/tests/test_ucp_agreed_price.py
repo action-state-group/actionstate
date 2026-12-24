@@ -448,3 +448,17 @@ def test_a_checkout_error_with_malformed_messages_skips_only_its_check():
     got = shopper.check_order(lambda t, a: err if t == "get_checkout" else direct(t, a), ard_get, p, _offer(st), 1, CARD,
                               [st.merchant_jwk, st.records.jwk()], ag)
     assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)
+
+
+def test_a_checkout_read_again_that_is_not_the_one_completed_is_reported(store):
+    ag = _agreement(store)
+    p = _buy(store, ag)
+    call = _direct(store)
+
+    def altered(tool, args):
+        out = call(tool, args)
+        if tool == "get_checkout":
+            out["links"] = [{"type": "terms_of_service", "url": "https://elsewhere.invalid"}]
+        return out
+    got = shopper.check_order(altered, _read(store), p, _offer(store), 1, CARD, [store.records.jwk()], ag)
+    assert any("placed with" in x for x in got.problems)

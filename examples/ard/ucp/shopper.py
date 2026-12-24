@@ -156,6 +156,9 @@ class Purchase:
 #: Why a record or a profile of another shape is refused, however valid another reader may find it (actionstate#2175).
 KIT = "this demo buys only from sellers made with this kit"
 TIME = "%Y-%m-%dT%H:%M:%SZ"
+HOST = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)*")
+#: The top-level members of a checkout answer as this kit writes it.
+CHECKOUT_MEMBERS = {"ucp", "id", "status", "currency", "line_items", "totals", "links", "discounts", "order", "messages", "ap2"}
 
 
 def _strict(text: str):
@@ -164,7 +167,12 @@ def _strict(text: str):
         if len({k for k, _ in pairs}) != len(pairs):
             raise ValueError("a JSON object names a member twice")
         return dict(pairs)
-    return json.loads(text, object_pairs_hook=members)
+
+    def constant(name):
+        raise ValueError(f"{name} is not JSON")
+    value = json.loads(text, object_pairs_hook=members, parse_constant=constant)
+    json.dumps(value, ensure_ascii=False).encode("utf-8")  # a lone surrogate is no Unicode text: UnicodeEncodeError
+    return value
 
 
 def _record_jwk(k: dict) -> str:
@@ -199,7 +207,7 @@ def _profile_of(read: Callable[[str], str]) -> tuple[dict, str, str, list[dict]]
         raise ValueError(f"the seller's other key is not an AP2 key as this kit writes it: {KIT}")
     u = urlsplit(endpoint_of(doc))
     host = u.netloc
-    if not u.hostname or host != u.hostname + (f":{u.port}" if u.port else ""):
+    if not HOST.fullmatch(u.hostname or "") or host != u.hostname + (f":{u.port}" if u.port else ""):
         raise ValueError(f"the seller's endpoint does not name a plain host: {KIT}")
     return config["sealed_terms"], _record_jwk(record[0]), f"https://{host}", [k for k in keys if k["kid"] != kids[0]]
 
@@ -325,6 +333,10 @@ def _verify(c, offer: Offer, quantity: int, card: dict, agreed_total_cents: int,
         raise CheckoutRefused("the agreed total is not a whole number of cents above 0")
     if (c.get("ucp") or {}).get("status") != "success" or c.get("messages"):
         raise _said(c)
+    if "expires_at" in c and _past(c["expires_at"]):
+        raise CheckoutRefused("the checkout has expired, so nothing is paid on it")
+    if set(c) - CHECKOUT_MEMBERS - {EVIDENCE}:  # a reader tells a checkout from an order by members it has
+        raise CheckoutRefused(f"the checkout has a member this kit does not write: {KIT}")
     if c.get("currency") != "USD":
         raise CheckoutRefused(f"the checkout is in {c.get('currency')!r}, not US dollars")
     lines = c.get("line_items")
@@ -394,6 +406,15 @@ def _authorised(c: dict, profile_keys: list[dict], merchant_keys: list[dict] | N
         raise CheckoutRefused(f"the seller's authorisation of this checkout does not verify: {exc}") from None
 
 
+def _past(at) -> bool:
+    """Whether ``at`` is no later than now; a value that is no time counts as past."""
+    try:
+        when = datetime.datetime.fromisoformat(at)
+        return when <= datetime.datetime.now(datetime.timezone.utc)
+    except (TypeError, ValueError):  # not a string, not a time, or a time with no zone
+        return True
+
+
 def _discount_applied(c: dict, code: str, cut: int) -> bool:
     """Whether ``c.discounts`` is exactly the agreed code, applied once, for ``cut`` cents (a whole number, title a string)."""
     d = c.get("discounts") if isinstance(c, dict) else None
@@ -435,6 +456,11 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict | None, agreed_total
         raise CheckoutRefused("an AP2 purchase needs the seller's published keys")
     if type(agreed_total_cents) is not int or agreed_total_cents <= 0:  # before anything is sent: a single-use code is not spent on it
         raise CheckoutRefused("the agreed total is not a whole number of cents above 0")
+    if card is not None and not (set(card) == {"form", "digest_alg", "digest", "expected_pin", "uri"} and card["form"] == CARD_FORM
+                                 and card["digest_alg"] == "SHA-256" and HEX64.fullmatch(str(card["digest"]))
+                                 and HEX64.fullmatch(str(card["expected_pin"])) and str(card["uri"]).startswith("https://")
+                                 and HOST.fullmatch(urlsplit(card["uri"]).hostname or "")):
+        raise CheckoutRefused(f"our History card pointer is not a {CARD_FORM} at a public https address: nothing is sent")
     meta = _meta()
     if platform is not None:
         meta["ucp-agent"]["keys"] = [platform.jwk]
@@ -448,7 +474,7 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict | None, agreed_total
     meta.pop("idempotency-key", None)
     cid = c.get("id") if isinstance(c, dict) else None
     try:
-        if not isinstance(cid, str) or c.get("status") != "ready_for_complete":
+        if not cid or not isinstance(cid, str) or c.get("status") != "ready_for_complete":
             raise CheckoutRefused(f"{offer.seller} did not open a checkout ready to complete")
         terms_id, record_keys, origin, ap2_keys = _standing_terms(c, terms_digest, offer.seller, read)
         total, link = _verify(c, offer, quantity, card, agreed_total_cents, terms_id, agreement)
@@ -471,7 +497,7 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict | None, agreed_total
         try:
             order = done.get("order") if isinstance(done, dict) else None
             if not isinstance(done, dict) or done.get("id") != cid or done.get("status") != "completed" or not isinstance(order, dict) \
-                    or not isinstance(order.get("id"), str) or order.get("checkout_id") != cid:
+                    or not isinstance(order.get("id"), str) or not order["id"] or order.get("checkout_id") != cid:
                 raise CheckoutRefused("the order was not placed for this checkout")
             done_total, done_link = _verify(done, offer, quantity, card, agreed_total_cents, terms_id, agreement)
             if platform is not None or "ap2" in done:
@@ -613,6 +639,8 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
                     raise CheckoutRefused("it is not the completed checkout of this order")
                 if purchase.line_id and [x.get("id") for x in co.get("line_items") or [] if isinstance(x, dict)] != [purchase.line_id]:
                     raise CheckoutRefused("its line is not the one of the checkout that was completed")
+                if json_digest(co) != purchase.completed_digest:
+                    raise CheckoutRefused("it is not the answer the order was placed with, which the deal record commits to")
             except _Skipped:
                 pass
             except (CheckoutRefused, KeyError, TypeError, AttributeError, ValueError) as exc:

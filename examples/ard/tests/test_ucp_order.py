@@ -657,6 +657,10 @@ VERDICTS = [
     ("other standing terms", False, False, lambda doc: _config_of(doc)["sealed_terms"].update(digest="0" * 64), None),
     ("another document address", False, False, lambda doc: _config_of(doc)["sealed_terms"].update(document_uri=ELSEWHERE + "/commitments/alder.json"), None),
     ("an endpoint with a user part", False, None, _endpoint("https://x@demo-seller.invalid/mcp"), None),
+    ("a host with a space", False, False, _endpoint("https://bad host/mcp"), _origin("https://bad host")),
+    ("a checkout_id on the checkout", False, None, None, _answering(lambda out: out.update(checkout_id=out["id"]))),
+    ("a number that is no JSON", False, None, lambda doc: doc.update(extra=float("nan")), None),
+    ("a lone surrogate", False, None, lambda doc: doc.update(extra="\ud800"), None),
     ("another AP2 key", False, None, lambda doc: doc["keys"].__setitem__(0, ap2.jwk(ap2.new_key().public_key(), doc["keys"][0]["kid"])), None),
     ("an ap2 member more", False, None, None, _answering(lambda out: out.get("ap2", {}).update(extra=1))),
     ("addresses with no host", False, False, None, _origin("https:")),
@@ -740,3 +744,67 @@ def test_buy_refuses_a_page_that_names_a_member_twice(path):
         return "{" + json.dumps(name) + ": 0, " + text.lstrip()[1:] if got_path == path else text
     with pytest.raises(shopper.CheckoutRefused):
         shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=read)
+
+
+@pytest.mark.parametrize("missing", ["/.well-known/ucp", "/commitments/alder.json", "/records/terms-standing.json", "record key"])
+def test_a_purchase_the_buyer_could_not_judge_is_never_paid(missing):
+    """actionstate#3142: "could not tell" (a record or key that cannot be had) leads to no payment."""
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+    sent = []
+
+    def counted(tool, args):
+        sent.append(tool)
+        return call(tool, args)
+
+    def read(path):
+        if path == missing:
+            raise RuntimeError("no such page")
+        got = ard_get(path)
+        if path == profile.WELL_KNOWN and missing == "record key":
+            doc = json.loads(got)
+            doc["keys"] = [k for k in doc["keys"] if k["kty"] != "OKP"]
+            return json.dumps(doc)
+        return got
+    with pytest.raises(shopper.CheckoutRefused):
+        shopper.buy(counted, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=read)
+    assert "create_checkout" in sent and "complete_checkout" not in sent
+
+
+@pytest.mark.parametrize("card", [{**CARD, "form": "standard_history/5"}, {**CARD, "uri": "http://card.invalid/c.json"}, {**CARD, "extra": 1}])
+def test_a_card_pointer_of_another_shape_is_never_sent(card):
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+    sent = []
+    with pytest.raises(shopper.CheckoutRefused, match="History card"):
+        shopper.buy(lambda tool, args: sent.append(tool), offer, 2, card, 48000, TERMS["digest"], merchant_keys=keys, read=ard_get)
+    assert not sent
+
+
+@pytest.mark.parametrize("which", ["checkout", "order"])
+def test_an_empty_id_is_not_an_id(which):
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+
+    def empty(tool, args):
+        out = call(tool, args)
+        if which == "checkout" and tool == "create_checkout":
+            out["id"] = ""
+        if which == "order" and tool == "complete_checkout":
+            out["order"]["id"] = ""
+        return out
+    with pytest.raises((shopper.CheckoutRefused, shopper.OrderUnknown)):
+        shopper.buy(empty, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=ard_get)
+
+
+@pytest.mark.parametrize("at", ["2000-01-01T00:00:00Z", "soon", 5, "2999-01-01T00:00:00"])
+def test_an_expired_checkout_is_never_paid(at):
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+    sent = []
+
+    def expired(tool, args):
+        sent.append(tool)
+        out = call(tool, args)
+        if tool == "create_checkout":
+            out["expires_at"] = at
+        return out
+    with pytest.raises(shopper.CheckoutRefused, match="expired"):
+        shopper.buy(expired, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=ard_get)
+    assert "complete_checkout" not in sent
