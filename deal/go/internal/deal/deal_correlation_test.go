@@ -320,20 +320,25 @@ func TestNoRecordAboutAV0DealCarriesItsID(t *testing.T) {
 // the later steps alone. The deal still reads as before.
 func TestAnOlderV0DealIsRefusedWhole(t *testing.T) {
 	for name, older := range map[string]struct {
-		open func(t *testing.T) string
-		add  func(t *testing.T, id string)
+		open    func(t *testing.T) string
+		add     func(t *testing.T, id string)
+		refused string
 	}{
 		"a deal": {
 			func(t *testing.T) string { dealFixture(t); return retailDeal(t) },
 			func(t *testing.T, id string) {
 				dealRun(t, "note", "--deal", id, "--kind", "evidence", "--input", writeJSON(t, `{"about": "the parcel arrived", "source": "agent"}`))
 			},
+			evidencebook.ReasonNoSuchSubject,
 		},
 		"a buyer's thread of a sale": {
 			func(t *testing.T) string { return v0SaleStore(t).ThreadA },
 			func(t *testing.T, id string) {
 				dealRun(t, "check", "--deal", id, "--input", writeJSON(t, offerInput))
 			},
+			// The stored thread is on an older log, which answers no request
+			// of evidence-interop/3.
+			evidencebook.ReasonRequestMalformed,
 		},
 	} {
 		for when, later := range map[string]bool{"as it was": false, "after a later step": true} {
@@ -353,7 +358,7 @@ func TestAnOlderV0DealIsRefusedWhole(t *testing.T) {
 
 				got, refused := askCorrelation(t, dealLogID(id), id)
 				assert.Empty(t, got)
-				assert.Equal(t, evidencebook.ReasonNoSuchSubject, refused)
+				assert.Equal(t, older.refused, refused)
 			})
 		}
 	}

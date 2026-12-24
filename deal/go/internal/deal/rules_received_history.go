@@ -134,7 +134,7 @@ func readReceivedHistory(c *cobra.Command) (*receivedHistory, error) {
 // on capsule-cli#567: a staple under another key is not this counterparty's).
 func verifyReceivedStaple(path string, raw []byte, key string, checkpointKeys []string) (receivedHistoryDoc, error) {
 	result, err := cli.StapleVerdict(raw, []string{key}, checkpointKeys)
-	if errors.Is(err, cli.ErrInput) {
+	if errors.Is(err, cli.ErrInput) && !errors.Is(err, cli.ErrOlderProfile) {
 		return receivedHistoryDoc{}, notReadHistory(path)
 	} else if err != nil {
 		return receivedHistoryDoc{}, err
