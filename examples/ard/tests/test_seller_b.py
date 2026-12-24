@@ -168,11 +168,16 @@ def test_sparrow_counters_at_its_counter_at_with_the_owners_yes(world):
 
 
 def _limits_in(doc) -> list:
-    """Every place ``doc`` states one of Sparrow's bounds as its term's value."""
-    bound = ot.load(sb.TERMS_DIR / "sparrow.md").bounds["laptop-x1-used"].limits
+    """Every value in ``doc``, under any key, that is one of Sparrow's bounds, and every sentence that states one."""
+    bounds = set(ot.load(sb.TERMS_DIR / "sparrow.md").bounds["laptop-x1-used"].limits.values())
     if isinstance(doc, dict):
-        return [(k, v) for k, v in doc.items() if k in bound and v == bound[k]] + [x for v in doc.values() for x in _limits_in(v)]
-    return [x for v in doc for x in _limits_in(v)] if isinstance(doc, list) else []
+        return [x for v in doc.values() for x in _limits_in(v)]
+    if isinstance(doc, list):
+        return [x for v in doc for x in _limits_in(v)]
+    if isinstance(doc, str):
+        words = {w.strip(".,;:%()").replace(",", "") for w in doc.split()} if " " in doc else {doc}
+        return [doc] if words & {str(b) for b in bounds} else []
+    return [doc] if type(doc) is int and doc in bounds else []
 
 
 @pytest.mark.parametrize("asked", [{"price_msat": 1}, {"warranty_days": 3650}, {"battery_min_pct": 100}])
@@ -188,6 +193,17 @@ def test_no_bound_reaches_the_buyer_who_asks_past_it(world, asked, yes):
         assert _limits_in(_answer(home, becket, c["deal_id"])) == []
     else:
         assert c["answer"]["kind"] == "decline"
+
+
+def test_an_owner_yes_to_an_older_counter_never_takes_back_what_now_stands(world):
+    home, becket, _, sparrow, *_ = world
+    opening = _ask(home, becket, sparrow, "laptop-x1-used")
+    first = _counter(home, becket, sparrow, opening, {"warranty_days": 60, "battery_min_pct": 100})
+    second = _counter(home, becket, sparrow, opening, {"battery_min_pct": 100})
+    assert sparrow.owner_answer(first["deal_id"], True) == "countered"
+    assert sparrow.owner_answer(second["deal_id"], True) == "declined"
+    a = _answer(home, becket, second["deal_id"])
+    assert a["kind"] == "decline" and a["stands"]["terms"]["warranty_days"] == 60
 
 
 def test_the_owners_no_declines_and_the_offer_stands(world):

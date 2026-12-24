@@ -275,6 +275,11 @@ def _better(term: str, a: int, b: int) -> int:
     return min(a, b) if TERMS[term] == "min" else max(a, b)
 
 
+def worse_for_buyer(terms: dict[str, int], standing: dict[str, int]) -> bool:
+    """Whether any of ``terms`` favours the buyer less than the same term of ``standing``."""
+    return any(k in standing and _better(k, v, standing[k]) != v for k, v in terms.items() if k in TERMS)
+
+
 def decide_counter(t: OfferTerms, r: BuyerRecord, product: str, standing: dict[str, int], asked: dict[str, int],
                    rounds: int, sealed_digest: str | None, mandate_ok: bool) -> Decision:
     """The seller's answer to a buyer's counter ``asked`` against its standing offer ``standing`` (design note §3.3 step
@@ -304,7 +309,7 @@ def decide_counter(t: OfferTerms, r: BuyerRecord, product: str, standing: dict[s
             return refused
         terms.update({k: at[k] for k in beyond})
         # a counter is never worse for the buyer than the offer that stands
-        terms = {k: _better(k, v, standing[k]) if k in standing else v for k, v in terms.items()}
+        terms = {k: _better(k, v, standing[k]) if k in TERMS and k in standing else v for k, v in terms.items()}
         if terms == standing:
             return refused
         counter = True

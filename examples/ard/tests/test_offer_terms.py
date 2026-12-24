@@ -204,6 +204,10 @@ def test_a_counter_is_never_worse_for_the_buyer_than_the_standing_offer():
     r = ot.record_of(_card(12, 12), "verified")
     got = ot.decide_counter(t, r, "laptop-x1-used", LAPTOP, {"battery_min_pct": 100, "warranty_days": 10}, 0, None, True)
     assert got.action == "decline"  # nothing better than what stands
+    fee = LAPTOP | {"restocking_fee_pct": 10}  # a per-buyer term no counter asks about is carried as it stands
+    got = ot.decide_counter(t, r, "laptop-x1-used", fee, {"price_msat": 1, "warranty_days": 60}, 0, None, True)
+    assert got.terms == fee | {"warranty_days": 60}
+    assert ot.worse_for_buyer(LAPTOP, LAPTOP | {"warranty_days": 60}) and not ot.worse_for_buyer(fee, fee)
     got = ot.decide_counter(t, r, "laptop-x1-used", LAPTOP, {"price_msat": 1, "warranty_days": 60}, 0, None, True)
     assert got.action == "ask_owner" and got.terms == LAPTOP | {"warranty_days": 60}  # 9,000 would be dearer than 8,490
 

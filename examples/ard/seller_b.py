@@ -512,6 +512,13 @@ class SellerB:
         if not yes:
             self._decline(th, counter, q["digest"], "the owner didn't say yes",
                           narrated="My owner didn't say yes, so I signed a decline; my offer stands.")
+        elif q["counter_terms"] and ot.worse_for_buyer(q["terms"], th.offers[th.standing]["terms"]):
+            # another counter moved the standing offer since the owner was asked: never a counter worse than it
+            self._decline(th, counter, q["digest"], "the offer that stands is better for you",
+                          narrated="The offer that stands is now better than this counter, so I signed a decline.")
+            self._save(th)
+            f.unlink()
+            return "declined"
         elif q["counter_terms"]:
             o = self._offer(th, q["terms"], counter_to=q["digest"])
             self._answer(th, counter, {"kind": "offer", "file": o["file"], "deal_id": o["deal_id"], "terms": q["terms"],
