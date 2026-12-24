@@ -4,11 +4,16 @@ profile from the address the last session named, and it refuses another deal's r
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
 from acp import show
 from acp import exchange
+
+
+#: The viewer's time form; its failure sentence does not match.
+SHOWN = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+"
 
 
 @pytest.fixture()
@@ -33,7 +38,7 @@ def test_steps_print_only_acp_exchanges_cut_to_sixty_characters_unless_full(home
     # when each exchange happened, in the viewer's time form with its zone (#3162)
     import screens
     at = exchange.read("A4")[0]["at"]
-    assert f"({screens.local_time(at)})" in out and screens.local_time(at) != at
+    assert f"({screens.local_time(at)})" in out and re.fullmatch(SHOWN, screens.local_time(at))
     assert "U4" not in show.steps(None)
     # the two runs keep their own logs: the UCP view reads nothing of the ACP exchanges, and this one nothing of UCP's
     assert [r["step"] for r in ucp_exchange.read(None)] == ["U4"] and [r["step"] for r in exchange.read(None)] == ["A4"]
@@ -67,4 +72,4 @@ def test_the_ucp_steps_show_the_time_in_the_viewers_form(home):
     ucp_exchange.new_run("U4")
     ucp_exchange._append({"step": "U4", "run": "r", "seller": "kestrel", "tool": "create_checkout", "request": {}, "response": {}})
     at = ucp_exchange.read("U4")[0]["at"]
-    assert f"({screens.local_time(at)})" in ucp_show.steps("U4") and screens.local_time(at) != at
+    assert f"({screens.local_time(at)})" in ucp_show.steps("U4") and re.fullmatch(SHOWN, screens.local_time(at))
