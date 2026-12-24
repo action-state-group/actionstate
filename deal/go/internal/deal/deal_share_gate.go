@@ -549,6 +549,20 @@ func gateDecode(run string) (string, bool) {
 			return string(b), true
 		}
 	}
+	// A JSON object or list is a payload whatever bytes its strings hold: a
+	// DEL, a C1 control or mojibake pasted with the words must not leave the
+	// whole of it unread, so those are read as spaces (actionstate#3027).
+	for _, b := range tries {
+		if len(b) < 4 || b[0] != '{' && b[0] != '[' || !json.Valid(b) {
+			continue
+		}
+		return strings.Map(func(r rune) rune {
+			if r == utf8.RuneError || unicode.Is(unicode.Cc, r) && !unicode.IsSpace(r) {
+				return ' '
+			}
+			return r
+		}, strings.ToValidUTF8(string(b), " ")), true
+	}
 	return "", false
 }
 
