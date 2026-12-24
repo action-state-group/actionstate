@@ -31,6 +31,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, light-da
 table[data-claims="rows"], table[data-claims="rows"] tbody, table[data-claims="rows"] tr, table[data-claims="rows"] td { display: block; }
 table[data-claims="rows"] tr { padding: 0.5rem 0; border-bottom: 1px solid var(--aac-line, #e3ded3); }
 table[data-claims="rows"] td { padding: 0.125rem 0; overflow-wrap: anywhere; }
+/* Each stacked cell says which field it is, in the words of the claim's own view. */
+table[data-claims="rows"] td:nth-child(n+2)::before { color: var(--aac-muted, light-dark(#6b7482, #c2cad1)); }
+table[data-claims="rows"] td:nth-child(2)::before { content: "requirement: "; }
+table[data-claims="rows"] td:nth-child(3)::before { content: "sufficiency: "; }
+table[data-claims="rows"] td:nth-child(4)::before { content: "verdict: "; }
+table[data-claims="rows"] td:nth-child(5)::before { content: "tier: "; }
+table[data-claims="rows"] td:nth-child(6)::before { content: "grade: "; }
+table[data-claims="rows"] td:nth-child(7)::before { content: "type: "; }
 }
 [data-page="report-rows"] button[aria-expanded="true"], [data-report-date][aria-expanded="true"], [data-case-id][aria-expanded="true"] { font-weight: 600; }
 [data-report-date] { display: block; margin: 0.25rem 0; text-align: start; }

@@ -17,6 +17,9 @@ import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
+import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+
+const LONG = `req-${"unbroken".repeat(20)}`;
 
 const executablePath = [
   process.env.AAC_CHROMIUM_PATH,
@@ -47,17 +50,14 @@ describe.skipIf(executablePath === undefined)(
         },
         write: false,
       });
-      const bundle = JSON.parse(
+      // The fixture with a requirement no line can break.
+      const source = JSON.parse(
         readFileSync(
-          resolve(
-            process.cwd(),
-            "test",
-            "testdata",
-            "result-root-bundle.sealed.json",
-          ),
+          resolve(process.cwd(), "test", "testdata", "result-root-bundle.json"),
           "utf8",
-        ),
-      ) as unknown;
+        ).replaceAll('"req-1"', JSON.stringify(LONG)),
+      ) as Record<string, unknown>;
+      const { bundle } = await sealEvidenceBundle(source);
       file = join(directory, "page.html");
       writeFileSync(
         file,
@@ -85,13 +85,20 @@ describe.skipIf(executablePath === undefined)(
             'table[data-claims="rows"]',
           )!;
           const cells = [...table.querySelectorAll("td")];
+          const row = table.querySelector("tr")!;
           return {
+            text: table.textContent,
+            labels: [...row.querySelectorAll("td")].map(
+              (td) => getComputedStyle(td, "::before").content,
+            ),
+            hidden: cells.filter((td) => td.getBoundingClientRect().width === 0)
+              .length,
             page: document.documentElement.scrollWidth,
             cells: cells.length,
             outside: cells
               .filter((td) => {
                 const r = td.getBoundingClientRect();
-                return r.width > 0 && (r.left < 0 || r.right > 393.5);
+                return r.left < 0 || r.right > 393.5;
               })
               .map((td) => td.textContent),
             clipped: cells
@@ -100,6 +107,19 @@ describe.skipIf(executablePath === undefined)(
           };
         });
         expect(measured.cells).toBeGreaterThan(0);
+        expect(measured.text).toContain(LONG);
+        expect(measured.hidden).toBe(0);
+        // Each value says which field it is (the id is its own button).
+        expect(measured.labels.slice(1)).toEqual(
+          [
+            "requirement",
+            "sufficiency",
+            "verdict",
+            "tier",
+            "grade",
+            "type",
+          ].map((field) => `"${field}: "`),
+        );
         expect(measured.outside).toEqual([]);
         expect(measured.clipped).toEqual([]);
         expect(measured.page).toBeLessThanOrEqual(393);
