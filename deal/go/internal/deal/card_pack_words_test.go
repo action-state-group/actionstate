@@ -41,6 +41,14 @@ func TestAPackRowIsNamedOnTheCard(t *testing.T) {
 	assert.NotContains(t, failed, "your rules don't allow this")
 }
 
+// A checker that writes no amounts (evidencebook#3205) still gets them on the card.
+func TestACardSaysTheAmountsTheCheckerLeftOut(t *testing.T) {
+	row := strings.Replace(failedRow, "the commit was $0.60, the offer $0.50", "the commit price is not the price offered", 1)
+	card := packCard(t, "deal", "deny", row)
+	assert.Contains(t, card, `your rule "The price was the price offered" did not hold (the commit was $0.60, the offer $0.50)`)
+	assert.NotContains(t, card, "the commit price is not the price offered")
+}
+
 func TestOnlyADealPacksWordsReachTheCard(t *testing.T) {
 	for _, kind := range []string{"", "live"} {
 		card := packCard(t, kind, "not_evaluable", pendingRow)

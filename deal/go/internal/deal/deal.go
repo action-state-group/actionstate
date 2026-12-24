@@ -2688,7 +2688,7 @@ func dealCheckCommand() *cobra.Command {
 			}
 			result.Rules = &rules
 			words, _ := cli.ActiveWording(s.p)
-			ruleDiffs := rulesDifferences(&rules)
+			ruleDiffs := rulesDifferences(pricedRules(words, &rules, state, snap, events))
 			if refusal, cause := sellerCommitRefusal(words, snap.Action, dealRole(events), &rules); refusal != nil {
 				// The refusal replaces "your rules were not checked": it says what is stopped, and no yes goes past it.
 				ruleDiffs = slices.DeleteFunc(ruleDiffs, func(d dealDifference) bool { return d.Rule == "rules_not_checked" || d.Rule == "rules_not_evaluable" })

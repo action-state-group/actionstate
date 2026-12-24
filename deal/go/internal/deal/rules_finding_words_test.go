@@ -227,3 +227,29 @@ func TestNoRulesBlockIsShownAsNone(t *testing.T) {
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"rules":null}`, string(raw))
 }
+
+// The terms-checker writes no amounts (evidencebook#3205): the words, the card
+// and the difference say them from value and limit, whole dollars in the
+// owner's form; the sealed finding keeps the checker's words.
+func TestAPriceReasonWithoutAmountsIsWordedFromItsValueAndLimit(t *testing.T) {
+	const said = `r (the commit price is not the price offered)`
+	f := dealRulesFinding{ID: "price_as_offered", Check: priceAsOfferedCheck, Verdict: "fail", Reason: said, Value: json.RawMessage("170000"), Limit: json.RawMessage("150000")}
+	r := &dealRules{Status: "evaluated", Verdict: "escalate", Kind: "deal", Findings: []dealRulesFinding{f}}
+	opened := func(currency string) []sealedEvent {
+		return []sealedEvent{{Event: dealEvent{Kind: "open", Open: &dealOpen{Terms: dealTerms{Currency: currency}}}}}
+	}
+	state := dealState{terms: dealTerms{Currency: "USD"}}
+	priced := pricedRules(cli.BuiltinWording(), r, state, dealSnapshot{}, opened("USD"))
+	assert.Equal(t, "r (the commit was $1,700, the offer $1,500)", priced.Findings[0].Reason)
+	assert.Contains(t, rulesDifferences(priced)[0].Text, "r (the commit was $1,700, the offer $1,500)")
+	assert.Equal(t, said, r.Findings[0].Reason, "the sealed finding is not changed")
+
+	// No opening currency, another currency, or an amount that is not one: the checker's sentence stands.
+	assert.Equal(t, said, pricedRules(cli.BuiltinWording(), r, state, dealSnapshot{}, opened("")).Findings[0].Reason)
+	assert.Equal(t, said, pricedRules(cli.BuiltinWording(), r, state, dealSnapshot{}, opened("JPY")).Findings[0].Reason)
+	bad := f
+	bad.Value = json.RawMessage(`"170000"`)
+	r.Findings = []dealRulesFinding{bad}
+	assert.Equal(t, said, pricedRules(cli.BuiltinWording(), r, state, dealSnapshot{}, opened("USD")).Findings[0].Reason)
+	assert.Nil(t, pricedRules(cli.BuiltinWording(), nil, state, dealSnapshot{}, nil))
+}
