@@ -224,7 +224,7 @@ jobs:
               --min-instances 0 --max-instances 1 --concurrency 20 --timeout 120 --cpu 1 --memory 2Gi \
               --no-traffic \
               --service-account "$RUNTIME_SA" --labels app=ard-demo \
-              --set-env-vars "^|^ARD_HOSTED_BUCKET=$BUCKET|ARD_HOSTED_ORIGIN=https://$s-svc.yzhang.io|ARD_HOSTED_HOSTS=$hosts|ARD_HOSTED_BOOK=shared"
+              --set-env-vars "^|^ARD_HOSTED_BUCKET=$BUCKET|ARD_HOSTED_ORIGIN=https://$s-svc.yzhang.io|ARD_HOSTED_HOSTS=$hosts|ARD_HOSTED_BOOK=shared|ARD_HOSTED_EVIDENCE_HTTP=1"
             # a rolled-back service keeps its traffic pinned: a new deploy must serve again
             gcloud run services update-traffic "$s" --project "$PROJECT_ID" --region "$REGION" --to-latest
             gcloud run services update "$s" --project "$PROJECT_ID" --region "$REGION" --scaling=auto
