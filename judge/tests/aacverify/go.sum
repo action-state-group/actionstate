@@ -1,5 +1,5 @@
-github.com/action-state-group/agent-action-capsule/go v0.34.1 h1:kcqFOH0x49yyxgxqHHWvNO8ofDt2JjYhplVxVxlmiLc=
-github.com/action-state-group/agent-action-capsule/go v0.34.1/go.mod h1:t0zQo8miRbiSZCZyxtGX1+E5EYtV4Ne7yCrz/s55YGo=
+github.com/action-state-group/agent-action-capsule/go v0.35.0 h1:e3JquDX6wjBZShrqYfWtcMyivYSwjqS7JgBHz7mBEZE=
+github.com/action-state-group/agent-action-capsule/go v0.35.0/go.mod h1:SmSr0jCCd3GCpEsFD2w2YXqXve29W+b1kSVCGlZrhtw=
 github.com/action-state-group/checkpointed-local-log/go v0.12.0 h1:L2P5+IXy6mYC2IdMLDorqaRRpcJYY+pLstNF3eclPaM=
 github.com/action-state-group/checkpointed-local-log/go v0.12.0/go.mod h1:QWSpDrDluGE7+PPbQTeW9wF75An5OYJevmkOT3We4Dw=
 github.com/btcsuite/btcd/btcec/v2 v2.5.1 h1:zDnj4h0PTlFz69xIhoGGXYkkkYxPgTv/AfjBxQQLlnE=
