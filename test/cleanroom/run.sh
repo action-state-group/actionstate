@@ -15,7 +15,7 @@
 #   VERIFIER  a command to run once all inputs are in place, as
 #             `$VERIFIER "$WORK"`; its output is saved to $WORK/verifier.out
 #
-# It needs bash, git, curl and Go 1.27 or newer, and nothing else. The
+# It needs bash, git, curl and Go 1.27.5 or newer, and nothing else. The
 # Dockerfile next to it builds a container with exactly those, and nothing
 # from this repository: the container clones it like any tester would.
 set -euo pipefail
@@ -53,7 +53,12 @@ checksums aac/vectors/interop-profile-v0 || fail "§1 checksums"
 step "§2 Go and evidencebook"
 go version
 v=$(go env GOVERSION | sed 's/^go//')
-case "$v" in 1.2[7-9]* | 1.[3-9]* | [2-9]*) ;; *) fail "Go $v; the page needs 1.27 or newer" ;; esac
+go_new_enough() {  # go_new_enough VERSION: 1.27.5 or newer, the go line of the modules the page builds
+  [[ "$1" =~ ^([0-9]+)\.([0-9]+)(\.([0-9]+))? ]] || return 1
+  local major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[4]:-0}
+  ((major > 1 || minor > 27 || (minor == 27 && patch >= 5)))
+}
+go_new_enough "$v" || fail "Go $v; the page needs 1.27.5 or newer"
 if [ -n "${EB_DIR:-}" ]; then
   EB=$(cd "$EB_DIR" && pwd)
 else

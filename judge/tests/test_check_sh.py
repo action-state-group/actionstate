@@ -792,7 +792,7 @@ esac
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn(f"capsule-evidence main at {self.HASH}", run.stdout)
         # both jobs, one resolution
-        self.assertEqual(len(re.findall(r"(?m)^get -modfile=.* github.com/action-state-group/capsule-evidence/capsulectl@main$",
+        self.assertEqual(len(re.findall(r"(?m)^get -modfile=.* github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl@main$",
                                         (self.dir / "go.log").read_text())), 1)
         for line in self.builds():
             self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}}-main GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
