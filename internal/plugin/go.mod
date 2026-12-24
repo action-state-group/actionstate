@@ -1,6 +1,6 @@
 module github.com/action-state-group/actionstate/internal/plugin
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261222152154-d3861d3b5562

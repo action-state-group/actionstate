@@ -150,7 +150,7 @@ install_main() {
   ce=github.com/action-state-group/capsule-evidence/capsulectl
   CE_MODFILE="$D/capsulectl-main.mod"
   cp "$cdir/go.mod" "$CE_MODFILE" && cp "$cdir/go.sum" "${CE_MODFILE%.mod}.sum" || die "could not copy capsulectl's module files"
-  logged bash -c 'cd "$1" && go get -modfile="$3" "$2@main"' _ "$cdir" "$ce" "$CE_MODFILE" || die "could not resolve capsule-evidence's capsulectl module at main"
+  logged bash -c 'cd "$1" && go get -modfile="$3" "$2/cmd/capsulectl@main"' _ "$cdir" "$ce" "$CE_MODFILE" || die "could not resolve capsule-evidence's capsulectl module at main"
   ce_version=$(cd "$cdir" && go list -modfile="$CE_MODFILE" -m -f '{{.Version}}' "$ce") || die "could not read the capsule-evidence version it resolved"
   ce_json=$(cd "$cdir" && go mod download -modfile="$CE_MODFILE" -json "$ce@$ce_version") || die "could not download capsule-evidence $ce_version"
   ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json") || die "capsule-evidence $ce_version names no commit"
