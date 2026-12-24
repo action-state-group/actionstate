@@ -96,10 +96,10 @@ PARTIES = {
         # reply with no case said so twice (evidencebook-skills#1173). Goose Desktop shows no MCP progress from a tool
         # that waits, so the agent says in chat that it may take a while, in Sherlock2's words, before it calls
         "prompt": "Show me the case. To show a case call ard_case only; call ard_case_activity only when I ask whether "
-                  "each party entered the ruling. When I ask to see the case as a page or in the browser, call "
+                  "each party entered the ruling. "
+                  "When I ask to see the ruling (\"Show the ruling.\"), call ard_ruling only, writing nothing before it. When I ask to see the case as a page or in the browser, call "
                   "ard_open_case_page only, writing nothing before it, then copy every line it printed and write nothing "
                   "else; no other rule here applies to that reply. For this first message call the tool at once, writing nothing before it. "
-                  "Asking to see the ruling is asking to see the case: call ard_case again, however recently you called it. "
                   "Later, each time I ask to see the case, first write exactly this line and only then call ard_case: "
                   "\"Reading the case. This can take about a minute.\" Each time I ask whether each party entered the ruling, "
                   "first write exactly this line and only then call ard_case_activity: \"Checking whether both sides entered "
@@ -118,7 +118,8 @@ PARTIES = {
                   "line that begins \"Not ruled yet\", \"Ruled without a person\", \"ruling recorded\" or \"This case needs a "
                   "person\"; the \"ruling\" line that names its id; each line that says who answered when or that there is no "
                   "answer yet; each \"signed delivery record\" line and each \"statement on the\" line; and the line "
-                  "that says whether the ruling was sent to the parties. "
+                  "that says whether the ruling was sent to the parties, and the line that begins \"Its time-stamp is not taken yet\" "
+                  "when the tool printed it. "
                   "Then answer in your own words, after the tools' lines: "
                   "at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, not counting the copied lines, that say what those lines show; name a ruling id only when a tool printed one, and when "
                   "none was printed say nothing about an id, not even that there is none; "
