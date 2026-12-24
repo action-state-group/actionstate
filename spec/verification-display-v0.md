@@ -162,8 +162,9 @@ more trust than their signatures support: where one fails, or the part cannot be
 is failed and `data-verdict` is `invalid`; where one is not checked, a state that is not failed
 is incomplete and `data-verdict` is `incomplete`, an unwitnessed `valid` included. They never
 make the state better than the bundle's own checks give. This rule does not cover a copy the
-page reads with capsulectl's report: that path checks the carried part itself and reports it
-beside the report, and the banner does not count it. A witness receipt is not one of
+page reads with capsulectl's report: there a report that failed fails the page, and for a
+report that passed, the page's own check of the carried part is reported beside it and the
+banner does not count it. A witness receipt is not one of
 the bundle's own checks either, with one exception: a receipt that fails still makes the strict verdict
 `invalid`, as the bundle draft says. A receipt that is absent, that this page could not check
 or that covers only part of the log leaves the strict verdict as it was and changes only how a
