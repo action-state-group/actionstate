@@ -138,3 +138,35 @@ func TestDrawingAReceiptContactsNoOne(t *testing.T) {
 	dealRun(t, "report", "--deal", dealID, "--html", filepath.Join(t.TempDir(), "again.html"))
 	assert.Equal(t, sent, connections.Load())
 }
+
+// Agreeing only stamps on this computer: a member of a host asks it nothing
+// (actionstate#2033).
+func TestAHostMembersAgreementContactsNoOne(t *testing.T) {
+	witnessKey, requests := hostWitness(t)
+	noLayerAgreedWith(t, func(o string) string { return o }, func() {
+		hostDir := filepath.Join(t.TempDir(), "host")
+		out, err := invoke(t, "", "deal", "host", "init", "--dir", hostDir, "--witness-url", hostTestWitness, "--witness-key", hex.EncodeToString(witnessKey))
+		require.NoError(t, err, out)
+		dealRun(t, "host", "join", "--host-dir", hostDir, "--accept-witness", hostTestWitness)
+	})
+	assert.Zero(t, requests.Load())
+}
+
+// A ruling only stamps on this computer (actionstate#2033).
+func TestARulingContactsNoOne(t *testing.T) {
+	endpoint, connections := countingWitness(t)
+	h, adj := adjudicatedDeal(t)
+	dispute := filepath.Join(t.TempDir(), "dispute.json")
+	h.buyer.act(t)
+	dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", dispute)
+	buyerCopy := adjudicatorCopy(t, h.buyer, h.dealID)
+	sellerCopy := adjudicatorCopy(t, h.seller, h.dealID)
+	adj.act(t)
+	witnessThisProfile(t, endpoint)
+	before := connections.Load()
+	dealRun(t, "ruling", "--deal", h.dealID, "--row", "paid_as_agreed", "--value", "met", "--against", "seller", "--offer", h.offerFile, "--final",
+		"--dispute", dispute, "--copy", buyerCopy, "--copy", sellerCopy, "--out", filepath.Join(t.TempDir(), "ruling.json"))
+	assert.Equal(t, before, connections.Load())
+	dealRun(t, "tick", "--now")
+	assert.Greater(t, connections.Load(), before, "the tick is what sends")
+}

@@ -250,10 +250,13 @@ hashes, once a tick.
   time, never content. The size of each send shows how many parts of your
   record changed since the one before, and each deal is its own part, so the
   witness can tell that something was recorded in those minutes, and roughly
-  how many deals it touched, but not what it was. A few steps also send one
-  right away: agreeing a deal with someone who keeps signed records too, ruling
-  on a dispute, and completing a purchase while the scheduled task isn't
-  running.
+  how many deals it touched, but not what it was. A few steps also add a stamp
+  with its own time, off the schedule: agreeing a deal with someone who keeps
+  signed records too, ruling on a dispute, and completing a purchase while the
+  scheduled task isn't running. The stamp goes to the witness with the next
+  send, and from it the witness can see when such a step happened, and count
+  them. Only `deal tick` sends right away: with `--now`, or with
+  `--unless-scheduled` while no schedule is running.
 - **Remote checker (optional).** When `CAPSULE_DEAL_CHECK_URL` is set
   (HTTPS, or HTTP on loopback), `deal check` sends `POST /v1/check` with minimal fields: deal type, action,
   website domain, amount, currency, rail, refundable, website age, and the
@@ -274,10 +277,11 @@ cadence** (`cll checkpoint cadence`, scheduled) publishes on time alone:
 
 - A tick is due at the previous tick plus `cadence.interval` (default `5m`)
   moved by a random amount within `cadence.jitter` (default `1m`). Deal
-  activity never brings a tick forward. A few steps send a stamp right away,
-  off the cadence: `deal agree` with someone who keeps signed records,
-  `deal ruling`, `deal tick --now`, and a completed purchase or `deal tick
-  --unless-scheduled` when no schedule is running. Nothing else reaches the
+  activity never brings a tick forward. A few steps add a stamp off the
+  cadence, which goes with the next send: `deal agree` with someone who keeps
+  signed records, `deal ruling`, and a completed purchase when no schedule is
+  running. Only `deal tick` sends right away: with `--now`, or with
+  `--unless-scheduled` while no schedule is running. Nothing else reaches the
   witness: a core write on a deal profile (`publish`, `cll append`,
   `cll checkpoint publish`) is refused.
 - A tick is published when the poll runs at or after its due time. Schedule
