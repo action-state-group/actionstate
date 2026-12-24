@@ -22,8 +22,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
