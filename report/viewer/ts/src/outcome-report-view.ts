@@ -52,6 +52,8 @@ import {
 } from "@action-state-group/agent-action-capsule";
 import { OUTCOME_REPORT_CSS } from "./outcome-report-styles.js";
 import {
+  PLACEHOLDER_CLAIMS,
+  ruleHelp,
   judgedOf,
   caseCard,
   foldCase,
@@ -79,6 +81,7 @@ import type {
 import { renderLegend, tagSource } from "./report-legend.js";
 import { idText } from "./case-nested.js";
 import {
+  placeholderClaims,
   headlinePlaceholder,
   provenanceLines,
   statedJudgePin,
@@ -845,7 +848,11 @@ function renderConversation(
   counts.append(
     tally("met", metCount, w.t("lines.tile.resolved")),
     tally("missed", misses.length, w.t("lines.tile.missed")),
-    tally("undecided", undecided.length, w.t("lines.tile.undecided")),
+    tally(
+      "undecided",
+      undecided.length,
+      w.p("lines.row.undecided", undecided.length),
+    ),
     tally("oos", outOfScope.length, w.t("front.agg.bucket.out_of_scope")),
   );
   if (caseSet) head.append(counts);
@@ -997,6 +1004,23 @@ function conversationBody(
     verdictCell.append(
       wordPill(criterionWord(criterion, w), criterion.verdict),
     );
+    const help = ruleHelp(
+      criterion.verdict,
+      {
+        tier: criterion.claim?.tier,
+        judged: judgedOf(
+          criterion.reportState,
+          criterion.judgePinDigest,
+          criterion.claim?.tier,
+        ),
+        reportState: criterion.reportState,
+        placeholder:
+          PLACEHOLDER_CLAIMS.get(model)?.has(criterion.claim?.id ?? "") ??
+          false,
+      },
+      w,
+    );
+    if (help !== undefined) verdictCell.append(el("small", "vhelp", help));
     tr.append(verdictCell);
     if (!hasNotes) {
       tbody.append(tr);
@@ -2381,7 +2405,7 @@ function renderHeadline(
     );
   if (judgedUndecided.length > 0)
     headlineParts.push(
-      w.t("lines.headline.undecided", {
+      w.p("lines.headline.undecided", judgedUndecided.length, {
         n: sc("undecided", judgedUndecided.length),
       }),
     );
@@ -2705,6 +2729,8 @@ function renderRules(
   section.dataset.section = "rules";
   section.append(el("h2", "", w.t("lines.rules.h")));
   section.append(el("p", "lede", w.t("lines.rules.lede")));
+  for (const key of ["lines.defs.rule", "lines.defs.met"] as const)
+    section.append(el("p", "lede", w.t(key)));
   const ofNote = el(
     "p",
     "lede",
@@ -3286,6 +3312,8 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
               }),
         ),
       );
+      if (tier === "mixed")
+        item.append(el("small", "wsrc", w.t("lines.tier.mixed.note")));
       if (wording.source !== "sealed")
         item.append(
           el(
@@ -3977,6 +4005,7 @@ export async function drawLines(
             ? { singleTier: true as const }
             : {}),
         };
+  PLACEHOLDER_CLAIMS.set(model, await placeholderClaims(result));
   // Each model object's place, so a value the card reads from one names its source (#533).
   registerModel(model);
   const runInfo = await verifyJudgePin(model.runInfo);

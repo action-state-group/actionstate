@@ -324,6 +324,11 @@ export function renderTrustSection(
             text.dataset.witness = check.prov.witness;
         }
         body.append(text);
+        // Whose statement a "reported, not checked here" row is (#2995 B).
+        if (check.state === "reported" && check.key !== "records")
+          body.append(
+            el("p", "trust-text", w.t(`front.trust.reported.${check.key}`)),
+          );
         // The line that names who ran the check names the tool, so it is drawn under "For checkers", not here.
         return body;
       },

@@ -161,6 +161,20 @@ function el(tag: string, className = "", text?: string): HTMLElement {
   return node;
 }
 
+/**
+ * A verdict's count, with its word. "Could not decide" names what it counts,
+ * rule checks, since the page's headline counts conversations.
+ */
+const verdictCount = (
+  verdict: string,
+  n: number,
+  w: Words,
+  source: ViewSource,
+): string =>
+  verdict === "not_evaluable"
+    ? w.p("front.agg.count.not_evaluable", n, { n: String(n) })
+    : `${verdictWord(verdict, w, source)} ${String(n)}`;
+
 const verdictWord = (verdict: string, w: Words, source: ViewSource): string =>
   VERDICTS.includes(verdict)
     ? w.t(`front.agg.bucket.${verdict}`)
@@ -258,7 +272,7 @@ export function compactRows(
           .map(([v, n]) =>
             own.length === 1
               ? verdictWord(v, w, source)
-              : `${verdictWord(v, w, source)} ${n}`,
+              : verdictCount(v, n, w, source),
           )
           .join(" · "),
       ),
@@ -301,7 +315,7 @@ export function claimGroup(
       const at = el("span", "vs-at");
       at.id = `cv-${view}-${id}-${verdict}`;
       first?.prepend(at);
-      const link = el("a", "", `${verdictWord(verdict, w, source)} ${n}`);
+      const link = el("a", "", verdictCount(verdict, n, w, source));
       link.setAttribute("href", `#${first === undefined ? rows.id : at.id}`);
       link.dataset.verdict = verdict;
       counts.append(link);
@@ -636,11 +650,7 @@ function requirementCounts(
         const at = el("span", "vs-at");
         at.id = `cv-contact-${id}-r${String(i + 1)}-${verdict}`;
         first?.prepend(at);
-        const link = el(
-          "a",
-          "",
-          `${verdictWord(verdict, w, source)} ${String(count)}`,
-        );
+        const link = el("a", "", verdictCount(verdict, count, w, source));
         link.setAttribute("href", `#${at.id}`);
         link.dataset.verdict = verdict;
         item.append(link);

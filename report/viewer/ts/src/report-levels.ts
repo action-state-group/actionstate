@@ -511,6 +511,47 @@ export function judgedOf(
   return judgePinDigest === undefined ? "no" : "yes";
 }
 
+/** Each drawn model's placeholder claims (`placeholderClaims`), for `ruleHelp`. */
+export const PLACEHOLDER_CLAIMS = new WeakMap<object, ReadonlySet<string>>();
+
+/**
+ * The sentence that says what a rule's result label means, by the claim's own
+ * method (#2995 B), or undefined where this page cannot say which it was.
+ */
+export function ruleHelp(
+  verdict: RuleVerdict | "no_claim",
+  claim: {
+    readonly tier: string | undefined;
+    readonly judged: Judged;
+    readonly reportState: ReportState | undefined;
+    /** The claim's judge pin names a mock, or says no model read the case. */
+    readonly placeholder: boolean;
+    /** The conversation's own date is before the rule's first day. */
+    readonly beforeInForce?: boolean;
+  },
+  w: Words,
+): string | undefined {
+  const help = (key: string): string => w.t(`${w.grouping}.help.${key}`);
+  if (verdict === "no_claim" || verdict === "out_of_scope")
+    return help(verdict);
+  // "Not yet in force" is judged against the report's own date, so the
+  // sentence about the conversation is said only where its date shows it.
+  if (verdict === "not_yet_in_force")
+    return claim.beforeInForce === true ? help(verdict) : undefined;
+  if (verdict !== "met" && verdict !== "not_met" && verdict !== "not_evaluable")
+    return undefined;
+  if (claim.tier === "recomputed")
+    // "Did not settle it" only where the check's report shows that it ran.
+    return verdict !== "not_evaluable" || claim.reportState === "disclosed"
+      ? help(`code.${verdict}`)
+      : undefined;
+  if (claim.tier !== "judged") return undefined;
+  if (claim.placeholder) return help("placeholder");
+  return verdict !== "not_evaluable" || claim.judged === "yes"
+    ? help(`judged.${verdict}`)
+    : undefined;
+}
+
 /**
  * One rule's result in words, from the card's own grouping prefix
  * (`lines.verdict.*` or `groups.verdict.*`: the bare `verdict.*` namespace

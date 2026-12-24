@@ -401,7 +401,10 @@ describe("every view counts the same claims", () => {
         );
         let counted = 0;
         for (const link of links) {
-          const n = Number(/(\d+)$/u.exec(link.textContent!)![1]);
+          const n = Number(
+            // "Could not decide" names its unit (#2995 A).
+            /(\d+)(?: rule checks?)?$/u.exec(link.textContent!)![1],
+          );
           expect(n, group.id).toBeGreaterThan(0);
           counted += n;
           const target = root.querySelector(

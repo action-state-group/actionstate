@@ -216,3 +216,20 @@ describe("a disclosed report that names no pin", () => {
     expect(judgeLine(root)).not.toContain("not in this bundle");
   });
 });
+
+// #2995 B: a rule's own line says the verdict is a placeholder where the pin it
+// rests on is the producer's statement of a mock, its report not in the page.
+it("a rule judged by a producer-stated mock pin reads as a placeholder, never as a judge's finding", async () => {
+  const root = await render(await caseSetSource(() => "mock"));
+  for (const conv of root.querySelectorAll<HTMLElement>(".conv[data-case]")) {
+    if (conv instanceof HTMLDetailsElement) {
+      conv.open = true;
+      conv.dispatchEvent(new Event("toggle"));
+    }
+  }
+  await new Promise((r) => setTimeout(r, 0));
+  const said = [...root.querySelectorAll(".vhelp")].map((e) => e.textContent);
+  expect(said.length).toBeGreaterThan(0);
+  expect(said.some((t) => t!.startsWith("A placeholder verdict."))).toBe(true);
+  expect(said.filter((t) => t!.startsWith("The judge"))).toEqual([]);
+});

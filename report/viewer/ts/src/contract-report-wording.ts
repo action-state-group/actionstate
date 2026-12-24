@@ -687,6 +687,39 @@ const earlierWords = (key: string, text: string): boolean =>
   EARLIER_LOCKED_WORDS[key] === text;
 
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
+  "lines.produced",
+  "lines.unchecked-by-others",
+  "groups.produced",
+  "groups.unchecked-by-others",
+  "groups.row.none-decided.judged",
+  "groups.row.none-decided.unverified",
+  "groups.row.part.unchecked",
+  "groups.row.part.undecided",
+  "groups.row.part.unverified",
+  "front.trust.reported.judge",
+  "front.trust.reported.witness",
+  // What a result label means, by how the rule was decided (#2995 B): the
+  // page's own account of its records, which a pack cannot reword.
+  "lines.help.judged.met",
+  "lines.help.judged.not_met",
+  "lines.help.judged.not_evaluable",
+  "lines.help.code.met",
+  "lines.help.code.not_met",
+  "lines.help.code.not_evaluable",
+  "lines.help.placeholder",
+  "lines.help.out_of_scope",
+  "lines.help.not_yet_in_force",
+  "lines.help.no_claim",
+  "groups.help.judged.met",
+  "groups.help.judged.not_met",
+  "groups.help.judged.not_evaluable",
+  "groups.help.code.met",
+  "groups.help.code.not_met",
+  "groups.help.code.not_evaluable",
+  "groups.help.placeholder",
+  "groups.help.out_of_scope",
+  "groups.help.not_yet_in_force",
+  "groups.help.no_claim",
   // What the page says about which layout drew it and what was set aside
   // (capsule-viewer#1231): a pack cannot reword it.
   "technical.about.layout",
@@ -996,7 +1029,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.headline.other",
   "groups.headline.missed",
   "groups.headline.unverified",
-  "groups.headline.undecided",
+  "groups.headline.undecided.one",
+  "groups.headline.undecided.other",
   "groups.headline.nothing-applied",
   "groups.headline.none-counted",
   // The fold names requirements that were out of scope in every session
@@ -1812,9 +1846,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "2d02cc70471e86f967331a643f2fed19e992e4a3f9b59aaed37b5d0d80decff2",
-  groups: "f488179fd17478ea474bd6a9143de9b3594a0e16e1a5333b8ec6f691e07fc507",
-  generic: "6e1e99f9cabfa9672319c832fbfc77cd6821df6ac5ef09977526071af990e1d5",
+  lines: "51f1d9e627f4cca2be8f2b7ae45235ab764f77c3795ff3bc428f07af67db4d58",
+  groups: "775426e5118b1f6c1cc1387ebd0e9fc3caa498395cbb8613502ac28c215d1ae0",
+  generic: "9b182098f9327d9f79d71ad9ee520b775fc0d2b04d227516e0454e7db02c0cdb",
 });
 
 export interface Words {

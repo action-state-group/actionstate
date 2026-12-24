@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { paintCaseGlyphs } from "./report-levels.js";
+import { derivedText, expandMarksIn } from "./report-marks.js";
 import {
   TRUST_GLYPH_WORDS,
   trustBall,
@@ -48,6 +49,7 @@ import {
   RECEIPT_RECORD_PACK,
 } from "./receipt-core-words.generated.js";
 import {
+  utcDateOf,
   AGENT_INPUT_ORIGINALS_EXTENSION,
   BOOK_PAYLOADS_EXTENSION,
   buildVerifiedBundleContext,
@@ -161,6 +163,7 @@ import {
   DEFAULT_PACKS,
   DEFAULT_WORDS,
   contractReportWords,
+  markWords,
   readWordingPack,
   wordsOf,
   type ContractReportGrouping,
@@ -888,6 +891,87 @@ const REPORT_TRUST_ROW_RUNG: Readonly<Record<string, string>> = {
 
 type Counts = { passed: number; failed: number; notChecked: number };
 
+/** "(Technical details says why)", its first words a link that opens that section. */
+function notRunWhy(root: HTMLElement, w: Words): HTMLElement {
+  const why = document.createElement("span");
+  why.className = "counts-why";
+  const marked = markWords(w);
+  why.textContent = marked.t("front.counts.not_run", {
+    link: marked.t("front.counts.not_run.link"),
+  });
+  expandMarksIn(why);
+  const words = why.querySelector('[data-ph="link"]');
+  const target = root.querySelector<HTMLElement>("[data-technical-details]");
+  if (words !== null && target !== null) {
+    target.id ||= "technical-details";
+    const link = document.createElement("a");
+    // A plain fragment link: a page that runs no script still reaches it, the
+    // browser opening the closed <details> around it.
+    link.setAttribute("href", `#${target.id}`);
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      revealDepth(target);
+      openWithAncestors(target);
+      target.scrollIntoView?.({ block: "start" });
+    });
+    words.replaceWith(link);
+    link.append(words);
+  }
+  return why;
+}
+
+/**
+ * Under the headline: who produced the report and when, as its records state,
+ * and, where the copy carries no countersignature or re-grade, that no one
+ * else's check of the result is in it (#2995 D).
+ */
+function producedBy(
+  root: HTMLElement,
+  bundle: unknown,
+  result: ResultRoot,
+  /** The Result's own document states a person's re-grades. */
+  regraded: boolean,
+  w: Words,
+  prefix: string,
+): void {
+  const headline = root.querySelector("[data-headline]");
+  const records = (bundle as { records?: unknown }).records;
+  const list: readonly unknown[] = Array.isArray(records) ? records : [];
+  const at = list.findIndex(
+    (r) =>
+      (r as { capsule_id?: unknown } | null)?.capsule_id === result.capsuleId,
+  );
+  const own = list[at] as
+    | { operator?: unknown; timestamp?: unknown }
+    | undefined;
+  const date =
+    typeof own?.timestamp === "string" ? utcDateOf(own.timestamp) : undefined;
+  if (
+    headline === null ||
+    typeof own?.operator !== "string" ||
+    own.operator === "" ||
+    date === undefined
+  )
+    return;
+  // Marked, as the report views' words are, so each part names its source (#533).
+  const words = markWords(w);
+  const marked = (src: string, how: string, text: string): string =>
+    derivedText(how, [src], text);
+  const lines = [
+    words.t(`${prefix}.produced`, {
+      producer: marked(`bundle:/records/${at}/operator`, "text", own.operator),
+      date: marked(`bundle:/records/${at}/timestamp`, "sealedday", date),
+    }),
+  ];
+  // Said only where the checks list shows there is no countersignature.
+  if (rungStates(root, "11").includes("NOT_PRESENT") && !regraded)
+    lines.push(words.t(`${prefix}.unchecked-by-others`));
+  const note = document.createElement("p");
+  note.className = "produced-by";
+  note.textContent = lines.join(" ");
+  headline.after(expandMarksIn(note));
+}
+
 /** A rung's row in one state: what the Technical details ladder says about it. */
 function rungStates(root: HTMLElement, rung: string): string[] {
   return (
@@ -1387,7 +1471,7 @@ export function keepIdsOwn(root: HTMLElement): void {
   if (!root.isConnected) ids.push(...root.querySelectorAll("[id]"));
   const links = [...root.querySelectorAll("a[href]")].filter(own);
   for (const node of root.querySelectorAll<HTMLElement>(
-    "[data-checked], .td-rb[id]",
+    "[data-checked], .td-rb[id], [data-technical-details][id]",
   )) {
     if (!own(node)) continue;
     const old = node.id;
@@ -3033,6 +3117,7 @@ async function renderVerificationPage(
   /** The check counts the first screen shows (#605). */
   readonly counts: ReturnType<typeof checkCounts>;
   /** The page's own checks the counts name, by id, so a row that answers the same check is not counted twice (hand run 0.36.0, F5). */
+  readonly onlyNotRun: boolean;
   readonly listed: {
     readonly notChecked: readonly string[];
     readonly failed: readonly string[];
@@ -3749,6 +3834,16 @@ async function renderVerificationPage(
       return { ...counts, notChecked: counts.notChecked + 1 };
     return counts;
   };
+  // Whether every check counted as not checked is one that did not run: not a
+  // rung that ran and could not decide, nor one that holds only against a
+  // checkpoint this page could not authenticate (#2995 B).
+  const onlyNotRun =
+    pageCounts === undefined
+      ? countChecks(counted).unanchored.length === 0
+      : !signaturesWithheld &&
+        section.querySelector(
+          "[data-technical-details] li[data-rung-status~=INCONCLUSIVE]",
+        ) === null;
   const countedLists = () => ({
     notChecked: counted.checkLists.notChecked,
     failed: counted.checkLists.failed,
@@ -3830,7 +3925,12 @@ async function renderVerificationPage(
   // who ran it; a number here would be a second count that the section does not show. The section's own line keeps the
   // full count.
   if (receipt?.countFreeBanner === true)
-    return { line: "", counts: shownCounts(), listed: countedLists() };
+    return {
+      line: "",
+      counts: shownCounts(),
+      listed: countedLists(),
+      onlyNotRun,
+    };
   return {
     // Where the withheld signature is counted, the banner says the same three
     // figures as the Checks line, never "10 of 10" beside "1 not checked".
@@ -3841,6 +3941,7 @@ async function renderVerificationPage(
         : line,
     counts: shownCounts(),
     listed: countedLists(),
+    onlyNotRun,
     ...(explain && passed
       ? {
           scope: reportScope(
@@ -8238,6 +8339,16 @@ async function drawVerifiedContext(
     // derived figures leave them out, so the card says so itself (#1044,
     // #1163). Only when a report is drawn, never the generic Result page.
     const drawn = plan?.drawn;
+    // Only the frames whose default pack words the note have a headline that
+    // counts conversations; a host's own key of that name is not one.
+    const frameWords = drawn?.frame.words;
+    const unitsKey = `${frameWords}.units-note`;
+    if (
+      strip !== undefined &&
+      frameWords !== undefined &&
+      DEFAULT_PACKS[frameWords].entries[unitsKey] !== undefined
+    )
+      strip = { ...strip, unitsNote: words!.t(unitsKey) };
     if (
       strip !== undefined &&
       drawn !== undefined &&
@@ -8442,7 +8553,7 @@ async function drawVerifiedContext(
           : renderCoreStrip(
               refusal === undefined
                 ? strip
-                : { ...strip, sealedNote: undefined },
+                : { ...strip, sealedNote: undefined, unitsNote: undefined },
             );
       countsNode = undefined;
       identityNode = undefined;
@@ -9316,6 +9427,31 @@ async function drawVerifiedContext(
       },
     );
     annotateTrustRows(root, totals, strip!.words);
+    const frame = plan?.drawn?.frame.words;
+    if (
+      frame !== undefined &&
+      DEFAULT_PACKS[frame].entries[`${frame}.produced`] !== undefined
+    )
+      producedBy(
+        root,
+        bundle,
+        strip!.result,
+        resultDocument(context, strip!.result)?.["x-human-regrades"] !==
+          undefined,
+        strip!.words,
+        frame,
+      );
+    // Each not-checked rung and row says why itself; say so only where every
+    // one of them is a check that did not run (#2995 B).
+    const countsLine = countsNode.querySelector(".counts-line");
+    if (
+      checked.onlyNotRun &&
+      totals.notChecked > 0 &&
+      countsLine !== null &&
+      caseCount(strip!.result) > 0
+    ) {
+      countsLine.append(notRunWhy(root, strip!.words));
+    }
     // The compact evidence-status line (#2434) was drawn with the bar; the
     // strip's own numbers fill the two items that need them.
     if (bar.classList.contains("cv-status-line"))
