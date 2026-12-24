@@ -89,7 +89,7 @@ func newHandshakeV1(t *testing.T) *handshakeV1 {
 
 // newHandshakeV1With is newHandshakeV1 with the offer input made from the
 // acceptor's key by offer.
-func newHandshakeV1With(t *testing.T, offer func(key string) string) *handshakeV1 {
+func newHandshakeV1With(t *testing.T, offer func(key string) string, beforeAgree ...func()) *handshakeV1 {
 	t.Helper()
 	h := &handshakeV1{}
 	h.seller = newV1Side(t)
@@ -103,6 +103,9 @@ func newHandshakeV1With(t *testing.T, offer func(key string) string) *handshakeV
 	require.Equal(t, "kept, and counted", got["record"], "%v", got)
 	h.sellerAgree = filepath.Join(t.TempDir(), "agreement.json")
 	admit := sealAdmit(t, "GO")
+	for _, set := range beforeAgree {
+		set()
+	}
 	agreed := dealRun(t, "agree", h.offer, "--admit", admit, "--out", h.sellerAgree)
 	require.Equal(t, true, agreed["stamp_proof"], "the acceptor's file carries its stamp proof: %v", agreed)
 	return h

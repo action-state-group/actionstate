@@ -56,7 +56,7 @@ type hostMember struct {
 // names the host (HLW §4.3, §7).
 const hostGives = "This profile's checkpoints are stamped through a host: the witness registers the host's checkpoint, and this profile's proof shows its checkpoint is inside it. No witness checks this profile's own log for forks, and the stamp's time means something only when the host's witness is run separately from the host."
 
-const hostWords = hostGives + " A profile that has not joined stamps its own log with its own witness."
+const hostWords = hostGives + " `deal tick --now` and `deal tick --unless-scheduled` ask the host to send right away, even while the schedule is running, so the witness can see when that happened, but not which profile it was. Agreeing a deal or ruling on a dispute does not: the host's next send covers it. A profile that has not joined stamps its own log with its own witness."
 
 func readHost(dir string) (hostSettings, ed25519.PrivateKey, error) {
 	var hs hostSettings

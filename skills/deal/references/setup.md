@@ -168,8 +168,9 @@ them through one host, so the witness gets one request per interval, not one
 per profile: `capsulectl deal host init --dir D --witness-url U --witness-key K`
 once, then `capsulectl --profile deal deal host join --host-dir D
 --accept-witness U` for each profile. Joining is **the user's choice, never the
-default**: tell the user what the output's `witness_sees` says before you run
-it. A profile that joined has no witness checking its own log for forks, and
+default**: tell the user what `capsulectl --profile deal deal host join --help`
+says before you run it. For a profile that joined, `deal tick --unless-scheduled`
+still sends right away, even while the schedule is running. A profile that joined has no witness checking its own log for forks, and
 its stamps mean something only when the host's witness is run separately from
 the host. A profile that has not joined is set up as below.
 
@@ -183,8 +184,8 @@ run stays alive up to 5 minutes; if the host caps how long a scheduled job may
 run, schedule more often with a matching smaller `--wait-up-to`. Never drop
 `--wait-up-to`: without it a scheduled run publishes on the scheduler's grid,
 which hides the cadence's jitter. Deal steps never publish anything
-themselves, apart from the stamps made on demand (`deal agree`, `deal ruling`,
-`deal tick --now`). If your agent host asks before a program reaches a website, the
+themselves: only `deal tick` sends right away, with `--now`, or with
+`--unless-scheduled` while no schedule is running. If your agent host asks before a program reaches a website, the
 first tick raises that question for the witness's site: tell the user to
 choose **"Always allow this site"**, not "allow once", because later ticks
 run on the schedule, when nobody is there to answer, and an allow-once grant
@@ -205,9 +206,15 @@ again on a later capsulectl run, after a wait that grows up to an hour.
 
 Tell the user, in one message, exactly what this does: their deal steps are
 sealed on this device; about every 5 minutes, whether or not anything happened, one
-checkpoint of hashes goes to the witness; the witness never sees content. Some
-steps, such as completing a purchase, send one right away, so the witness can
-see when such a step happened, and count them. A remote checker (minimal deal
+checkpoint of hashes goes to the witness; the witness never sees content. The
+size of each send shows how many parts of their record changed since the one
+before, and each deal is its own part, so the witness can tell that something
+was recorded in those minutes, and roughly how many deals it touched, but not
+what it was. A few steps also add a stamp with its own
+time, off the schedule: agreeing a deal with someone who keeps signed records
+too, ruling on a dispute, and completing a purchase while the scheduled task
+isn't running. The stamp goes to the witness with the next send, and from it
+the witness can see when such a step happened, and count them. A remote checker (minimal deal
 fields, never message text) stays off unless they turn it on. Ask once, up
 front, before turning the remote checker on, or if they would rather have no
 witness.

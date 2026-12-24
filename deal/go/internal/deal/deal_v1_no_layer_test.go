@@ -22,9 +22,12 @@ func noLayerAgreed(t *testing.T) (dealID string) {
 }
 
 // noLayerAgreedWith is noLayerAgreed with the offer changed by edit.
-func noLayerAgreedWith(t *testing.T, edit func(string) string) (dealID string) {
+func noLayerAgreedWith(t *testing.T, edit func(string) string, before ...func()) (dealID string) {
 	t.Helper()
 	newV1Side(t)
+	for _, set := range before {
+		set()
+	}
 	// The payment row is recomputed, so the payment check applies to it.
 	offer := edit(strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1))
 	require.NotEqual(t, v1OfferInput, offer)

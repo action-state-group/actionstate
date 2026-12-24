@@ -131,6 +131,10 @@ type Config struct {
 	// with (ShelfConfig.Receive), whose first-act gate a gated act passes.
 	// Only Perform needs it.
 	ReceiveProfile *xdealv1.ReceiveProfile
+	// ScheduleRunning reports whether the witness schedule is sending. While
+	// it is, an agreement nobody waits on (NoLayer) takes no stamp of its own.
+	// Nil is never.
+	ScheduleRunning func() bool
 }
 
 // Store is a holder's x-deal-v1 deals on its shelf.
