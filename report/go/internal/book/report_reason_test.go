@@ -4,7 +4,6 @@ import (
 	"context"
 	stdhtml "html"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -12,6 +11,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/actionstate/report/go/internal/drawndom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -86,17 +86,12 @@ func reasonPageText(t *testing.T, page []byte) string {
 	require.NoError(t, os.WriteFile(file, page, 0o600))
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-sandbox",
-		"--use-mock-keychain", "--password-store=basic", "--user-data-dir="+filepath.Join(dir, "profile"), "--disable-dev-shm-usage", "--window-size=1280,1000", "--virtual-time-budget=30000",
-		"--dump-dom", "file://"+file)
-	cmd.Stdin = nil
-	out, err := cmd.Output()
-	// Chrome can fail its own teardown after it has dumped the document;
-	// the dump, not the exit status, is what this reads.
-	if err != nil && !strings.HasSuffix(strings.TrimSpace(string(out)), "</html>") {
-		require.NoError(t, err, "headless Chrome")
-	}
-	text := reasonMarkup.ReplaceAllString(reasonCodeBlocks.ReplaceAllString(string(out), ""), "\n")
+	// Read once the page has drawn its check counts, not when a --dump-dom
+	// virtual-time budget runs out, which on a loaded host was before the
+	// frame that draws them (evidencebook#3084).
+	drawn, err := drawndom.DOM(ctx, chrome, dir, "UTC", "file://"+file, time.Now(), 60*time.Second)
+	require.NoError(t, err)
+	text := reasonMarkup.ReplaceAllString(reasonCodeBlocks.ReplaceAllString(drawn.HTML, ""), "\n")
 	return strings.Join(strings.Fields(stdhtml.UnescapeString(text)), " ")
 }
 
