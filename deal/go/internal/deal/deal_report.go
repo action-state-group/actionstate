@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -312,6 +313,33 @@ func (s *dealSession) dealAssemble(ctx context.Context, events []sealedEvent, wi
 	return s.dealAssembleAtCheckpoint(ctx, events, withhold)
 }
 
+// discloseDealLog gives b the originals of every record it holds but the ones
+// in withhold. The core carries those of the root and what it cites; a deal's
+// log holds that deal only, and a report sealed on it is cited by no step.
+func (s *dealSession) discloseDealLog(ctx context.Context, b map[string]interface{}, withhold map[string]bool) error {
+	records, _ := b["records"].([]interface{})
+	leaves := make([][]byte, len(records))
+	for i, r := range records {
+		record, _ := r.(map[string]interface{})
+		id, _ := record["capsule_id"].(string)
+		leaf, err := hex.DecodeString(id)
+		if err != nil {
+			return err
+		}
+		leaves[i] = leaf
+	}
+	_, overlay, err := cli.Disclosures(ctx, s.t.Artifacts, leaves, "selected", cli.BundleOptions{CandidateKeys: s.coseKeys, Withhold: withhold})
+	if err != nil {
+		return err
+	}
+	disclosed := make(map[string]interface{}, len(overlay))
+	for id, members := range overlay {
+		disclosed[id] = members
+	}
+	b["disclosures"] = disclosed
+	return nil
+}
+
 // dealAssembleAtCheckpoint is dealAssemble over the log's latest checkpoint
 // as it stands: it cuts nothing, so every event in events must be covered
 // by that checkpoint.
@@ -320,6 +348,9 @@ func (s *dealSession) dealAssembleAtCheckpoint(ctx context.Context, events []sea
 		Root: events[len(events)-1].CapsuleID, ClosureDepth: len(events) - 1, Payloads: "selected", WithDisclosure: true, Withhold: withhold,
 	})
 	if err != nil {
+		return nil, nil, err
+	}
+	if err = s.discloseDealLog(ctx, b, withhold); err != nil {
 		return nil, nil, err
 	}
 	cp, _ := b["checkpoint"].(map[string]interface{})

@@ -145,11 +145,25 @@ func cadenceChainChecked(chain map[string]interface{}, dealStatement []byte) (wi
 	entry, entryErr := JSONUint(inner["entry_index"])
 	proof, proofErr := parseProofJSON(inner["inclusion_proof"])
 	cadenceRoot, rootErr := hex.DecodeString(cadence.Root)
-	if entryErr != nil || proofErr != nil || rootErr != nil || !mmr.VerifyHexInclusion(cadenceRoot, cadence.MMRSize, entry, hex.EncodeToString(root), proof) {
+	format, known := chainLeafFormat(inner)
+	if !known || entryErr != nil || proofErr != nil || rootErr != nil || !mmr.VerifyInclusionWithLeafFormat(format, cadenceRoot, cadence.MMRSize, entry, root, proof) {
 		return fail("cadence_entry_not_included")
 	}
 
 	return inner["witnesses"], statement, ""
+}
+
+// chainLeafFormat is the leaf format of the cadence log a chain names in
+// `leaf`: the older one when it names none, and unknown for any other value
+// (Evidence Bundle -05, "The leaf of an entry"). Only the format named is checked.
+func chainLeafFormat(inner map[string]interface{}) (mmr.LeafFormat, bool) {
+	raw, named := inner["leaf"]
+	if !named {
+		return mmr.LeafFormatCLL02, true
+	}
+	name, _ := raw.(string)
+	format := mmr.LeafFormat(name)
+	return format, format.Validate() == nil && name != ""
 }
 
 func JSONUint(v interface{}) (uint64, error) {

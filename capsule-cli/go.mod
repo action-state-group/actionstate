@@ -3,7 +3,7 @@ module github.com/action-state-group/capsule-cli
 go 1.27.5
 
 require (
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.26
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224204925-2b33e566272c
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/stretchr/testify v1.12.1
 	go.yaml.in/yaml/v3 v3.0.6
@@ -11,9 +11,9 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/action-state-group/agent-action-capsule/go v0.34.0 // indirect
+	github.com/action-state-group/agent-action-capsule/go v0.34.1 // indirect
 	github.com/action-state-group/capsule-evidence/go v0.13.0 // indirect
-	github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b // indirect
+	github.com/action-state-group/checkpointed-local-log/go v0.12.0 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
