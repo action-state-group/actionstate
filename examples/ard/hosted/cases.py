@@ -400,13 +400,14 @@ def restore(store: state.ObjectStore, home) -> None:
     state.unpack(got[0], Path(home))
 
 
-def start_serve(home, port: int, capsulectl: str = "capsulectl", wait_s: float = 120.0):
-    """Start ``capsulectl book serve`` on 127.0.0.1:``port`` over the restored book and wait for its manifest."""
+def start_serve(home, port: int, endpoint: str, capsulectl: str = "capsulectl", wait_s: float = 120.0):
+    """Start ``capsulectl book serve`` on 127.0.0.1:``port`` over the restored book and wait for its manifest,
+    which names ``endpoint``, the public origin requests are sent to."""
     import subprocess
 
     home = Path(home)
     child = subprocess.Popen([capsulectl, "book", "serve", "--profile", PROFILE, "--page", str(home / PAGE),
-                              "--listen", f"127.0.0.1:{port}"], cwd=home / WORK, env=seed_env(home),
+                              "--listen", f"127.0.0.1:{port}", "--endpoint", endpoint], cwd=home / WORK, env=seed_env(home),
                              stdin=subprocess.DEVNULL)
     deadline = time.monotonic() + wait_s
     while time.monotonic() < deadline:
