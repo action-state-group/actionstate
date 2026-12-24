@@ -128,7 +128,7 @@ const (
 )
 
 // StatusVersionKnown says whether a reader knows a status value's version: 1,
-// 2, and StatusVersion. A value of any other version is refused, never read
+// 2, 3 and StatusVersion. A value of any other version is refused, never read
 // as one it is not.
 func StatusVersionKnown(v int) bool { return v >= 1 && v <= StatusVersion }
 
