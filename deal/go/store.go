@@ -348,6 +348,10 @@ const (
 	// the check digest, the amount, the currency, the payment_ref type and
 	// value, the deal id, the leg it reverses ("" for a payment).
 	CodeSendInFlight Code = "send-in-flight"
+	// CodeCheckUsed: the check already has its payment: it authorizes one.
+	// Args: the check digest, the payer leg sealed on it ("" when the book's
+	// leg is not recorded as this check's send).
+	CodeCheckUsed Code = "check-used"
 	// CodeNotSent: a payer leg on a check with no send. Args: the deal id,
 	// the check digest.
 	CodeNotSent Code = "not-sent"
