@@ -9,8 +9,8 @@ import (
 	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
-// errRefused is a pack source that was refused: the issues are on stdout, and
-// the exit is 1, as compiler/pack_compile.py's.
+// errRefused is a pack source that was refused: stdout holds one failure object
+// with the issues, and the exit is 1, as compiler/pack_compile.py's.
 var errRefused = errors.New("pack source refused")
 
 // packCommand is `pack validate SOURCE` and `pack compile SOURCE --out DIR`.
@@ -46,7 +46,11 @@ func packCommand(verb string, args []string, stdout io.Writer) error {
 		return err
 	}
 	refuse := func(issues []string) error {
-		if _, err := stdout.Write(pack.ValidationJSON(issues)); err != nil {
+		out, err := refusalJSON(issues)
+		if err != nil {
+			return failed(err)
+		}
+		if _, err := stdout.Write(out); err != nil {
 			return failed(err)
 		}
 		return errRefused

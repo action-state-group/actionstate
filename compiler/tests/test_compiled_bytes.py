@@ -109,7 +109,7 @@ class CompiledBytes(unittest.TestCase):
         cls.addClassCleanup(tmp.cleanup)
         cls.tree = pathlib.Path(tmp.name)
         # The compiler and what it imports, and every pack. A pack may cite files of another directory of these.
-        for name in ("compiler", "judge", "packs", "vectors/skills", "wording"):
+        for name in ("compiler", "judge", "packs", "python/evidencebook", "vectors/skills", "wording"):
             shutil.copytree(ROOT / name, cls.tree / name, ignore=shutil.ignore_patterns("__pycache__"))
 
     def command(self):

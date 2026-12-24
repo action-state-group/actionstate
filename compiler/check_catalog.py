@@ -45,6 +45,7 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import admission_pack  # noqa: E402
+import failure_exit  # noqa: E402
 import live_pack  # noqa: E402
 import pack_compile  # noqa: E402
 import packs as packs_module  # noqa: E402
@@ -237,13 +238,8 @@ def build(facts, previous):
 
 
 def _failure(problems, stale):
-    """The R1 failure object (python/evidencebook/failure.py, loaded by its path as pack_compile.py loads it)."""
-    path = pathlib.Path(__file__).resolve().parents[1] / "python" / "evidencebook" / "failure.py"
-    spec = importlib.util.spec_from_file_location("catalog_evidencebook_failure", path)
-    helper = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(helper)
     actions = ["python3 compiler/check_catalog.py --write"] if stale else []
-    return helper.failure("other", retryable=False, actions=actions, valid=False, issues=problems)
+    return failure_exit.failure("other", retryable=False, actions=actions, valid=False, issues=problems)
 
 
 def main(argv):
@@ -275,4 +271,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(failure_exit.run(main, sys.argv[1:]))

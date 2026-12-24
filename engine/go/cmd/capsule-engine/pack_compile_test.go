@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -70,5 +71,36 @@ func TestPackCompileReportsARefusalAsAnIssue(t *testing.T) {
 	exit := run([]string{"pack", "compile", "big.yaml", "--out", "a/b"}, strings.NewReader(""), &stdout, &stderr)
 	if exit != 1 || !strings.Contains(stdout.String(), `"9007199254740992 exceeds safe integer domain for JSON floats"`) {
 		t.Errorf("exit %d, stdout %q, stderr %q", exit, stdout.String(), stderr.String())
+	}
+}
+
+// A failed pack command prints one capsule-cli-result/v1 object, and nothing
+// else, with the exit status it had (actionstate#3181).
+func TestPackFailuresPrintOneObject(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for name, text := range map[string]string{"bad.yaml": "a: [\n", "wrong.yaml": "scope: {kind: later}\n"} {
+		if err := os.WriteFile(name, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, verb := range [][]string{{"validate"}, {"compile", "--out", "a/b"}} {
+		for file, exit := range map[string]int{"missing.yaml": 2, "bad.yaml": 2, "wrong.yaml": 1} {
+			var stdout, stderr bytes.Buffer
+			args := append([]string{"pack", verb[0], file}, verb[1:]...)
+			got := run(args, strings.NewReader(""), &stdout, &stderr)
+			var object struct {
+				SpecVersion string   `json:"spec_version"`
+				ErrorClass  string   `json:"error_class"`
+				Issues      []string `json:"issues"`
+			}
+			dec := json.NewDecoder(&stdout)
+			err := dec.Decode(&object)
+			if got != exit || err != nil || dec.More() || object.SpecVersion != "capsule-cli-result/v1" || object.ErrorClass != "invalid_input" {
+				t.Errorf("%v: exit %d, %+v, %v, stderr %q", args, got, object, err, stderr.String())
+			}
+			if (exit == 1) != (len(object.Issues) > 0) {
+				t.Errorf("%v: issues %v", args, object.Issues)
+			}
+		}
 	}
 }

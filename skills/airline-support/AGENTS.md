@@ -56,5 +56,5 @@ The demo `examples/tau2-live` judges its live case with this pack's compiled rul
 
 ## Failures
 
-`capsulectl book pack` prints the `capsule-cli-result/v1` failure object. `compiler/pack_compile.py`,
-`compiler/check_catalog.py` and `judge/report.sh` print their own messages: read the message and exit status.
+A failed `capsulectl book pack`, `compiler/pack_compile.py` or `compiler/check_catalog.py` prints one
+`capsule-cli-result/v1` failure object. `judge/report.sh` prints its own messages: read the message and exit status.
