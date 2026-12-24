@@ -282,6 +282,13 @@ def _parse_obligations(
                 f"obligations[{obligation_id!r}] names a selector but cites no check; a selector belongs "
                 "only to an obligation measured by a check that has selectors",
             )
+        if (mode == "judged" or measurability == "declared_not_measured") and (
+            "missing_fact" in entry or "record_when_missing" in entry
+        ):
+            raise PackDefinitionError(
+                INVALID_DEFAULT_DISPOSITION,
+                f"obligations[{obligation_id!r}] cites no check, so it takes no missing_fact or record_when_missing",
+            )
         if mode == "judged":
             obligations.append(_judged_obligation(entry, obligation_id=obligation_id, statement=statement))
             continue

@@ -248,6 +248,18 @@ class LiveErrorsNameTheRow(LoaderRefuses):
         row = live_pack.canonical_definition(s)["obligations"][1]
         self.assertEqual((row["missing_fact"], row["record_when_missing"]), ("ask", ["model_id"]))
 
+    def test_an_engine_that_ignores_missing_fact_is_not_a_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old = pathlib.Path(tmp) / "capsule-engine"
+            old.write_text('#!/bin/sh\necho \'{"kind": "live", "definition_digest": "%s"}\'\n' % ("0" * 64))
+            old.chmod(0o700)
+            s = load("inference-0.1.0")
+            self.assertEqual(live_pack.loader_issues(s, engine=str(old)), [])
+            s["obligations"][1].update(default_disposition="ASK", missing_fact="record")
+            issues = live_pack.loader_issues(s, engine=str(old))
+            self.assertEqual([type(i) for i in issues], [live_pack.EngineMissing], issues)
+            self.assertIn("missing_fact", issues[0])
+
     def test_a_wrong_missing_fact_is_refused(self):
         for member in ({"missing_fact": "maybe"}, {"missing_fact": None}, {"record_when_missing": []},
                        {"record_when_missing": "model_id"}):

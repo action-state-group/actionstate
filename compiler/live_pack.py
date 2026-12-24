@@ -407,8 +407,9 @@ def loader_issues(source, base_dir=None, engine=None):
             proc, why = None, str(e)
     if proc is not None and proc.returncode == 0:
         try:
-            if json.loads(proc.stdout)["kind"] == "live":
-                return []
+            result = json.loads(proc.stdout)
+            if result["kind"] == "live":
+                return _stale_engine(source, base_dir, result.get("definition_digest"), shown)
         except (ValueError, KeyError, TypeError):
             pass
         return [EngineMissing(f"{shown} packs validate printed no check result: set CAPSULE_LIVE_ENGINE to "
@@ -418,6 +419,18 @@ def loader_issues(source, base_dir=None, engine=None):
     why = why if proc is None else (proc.stderr.strip().splitlines() or [f"exit {proc.returncode}"])[-1]
     return [EngineMissing(f"cannot run {shown} packs validate ({why}): install capsule-engine's "
                           "Python package (engine/python) or set CAPSULE_LIVE_ENGINE")]
+
+
+def _stale_engine(source, base_dir, digest, shown):
+    """An engine older than the missing-fact members ignores them, so it loads
+    what a current loader may refuse: its digest then differs from the one
+    computed here."""
+    if not any("missing_fact" in o or "record_when_missing" in o for _, o in _rows(source.get("obligations"))):
+        return []
+    if digest == project(source, base_dir)["definition_digest"]:
+        return []
+    return [EngineMissing(f"{shown} does not read missing_fact and record_when_missing: install the "
+                          "capsule-engine of this checkout (engine/python) or set CAPSULE_LIVE_ENGINE")]
 
 
 def validate_live(source, base_dir=None, engine=None):

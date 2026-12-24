@@ -502,6 +502,9 @@ func load(data []byte, source bool, catalogFS fs.FS, catalogDir string) (Pack, e
 				return Pack{}, fmt.Errorf("%s.record_when_missing names fields, one each: %q", what, f)
 			}
 		}
+		if o.Measurability == "declared_not_measured" && (o.MissingFact != "" || len(o.RecordWhenMissing) > 0) {
+			return Pack{}, fmt.Errorf("%s cites no check, so it takes no missing_fact or record_when_missing", what)
+		}
 		// Only a rule that asks may leave a missing fact unasked: one that
 		// refuses, or whose check fails closed, never records and moves on.
 		if o.MissingFact == "record" || len(o.RecordWhenMissing) > 0 {

@@ -8,18 +8,21 @@ cases. Each is a payment to a shop first, then the case."""
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
 from capsule_engine.guards import Action, LocalSigner
 from capsule_engine.guards.capsule import ALLOW, ESCALATE
 from capsule_engine.guards.history import MemoryHistory
-from capsule_engine.packs import build_engine, install_pack, load_pack_dir
+from capsule_engine.packs import PackDefinitionError, build_engine, install_pack, load_pack_dir
 
 ROOT = Path(__file__).resolve().parents[2]
 INPUTS = ROOT.parent / "vectors" / "engine" / "guard" / "v0" / "inputs" / "missing-facts"
-PACK = load_pack_dir(ROOT / "python" / "capsule_engine" / "packs" / "catalog" / "everyday")
+EVERYDAY = ROOT / "python" / "capsule_engine" / "packs" / "catalog" / "everyday"
+PACK = load_pack_dir(EVERYDAY)
 
 
 def _decide(case: str, tmp_path, **check):
@@ -91,3 +94,15 @@ def test_several_missing_facts_are_one_question(tmp_path):
     decision = _decide("several", tmp_path)
     assert decision.outcome == ESCALATE
     assert set(decision.asked_unevaluated_checks) == {"destination_rail", "refundability", "material_fields_changed"}
+
+
+@pytest.mark.parametrize("member", [{"missing_fact": "ask"}, {"record_when_missing": ["amount_minor"]}])
+@pytest.mark.parametrize("kind", [{"measurability": "declared_not_measured"}, {"mode": "judged"}])
+def test_a_rule_that_cites_no_check_takes_no_missing_fact(kind, member, tmp_path):
+    source = yaml.safe_load((EVERYDAY / "pack-source.yaml").read_text())
+    row = next(o for o in source["obligations"] if o.get("measurability") == "declared_not_measured")
+    row.update(kind, **member)
+    shutil.copytree(EVERYDAY, tmp_path, dirs_exist_ok=True)
+    (tmp_path / "pack-source.yaml").write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True))
+    with pytest.raises(PackDefinitionError, match="cites no check"):
+        load_pack_dir(tmp_path)
