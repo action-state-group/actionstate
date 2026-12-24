@@ -73,10 +73,13 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 - The signed commitment itself names the deal or holder, the period, both sides' roles and the
   subject, and the outer statement's subject must equal it. An old commitment wrapped again for a
   new period is not a commitment of that period.
-- **The same commitment registered twice.** Registering the same statement again returns the
-  stored Receipt, so there is one. The same signed commitment inside a different outer statement
-  is a second entry with its own Receipt: the earliest entry counts, and the seed comes from its
-  Receipt. A verifier sees both in the witness's listing for the subject, by their `leaf_index`.
+- **The same commitment registered twice.** What makes a new entry is the entry hash (the outer
+  protected header and payload). A repeat with the same entry hash, even under another outer
+  signature, returns the stored Receipt, so there is one. The same signed commitment in a
+  statement with a different entry hash is a second entry with its own Receipt: for that side the
+  earliest entry counts, and a verifier sees both in the witness's listing, by `leaf_index`. Each
+  side's earliest entry is taken first; the seed comes from the later of those two. So one side at
+  10 and 30 and the other at 20 draws from the Receipt at 20.
 - **A verifier asks the witness itself** for everything registered under the two subjects, never
   a list a party hands over. The witness returns Receipts and digests (by default it keeps no
   statement bytes), so whoever holds each statement supplies it and the verifier checks it against
