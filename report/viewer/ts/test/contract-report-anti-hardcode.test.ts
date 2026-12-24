@@ -1197,18 +1197,20 @@ it("the EU readiness line for a later calibration claim marks its count, and a w
 }, 60_000);
 
 it("names what each undecided count counts, on both case-set reports (#2995 A)", async () => {
-  const line =
-    "The headline counts conversations. The tiles count rule checks: one rule, checked on one conversation.";
+  const unit = "(each is one rule checked on one conversation)";
   const caseSet = CASE_SET_CASES.find(
     (c) => c.name === "outcome-case-set-none",
   )!;
   for (const c of [caseSet, EU_WEEK]) {
     const { root } = await drawn(c);
-    // Once, with the rule-check cards, and not beside the conversation tiles.
-    const notes = root.querySelectorAll("[data-units-note]");
-    expect(notes, c.name).toHaveLength(1);
-    expect(notes[0]!.textContent).toBe(line);
-    expect(notes[0]!.closest("[data-section=aggregate]")).not.toBeNull();
+    // Once, in the line above the rule-check cards.
+    const line = root.querySelector(
+      "[data-section=aggregate] .agg-line, .agg-line",
+    )!;
+    expect(line.textContent, c.name).toMatch(
+      /rule checks? \(each is one rule /u,
+    );
+    expect(root.textContent!.split(unit), c.name).toHaveLength(2);
     const headline = root.querySelector("[data-headline]")!.textContent!;
     for (const [, n, word] of headline.matchAll(
       /Could not decide: (\d+) (\w+)\./gu,
@@ -1233,9 +1235,17 @@ it("says the checks not run each say why, and each one does (#2995 B)", async ()
   const n = Number(
     root.querySelector('.cv-counts [data-count="notChecked"]')!.textContent,
   );
-  expect(why?.textContent).toBe(
-    `${n} checks were not run on this page. Each says why.`,
-  );
+  expect(why?.textContent).toBe(" (Technical details says why)");
+  // Its first words open the section they name.
+  const details = root.querySelector("[data-technical-details]")!;
+  why!.querySelector("a")!.dispatchEvent(new MouseEvent("click"));
+  for (
+    let n = details.closest("details");
+    n;
+    n = n.parentElement!.closest("details")
+  )
+    expect(n.open).toBe(true);
+  expect(why?.parentElement?.className).toBe("counts-line");
   const unrun = [
     ...root.querySelectorAll<HTMLElement>(
       // The rungs that are not checked outright: the two the line counts.

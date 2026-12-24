@@ -374,7 +374,9 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     const top = text(
       (await week()).querySelector('[data-section="aggregate"] .agg-line'),
     );
-    expect(top).toContain("190 rule checks of 19 requirements in force");
+    expect(top).toContain(
+      "190 rule checks (each is one rule checked on one conversation) of 19 requirements in force",
+    );
     expect(top).toContain("170 rule checks not yet in force");
   });
 

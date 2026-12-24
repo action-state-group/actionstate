@@ -69,7 +69,8 @@ export const CORE_STRIP_CSS =
 .cv-counts p{margin:0 0 6px}
 .cv-counts .counts-notmet{font-weight:600;margin:8px 0 4px;color:var(--bad,var(--aac-lit-bad-b3261e,#B3261E))}
 .cv-counts .counts-line b{font-variant-numeric:tabular-nums}
-.cv-counts .counts-why{margin:4px 0 0;font-size:13px;color:var(--rpt-muted,#5f6b7a)}
+.cv-counts .counts-why{color:var(--rpt-muted,#5f6b7a)}
+.cv-counts .counts-why a{color:inherit;text-decoration:underline}
 .produced-by{margin:6px 0 0;font-size:13px;color:var(--rpt-muted,#5f6b7a)}
 .produced-by [data-ph="date"]{white-space:nowrap}
 .cv-counts .counts-notmet:empty{margin:0}
@@ -511,6 +512,7 @@ function renderAggregate(
   result: ResultRoot,
   w: Words,
   judge?: string,
+  unitsNote?: string,
 ): DocumentFragment {
   const out = document.createDocumentFragment();
   const sealed = result.statedCoverage;
@@ -549,11 +551,13 @@ function renderAggregate(
     const marker = mismatchMarker(figure, field, w);
     if (marker !== undefined) line.append(" ", marker);
   };
+  const checks = w.p("front.agg.evaluations", stated.evaluatedPopulation, {
+    n: fmt(stated.evaluatedPopulation),
+  });
   marked(
     w.t("front.agg.evaluated", {
-      evaluations: w.p("front.agg.evaluations", stated.evaluatedPopulation, {
-        n: fmt(stated.evaluatedPopulation),
-      }),
+      // What one rule check is, beside the headline's conversations (#2995 A).
+      evaluations: unitsNote === undefined ? checks : `${checks} ${unitsNote}`,
       requirements: w.p("front.agg.requirements", requirements, {
         n: fmt(requirements),
       }),
@@ -977,13 +981,9 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
       model.result,
       model.words,
       judge === undefined ? undefined : model.words.t(`front.chip.${judge}`),
+      model.unitsNote,
     ),
   );
-  if (model.unitsNote !== undefined) {
-    const note = el("p", "agg-note", model.unitsNote);
-    note.dataset.unitsNote = "";
-    strip.append(note);
-  }
   if (model.sealedNote !== undefined) {
     const note = el("p", "agg-note", model.sealedNote);
     note.dataset.sealedCounts = "informational";

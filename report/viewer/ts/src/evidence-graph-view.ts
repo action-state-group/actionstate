@@ -891,6 +891,35 @@ const REPORT_TRUST_ROW_RUNG: Readonly<Record<string, string>> = {
 
 type Counts = { passed: number; failed: number; notChecked: number };
 
+/** "(Technical details says why)", its first words a link that opens that section. */
+function notRunWhy(root: HTMLElement, w: Words): HTMLElement {
+  const why = document.createElement("span");
+  why.className = "counts-why";
+  const marked = markWords(w);
+  why.textContent = marked.t("front.counts.not_run", {
+    link: marked.t("front.counts.not_run.link"),
+  });
+  expandMarksIn(why);
+  const words = why.querySelector('[data-ph="link"]');
+  if (words !== null) {
+    const link = document.createElement("a");
+    link.href = "#";
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const target = root.querySelector<HTMLElement>(
+        "[data-technical-details]",
+      );
+      if (target === null) return;
+      revealDepth(target);
+      openWithAncestors(target);
+      target.scrollIntoView?.({ block: "start" });
+    });
+    words.replaceWith(link);
+    link.append(words);
+  }
+  return why;
+}
+
 /**
  * Under the headline: who produced the report and when, as its records state,
  * and, where the copy carries no countersignature or re-grade, that no one
@@ -9421,14 +9450,7 @@ async function drawVerifiedContext(
       countsLine !== null &&
       caseCount(strip!.result) > 0
     ) {
-      const why = document.createElement("p");
-      why.className = "counts-why";
-      why.textContent = strip!.words.p(
-        "front.counts.not_run",
-        totals.notChecked,
-        { n: String(totals.notChecked) },
-      );
-      countsLine.after(why);
+      countsLine.append(notRunWhy(root, strip!.words));
     }
     // The compact evidence-status line (#2434) was drawn with the bar; the
     // strip's own numbers fill the two items that need them.

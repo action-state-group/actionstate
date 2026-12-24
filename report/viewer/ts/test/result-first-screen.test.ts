@@ -81,9 +81,9 @@ function expectFirstScreen(root: HTMLElement, line: string): void {
   expect(opening.hasAttribute("data-opening")).toBe(true);
   expect(opening.firstElementChild!.matches(line)).toBe(true);
   // Only who produced the report may follow the answer (#2995 D).
-  expect(
-    [...opening.children].slice(1).map((kid) => kid.className),
-  ).toEqual(opening.querySelector(".produced-by") ? ["produced-by"] : []);
+  expect([...opening.children].slice(1).map((kid) => kid.className)).toEqual(
+    opening.querySelector(".produced-by") ? ["produced-by"] : [],
+  );
   expect(L0.querySelector("[data-core-strip], [data-core-counts]")).toBeNull();
   expect(L0.querySelector('[data-section="core-identity"]')).toBeNull();
   // After the banner (its parts): the strip, then the counts, in one region.
