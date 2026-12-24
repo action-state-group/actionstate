@@ -28,20 +28,20 @@ it("reads the report with the claim's verdict", () => {
   expect(ids(claimsReport(matches, "not_met", "p"))).toEqual(["b"]);
 });
 
-it("reads the first by capsule id when the reports say the same", () => {
+it("reads the first by capsule id, as the producer rolls up", () => {
   const matches = [
-    ["b", report("not_met", "p", "same")],
-    ["a", report("not_met", "p", "same")],
+    ["b", report("not_met", "p", "another")],
+    ["a", report("not_met", "p", "one")],
   ] as const;
   expect(ids(claimsReport(matches, "not_met", "p"))).toEqual(["a"]);
 });
 
-it("reads none when reports of one judgment give different reasons", () => {
+it("reads none when no pin says which judgment and the reasons differ", () => {
   const matches = [
     ["a", report("not_met", "p", "one")],
-    ["b", report("not_met", "p", "another")],
+    ["b", report("not_met", "q", "another")],
   ] as const;
-  expect(claimsReport(matches, "not_met", "p")).toHaveLength(2);
+  expect(claimsReport(matches, "not_met", undefined)).toHaveLength(2);
 });
 
 it("reads none when no report is the claim's", () => {

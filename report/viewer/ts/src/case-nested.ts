@@ -167,11 +167,11 @@ interface NestedCase {
 
 /**
  * The one report a claim rests on, when its case holds several for the rule
- * (the same book judged again): those with the claim's verdict and, when the
- * claim states a judge pin, that pin. The producer rolls up the first by
- * capsule id (judge/rollup_day.py), so that one is read when the rest say the
- * same thing; reports whose reasons differ cannot be told apart and none is
- * read (actionstate#3220).
+ * (the same book judged again): of those with the claim's verdict and judge
+ * pin, the first by capsule id, which is the one the producer rolls up
+ * (judge/rollup_day.py `_group`). A claim that states no pin does not say which
+ * judgment it is, so one is read only when all of them give the same reason
+ * (actionstate#3220).
  */
 export function claimsReport(
   matches: readonly (readonly [string, Obj])[],
@@ -186,6 +186,8 @@ export function claimsReport(
         (pinDigest === undefined || report.judge_pin_digest === pinDigest),
     )
     .sort(([a], [b]) => (a < b ? -1 : 1));
+  if (pinDigest !== undefined)
+    return own.length > 0 ? own.slice(0, 1) : matches;
   return new Set(own.map(([, report]) => report.rationale)).size === 1
     ? own.slice(0, 1)
     : matches;
