@@ -7,9 +7,9 @@ require (
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5
 	github.com/action-state-group/actionstate/report/viewer/go v0.45.1-0.20261225135446-d77ee4aec0ba
 	github.com/action-state-group/agent-action-capsule/go v0.35.0
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224164017-ab24ec3ba9c9
-	github.com/action-state-group/capsule-evidence/go v0.13.1-0.20261224164017-ab24ec3ba9c9
-	github.com/action-state-group/checkpointed-local-log/go v0.12.0
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.28-0.20261224223503-748aac278e9e
+	github.com/action-state-group/capsule-evidence/go v0.13.1-0.20261224223503-748aac278e9e
+	github.com/action-state-group/checkpointed-local-log/go v0.13.0
 	github.com/emersion/go-msgauth v0.7.0
 	github.com/fxamacker/cbor/v2 v2.9.1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3

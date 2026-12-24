@@ -191,7 +191,7 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 [[package]]
 name = "capsule-evidence-artifact"
 version = "0.0.8"
-source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=ab24ec3ba9c920ec66d4bcd33c0cb3f3b88569dd#ab24ec3ba9c920ec66d4bcd33c0cb3f3b88569dd"
+source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=748aac278e9e5b0e4b636c53c36b9aa5f8ad0edb#748aac278e9e5b0e4b636c53c36b9aa5f8ad0edb"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
@@ -206,7 +206,7 @@ dependencies = [
 [[package]]
 name = "capsule-evidence-store"
 version = "0.0.6"
-source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=ab24ec3ba9c920ec66d4bcd33c0cb3f3b88569dd#ab24ec3ba9c920ec66d4bcd33c0cb3f3b88569dd"
+source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=748aac278e9e5b0e4b636c53c36b9aa5f8ad0edb#748aac278e9e5b0e4b636c53c36b9aa5f8ad0edb"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
@@ -245,8 +245,8 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "checkpointed-local-log"
-version = "0.13.0"
-source = "git+https://github.com/action-state-group/checkpointed-local-log.git?rev=8d598b883b6711c662a5f6b1d26c31188d434be4#8d598b883b6711c662a5f6b1d26c31188d434be4"
+version = "0.13.1"
+source = "git+https://github.com/action-state-group/checkpointed-local-log.git?rev=d2a3d5de92d66243b315df5584223d5fb23f65be#d2a3d5de92d66243b315df5584223d5fb23f65be"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
