@@ -20,6 +20,7 @@ package report
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -1144,30 +1145,11 @@ func packable(bundle interface{}, limit int) bool {
 // inside a carried case bundle too (#3110).
 func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 	named := make([]bool, len(keys))
-	cases := caseCommitments(value)
 	var walk func(any)
 	walk = func(v any) {
 		switch v := v.(type) {
 		case map[string]any:
-			for name, member := range v {
-				// A case bundle is carried there, as base64url text.
-				if name == "evidencebook/payloads" {
-					carried, _ := member.(map[string]any)
-					// Only those a case_bundle record commits to: an
-					// attachment is carried there too.
-					for commitment, payload := range carried {
-						if !cases[commitment] {
-							continue
-						}
-						text, _ := payload.(string)
-						raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(text, "="))
-						var inner any
-						if err == nil && json.Unmarshal(raw, &inner) == nil {
-							walk(inner)
-						}
-					}
-					continue
-				}
+			for _, member := range v {
 				walk(member)
 			}
 		case []any:
@@ -1201,6 +1183,9 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 		}
 	}
 	walk(value)
+	for _, inner := range carriedCases(value) {
+		walk(inner)
+	}
 	var kept []cosekey.Key
 	for i, key := range keys {
 		if named[i] {
@@ -1210,27 +1195,35 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 	return kept
 }
 
-// caseCommitments is what bundle's case_bundle records commit to, read where
-// the page reads it: a record's own disclosed agent_input. The same words
-// anywhere else commit to nothing.
-func caseCommitments(bundle any) map[string]bool {
+// carriedCases is the case bundles the page opens, found as the page finds
+// them: a record's own disclosed case_bundle commits to a payload, the
+// bundle's extensions carry it as base64url text, and its SHA-256 is that
+// commitment.
+func carriedCases(bundle any) []any {
 	b, _ := bundle.(map[string]any)
 	records, _ := b["records"].([]any)
 	disclosures, _ := b["disclosures"].(map[string]any)
-	out := map[string]bool{}
+	extensions, _ := b["extensions"].(map[string]any)
+	carried, _ := extensions["evidencebook/payloads"].(map[string]any)
+	var out []any
 	for _, r := range records {
 		record, _ := r.(map[string]any)
 		id, _ := record["capsule_id"].(string)
 		disclosed, _ := disclosures[id].(map[string]any)
 		input, _ := disclosed["agent_input"].(map[string]any)
-		if input["record_type"] != "case_bundle" {
+		commitments, _ := input["payload_commitments"].([]any)
+		if input["record_type"] != "case_bundle" || len(commitments) != 1 {
 			continue
 		}
-		commitments, _ := input["payload_commitments"].([]any)
-		for _, c := range commitments {
-			if text, ok := c.(string); ok {
-				out[text] = true
-			}
+		commitment, _ := commitments[0].(string)
+		text, _ := carried[commitment].(string)
+		raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(text, "="))
+		if digest := sha256.Sum256(raw); err != nil || hex.EncodeToString(digest[:]) != commitment {
+			continue
+		}
+		var inner any
+		if json.Unmarshal(raw, &inner) == nil {
+			out = append(out, inner)
 		}
 	}
 	return out
