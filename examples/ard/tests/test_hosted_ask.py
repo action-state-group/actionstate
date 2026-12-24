@@ -772,7 +772,7 @@ def test_the_full_set_of_kept_refusals_leaves_the_store_room_for_asks(tmp_path):
     for i in range(eh.MAX_KEPT_REFUSALS):
         nonce = "\U0001F600" * eh.MAX_NONCE
         rec = {"id": eh.Store.rid("k" * 64, str(i)), "digest": "d" * 64, "requester": "k" * 64, "nonce": nonce,
-               "token": "t" * 32, "at": time.time(), "deadline": None, "state": "pending", "refused": True}
+               "token": f"{i:032}", "at": time.time(), "deadline": None, "state": "pending", "refused": True}
         store.add_nonce("k" * 64, nonce + str(i), "d" * 64)
         store.add(rec)
         store.finish(rec, signer_reply)
