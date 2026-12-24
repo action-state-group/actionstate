@@ -1754,6 +1754,43 @@ describe("the page names the directory's own witness only on a key mark (#638, #
       ),
     ).toEqual([`true|${PHRASE} (all.example.test)`, "true|the witness"]);
   });
+  it("drops nothing the directory says, and never says the witness for two of them, in any combination (#2555)", () => {
+    const WORDS = [
+      undefined,
+      ["own_witness_name", "a.example.test", "(“a.example.test”)"],
+      ["own_witness_name", "b.example.test", "(“b.example.test”)"],
+      ["own_witness_domain", "a.example.test", "(a.example.test)"],
+    ] as const;
+    for (const chain of WORDS)
+      for (const first of WORDS)
+        for (const second of WORDS) {
+          const input = twoOwn(
+            [first, second].flatMap((w, place) =>
+              w ? [{ place, [w[0]]: w[1] }] : [],
+            ),
+          );
+          (input["sharing"] as Json)["witnesses"] = ["same", "same"];
+          const slot = clone(
+            ((vectors.cases["mesh-witness-own"] as Json)["chain"] as Json)[
+              "witness"
+            ] as Json,
+          ) as Json;
+          slot["by"] = "same";
+          delete slot["own_witness_domain"];
+          if (chain) slot[chain[0]] = chain[1];
+          (input["chain"] as Json)["witness"] = slot;
+          const got = listed(input);
+          const label = JSON.stringify([chain, first, second]);
+          const shown = new Set(
+            [chain, first, second].flatMap((w) => (w ? [w[2]] : [])),
+          );
+          expect(got.length, label).toBe(3);
+          for (const word of shown)
+            expect(got.join(" "), label).toContain(word);
+          if (shown.size > 1)
+            expect(got, label).not.toContain("true|the witness");
+        }
+  });
   it("reads an empty directory name as none, on the list and on the slot (#2555)", () => {
     expect(listed(twoOwn([{ place: 0, own_witness_name: "" }]))[0]).toBe(
       `true|${PHRASE}`,

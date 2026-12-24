@@ -9884,8 +9884,9 @@ function drawRowsPage(
  * The witness's full name goes at its first mention in reading order (#607), whatever order the code built the
  * mentions in (#1282: the trust block comes before the settings list). Every mention is built from its own
  * source in full; the later ones are shortened here. With two different witnesses every one stays in full,
- * since "the witness" would not say which. A later mention that says a domain or a directory name not yet said
- * of that name stays in full too (#2555).
+ * since "the witness" would not say which. So do the mentions of one name when the reader's directory says two
+ * different things of it (domains or names, as shown), and the first mention that says the one thing it says
+ * (#2555).
  */
 function shortenLaterWitnessMentions(
   root: HistoryElement,
@@ -9894,6 +9895,18 @@ function shortenLaterWitnessMentions(
 ): HistoryElement {
   const attr = (e: HistoryElement, name: string): string | undefined =>
     e.attrs.find(([k]) => k === name)?.[1];
+  // Everything the directory says of each name, over the whole page, before any mention is shortened.
+  const all = new Map<string, Set<string>>();
+  const collect = (n: HistoryElement | string): void => {
+    if (typeof n === "string") return;
+    const word = words(n);
+    if (word !== undefined) {
+      const key = attr(n, "data-witness-name") ?? "";
+      all.set(key, (all.get(key) ?? new Set()).add(word));
+    }
+    n.children.forEach(collect);
+  };
+  collect(root);
   const seen = new Map<string, Set<string>>();
   const rebuild = (n: HistoryElement | string): HistoryElement | string => {
     if (typeof n === "string") return n;
@@ -9901,15 +9914,13 @@ function shortenLaterWitnessMentions(
       return { ...n, children: n.children.map(rebuild) };
     const key = attr(n, "data-witness-name") ?? "";
     const word = words(n);
-    const said = seen.get(key);
-    if (said === undefined) {
-      seen.set(key, new Set(word === undefined ? [] : [word]));
+    const earlier = seen.get(key);
+    const said = earlier ?? new Set<string>();
+    seen.set(key, said);
+    const fresh = word !== undefined && !said.has(word);
+    if (word !== undefined) said.add(word);
+    if (earlier === undefined || fresh || (all.get(key)?.size ?? 0) > 1)
       return n;
-    }
-    if (word !== undefined && !said.has(word)) {
-      said.add(word);
-      return n;
-    }
     return {
       ...n,
       attrs: n.attrs.map(

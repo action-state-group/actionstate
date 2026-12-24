@@ -234,8 +234,8 @@ caller passes is drawn as text, never parsed as HTML.
   For the settings list, `sharing.own_witness_details` holds `{place,
   own_witness_domain, own_witness_name}`, one per place in `own_witnesses`
   at most, so that each own witness has its own words; its domain wins over
-  `sharing.own_witness_domain`. Own witnesses with different words are never
-  shortened to "the witness".
+  `sharing.own_witness_domain`. When the directory says two different things
+  of one witness name, no mention of it is shortened to "the witness".
 - `checks`: one entry per check the caller ran or did not, each an `id` from
   the closed list in the pack (`readable`, `refusal`, `artifact_digest`,
   `card_digest`, `checkpoint_signatures`, `checkpoint_chain`, `consistency`,
