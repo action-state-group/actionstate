@@ -97,7 +97,7 @@ with the pin) and decides nothing. A `--pack-id` or `--digest` given empty is re
 and the loader's refusal as one line on stderr, so a pack author or tool learns whether the
 evaluator accepts a pack without a copy of the loader. Its tests run the loader's whole refusal
 corpus (`vectors/engine/admission/v0/refusals.json`) through it. It reads only the compiled
-pack: compiling a `pack-source.yaml` stays with evidencebook-skills' `pack_compile.py`. A live
+pack: compiling an admission `pack-source.yaml` stays with `compiler/pack_compile.py`. A live
 (guard) pack is validated by the Python package's `capsule-engine packs validate --pack DIR` (pip
 `capsule-engine`), because the live loader is Python's; its `definition_digest` is the SHA-256 over
 the canonical definition, not over the file's bytes. On every command
@@ -107,11 +107,11 @@ escaped.
 ## Compiling a pack source
 
 `capsule-engine pack validate SOURCE` and `capsule-engine pack compile SOURCE --out DIR` are
-`compiler/pack_compile.py`'s verbs in Go (actionstate#2877). They read after_the_fact sources,
-deterministic and judged, with either report template and a pack's chart views, and refuse another
-scope. The chart views are `compiler/chart_views.py`'s declarations, embedded as
-`pack/chart_views.json`. They write the same bytes and report the same issues as the Python compiler
-(`compiler/tests/test_compiled_bytes.py`). Run them from the repository root, which `DIR` must be
+the after-the-fact compiler (actionstate#2877), the one behind `capsulectl book pack`. They read
+after_the_fact and conduct sources, deterministic and judged, with either report template and a
+pack's chart views, and refuse another scope. The chart views are `compiler/chart_views.py`'s declarations, embedded as
+`pack/chart_views.json`. They report the same issues as `compiler/pack_compile.py validate`, and write
+the committed bytes of every after-the-fact pack (`compiler/tests/test_compiled_bytes.py`). Run them from the repository root, which `DIR` must be
 inside. The report card and the report's words are checked by asking `capsulectl book report cards`
 and `check-wording` (`$CAPSULECTL`, else `PATH`).
 

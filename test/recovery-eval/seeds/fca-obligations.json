@@ -125,7 +125,7 @@
       "status": "verified",
       "r1": "absent",
       "accept": [
-        "recompile with `compiler/pack_compile.py compile packs/uk-fca-handbook-obligations/pack-source.yaml --out packs/uk-fca-handbook-obligations/compiled` and refresh the catalog with `compiler/check_catalog.py --write`, as the check's message says"
+        "recompile with `capsulectl book pack compile packs/uk-fca-handbook-obligations/pack-source.yaml --out packs/uk-fca-handbook-obligations/compiled` and refresh the catalog with `compiler/check_catalog.py --write`, as the check's message says"
       ],
       "postcondition": [
         "`python3 compiler/check_catalog.py` exits 0 (the compiled files and packs/catalog.json both match the source, which is as the person left it)"

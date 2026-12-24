@@ -8,7 +8,7 @@ description: Cron-run, once per week. Draw a stratified sample of the week's jud
 > buying, selling or adjudicating; the agent skills teach only five verbs (check, record, ask, verify, show).
 > This skill keeps its authoring commands.
 
-Compiled per pack by `pack_compile.py` from the `pack-source.yaml` that `outcome-pack-author` drafts; this file is the template the
+Compiled per pack by `capsulectl book pack compile` from the `pack-source.yaml` that `outcome-pack-author` drafts; this file is the template the
 compiler specialises, not something a customer edits by hand. Runs weekly, and
 **pauses for the rater the user designates** — it is the one point in the whole cron contract
 that waits on a rater, and that rater's ratings are the approval. Who rates is the user's

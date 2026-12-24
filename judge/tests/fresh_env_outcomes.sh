@@ -376,7 +376,7 @@ source["judge"]["min_confidence"] = 0.95
 open(sys.argv[1], "w").write(yaml.safe_dump(source, sort_keys=False))
 PYEOF
 cp "$work/airline-variant.yaml" "$work/skills/packs/airline-support-outcomes/variant-source.yaml"
-(cd "$work/skills" && python3 compiler/pack_compile.py compile packs/airline-support-outcomes/variant-source.yaml \
+(cd "$work/skills" && "$CTL" book pack compile packs/airline-support-outcomes/variant-source.yaml \
   --out examples/airline-support-outcomes-variant >/dev/null)
 [[ $(jq -r .pack_source_digest "$VARIANT_SPEC") != $(jq -r .pack_source_digest "$AIRLINE_SPEC") ]] || fail "the variant kept the pack_source_digest"
 (cd "$work/skills" && daily airline "$VARIANT_SPEC" "$work/airline/variant") | tee "$work/airline-variant-daily.json"
