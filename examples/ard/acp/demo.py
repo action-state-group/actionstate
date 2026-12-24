@@ -14,10 +14,11 @@ from dataclasses import dataclass
 from typing import Callable
 from urllib.parse import urlsplit
 
+import feeds
 from acp import evidence, shopper
 from acp import exchange
 from ucp import client
-from ucp.demo import NOTE, usd
+from ucp.demo import NOTE
 
 NO_APPROVAL = "You approved this purchase here. ACP carries no signed approval, so the record does not show one."
 
@@ -132,7 +133,7 @@ class Demo:
         notes = " ".join(m.get("content", "") for m in s.get("messages", []) if isinstance(m, dict))
         extra = ("" if opened.profile is not None else f" Its evidence profile could not be read ({opened.profile_problem}), so the record "
                  "will not be tied to the seller.")
-        if self.approve(f"Buy {quantity} x {o.title} from {label} for {usd(total)}? Its signed terms (SHA-256 "
+        if self.approve(f"Buy {quantity} x {o.title} from {label} for {feeds.dollars(total)}? Its signed terms (SHA-256 "
                         f"{s['evidence_link']['terms']['digest'][:12]}...) say: {words}"
                         f"{' (links: ' + links + ')' if links else ''}.{' ' + notes if notes else ''}{extra} {NOTE}") is not True:
             raise Refused("Not approved, so the session was not completed and nothing was ordered.")
@@ -152,7 +153,7 @@ class Demo:
             check = shopper.check_order(call, ard_get, self._origin(seller), opened, p)
         except Exception as exc:  # noqa: BLE001 - the order exists; its check could not be made
             check = shopper.OrderCheck(unchecked=f"{type(exc).__name__}: {exc}"[:200])
-        head = f"Ordered {quantity} x {o.title} from {label} for {usd(p.total_cents)} (order {p.order_id})."
+        head = f"Ordered {quantity} x {o.title} from {label} for {feeds.dollars(p.total_cents)} (order {p.order_id})."
         if check.ok:
             tie = (f" The seller's signing key is in its evidence profile." if check.unattributed is None else
                    f" The record could not be tied to the seller ({check.unattributed}).")

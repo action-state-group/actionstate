@@ -1642,7 +1642,7 @@ def ard_ucp_find(query: str) -> None:
         return
     for i, f in enumerate(found, 1):
         o = f.offer
-        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {ucp_demo.usd(o.amount_cents)} each")
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {feeds.dollars(o.amount_cents)} each")
     print(ucp_demo.NOTE)
 
 
@@ -1764,7 +1764,7 @@ def ard_acp_find(query: str) -> None:
         return
     for i, f in enumerate(found, 1):
         o = f.offer
-        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {acp_demo.usd(o.amount_cents)} each")
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {feeds.dollars(o.amount_cents)} each")
     print(acp_demo.NOTE)
 
 
@@ -1987,9 +1987,19 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
               f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
         return
     guest = _guest(deal_id)
-    rows = "; ".join(receipt.row_lines(rep.get("report", rep), record=flow.delivery_record(p, deal_id), real=_real(),
-                                      guest=guest))
-    print(f"Your receipt for deal {deal_id[5:13]} now says: {rows}." + (f" {wording.HOSTED_CANNOT_DISPUTE}" if guest else ""))
+    try:
+        shown = receipt.shown_rows(p, deal_id)
+    except (pt.Refused, receipt.ReceiptError) as exc:
+        p.log(f"the receipt's rows of {deal_id} after her statement: {exc!r}")
+        print(f"Your receipt for deal {deal_id[5:13]} could not be read, so its state is not shown here: "
+              f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
+        return
+    lines = receipt.row_lines(rep.get("report", rep), shown, record=flow.delivery_record(p, deal_id), real=_real(), guest=guest)
+    print(f"Your receipt for deal {deal_id[5:13]} now says:")
+    for line in lines:
+        print(f"{line[:1].upper()}{line[1:]}.")
+    if guest:
+        print(wording.HOSTED_CANNOT_DISPUTE)
 
 
 def _guest(deal_id: str) -> bool:
@@ -2574,7 +2584,7 @@ def _ucp_order_lines(agent) -> list[str]:
                 False: " Your History card does not count this order: there is no agreement signed by both sides."
                 }.get(n.get("agreed"), "")
         via = "ACP checkout" if n.get("protocol") == "acp" else "UCP catalog"
-        out.append(f"Order placed through your {via}: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
+        out.append(f"Order placed through your {via}: {what}, {feeds.dollars(int(n.get('total', 0)))} in all, "
                    f"order {n['order_id']}. {link} The payment is simulated: no money moved. "
                    f"Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped.{card}")
     return out

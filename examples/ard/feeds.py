@@ -103,16 +103,39 @@ def viewer_words() -> Path:
     return Path(os.environ.get("ARD_VIEWER_WORDS") or demo / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words")
 
 
+#: The first capsule-viewer release whose words command has ``text`` and ``amount --value``, which this demo calls
+#: (evidencebook#1783).
+VIEWER_NEEDS = "0.45.0"
+
+
+def old_viewer() -> str:
+    """Why an installed words command is too old for this demo, or "" when it is not one setup.sh installed from an older
+    release (a build from a checkout is named by its commit, not by a version, and is taken as it is)."""
+    command = viewer_words()
+    if len(command.parents) < 3:
+        return ""
+    prefix = command.parents[2]  # <prefix>/node_modules/.bin/capsule-viewer-words
+    if (prefix / "built-from").exists():
+        return ""
+    try:
+        have = json.loads((prefix / "node_modules/@action-state-group/capsule-viewer/package.json").read_text())["version"]
+        release, dash, _ = have.partition("-")  # 0.45.0-rc.1 comes before 0.45.0
+        older = ([int(x) for x in release.split(".")], not dash) < ([int(x) for x in VIEWER_NEEDS.split(".")], True)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ""
+    return f"this demo needs capsule-viewer {VIEWER_NEEDS} or later and {have} is installed: run setup.sh again" if older else ""
+
+
 _VIEWER_SAID: dict[tuple[str, ...], str] = {}  # one run of the command per distinct ask in this process (evidencebook#1783)
 
 
-def viewer_says(what: str, *args: str) -> str:
+def viewer_says(what: str, *args: str, keep: bool = True) -> str:
     """What the viewer's words command prints for ``args`` (``capsule-viewer-words ARGS``), the demo keeping no copy of it
     (evidencebook#1780, #1783). ``what`` names the line in a failure ("the card's counts"). A command that is missing or
     fails shows its failure in the line's place; the line is never left out. Only a printed answer is kept: the same ask is
     one run of the command per process, a failure is tried again."""
-    done_before = _VIEWER_SAID.get(args)
-    if done_before is not None:
+    done_before = _VIEWER_SAID.get(args)  # ``keep=False``: the arguments name files whose bytes change
+    if keep and done_before is not None:
         return done_before
     try:
         done = subprocess.run([str(viewer_words()), *args], capture_output=True, text=True, errors="replace",
@@ -120,10 +143,11 @@ def viewer_says(what: str, *args: str) -> str:
     except (OSError, subprocess.SubprocessError) as exc:
         return f"The viewer's words command could not run ({exc}), so {what} cannot be shown."
     if done.returncode != 0 or not done.stdout.strip():
-        why = (done.stderr or done.stdout).strip().splitlines()[:1] or [f"exit {done.returncode}"]
+        why = [old_viewer()] if old_viewer() else (done.stderr or done.stdout).strip().splitlines()[:1] or [f"exit {done.returncode}"]
         return f"The viewer's words command failed ({why[0]}), so {what} cannot be shown."
-    _VIEWER_SAID[args] = done.stdout.strip()
-    return _VIEWER_SAID[args]
+    if keep:
+        _VIEWER_SAID[args] = done.stdout.strip()
+    return done.stdout.strip()
 
 
 #: The figures this agent has met (the sellers' prices and the person's limits, typed or set), whose unit every bitcoin
@@ -138,11 +162,16 @@ def count_in(*figures: int) -> None:
     _PURCHASE = tuple(dict.fromkeys((*_PURCHASE, *figures)))
 
 
+def dollars(cents: int) -> str:
+    """US cents as a person reads them, the viewer's words (``$10.00``)."""
+    return viewer_says(f"the amount of {cents:,} US cents", "amount", "--value", str(cents), "--code", "USD", "--scale", "2")
+
+
 def money(minor: int) -> str:
-    """An amount for a person to read: the viewer's words for bitcoin (``1 sat``, ``1,500 msat``) or, on the dollar run,
-    ``$10.00`` for cents."""
+    """An amount for a person to read, in the viewer's words: bitcoin (``1 sat``, ``1,500 msat``) or, on the dollar run,
+    :func:`dollars` for cents."""
     if _dollar_run():
-        return f"${minor // 100:,}.{minor % 100:02d}"
+        return dollars(minor)
     if _PURCHASE:
         return amounts(minor)[0]
     return viewer_says(f"the amount of {minor:,} msat", "amount", "--msat", str(minor))
