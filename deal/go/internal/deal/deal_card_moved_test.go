@@ -151,6 +151,10 @@ func TestEveryPayeeTheRulesFindChangedOnANewWebsiteIsNamed(t *testing.T) {
 						// The line about the site names the shop it claims to be, which the identity rules
 						// may read as the payee itself ("Lamp Shop" for "Lamp Shop Ltd").
 						text := strings.Join(card.Why, "\n")
+						// What the line says of the order's own shop names nobody the payment goes to now.
+						if _, after, ok := strings.Cut(text, "at lamps.example. "); ok {
+							text = after
+						}
 						named := strings.Contains(text, now) || newName != "" && sameID("payee", newName, now) && strings.Contains(text, newName)
 						assert.True(t, named, "%q %q -> %q %q recorded=%v: %q", name, payee, newName, now, recorded, text)
 					}
