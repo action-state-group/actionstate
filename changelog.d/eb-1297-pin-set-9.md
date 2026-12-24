@@ -1,1 +1,2 @@
-- `examples/release-set.pin` names release set 9 (`actionstate/v0.44.0`), in the `actionstate` repository (#1297).
+- `examples/release-set.pin` names release set 10 (`actionstate/v0.44.0`), in the `actionstate` repository (#1297).
+- `release-set.pin` names release set 10 too (was 5).
