@@ -368,6 +368,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          # This release branch keeps the corpora of its day: agent-action-capsule's main has since moved them out.
+          ref: 183229f4c3bcbf1f01ab92e37fa7dc97522b2c8b
           path: agent-action-capsule
       - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
         run: |
@@ -430,6 +432,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          # This release branch keeps the corpora of its day: agent-action-capsule's main has since moved them out.
+          ref: 183229f4c3bcbf1f01ab92e37fa7dc97522b2c8b
           path: agent-action-capsule
       - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
         run: |
@@ -1085,6 +1089,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          # This release branch keeps the corpora of its day: agent-action-capsule's main has since moved them out.
+          ref: 183229f4c3bcbf1f01ab92e37fa7dc97522b2c8b
           path: agent-action-capsule
       - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
         run: |
@@ -1142,6 +1148,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          # This release branch keeps the corpora of its day: agent-action-capsule's main has since moved them out.
+          ref: 183229f4c3bcbf1f01ab92e37fa7dc97522b2c8b
           path: agent-action-capsule
       - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
         run: |
@@ -1284,6 +1292,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/agent-action-capsule
+          # This release branch keeps the corpora of its day: agent-action-capsule's main has since moved them out.
+          ref: 183229f4c3bcbf1f01ab92e37fa7dc97522b2c8b
           path: agent-action-capsule
       - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
         run: |
