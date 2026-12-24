@@ -447,3 +447,13 @@ fn a_report_ruling_with_challenge_by_is_refused_by_the_frozen_port() {
     .expect_err("challenge_by");
     assert!(err.to_string().contains("challenge_by"), "{err}");
 }
+
+/// actionstate#3185: the record the order refusals are made from, without what
+/// each adds, passes.
+#[test]
+fn a_statement_that_commits_to_an_order_passes() {
+    let mut record =
+        read(&fixtures().join("negative/neg-statement-order-with-names.json"))["record"].take();
+    record["body"].as_object_mut().unwrap().remove("names");
+    v1::check(&jcs(&record).unwrap()).unwrap();
+}
