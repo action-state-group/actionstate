@@ -1,0 +1,1 @@
+- The deal skill's report step puts the judged rows on the person's own receipt page (`deal report --html --judged --judged-pack`), not only in chat (#2876).
