@@ -683,13 +683,14 @@ class Party:
         self.run(*args, "--out", out)
         return out
 
-    def perform_return(self, deal_id: str, act: str, item: str, who: str, said: str, answers: str = "") -> tuple[str, str]:
+    def perform_return(self, deal_id: str, act: str, item: str, who: str, said: str, answers: str = "",
+                       payee: dict | None = None) -> tuple[str, str]:
         """Seal a return act on the deal (``deal perform --act``: ``return_used`` or ``return_unused`` by the buyer,
         ``return_received_used`` or ``return_received_unused`` by the seller; spec/standard-history-v0.md §15). A return
         is an event on the deal's own id, so it needs a passing commit check like any act; a person's paused check is
         sealed with ``said``. The second side passes ``answers``, the first record's id, which pairs the two on the
         card. Returns (the record's file, its id)."""
-        check = self.check(deal_id, "commit", item, 0, who)
+        check = self.check(deal_id, "commit", item, 0, who, **(payee or {}))
         if not check.get("proceed"):
             self.approve(deal_id, check, "proceed", said)
         out = self.tmp("return.json")
