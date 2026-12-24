@@ -508,6 +508,8 @@ def _paid_dock(s, monkeypatch, rail, payee):
         monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
         ds._pay_b(s, "tallbrook")
     else:
+        if rail == "lightning":  # the fake rail's own payment under Lightning's name, whose check is made differently
+            s.rail = type("Lightning", (rails.FakeRail,), {"SEALED": "lightning"})()
         item = ds.seller_b.catalog()["tallbrook"]["dock-usb4"]["title"]
         _, agreed = ds._b_negotiation("tallbrook")
         deal = ds.buyer_b.agreed_deal("tallbrook", s.keys["tallbrook"], agreed, s.rail.SEALED, s.maya.name)
@@ -521,7 +523,7 @@ def _website(me, seller):
 
 
 @pytest.mark.parametrize("payee", [_real_payee, _website], ids=["a plain name", "a website"])
-@pytest.mark.parametrize("rail", ["ucp", "fake"])
+@pytest.mark.parametrize("rail", ["ucp", "fake", "lightning"])
 def test_a_used_return_on_a_paid_deal_runs_end_to_end(becket, monkeypatch, rail, payee):
     """Run 16 of RUNBOOK-B: the return is checked against the payee the deal was paid to, so it is not held as another shop's."""
     s, _ = becket
