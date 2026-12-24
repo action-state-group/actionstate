@@ -138,7 +138,7 @@
     "producer_record": "members claim, issued_at, producer, sig; sig is Ed25519 by producer over UTF-8 of JCS of the other members; the producer is its issuer (§11.2.3)",
     "record_digest": "SHA-256 over UTF-8 of JCS of the whole object, sig included"
   },
-  "count": 78,
+  "count": 85,
   "cases": [
     {
       "id": "valid-exchange",
@@ -8539,6 +8539,917 @@
             "manifest_form": "FAIL"
           },
           "manifest_consistency": "FAIL"
+        }
+      }
+    },
+    {
+      "id": "carriage-manifest-http-request-url",
+      "description": "§11.4.2: the manifest lists http with request_url and requester_auth accepted. manifest_form PASS for every copy; manifest_consistency PASS.",
+      "cites": [
+        "§11.4.2",
+        "§11.4.1",
+        "§11.4.4",
+        "§11.4.5",
+        "§11.4.7",
+        "§11.4.8"
+      ],
+      "pins": {
+        "trust_policy": {
+          "responder_keys": [
+            "e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117"
+          ],
+          "log_keys": [
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-1",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            },
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-2",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            }
+          ],
+          "foreign_keys": [],
+          "parties": {},
+          "successions": [],
+          "require_action_time_from_other_party": false
+        },
+        "verification_policy": {
+          "online": false,
+          "profiles_implemented": [
+            "evidence-interop/3"
+          ],
+          "kinds_implemented": [
+            "cll-checkpoint",
+            "cll-inclusion-proof"
+          ]
+        },
+        "contract_ref": "C@1",
+        "contract_digest": "6f6605015976f77d230ba62870bd585cb547392add86bf2efb9d46f762ee9561",
+        "evaluation_time": "2026-10-12T01:00:00Z"
+      },
+      "inputs": {
+        "request": {
+          "media_type": "application/cbor",
+          "octets_hex": "a4656e6f6e636576323032362d31302d31325430303a30303a31305a2f636770726f66696c657265766964656e63652d696e7465726f702f33677375626a656374a1667265636f726478403266626462393562646562613632663934396263623630323630363166636436366330323135323361333965353866633264653163643434666636333132343468636f766572616765a16c65787065637465645f70696e784064613766333564333265376461343936366262616436663834313133346331353363333838313164376461363536613533373431353961323963376364386637"
+        },
+        "manifests": {
+          "a2a_extension": {
+            "uri": "https://datatracker.ietf.org/doc/draft-mih-agent-evidence-request/",
+            "description": "Evidence request exchange, profile evidence-interop/3.",
+            "required": false,
+            "params": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence",
+              "requester_auth": "accepted"
+            }
+          },
+          "mcp_evidence_manifest": {
+            "resultType": "complete",
+            "content": [],
+            "isError": false,
+            "structuredContent": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence",
+              "requester_auth": "accepted"
+            }
+          },
+          "http_well_known": {
+            "path": "/.well-known/evidence-manifest",
+            "status": 200,
+            "media_type": "application/json",
+            "body": {
+              "media_type": "application/json",
+              "octets_text": "{\"bindings\":[\"a2a\",\"evidence-request/1\",\"http\",\"mcp\"],\"drafts\":[\"draft-mih-agent-evidence-request-02\"],\"profiles\":[\"evidence-interop/3\"],\"request_url\":\"https://responder.example/evidence\",\"requester_auth\":\"accepted\",\"subject_forms\":[\"record\"]}"
+            }
+          }
+        }
+      },
+      "expected": {
+        "request_digest": "3b8720405ccad566b78f332b4e7257a9e47167e9e53d7e865a713ac024c8ba44",
+        "carriage_request_digests": {},
+        "classification": {},
+        "replies": [],
+        "manifest_properties": {
+          "a2a_extension": {
+            "manifest_form": "PASS"
+          },
+          "mcp_evidence_manifest": {
+            "manifest_form": "PASS"
+          },
+          "http_well_known": {
+            "manifest_form": "PASS"
+          },
+          "manifest_consistency": "PASS"
+        }
+      }
+    },
+    {
+      "id": "carriage-manifest-http-requester-auth-required",
+      "description": "§11.4.2: the manifest lists http with request_url and requester_auth required. manifest_form PASS for every copy; manifest_consistency PASS.",
+      "cites": [
+        "§11.4.2",
+        "§11.4.1",
+        "§11.4.4",
+        "§11.4.5",
+        "§11.4.7",
+        "§11.4.8"
+      ],
+      "pins": {
+        "trust_policy": {
+          "responder_keys": [
+            "e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117"
+          ],
+          "log_keys": [
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-1",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            },
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-2",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            }
+          ],
+          "foreign_keys": [],
+          "parties": {},
+          "successions": [],
+          "require_action_time_from_other_party": false
+        },
+        "verification_policy": {
+          "online": false,
+          "profiles_implemented": [
+            "evidence-interop/3"
+          ],
+          "kinds_implemented": [
+            "cll-checkpoint",
+            "cll-inclusion-proof"
+          ]
+        },
+        "contract_ref": "C@1",
+        "contract_digest": "6f6605015976f77d230ba62870bd585cb547392add86bf2efb9d46f762ee9561",
+        "evaluation_time": "2026-10-12T01:00:00Z"
+      },
+      "inputs": {
+        "request": {
+          "media_type": "application/cbor",
+          "octets_hex": "a4656e6f6e636576323032362d31302d31325430303a30303a31305a2f636770726f66696c657265766964656e63652d696e7465726f702f33677375626a656374a1667265636f726478403266626462393562646562613632663934396263623630323630363166636436366330323135323361333965353866633264653163643434666636333132343468636f766572616765a16c65787065637465645f70696e784064613766333564333265376461343936366262616436663834313133346331353363333838313164376461363536613533373431353961323963376364386637"
+        },
+        "manifests": {
+          "a2a_extension": {
+            "uri": "https://datatracker.ietf.org/doc/draft-mih-agent-evidence-request/",
+            "description": "Evidence request exchange, profile evidence-interop/3.",
+            "required": false,
+            "params": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence",
+              "requester_auth": "required"
+            }
+          },
+          "mcp_evidence_manifest": {
+            "resultType": "complete",
+            "content": [],
+            "isError": false,
+            "structuredContent": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence",
+              "requester_auth": "required"
+            }
+          },
+          "http_well_known": {
+            "path": "/.well-known/evidence-manifest",
+            "status": 200,
+            "media_type": "application/json",
+            "body": {
+              "media_type": "application/json",
+              "octets_text": "{\"bindings\":[\"a2a\",\"evidence-request/1\",\"http\",\"mcp\"],\"drafts\":[\"draft-mih-agent-evidence-request-02\"],\"profiles\":[\"evidence-interop/3\"],\"request_url\":\"https://responder.example/evidence\",\"requester_auth\":\"required\",\"subject_forms\":[\"record\"]}"
+            }
+          }
+        }
+      },
+      "expected": {
+        "request_digest": "3b8720405ccad566b78f332b4e7257a9e47167e9e53d7e865a713ac024c8ba44",
+        "carriage_request_digests": {},
+        "classification": {},
+        "replies": [],
+        "manifest_properties": {
+          "a2a_extension": {
+            "manifest_form": "PASS"
+          },
+          "mcp_evidence_manifest": {
+            "manifest_form": "PASS"
+          },
+          "http_well_known": {
+            "manifest_form": "PASS"
+          },
+          "manifest_consistency": "PASS"
+        }
+      }
+    },
+    {
+      "id": "carriage-manifest-http-no-request-url",
+      "description": "§11.4.2: the manifest lists http and no request_url. manifest_form FAIL for every copy; manifest_consistency PASS.",
+      "cites": [
+        "§11.4.2",
+        "§11.4.1",
+        "§11.4.4",
+        "§11.4.5",
+        "§11.4.7",
+        "§11.4.8"
+      ],
+      "pins": {
+        "trust_policy": {
+          "responder_keys": [
+            "e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117"
+          ],
+          "log_keys": [
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-1",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            },
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-2",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            }
+          ],
+          "foreign_keys": [],
+          "parties": {},
+          "successions": [],
+          "require_action_time_from_other_party": false
+        },
+        "verification_policy": {
+          "online": false,
+          "profiles_implemented": [
+            "evidence-interop/3"
+          ],
+          "kinds_implemented": [
+            "cll-checkpoint",
+            "cll-inclusion-proof"
+          ]
+        },
+        "contract_ref": "C@1",
+        "contract_digest": "6f6605015976f77d230ba62870bd585cb547392add86bf2efb9d46f762ee9561",
+        "evaluation_time": "2026-10-12T01:00:00Z"
+      },
+      "inputs": {
+        "request": {
+          "media_type": "application/cbor",
+          "octets_hex": "a4656e6f6e636576323032362d31302d31325430303a30303a31305a2f636770726f66696c657265766964656e63652d696e7465726f702f33677375626a656374a1667265636f726478403266626462393562646562613632663934396263623630323630363166636436366330323135323361333965353866633264653163643434666636333132343468636f766572616765a16c65787065637465645f70696e784064613766333564333265376461343936366262616436663834313133346331353363333838313164376461363536613533373431353961323963376364386637"
+        },
+        "manifests": {
+          "a2a_extension": {
+            "uri": "https://datatracker.ietf.org/doc/draft-mih-agent-evidence-request/",
+            "description": "Evidence request exchange, profile evidence-interop/3.",
+            "required": false,
+            "params": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ]
+            }
+          },
+          "mcp_evidence_manifest": {
+            "resultType": "complete",
+            "content": [],
+            "isError": false,
+            "structuredContent": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ]
+            }
+          },
+          "http_well_known": {
+            "path": "/.well-known/evidence-manifest",
+            "status": 200,
+            "media_type": "application/json",
+            "body": {
+              "media_type": "application/json",
+              "octets_text": "{\"bindings\":[\"a2a\",\"evidence-request/1\",\"http\",\"mcp\"],\"drafts\":[\"draft-mih-agent-evidence-request-02\"],\"profiles\":[\"evidence-interop/3\"],\"subject_forms\":[\"record\"]}"
+            }
+          }
+        }
+      },
+      "expected": {
+        "request_digest": "3b8720405ccad566b78f332b4e7257a9e47167e9e53d7e865a713ac024c8ba44",
+        "carriage_request_digests": {},
+        "classification": {},
+        "replies": [],
+        "manifest_properties": {
+          "a2a_extension": {
+            "manifest_form": "FAIL"
+          },
+          "mcp_evidence_manifest": {
+            "manifest_form": "FAIL"
+          },
+          "http_well_known": {
+            "manifest_form": "FAIL"
+          },
+          "manifest_consistency": "PASS"
+        }
+      }
+    },
+    {
+      "id": "carriage-manifest-http-requester-auth-unknown",
+      "description": "§11.4.2: the manifest has a requester_auth that is neither accepted nor required, and every listed profile is implemented. manifest_form FAIL for every copy; manifest_consistency PASS.",
+      "cites": [
+        "§11.4.2",
+        "§11.4.1",
+        "§11.4.4",
+        "§11.4.5",
+        "§11.4.7",
+        "§11.4.8"
+      ],
+      "pins": {
+        "trust_policy": {
+          "responder_keys": [
+            "e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117"
+          ],
+          "log_keys": [
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-1",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            },
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-2",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            }
+          ],
+          "foreign_keys": [],
+          "parties": {},
+          "successions": [],
+          "require_action_time_from_other_party": false
+        },
+        "verification_policy": {
+          "online": false,
+          "profiles_implemented": [
+            "evidence-interop/3"
+          ],
+          "kinds_implemented": [
+            "cll-checkpoint",
+            "cll-inclusion-proof"
+          ]
+        },
+        "contract_ref": "C@1",
+        "contract_digest": "6f6605015976f77d230ba62870bd585cb547392add86bf2efb9d46f762ee9561",
+        "evaluation_time": "2026-10-12T01:00:00Z"
+      },
+      "inputs": {
+        "request": {
+          "media_type": "application/cbor",
+          "octets_hex": "a4656e6f6e636576323032362d31302d31325430303a30303a31305a2f636770726f66696c657265766964656e63652d696e7465726f702f33677375626a656374a1667265636f726478403266626462393562646562613632663934396263623630323630363166636436366330323135323361333965353866633264653163643434666636333132343468636f766572616765a16c65787065637465645f70696e784064613766333564333265376461343936366262616436663834313133346331353363333838313164376461363536613533373431353961323963376364386637"
+        },
+        "manifests": {
+          "a2a_extension": {
+            "uri": "https://datatracker.ietf.org/doc/draft-mih-agent-evidence-request/",
+            "description": "Evidence request exchange, profile evidence-interop/3.",
+            "required": false,
+            "params": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence",
+              "requester_auth": "optional"
+            }
+          },
+          "mcp_evidence_manifest": {
+            "resultType": "complete",
+            "content": [],
+            "isError": false,
+            "structuredContent": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence",
+              "requester_auth": "optional"
+            }
+          },
+          "http_well_known": {
+            "path": "/.well-known/evidence-manifest",
+            "status": 200,
+            "media_type": "application/json",
+            "body": {
+              "media_type": "application/json",
+              "octets_text": "{\"bindings\":[\"a2a\",\"evidence-request/1\",\"http\",\"mcp\"],\"drafts\":[\"draft-mih-agent-evidence-request-02\"],\"profiles\":[\"evidence-interop/3\"],\"request_url\":\"https://responder.example/evidence\",\"requester_auth\":\"optional\",\"subject_forms\":[\"record\"]}"
+            }
+          }
+        }
+      },
+      "expected": {
+        "request_digest": "3b8720405ccad566b78f332b4e7257a9e47167e9e53d7e865a713ac024c8ba44",
+        "carriage_request_digests": {},
+        "classification": {},
+        "replies": [],
+        "manifest_properties": {
+          "a2a_extension": {
+            "manifest_form": "FAIL"
+          },
+          "mcp_evidence_manifest": {
+            "manifest_form": "FAIL"
+          },
+          "http_well_known": {
+            "manifest_form": "FAIL"
+          },
+          "manifest_consistency": "PASS"
+        }
+      }
+    },
+    {
+      "id": "carriage-manifest-http-requester-auth-unknown-profile",
+      "description": "§11.4.2: the manifest has an unknown requester_auth and lists an identifier that is not implemented. manifest_form NOT_CHECKED for every copy; manifest_consistency PASS.",
+      "cites": [
+        "§11.4.2",
+        "§11.4.1",
+        "§11.4.4",
+        "§11.4.5",
+        "§11.4.7",
+        "§11.4.8"
+      ],
+      "pins": {
+        "trust_policy": {
+          "responder_keys": [
+            "e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117"
+          ],
+          "log_keys": [
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-1",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            },
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-2",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            }
+          ],
+          "foreign_keys": [],
+          "parties": {},
+          "successions": [],
+          "require_action_time_from_other_party": false
+        },
+        "verification_policy": {
+          "online": false,
+          "profiles_implemented": [
+            "evidence-interop/3"
+          ],
+          "kinds_implemented": [
+            "cll-checkpoint",
+            "cll-inclusion-proof"
+          ]
+        },
+        "contract_ref": "C@1",
+        "contract_digest": "6f6605015976f77d230ba62870bd585cb547392add86bf2efb9d46f762ee9561",
+        "evaluation_time": "2026-10-12T01:00:00Z"
+      },
+      "inputs": {
+        "request": {
+          "media_type": "application/cbor",
+          "octets_hex": "a4656e6f6e636576323032362d31302d31325430303a30303a31305a2f636770726f66696c657265766964656e63652d696e7465726f702f33677375626a656374a1667265636f726478403266626462393562646562613632663934396263623630323630363166636436366330323135323361333965353866633264653163643434666636333132343468636f766572616765a16c65787065637465645f70696e784064613766333564333265376461343936366262616436663834313133346331353363333838313164376461363536613533373431353961323963376364386637"
+        },
+        "manifests": {
+          "a2a_extension": {
+            "uri": "https://datatracker.ietf.org/doc/draft-mih-agent-evidence-request/",
+            "description": "Evidence request exchange, profile evidence-interop/3.",
+            "required": false,
+            "params": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3",
+                "evidence-interop/9"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence",
+              "requester_auth": "optional"
+            }
+          },
+          "mcp_evidence_manifest": {
+            "resultType": "complete",
+            "content": [],
+            "isError": false,
+            "structuredContent": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3",
+                "evidence-interop/9"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence",
+              "requester_auth": "optional"
+            }
+          },
+          "http_well_known": {
+            "path": "/.well-known/evidence-manifest",
+            "status": 200,
+            "media_type": "application/json",
+            "body": {
+              "media_type": "application/json",
+              "octets_text": "{\"bindings\":[\"a2a\",\"evidence-request/1\",\"http\",\"mcp\"],\"drafts\":[\"draft-mih-agent-evidence-request-02\"],\"profiles\":[\"evidence-interop/3\",\"evidence-interop/9\"],\"request_url\":\"https://responder.example/evidence\",\"requester_auth\":\"optional\",\"subject_forms\":[\"record\"]}"
+            }
+          }
+        }
+      },
+      "expected": {
+        "request_digest": "3b8720405ccad566b78f332b4e7257a9e47167e9e53d7e865a713ac024c8ba44",
+        "carriage_request_digests": {},
+        "classification": {},
+        "replies": [],
+        "manifest_properties": {
+          "a2a_extension": {
+            "manifest_form": "NOT_CHECKED"
+          },
+          "mcp_evidence_manifest": {
+            "manifest_form": "NOT_CHECKED"
+          },
+          "http_well_known": {
+            "manifest_form": "NOT_CHECKED"
+          },
+          "manifest_consistency": "PASS"
+        }
+      }
+    },
+    {
+      "id": "carriage-manifest-http-request-url-older-profile",
+      "description": "§11.4.2: the manifest lists only evidence-interop/2, which does not define request_url and is not implemented. manifest_form NOT_CHECKED for every copy; manifest_consistency PASS.",
+      "cites": [
+        "§11.4.2",
+        "§11.4.1",
+        "§11.4.4",
+        "§11.4.5",
+        "§11.4.7",
+        "§11.4.8"
+      ],
+      "pins": {
+        "trust_policy": {
+          "responder_keys": [
+            "e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117"
+          ],
+          "log_keys": [
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-1",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            },
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-2",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            }
+          ],
+          "foreign_keys": [],
+          "parties": {},
+          "successions": [],
+          "require_action_time_from_other_party": false
+        },
+        "verification_policy": {
+          "online": false,
+          "profiles_implemented": [
+            "evidence-interop/3"
+          ],
+          "kinds_implemented": [
+            "cll-checkpoint",
+            "cll-inclusion-proof"
+          ]
+        },
+        "contract_ref": "C@1",
+        "contract_digest": "6f6605015976f77d230ba62870bd585cb547392add86bf2efb9d46f762ee9561",
+        "evaluation_time": "2026-10-12T01:00:00Z"
+      },
+      "inputs": {
+        "request": {
+          "media_type": "application/cbor",
+          "octets_hex": "a4656e6f6e636576323032362d31302d31325430303a30303a31305a2f636770726f66696c657265766964656e63652d696e7465726f702f33677375626a656374a1667265636f726478403266626462393562646562613632663934396263623630323630363166636436366330323135323361333965353866633264653163643434666636333132343468636f766572616765a16c65787065637465645f70696e784064613766333564333265376461343936366262616436663834313133346331353363333838313164376461363536613533373431353961323963376364386637"
+        },
+        "manifests": {
+          "a2a_extension": {
+            "uri": "https://datatracker.ietf.org/doc/draft-mih-agent-evidence-request/",
+            "description": "Evidence request exchange, profile evidence-interop/2.",
+            "required": false,
+            "params": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/2"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence"
+            }
+          },
+          "mcp_evidence_manifest": {
+            "resultType": "complete",
+            "content": [],
+            "isError": false,
+            "structuredContent": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/2"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "https://responder.example/evidence"
+            }
+          },
+          "http_well_known": {
+            "path": "/.well-known/evidence-manifest",
+            "status": 200,
+            "media_type": "application/json",
+            "body": {
+              "media_type": "application/json",
+              "octets_text": "{\"bindings\":[\"a2a\",\"evidence-request/1\",\"http\",\"mcp\"],\"drafts\":[\"draft-mih-agent-evidence-request-02\"],\"profiles\":[\"evidence-interop/2\"],\"request_url\":\"https://responder.example/evidence\",\"subject_forms\":[\"record\"]}"
+            }
+          }
+        }
+      },
+      "expected": {
+        "request_digest": "3b8720405ccad566b78f332b4e7257a9e47167e9e53d7e865a713ac024c8ba44",
+        "carriage_request_digests": {},
+        "classification": {},
+        "replies": [],
+        "manifest_properties": {
+          "a2a_extension": {
+            "manifest_form": "NOT_CHECKED"
+          },
+          "mcp_evidence_manifest": {
+            "manifest_form": "NOT_CHECKED"
+          },
+          "http_well_known": {
+            "manifest_form": "NOT_CHECKED"
+          },
+          "manifest_consistency": "PASS"
+        }
+      }
+    },
+    {
+      "id": "carriage-manifest-http-request-url-not-a-url",
+      "description": "§11.4.2: the manifest has a request_url that is not an absolute http or https URI. manifest_form FAIL for every copy; manifest_consistency PASS.",
+      "cites": [
+        "§11.4.2",
+        "§11.4.1",
+        "§11.4.4",
+        "§11.4.5",
+        "§11.4.7",
+        "§11.4.8"
+      ],
+      "pins": {
+        "trust_policy": {
+          "responder_keys": [
+            "e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117"
+          ],
+          "log_keys": [
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-1",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            },
+            {
+              "iss": "https://producer.example",
+              "sub": "evidence-stream-2",
+              "kid": "c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af"
+            }
+          ],
+          "foreign_keys": [],
+          "parties": {},
+          "successions": [],
+          "require_action_time_from_other_party": false
+        },
+        "verification_policy": {
+          "online": false,
+          "profiles_implemented": [
+            "evidence-interop/3"
+          ],
+          "kinds_implemented": [
+            "cll-checkpoint",
+            "cll-inclusion-proof"
+          ]
+        },
+        "contract_ref": "C@1",
+        "contract_digest": "6f6605015976f77d230ba62870bd585cb547392add86bf2efb9d46f762ee9561",
+        "evaluation_time": "2026-10-12T01:00:00Z"
+      },
+      "inputs": {
+        "request": {
+          "media_type": "application/cbor",
+          "octets_hex": "a4656e6f6e636576323032362d31302d31325430303a30303a31305a2f636770726f66696c657265766964656e63652d696e7465726f702f33677375626a656374a1667265636f726478403266626462393562646562613632663934396263623630323630363166636436366330323135323361333965353866633264653163643434666636333132343468636f766572616765a16c65787065637465645f70696e784064613766333564333265376461343936366262616436663834313133346331353363333838313164376461363536613533373431353961323963376364386637"
+        },
+        "manifests": {
+          "a2a_extension": {
+            "uri": "https://datatracker.ietf.org/doc/draft-mih-agent-evidence-request/",
+            "description": "Evidence request exchange, profile evidence-interop/3.",
+            "required": false,
+            "params": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "not a URL"
+            }
+          },
+          "mcp_evidence_manifest": {
+            "resultType": "complete",
+            "content": [],
+            "isError": false,
+            "structuredContent": {
+              "bindings": [
+                "a2a",
+                "evidence-request/1",
+                "http",
+                "mcp"
+              ],
+              "drafts": [
+                "draft-mih-agent-evidence-request-02"
+              ],
+              "profiles": [
+                "evidence-interop/3"
+              ],
+              "subject_forms": [
+                "record"
+              ],
+              "request_url": "not a URL"
+            }
+          },
+          "http_well_known": {
+            "path": "/.well-known/evidence-manifest",
+            "status": 200,
+            "media_type": "application/json",
+            "body": {
+              "media_type": "application/json",
+              "octets_text": "{\"bindings\":[\"a2a\",\"evidence-request/1\",\"http\",\"mcp\"],\"drafts\":[\"draft-mih-agent-evidence-request-02\"],\"profiles\":[\"evidence-interop/3\"],\"request_url\":\"not a URL\",\"subject_forms\":[\"record\"]}"
+            }
+          }
+        }
+      },
+      "expected": {
+        "request_digest": "3b8720405ccad566b78f332b4e7257a9e47167e9e53d7e865a713ac024c8ba44",
+        "carriage_request_digests": {},
+        "classification": {},
+        "replies": [],
+        "manifest_properties": {
+          "a2a_extension": {
+            "manifest_form": "FAIL"
+          },
+          "mcp_evidence_manifest": {
+            "manifest_form": "FAIL"
+          },
+          "http_well_known": {
+            "manifest_form": "FAIL"
+          },
+          "manifest_consistency": "PASS"
         }
       }
     }

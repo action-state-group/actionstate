@@ -71,7 +71,7 @@ kind `receipt_document` (§8), and the card statement and the check `card_regist
 | EBL | the evidencebook library, <https://github.com/action-state-group/evidencebook>, commit `a443a83a7f9dcf781b1a54ada98e37a286423ebe` | `/3` to `/5` only: the rule that computes a term row's status (`rowstatus/rowstatus.go`, design §4.2 of evidencebook#461), whose results a `/3` deal entry carries (§11.2, SH-11), and the whole-shelf handover and its checks (`shelf_handover.go`; its design `docs/design/461-shelf-facts.md` §2.7), the material of `/3`'s `counts_recompute` (§11.7) |
 
 **Interop profile revision.** This profile is written against `evidence-interop/3`: IP is
-`spec/interop-profile-v3.md` as of commit `8e4a5d13d3a748c55326cb2d305be86b653c7b46`. That revision
+`spec/interop-profile-v3.md` as of commit `f01e887eb20c3ecf5b04676a29f3cbdcf82c4044`. That revision
 replaces `evidence-interop/0` to `/2`, and no request under those is answered any longer. The witness Receipt
 beside a card (§3 "Inclusion") is the one of its §6.2.2: it is checked over the anchor, outside any
 request or envelope. The card statement of §13 uses the same Receipt form over another leaf, also

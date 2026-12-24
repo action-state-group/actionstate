@@ -20,7 +20,7 @@
 # from this repository: the container clones it like any tester would.
 set -euo pipefail
 
-AAC=8e4a5d13d3a748c55326cb2d305be86b653c7b46
+AAC=f01e887eb20c3ecf5b04676a29f3cbdcf82c4044
 CLL=0f74297761f3a0b81d27a116f32ac556c0ecb59d
 LOOP=cfeaf098bde73d31ed9b08a0ba38a56cd8c333f8
 DEAL=5905bf0970c76e8bf419a47e86a1b151b018d47a

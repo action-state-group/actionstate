@@ -30,7 +30,7 @@ a claim cites no Close (§7.4).
 | IP | `spec/interop-profile-v3.md` (`evidence-interop/3`) | the value conventions (§5.2), the as-transmitted rule (§5.1), the coverage declaration, its properties and what a verifier reports (§6.7.1 to §6.7.3), the Evidence Contract prose (§11.3) |
 
 **Interop profile revision.** This profile is written against `evidence-interop/3`: IP is
-`spec/interop-profile-v3.md` as of commit `8e4a5d13d3a748c55326cb2d305be86b653c7b46`. That revision
+`spec/interop-profile-v3.md` as of commit `f01e887eb20c3ecf5b04676a29f3cbdcf82c4044`. That revision
 replaces `evidence-interop/0` to `/2`, and no request under those is answered any longer.
 
 **Does not define:** any deal record format (a profile maps its own onto §4's members), any book,

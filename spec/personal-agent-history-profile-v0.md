@@ -41,7 +41,7 @@ as posted and EL -00. A
 requirement written `[IP §6.5]` is taken from IP; `[PA-n]` marks one this profile adds.
 
 **Interop profile revision.** This profile is written against `evidence-interop/3`: IP is
-`spec/interop-profile-v3.md` as of commit `8e4a5d13d3a748c55326cb2d305be86b653c7b46`. That revision
+`spec/interop-profile-v3.md` as of commit `f01e887eb20c3ecf5b04676a29f3cbdcf82c4044`. That revision
 replaces `evidence-interop/0` to `/2`, and no request under those is answered any longer. The requests and
 envelopes of this profile's vectors name it (§4.3). A request that names no profile, or another
 one, is refused [IP §3.3].

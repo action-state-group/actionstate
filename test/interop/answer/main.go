@@ -260,7 +260,7 @@ func info(ctx context.Context) ([]byte, error) {
 		return nil, err
 	}
 	defer s.close()
-	manifest, err := s.book.Manifest(evidencebook.ManifestOptions{Bindings: bindings})
+	manifest, err := s.book.Manifest(evidencebook.ManifestOptions{Bindings: bindings, RequestURL: "https://responder.example/evidence-request"})
 	if err != nil {
 		return nil, err
 	}

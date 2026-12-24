@@ -23,7 +23,7 @@ import (
 // corpus's producer/main.go, and TestRunIsThePublishedRun holds its output to
 // the corpus's responder-run.json byte for byte.
 const (
-	evidenceResultCommit = "8e4a5d13d3a748c55326cb2d305be86b653c7b46"
+	evidenceResultCommit = "f01e887eb20c3ecf5b04676a29f3cbdcf82c4044"
 	vectorsSHA256        = "0328e59fd25cb76d5abf53b2b51daf095e5317dcc5918fe575dc97e397354c36"
 	producerSHA256       = "184e588c38bae6dcd4e3a2e6136bbd89bf070237e02517ac22d49616920b8fbd"
 )

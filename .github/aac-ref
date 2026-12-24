@@ -1,5 +1,5 @@
-# The agent-action-capsule commit every job that took its main takes instead: main with
-# agent-action-capsule#1111, the last change evidence-interop/3 needs. No release carries it yet. This
-# file goes with the first agent-action-capsule release that does:
+# The agent-action-capsule commit every job that took its main takes instead: the
+# commit of go/v0.35.0, with agent-action-capsule#1125, the last change evidence-interop/3 needs. The
+# Python and Rust packages are not released with it yet. This file goes when they are:
 # https://github.com/action-state-group/capsule-evidence/issues/1167
-8e4a5d13d3a748c55326cb2d305be86b653c7b46
+f01e887eb20c3ecf5b04676a29f3cbdcf82c4044

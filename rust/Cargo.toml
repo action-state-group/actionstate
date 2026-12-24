@@ -8,8 +8,8 @@ members = ["evidencebook", "../deal/rust", "interop"]
 # Until releases carry evidence-interop/3 (https://github.com/action-state-group/capsule-evidence/issues/1167):
 # the commits the go.mod files and .github/python-interop-3.txt take. This section goes with those releases.
 [patch.crates-io]
-capsule-evidence-store = { git = "https://github.com/action-state-group/capsule-evidence.git", rev = "ed1191f4be88157d05f654f98a2c5a7ae8d7bf89" }
-capsule-evidence-artifact = { git = "https://github.com/action-state-group/capsule-evidence.git", rev = "ed1191f4be88157d05f654f98a2c5a7ae8d7bf89" }
-agent-action-capsule = { git = "https://github.com/action-state-group/agent-action-capsule.git", rev = "8e4a5d13d3a748c55326cb2d305be86b653c7b46" }
-evidence-request = { git = "https://github.com/action-state-group/agent-action-capsule.git", rev = "8e4a5d13d3a748c55326cb2d305be86b653c7b46" }
+capsule-evidence-store = { git = "https://github.com/action-state-group/capsule-evidence.git", rev = "ab24ec3ba9c920ec66d4bcd33c0cb3f3b88569dd" }
+capsule-evidence-artifact = { git = "https://github.com/action-state-group/capsule-evidence.git", rev = "ab24ec3ba9c920ec66d4bcd33c0cb3f3b88569dd" }
+agent-action-capsule = { git = "https://github.com/action-state-group/agent-action-capsule.git", rev = "f01e887eb20c3ecf5b04676a29f3cbdcf82c4044" }
+evidence-request = { git = "https://github.com/action-state-group/agent-action-capsule.git", rev = "f01e887eb20c3ecf5b04676a29f3cbdcf82c4044" }
 checkpointed-local-log = { git = "https://github.com/action-state-group/checkpointed-local-log.git", rev = "8d598b883b6711c662a5f6b1d26c31188d434be4" }
