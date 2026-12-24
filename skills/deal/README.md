@@ -246,11 +246,14 @@ hashes, once a tick.
 
 - **Witness (on by default; `deal init --no-witness` turns it off).** See
   "Witness cadence" below, and [ASSURANCE.md](ASSURANCE.md) for how it differs
-  from a countersignature. The witness sees hashes and a checkpoint size
-  that grows by the same amount every tick, at a time on the profile's
-  cadence: never content. A stamp made on demand, for example when a purchase
-  completes, comes off that cadence, so the witness can see when it was made
-  and count such stamps.
+  from a countersignature. The witness sees hashes, a checkpoint size and a
+  time, never content. The size of each send shows how many parts of your
+  record changed since the one before, and each deal is its own part, so the
+  witness can tell that something was recorded in those minutes, and roughly
+  how many deals it touched, but not what it was. A few steps also send one
+  right away: agreeing a deal with someone who keeps signed records too, ruling
+  on a dispute, and completing a purchase while the scheduled task isn't
+  running.
 - **Remote checker (optional).** When `CAPSULE_DEAL_CHECK_URL` is set
   (HTTPS, or HTTP on loopback), `deal check` sends `POST /v1/check` with minimal fields: deal type, action,
   website domain, amount, currency, rail, refundable, website age, and the
@@ -271,9 +274,11 @@ cadence** (`cll checkpoint cadence`, scheduled) publishes on time alone:
 
 - A tick is due at the previous tick plus `cadence.interval` (default `5m`)
   moved by a random amount within `cadence.jitter` (default `1m`). Deal
-  activity never brings a tick forward. A stamp made on demand (`deal agree`,
-  `deal ruling`, `deal tick --now`) is sent off the cadence; nothing else
-  reaches the witness: a core write on a deal profile (`publish`, `cll append`,
+  activity never brings a tick forward. A few steps send a stamp right away,
+  off the cadence: `deal agree` with someone who keeps signed records,
+  `deal ruling`, `deal tick --now`, and a completed purchase or `deal tick
+  --unless-scheduled` when no schedule is running. Nothing else reaches the
+  witness: a core write on a deal profile (`publish`, `cll append`,
   `cll checkpoint publish`) is refused.
 - A tick is published when the poll runs at or after its due time. Schedule
   `cll checkpoint cadence --wait-up-to 5m` every 5 minutes: each run waits,
@@ -297,12 +302,16 @@ cadence** (`cll checkpoint cadence`, scheduled) publishes on time alone:
     had (its deals, its sales and its deals' results books), plus one, made
     up with filler leaves. So the tree says nothing about how many are live.
     A results book ends with its deal.
-  - The tree's root is appended as exactly one entry of the cadence log, and
-    the cadence log's checkpoint is published.
+  - In a legacy x-deal-v0 store the tree's root is appended as exactly one
+    entry of the cadence log, and the cadence log's checkpoint is published. In
+    an x-deal-v1 store each scheduled send appends one entry for each record
+    book or journal that changed since the last one, plus the stamp's own.
   - Ticks happen whether or not anything happened.
-- So the witness sees one log that grows by one entry per tick. This reduces
-  the volume signal to the tick count, and the timing signal to the
-  cadence; it does not remove what the cadence itself shows (that the
+- So in an x-deal-v1 store the size of each send shows how many parts of your
+  record changed since the one before, and each deal is its own part
+  ([capsule-evidence#1206](https://github.com/action-state-group/capsule-evidence/issues/1206)
+  asks for padding). A legacy store's log grows by one entry per tick. Padding
+  or not, it does not remove what the cadence itself shows (that the
   device was on to run a tick). A stamp made on demand adds an entry at its
   own time, which the witness sees and can count. With `cadence.pad_bucket` above 1, each tick
   also appends Evidence Layer padding records (`record_type: "padding"`,

@@ -243,6 +243,9 @@ func (s *dealSession) openingIntent(ctx context.Context, offerDigest string) (st
 func writeAgreement(c *cobra.Command, ag dealapi.Agreement, out string) error {
 	proof := ag.StampProof
 	push := v1Push{Record: ag.Pair, StampProof: &proof}
+	if ag.NotWitnessed {
+		push.StampProof = nil
+	}
 	data, err := json.Marshal(push)
 	if err != nil {
 		return err

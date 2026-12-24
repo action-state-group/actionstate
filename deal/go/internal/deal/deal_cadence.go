@@ -23,11 +23,11 @@ import (
 )
 
 // dealWitnessSees is said wherever the witness is configured.
-const dealWitnessSees = "The witness sees one checkpoint per tick of this profile's checkpoint cadence: hashes, a size that grows by the same amount every tick, and a time on the cadence. It never sees content. Some steps, such as completing a purchase, send one right away, so the witness can see when such a step happened, and count them."
+const dealWitnessSees = "The witness sees one checkpoint per tick of this profile's checkpoint cadence: hashes, a size and a time on the cadence. It never sees content. The size of each send shows how many parts of your record changed since the one before, and each deal is its own part. So the witness can tell that something was recorded in those minutes, and roughly how many deals it touched, but not what it was."
 
 // dealWitnessSeesNow is said after a stamp made on demand (deal tick --now):
 // that stamp is the exception ASSURANCE.md names.
-const dealWitnessSeesNow = "This stamp was made on demand, off the cadence, so the witness sees the minute it was made and can count stamps like it. Otherwise the witness sees hashes, a size that grows by the same amount every tick, and a time on the cadence; never content."
+const dealWitnessSeesNow = "This stamp was made on demand, off the cadence, so the witness sees the minute it was made, and can count such stamps. It never sees content. The size of each send shows how many parts of your record changed since the one before, and each deal is its own part. So the witness can tell that something was recorded in those minutes, and roughly how many deals it touched, but not what it was."
 
 // dealCadenceSchema is the table released builds kept their ticks in. The
 // cadence now keeps its own (evidencebook's cadence_ticks); this one is read
@@ -190,6 +190,11 @@ func (s *dealSession) tick(ctx context.Context, stampNow, asked bool, budget tim
 		return nil, err
 	}
 	out["delivered"], out["delivered_ticks"], out["pending"] = delivered, deliveredTicks, pending
+	if !stampNow && !asked && len(delivered) > 0 {
+		if err := s.recordScheduledSend(ctx, cli.Clock()); err != nil {
+			return nil, err
+		}
+	}
 	return out, nil
 }
 
@@ -625,6 +630,10 @@ func dealTickCommand() *cobra.Command {
 			return cli.InputError("--wait-up-to must not be negative")
 		}
 		stampNow, _ := c.Flags().GetBool("now")
+		unless, _ := c.Flags().GetBool("unless-scheduled")
+		if unless && (stampNow || wait > 0) {
+			return cli.InputError("--unless-scheduled decides by itself whether to stamp now: drop --now and --wait-up-to")
+		}
 		if stampNow && wait > 0 {
 			return cli.InputError("--now takes one stamp at once; it does not wait (drop --wait-up-to)")
 		}
@@ -645,9 +654,23 @@ func dealTickCommand() *cobra.Command {
 		// Merchant emails deferred for want of DNS are sealed first, so
 		// their key records are in the checkpoint this tick publishes.
 		// A failure there is reported, and never stops the tick.
-		emails, err := sealDeferredEmails(c)
-		if err != nil {
-			emails = map[string]any{"error": err.Error()}
+		// Sealing them asks DNS again, so a run that contacts no one leaves
+		// them to the schedule.
+		quiet := false
+		if unless {
+			if err := runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+				quiet = s.scheduleRunning(ctx, cli.Clock())
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		var emails map[string]any
+		if !quiet {
+			var err error
+			if emails, err = sealDeferredEmails(c); err != nil {
+				emails = map[string]any{"error": err.Error()}
+			}
 		}
 		for {
 			var out map[string]any
@@ -655,7 +678,16 @@ func dealTickCommand() *cobra.Command {
 				var err error
 				// A run nobody schedules (no --wait-up-to: a person, a host or a
 				// demo window waiting on it, --now included) asks for its deliveries.
-				out, err = s.tick(ctx, stampNow, wait == 0, budget)
+				// Asked again with the store held: the schedule may have sent
+				// since the run began.
+				switch {
+				case unless && s.scheduleRunning(ctx, cli.Clock()):
+					out, err = s.quietTick(ctx)
+				case unless:
+					out, err = s.tick(ctx, true, true, budget)
+				default:
+					out, err = s.tick(ctx, stampNow, wait == 0, budget)
+				}
 				return err
 			})
 			if err != nil {
@@ -681,6 +713,7 @@ func dealTickCommand() *cobra.Command {
 		}
 	}}
 	cmd.Flags().Bool("now", false, "Stamp at once, whatever the schedule, as deal agree and deal ruling do: the witness then sees a stamp off the cadence, so its time can say when this profile acted (for demos and tests; a scheduler never passes it)")
+	cmd.Flags().Bool("unless-scheduled", false, "After a purchase or before opening a receipt: while the schedule has sent within its last two intervals, checkpoint the deal books on this computer and contact no one (the receipt reads not witnessed until the next send); otherwise as --now")
 	cmd.Flags().Duration("deliver-for", dealDeliverBudget, "How long each poll spends on witness requests for checkpoints still pending, oldest first, before leaving the rest for a later tick; a request still running then is ended and tried again at a later tick, and none starts with under 2s left. 0 is no limit, the default with --wait-up-to, whose runs nobody waits on")
 	cmd.Flags().Duration("wait-up-to", 0, "The scheduler's period (for example 5m): wait for each tick due within this long and publish it on time, so the cadence keeps its jitter; the run stays alive up to this long")
 	return cmd

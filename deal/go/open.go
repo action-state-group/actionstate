@@ -298,6 +298,9 @@ type Agreement struct {
 	// there is no one to send the agreement to, and the holder's first act
 	// goes ahead without the other side's stamp proof.
 	NoLayer bool
+	// NotWitnessed is set when no stamp was taken because the schedule is
+	// running and no one waits for one: StampProof is then empty.
+	NotWitnessed bool
 }
 
 // Agree seals the holder's agreement to the offer whose record digest is
@@ -469,7 +472,26 @@ func (s *Store) agreement(ctx context.Context, cad *evidencebook.Cadence, d *Dea
 	if err != nil {
 		return Agreement{}, err
 	}
+	noLayer, err := s.NoLayer(ctx, d)
+	if err != nil {
+		return Agreement{}, err
+	}
+	out := Agreement{DealID: d.DealID, Digest: d.OwnAgreementDigest, Side: d.Side, Pair: pair, NoLayer: noLayer}
 	proof, err := cad.StampProof(ctx, d.OwnAgreementID, 0, evidencebook.AudienceCounterparty)
+	// No one waits for this proof and the schedule will send: stamping now
+	// would show the witness when the person bought (actionstate#2033). The
+	// book gets its checkpoint here, so its report can be made at once. A
+	// proof that cannot be read is an error, never a reason to send.
+	if err != nil && noLayer && s.cfg.ScheduleRunning != nil && s.cfg.ScheduleRunning() {
+		if !errors.Is(err, evidencebook.ErrNotFound) {
+			return Agreement{}, err
+		}
+		if _, err := book.Checkpoint(ctx); err != nil {
+			return Agreement{}, err
+		}
+		out.NotWitnessed = true
+		return out, nil
+	}
 	if err != nil {
 		if _, _, err := StampRetrying(ctx, s.cfg.Now, func() bool {
 			_, err := cad.StampProof(ctx, d.OwnAgreementID, 0, evidencebook.AudienceCounterparty)
@@ -481,11 +503,8 @@ func (s *Store) agreement(ctx context.Context, cad *evidencebook.Cadence, d *Dea
 			return Agreement{}, err
 		}
 	}
-	noLayer, err := s.NoLayer(ctx, d)
-	if err != nil {
-		return Agreement{}, err
-	}
-	return Agreement{DealID: d.DealID, Digest: d.OwnAgreementDigest, Side: d.Side, Pair: pair, StampProof: proof, NoLayer: noLayer}, nil
+	out.StampProof = proof
+	return out, nil
 }
 
 func refOf(digest string) *xdealv1.Ref {

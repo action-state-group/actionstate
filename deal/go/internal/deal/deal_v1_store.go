@@ -63,7 +63,8 @@ func (s *dealSession) dealStore(ctx context.Context) (*dealapi.Store, error) {
 		logID = readSessionShelfLog
 	}
 	s.store, err = dealapi.Open(ctx, dealapi.Config{
-		Shelf: s.shelf, DB: s.db,
+		ScheduleRunning: func() bool { return s.scheduleRunning(ctx, cli.Clock()) },
+		Shelf:           s.shelf, DB: s.db,
 		SigningKey:    s.key.Public().(ed25519.PublicKey),
 		CheckpointKey: checkpoint.Public().(ed25519.PublicKey),
 		ShelfLogID:    logID,

@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func witnessThisProfile(t *testing.T, endpoint string) {
+	t.Helper()
+	public, _, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = endpoint, hex.EncodeToString(public)
+	require.NoError(t, cli.SaveProfile(p, true))
+}
+
+func scheduleSent(t *testing.T, ago time.Duration) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		require.NoError(t, s.recordScheduledSend(t.Context(), cli.Clock().Add(-ago)))
+	})
+}
+
+func cadenceTicks(t *testing.T) (n uint64) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		last, ok, err := s.newestTick(t.Context())
+		require.NoError(t, err)
+		if ok {
+			n = last.N
+		}
+	})
+	return n
+}
+
+func running(t *testing.T, at time.Time) (yes bool) {
+	t.Helper()
+	withSession(t, func(s *dealSession) { yes = s.scheduleRunning(t.Context(), at) })
+	return yes
+}
+
+// With the schedule running, a shop purchase and opening its receipt cut no
+// tick and contact no one, and the receipt is made at once (actionstate#2033).
+func TestAPurchaseWhileTheScheduleRunsSendsNothing(t *testing.T) {
+	endpoint, connections := countingWitness(t)
+	var before uint64
+	dealID := noLayerAgreedWith(t, func(o string) string { return o }, func() {
+		witnessThisProfile(t, endpoint)
+		scheduleSent(t, time.Minute)
+		before = cadenceTicks(t)
+	})
+	assert.Equal(t, before, cadenceTicks(t), "agreeing cut no tick")
+
+	// A real payment, so the deal's own book grows after its last checkpoint.
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`)))
+	require.Equal(t, "pass", check["verdict"], "%v", check)
+	id := check["check_id"].(string)
+	dealRun(t, "settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", "ln.payment_hash")
+	dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+	out := dealRun(t, "tick", "--unless-scheduled")
+	assert.Equal(t, "scheduled", out["state"], "%v", out)
+	assert.Equal(t, false, out["witnessed"])
+	dealRun(t, "report", "--deal", dealID, "--html", filepath.Join(t.TempDir(), "receipt.html"))
+	assert.Equal(t, before, cadenceTicks(t))
+	assert.Zero(t, connections.Load(), "no one was contacted")
+}
+
+// With no schedule, or one that stopped, the send is immediate; a stamp on
+// demand never makes the schedule look as if it runs.
+func TestAPurchaseWithNoRunningScheduleStampsAtOnce(t *testing.T) {
+	for name, set := range map[string]func(*testing.T){
+		"never sent": func(*testing.T) {},
+		"stopped":    func(t *testing.T) { scheduleSent(t, time.Hour) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			endpoint, _ := countingWitness(t)
+			dealID := noLayerAgreedWith(t, func(o string) string { return o }, func() {
+				witnessThisProfile(t, endpoint)
+				set(t)
+			})
+			require.NotEmpty(t, dealID)
+			agreed := cadenceTicks(t)
+			assert.NotZero(t, agreed, "agreeing stamped")
+			dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the delivery","source":"agent"}`))
+			out := dealRun(t, "tick", "--unless-scheduled")
+			assert.Equal(t, true, out["stamped_on_demand"], "%v", out)
+			assert.Greater(t, cadenceTicks(t), agreed)
+			assert.False(t, running(t, cli.Clock()))
+		})
+	}
+}
+
+// A two-sided agreement keeps its stamp: the other side's first act waits on it.
+func TestATwoSidedAgreementStillStampsWhileTheScheduleRuns(t *testing.T) {
+	h := newHandshakeV1With(t, offerTo, func() { scheduleSent(t, time.Minute) })
+	assert.NotNil(t, readPush(t, h.sellerAgree).StampProof)
+}
+
+// Only a tick the schedule made (--wait-up-to) and the witness was sent marks
+// the schedule running.
+func TestAScheduledSendMarksTheScheduleRunning(t *testing.T) {
+	endpoint, _ := countingWitness(t)
+	noLayerAgreedWith(t, func(o string) string { return o }, func() {
+		witnessThisProfile(t, endpoint)
+		canaryWitness(t, takeAll)
+	})
+	assert.False(t, running(t, cli.Clock()), "the agreement's stamp is no scheduled send")
+	later := cli.Clock().Add(10 * time.Minute)
+	clockAt(t, later)
+	dealRun(t, "tick", "--wait-up-to", "1s")
+	assert.True(t, running(t, later))
+}
+
+// Drawing a receipt contacts no one, with or without a schedule; the verb a
+// host runs before drawing it is what sends when no schedule runs.
+func TestDrawingAReceiptContactsNoOne(t *testing.T) {
+	endpoint, connections := countingWitness(t)
+	dealID := noLayerAgreedWith(t, func(o string) string { return o }, func() { witnessThisProfile(t, endpoint) })
+	after := connections.Load()
+	dealRun(t, "report", "--deal", dealID, "--html", filepath.Join(t.TempDir(), "receipt.html"))
+	assert.Equal(t, after, connections.Load())
+	dealRun(t, "tick", "--unless-scheduled")
+	assert.Greater(t, connections.Load(), after, "no schedule: the verb sends at once")
+	// Opening the same receipt again, with nothing new, sends nothing.
+	sent := connections.Load()
+	dealRun(t, "report", "--deal", dealID, "--html", filepath.Join(t.TempDir(), "again.html"))
+	assert.Equal(t, sent, connections.Load())
+}
