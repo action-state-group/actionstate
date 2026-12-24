@@ -248,6 +248,8 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	if err != nil {
 		return nil, err
 	}
+	// Steps from v1From on are x-deal-v1 local events, cited by their local ids.
+	v1From := len(steps)
 	steps = append(steps, v1...)
 	// A v1 offer its writer cancelled and declared never sent is not a
 	// dealing: nothing was sent and nothing paid (evidencebook#1331). Only
@@ -302,13 +304,17 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			}
 		}
 	}
-	for _, st := range steps {
+	for i, st := range steps {
 		id, kind := st.DealID, st.Kind
 		var ev dealEvent
 		if err = json.Unmarshal([]byte(st.Local), &ev); err != nil {
 			return nil, err
 		}
-		history[id] = append(history[id], sealedEvent{CapsuleID: cli.FirstNonEmpty(st.CapsuleID, st.Digest), Digest: st.Digest, Sequence: uint64(st.N), Event: ev})
+		cited := cli.FirstNonEmpty(st.CapsuleID, st.Digest)
+		if i >= v1From {
+			cited = v1EventID(id, st.N)
+		}
+		history[id] = append(history[id], sealedEvent{CapsuleID: cited, Digest: st.Digest, Sequence: uint64(st.N), Event: ev})
 		switch {
 		case kind == "approval" && ev.Approval != nil:
 			// The user's own yes only: a standing authority's is none.
