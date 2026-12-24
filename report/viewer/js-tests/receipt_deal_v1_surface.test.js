@@ -1021,11 +1021,7 @@ describe("what an act's step says, in words only (#3210)", () => {
     const step = model.sealed_steps.find((s) => s.kind.value === "perform");
     step.act.value = act;
     step.book.value = book;
-    // The agreements the copy opens, restated as the side the case gives the holder.
-    for (const s of model.sealed_steps.filter((x) => x.kind.value === "agree")) {
-      if (role === null) s.role = null;
-      else s.role = { ...s.role, value: s.book.value === "holder" ? role : role === "buyer" ? "seller" : "buyer" };
-    }
+    model.role = role;
     const module = lib.api.createModule("deal", envOf({}));
     const host = renderInto(lib, module, model, "L2");
     return q(host.L0, '[data-step-kind="perform"] .cv-rcpt-step__title').textContent;
@@ -1042,21 +1038,6 @@ describe("what an act's step says, in words only (#3210)", () => {
     expect(await line(act)).toBe(said);
   });
 
-  it("reads the holder's side from the other side's agreement only as its opposite", async () => {
-    const { lib, model } = await draw(bundleOf(SELLER, asKeep));
-    const step = model.sealed_steps.find((s) => s.kind.value === "perform");
-    step.act.value = "return_used";
-    step.book.value = "holder";
-    const mine = model.sealed_steps.find((s) => s.kind.value === "agree");
-    // Only the other side's agreement is left, a buyer's: the holder is the seller, so a buyer's return is not theirs.
-    mine.book = { ...mine.book, value: "other" };
-    mine.role = { ...mine.role, value: "buyer" };
-    model.role = "buyer";
-    const module = lib.api.createModule("deal", envOf({}));
-    const host = renderInto(lib, module, model, "L2");
-    expect(q(host.L0, '[data-step-kind="perform"] .cv-rcpt-step__title').textContent).toBe(OTHER);
-  });
-
   it.each([
     ["return_used", "buyer", "The buyer recorded a return: used"],
     ["return_unused", "buyer", "The buyer recorded a return: unused"],
@@ -1070,6 +1051,20 @@ describe("what an act's step says, in words only (#3210)", () => {
     expect(await line(act, "other", side)).toBe(OTHER);
     expect(await line(act, "holder", null)).toBe(OTHER);
     expect(await line(act, "adjudicator", side)).toBe(OTHER);
+  });
+});
+
+describe("the holder's role where the copy opens only the other side's agreement (#3210)", () => {
+  const agree = (book, role) => ({ kind: { value: "agree" }, book: { value: book }, role: role === null ? null : { value: role } });
+  it.each([
+    [[agree("holder", "buyer"), agree("other", "seller")], "buyer"],
+    [[agree("other", "seller"), agree("holder", "buyer")], "buyer"],
+    [[agree("other", "seller")], "buyer"],
+    [[agree("other", "buyer")], "seller"],
+    [[agree("holder", null), agree("other", "buyer")], "seller"],
+    [[], null],
+  ])("is the holder's own statement, else the other's opposite (%#)", (steps, role) => {
+    expect(loadScript("deal").api.roleOf(steps)).toBe(role);
   });
 });
 

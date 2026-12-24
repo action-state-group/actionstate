@@ -2738,10 +2738,15 @@
       domain: sourced(domain, { checked: "seller_opening", path: "/domain" }),
     };
   }
+  // The holder's role: what the agreement in the holder's own book states. The other side's agreement states that
+  // side's role, so where a copy opens only that one the holder's is its opposite (#3210).
   function roleOf(steps) {
-    var agree = steps.find(function (s) { return vof(s.kind) === "agree"; });
-    var role = agree ? vof(agree.role) : null;
-    return role === "buyer" || role === "seller" ? role : null;
+    var stated = function (book) {
+      var agree = steps.find(function (s) { return vof(s.kind) === "agree" && vof(s.book) === book && (vof(s.role) === "buyer" || vof(s.role) === "seller"); });
+      return agree ? vof(agree.role) : null;
+    };
+    var holder = stated("holder"), other = stated("other");
+    return holder !== null ? holder : other === "buyer" ? "seller" : other === "seller" ? "buyer" : null;
   }
   // The deal's two parties by role and key, as the sealed agreement states them (the holder's role is the agreement's
   // own `role`; the other side's is the opposite, said as derived). Null when the copy does not open the agreement,
@@ -6589,15 +6594,7 @@
   var RETURN_ACTS = { return_used: "buyer", return_unused: "buyer", return_received_used: "seller", return_received_unused: "seller" };
   P.performLine = function (model, step) {
     var act = vof(step.act), book = vof(step.book);
-    // The holder's side from the agreement's copy in its own book; the other side's copy of it states the opposite
-    // role, so it is never read as the holder's (a copy may withhold the holder's own).
-    var stated = function (mine) {
-      var agree = model.sealed_steps.find(function (s) { return vof(s.kind) === "agree" && vof(s.book) === mine && (vof(s.role) === "buyer" || vof(s.role) === "seller"); });
-      return agree ? vof(agree.role) : null;
-    };
-    var opposite = function (r) { return r === "buyer" ? "seller" : r === "seller" ? "buyer" : null; };
-    var holder = stated("holder") || opposite(stated("other"));
-    var side = book === "holder" ? holder : book === "other" ? opposite(holder) : null;
+    var side = book === "holder" ? model.role : book !== "other" || model.role === null ? null : model.role === "buyer" ? "seller" : "buyer";
     if (own(PERFORM_ACTS, act)) return w("deal.step.perform." + PERFORM_ACTS[act]);
     if (own(RETURN_ACTS, act) && RETURN_ACTS[act] === side) return w("deal.step.perform." + act);
     return w("deal.step.perform.other");
@@ -8853,6 +8850,7 @@
     KIT_CSS: KIT_CSS,
     module: module,
     createModule: createModule,
+    roleOf: roleOf,
     Unavailable: Unavailable,
     checkOpening: checkOpening,
     sellerOf: sellerOf,

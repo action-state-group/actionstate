@@ -2795,10 +2795,15 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       domain: sourced(domain, { checked: "seller_opening", path: "/domain" }),
     };
   }
+  // The holder's role: what the agreement in the holder's own book states. The other side's agreement states that
+  // side's role, so where a copy opens only that one the holder's is its opposite (#3210).
   function roleOf(steps) {
-    var agree = steps.find(function (s) { return vof(s.kind) === "agree"; });
-    var role = agree ? vof(agree.role) : null;
-    return role === "buyer" || role === "seller" ? role : null;
+    var stated = function (book) {
+      var agree = steps.find(function (s) { return vof(s.kind) === "agree" && vof(s.book) === book && (vof(s.role) === "buyer" || vof(s.role) === "seller"); });
+      return agree ? vof(agree.role) : null;
+    };
+    var holder = stated("holder"), other = stated("other");
+    return holder !== null ? holder : other === "buyer" ? "seller" : other === "seller" ? "buyer" : null;
   }
   // The deal's two parties by role and key, as the sealed agreement states them (the holder's role is the agreement's
   // own `role`; the other side's is the opposite, said as derived). Null when the copy does not open the agreement,
@@ -6646,15 +6651,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   var RETURN_ACTS = { return_used: "buyer", return_unused: "buyer", return_received_used: "seller", return_received_unused: "seller" };
   P.performLine = function (model, step) {
     var act = vof(step.act), book = vof(step.book);
-    // The holder's side from the agreement's copy in its own book; the other side's copy of it states the opposite
-    // role, so it is never read as the holder's (a copy may withhold the holder's own).
-    var stated = function (mine) {
-      var agree = model.sealed_steps.find(function (s) { return vof(s.kind) === "agree" && vof(s.book) === mine && (vof(s.role) === "buyer" || vof(s.role) === "seller"); });
-      return agree ? vof(agree.role) : null;
-    };
-    var opposite = function (r) { return r === "buyer" ? "seller" : r === "seller" ? "buyer" : null; };
-    var holder = stated("holder") || opposite(stated("other"));
-    var side = book === "holder" ? holder : book === "other" ? opposite(holder) : null;
+    var side = book === "holder" ? model.role : book !== "other" || model.role === null ? null : model.role === "buyer" ? "seller" : "buyer";
     if (own(PERFORM_ACTS, act)) return w("deal.step.perform." + PERFORM_ACTS[act]);
     if (own(RETURN_ACTS, act) && RETURN_ACTS[act] === side) return w("deal.step.perform." + act);
     return w("deal.step.perform.other");
@@ -8910,6 +8907,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     KIT_CSS: KIT_CSS,
     module: module,
     createModule: createModule,
+    roleOf: roleOf,
     Unavailable: Unavailable,
     checkOpening: checkOpening,
     sellerOf: sellerOf,
@@ -9033,7 +9031,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ea54fc0d325a8763c93615739489653f71681601cb3a20a1613a5d876494c21d",
+      "script_sha256": "99ffdca72ed15e94c23538a4a71f9b61eb01deeb0959cbcd105a1d2ed3668eba",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9080,7 +9078,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "fb15c8cfdc950d4155e27500af107d7da7b2bf1e4e96132ecd432e5cdf93110e",
+      "script_sha256": "0b606e8fa68e93c9f4ec8b079ac42eda5a0844543e62764f848bdc90fe54dbbf",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9126,7 +9124,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e335d8e2d2f2665899501842dca02a49971637da262aa3400c85ce6b357cb8a6",
+      "script_sha256": "6630a66cd9573b1f0c373be6955de2c567846c8aa15c2b8a121247c84ec948a0",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9174,7 +9172,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "936d20248b68db0b2dccf6bc7ced8bf194701c99bb4173a7b633de909a29f17f",
+      "script_sha256": "d75b7bf2d1c222fd1215a59f226f8d6f3e2dc1fa9ee65e247594e5509ca4d522",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9216,7 +9214,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "75284b0e78487a0a74a747d1de1949448e022e02635426d913bc281560ebeaed",
+      "script_sha256": "a888eb4057de3a459801574956baf6c5b0660fea44ff2ab9385f2a387e58c6b1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
