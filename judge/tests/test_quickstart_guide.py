@@ -312,7 +312,11 @@ class GuideAndScript(unittest.TestCase):
             self.assertEqual(added.returncode, 0, added.stderr)
             version = re.search(r'^pack_version: "(.*)"$', added.stdout.strip(), flags=re.M).group(1)
             self.assertNotIn(f'pack_version: "{version}"', before)
-            compiled = run("compiler/pack_compile.py", "compile", str(pack / "pack-source.yaml"), "--out", str(pack / "compiled"))
+            # the Go compiler behind `capsulectl book pack` when CAPSULE_ENGINE names a capsule-engine (CI), else Python
+            engine = os.environ.get("CAPSULE_ENGINE")
+            compiler = [engine, "pack"] if engine else [sys.executable, "compiler/pack_compile.py"]
+            compiled = subprocess.run([*compiler, "compile", str(pack / "pack-source.yaml"), "--out", str(pack / "compiled")],
+                                      cwd=tree, capture_output=True, text=True, timeout=120)
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             self.assertEqual(json.loads(compiled.stdout)["clauses"], 10)
             handoff = run("compiler/published_contracts.py", "handoff", "--spec", str(pack / "compiled" / "compiled.json"),
@@ -328,7 +332,7 @@ class GuideAndScript(unittest.TestCase):
         # compile, the month and the check, each only if the one before it passed, so a stale page is never checked
         joined = next(re.sub(r"\\\n\s*", " ", b) for b in bash_blocks(step) if "run_case_set.py" in b)
         first, month, check = joined.split(" &&\n")
-        self.assertIn(f"pack_compile.py compile {pack}/pack-source.yaml", first)
+        self.assertIn(f"capsulectl book pack compile {pack}/pack-source.yaml", first)
         for words in (f"--spec {pack}/compiled/compiled.json", "--from 2025-06-05 --to 2025-06-05",
                       "--payloads selected --seal --out ./tfr-report"):
             self.assertIn(words, month)

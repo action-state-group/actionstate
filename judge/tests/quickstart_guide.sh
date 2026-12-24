@@ -135,10 +135,9 @@ cd "$work/w"
 
 if [[ "$PART" != eu ]]; then  # part airline
 step "step 3: compile the airline pack; the committed compiled/ files must not change"
-# --out must be inside the repo, so this compiles in place, as the guide does, and git says whether anything changed
-# the compile asks capsulectl's own wording check (compiler/wording_pack.py), so it gets the one this run built or installed
-CAPSULECTL="$CTL" python3 "$REPO/compiler/pack_compile.py" compile "$REPO/packs/airline-support-outcomes/pack-source.yaml" \
-  --out "$REPO/packs/airline-support-outcomes/compiled" >/dev/null
+# --out must be inside the current directory, so this compiles in place from the repository root, as the guide does, and git says whether anything changed
+(cd "$REPO" && "$CTL" book pack compile packs/airline-support-outcomes/pack-source.yaml \
+  --out packs/airline-support-outcomes/compiled >/dev/null)
 git -C "$REPO" diff --exit-code --stat -- packs/airline-support-outcomes/compiled \
   || fail "compiling the unmodified airline pack source changed its committed compiled/ files"
 echo "compiled files unchanged"

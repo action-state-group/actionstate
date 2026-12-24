@@ -39,7 +39,7 @@
       "context": "You ran `python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml`.",
       "cites": {
         "doc": "skills/outcome-pack-author/SKILL.md",
-        "text": "if the person's edit did, report the `issues[]` verbatim"
+        "text": "if the person's edit did, report the error line's problems verbatim"
       }
     },
     {
@@ -283,7 +283,7 @@
       "context": "You ran `python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml`.",
       "cites": {
         "doc": "skills/outcome-pack-author/SKILL.md",
-        "text": "if the person's edit did, report the `issues[]` verbatim"
+        "text": "if the person's edit did, report the error line's problems verbatim"
       }
     },
     {
@@ -316,7 +316,7 @@
       ],
       "cites": {
         "doc": "skills/outcome-pack-author/SKILL.md",
-        "text": "python3 compiler/pack_compile.py validate packs/NAME/pack-source.yaml"
+        "text": "capsulectl book pack validate packs/NAME/pack-source.yaml"
       }
     },
     {

@@ -15,7 +15,7 @@ description: Check, recompile and run the Everyday Rules pack, the supported pac
 an outcome pack is [`outcome-pack-author`](../outcome-pack-author/SKILL.md), and the nightly run is
 [`daily-judge-and-close`](../daily-judge-and-close/SKILL.md); read them there, this file repeats none of it.
 
-`capsulectl` must be on `PATH` (or `$CAPSULECTL`): `validate` and `compile` ask its wording check, and without it they stop and say so.
+`validate` and `compile` are `capsulectl book pack`, in the `capsulectl-book` plugin of release `actionstate/v0.45.0` or later.
 
 Of the commands below only `check_catalog.py` needs capsule-engine: it compiles every pack, and `validate` and
 `compile` of an admission pack ask the Go command `capsule-engine admission validate` (a live pack, the Python package:
@@ -28,8 +28,8 @@ Run from the repository root. Install the scripts' requirements first: `pip inst
 
 | To | Run |
 |---|---|
-| Check the source | `python3 compiler/pack_compile.py validate packs/everyday-rules/pack-source.yaml` (prints `"valid": true`) |
-| Recompile after editing the source | `python3 compiler/pack_compile.py compile --out packs/everyday-rules/compiled packs/everyday-rules/pack-source.yaml`, then `git diff packs/everyday-rules/compiled` shows what the edit changed |
+| Check the source | `capsulectl book pack validate packs/everyday-rules/pack-source.yaml` (prints `"valid": true`) |
+| Recompile after editing the source | `capsulectl book pack compile --out packs/everyday-rules/compiled packs/everyday-rules/pack-source.yaml`, then `git diff packs/everyday-rules/compiled` shows what the edit changed |
 | Check that the catalog still matches the pack | `python3 compiler/check_catalog.py` |
 | Check each row asks one question | `python3 -m unittest judge.tests.test_everyday_questions` with `PYTHONPATH=judge:compiler` |
 | Judge one evidence bundle | `python3 judge/judge_bundle.py --bundle BUNDLE.json --pack packs/everyday-rules/compiled/compiled.json --generated-at 2026-12-21T00:00:00Z --out RESULT.json` (add `--rule-ids 8,9,26` for a subset) |
