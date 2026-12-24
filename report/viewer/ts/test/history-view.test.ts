@@ -241,6 +241,8 @@ describe("the view's own pack", () => {
           k !== "card.stamp.state.no_countersign" &&
           // Sherlock2's wording for a witness the directory's key marks as ours (#638), the receipt's own words.
           k !== "witness.own" &&
+          // Sherlock's wording for the reader's directory's name of an own witness (#2555).
+          k !== "witness.directory" &&
           // Sherlock2's words for an owner page's "none": "No countersignature" in both places it is said, the row's
           // result line (#825 ruling, #877 item 3; #790 had "not countersigned").
           !(
@@ -1610,6 +1612,95 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     slot["own"] = true;
     slot["own_witness_domain"] = DOMAIN;
     expect(mentions(drawn(m))).toEqual([`true|${LABEL}`]);
+  });
+  const PHRASE = "a witness your directory lists as its own";
+  /** A settings list of two own witnesses, `entries` as `own_witnesses`, the chain's witness left unmarked. */
+  const twoOwn = (entries: unknown[], extra: Json = {}): Json => {
+    const m = clone(vectors.cases["mesh-witness-own"] as Json) as Json;
+    const chainWitness = (m["chain"] as Json)["witness"] as Json;
+    delete chainWitness["own"];
+    delete chainWitness["own_witness_domain"];
+    chainWitness["by"] = "third.example.test";
+    const sharing = m["sharing"] as Json;
+    delete sharing["own_witness_domain"];
+    sharing["witnesses"] = ["node says one", "node says two"];
+    sharing["own_witnesses"] = entries;
+    Object.assign(sharing, extra);
+    return m;
+  };
+  const listed = (input: Json): string[] =>
+    mentions(drawn(input)).filter((m) => m.startsWith("true|"));
+  it("tells two own witnesses apart by their domains, each beside its own place (#2555)", () => {
+    expect(
+      listed(
+        twoOwn([
+          { place: 1, own_witness_domain: "two.example.test" },
+          { place: 0, own_witness_domain: "one.example.test" },
+        ]),
+      ),
+    ).toEqual([
+      `true|${PHRASE} (one.example.test)`,
+      `true|${PHRASE} (two.example.test)`,
+    ]);
+  });
+  it("tells them apart by the names of the reader's directory, never the node's (#2555)", () => {
+    const got = listed(
+      twoOwn([
+        { place: 0, own_witness_name: "First" },
+        { place: 1, own_witness_name: '<b>"Second"</b>' },
+      ]),
+    );
+    expect(got).toEqual([
+      `true|${PHRASE} (“First”)`,
+      `true|${PHRASE} (“<b>"Second"</b>”)`,
+    ]);
+    expect(got.join(" ")).not.toContain("node says");
+    expect(
+      drawn(
+        twoOwn([{ place: 0, own_witness_name: "<b>x</b>" }, 1]),
+      ).querySelector("[data-witness-mention] b"),
+    ).toBeNull();
+  });
+  it("keeps the phrase alone with no directory name, says the domain over a name, and reads the old single domain (#2555)", () => {
+    expect(listed(twoOwn([0, { place: 1 }]))).toEqual([
+      `true|${PHRASE}`,
+      `true|${PHRASE}`,
+    ]);
+    expect(
+      listed(
+        twoOwn(
+          [
+            { place: 0, own_witness_name: "First" },
+            { place: 1, own_witness_domain: "two.example.test" },
+          ],
+          { own_witness_domain: "all.example.test" },
+        ),
+      ),
+    ).toEqual([
+      `true|${PHRASE} (all.example.test)`,
+      `true|${PHRASE} (two.example.test)`,
+    ]);
+  });
+  it("says the directory's name on the chain's own witness, and refuses one without the own mark (#2555)", () => {
+    const m = clone(vectors.cases["mesh-witness-own"] as Json) as Json;
+    const slot = (m["chain"] as Json)["witness"] as Json;
+    delete slot["own_witness_domain"];
+    delete (m["sharing"] as Json)["own_witness_domain"];
+    slot["own_witness_name"] = "Ours";
+    expect(mentions(drawn(m))[0]).toBe(`true|${PHRASE} (“Ours”)`);
+    delete slot["own"];
+    expect(renderHistoryView(m, document.createElement("div"))).toBe(false);
+  });
+  it("refuses an own witness entry out of range, twice, or with an unknown member (#2555)", () => {
+    for (const entries of [
+      [{ place: 2 }],
+      [0, { place: 0 }],
+      [{ place: 0, name: "node's" }],
+      [{ own_witness_name: "no place" }],
+    ])
+      expect(
+        renderHistoryView(twoOwn(entries), document.createElement("div")),
+      ).toBe(false);
   });
   it("an own witness says no domain unless the host gave one, and says the one it gave as plain text (#782)", () => {
     const m = clone(vectors.cases["mesh-witness-own"]) as Json;
