@@ -269,7 +269,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	if prev, err := s.SendOf(ctx, dealID, in.Check); err != nil {
 		return PaymentSent{}, err
 	} else if prev != nil && prev.Leg != "" {
-		return PaymentSent{}, inputError("check " + in.Check + " is used: its payment was sealed as leg " + prev.Leg + ", and a check authorizes one payment")
+		return PaymentSent{}, coded(CodeCheckUsed, "", "check "+in.Check+" is used: its payment was sealed as leg "+prev.Leg+", and a check authorizes one payment", in.Check, prev.Leg)
 	} else if prev != nil {
 		return PaymentSent{}, coded(CodeSendInFlight, "", "a payment on check "+in.Check+" is in flight ("+strconv.FormatInt(prev.AmountMinor, 10)+" "+prev.Currency+", "+prev.RefType+" "+prev.Ref+"): when the rail answers, seal its leg with Store.Settle",
 			in.Check, strconv.FormatInt(prev.AmountMinor, 10), prev.Currency, prev.RefType, prev.Ref, dealID, prev.Reverses)
@@ -281,7 +281,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	}
 	for _, r := range acts(p.a.book) {
 		if b, ok := settleOf(r); ok && b.Check != nil && b.Check.Digest == in.Check {
-			return PaymentSent{}, inputError("check " + in.Check + " already has a payer leg: a check authorizes one payment")
+			return PaymentSent{}, coded(CodeCheckUsed, "", "check "+in.Check+" already has a payer leg: a check authorizes one payment", in.Check, "")
 		}
 	}
 	rawRef := in.PaymentRef
@@ -567,7 +567,7 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 				return Acted{}, err
 			}
 			if !same || !sameButObservedAt(held, member) {
-				return Acted{}, inputError("the payment on check " + in.Check + " is already sealed as leg " + leg + " with other inputs; a check authorizes one payment, and a payer leg is never sealed again")
+				return Acted{}, coded(CodeCheckUsed, "", "the payment on check "+in.Check+" is already sealed as leg "+leg+" with other inputs; a check authorizes one payment, and a payer leg is never sealed again", in.Check, leg)
 			}
 			out, err := s.again(ctx, p.a.d, i+1, r)
 			if err != nil {

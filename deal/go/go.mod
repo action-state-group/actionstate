@@ -1,6 +1,6 @@
 module github.com/action-state-group/actionstate/deal/go
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/action-state-group/actionstate/engine/go v0.44.1-0.20261223224446-6a3a59dfc466

@@ -17,7 +17,8 @@ ce=github.com/action-state-group/capsule-evidence/capsulectl
 cp "$root/plugin/go/go.mod" "$work/ctl.mod"
 cp "$root/plugin/go/go.sum" "$work/ctl.sum"
 cd "$root/plugin/go"
-go get -modfile="$work/ctl.mod" "$ce@$want" >&2
+# the package that is built, not the module: only then does go.sum get what it imports (capsule-evidence#1173)
+go get -modfile="$work/ctl.mod" "$ce/cmd/capsulectl@$want" >&2
 version=$(go list -modfile="$work/ctl.mod" -m -f '{{.Version}}' "$ce")
 commit=$(go mod download -modfile="$work/ctl.mod" -json "$ce@$version" | jq -er '.Origin.Hash')
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "build-core-main: capsule-evidence main did not resolve to a commit ($commit)" >&2; exit 1; }

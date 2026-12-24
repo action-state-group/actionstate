@@ -88,17 +88,47 @@ func (s *dealSession) ensureV1Tables(ctx context.Context) error {
 	return err
 }
 
+// printedCodes are the refusals a caller tells apart by a code in the result, not by the text (actionstate#2693).
+var printedCodes = map[dealapi.Code]string{
+	dealapi.CodeSendInFlight: "send_in_flight",
+	dealapi.CodeCheckUsed:    "check_used",
+}
+
+// codedRefusal is a refusal whose result object states its code (sayCodedRefusal).
+type codedRefusal struct {
+	error
+	code string
+}
+
+func (r *codedRefusal) Unwrap() error { return r.error }
+
+// sayCodedRefusal prints the result object of a coded refusal, which printed none: the core adds its own fields
+// to it. Any other error is returned as it is.
+func sayCodedRefusal(c *cobra.Command, err error) error {
+	var r *codedRefusal
+	if !errors.As(err, &r) {
+		return err
+	}
+	if oerr := cli.Output(c, map[string]any{"error": cli.SafeError(err), "code": r.code}); oerr != nil {
+		return errors.Join(err, oerr)
+	}
+	return err
+}
+
 // libErr is a deal-store error as the CLI reports it: a refusal of the input
 // is an input error (its argument named by its flag), stored state that
 // disagrees is a conflict, and anything else passes as it is. A coded
-// refusal is worded in the CLI's terms (cliRefusals); its Code is never
-// printed.
+// refusal is worded in the CLI's terms (cliRefusals); the Codes of
+// printedCodes are printed.
 func libErr(err error) error {
 	var in *dealapi.InputError
 	if errors.As(err, &in) {
 		reason := cliReason(in.Code, in.Args, in.Reason)
 		if in.Field != "" {
-			return cli.InputError("--" + in.Field + reason)
+			reason = "--" + in.Field + reason
+		}
+		if code, ok := printedCodes[in.Code]; ok {
+			return &codedRefusal{error: cli.InputError(reason), code: code}
 		}
 		return cli.InputError(reason)
 	}
