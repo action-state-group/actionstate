@@ -262,13 +262,21 @@ const (
 // first-stamp times of the challenges made to it that are held as of asOf (a
 // challenge with no known time is left out, as the card leaves it out). The
 // History card and the report both state it through this one function.
-func RulingFinality(final bool, challengeBy string, challenges []standardhistory.Challenge, asOf string) (string, error) {
-	ruling := standardhistory.Ruling{Final: final}
+func RulingFinality(final bool, challengeBy string, challengeTimes []string, asOf string) (string, error) {
+	var challenges []standardhistory.Challenge
+	for _, t := range challengeTimes {
+		challenges = append(challenges, standardhistory.Challenge{At: t})
+	}
+	return rulingFinality(final, challengeBy, challenges, asOf)
+}
+
+// rulingFinality is RulingFinality with each challenge's decision time.
+func rulingFinality(final bool, challengeBy string, challenges []standardhistory.Challenge, asOf string) (string, error) {
+	ruling := standardhistory.Ruling{Final: final, Challenges: challenges}
 	if challengeBy != "" {
 		by := challengeBy
 		ruling.ChallengeBy = &by
 	}
-	ruling.Challenges = challenges
 	at, err := time.Parse(time.RFC3339, asOf)
 	if err != nil {
 		return "", err
@@ -580,7 +588,7 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 				made = append(made, ch)
 			}
 		}
-		fin, err := RulingFinality(final, body.ChallengeBy, made, asOf)
+		fin, err := rulingFinality(final, body.ChallengeBy, made, asOf)
 		if err != nil {
 			return nil, nil, fmt.Errorf("xdealv1: report: row %s's ruling finality: %w", agreed.ID, err)
 		}

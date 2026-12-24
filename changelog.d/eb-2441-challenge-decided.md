@@ -4,4 +4,4 @@
 
 ### Changed
 
-- The status value is version 4: when each challenge was decided, when a ruling was replaced or took effect, and `challenge_decisions_unnamed`. `xdealv1.RulingFinality` takes each challenge with its decision time (#2441).
+- The status value is version 4: when each challenge was decided, when a ruling was replaced or took effect, and `challenge_decisions_unnamed`. (#2441).
