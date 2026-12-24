@@ -1,1 +1,0 @@
-- The outcome report quickstart set-up also installs `capsule-engine` into `~/.local/bin` (from the release, or built from the checkout with `--main`), which pack code checks call (#1803).

@@ -1,1 +1,0 @@
-- `capsulectl-deal deal admit --pack` with the retail rules on a sale says the rules are for buying, instead of asking the seller for the most they want to pay (evidencebook#2780).

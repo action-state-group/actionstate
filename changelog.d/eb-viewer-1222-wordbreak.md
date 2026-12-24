@@ -1,1 +1,0 @@
-- Evidence report page: words are no longer cut in the middle on a phone (word-break:break-all gave way to overflow-wrap:anywhere).

@@ -1,1 +1,0 @@
-- `engine/go/pack`: `ValidateSourceWith` takes a `Host` that answers the report card list and the wording check in process; `ValidateSource` still asks `capsulectl` (#2937).

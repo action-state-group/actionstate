@@ -1,2 +1,0 @@
-- Mesh provider receipt: the signer line says the file does not say who runs the node, and a closing line says what the page shows and does not (actionstate#2511).
-- Evidence report page: a first line saying what it is, plain words for a record that may point to others, and a closing line (actionstate#2307).

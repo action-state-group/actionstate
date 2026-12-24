@@ -1,1 +1,0 @@
-- `capsule-engine admission pack` writes your own copy of a compiled admission pack with the trust roots you name, so a pack file can be had without the pack compiler. It is a command for experts: no skill teaches it, and no released command yet writes the evaluator's input from a History card ([#2881](https://github.com/action-state-group/actionstate/issues/2881)).

@@ -1,1 +1,0 @@
-- An audit copy's receipt page now says "For an outside review." beside **Save proof**, and the page's "proof fingerprint" names `bundle_digest`, the word the verify command prints (#2812).

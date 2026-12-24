@@ -1,1 +1,0 @@
-- ARD demo: a History page's line naming its code sits in the page's column (#2786).

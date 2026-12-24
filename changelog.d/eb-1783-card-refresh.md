@@ -1,1 +1,0 @@
-- `capsulectl-book` ships the current History card module: its page words a US dollar size band as "$10 to under $100", shows the dispute and ruling lines of `standard_history/7` and `/8` cards, and says so when a card's version is one the page does not know (#1783).

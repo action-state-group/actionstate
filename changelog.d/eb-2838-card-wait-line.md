@@ -1,1 +1,0 @@
-- ARD demo: a party asking for its own History card now reads at once that the card is being made and that it can take up to a minute (#2838).
