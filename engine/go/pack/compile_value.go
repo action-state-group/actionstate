@@ -21,6 +21,8 @@ import (
 	"unicode/utf16"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/action-state-group/actionstate/engine/go/canon"
 )
 
 // pyMap is a mapping in insertion order.
@@ -148,6 +150,10 @@ func parseSource(text []byte) (any, error) {
 	case err == nil:
 		return nil, errors.New("a pack source is one YAML document")
 	case !errors.Is(err, io.EOF):
+		return nil, err
+	}
+	// fromNode names a recursive alias itself, with its line.
+	if err := canon.CheckExpansion(&doc); errors.Is(err, canon.ErrExpansion) {
 		return nil, err
 	}
 	return fromNode(&doc, map[*yaml.Node]bool{})
