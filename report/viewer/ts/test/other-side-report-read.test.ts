@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
-// A page over a copy read with capsulectl's report counts the other side's producer signatures in its banner, as every
-// other page does (actionstate#3079, spec/verification-display-v0.md 6.2).
+// A page over a copy read with capsulectl's report counts the other side's producer signatures, as every other page does
+// (actionstate#3079, spec/verification-display-v0.md 6).
 import { describe, expect, it } from "vitest";
 import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import {
@@ -12,7 +12,7 @@ import {
 
 const HALF = "x-deal-v1-counterparty-half";
 
-async function banner(edit: (records: Obj[]) => void): Promise<string> {
+async function page(edit: (records: Obj[]) => void): Promise<HTMLElement> {
   const f = ARD_RUN.find((c) => c.name === "ard-run/kestrel-ruled")!;
   const bundle = f.bundle() as Obj;
   const half = (bundle["extensions"] as Obj)[HALF] as {
@@ -21,33 +21,39 @@ async function banner(edit: (records: Obj[]) => void): Promise<string> {
   edit(half.bundle.records);
   const digest = (await buildVerifiedBundleContext(bundle)).verification
     .bundleDigest;
-  const root = await drawPage(
+  return drawPage(
     { ...f, report: () => ({ ...f.report(), bundle_digest: digest }) },
     null,
     bundle,
   );
-  return root.querySelector<HTMLElement>("[data-verify]")?.dataset.verdict ?? "";
 }
+
+const verdict = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>("[data-verify]")?.dataset.verdict;
+const halfLink = (root: HTMLElement) => root.querySelector("a[data-half-link]");
 
 describe("the other side's signatures on a report-read page", () => {
   it("leaves the banner as it was where the carried half is intact", async () => {
-    expect(await banner(() => {})).toBe("valid");
+    const root = await page(() => {});
+    expect(verdict(root)).toBe("valid");
+    // The report was read: the receipt is drawn, with the half's own lines.
+    expect(halfLink(root)).not.toBeNull();
   });
 
-  it("is never verified or incomplete with a failed signature on the half", async () => {
-    expect(
-      await banner((records) => {
-        const s = records[0]!["signature"] as string;
-        records[0]!["signature"] = (s[0] === "0" ? "1" : "0") + s.slice(1);
-      }),
-    ).toBe("invalid");
+  it("refuses the page on a failed signature on the half", async () => {
+    const root = await page((records) => {
+      const s = records[0]!["signature"] as string;
+      records[0]!["signature"] = (s[0] === "0" ? "1" : "0") + s.slice(1);
+    });
+    expect(verdict(root)).toBe("invalid");
+    expect(halfLink(root)).toBeNull();
+    expect(root.textContent).toContain("This bundle did not verify.");
   });
 
   it("is never verified with a record of the half the page did not check", async () => {
-    expect(
-      await banner((records) => {
-        delete records[0]!["signature"];
-      }),
-    ).toBe("incomplete");
+    const root = await page((records) => {
+      delete records[0]!["signature"];
+    });
+    expect(verdict(root)).toBe("incomplete");
   });
 });
