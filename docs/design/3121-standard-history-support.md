@@ -167,7 +167,7 @@ trial that shows the rule between parties uses others' nodes or another operator
 
 The record is `sample-manifest/v2`, with `outcome` (`drawn` or `no_draw`), `draw_rule` (the
 witness, operator, key id and sample size among it), each committed side's list digest and count (absent, not empty, for a side that did not
-commit), and, when drawn, `seed`, at least one case and the one-sided deals with the side that lists each. The weekly
+commit), when drawn, `seed` and at least one case, and, whenever both lists are available, the one-sided deals with the side that lists each, the candidate count and the count both list and neither backs (actionstate#3161). The weekly
 judge already writes `seed`, `rule` and `selected` under `sample-manifest/v1`
 (`judge/run_weekly.py`); that path and its policy seed do not change.
 
