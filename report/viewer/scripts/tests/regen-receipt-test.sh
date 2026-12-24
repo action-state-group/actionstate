@@ -28,6 +28,9 @@ stage() { git add -u && git add -- "${generated[@]}"; }
 # own clone). git archive reads the subtree from the git root.
 mkdir "$tmp/r"
 git -C "$tmp/r" init -q --initial-branch=main
+# Set before the first commit: a commit's background maintenance removes empty object folders while the next command writes there.
+git -C "$tmp/r" config maintenance.auto false
+git -C "$tmp/r" config gc.auto 0
 git -C "$(git -C "$root" rev-parse --show-toplevel)" archive --format=tar "HEAD:$(git -C "$root" rev-parse --show-prefix | sed 's#/$##')" | tar -x -C "$tmp/r"
 git -C "$tmp/r" add .
 git -C "$tmp/r" -c user.name=t -c user.email=t@example.com commit -q --no-gpg-sign -m "the viewer's committed tree"
