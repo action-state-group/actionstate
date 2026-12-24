@@ -185,8 +185,12 @@ describe("H2 goldens: tag, as-of bar, tile, refusal and the witness's name (#619
       expect(
         t.match(/\(witness\.agentactioncapsule\.org\)/gu)?.length ?? 0,
       ).toBe(
-        own.filter((e) => e.getAttribute("data-witness-done") === "full")
-          .length,
+        // A mention that says the reader's directory's name for it has no domain to say (#2555).
+        own.filter(
+          (e) =>
+            e.getAttribute("data-witness-done") === "full" &&
+            !text(e).includes("(“"),
+        ).length,
       );
       for (const e of d.querySelectorAll("[data-witness-mention]"))
         if (e.getAttribute("data-witness-own") !== "true")
