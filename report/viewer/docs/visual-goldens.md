@@ -129,9 +129,8 @@ or a declared one that did not change. Its artifact, `viewer-visual-diff`, holds
   red, and area only one of the two images covers magenta.
 
 If the change is intended, declare the page (above). The drawings themselves are
-the `viewer-visual-drawn-base` and `-head` artifacts, and a drawing that failed
-(a block-gap violation, a page that did not draw) uploads
-`viewer-visual-failures-<side>`.
+the `viewer-visual-drawn-base` and `-head` artifacts, uploaded when a drawing
+failed too (a block-gap violation, a page that did not draw).
 
 ## Tolerance
 

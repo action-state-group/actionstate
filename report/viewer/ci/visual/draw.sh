@@ -8,10 +8,18 @@
 set -euo pipefail
 viewer="${1:?usage: draw.sh <report/viewer> <out>}" out="${2:?usage: draw.sh <report/viewer> <out>}"
 drawn="$viewer/ts/test/visual/drawn" committed="$viewer/ts/test/goldens/visual"
-rm -rf "$drawn" "$committed" "$out"
-if [ ! -e "$viewer/ci/visual/draw.sh" ]; then mkdir -p "$committed"; fi
-UPDATE_GOLDENS=1 "$viewer/ci/visual/run.sh"
+rm -rf "$drawn" "$out"
+# Only a harness from before this one wrote the folder of committed pictures,
+# and it is only ever run in a scratch checkout of an older commit.
+if [ ! -e "$viewer/ci/visual/draw.sh" ]; then
+  rm -rf "$committed"
+  mkdir -p "$committed"
+fi
+status=0
+UPDATE_GOLDENS=1 "$viewer/ci/visual/run.sh" || status=$?
+# What was drawn is kept even when a case failed: it is what shows why.
 mkdir -p "$out"
 from="$drawn"
 [ -d "$from" ] || from="$committed"
-cp "$from"/*.png "$out"/
+cp "$from"/*.png "$out"/ || [ "$status" -ne 0 ]
+exit "$status"

@@ -65,42 +65,37 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Draw
         run: report/viewer/ci/visual/draw.sh "$GITHUB_WORKSPACE/report/viewer" "$RUNNER_TEMP/drawn"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: viewer-visual-drawn-nightly
-          path: ${{ runner.temp }}/drawn/
       - name: Compare with the previous nightly
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The newest earlier nightly on main that kept a drawing.
-          rows=$(gh run list --workflow viewer-nightly.yml --branch main --limit 10 --json databaseId,headSha \
-            --jq '.[] | "\(.databaseId) \(.headSha)"')
-          found=
-          while read -r id sha; do
-            [[ -z "$id" || "$id" == "$GITHUB_RUN_ID" ]] && continue
-            if gh run download "$id" -n viewer-visual-drawn-nightly -D "$RUNNER_TEMP/previous"; then
-              found=$sha
-              break
-            fi
-          done <<<"$rows"
-          if [[ -z "$found" ]]; then
+          # The newest baseline a nightly on main kept: only a run whose
+          # comparison passed keeps one. A failed lookup or download fails the
+          # job; only "there is none" passes.
+          row=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=viewer-visual-baseline-nightly&per_page=30" \
+            --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main")] | sort_by(.created_at) | last | if . == null then "" else "\(.workflow_run.id) \(.workflow_run.head_sha)" end')
+          if [[ -z "$row" ]]; then
             echo "::notice::no earlier nightly drawing to compare with"
             exit 0
           fi
-          git fetch --depth=1 origin "$found"
-          added=$(git diff --no-renames --diff-filter=A --name-only "$found" HEAD -- 'report/viewer/ci/visual/changes/*.txt')
-          declared=()
-          while IFS= read -r f; do [[ -z "$f" ]] || declared+=("$f"); done <<<"$added"
-          node report/viewer/ci/visual/compare.mjs --nightly --base "$RUNNER_TEMP/previous" --head "$RUNNER_TEMP/drawn" \
-            --out "$RUNNER_TEMP/diff" ${declared[@]+"${declared[@]}"}
+          read -r id sha <<<"$row"
+          gh run download "$id" -n viewer-visual-baseline-nightly -D "$RUNNER_TEMP/previous"
+          git fetch --depth=1 origin "$sha"
+          node report/viewer/ci/visual/compare.mjs --nightly --since "$sha" --base "$RUNNER_TEMP/previous" \
+            --head "$RUNNER_TEMP/drawn" --out "$RUNNER_TEMP/diff"
+      # The next night compares with this one only when it passed.
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: viewer-visual-baseline-nightly
+          path: ${{ runner.temp }}/drawn/
+          retention-days: 90
       - if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: viewer-visual-diff-nightly
           path: |
             ${{ runner.temp }}/diff/
-            report/viewer/ts/test/visual/out/
+            ${{ runner.temp }}/drawn/
           if-no-files-found: ignore
 
   # A red nightly run opens or comments on one ci-red issue.

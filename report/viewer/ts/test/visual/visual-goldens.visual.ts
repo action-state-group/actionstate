@@ -87,7 +87,6 @@ function headlessShell(): string {
 const ROOT = resolve(process.cwd(), "..");
 // Where this run draws; nothing here is committed (docs/visual-goldens.md).
 const DRAWN = join(process.cwd(), "test", "visual", "drawn");
-const OUT = join(process.cwd(), "test", "visual", "out");
 
 /** The page's clock: the runtime stamps "checked at" with `new Date()` (evidence-graph-view.ts). */
 const NOW = new Date("2026-11-27T12:00:00Z");
@@ -230,7 +229,6 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       ],
     });
     dir = mkdtempSync(join(tmpdir(), "cv-879-"));
-    rmSync(OUT, { recursive: true, force: true });
     rmSync(DRAWN, { recursive: true, force: true });
     mkdirSync(DRAWN, { recursive: true });
   });
@@ -454,12 +452,12 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           async () => {
             const tab = await open(page, width, scheme);
             try {
-              // The guard first, so a page with touching blocks says which two before its pixels differ.
+              // Kept before the guard, so a page that fails it can be looked at.
+              keep(name(page.id, width, scheme), await shot(tab));
               expect(
                 await gaps(tab, page, width, scheme),
                 `${page.id}: adjacent top-level blocks closer than their scale's minimum (layout-checks.ts, GAP_MIN)`,
               ).toEqual([]);
-              keep(name(page.id, width, scheme), await shot(tab));
             } finally {
               await closeContext(tab.context());
             }

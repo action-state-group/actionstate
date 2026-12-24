@@ -67,6 +67,10 @@ cleanup() {
     cp "$tmp/pageruntime.go" go/pageruntime/pageruntime.go
     cp "$tmp/runtime-style-hashes.txt" go/emitter/runtime-style-hashes.txt
   fi
+  if [ -n "${visual:-}" ]; then
+    git worktree remove --force "$visual/tree" 2>/dev/null || true
+    rm -rf "$visual"
+  fi
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -404,16 +408,12 @@ if $full; then
   phase "ci/visual: draw the base and this checkout, compare"
   mkdir -p "$HOME/.cache"
   visual=$(mktemp -d "$HOME/.cache/cv-visual.XXXXXX") # under HOME: Colima mounts nothing else
-  repo_root=$(git rev-parse --show-toplevel)
   base=$(git merge-base HEAD origin/main)
-  git -C "$repo_root" worktree add -q --detach "$visual/tree" "$base"
+  git worktree add -q --detach "$visual/tree" "$base"
   ci/visual/draw.sh "$visual/tree/report/viewer" "$visual/base"
-  git -C "$repo_root" worktree remove --force "$visual/tree"
   ci/visual/draw.sh "$PWD" "$visual/head"
-  added=$(git -C "$repo_root" diff --no-renames --diff-filter=A --name-only "$base" HEAD -- 'report/viewer/ci/visual/changes/*.txt')
-  declared=()
-  while IFS= read -r f; do [[ -z "$f" ]] || declared+=("$repo_root/$f"); done <<<"$added"
-  node ci/visual/compare.mjs --base "$visual/base" --head "$visual/head" --out "$visual/diff" ${declared[@]+"${declared[@]}"}
+  # The pictures of a difference stay in the ignored ts/test/visual/out/.
+  node ci/visual/compare.mjs --since "$base" --base "$visual/base" --head "$visual/head" --out ts/test/visual/out
 fi
 
 phase "done"

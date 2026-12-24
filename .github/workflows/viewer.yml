@@ -39,11 +39,28 @@ jobs:
       # Whether a pull request's changes can run a selection of the ts tests
       # (.github/scripts/viewer-ts-affected.sh); anything else runs them all.
       ts: ${{ steps.changes.outputs.ts }}
+      # The one commit the page screenshots are compared with: a pull request's
+      # base, the branch head before a push, main for a manual run.
+      visual_base: ${{ steps.visual.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # A pull request's merge commit and its first parent, the base.
           fetch-depth: 2
+      - name: Screenshot base
+        id: visual
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base=$(git rev-parse HEAD^1) ;;
+            push) base=$BEFORE ;;
+            *) base=$(git ls-remote origin refs/heads/main | cut -f1) ;;
+          esac
+          # A new branch has no head before the push.
+          [[ -n "$base" && ! "$base" =~ ^0+$ ]] || base=$(git rev-parse HEAD^1)
+          echo "base=$base" >> "$GITHUB_OUTPUT"
       - name: Changes
         id: changes
         env:
@@ -278,37 +295,26 @@ jobs:
     name: viewer visual draw (${{ matrix.side }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # A pull request's merge commit and its first parent, the base; on main, the pushed commit and the one before.
-          fetch-depth: 2
       # run.sh's Docker memory floor (#951), on a fake docker.
       - if: matrix.side == 'head'
         run: report/viewer/scripts/tests/visual-run-memory-test.sh
       - name: Draw
         env:
           SIDE: ${{ matrix.side }}
-          EVENT: ${{ github.event_name }}
+          BASE: ${{ needs.changes.outputs.visual_base }}
         run: |
           tree=$GITHUB_WORKSPACE
           if [[ "$SIDE" == base ]]; then
-            ref=HEAD^1
-            if [[ "$EVENT" == workflow_dispatch ]]; then
-              git fetch --depth=1 origin main
-              ref=FETCH_HEAD
-            fi
+            git fetch --depth=1 origin "$BASE"
             tree=$RUNNER_TEMP/base
-            git worktree add --detach "$tree" "$ref"
+            git worktree add --detach "$tree" "$BASE"
           fi
           report/viewer/ci/visual/draw.sh "$tree/report/viewer" "$RUNNER_TEMP/drawn"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: viewer-visual-drawn-${{ matrix.side }}
           path: ${{ runner.temp }}/drawn/
-      - if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: viewer-visual-failures-${{ matrix.side }}
-          path: report/viewer/ts/test/visual/out/
           if-no-files-found: ignore
 
   viewer-visual:
@@ -321,8 +327,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
           node-version: "24"
@@ -336,19 +340,12 @@ jobs:
           path: ${{ runner.temp }}/head
       - name: Compare
         env:
-          EVENT: ${{ github.event_name }}
+          BASE: ${{ needs.changes.outputs.visual_base }}
         run: |
-          base=HEAD^1
-          if [[ "$EVENT" == workflow_dispatch ]]; then
-            git fetch --depth=1 origin main
-            base=FETCH_HEAD
-          fi
+          git fetch --depth=1 origin "$BASE"
           # Only a declaration this change adds counts.
-          added=$(git diff --no-renames --diff-filter=A --name-only "$base" HEAD -- 'report/viewer/ci/visual/changes/*.txt')
-          declared=()
-          while IFS= read -r f; do [[ -z "$f" ]] || declared+=("$f"); done <<<"$added"
-          node report/viewer/ci/visual/compare.mjs --base "$RUNNER_TEMP/base" --head "$RUNNER_TEMP/head" \
-            --out "$RUNNER_TEMP/diff" ${declared[@]+"${declared[@]}"}
+          node report/viewer/ci/visual/compare.mjs --since "$BASE" --base "$RUNNER_TEMP/base" \
+            --head "$RUNNER_TEMP/head" --out "$RUNNER_TEMP/diff"
       - if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

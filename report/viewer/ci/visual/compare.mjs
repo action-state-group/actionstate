@@ -5,7 +5,10 @@
 // change fails too (--nightly: not that one). Writes <out>/index.html with the
 // before, after and diff pictures of every changed page.
 //
-//   node ci/visual/compare.mjs --base DIR --head DIR --out DIR [--nightly] [DECLARATION...]
+//   node ci/visual/compare.mjs --base DIR --head DIR --out DIR [--nightly] [--since REV] [DECLARATION...]
+//
+// --since REV: the declarations this checkout adds since REV, committed or not.
+import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -36,6 +39,17 @@ export function changedPages(base, head) {
     }
   }
   return changed;
+}
+
+/** The declaration files a checkout adds since `rev`: in a commit, in the index or untracked. */
+export function declarationsSince(rev, cwd = process.cwd()) {
+  const git = (at, ...args) => execFileSync("git", args, { cwd: at, encoding: "utf8" }).split("\n").filter((l) => l !== "");
+  const root = git(cwd, "rev-parse", "--show-toplevel")[0];
+  const path = "report/viewer/ci/visual/changes/*.txt";
+  return [...new Set([
+    ...git(root, "diff", "--no-renames", "--diff-filter=A", "--name-only", rev, "--", path),
+    ...git(root, "ls-files", "--others", "--exclude-standard", "--", path),
+  ])].map((f) => join(root, f));
 }
 
 export function compare({ base, head, out, declarations = [], nightly = false }) {
@@ -79,11 +93,12 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   while (args.length > 0) {
     const a = args.shift();
     if (a === "--nightly") options.nightly = true;
+    else if (a === "--since") options.declarations.push(...declarationsSince(args.shift()));
     else if (a === "--base" || a === "--head" || a === "--out") options[a.slice(2)] = args.shift();
     else options.declarations.push(a);
   }
   if (!options.base || !options.head || !options.out) {
-    console.error("usage: compare.mjs --base DIR --head DIR --out DIR [--nightly] [DECLARATION...]");
+    console.error("usage: compare.mjs --base DIR --head DIR --out DIR [--nightly] [--since REV] [DECLARATION...]");
     process.exit(2);
   }
   const { changed, problems } = compare(options);
