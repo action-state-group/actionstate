@@ -109,7 +109,7 @@ from rollup_day import (clause_tiers, day_document, granted_out_of_scope, group_
                         report_determinations, report_evidence_states, report_gate_records, report_pins, require_pin_for_judged_clauses)
 from clause_report import is_clause_report  # noqa: E402
 from judgment_names import judge_parameters, name_judgment, rubric_document  # noqa: E402
-from run_daily import build_report, case_answers, effective_tier, judge_reference_files, valid_verdicts  # noqa: E402
+from run_daily import as_asked, build_report, case_answers, effective_tier, judge_reference_files, valid_verdicts  # noqa: E402
 # The shelf reader every script shares; its names stay importable from here.
 from case_shelf import (REPORT_ACTION, ShelfCase, _first_source_times, _utc_day, bundle_of,  # noqa: E402,F401
                         case_day, committed_days, judge_pin_digest, read_case, read_shelf, seal_set, shelf_lock)
@@ -215,7 +215,7 @@ def judge_case(ctl, profile, book_case, conv_id, conv, bodies, spec, switches, p
                                operator, developer, stamp, report)
         if report.get("epistemic_type") == "semantic_judgment":
             rubric = rubric_document(spec["contract"], clause["id"], report["clause_claim"],
-                                     valid_verdicts(clause, allow_oos), digests.get("policy"))
+                                     valid_verdicts(as_asked(clause), allow_oos), digests.get("policy"))
             parameters = judge_parameters(template, pin_input, bool(spec.get("judge_batch")))
             name_judgment(request, judge_model_id, report["verdict"], report["rationale"], conv_id, rubric,
                           spec["contract"], parameters, "hosted")

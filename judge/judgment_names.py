@@ -27,7 +27,7 @@ def rubric_document(contract, clause_id, claim, verdicts, policy_digest=None):
     """The one published rubric a criterion is judged against: its id, the wording judged, the answers allowed and,
     when the judge read a policy document, that document's digest."""
     rubric = {"rubric_id": f"{contract}/{clause_id}", "criteria": [{"id": clause_id, "claim": claim}],
-              "verdicts": list(verdicts)}
+              "verdicts": sorted(verdicts)}
     if policy_digest is not None:
         rubric["policy_digest"] = policy_digest
     return rubric
@@ -69,7 +69,7 @@ def name_judgment(request, developer, verdict, rationale, judged_capsule_id, rub
                              {"Type": "agent-action-capsule", "DigestAlg": "SHA-256", "Digest": judged_capsule_id,
                               "CitationPurpose": "judged_from"}]
     answer = {"verdict": verdict}
-    if rationale:
+    if isinstance(rationale, str) and rationale:
         answer["rationale"] = rationale
     request["agent_output"] = answer
     if rubric is None or parameters is None:

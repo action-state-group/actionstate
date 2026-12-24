@@ -3,8 +3,10 @@ they judged, name their judge and carry the member whose digests recompute from 
 else does. Digests here are recomputed without the producer's code."""
 import hashlib
 import json
+import os
 import pathlib
 import shutil
+import subprocess
 import sys
 import unittest
 
@@ -13,7 +15,11 @@ import jsonschema
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "judge"), str(ROOT / "judge" / "judges"), str(ROOT / "judge" / "tests")]
 
+from judge_pin import template_of  # noqa: E402
 from judgment_names import judge_parameters, name_judgment  # noqa: E402
+from recompute import OUT_OF_SCOPE_PRECHECKS  # noqa: E402
+from run_daily import as_asked, valid_verdicts  # noqa: E402
+from run_weekly import delivery_rated  # noqa: E402
 from test_run_case_set import FAKE_JUDGE, ShelfFixture  # noqa: E402
 from test_run_weekly import JUDGE_FIXTURE, OCT, WeeklyRun  # noqa: E402
 
@@ -190,6 +196,37 @@ class Preimages(unittest.TestCase):
         pin = dict(self.PIN, sampling_params={"temperature": 0.2})
         with self.assertRaisesRegex(ValueError, "temperature"):
             judge_parameters(TEMPLATE, pin, batched=False)
+
+    def test_the_rubric_digest_does_not_depend_on_the_process(self):
+        # The verdicts arrive as a set, whose order differs between processes.
+        code = ("from judgment_names import rubric_document; from skill_record import json_digest; "
+                "print(json_digest(rubric_document('c/v1', 'a', 'claim', {'met', 'not_met', 'not_evaluable', "
+                "'out_of_scope'})))")
+        seen = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                               env=dict(os.environ, PYTHONHASHSEED=str(seed),
+                                        PYTHONPATH=os.pathsep.join([str(ROOT / "judge"), str(ROOT / "compiler")]))
+                               ).stdout for seed in range(8)}
+        self.assertEqual(len(seen), 1)
+
+    def test_the_rubric_offers_what_the_judge_was_asked(self):
+        clause = {"id": "a", "recompute_precheck": sorted(OUT_OF_SCOPE_PRECHECKS)[0]}
+        self.assertNotIn("out_of_scope", valid_verdicts(as_asked(clause), True))
+        self.assertIn("out_of_scope", valid_verdicts(as_asked({"id": "b"}), True))
+
+    def test_only_an_object_is_an_instruction_template(self):
+        for published in ("text", 3, ["a"], None):
+            self.assertIsNone(template_of({"instruction_template": published}))
+        self.assertEqual(template_of({"instruction_template": TEMPLATE}), TEMPLATE)
+
+    def test_a_rationale_that_is_not_text_stays_out_of_the_answer(self):
+        request = name_judgment({"capsule": {}, "payload": {}}, "j", "met", 42, "c" * 64)
+        self.assertEqual(request["agent_output"], {"verdict": "met"})
+
+    def test_a_rating_is_of_the_delivery_before_it(self):
+        deliveries = [(1, "first"), (3, "second")]
+        self.assertEqual(delivery_rated(deliveries, 2), "first")
+        self.assertEqual(delivery_rated(deliveries, 3), "second")
+        self.assertIsNone(delivery_rated(deliveries, 0))
 
     def test_the_vectors_member_is_what_the_producer_builds(self):
         vectors = json.loads((ROOT / "testdata" / "judgment" / "vectors.json").read_text())

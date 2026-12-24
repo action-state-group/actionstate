@@ -564,15 +564,23 @@ def exported_actions(records, manifest_id):
 
 
 def delivered_packets(records, exported):
-    """{packet id: JSON-DIGEST} of the packets the blind-packets records in `exported` sealed, the latest
-    delivery of a packet winning."""
+    """{packet id: [(committed at, JSON-DIGEST)]}, oldest first, of the packets the blind-packets records in
+    `exported` sealed."""
     bodies = {c: b for c, _, b, _ in records}
     out = {}
-    for capsule_id, _ in sorted(exported.items(), key=lambda item: item[1]):
+    for capsule_id, at in exported.items():
+        committed = rfc3339(at, f"the appended_at of blind-packets record {capsule_id}")
         for entry in bodies[capsule_id].get("inputs") or []:
             if entry.get("role", "").startswith("packet-"):
-                out[entry["role"][len("packet-"):]] = entry.get("digest")
-    return out
+                out.setdefault(entry["role"][len("packet-"):], []).append((committed, entry.get("digest")))
+    return {key: sorted(deliveries) for key, deliveries in out.items()}
+
+
+def delivery_rated(deliveries, at):
+    """The digest of the last delivery committed by `at`, the packet a rating made then is of; None when there
+    was none."""
+    seen = [digest for committed, digest in deliveries if committed <= at]
+    return seen[-1] if seen else None
 
 
 def windowed(ctl, profile):
@@ -818,7 +826,7 @@ def main(argv):
                 check(capsule_id)
             delivered = delivered_packets(records, exported)
             first_export = min(rfc3339(at, f"the appended_at of blind-packets record {c}") for c, at in exported.items())
-            new = []
+            new, packet_digests = [], {}
             for r in ratings:
                 rid = by_packet[r["packet_id"]][0]
                 at = rated_instant(r["rated_at"], "rated_at") if "rated_at" in r else None
@@ -853,15 +861,17 @@ def main(argv):
                     raise ValueError(f"rating for packet {r['packet_id']!r} by {r['rater_ref']!r} states no role and "
                                      f"qualification: give its `rater` {{role, qualification, stated_by}}, or for "
                                      f"--rater-ref's ratings pass --rater-role, --rater-qualification and --stated-by")
-                if r["packet_id"] not in delivered:
-                    raise ValueError(f"no blind-packets record of this sample carries the digest of packet "
-                                     f"{r['packet_id']!r}: run the week without --ratings again, give the reviewer "
+                packet_digest = delivery_rated(delivered.get(r["packet_id"], []), at)
+                if packet_digest is None:
+                    raise ValueError(f"no blind-packets record of this sample from before rated_at carries the digest "
+                                     f"of packet {r['packet_id']!r}: run the week without --ratings again, give the reviewer "
                                      f"the packets it writes, and rate those")
                 on_disk = packets / f"{r['packet_id']}.json"
-                if on_disk.is_file() and json_digest(json.loads(on_disk.read_text())) != delivered[r["packet_id"]]:
+                if on_disk.is_file() and json_digest(json.loads(on_disk.read_text())) != packet_digest:
                     raise ValueError(f"the packet {on_disk} differs from the one the blind-packets record sealed; "
                                      f"a rating is of the packet that was delivered")
                 new.append(r["packet_id"])
+                packet_digests[r["packet_id"]] = packet_digest
             summarized = sealed_summaries(records, spec["contract"], week_key,
                                           {b["judge_pin_digest"] for _, b in by_packet.values()})
             if new and summarized:
@@ -919,7 +929,7 @@ def main(argv):
                                        r["rated_at"], record)
                 rubric = body.get("rubric")
                 name_judgment(request, r["rater"]["role"], r["rating"], "", body["source_capsule_id"], rubric,
-                              body["contract"], expert_parameters(delivered[r["packet_id"]]),
+                              body["contract"], expert_parameters(packet_digests[r["packet_id"]]),
                               publish_preimages=False)
                 publish(ctl, profile, request, work, f"rating-{rid[:16]}")
         records = calibration_summaries(selected, tallies, spec["contract"], week_key, stamp)

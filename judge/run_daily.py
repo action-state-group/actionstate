@@ -114,6 +114,14 @@ def checked_answer(answer, valid_verdicts=VERDICTS):
     return answer
 
 
+def as_asked(clause):
+    """The clause as the judge is asked it: a row whose applicability its pre-check decides, and which applies, is
+    asked without out_of_scope."""
+    if clause.get("recompute_precheck") in OUT_OF_SCOPE_PRECHECKS:
+        return dict(clause, never_out_of_scope=True)
+    return clause
+
+
 def effective_tier(clause, switches):
     """clause["tier"], unless the clause names a tier_switch and that flag is on in
     the contract's "switches" -- e.g. within_fare_rules_recomputed flips
@@ -370,10 +378,7 @@ def case_answers(body, spec, switches, root, judge_cmd, judge_model_id, allow_ou
         if pre is not None:
             prechecked[clause["id"]] = pre
     answers.update(prechecked)
-    # A row whose applicability its pre-check decides, and which applies, is asked without out_of_scope.
-    judged_clauses = [dict(clause, never_out_of_scope=True)
-                      if clause.get("recompute_precheck") in OUT_OF_SCOPE_PRECHECKS else clause
-                      for clause in judged_clauses if clause["id"] not in prechecked]
+    judged_clauses = [as_asked(clause) for clause in judged_clauses if clause["id"] not in prechecked]
     if judged_clauses:
         if judge_batch_mode:
             answers.update(judge_batch(judge_cmd, body, judged_clauses, root, judge_model_id,

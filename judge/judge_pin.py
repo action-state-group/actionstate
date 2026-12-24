@@ -65,7 +65,8 @@ def describe_judge(cmd, timeout=DEFAULT_JUDGE_TIMEOUT):
 def template_of(described):
     """The instruction template object a judge's description publishes, or None: a bare digest (pin_input takes
     one) and a judge that publishes no object have none."""
-    return described.get("instruction_template") if isinstance(described, dict) else None
+    template = described.get("instruction_template") if isinstance(described, dict) else None
+    return template if isinstance(template, dict) else None
 
 
 def min_confidence_micros(spec):
