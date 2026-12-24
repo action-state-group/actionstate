@@ -134,6 +134,9 @@ A row's `asked_about` words its asking: the claim reads "Your yes to this bookin
 ahead without your yes on record." or "The record doesn't say whether you said yes to this booking." A `rule_half` row
 with `on_code_fail: judge` (rules 2, 11 and 12) is not decided by a code `fail`: the judge decides it.
 
+With `--for-another-party` those three read "the holder's yes" and "whether the holder said yes": use it for a Result
+made for anyone but the holder.
+
 A `rule_half` row (Everyday rules 2, 11, 12 and 27) has two parts: the code check decides one, the judge the other.
 It reads `met` only when both are met, and `not_met` when either is not; a code `fail` that decides the row calls no model. With no code
 answer for its part, the row is never `met`. Every answered entry names a record the bundle holds, or the run is refused before the judge.
