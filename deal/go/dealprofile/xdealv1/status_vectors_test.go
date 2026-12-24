@@ -146,6 +146,66 @@ func TestStatusVectors(t *testing.T) {
 		}
 	}
 
+	// Challenge decisions (PROFILE.md section 5, status value version 4): the
+	// buyer's challenge is decided "replaced", so the replacement ruling takes
+	// the challenged one's place from the decision's time; the seller's timed
+	// challenge is decided "upheld" and the untimed one stays undecided.
+	dec := chal
+	dec.CaseBook = append([]StatusRecord(nil), chal.CaseBook...)
+	var challenged []string
+	for _, r := range chal.CaseBook {
+		if r.Record.Block.RecordType == TypeRuling {
+			d, err := Digest(r.Record)
+			require.NoError(t, err)
+			challenged = append(challenged, d)
+		}
+	}
+	first := chal.CaseBook[0].Record
+	rb, _ := bodyOf[RulingBody](first.Body)
+	nb := *rb
+	nb.Final, nb.Value, nb.ChallengeBy = true, ValueMet, ""
+	replacement := Record{Block: first.Block, Body: &nb}
+	replacement.Block.Seq = int64(len(dec.CaseBook)) + 1
+	repl, err := Digest(replacement)
+	require.NoError(t, err)
+	digestOf := func(r Record) string {
+		d, err := Digest(r)
+		require.NoError(t, err)
+		return d
+	}
+	decision := func(at, ruling, challenge, outcome string, replacement *Ref) Record {
+		b := journalBlock(TypeChallengeDecision, at, true)
+		b.Seq = int64(len(dec.CaseBook)) + 1
+		return Record{Block: b, Body: &ChallengeDecisionBody{Ruling: RefTo(ruling), Challenge: RefTo(challenge), Outcome: outcome, Replacement: replacement}}
+	}
+	replRef := RefTo(repl)
+	dec.CaseBook = append(dec.CaseBook,
+		StatusRecord{Record: replacement, RecordID: label("replacement ruling"), Time: KnownTime("2026-11-23T09:00:00Z")})
+	dec.CaseBook = append(dec.CaseBook,
+		StatusRecord{Record: decision("2026-11-23T09:00:00Z", challenged[0], digestOf(chal.Counterpart[len(base.Counterpart)].Record), OutcomeReplaced, &replRef),
+			RecordID: label("decision replaced"), Time: KnownTime("2026-11-23T09:00:00Z")})
+	dec.CaseBook = append(dec.CaseBook,
+		StatusRecord{Record: decision("2026-11-24T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeUpheld, nil),
+			RecordID: label("decision upheld"), Time: StampTime(13)})
+	dec.ChallengeDecisionsUnnamed = 1
+	add("decisions", dec, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
+	decStatus := cases[len(cases)-1].Status
+	assert.Equal(t, 1, decStatus.ChallengeDecisionsUnnamed)
+	for _, r := range decStatus.Rows {
+		if r.ID != "as_described" {
+			continue
+		}
+		require.Len(t, r.Input.Rulings, 3)
+		assert.Equal(t, &StatusTime{Known: "2026-11-23T09:00:00Z"}, r.Input.Rulings[0].ReplacedAt)
+		assert.Equal(t, []StatusTime{NoTime, StampTime(13)}, r.Input.Rulings[1].ChallengesDecided)
+		assert.Equal(t, &StatusTime{Known: "2026-11-23T09:00:00Z"}, r.Input.Rulings[2].EffectiveFrom)
+		for at, want := range map[string]int{"2026-11-22T00:00:00Z": 2, "2026-11-26T12:00:00Z": 2} {
+			in, err := ResolveRow(r, at, map[uint64]string{13: "2026-11-24T09:00:00Z"})
+			require.NoError(t, err)
+			assert.Len(t, in.Rulings, want, at)
+		}
+	}
+
 	// Answers (SH §17.1, status value version 3): each dispute carries the
 	// times of the valid answers held to it, matched by the dispute's record
 	// digest, so two disputes on one row never share an answer; the agreement's

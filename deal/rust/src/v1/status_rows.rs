@@ -75,6 +75,12 @@ pub(crate) struct RowSources {
     /// name it by record digest, in the order of `rulings` (SH §16.1).
     pub(crate) ruling_challenge_by: Vec<String>,
     pub(crate) ruling_challenges: Vec<Vec<RecRef>>,
+    /// The adjudicator's challenge decisions (PROFILE.md section 5), in the
+    /// order of `rulings`: the decision on each of a ruling's challenges, the
+    /// one that replaced the ruling and the one that put it in place.
+    pub(crate) decided: Vec<Vec<Option<RecRef>>>,
+    pub(crate) replaced: Vec<Option<RecRef>>,
+    pub(crate) replaces: Vec<Option<RecRef>>,
     /// For each of `disputes`, in the same order, the records that answer it
     /// (SH §17.1): see `answers_to`.
     pub(crate) dispute_answers: Vec<Vec<RecRef>>,
@@ -83,7 +89,11 @@ pub(crate) struct RowSources {
 /// Projects the two books onto one rowstatus input per agreed row, as of
 /// `at` (Go `RowInputs`).
 pub fn row_inputs(b: &RowBooks, at: &str) -> Result<Vec<Input>, Error> {
-    Ok(row_inputs_with(b, at)?.0)
+    let (mut ins, mut srcs) = row_inputs_with(b, at)?;
+    for (input, src) in ins.iter_mut().zip(srcs.iter_mut()) {
+        rulings_at(input, src, |r| time_in(b, r), at);
+    }
+    Ok(ins)
 }
 
 /// The challenge records, in the order of the buyer's book then the seller's,
@@ -105,6 +115,78 @@ fn challenges_to<'a>(
         }
     }
     out
+}
+
+/// A case book's challenge decisions of one deal: by challenge digest the
+/// (ruling digest, record) of the first decision on it, and by ruling digest
+/// the decision that first replaced it and the one that put it in place (Go
+/// `decisionsOf`).
+#[derive(Default)]
+struct CaseDecisions {
+    by_challenge: BTreeMap<String, (String, RecRef)>,
+    replaced: BTreeMap<String, RecRef>,
+    replaces: BTreeMap<String, RecRef>,
+}
+
+fn decisions_of(case_book: &[TimedRecord], deal_id: &str) -> CaseDecisions {
+    let mut out = CaseDecisions::default();
+    for (i, r) in case_book.iter().enumerate() {
+        let Body::ChallengeDecision(d) = &r.record.body else {
+            continue;
+        };
+        if r.record.block.deal_id != deal_id || out.by_challenge.contains_key(&d.challenge.digest) {
+            continue;
+        }
+        let rf = RecRef {
+            book: BookKind::Case,
+            i,
+        };
+        out.by_challenge
+            .insert(d.challenge.digest.clone(), (d.ruling.digest.clone(), rf));
+        if let Some(new) = &d.replacement {
+            if d.outcome == "replaced" && !out.replaced.contains_key(&d.ruling.digest) {
+                out.replaced.insert(d.ruling.digest.clone(), rf);
+                out.replaces.insert(new.digest.clone(), rf);
+            }
+        }
+    }
+    out
+}
+
+/// `input` and `src` with the rulings that do not stand at `at` left out: one
+/// a decision made by then replaced, and a replacement whose decision is not
+/// made by then (Go `rulingsAt`).
+pub(crate) fn rulings_at(
+    input: &mut Input,
+    src: &mut RowSources,
+    time: impl Fn(RecRef) -> Option<String>,
+    at: &str,
+) {
+    let made = |r: Option<RecRef>| r.and_then(&time).is_some_and(|t| t.as_str() <= at);
+    let keep: Vec<bool> = (0..src.rulings.len())
+        .map(|k| !(made(src.replaced[k]) || (src.replaces[k].is_some() && !made(src.replaces[k]))))
+        .collect();
+    fn filter<T>(v: &mut Vec<T>, keep: &[bool]) {
+        let mut k = keep.iter();
+        v.retain(|_| *k.next().unwrap_or(&true));
+    }
+    filter(&mut input.rulings, &keep);
+    filter(&mut src.rulings, &keep);
+    filter(&mut src.ruling_challenge_by, &keep);
+    filter(&mut src.ruling_challenges, &keep);
+    filter(&mut src.decided, &keep);
+    filter(&mut src.replaced, &keep);
+    filter(&mut src.replaces, &keep);
+}
+
+/// The record time of a record the row inputs read from `b`.
+pub(crate) fn time_in(b: &RowBooks, r: RecRef) -> Option<String> {
+    let book = match r.book {
+        BookKind::Own => &b.own,
+        BookKind::Counterpart => &b.counterpart,
+        BookKind::Case => &b.case_book,
+    };
+    book[r.i].time.clone()
 }
 
 /// The records that are a valid answer to the dispute of `side` with record
@@ -260,6 +342,7 @@ pub(crate) fn row_inputs_with(
     }
     let mut out = Vec::new();
     let mut srcs = Vec::new();
+    let decisions = decisions_of(&b.case_book, &b.offer.block.deal_id);
     for row in &tr.rows {
         let mut src = RowSources {
             named: named_src.clone(),
@@ -350,9 +433,37 @@ pub(crate) fn row_inputs_with(
                 i: *i,
             });
             src.ruling_challenge_by.push(rb.challenge_by.clone());
-            src.ruling_challenges
-                .push(challenges_to(&record_digest(&r.record)?, &book));
-            if rb.r#final && effective.is_none() && !input.conflicting_final_rulings {
+            let rd = record_digest(&r.record)?;
+            let challenges = challenges_to(&rd, &book);
+            let mut decided = Vec::new();
+            for c in &challenges {
+                let mut x = None;
+                if !decisions.by_challenge.is_empty() {
+                    let side = if book(ROLE_BUYER).1 == c.book {
+                        ROLE_BUYER
+                    } else {
+                        ROLE_SELLER
+                    };
+                    let cd = record_digest(&book(side).0[c.i].record)?;
+                    x = decisions
+                        .by_challenge
+                        .get(&cd)
+                        .filter(|(ruling, _)| *ruling == rd)
+                        .map(|(_, rf)| *rf);
+                }
+                decided.push(x);
+            }
+            src.ruling_challenges.push(challenges);
+            src.decided.push(decided);
+            src.replaced.push(decisions.replaced.get(&rd).copied());
+            src.replaces.push(decisions.replaces.get(&rd).copied());
+            // The ruling that applies: the first final one, moved on by each
+            // replacement.
+            if rb.r#final
+                && !input.conflicting_final_rulings
+                && !decisions.replaced.contains_key(&rd)
+                && (effective.is_none() || decisions.replaces.contains_key(&rd))
+            {
                 effective = Some(rb);
             }
         }

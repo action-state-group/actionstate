@@ -352,10 +352,10 @@ def test_status_version_three_carries_forums_and_answers():
     """Version 3 (SH 17): the agreement's forum classes, and per dispute the times of
     the valid answers; the shared ``answers`` vector holds Go, Rust and Python to the
     same bytes, so here only the pieces."""
-    assert status.STATUS_VERSION == 3
+    assert status.STATUS_VERSION == 4
     case = next(c for c in CASES if c["name"] == "answers")
     v = status.build_status(case["books"])
-    assert v["v"] == 3
+    assert v["v"] == 4
     assert v["forums"] == ["auto"]
     dispute_rows = [r for r in v["rows"] if r["input"].get("disputes")]
     assert len(dispute_rows) == 1

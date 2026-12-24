@@ -22,7 +22,7 @@ from capsule_evidence_store.errors import DeletedError, NotFoundError, Unavailab
 from .check import Record, decode, digest
 from .names import (
     KIND_AGREEMENT, KIND_CANCELLATION, KIND_DECLINE, LEG_PAYER, PROFILE, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE,
-    TYPE_RULING, TYPE_SETTLE,
+    TYPE_CHALLENGE_DECISION, TYPE_RULING, TYPE_SETTLE,
 )
 from .rawjson import GoJSONError, string_member, string_value, unmarshal_map
 from .sent import SENT_LOG_PREFIX, STAGE_BOOK, BookRead, Sent, verify_book, verify_sent
@@ -317,7 +317,7 @@ class ReceiveProfile:
                 return sent is not None and sent[1] == r.sender_key and sent[0].record_type == TYPE_PROPOSE \
                     and sent[0].block["deal_id"] == rec.block["deal_id"]
             return False
-        if rec.record_type == TYPE_RULING:
+        if rec.record_type in (TYPE_RULING, TYPE_CHALLENGE_DECISION):
             # From our agreement's adjudicator, on the deal's one case book
             # (Go ``CaseLogID``), whoever carried it: a party forwards the
             # ruling it received, so a judge that gave each side another

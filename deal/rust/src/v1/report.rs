@@ -14,7 +14,9 @@ use super::check::record_digest;
 use super::names::*;
 use super::record::Body;
 use super::start::{start, FirstAct, StartInput, StartResult, STATE_STARTED};
-use super::status_rows::{row_inputs_with, BookKind, RecRef, RowBooks, RowSources, TimedRecord};
+use super::status_rows::{
+    row_inputs_with, rulings_at, time_in, BookKind, RecRef, RowBooks, RowSources, TimedRecord,
+};
 use super::status_value::{
     build_status, first_remedy, payment_checks, resolve_time, StatusBooks, StatusDispute,
     StatusRecord, StatusValue,
@@ -359,7 +361,10 @@ pub(crate) fn build_report_rows(
             }
         }
     }
-    let (ins, srcs) = row_inputs_with(&rb, &c.as_of)?;
+    let (mut ins, mut srcs) = row_inputs_with(&rb, &c.as_of)?;
+    for (input, src) in ins.iter_mut().zip(srcs.iter_mut()) {
+        rulings_at(input, src, |r| time_in(&rb, r), &c.as_of);
+    }
     let st = &v.start;
     let started = start(&StartInput {
         at: c.as_of.clone(),
@@ -577,12 +582,13 @@ fn report_row(
         let by = src.ruling_challenge_by[k].as_str();
         let made: Vec<Challenge> = src.ruling_challenges[k]
             .iter()
-            .filter_map(|c| rec(*c).0.time.clone())
-            .filter(|t| t.as_str() <= as_of)
-            .map(|at| Challenge {
-                at,
-                decided_at: None,
+            .zip(&src.decided[k])
+            .filter_map(|(c, d)| {
+                let at = rec(*c).0.time.clone()?;
+                let decided_at = d.and_then(|d| rec(d).0.time.clone());
+                Some(Challenge { at, decided_at })
             })
+            .filter(|c| c.at.as_str() <= as_of)
             .collect();
         let finality = card_finality(fin, (!by.is_empty()).then_some(by), &made, as_of)
             .map_err(|e| Error::Invalid(format!("xdealv1: report: ruling finality: {e}")))?;

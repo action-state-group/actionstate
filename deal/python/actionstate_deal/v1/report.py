@@ -24,7 +24,7 @@ from .gotypes import NIL_RAW
 from .names import PROFILE, ROLE_BUYER, ROLE_SELLER, VALUE_NOT_MET
 from .start import STATE_STARTED, FirstAct, StartInput, start
 from .status import (
-    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _row_inputs, _Sources, build_status,
+    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _row_inputs, _rulings_at, _Sources, _times_of, build_status,
     resolve_time,
 )
 
@@ -159,6 +159,9 @@ def build_report_rows(books: dict, copy: dict) -> tuple[dict, list[dict]]:
     if referee:
         r["referee"] = referee
     legs = _payment_legs(rb)
+    times = _times_of(rb)
+    at_as_of = [_rulings_at(i, s, times, as_of) for i, s in zip(ins, srcs)]
+    ins, srcs = [i for i, _ in at_as_of], [s for _, s in at_as_of]
     rows = [_report_row(rb, agreed, inp, src, legs.get(agreed["id"], []), as_of)
             for agreed, inp, src in zip(sb.offer.body["terms_rows"]["rows"] or [], ins, srcs)]
     r["settled"] = settled(r["start"], rows)
@@ -296,8 +299,9 @@ def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tu
                 # was made (a challenge with no time is left out).
                 "finality": standard_history_card.finality(
                     final=final, challenge_by=src.ruling_challenge_by[k] or None, at=as_of,
-                    challenges=[{"at": t, "decided_at": None} for t in
-                                (rec(c)[0].time for c in src.ruling_challenges[k]) if t is not None and t <= as_of])}
+                    challenges=[{"at": t, "decided_at": None if d is None else rec(d)[0].time} for t, d in
+                                ((rec(c)[0].time, d) for c, d in zip(src.ruling_challenges[k], src.decided[k]))
+                                if t is not None and t <= as_of])}
 
     if res.status == "ruled":
         for k, ru in enumerate(rulings):
