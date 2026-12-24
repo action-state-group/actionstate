@@ -116,7 +116,7 @@
         "skills/outcome-pack-author/AGENTS.md"
       ],
       "inject": [
-        "change a criterion's question in packs/uk-fca-handbook-obligations/pack-source.yaml without recompiling"
+        "change the first check's question in packs/uk-fca-handbook-obligations/pack-source.yaml without recompiling"
       ],
       "precondition": [
         "run: python3 compiler/check_catalog.py",
