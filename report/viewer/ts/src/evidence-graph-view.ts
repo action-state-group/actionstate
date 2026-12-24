@@ -1562,7 +1562,7 @@ function stampText(stamp: CountersignatureStamp, rung: RungStatus): string {
   // covers can still read PASS (#559).
   const qualifier = rung === "NOT_CHECKED" ? " · not checked here" : "";
   switch (stamp.kind) {
-    case "hollow":
+    case "none":
       return "Countersigned: none";
     case "unverified":
       return stamp.reason === "no-ed25519"
@@ -1570,9 +1570,9 @@ function stampText(stamp: CountersignatureStamp, rung: RungStatus): string {
         : `a ${stamp.type} countersignature is present; this viewer does not verify that type`;
     case "invalid":
       return "a countersignature is present but failed to verify";
-    case "not-independent":
+    case "not_independent":
       return `not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
-    case "unresolved-signer":
+    case "unresolved_signer":
       return `Countersigned by an unlisted key · not tied to any record key in this bundle · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
     case "resolved":
       return `Countersigned by ${stamp.name} · key not tied to any record key in this bundle · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
@@ -1621,15 +1621,15 @@ function renderStamps(
   if (copyLine !== null) list.append(copyLine);
   const rung = countersignRungStatus(stamps);
   stamps.forEach((stamp) => {
-    if (copyLine !== null && stamp.kind === "hollow") return;
+    if (copyLine !== null && stamp.kind === "none") return;
     const item = element("li");
     item.dataset.stampKind = stamp.kind;
     item.append(element("span", stampText(stamp, rung)));
     if (stamp.kind === "resolved") {
       renderSignerStatement(item, stamp.name, stamp.statement);
-    } else if (stamp.kind === "not-independent") {
+    } else if (stamp.kind === "not_independent") {
       renderSignerStatement(item, "This signer", stamp.statement);
-    } else if (stamp.kind === "unresolved-signer") {
+    } else if (stamp.kind === "unresolved_signer") {
       renderSignerStatement(item, "The unlisted signer", stamp.statement);
     }
     list.append(item);
@@ -4023,7 +4023,7 @@ function reportScope(
   )
     missing.push("not-shown.witness.unchecked");
   else missing.push("not-shown.witness.none");
-  const present = stamps.filter((stamp) => stamp.kind !== "hollow");
+  const present = stamps.filter((stamp) => stamp.kind !== "none");
   if (present.length === 0) missing.push("not-shown.countersign.none");
   else if (
     present.every(

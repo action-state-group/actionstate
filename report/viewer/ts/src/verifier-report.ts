@@ -135,8 +135,8 @@ export type VerifierReading =
 
 /**
  * One countersignature as the page classified it, for the receipt's
- * COUNTERSIGNED stamp: its kind (hollow, unverified, invalid,
- * not-independent, unresolved-signer, resolved), and for a resolved one the
+ * COUNTERSIGNED stamp: its kind (none, unverified, invalid,
+ * not_independent, unresolved_signer, resolved), and for a resolved one the
  * signer's name and the time it says it recomputed, by its own clock.
  */
 export interface CountersignedStamp {

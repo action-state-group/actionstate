@@ -216,11 +216,11 @@ describe("the provider receipt's trust section (#832)", () => {
     // One that failed decides the row; else one from another signer decides the line (Sherlock2 on #832).
     const mixed = await draw({ countersignatures: [...countersignatures, ...countersignatures], countersigned: [{ kind: "resolved" }, { kind: "invalid" }] });
     expect(mixed.state("countersigned")).toBe("failed");
-    const both = await draw({ countersignatures: [...countersignatures, ...countersignatures], countersigned: [{ kind: "not-independent" }, { kind: "resolved" }] });
+    const both = await draw({ countersignatures: [...countersignatures, ...countersignatures], countersigned: [{ kind: "not_independent" }, { kind: "resolved" }] });
     expect(both.note("countersigned")).toContain("is not tied to any record key in this file");
     const other = await draw({ countersignatures, countersigned: [{ kind: "resolved", name: "x" }] });
     expect(other.state("countersigned")).toBe("passed");
-    const own = await draw({ countersignatures, countersigned: [{ kind: "not-independent" }] });
+    const own = await draw({ countersignatures, countersigned: [{ kind: "not_independent" }] });
     expect(own.note("countersigned")).toContain("This file carries a countersignature this page checked, but it is not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's.");
   });
 
@@ -228,8 +228,8 @@ describe("the provider receipt's trust section (#832)", () => {
   // The title is one for every kind.
   it.each([
     ["resolved", "This file carries a countersignature this page checked. The key that made it is not tied to any record key in this file."],
-    ["unresolved-signer", "This file carries a countersignature this page checked, from a key it cannot name and cannot tie to any record key in this file."],
-    ["not-independent", "This file carries a countersignature this page checked, but it is not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's."],
+    ["unresolved_signer", "This file carries a countersignature this page checked, from a key it cannot name and cannot tie to any record key in this file."],
+    ["not_independent", "This file carries a countersignature this page checked, but it is not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's."],
     ["invalid", "A countersignature in this file did not verify."],
     ["unverified", "This file carries a countersignature this page could not check."],
   ])("a %s countersigner's row is titled Countersignature and says what was found", async (kind, note) => {
@@ -237,17 +237,22 @@ describe("the provider receipt's trust section (#832)", () => {
     expect(p.label("countersigned")).toBe("Countersignature");
     // A row not checked here carries its mark as a second note.
     expect(p.note("countersigned").split(" | ")[0]).toBe(note);
-    if (kind === "resolved" || kind === "unresolved-signer")
+    if (kind === "resolved" || kind === "unresolved_signer")
       expect(p.row("countersigned").textContent).not.toMatch(/independent|anyone else/i);
   });
 
   it("a book signed with more than one key: the same not-independent reason (#1936)", async () => {
     const p = await draw({
       countersignatures: [{ value: {}, status: "unverified" }],
-      countersigned: [{ kind: "not-independent" }],
+      countersigned: [{ kind: "not_independent" }],
       edit: (b) => { b.records[0].key_id = "f".repeat(64); },
     });
     expect(p.note("countersigned")).toContain("This file carries a countersignature this page checked, but it is not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's.");
+  });
+  // agent-action-capsule renamed three kinds in 0.24.0; a page runtime built with an earlier one hands over the old names.
+  it.each([["not-independent", "not_independent"], ["unresolved-signer", "unresolved_signer"], ["hollow", "none"]])("reads the earlier kind %s as %s", async (earlier, kind) => {
+    const note = async (k) => (await draw({ countersignatures: [{ value: {}, status: "unverified" }], countersigned: [{ kind: k }] })).note("countersigned");
+    expect(await note(earlier)).toBe(await note(kind));
   });
 
   it("records that name no key: said so, with no key and no claim of who made them", async () => {

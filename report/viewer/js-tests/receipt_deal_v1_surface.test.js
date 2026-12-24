@@ -1464,7 +1464,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       "failed",
     );
     const self = await state([
-      { kind: "not-independent", name: null, at: null },
+      { kind: "not_independent", name: null, at: null },
     ]);
     expect(self).toEqual([
       "not_checked",
@@ -1472,7 +1472,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     ]);
     // A signer no list names is a key, never another party (#1482).
     const unlisted = await state([
-      { kind: "unresolved-signer", name: null, at: null },
+      { kind: "unresolved_signer", name: null, at: null },
     ]);
     expect(unlisted).toEqual([
       "not_checked",

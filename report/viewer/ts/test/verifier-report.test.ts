@@ -993,7 +993,7 @@ describe("the verdict and the countersignatures reach the receipt (#382, review 
         statement: { recomputedAt: "2026-11-25T15:00:00Z" },
       },
       {
-        kind: "not-independent",
+        kind: "not_independent",
         name: "producer",
         statement: { recomputedAt: "2026-11-25T15:00:00Z" },
       },
@@ -1002,7 +1002,7 @@ describe("the verdict and the countersignatures reach the receipt (#382, review 
     ]);
     expect(stamps).toEqual([
       { kind: "resolved", name: "Acme Audit", at: "2026-11-25T15:00:00Z" },
-      { kind: "not-independent" },
+      { kind: "not_independent" },
       { kind: "invalid" },
       { kind: "unknown" },
     ]);

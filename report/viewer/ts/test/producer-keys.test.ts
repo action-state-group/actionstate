@@ -55,7 +55,7 @@ const kinds = async (bundle: Obj): Promise<string[]> =>
 
 describe("a countersignature by the records' own key", () => {
   it("is not independent", async () => {
-    expect(await kinds(await countersigned("a"))).toEqual(["not-independent"]);
+    expect(await kinds(await countersigned("a"))).toEqual(["not_independent"]);
   });
 
   it("another key's stays independent", async () => {

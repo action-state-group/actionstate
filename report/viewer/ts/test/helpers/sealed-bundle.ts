@@ -131,6 +131,12 @@ export interface SealOptions {
    * carrying log_id, key_id and timestamp as the signed values.
    */
   readonly signCheckpoint?: boolean;
+  /**
+   * The log's leaf format. "cll-02", the default, is what every log made
+   * before evidence-interop/3 has and what a certificate that names no `leaf`
+   * means; for "mmr-profile-01" the certificate names it.
+   */
+  readonly leafFormat?: "cll-02" | "mmr-profile-01";
 }
 
 export async function sealEvidenceBundle(
@@ -255,7 +261,8 @@ export async function sealEvidenceBundle(
   const logged = ordered
     .filter((alias) => !uncheckpointed.has(alias))
     .map((alias) => sealed.get(alias)!);
-  const tree = new MmrTree();
+  const leafFormat = options.leafFormat ?? "cll-02";
+  const tree = new MmrTree(undefined, { leafFormat });
   for (const record of logged)
     await tree.appendHexIdentity(record.capsule_id as string);
   const size = tree.size;
@@ -328,6 +335,7 @@ export async function sealEvidenceBundle(
       completeness_certificate: {
         log_id: logId,
         range_root: root,
+        ...(leafFormat === "cll-02" ? {} : { leaf: leafFormat }),
         first_seq: 1,
         last_seq: logged.length,
         body_digests: logged.map((record) => record.capsule_id),
