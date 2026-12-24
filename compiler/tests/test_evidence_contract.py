@@ -25,6 +25,7 @@ import yaml  # noqa: E402
 
 import evidence_contract as ec  # noqa: E402
 import pack_compile  # noqa: E402
+from test_compiled_bytes import build_compiled_json  # noqa: E402
 import report_spec  # noqa: E402
 from test_pack_compile import _criterion, minimal_source  # noqa: E402
 
@@ -83,7 +84,7 @@ class EUContract(unittest.TestCase):
     def test_ref_and_ids_are_what_compiled_json_and_results_cite(self):
         source = load_pack(EU_SOURCE)
         contract = ec.from_pack(source)
-        compiled = pack_compile.build_compiled_json(source, "packs/eu-ai-act-obligations/compiled")
+        compiled = build_compiled_json(source, "packs/eu-ai-act-obligations/compiled")
         self.assertEqual(ec.contract_ref(contract), compiled["contract_ref"])
         self.assertEqual([r["id"] for r in contract["requirements"]], [c["id"] for c in compiled["clauses"]])
         committed = json.loads((REPO_ROOT / "packs/eu-ai-act-obligations/compiled/compiled.json").read_text())

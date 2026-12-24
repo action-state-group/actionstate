@@ -21,8 +21,8 @@ sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), s
 import yaml  # noqa: E402
 
 import pack_compile  # noqa: E402
-from pack_compile import (_strip_strings, build_clauses, build_compiled_json, compile_pack,  # noqa: E402
-                          resolve_out_dir, source_digest, validate_source, write_pack)
+from pack_compile import _strip_strings, build_clauses, resolve_out_dir, source_digest, validate_source  # noqa: E402
+from test_compiled_bytes import compile_pack, write_pack, build_compiled_json, build_wording_pack  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -36,7 +36,7 @@ def _criterion(id_, label=None, text=None, tier="judged", **extra):
 def wording_of(source):
     """The entries of the wording pack `source` compiles to."""
     compiled = build_compiled_json(source, "examples/test-pack")
-    return pack_compile.build_wording_pack(source, compiled["contract_ref"])["entries"]
+    return build_wording_pack(source, compiled["contract_ref"])["entries"]
 
 
 def minimal_source():
@@ -388,16 +388,6 @@ class PackTitle(unittest.TestCase):
 
     def test_an_unknown_pack_compiles_with_no_title(self):
         self.assertNotIn("title", build_compiled_json(minimal_source(), "examples/test-pack"))
-
-    def test_the_title_moves_neither_the_source_digest_nor_the_prompt(self):
-        source = minimal_source()
-        source["pack_id"] = "airline-support-outcomes"
-        with mock.patch.dict("pack_compile.PACK_TITLES", {"airline-support-outcomes": "Another name"}):
-            renamed = compile_pack(source, "examples/test-pack")
-        named = compile_pack(source, "examples/test-pack")
-        self.assertNotEqual(named[0]["title"], renamed[0]["title"])
-        self.assertEqual(named[0]["pack_source_digest"], renamed[0]["pack_source_digest"])
-        self.assertEqual(named[1:], renamed[1:])
 
 
 class ReferenceFiles(unittest.TestCase):

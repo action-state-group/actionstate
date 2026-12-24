@@ -312,10 +312,11 @@ class GuideAndScript(unittest.TestCase):
             self.assertEqual(added.returncode, 0, added.stderr)
             version = re.search(r'^pack_version: "(.*)"$', added.stdout.strip(), flags=re.M).group(1)
             self.assertNotIn(f'pack_version: "{version}"', before)
-            # the Go compiler behind `capsulectl book pack` when CAPSULE_ENGINE names a capsule-engine (CI), else Python
+            # the Go compiler behind `capsulectl book pack`
             engine = os.environ.get("CAPSULE_ENGINE")
-            compiler = [engine, "pack"] if engine else [sys.executable, "compiler/pack_compile.py"]
-            compiled = subprocess.run([*compiler, "compile", str(pack / "pack-source.yaml"), "--out", str(pack / "compiled")],
+            if not engine:
+                self.skipTest("CAPSULE_ENGINE names no capsule-engine built from engine/go")
+            compiled = subprocess.run([engine, "pack", "compile", str(pack / "pack-source.yaml"), "--out", str(pack / "compiled")],
                                       cwd=tree, capture_output=True, text=True, timeout=120)
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             self.assertEqual(json.loads(compiled.stdout)["clauses"], 10)

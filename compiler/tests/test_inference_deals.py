@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "compiler" / "evaluators"))
 import evidence_contract  # noqa: E402
 import inference_deals as deals  # noqa: E402
 import pack_compile  # noqa: E402
+from test_compiled_bytes import compile_pack  # noqa: E402
 import published_contracts  # noqa: E402
 import packs  # noqa: E402
 
@@ -73,7 +74,7 @@ class PackCompiles(unittest.TestCase):
     def test_validates_and_compiles_to_the_committed_file(self):
         source = pack_compile._strip_strings(__import__("yaml").safe_load(SOURCE.read_text()))
         self.assertEqual(pack_compile.validate_source(source), [])
-        built, axes, prompt, presentation = pack_compile.compile_pack(source, "packs/inference-deals/compiled")
+        built, axes, prompt, presentation = compile_pack(source, "packs/inference-deals/compiled")
         self.assertEqual((axes, prompt, presentation), (None, None, None), "a deterministic pack has no judge files")
         self.assertNotIn("judge", built)
         self.assertEqual(json.dumps(built, indent=2) + "\n", COMPILED.read_text())

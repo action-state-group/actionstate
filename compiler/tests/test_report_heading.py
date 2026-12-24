@@ -12,12 +12,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 import pack_compile  # noqa: E402
+from test_compiled_bytes import build_wording_pack  # noqa: E402
 
 
 def entries_of(name):
     source = pack_compile.load_source((ROOT / "packs" / name / "pack-source.yaml").read_text())
     committed = json.loads((ROOT / "packs" / name / "compiled" / "wording.en.json").read_text())["entries"]
-    return pack_compile.build_wording_pack(source, "x@1")["entries"], committed
+    return build_wording_pack(source, "x@1")["entries"], committed
 
 
 class TheReportIsNamedForItsPack(unittest.TestCase):

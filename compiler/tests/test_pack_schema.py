@@ -31,6 +31,7 @@ import case_eval  # noqa: E402
 import deal_pack  # noqa: E402
 import live_pack  # noqa: E402
 import pack_compile  # noqa: E402
+from test_compiled_bytes import compile_pack  # noqa: E402
 import pack_schema  # noqa: E402
 import terms  # noqa: E402
 
@@ -546,7 +547,7 @@ class ConductIsAScopeKind(unittest.TestCase):
         source = load(SAMPLES["conduct"])
         self.assertEqual(live_pack.scope_kind(source), "conduct")
         self.assertEqual(pack_compile.validate_source(source), [])
-        self.assertEqual(pack_compile.compile_pack(source, "x/y")[0]["contract_ref"], "asg/conduct-sample@0.1.0")
+        self.assertEqual(compile_pack(source, "x/y")[0]["contract_ref"], "asg/conduct-sample@0.1.0")
 
     def test_the_source_digest_names_the_kind(self):
         a = load(SAMPLES["conduct"])

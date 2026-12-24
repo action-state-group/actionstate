@@ -17,6 +17,7 @@ sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 sys.path.insert(0, str(ROOT / "judge" / "judges"))
 
 import pack_compile  # noqa: E402
+from test_compiled_bytes import compile_pack  # noqa: E402
 import jev_judge  # noqa: E402
 import judge_bundle  # noqa: E402
 
@@ -68,7 +69,7 @@ def hits(entry, text):
 
 def compiled_pack_strings():
     source = pack_compile._strip_strings(yaml.safe_load((ROOT / "packs" / "everyday-rules" / "pack-source.yaml").read_text()))
-    compiled, axes, prompt, presentation = pack_compile.compile_pack(source, "packs/everyday-rules/compiled")
+    compiled, axes, prompt, presentation = compile_pack(source, "packs/everyday-rules/compiled")
     strings = [prompt, source["outcome_statement"], source["resolution_rule"], source.get("decision_note", ""),
               source.get("switches_note", ""), source.get("judge_batch_note", "")]
     for clause in compiled["clauses"]:

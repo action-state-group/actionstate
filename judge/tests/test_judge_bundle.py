@@ -29,6 +29,8 @@ sys.path.insert(0, str(ROOT / "judge" / "judges"))
 import jevals  # noqa: E402
 import jev_judge  # noqa: E402
 import pack_compile  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "compiler" / "tests"))
+from test_compiled_bytes import compile_pack  # noqa: E402
 import judge_bundle  # noqa: E402
 import instrument_pin  # noqa: E402
 import jsonschema  # noqa: E402
@@ -63,7 +65,7 @@ def compiled_pack():
 
 def full_pack():
     source = pack_compile._strip_strings(yaml.safe_load(PACK_SOURCE.read_text()))
-    compiled, _axes, _prompt, _presentation = pack_compile.compile_pack(source, "packs/everyday-rules/compiled")
+    compiled, _axes, _prompt, _presentation = compile_pack(source, "packs/everyday-rules/compiled")
     return compiled
 
 

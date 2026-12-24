@@ -19,6 +19,7 @@ sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 import chart_views  # noqa: E402
 import pack_compile  # noqa: E402
+from test_compiled_bytes import write_pack  # noqa: E402
 import wire_presentation  # noqa: E402
 
 PACKS_WITH_VIEWS = ("airline-support-outcomes", "eu-ai-act-obligations")
@@ -37,6 +38,13 @@ def declaring(pack_id, wording):
     views = copy.deepcopy(chart_views.PACK_VIEWS)
     views[pack_id]["wording"] = wording
     return mock.patch.dict(chart_views.PACK_VIEWS, views, clear=True)
+
+
+def folded(source):
+    """(entries, issues) of the report template's words with the pack's declared chart wording folded in. The Go
+    compiler embeds the declarations (test_compiled_bytes holds them to chart_views.py), so a changed declaration is
+    checked here, through the code `validate` runs."""
+    return pack_compile._folded_wording(source, pack_compile.REPORT_TEMPLATES[source["report"]["template"]](source))
 
 
 class DeclaredWordingIsInThePageWordingPack(unittest.TestCase):
@@ -63,25 +71,16 @@ class DeclaredWordingIsInThePageWordingPack(unittest.TestCase):
                 presentation = json.loads(committed(name, "presentation.json").read_text())
                 self.assertEqual(set(presentation[chart_views.BLOCK_KEY]), {"charts"})
 
-    def test_a_pack_declaring_sessions_compiles_to_a_wording_pack_that_says_sessions(self):
-        source = source_of("airline-support-outcomes")
+    def test_a_pack_declaring_sessions_folds_into_a_wording_pack_that_says_sessions(self):
         with declaring("airline-support-outcomes", {"calendar.activity.other": "{n} sessions"}):
-            entries = pack_compile.build_wording_pack(source, "x@1")["entries"]
-        self.assertEqual(entries["calendar.activity.other"], "{n} sessions")
+            entries, issues = folded(source_of("airline-support-outcomes"))
+        self.assertEqual((entries["calendar.activity.other"], issues), ("{n} sessions", []))
 
     def test_a_pack_declaring_no_chart_wording_keeps_exactly_its_report_template_entries(self):
         source = source_of("airline-support-outcomes")
         with declaring("airline-support-outcomes", {}):
-            entries = pack_compile.build_wording_pack(source, "x@1")["entries"]
-        expected = pack_compile.REPORT_TEMPLATES[source["report"]["template"]](source)
-        expected["report.contract_ref"] = "x@1"
-        self.assertEqual(entries, expected)
-
-    def test_a_key_the_template_already_writes_with_another_value_is_refused(self):
-        source = source_of("airline-support-outcomes")
-        with declaring("airline-support-outcomes", {"report.contract_ref": "y@2"}):
-            with self.assertRaisesRegex(ValueError, "collides"):
-                pack_compile.build_wording_pack(source, "x@1")
+            entries, issues = folded(source)
+        self.assertEqual((entries, issues), (pack_compile.REPORT_TEMPLATES[source["report"]["template"]](source), []))
 
     def test_a_key_or_word_the_page_would_refuse_is_refused(self):
         source = source_of("airline-support-outcomes")
@@ -91,14 +90,11 @@ class DeclaredWordingIsInThePageWordingPack(unittest.TestCase):
                                ("calendar.activity.one", "", "blank"),
                                ("calendar.activity.one", ["x"], "wording pack")):
             with self.subTest(key, word=word), declaring("airline-support-outcomes", {key: word}):
-                with self.assertRaisesRegex(ValueError, why):
-                    pack_compile.build_wording_pack(source, "x@1")
-                # `validate` says so too, so the compile CLI answers with its JSON issues, not a traceback
                 self.assertTrue(any(why in i for i in pack_compile.validate_source(source)))
 
-    def test_validate_and_compile_agree_on_every_bad_declaration(self):
+    def test_validate_refuses_every_bad_declaration(self):
         """The same class of defect came back in two rounds (a key or word the page refuses, found only by
-        compile): one differential check over the whole class, through `validate` and through the compile CLI."""
+        compile): one check over the whole class, through `validate`."""
         source = source_of("airline-support-outcomes")
         bad = [{"Calendar.Bad": "x"}, {1: "x"}, {"core.foo": "x"}, {"calendar.activity.one": ""},
                {"calendar.activity.one": ["x"]}, {"calendar.activity.one": None}, {"calendar.activity.one": " "},
@@ -108,34 +104,20 @@ class DeclaredWordingIsInThePageWordingPack(unittest.TestCase):
             with self.subTest(wording), declaring("airline-support-outcomes", wording):
                 issues = pack_compile.validate_source(source)
                 self.assertTrue(issues, "validate accepts it")
-                with self.assertRaises(ValueError):
-                    pack_compile.build_wording_pack(source, "airline-support-outcomes@1.6.1")
         good = {"calendar.activity.one": "{n} chat", "layout.grouping": "lines"}  # an equal template value is no collision
         with declaring("airline-support-outcomes", good):
             self.assertEqual(pack_compile.validate_source(source), [])
-            pack_compile.build_wording_pack(source, "airline-support-outcomes@1.6.1")
 
     def test_a_chart_key_colliding_with_the_template_is_a_validation_issue(self):
         source = source_of("airline-support-outcomes")
         with declaring("airline-support-outcomes", {"layout.grouping": "groups"}):
             self.assertTrue(any("collides" in i for i in pack_compile.validate_source(source)))
 
-    def test_a_refused_compile_leaves_the_existing_files_as_they_were(self):
-        source = source_of("airline-support-outcomes")
-        with tempfile.TemporaryDirectory() as tmp:
-            out = pathlib.Path(tmp) / "compiled"
-            pack_compile.write_pack(source, out, "packs/airline-support-outcomes/compiled")
-            before = {p.name: p.read_bytes() for p in out.iterdir()}
-            with declaring("airline-support-outcomes", {"report.contract_ref": "y@2"}):
-                with self.assertRaises(ValueError):
-                    pack_compile.write_pack(source, out, "packs/airline-support-outcomes/compiled")
-            self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, before)
-
     def test_the_committed_packs_are_what_the_compiler_writes(self):
         for name in PACKS_WITH_VIEWS:
             with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
                 out = pathlib.Path(tmp) / "compiled"
-                pack_compile.write_pack(source_of(name), out, f"packs/{name}/compiled")
+                write_pack(source_of(name), out, f"packs/{name}/compiled")
                 for file in ("presentation.json", "wording.en.json", "wording.en.sha256"):
                     self.assertEqual((out / file).read_bytes(), committed(name, file).read_bytes(), file)
 

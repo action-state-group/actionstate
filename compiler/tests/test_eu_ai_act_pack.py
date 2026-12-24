@@ -19,6 +19,7 @@ sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 import evidence_contract as ec  # noqa: E402
 import pack_compile  # noqa: E402
+from test_compiled_bytes import build_wording_pack  # noqa: E402
 from recompute import DECLARED_NOT_MEASURED, RECOMPUTE_CHECKS, check_declared_not_measured  # noqa: E402
 
 SOURCE_PATH = ROOT / "packs/eu-ai-act-obligations/pack-source.yaml"
@@ -395,7 +396,7 @@ class Wanted758(unittest.TestCase):
     def test_the_compiled_wording_file_names_every_row(self):
         committed = json.loads((ROOT / "packs/eu-ai-act-obligations/compiled/wording.en.json").read_text())
         source = pack_compile.load_source(SOURCE_PATH.read_text())
-        self.assertEqual(committed, pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.7"))
+        self.assertEqual(committed, build_wording_pack(source, "eu-ai-act-obligations@0.5.7"))
         for c, k in rows(source):
             self.assertIn(f"row.{c['id']}.{k['id']}.label", committed["entries"])
 
@@ -484,7 +485,7 @@ class Wanted758(unittest.TestCase):
 
     def test_the_findings_of_rows_1_and_2_say_concern_signal_not_a_finding_of_a_prohibited_practice(self):
         source = pack_compile.load_source(SOURCE_PATH.read_text())
-        entries = pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.7")["entries"]
+        entries = build_wording_pack(source, "eu-ai-act-obligations@0.5.7")["entries"]
         for cid, art in (("art5.no_manipulation_or_deception", "Art 5(1)(a)"),
                          ("art5b.no_exploiting_vulnerability", "Art 5(1)(b)")):
             self.assertTrue(entries[f"row.{cid}.finding"].startswith(

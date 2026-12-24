@@ -6,7 +6,7 @@ The skills and scripts that author, judge and report outcome packs over recorded
 A person goes from a **value proposition** to a judged report with one skill,
 [`outcome-pack-author`](../../skills/outcome-pack-author/SKILL.md): an agent drafts one editable
 `pack-source.yaml` from the value proposition and a named source of recorded runs, the person
-edits it, and `compiler/pack_compile.py` and `compiler/evidence_contract.py` compile it (no model).
+edits it, and `capsulectl book pack compile` and `compiler/evidence_contract.py` compile it (no model).
 `judge/report.sh` judges it and builds the page.
 
 The recorded runs are a book of agent interactions, read through the Capsule CLI. A plain dataset
@@ -61,8 +61,8 @@ Without it, `python3 judge/run_case_set.py --help` stops with `No module named '
   listed, with its digest and its `supported` or `example` label, in
   [`packs/catalog.json`](../../packs/catalog.json) (`compiler/check_catalog.py` checks it in CI). Each pack's hand-editable
   `pack-source.yaml` (`airline-support-outcomes`, `eu-ai-act-obligations`,
-  `everyday-rules`, `inference-deals`, `sticker-sale`). `compiler/pack_compile.py` compiles a
-  judged pack into four files:
+  `everyday-rules`, `inference-deals`, `sticker-sale`). `capsulectl book pack compile` compiles a
+  judged pack into these files:
   `compiled.json`, the contract the run scripts read, with the pack's `title`
   for report titles (`PACK_TITLES` in the compiler, outside the pack source so
   naming a pack never moves its judge pin); `judge-prompt.md` and
