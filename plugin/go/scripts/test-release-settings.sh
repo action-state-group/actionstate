@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-release-settings.sh -- release-settings.sh, run without --apply, prints what it would set:
-# the environments take the company tag, only that tag is creation-restricted (the release workflow
+# the company environments take the company tag, engine-go-release the main branch, only that tag is creation-restricted (the release workflow
 # pushes the per-package tags itself), and every package and module tag prefix of both package files,
 # the company tag and the old capsulectl tags are immutable. `gh` is a stub: nothing is read or written.
 set -euo pipefail
@@ -26,6 +26,10 @@ PATH="$work/bin:$PATH" "$here/release-settings.sh" > "$out" 2> "$work/err.txt" |
 grep -q '"name": "actionstate/v\*", "type": "tag"' "$out" || { echo "FAIL: capsulectl-release does not take actionstate/v*" >&2; exit 1; }
 grep -q '"name": "actionstate/v\*-\*", "type": "tag"' "$out" || { echo "FAIL: the candidate environment does not take actionstate/v*-*" >&2; exit 1; }
 if grep -q '"name": "capsulectl/v' "$out"; then echo "FAIL: an environment still takes capsulectl tags" >&2; exit 1; fi
+
+# The engine tag workflow's environment takes the main branch alone.
+grep -qF 'environments/engine-go-release/deployment-branch-policies {"name": "main", "type": "branch"}' "$out" || { echo "FAIL: engine-go-release does not take the main branch" >&2; exit 1; }
+test "$(grep -c '"type": "branch"' "$out")" = 1 || { echo "FAIL: another environment takes a branch" >&2; exit 1; }
 
 # The creation rule names the company tag alone.
 creation=$(awk '/"name": "company release tags: maintainers create"/{f=1} f&&/"include"/{g=1} g{print} g&&/\]/{exit}' "$out" | grep -o 'refs/tags/[^"]*' | tr '\n' ' ')

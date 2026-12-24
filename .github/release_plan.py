@@ -219,11 +219,13 @@ def core_version(repo: Path, packages: dict) -> str | None:
 # ---------------------------------------------------------------- tree checks (2.3 phase 0)
 
 def candidate_version(repo: Path, packages: dict) -> str:
-    """The next minor above every company manifest's version (a 0.x release train)."""
+    """The next minor above every company manifest's version (a 0.x release train) and every engine/go
+    tag, which release-engine.yml may have put ahead of the manifests."""
     highest = (0, 0, 0)
     for entry in company(packages).values():
         if "manifest" in entry:
             highest = max(highest, parse_version(manifest_version(repo, entry)))
+    highest = max([highest, *engine_versions(repo)])
     return f"{highest[0]}.{highest[1] + 1}.0"
 
 
@@ -1020,6 +1022,95 @@ def tag_rows(repo: Path, packages: dict, version: str, rc: int | None = None) ->
     return rows
 
 
+def tags_elsewhere(repo: Path, packages: dict, version: str, commit: str, rc: int | None = None) -> list[str]:
+    """Go module tags of V that already exist on another commit. The proxy keeps a tag for good, so a release
+    of V would stop at phase 5, after the registries published: phase 0 refuses it instead."""
+    problems = []
+    for row in tag_rows(repo, packages, version, rc):
+        if row["kind"] != "go":
+            continue
+        found = release.git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{row['tag']}^{{commit}}")
+        if found.returncode == 0 and found.stdout.strip() != commit:
+            problems.append(f"{row['tag']} already exists on another commit ({found.stdout.strip()[:12]}): take the next free version")
+    return problems
+
+
+# ---------------------------------------------------------------- the engine module alone (release-engine.yml)
+
+ENGINE_PREFIX = "engine/go/v"
+ENGINE_TAG = re.compile(r"engine/go/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+ENGINE_WORKFLOW = ".github/workflows/engine.yml"
+
+
+def engine_versions(repo: Path) -> list[tuple[int, int, int]]:
+    tags = release.git(repo, "tag", "--list", f"{ENGINE_PREFIX}*").stdout.split()
+    return [(int(m[1]), int(m[2]), int(m[3])) for m in map(ENGINE_TAG.fullmatch, tags) if m]
+
+
+def push_paths(workflow: str) -> list[str]:
+    """The one-line ``on.push.paths`` list, as .github/scripts/paths-changed.sh reads it."""
+    block = re.search(r"(?m)^  push:\s*\n((?:    .*\n)+)", workflow)
+    found = re.search(r"(?m)^    paths:\s*(\[.*\])\s*$", block[1]) if block else None
+    if not found:
+        raise PlanError(f"{ENGINE_WORKFLOW}: no one-line on.push.paths list")
+    return json.loads(found[1])
+
+
+def engine_green_runs(repo_slug: str, github_url: str) -> list[str]:
+    """The head commits of engine.yml's successful runs on main. Only push, schedule and dispatch runs
+    count: they run every job, where a pull request's run may skip them all and still succeed."""
+    heads = []
+    for event in ("push", "schedule", "workflow_dispatch"):
+        data = fetch_json(f"{github_url}/repos/{repo_slug}/actions/workflows/engine.yml/runs"
+                          f"?branch=main&event={event}&status=success&per_page=100")
+        if not isinstance(data, dict) or not isinstance(data.get("workflow_runs"), list):
+            raise PlanError(f"{repo_slug}: cannot read engine.yml's runs")
+        heads += [run["head_sha"] for run in data["workflow_runs"]
+                  if run.get("head_branch") == "main" and run.get("conclusion") == "success" and run.get("event") == event]
+    return heads
+
+
+def engine_tag_problems(repo: Path, tag: str, sha: str, main_ref: str, green_runs: Callable[[], list[str]]) -> list[str]:
+    """Why ``tag`` must not be created at ``sha``; empty when it may be. A Go tag cannot be moved or
+    deleted, so anything not positively established is a refusal."""
+    named = ENGINE_TAG.fullmatch(tag)
+    if not named:
+        return [f"{tag!r} is not engine/go/vMAJOR.MINOR.PATCH"]
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return [f"{sha!r} is not a full commit SHA"]
+    if release.git(repo, "cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
+        return [f"{sha} is not a commit of this repository"]
+    if release.git(repo, "merge-base", "--is-ancestor", sha, main_ref).returncode != 0:
+        return [f"{sha} is not on {main_ref}"]
+    problems = []
+    version = (int(named[1]), int(named[2]), int(named[3]))
+    if release.git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 0:
+        problems.append(f"{tag} already exists")
+    elif any(v >= version for v in engine_versions(repo)):
+        problems.append(f"{tag} is not above the newest {ENGINE_PREFIX} tag")
+    company_tag = "actionstate/v" + tag.removeprefix(ENGINE_PREFIX)
+    if release.git(repo, "tag", "--list", company_tag, f"{company_tag}-*").stdout.strip():
+        problems.append(f"the company release holds that version ({company_tag})")
+    gomod = release.git(repo, "show", f"{sha}:engine/go/go.mod")
+    module = re.search(r"(?m)^module\s+(\S+)", gomod.stdout)
+    if gomod.returncode != 0 or not module:
+        problems.append(f"no engine/go/go.mod module line at {sha}")
+    else:
+        suffix = re.search(r"/v([0-9]+)$", module[1])
+        if (version[0] >= 2 and (not suffix or int(suffix[1]) != version[0])) or (version[0] < 2 and suffix):
+            problems.append(f"major version {version[0]} does not match the module path {module[1]}")
+    workflow = release.git(repo, "show", f"{sha}:{ENGINE_WORKFLOW}")
+    if workflow.returncode != 0:
+        return problems + [f"no {ENGINE_WORKFLOW} at {sha}"]
+    paths = [f":(glob){p}" for p in push_paths(workflow.stdout)]
+    for head in green_runs():
+        if release.git(repo, "merge-base", "--is-ancestor", head, sha).returncode == 0 \
+                and release.git(repo, "diff", "--quiet", head, sha, "--", *paths).returncode == 0:
+            return problems
+    return problems + [f"no successful engine.yml run on main covers {sha}: none at it, or at an ancestor with the "
+                       "same files under every push path"]
+
+
 def bootstrap_problems(packages: dict, regs: Registries) -> list[str]:
     """Phase 2 (2.5): a crate that is not on crates.io at all has no trusted publisher to publish it, so its
     owner publishes the first version by hand. One already there (any version) publishes in phase 3."""
@@ -1133,6 +1224,7 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
                 print("\n".join(name_lines))
         if args.release:
             problems += check_main(repo, commit, args.main)
+            problems += tags_elsewhere(repo, packages, version, commit, rc)
         if args.state or args.verify:
             states = package_states(repo, packages, version, commit, regs, args.artifacts if args.verify else None, names, rc)
             print(format_states(states))
@@ -1162,6 +1254,12 @@ def main(argv: list[str] | None = None) -> int:
     tags_cmd.add_argument("--rc", type=int)
     bootstrap_cmd = sub.add_parser("bootstrap", help="phase 2: refuse while a crate awaits its owner's first publish")
     bootstrap_cmd.add_argument("--crates-url", default=Registries.crates)
+    engine = sub.add_parser("engine-tag", help="whether release-engine.yml may create an engine/go tag at a commit")
+    engine.add_argument("--tag", required=True)
+    engine.add_argument("--sha", required=True)
+    engine.add_argument("--repo-slug", required=True)
+    engine.add_argument("--main", default="origin/main")
+    engine.add_argument("--github-url", default=Registries.github)
     plan = sub.add_parser("plan")
     plan.add_argument("--version")
     plan.add_argument("--package", help="one company package's state and action, for its publisher job (needs --artifacts)")
@@ -1189,6 +1287,14 @@ def main(argv: list[str] | None = None) -> int:
             for row in tag_rows(args.repo, load_packages(args.repo), args.version, args.rc):
                 print(json.dumps(row))
             return 0
+        if args.command == "engine-tag":
+            found = engine_tag_problems(args.repo, args.tag, args.sha, args.main,
+                                        lambda: engine_green_runs(args.repo_slug, args.github_url))
+            for problem in found:
+                print(f"refused: {problem}", file=sys.stderr)
+            if not found:
+                print(f"{args.tag} may be created at {args.sha}")
+            return 1 if found else 0
         if args.command == "bootstrap":
             found = bootstrap_problems(load_packages(args.repo), Registries(crates=args.crates_url))
             for problem in found:
