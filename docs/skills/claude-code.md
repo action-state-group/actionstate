@@ -120,7 +120,7 @@ Open `airline-report/report.html`, `eu-report/report.html` and `fca-report/repor
   law.
 - The EU page counts only rules already in force at the top, and lists the rest as not yet in force. Further
   down, **judge not stated** counts the results that code worked out, with no judge model; it is expected.
-- Both pages start with **Incomplete** because no outside witness has vouched for this local book. That is
+- All three pages start with **Incomplete** because no outside witness has vouched for this local book. That is
   expected here.
 - Open the **Judged by** row to see the judge's model, `claude-cli:claude-sonnet-5-5`. If the page says
   **Verdicts are from a mock judge and are placeholders.**, the judge block above was not set: set it and run
