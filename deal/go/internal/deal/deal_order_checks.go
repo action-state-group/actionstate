@@ -182,6 +182,65 @@ func (s *dealSession) sealOrderChecks(ctx context.Context, dealID string, c orde
 	return book.Append(ctx, evidencebook.Entry{RecordType: orderChecksRecordType, EpistemicType: evidencebook.ProducerClaim, Payloads: [][]byte{payload}})
 }
 
+// orderOpening is what opens a sealed order commitment (actionstate#3185).
+// The buyer hands it to the adjudicator with the order file; no copy carries
+// it, so it is kept on the deal's private order book.
+type orderOpening struct {
+	Protocol string `json:"protocol"`
+	SHA256   string `json:"sha256"`
+	Nonce    string `json:"nonce"`
+}
+
+const orderOpeningRecordType = "order_opening"
+
+// keepOrderOpening keeps o on the deal's order book, before its commitment is
+// sealed anywhere a copy reads.
+func (s *dealSession) keepOrderOpening(ctx context.Context, dealID string, o orderOpening) error {
+	payload, err := json.Marshal(o)
+	if err != nil {
+		return err
+	}
+	book, err := s.shelf.Open(ctx, dealOrderLogID(dealID))
+	if err != nil {
+		return err
+	}
+	_, err = book.Append(ctx, evidencebook.Entry{RecordType: orderOpeningRecordType, EpistemicType: evidencebook.ProducerClaim, Payloads: [][]byte{payload}})
+	return err
+}
+
+// orderOpeningsOf is every opening the deal keeps, oldest first: a second
+// order note adds one and never replaces the first.
+func (s *dealSession) orderOpeningsOf(ctx context.Context, dealID string) ([]orderOpening, error) {
+	books, err := s.shelf.Books(ctx)
+	if err != nil || !slices.Contains(books, dealOrderLogID(dealID)) {
+		return nil, err
+	}
+	book, err := s.shelf.Open(ctx, dealOrderLogID(dealID))
+	if err != nil {
+		return nil, err
+	}
+	records, err := book.QueryCommitted(ctx, evidencebook.Filter{RecordType: orderOpeningRecordType})
+	if err != nil {
+		return nil, err
+	}
+	var out []orderOpening
+	for _, r := range records {
+		if len(r.Header.PayloadCommitments) != 1 {
+			return nil, fmt.Errorf("%w: deal %s's order opening holds no payload", cli.ErrConflict, dealID)
+		}
+		payload, err := book.ResolvePayload(ctx, r.RecordID, r.Header.PayloadCommitments[0])
+		if err != nil {
+			return nil, err
+		}
+		var o orderOpening
+		if err := json.Unmarshal(payload, &o); err != nil {
+			return nil, fmt.Errorf("%w: deal %s's order opening is not readable: %v", cli.ErrConflict, dealID, err)
+		}
+		out = append(out, o)
+	}
+	return out, nil
+}
+
 // hasOrderChecks is whether the deal holds order checks, read without their
 // payload, so a copy that leaves them out never depends on reading them.
 func (s *dealSession) hasOrderChecks(ctx context.Context, dealID string) (bool, error) {
