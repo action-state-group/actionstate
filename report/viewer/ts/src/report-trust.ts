@@ -68,6 +68,8 @@ export interface TrustCheck {
  * the reader's zone, named (ruling D1).
  */
 export interface TrustOptions {
+  /** The algorithms of the records' signatures; Ed25519 where unsaid. */
+  readonly signed?: "ed25519" | "mldsa" | "mixed" | undefined;
   readonly checkedAt?: Date;
   readonly copy?: "private" | "shared";
   /** A case-set page: its checked line says the time is this copy's own (#2416 I). */
@@ -224,16 +226,32 @@ export function copyTime(at: Date, copy: "private" | "shared"): string {
  * of the seals shows and does not show. Core-held, never from a wording pack,
  * so no host or producer can change it (Sherlock2's words, 2026-12-11).
  */
+const NOT_THAT =
+  "Not that the judgement was right, that items outside its scope were met, or who owns each key.";
+const NOT_CHECKED_NOT_THAT =
+  "not that the judgement was right, that items outside its scope were met, or who owns each key.";
+
+/** The four statements, by what each says the signatures are matched against. */
+function statements(matched: string, untimed: string) {
+  return {
+    timed: `Checked by this page {time}: the sealed results are unchanged${matched}. ${NOT_THAT}`,
+    // The same line on a case-set page, where the time is when this copy was checked (#2416 I).
+    timedCopy: `This copy was checked by this page {time}: the sealed results are unchanged${matched}. ${NOT_THAT}`,
+    untimed: `This report's sealed results are unchanged${untimed}. ${NOT_THAT}`,
+    notChecked: `This page has not checked the seals. A check shows only that the sealed results are unchanged${matched}, ${NOT_CHECKED_NOT_THAT}`,
+  };
+}
+
+const NAMED = " and signed by the keys named in this report";
+// actionstate#2566: an ML-DSA record names its key only by thumbprint.
+const GIVEN = ", and their signatures match the public keys given to this page";
+const BOTH =
+  ", and their signatures match the public keys named in this report or given to this page";
+
 export const CHECKED_LINE_WORDS = Object.freeze({
-  timed:
-    "Checked by this page {time}: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
-  // The same line on a case-set page, where the time is when this copy was checked (#2416 I).
-  timedCopy:
-    "This copy was checked by this page {time}: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
-  untimed:
-    "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
-  notChecked:
-    "This page has not checked the seals. A check shows only that the sealed results are unchanged and signed by the keys named in this report, not that the judgement was right, that items outside its scope were met, or who owns each key.",
+  ...statements(NAMED, " and signed by the keys named in it"),
+  mldsa: Object.freeze(statements(GIVEN, GIVEN)),
+  mixed: Object.freeze(statements(BOTH, BOTH)),
   copyNote: "This copy leaves out names, payees and contact.",
   // A case-set copy says what its own payload mode carries (eb-2416-part-a-export, #2419).
   copyNoteCarried: Object.freeze({
@@ -255,17 +273,21 @@ export function checkedLine(
   options: TrustOptions = {},
 ): string | undefined {
   const copy = options.copy ?? "private";
+  const words =
+    options.signed === undefined || options.signed === "ed25519"
+      ? CHECKED_LINE_WORDS
+      : CHECKED_LINE_WORDS[options.signed];
   const said =
     check === "not-run"
-      ? CHECKED_LINE_WORDS.notChecked
+      ? words.notChecked
       : check === "unfinished"
         ? undefined
         : options.checkedAt === undefined
-          ? CHECKED_LINE_WORDS.untimed
-          : (options.caseSet === true
-              ? CHECKED_LINE_WORDS.timedCopy
-              : CHECKED_LINE_WORDS.timed
-            ).replace("{time}", copyTime(options.checkedAt, copy));
+          ? words.untimed
+          : (options.caseSet === true ? words.timedCopy : words.timed).replace(
+              "{time}",
+              copyTime(options.checkedAt, copy),
+            );
   const note =
     copy !== "shared"
       ? undefined
