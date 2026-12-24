@@ -3,7 +3,7 @@
 // actionstate#3220: a case judged twice holds two reports for one rule; the
 // one the claim rests on is read, so its sealed reason is still shown.
 import { expect, it } from "vitest";
-import { claimsReport } from "../src/case-nested.js";
+import { claimsReport, contradicts } from "../src/case-nested.js";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import { notesGap } from "../src/outcome-report-view.js";
 import { ruleWord } from "../src/report-levels.js";
@@ -125,6 +125,26 @@ it("of several reports, picks only one with the claim's verdict and, where state
           else
             expect(picked.epistemic_type).not.toBe("recomputed_determination");
         }
+});
+
+it("reads nothing from a lone report that contradicts the claim", () => {
+  const claim = { verdict: "not_met", tier: "judged" };
+  const says = (verdict: string, type: string) => ({
+    verdict,
+    epistemic_type: type,
+  });
+  expect(contradicts(says("not_met", "semantic_judgment"), claim)).toBe(false);
+  expect(contradicts(says("met", "semantic_judgment"), claim)).toBe(true);
+  expect(contradicts(says("not_met", "recomputed_determination"), claim)).toBe(
+    true,
+  );
+  expect(
+    contradicts(says("not_met", "semantic_judgment"), {
+      verdict: "not_met",
+      tier: "recomputed",
+    }),
+  ).toBe(true);
+  expect(contradicts({}, claim)).toBe(false);
 });
 
 it("says the reason is withheld with the conversation, not that the judge left none", () => {

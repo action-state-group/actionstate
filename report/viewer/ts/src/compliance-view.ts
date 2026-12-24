@@ -5,7 +5,7 @@ import type {
   ViewRequirement,
   ViewSource,
 } from "./report-view-panels.js";
-import { idText, reasonAmbiguous } from "./case-nested.js";
+import { idText, reasonAmbiguous, reportContradicts } from "./case-nested.js";
 import {
   caseNotCarriedNote,
   caseTextNote,
@@ -2192,7 +2192,9 @@ function sessionBody(
   // A session with nothing to draw says so once (#1281).
   const empty =
     spotCheckEmpty(spotInput) &&
-    !session.tests.some((t) => reasonAmbiguous(t.claim));
+    !session.tests.some(
+      (t) => reasonAmbiguous(t.claim) || reportContradicts(t.claim),
+    );
   // Only a judged rule can be missing a judge's notes (#1353).
   const judged = session.tests.filter(
     (t) =>

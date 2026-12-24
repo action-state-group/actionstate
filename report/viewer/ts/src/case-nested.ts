@@ -109,6 +109,29 @@ export const caseNotCarried = (claim: ResultClaim | undefined): boolean =>
   claim !== undefined && notCarriedClaims.has(claim);
 
 const ambiguousClaims = new WeakSet<ResultClaim>();
+const contradictedClaims = new WeakSet<ResultClaim>();
+
+/**
+ * Whether the one report shown for the claim's case says another verdict, or
+ * was reached the other way (judged or recomputed): the report stays, so the
+ * page marks the mismatch, and neither its reason nor its tier is read
+ * (actionstate#3264).
+ */
+export const reportContradicts = (claim: ResultClaim | undefined): boolean =>
+  claim !== undefined && contradictedClaims.has(claim);
+
+export function contradicts(
+  report: Obj,
+  claim: Pick<ResultClaim, "verdict" | "tier">,
+): boolean {
+  const verdict = str(report.verdict);
+  const type = str(report.epistemic_type);
+  return (
+    (verdict !== undefined && verdict !== claim.verdict) ||
+    (type === "semantic_judgment" && claim.tier === "recomputed") ||
+    (type === "recomputed_determination" && claim.tier === "judged")
+  );
+}
 
 /**
  * Whether the claim's case holds several judgments of its rule and the page
@@ -543,6 +566,8 @@ export async function withNestedCases(
     );
     if (nested === undefined || matches.length !== 1) {
       if (matches.length > 1) ambiguousClaims.add(claim);
+      if (matches.length === 1 && contradicts(matches[0]![1], claim))
+        contradictedClaims.add(claim);
       claims.push(claim);
       continue;
     }
