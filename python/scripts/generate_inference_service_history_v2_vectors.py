@@ -14,10 +14,10 @@ Two sets are written:
 
 - ``vectors/inference-service-history-v2/``: the ``/1`` cases under ``/2``, and the cases of item
   6. They are built on ``generate_inference_service_history_v1_vectors.py``: the same node
-  stream, card, period policy (floor 5) and envelopes under ``evidence-interop/1``, with
+  stream, card, period policy (floor 5) and envelopes under ``evidence-interop/3``, with
   2 October's cells replaced by the table each case is about.
 - ``vectors/inference-service-history-v2-base/`` (``--base``): every case of
-  ``vectors/inference-service-history-v0-interop-v1/`` rerun with definitions naming ``/2``. Its
+  ``vectors/inference-service-history-v0/`` rerun with definitions naming ``/2``. Its
   tables hold no shape that items 5 or 6 change, so every case expects what it expects under
   ``/0``.
 
@@ -51,10 +51,10 @@ VERDICTS = "service_history_verdicts_example/2"
 README = "vectors/inference-service-history-v2/README.md"
 FLOOR = g.POLICY["floor"]
 STATUS = ("Conformance vectors for inference-service-history/2 of the informational Inference-Service "
-          "History Profile, over evidence-interop/1. Every key is a test key derived from a public seed; "
+          "History Profile, over evidence-interop/3. Every key is a test key derived from a public seed; "
           "never use one for anything else.")
 BASE_STATUS = ("Conformance vectors for inference-service-history/2 of the informational Inference-Service "
-               "History Profile: the evidence-interop/1 base cases under /2 definitions. Every key is a test "
+               "History Profile: the evidence-interop/3 base cases under /2 definitions. Every key is a test "
                "key derived from a public seed; never use one for anything else.")
 
 
@@ -341,8 +341,7 @@ def build() -> dict[str, bytes]:
 
 
 def use_base() -> None:
-    """Point the base generator's definitions at ``/2``. Its interop profile is already
-    ``evidence-interop/1``, set when the ``/1`` generator was imported."""
+    """Point the base generator's definitions at ``/2``."""
     standard, detailed = g.standard_definition, g.detailed_definition
 
     def std(*args: Any, **kwargs: Any) -> dict:
