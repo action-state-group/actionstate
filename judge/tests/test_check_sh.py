@@ -778,6 +778,15 @@ case "$1" in
 esac
 """)
         go.chmod(0o755)
+        # capsule-evidence's main is read with git ls-remote, never go's `@main` (actionstate#3068); the rest is git itself
+        git = self.dir / "tools" / "git"
+        git.write_text(f"""#!/bin/sh
+for a in "$@"; do
+  [ "$a" != ls-remote ] || {{ printf '%s\\trefs/heads/main\\n' "$CE_HASH"; exit 0; }}
+done
+exec "{shutil.which("git")}" "$@"
+""")
+        git.chmod(0o755)
 
     def run_check(self, **env):
         return subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], capture_output=True, text=True,
@@ -792,7 +801,7 @@ esac
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn(f"capsule-evidence main at {self.HASH}", run.stdout)
         # both jobs, one resolution
-        self.assertEqual(len(re.findall(r"(?m)^get -modfile=.* github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl@main$",
+        self.assertEqual(len(re.findall(r"(?m)^get -modfile=.* github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl@" + self.HASH + "$",
                                         (self.dir / "go.log").read_text())), 1)
         for line in self.builds():
             self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}}-main GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
@@ -831,8 +840,9 @@ esac
     def test_a_commit_that_is_not_a_full_sha_builds_nothing(self):
         run = self.run_check(CE_HASH="abc123")
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-        self.assertIn("capsule-evidence main resolved to no full commit (abc123)", run.stdout)
+        self.assertIn("could not resolve capsule-evidence's main (git ls-remote)", run.stdout)
         self.assertFalse((self.dir / "builds").exists())
+        self.assertNotIn("capsulectl", (self.dir / "go.log").read_text() if (self.dir / "go.log").exists() else "")
 
 
 class ParallelVerify(unittest.TestCase):
