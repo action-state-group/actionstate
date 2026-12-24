@@ -169,7 +169,7 @@ listener: the commitment then names `ask.nostr {mailbox_key, relays}` (the node'
 mode 0600), and `poll_interval` (seconds) is how often you promise to call `loop_mailbox_poll`. `answers_within` may not be
 shorter than `poll_interval`, nor than 90 seconds (a book records no absence window shorter than a minute after the request).
 
-Step 07 over the mailbox (binding `nostr-mailbox-v0`, experimental; the exchange is `evidence-interop/1`'s, carried unchanged):
+Step 07 over the mailbox (binding `nostr-mailbox-v0`, experimental; the exchange is `evidence-interop/3`'s, carried unchanged):
 
 - **Answering.** `loop_mailbox_poll` reads the evidence requests addressed to the node's mailbox key on its relays and answers
   each from the node book under the node key (`deal node respond`): `history_card/2` to anyone (a `history_card/1` request gets a signed `derivation_unsupported` refusal: this node serves `/2` only), and for

@@ -1,5 +1,4 @@
 //! The Standard cases of `testdata/inference-service-history-v0`,
-//! `testdata/inference-service-history-v0-interop-v1`,
 //! `testdata/inference-service-history-v2-base`,
 //! `testdata/inference-service-history-v1` and
 //! `testdata/inference-service-history-v2` over
@@ -15,9 +14,8 @@ use agent_action_capsule::inference_history::{Counts, Cut, Definition};
 use base64::Engine;
 use serde_json::{json, Map, Value};
 
-const SETS: [&str; 3] = [
+const SETS: [&str; 2] = [
     "inference-service-history-v0",
-    "inference-service-history-v0-interop-v1",
     "inference-service-history-v2-base",
 ];
 

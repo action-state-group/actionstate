@@ -382,7 +382,7 @@ A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence req
    ```
    cd "$(mktemp -d)"
    capsulectl key generate -o ask.seed
-   printf '{"coverage":{"min_freshness":1},"derivation":"standard_history/6","nonce":"%s","profile":"evidence-interop/1","subject":{"full_history":null}}' "$(openssl rand -hex 8)" > request.json
+   printf '{"coverage":{"min_freshness":1},"derivation":"standard_history/6","nonce":"%s","profile":"evidence-interop/3","subject":{"full_history":null}}' "$(openssl rand -hex 8)" > request.json
    ```
 
 3. Ask. The reply is written to `reply.json`:

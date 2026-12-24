@@ -3,12 +3,12 @@
 
 - ``vectors/inference-service-history-v2/``: each case runs through the evaluator of
   ``test_inference_service_history_v0_vectors.py`` (loaded here as a separate instance under
-  ``evidence-interop/1``), whose ``period_floor`` applies §6.2 items 3, 5 and 6 under the
+  ``evidence-interop/3``), whose ``period_floor`` applies §6.2 items 3, 5 and 6 under the
   definition's revision. A case that carries the verdict counts member also has each result's
   table checked under the same rule. The result must equal the case's whole ``expected`` block,
   and the generator must regenerate the directory byte for byte.
 - ``vectors/inference-service-history-v2-base/``: every test of
-  ``test_inference_service_history_v0_vectors.py`` runs again over the evidence-interop/1 cases with
+  ``test_inference_service_history_v0_vectors.py`` runs again over the same cases with
   ``/2`` definitions, and each expected status equals the ``/0`` set's for the same case id.
 """
 from __future__ import annotations
@@ -44,8 +44,8 @@ def _load(name: str, **flags: object):
     return module
 
 
-base = _load("inference_service_history_vectors_for_v2", _PROFILE_VERSION=1)
-_rerun = _load("inference_service_history_vectors_v2_base", _PROFILE_VERSION=1, _BASE_V2=True)
+base = _load("inference_service_history_vectors_for_v2")
+_rerun = _load("inference_service_history_vectors_v2_base", _BASE_V2=True)
 # The base set's tests, collected here under a prefix of their own.
 globals().update({f"test_base_{name[5:]}": value for name, value in vars(_rerun).items()
                   if name.startswith("test_")})
@@ -85,7 +85,7 @@ def evaluate(case: dict, d: dict, env: dict) -> dict:
 def test_corpus_shape():
     assert DATA["count"] == len(CASES) == 28
     assert sum(c["expected"]["accepted"] for c in CASES) == 14
-    assert DATA["profile"] == "evidence-interop/1" and DATA["history_profile"] == "inference-service-history/2"
+    assert DATA["profile"] == "evidence-interop/3" and DATA["history_profile"] == "inference-service-history/2"
     assert all(c["kind"] == "history" and c["inputs"]["definition"]["profile"] == DATA["history_profile"]
                for c in CASES)
 
@@ -126,7 +126,7 @@ def test_every_case_is_listed_in_the_spec():
 
 
 def test_the_base_set_expects_what_the_v0_set_expects():
-    v0 = json.loads((ROOT / "testdata" / "inference-service-history-v0-interop-v1" / "vectors.json").read_text())
+    v0 = json.loads((ROOT / "testdata" / "inference-service-history-v0" / "vectors.json").read_text())
     keys = ("accepted", "fails", "history_properties", "reason", "coverage", "shows")
     assert [c["id"] for c in _rerun.CASES] == [c["id"] for c in v0["cases"]]
     for a, b in zip(v0["cases"], _rerun.CASES):

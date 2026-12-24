@@ -2,7 +2,7 @@
 """The Personal-Agent History Profile v0 Basic level vectors (``testdata/personal-history-basic-v0/``).
 
 Every case is run from its inputs alone. Each exchange goes through the reference verifier for
-``evidence-interop/0`` (``agent_action_capsule.interop_profile``), and the test applies §6.1 to
+``evidence-interop/3`` (``agent_action_capsule.interop_profile``), and the test applies §6.1 to
 its result. The seven History properties of §6.2 and the deal states of §5 are derived by an
 evaluator written here from the profile text. Both are compared with the case's whole
 ``expected`` block, which the generator states by hand.
@@ -259,7 +259,7 @@ def tick_path_status(case: dict, anchor: str, streams: set, anchor_tick: str, pa
         status = trust.accepts_log_key(cp.iss, cp.sub, cp.kid.hex(), cp.claims["issued_at"])
         if status != "PASS":
             return status
-        if not cll.ed25519_verify(cp.kid, cp.signature, cll._sig_structure(cp.protected, cp.payload)):
+        if cll._signature_status(cp, cp.kid.hex(), None)[0] != "PASS":
             return "FAIL"
         ticks.append(cp)
     earlier, anchor_cp = ticks
@@ -332,14 +332,14 @@ def test_corpus_shape_and_pins():
     assert sha(DATA["contract"]["document_jcs"].encode()) == DATA["contract"]["contract_digest"]
     assert DATA["contract"]["document_jcs"].encode() == jcs(CONTRACT)
     responder = DATA["responder"]
-    assert re.fullmatch(r"[0-9a-f]{40}", responder["commit"])
+    # The run is made in the repository that keeps the responder, so the commit is named by the file it changed.
+    assert responder["commit"].endswith("go/vectors/testdata/personal-history-basic-v0/" + responder["run"])
     assert sha((VECTORS / responder["run"]).read_bytes()) == responder["run_sha256"]
     for case in CASES:
         pins = case["pins"]
         assert pins["contract_digest"] == DATA["contract"]["contract_digest"]
-        assert pins["verification_policy"] == {"online": False, "profiles_implemented": ["evidence-interop/0"],
-                                               "kinds_implemented": ["cll-checkpoint", "cll-inclusion-proof",
-                                                                     "cll-consistency-proof"]}
+        assert pins["verification_policy"] == {"online": False, "profiles_implemented": ["evidence-interop/3"],
+                                               "kinds_implemented": ["cll-checkpoint", "cll-inclusion-proof"]}
         assert case["source"] == "responder" or case["source"].startswith("derived: ")
 
 

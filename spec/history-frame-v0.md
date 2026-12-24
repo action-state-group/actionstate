@@ -399,8 +399,8 @@ and `python/tests/test_history_frame_v0_vectors.py` checks them.
 
 The generators of `testdata/standard-history-v0/`, `testdata/personal-history-basic-v0/`,
 `testdata/personal-history-outcome-v0/`, `testdata/inference-service-history-v0/`,
-`testdata/inference-service-history-v0-interop-v1/`, `testdata/inference-service-history-v1/`,
-`testdata/inference-service-history-v2/`, `testdata/inference-service-history-v2-base/` and
+`testdata/inference-service-history-v1/`, `testdata/inference-service-history-v2/`,
+`testdata/inference-service-history-v2-base/` and
 `testdata/inference-service-history-v3/` load the same documents through
 `python/scripts/history_frame.py` (§6.3). The `-v3` set is new; the others are unchanged by
 this revision.

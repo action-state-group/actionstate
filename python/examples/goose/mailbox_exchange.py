@@ -34,7 +34,7 @@ import commitment as cm
 import goose_node as gn
 import nostr_mailbox as mb
 
-#: The media type of the evidence request and reply the mailbox carries (evidence-interop/1, JSON).
+#: The media type of the evidence request and reply the mailbox carries (evidence-interop/3, JSON).
 MEDIA = "application/json"
 #: Request events this node answered (node book), a request this node sent over a mailbox, and a
 #: reply that arrived after its absence was recorded.
@@ -152,7 +152,7 @@ def ask(node: gn.Node, commitment: Any, subject_form: str, subject_value: Any = 
     started = (now or (lambda: datetime.now(timezone.utc)))().astimezone(timezone.utc).replace(microsecond=0)
     deadline = started + timedelta(seconds=where["answers_within"])
     coverage = {"expected_pin": expected_pin} if expected_pin else {"min_freshness": min_freshness}
-    request = {"profile": "evidence-interop/0", "subject": {subject_form: subject_value}, "coverage": coverage,
+    request = {"profile": "evidence-interop/3", "subject": {subject_form: subject_value}, "coverage": coverage,
                "nonce": os.urandom(16).hex(), "deadline": deadline.strftime("%Y-%m-%dT%H:%M:%SZ")}
     if derivation:
         request["derivation"] = derivation

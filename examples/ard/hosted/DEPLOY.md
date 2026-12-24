@@ -313,3 +313,35 @@ Publish the endpoint on a page only after step 3 passes.
 
 **Kill switch.** `gcloud run services update cases --region us-central1 --scaling=0`. A fetch then gets no answer, and
 the page says so.
+
+## 11. Moving the demo books to `evidence-interop/3`: needs Ethan's approval
+
+From the first release with [capsule-evidence#1167](https://github.com/action-state-group/capsule-evidence/issues/1167),
+requests are asked and answered under `evidence-interop/3` only, and only by a book whose log was started by that
+release or a later one. An older book refuses every request and says why. A reader from before that release calls a
+file from a new log changed, so the readers go first.
+
+1. **Everything that asks or verifies.** Update capsulectl and its plugins together on every machine that asks, and
+   the published verify pages.
+2. **Each book, one at a time.** Stop its responder, install the new release, start a new log, start the responder.
+   - A hosted seller (`alder`, `kestrel`): replace it as in section 8, with an image of the new release.
+   - `cases`: delete `cases/book.tar` and `cases/public/` (not `cases/allowance/`) and seed it again as in section 10,
+     with an image of the new release. That makes a new page and new keys: publish both again.
+   - A book kept by the `book` plugin, or with `--log store`:
+     `capsulectl profile retire NAME --new-log NEW_LOG_ID`.
+   - A deal profile on your own machine, whose store only the deal plugin writes:
+
+     ```
+     capsulectl profile retire NAME
+     capsulectl deal init --profile NAME --dir NEW_DIR --signing-key-file OLD_DIR/signing.seed --checkpoint-key-file OLD_DIR/checkpoint.seed
+     capsulectl deal standard-history declare --profile NAME --holder-kind node
+     ```
+
+     Give `declare` the same answers as before. A scheduled `cll checkpoint cadence` that names the profile goes on with
+     the new store. Until the first tick, about five minutes later, a History card is refused with
+     `coverage_unsatisfiable`.
+3. **Ask it once from another machine.** Section 7 for a seller.
+4. **Its commitment last.** Publish it again only when the answer in step 3 is an artifact, not a refusal.
+
+The old log stays readable as `NAME-retired-YYYYMMDD` on a machine that keeps its store. Open deals and past records stay
+with it, so any record the demo has to show is made again on the new log.

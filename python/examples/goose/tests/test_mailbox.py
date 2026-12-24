@@ -93,7 +93,7 @@ def _reply(node, request: dict | bytes) -> dict:
     return reply
 
 
-CARD_1 = {"profile": "evidence-interop/0", "nonce": "00", "subject": {"checkpoints": None}, "derivation": "history_card/1", "coverage": {"min_freshness": 0}}
+CARD_1 = {"profile": "evidence-interop/3", "nonce": "00", "subject": {"checkpoints": None}, "derivation": "history_card/1", "coverage": {"min_freshness": 0}}
 
 
 def test_a_history_card_1_ask_gets_a_signed_refusal_and_a_history_card_2_ask_is_answered(nodes, factory):
