@@ -8,9 +8,9 @@ and `book report coverage` on released binaries: capsulectl has no clock flag, a
 made in real time has only its open window.
 
 - Generator: `TestWriteWindowStoreFixture` in `deal/go/internal/deal/deal_window_store_gen_test.go`,
-  which sets `cli.DealClock` and runs the commands in process.
+  which sets `cli.Clock` and runs the commands in process.
 - Command, from `deal/go/`: `EB_WRITE_WINDOW_STORE=1 go test -run TestWriteWindowStoreFixture ./internal/deal`
-- capsulectl: this module (`deal/go/go.mod`) at the commit that last changed this directory (`git log -1 -- <this directory>`), against capsule-cli `v0.1.0-rc53`.
+- capsulectl: this module (`deal/go/go.mod`) at the commit that last changed this directory (`git log -1 -- <this directory>`), against the core capsulectl `v0.1.26-0.20261224064145-6746bbe4ea60`.
 - Files: `deal.yaml` is the deal profile with the store directory written as `@STORE@`;
   `store/` holds the SQLite store and its seeds. The seeds are made for this fixture and protect
   nothing.
