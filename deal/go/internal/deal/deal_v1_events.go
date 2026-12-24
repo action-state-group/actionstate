@@ -171,7 +171,7 @@ func (s *dealSession) v1Step(dealID string, events []sealedEvent, ev dealEvent, 
 			return dealapi.StepParts{}, err
 		}
 		if e.N != f.N || e.Prev != f.Prev {
-			return dealapi.StepParts{}, fmt.Errorf("%w: deal %s's local events moved while a step was sealed; run the command again", cli.ErrConflict, dealID)
+			return dealapi.StepParts{}, &stepsMovedError{dealID: dealID}
 		}
 		e.At = f.At
 		if opening {
@@ -203,7 +203,7 @@ func (s *dealSession) v1LocalStep(dealID string, events []sealedEvent, ev dealEv
 			return dealapi.StepParts{}, err
 		}
 		if e.N != f.N || e.Prev != f.Prev {
-			return dealapi.StepParts{}, fmt.Errorf("%w: deal %s's local events moved while a step was sealed; run the command again", cli.ErrConflict, dealID)
+			return dealapi.StepParts{}, &stepsMovedError{dealID: dealID}
 		}
 		e.At = at
 		local, err := json.Marshal(e)
@@ -237,6 +237,33 @@ func (s *dealSession) storeV1(ctx context.Context, dealID string, steps ...v1Pen
 		out[i] = sealedEvent{CapsuleID: v1EventID(dealID, step.N), Digest: step.Digest, Sequence: uint64(step.N), Event: *steps[i].ev}
 	}
 	return out, nil
+}
+
+// stepsMovedError is a step refused because other records arrived while it was sealed. It says what is and is not
+// recorded and gives no instruction: a rerun is not shown safe for every caller (actionstate#3151).
+type stepsMovedError struct {
+	dealID string
+	// afterRecord: the deal-book record was sealed before the local step that failed.
+	afterRecord bool
+}
+
+func (e *stepsMovedError) Error() string {
+	left := "this step was not recorded."
+	if e.afterRecord {
+		left = "the record is in your deal book, but the local list of steps was not updated."
+	}
+	return fmt.Sprintf("%v: deal %s's local events moved while a step was sealed; %s The person decides what to do.", cli.ErrConflict, e.dealID, left)
+}
+
+func (e *stepsMovedError) Unwrap() error { return cli.ErrConflict }
+
+// afterRecord is err of a local step written after its deal-book record.
+func afterRecord(err error) error {
+	var moved *stepsMovedError
+	if errors.As(err, &moved) {
+		return &stepsMovedError{dealID: moved.dealID, afterRecord: true}
+	}
+	return err
 }
 
 // v1Record builds an event's x-deal-v1 journal record: v0's record builder

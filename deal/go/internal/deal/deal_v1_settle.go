@@ -530,7 +530,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 				return nil, "", err
 			}
 			if ev.N != f.N || ev.Prev != f.Prev {
-				return nil, "", fmt.Errorf("%w: deal %s's local events moved while a step was sealed; run the command again", cli.ErrConflict, in.dealID)
+				return nil, "", &stepsMovedError{dealID: in.dealID}
 			}
 			ev.At = f.At
 			nonce, err := xdealv1.NewNonce()
@@ -914,7 +914,7 @@ func (s *dealSession) creditRefund(ctx context.Context, dealID string, book []xd
 		amount = *paid
 	}
 	_, err = s.storeV1(ctx, dealID, s.v1LocalStep(dealID, events, dealEvent{Kind: "act", Act: &dealAct{Action: "cancel", AmountMinor: &amount, Currency: currency, Direction: "in", Reverses: payAct}}, rec.Block.At, digest))
-	return err == nil, err
+	return err == nil, afterRecord(err)
 }
 
 // reconcileV1Settle finishes a settle record a stopped run sealed but did not

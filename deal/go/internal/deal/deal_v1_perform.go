@@ -256,7 +256,7 @@ func (s *dealSession) reconcileV1Acts(ctx context.Context, dealID string, book [
 		}
 		stored, err := s.storeV1(ctx, dealID, p)
 		if err != nil {
-			return nil, err
+			return nil, afterRecord(err)
 		}
 		events = append(events, stored...)
 	}
@@ -395,7 +395,7 @@ func dealPerformCommand() *cobra.Command {
 						return err
 					}
 					if _, err := s.storeV1(ctx, dealID, p); err != nil {
-						return err
+						return afterRecord(err)
 					}
 				}
 				result := map[string]any{"deal_id": dealID, "record": xdealv1.TypePerform, "digest": res.Digest, "record_id": res.RecordID, "seq": res.Seq}

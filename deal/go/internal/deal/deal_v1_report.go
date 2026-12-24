@@ -772,7 +772,7 @@ func writeNewFileAfter(path string, data []byte, before func() error) (err error
 		return err
 	}
 	if err = os.Link(tmp, path); err != nil {
-		return fmt.Errorf("the shared copy is on record, but %s could not be written (%w): run deal report again to write and record a new copy", path, err)
+		return fmt.Errorf("the shared copy is on record, but %s could not be written (%w). The person decides what to do.", path, err)
 	}
 	// The directory entry is made durable too, so a crash cannot keep the
 	// record and lose the file.
@@ -938,7 +938,7 @@ func (s *dealSession) v1BookBundle(ctx context.Context, logID string, at dealpro
 		}
 	}
 	if anchor == nil {
-		return nil, cli.Hint(cli.ErrConflict, "the checkpoint the report rests on is not one of the deal book's: run deal report again")
+		return nil, cli.Hint(cli.ErrConflict, "the checkpoint the report rests on is not one of the deal book's. The person decides what to do.")
 	}
 	records, err := book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: anchor.Entries})
 	if err != nil {

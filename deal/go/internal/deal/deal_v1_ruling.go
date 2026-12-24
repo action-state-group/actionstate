@@ -435,7 +435,7 @@ func (s *dealSession) rule(ctx context.Context, c *cobra.Command, f rulingFlags)
 	case errors.Is(err, xdealv1.ErrRulingConflict):
 		return cli.InputError("row " + f.row + " of deal " + f.dealID + " already has your final ruling, which differs from this one: the first final ruling is the one that applies")
 	case errors.Is(err, evidencebook.ErrBusy):
-		return fmt.Errorf("%w: %v; run the command again", cli.ErrConflict, err)
+		return fmt.Errorf("%w: %v; this step was not recorded. The person decides what to do.", cli.ErrConflict, err)
 	case err != nil && gathered != nil && f.against.Present && !f.against.IsNull() && gathered.Side(*f.against.V).Read.IsNull() && len(gathered.Side(*f.against.V).Forked) == 0:
 		// Steven's ruling 2 of 2026-11-24 (note §6): a ruling against a side turns only on
 		// records that side signed, so a side none of whose records was read

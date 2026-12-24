@@ -251,7 +251,7 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			bundle, _ := c.Flags().GetString("bundle")
 			// With a second input the core says to give one; that comes first.
 			if !otherVerifyInput(c) {
-				if err := missingBundle(c, bundle); err != nil {
+				if err := missingBundle(bundle); err != nil {
 					return err
 				}
 			}
@@ -331,30 +331,17 @@ func otherVerifyInput(c *cobra.Command) bool {
 	return false
 }
 
-// missingBundle says how to write a bundle that is not there again (evidencebook#2772): the path
-// alone names neither the deal nor the profile. It is nil for every other input.
-func missingBundle(c *cobra.Command, bundle string) error {
+// missingBundle says that a bundle is not there, and leaves what to do to the person: a command to write it again
+// read as an instruction to an agent whose step had just failed (actionstate#3151). How to write one is on the
+// plugin's page for people. It is nil for every other input.
+func missingBundle(bundle string) error {
 	if bundle == "" || bundle == "-" {
 		return nil
 	}
 	if _, err := os.Stat(bundle); !errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
-	profile, _ := c.Flags().GetString("profile")
-	list := "`capsulectl profile list` shows the profiles"
-	if profile == "" {
-		profile = "NAME"
-	} else {
-		list = "`capsulectl --profile " + profile + " deal list` shows its deals; `capsulectl profile list` shows the other profiles"
-	}
-	// The path alone says neither whether it was a bundle or a page nor whom it was for, so no one
-	// command is given: a guess could write the private copy where a shared one was. Quoted for a
-	// shell, so a path with spaces stays one argument.
-	quoted := "'" + strings.ReplaceAll(bundle, "'", `'\''`) + "'"
-	return cli.Hint(cli.ErrInput, "input file not found: "+bundle+
-		". If `deal report` wrote it, run `capsulectl --profile "+profile+" deal report --deal ID` again, naming the profile "+
-		"that holds the deal, with the options it was written with: --bundle "+quoted+" (--html for a page), and for a copy "+
-		"for someone else the same --share and --to. "+list)
+	return cli.Hint(cli.ErrInput, "input file not found: "+bundle+". The file is not there, so nothing was verified. The person decides what to do.")
 }
 
 // dealVerifyOwnInput answers the two uses of verify the core cannot (evidencebook#1128).
