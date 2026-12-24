@@ -703,7 +703,7 @@ class Party:
         """Seal a return act on the deal (``deal perform --act``: ``return_used`` or ``return_unused`` by the buyer,
         ``return_received_used`` or ``return_received_unused`` by the seller; spec/standard-history-v0.md §15). A return
         is an event on the deal's own id, so it needs a passing commit check like any act. A return's check always
-        pauses (nothing is paid: :data:`RETURN_PAUSES`), and that pause is sealed with ``said``; a pause for any other
+        pauses (nothing is paid: :data:`RETURN_CHANGES`), and that pause is sealed with ``said``; a pause for any other
         reason, a changed shop above all (evidencebook#3066), is the person's to answer: refused, nothing sealed. The second side passes ``answers``, the first record's id, which pairs the two on the
         card. Returns (the record's file, its id)."""
         check = self.check(deal_id, "commit", item, 0, who, **(payee or {}))
