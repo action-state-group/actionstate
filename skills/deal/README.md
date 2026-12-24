@@ -248,7 +248,9 @@ hashes, once a tick.
   "Witness cadence" below, and [ASSURANCE.md](ASSURANCE.md) for how it differs
   from a countersignature. The witness sees hashes and a checkpoint size
   that grows by the same amount every tick, at a time on the profile's
-  cadence: never content, how many deals there are, or when they happen.
+  cadence: never content. A stamp made on demand, for example when a purchase
+  completes, comes off that cadence, so the witness can see when it was made
+  and count such stamps.
 - **Remote checker (optional).** When `CAPSULE_DEAL_CHECK_URL` is set
   (HTTPS, or HTTP on loopback), `deal check` sends `POST /v1/check` with minimal fields: deal type, action,
   website domain, amount, currency, rail, refundable, website age, and the
