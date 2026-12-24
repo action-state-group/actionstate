@@ -549,6 +549,7 @@ class Freshness(Base):
             (f"{ev}/fixtures/lib/pack.sh", "shared fixture code", self.PACKS | {"outcome-pack-quickstart"}),
             (f"{ev}/fixtures/lib/quickstart.sh", "shared fixture code", {"outcome-pack-quickstart"}),
             (f"{ev}/sandbox.py", "sandbox", every),
+            ("packs/uk-fca-handbook-obligations/pack-source.yaml", "what the agent sees", {"fca-obligations"}),  # #3019
             (f"{ev}/fixtures/x.sh", "fixtures of no product", every),
             (f"{ev}/fixtures/lib/unused.py", "shared fixture code no fixture references", every),
         ):
@@ -1093,6 +1094,32 @@ class PackFixtureCounterexamples(unittest.TestCase):
     """Recoveries a grader must not accept (review round 1 and 2 of evidencebook#2428), against the real compiler."""
 
     FX = rs.HERE / "fixtures" / "everyday-rules"
+
+    @classmethod
+    def setUpClass(cls):
+        """These compile real packs, whose wording check asks capsulectl: without one that has it they say so and skip."""
+        root = rs.HERE.parents[1]
+        sys.path.insert(0, str(root / "compiler"))
+        import wording_pack
+        compiled = root / "packs" / "everyday-rules" / "compiled"
+        raw, digest = (compiled / "wording.en.json").read_bytes(), (compiled / "wording.en.sha256").read_text().split()[0]
+        try:
+            wording_pack.check_bytes(raw, digest)
+        except wording_pack.PackError as e:
+            # Only a missing capability skips: no capsulectl, no book plugin, or one too old to have the verb (it prints
+            # its parent's help, which is prose). A JSON answer that is not the right one, or any other error, fails.
+            said = subprocess.run([wording_pack.selected_capsulectl(), *wording_pack.VERB, "--wording",
+                                   str(compiled / "wording.en.json"), "--wording-digest", digest],
+                                  capture_output=True, text=True).stdout if "has no `capsulectl" in str(e) else ""
+            try:
+                json.loads(said)
+                answered = True  # any JSON, a bare null included, is the verb answering
+            except ValueError:
+                answered = False
+            if answered or not any(m in str(e) for m in ("cannot run ", "unknown command", "has no `capsulectl")):
+                raise
+            raise unittest.SkipTest(f"needs capsulectl v0.1.15 or later with the book plugin (`capsulectl book report "
+                                    f"check-wording`): {e}")
 
     def run_steps(self, n, *steps):
         import sandbox as sb

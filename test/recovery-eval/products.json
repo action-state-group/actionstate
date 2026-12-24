@@ -62,7 +62,7 @@
     ],
     "fca-obligations": [
       "compiler",
-      "packs/inference-deals",
+      "packs/uk-fca-handbook-obligations",
       "judge/skill_action.py",
       "judge/skill_record.py",
       "judge/capsulectl_calls.py",
