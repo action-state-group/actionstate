@@ -51,10 +51,11 @@ def _handled(home: Path, seller: str, deal_id: str) -> bool:
     refused. A junk offer a key can write for free is never accepted, so it never counts against the limit and is dropped."""
     if (home / seller / "handled" / f"{deal_id}.agreed").is_file():
         return True
-    if deal_id in agreed_slots(home, seller):
-        return True
-    # scenario B: the negotiation's own record says what was agreed (seller_b.Thread); a buyer's agreement may never come
-    return any(t.get("agreed") and deal_id in {t.get("thread"), t.get("agreed"), *t.get("offers", {})} for t in _threads(home, seller))
+    # scenario B: the negotiation's own record says what was agreed (seller_b.Thread); a buyer's agreement may never come. A
+    # negotiation that signed and could not write that record still holds its slot, so a retry of its offer goes on
+    slots = agreed_slots(home, seller)
+    return deal_id in slots or any(deal_id in {t.get("thread"), t.get("agreed"), *t.get("offers", {})}
+                                   for t in _threads(home, seller) if t.get("agreed") or t.get("thread") in slots)
 
 
 def _threads(home: Path, seller: str) -> list[dict]:
@@ -140,7 +141,8 @@ def _forget(home: Path, seller: str, deal_id: str) -> None:
 
 
 def agreed_slots(home: Path, seller: str) -> set[str]:
-    """The negotiations that reached signing (``<seller>/b/slots/<thread>``, written before the agreement is signed)."""
+    """The negotiations that reached signing (``<seller>/b/slots/<thread>``, written before the agreement is signed and
+    removed if nothing was signed)."""
     return {f.name for f in (home / seller / "b" / "slots").glob("*")}
 
 
