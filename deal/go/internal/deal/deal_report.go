@@ -344,6 +344,9 @@ func (s *dealSession) discloseDeal(ctx context.Context, b map[string]interface{}
 	if err != nil {
 		return err
 	}
+	if len(overlay) == 0 { // a copy that withholds every payload carries no disclosures member
+		return nil
+	}
 	disclosed, _ := b["disclosures"].(map[string]interface{})
 	if disclosed == nil {
 		disclosed = make(map[string]interface{}, len(overlay))
