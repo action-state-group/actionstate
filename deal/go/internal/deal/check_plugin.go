@@ -97,13 +97,22 @@ func adoptContractPin(p *cli.Profile) *checkContract {
 // adapterPinFile is the file `check-adapter --inner-pin` names: today's
 // rules checker pin file, with the executable's SHA-256 written in it.
 type adapterPinFile struct {
-	Command           []string                        `json:"command"`
-	SHA256            string                          `json:"sha256"`
-	Timeout           string                          `json:"timeout,omitempty"`
-	Kind              string                          `json:"kind,omitempty"`
-	DefinitionDigest  string                          `json:"definition_digest,omitempty"`
-	DefinitionDigests []string                        `json:"definition_digests,omitempty"`
-	Roles             map[string]cli.ProfileRulesRole `json:"roles,omitempty"`
+	Command           []string                  `json:"command"`
+	SHA256            string                    `json:"sha256"`
+	Timeout           string                    `json:"timeout,omitempty"`
+	Kind              string                    `json:"kind,omitempty"`
+	DefinitionDigest  string                    `json:"definition_digest,omitempty"`
+	DefinitionDigests []string                  `json:"definition_digests,omitempty"`
+	Roles             map[string]adapterPinRole `json:"roles,omitempty"`
+}
+
+// adapterPinRole is one side's entry of a pin file's roles, by the names the
+// file uses: the core's type names them for its YAML profile alone, so a JSON
+// decode of it takes none of the digest members.
+type adapterPinRole struct {
+	Pack              string   `json:"pack,omitempty"`
+	DefinitionDigest  string   `json:"definition_digest,omitempty"`
+	DefinitionDigests []string `json:"definition_digests,omitempty"`
 }
 
 // adapterArgs reads `check-adapter --inner-pin FILE --inner-pin-sha256 HEX`
@@ -153,7 +162,13 @@ func adapterInnerPin(command []string) (cli.ProfileRulesChecker, error) {
 	if _, err = cli.RulesTimeout(f.Timeout); err != nil {
 		return cli.ProfileRulesChecker{}, err
 	}
-	pin := cli.ProfileRulesChecker{Command: f.Command, SHA256: f.SHA256, Timeout: f.Timeout, Kind: f.Kind, Roles: f.Roles}
+	pin := cli.ProfileRulesChecker{Command: f.Command, SHA256: f.SHA256, Timeout: f.Timeout, Kind: f.Kind}
+	for role, r := range f.Roles {
+		if pin.Roles == nil {
+			pin.Roles = map[string]cli.ProfileRulesRole{}
+		}
+		pin.Roles[role] = cli.ProfileRulesRole(r)
+	}
 	if len(f.DefinitionDigests) > 0 {
 		pin.DefinitionDigests = f.DefinitionDigests
 	} else {

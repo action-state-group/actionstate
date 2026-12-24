@@ -1,11 +1,15 @@
 package deal
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -61,4 +65,16 @@ func cardText(t *testing.T, out map[string]any) string {
 	raw, err := json.Marshal(out)
 	require.NoError(t, err)
 	return strings.ReplaceAll(string(raw), `\u0027`, "'")
+}
+
+// The adapter's inner pin takes each side's pack and digests by the names the
+// file uses (actionstate#3095).
+func TestTheAdaptersInnerPinTakesRolesWithTheirDigests(t *testing.T) {
+	raw := []byte(`{"command":["/abs/checker"],"sha256":"` + strings.Repeat("0", 64) + `","roles":{"seller":{"pack":"asg/seller/0.1.6","definition_digest":"` + exampleRulesDigest + `"}}}`)
+	file := filepath.Join(t.TempDir(), "inner.json")
+	require.NoError(t, os.WriteFile(file, raw, 0o600))
+	sum := sha256.Sum256(raw)
+	pin, err := adapterInnerPin([]string{"/abs/capsulectl-deal", checkAdapterName, "--inner-pin", file, "--inner-pin-sha256", hex.EncodeToString(sum[:])})
+	require.NoError(t, err)
+	assert.Equal(t, cli.ProfileRulesRole{Pack: "asg/seller/0.1.6", DefinitionDigest: exampleRulesDigest}, pin.Roles[dealRoleSeller])
 }
