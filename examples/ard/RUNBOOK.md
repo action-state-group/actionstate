@@ -2,14 +2,14 @@
 
 Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail.
 
-**Start here:** go to [The steps](#the-steps) and do steps 1 to 8, then Runs 1 to 16. That is the whole demo.
+**Start here:** go to [The steps](#the-steps) and do steps 1 to 8, then Runs 1 to 16, then shut down and reset (the section after Run 16). That is the whole demo.
 
 Other routes, none of which you need for it:
 
 - [RUNBOOK-UCP.md](RUNBOOK-UCP.md): Maya buys through a seller's UCP catalog (a product list in UCP, a standard way for shopping agents to buy).
 - [RUNBOOK-DNS.md](RUNBOOK-DNS.md): hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records).
 - [Real rail](#real-rail): a real-money path.
-- [The testbed](#the-testbed-every-role-in-one-step): for when you also want to watch the roles that run no agent (the witness, which time-stamps each party's records; the payment rail, which carries the payment, here a pretend one; the catalog, the list of products the sellers' listings point to; and the countersigner, which adds its signature to a record shown to it). Its one command does steps 3 to 6 and adds a text screen for each of those roles, using tmux (a program that runs several terminal screens in one window), and you carry on from step 7.
+- [The testbed](#the-testbed-every-role-in-one-step): for when you also want to watch the roles that run no agent (the witness, which time-stamps each party's records; the payment rail, which carries the payment, here a pretend one; the catalog, the list of products the sellers' listings point to; and the countersigner, which adds its signature to a record shown to it). After step 1, its one command does steps 3 to 6 and adds a text screen for each of those roles, using tmux (a program that runs several terminal screens in one window), and you carry on from step 7.
 
 You need a Mac on Apple silicon with an internet connection and its password, and a model for the agents (a Claude Code subscription, else a ChatGPT account, else an API key). Do the steps in order; each is one command or line to paste and what to expect. If a screen differs from an Expect line, stop at that step and note which one.
 
@@ -63,7 +63,7 @@ export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 ```
 
-**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (a recipe is the file that tells a Goose window what to do; the first time it may say nothing more), and after a set-up with `--main` the same command then prints about 30 lines while it checks which newer versions of the demo's parts it needs (normal, nothing to do); if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
+**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (a recipe is the set of instructions and settings a Goose window opens with; the first time it may say nothing more), and after a set-up with `--main` the same command then prints about 30 lines while it checks which newer versions of the demo's parts it needs (normal, nothing to do); if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
 
 ### 4. Make the sample history
 
