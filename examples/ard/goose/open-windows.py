@@ -268,9 +268,13 @@ def instructions(role: str, rail: str, env=None) -> str:
         facts += " " + NARRATE
     if p["skill"] == "buy-with-evidence":  # the skill's required input: it has no default registry
         if (src.get("ARD_SELLERS") or "local").strip().lower() == "hosted":  # dnsaid.sellers: the hosted path searches DNS-AID
-            facts += (f" The ARD search is DNS-AID on {dnsaid.domain(src)}: ard_find_sellers looks the "
-                      "hosted sellers up there (demo sellers run by Action State); no registry on this computer is searched; "
-                      "referrals stay off.")
+            domain = dnsaid.domain(src)
+            from screens import others_zone
+
+            who = ("they are not Action State's demo sellers, and Action State has not checked who runs them"
+                   if others_zone(domain) else "demo sellers run by Action State")
+            facts += (f" The ARD search is DNS-AID on {domain}: ard_find_sellers looks the hosted sellers up there ({who}); "
+                      "no registry on this computer is searched; referrals stay off.")
         else:
             facts += f" The ARD registry to search is {registry_url(env)} (a local stand-in registry, run by the operator); referrals stay off."
     pays = ("This run pays over real Lightning: real money moves." if rail in ("lightning", "local")
