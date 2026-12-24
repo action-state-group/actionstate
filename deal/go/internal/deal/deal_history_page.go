@@ -53,7 +53,7 @@ func historyPageHTML(ctx context.Context, b map[string]interface{}, verifyComman
 		CoreRuntimeSHA256: pageruntime.SHA256,
 		Modules:           []emitter.Module{module},
 		VerifierReport:    string(report),
-		CandidateKeys:     keys,
+		CandidateKeys:     pageRecordKeys(keys, value),
 		VerifierHint:      verifyCommand,
 		TrustCopy:         "shared",
 	})

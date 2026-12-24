@@ -22,6 +22,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -1775,6 +1776,16 @@ func TestAnMLDSAV1History(t *testing.T) {
 	html, err := os.ReadFile(page)
 	require.NoError(t, err)
 	assert.Contains(t, string(html), `"candidateKeysSource":"page"`)
+
+	// A trusted key no record names stays out of the page.
+	unused, err := recordkey.Create(t.TempDir())
+	require.NoError(t, err)
+	listed := p.TrustedCOSEKeys
+	p.TrustedCOSEKeys = append([]string{mldsaCOSEKey(t, unused)}, listed...)
+	require.NoError(t, cli.SaveProfile(p, true))
+	both := filepath.Join(t.TempDir(), "both.html")
+	dealRun(t, "history", "--deal", h.dealID, "--to", "buyer B", "--out", filepath.Join(t.TempDir(), "both.json"), "--html", both)
+	assert.Equal(t, strings.Count(string(html), `"alg":-49,"crv"`), strings.Count(string(mustRead(t, both)), `"alg":-49,"crv"`))
 
 	// With no key listed the page is refused and no file is written.
 	p.TrustedCOSEKeys = nil
