@@ -111,13 +111,15 @@ if os.environ.get("ARD_WITNESS") == "local":
     if not (WITNESS_URL and WITNESS_KEY):
         raise SystemExit("ARD_WITNESS=local needs both ARD_WITNESS_URL and ARD_WITNESS_KEY (testbed.py sets them)")
 #: The demo's cadence: one checkpoint a minute (capsulectl's shortest, ``cadence.go``), no jitter. A step that needs its
-#: records stamped does not wait for it: it stamps on demand (:meth:`Party.stamp`).
+#: records stamped waits for it (:meth:`Party.wait_checkpoint`): after a purchase's first deal step nothing is stamped
+#: off the schedule (evidencebook#2033).
 CADENCE_INTERVAL = "1m"
+CADENCE_S = 60
 CADENCE = f"cadence:\n  interval: {CADENCE_INTERVAL}\n  jitter: 0s\n"
 #: The History card's derivation every party makes and every buyer accepts (capsulectl's own default: /4's rules,
 #: plus shop purchases paid up front).
-#: How long one stamp takes the hosted witness to take, at most, when it is well (measured 3 to 6 s): a stamp is tried
-#: again only with this long left of its wait.
+#: How long one stamp takes the hosted witness to take, at most, when it is well (measured 3 to 6 s): a second wait is
+#: not started with less than this left.
 STAMP_TRY_S = 6
 #: How long a step that shows the party's own records waits for the witness to take the stamp it just cut: the hosted
 #: witness under load took 13 to 46 s (evidencebook-skills#370), so a card or page is drawn from a stamp the witness took,
@@ -471,49 +473,54 @@ class Party:
         """The cadence's poll: a checkpoint when one is due (a minute after the last), else nothing new. ``deadline``
         (``time.monotonic``): over by then, through :meth:`run_by`, so a slow tick never holds the party's lock past it
         (a buyer's loop must not stall her payment or report)."""
-        return self._fed(self.run("tick") if deadline is None else self.run_by(deadline, "tick"), "routine")
+        began = time.monotonic()
+        return self._fed(self.run("tick") if deadline is None else self.run_by(deadline, "tick"), "routine", began)
 
     def stamp(self, kind: str = "deal") -> dict:
-        """A checkpoint now, whatever the cadence (``deal tick --now``, evidencebook's on-demand stamp, as ``deal agree``
-        takes): for a step that needs its records stamped, so no one waits for the cadence. The witness then sees a stamp
-        off the cadence; the demo's parties accept that."""
+        """A checkpoint now, whatever the cadence (``deal tick --now``). For setup and seeding only, before any purchase:
+        a deal's step waits for the schedule (:meth:`wait_checkpoint`)."""
         return self._fed(self.run("tick", "--now"), kind)
 
-    def _fed(self, tick: dict, kind: str) -> dict:
-        """A tick, also written to the witness's screen (:func:`feeds.stamp`): a ``routine`` stamp of the cadence's, or
-        a ``deal`` stamp a step asked for, or a ``retry`` of one while the witness took none (:meth:`wait_checkpoint`)."""
+    def _fed(self, tick: dict, kind: str, began: float | None = None) -> dict:
+        """A tick, also written to the witness's screen (:func:`feeds.stamp`). A checkpoint it cut is remembered with
+        when the tick ``began``, for a wait in another thread."""
+        if began is not None and tick.get("state") == "ticked":
+            self._cut = (began, tick)
         feeds.stamp(self.dir.parent, self.name, WITNESS_NAME, tick, kind, CADENCE_INTERVAL)
         return tick
 
-    def wait_checkpoint(self, seconds: float = 30, say=None) -> dict:
-        """Take a checkpoint now (:meth:`stamp`) that the witness takes (:class:`StampWait`: any checkpoint this wait
-        cut), taken again while it does not
-        (it answers slowly or with an error under load). A new try starts only with :data:`STAMP_TRY_S` left of
-        ``seconds``, so the whole wait stays near ``seconds``; a try already under way is not cut off (capsulectl is
-        then mid-delivery), and what it did not deliver goes with the next tick."""
-        stop, wait, failed = time.monotonic() + seconds, StampWait(), None
-        tries, sent = 0, False
+    def wait_checkpoint(self, seconds: float = 30, say=None, witness: bool = True) -> dict:
+        """Wait for the schedule's next checkpoint, one the witness takes (:class:`StampWait`): the cadence's own poll
+        (:meth:`tick`), never an on-demand stamp. It covers every record sealed before the wait began, whichever thread's
+        poll cut it. The wait is at most ``seconds`` past one cadence interval. With ``witness`` False it ends at the
+        checkpoint itself, which is all a report needs."""
+        start = time.monotonic()
+        stop, wait, sent, seen = start + CADENCE_S + seconds, StampWait(), False, None
         while True:
-            try:  # the first checkpoint is the step's; each one cut while the witness is behind is a retry (#728)
-                t, failed = self.stamp("deal" if not tries else "retry"), None
-                tries += 1
+            try:
+                t, failed = self.tick(), None
             except Refused as exc:
                 t, failed = {"error": str(exc)}, exc
-            if wait.add(t):
+            cut = self.__dict__.get("_cut")
+            if cut and cut[0] >= start and cut is not seen:  # cut by another thread's poll since this wait began
+                seen = cut
+                if wait.add(cut[1]) or not witness:
+                    return cut[1]
+            if wait.add(t) or (not witness and t.get("state") == "ticked"):
                 return t
-            sent = sent or not _on_backoff(t)
+            sent = sent or (wait.first is not None and not _on_backoff(t))
+            if say:
+                say("waiting for the next scheduled checkpoint, at most a minute")
+                say = None
             time.sleep(1)
-            if stop - time.monotonic() < STAMP_TRY_S:
-                self.log(f"no stamp taken in {int(seconds)} s; last tick: {json.dumps(t)}")
+            if time.monotonic() >= stop:
+                self.log(f"no stamp taken in {int(stop - start)} s; last tick: {json.dumps(t)}")
                 if failed is not None and wait.first is None:  # no checkpoint was cut: this party's own failure
                     raise failed
                 if not sent:
                     raise WitnessWaiting(f"the stamp waits for its next try: nothing was sent to {WITNESS_NAME} "
-                                         f"in {int(seconds)} s")
-                raise WitnessSlow(f"{WITNESS_NAME} took no stamp within {int(seconds)} s")
-            if say:
-                say("your checkpoint did not go through; trying again")
-                say = None
+                                         f"in {int(stop - start)} s")
+                raise WitnessSlow(f"{WITNESS_NAME} took no stamp within {int(stop - start)} s")
 
     def card_bundle(self, shared: bool) -> Path:
         """The party's :data:`CARD_DERIVATION` card as a bundle, as of its newest checkpoint: the shared copy (the card,
