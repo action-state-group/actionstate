@@ -144,7 +144,8 @@ def test_a_copy_that_does_not_verify_gives_way_to_the_other_sides(tmp_path, monk
         tried.append(args[2].rsplit("book-", 1)[1])
         if "book-buyer" in args[2]:
             raise pt.Refused("this copy does not verify")
-    a = types.SimpleNamespace(home=tmp_path, party=types.SimpleNamespace(run=run, log=lambda line: None))
+    a = types.SimpleNamespace(home=tmp_path, party=types.SimpleNamespace(run=run, log=lambda line: None,
+                                                             tmp=lambda name: str(tmp_path / name)))
     case = {"deal_id": deal, "ruling": {"ruling": "digest-1", "decided_by": "bb22"}, "answers": {}, "decision": None}
     assert cp.case_page(a, case).lines[-1] == "  ruled"
     assert [t.split(".")[0] for t in tried] == ["buyer", "seller"]
