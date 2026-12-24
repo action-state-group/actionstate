@@ -10,8 +10,8 @@ it. The API reference is the package documentation on pkg.go.dev:
 - [`github.com/action-state-group/actionstate/deal/go/agentact`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentact), the `deal/go` module's package that records your agent's acts and evaluates a capsule-engine rules pack over them; the examples that run capsule-engine live there, so the root package imports no engine
 
 Every Example below renders there with its output, from v0.9.0 for the root
-module and `report/v0.3.0` for the report module. Path 4's Example renders
-from v0.13.0, Path 5's from the first release after v0.13.3, and package `agentact`'s
+module and `report/v0.3.0` for the report module. Path 5's Example renders
+from the first release after v0.13.3, and package `agentact`'s
 from the first release after v0.26.0. `Example (Staple)` is
 the exception: its package holds only test files, so read it on GitHub. To run them from a
 checkout:
