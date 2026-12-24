@@ -668,8 +668,9 @@ command before it runs it:
 examples/quickstart/withheld_page.sh
 ```
 
-It ends with `The page is at ./withheld-report/report.html.` Open it: the claims
-that rest on a withheld payload read **Withheld by the holder**.
+It ends with `The page is at ./withheld-report/report.html.` Open it: the trust
+section lists each claim that rests on a withheld payload as **Withheld by the
+holder**, with what it cites.
 
 ## 9. The EU AI Act report, with a rater's re-grades
 

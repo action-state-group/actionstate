@@ -463,9 +463,23 @@ PATH="$(dirname "$CTL"):$PATH" bash "$REPO/examples/quickstart/withheld_page.sh"
   >"$work/withheld.out" 2>&1 || { tail -n 20 "$work/withheld.out"; fail "withheld_page.sh did not build the page"; }
 python3 "$REPO/judge/tests/dump_dom.py" "$CHROME" "file://$work/w/withheld-report/report.html" "$work/chrome-withheld" \
   >"$work/withheld.dom" 2>"$work/chrome-withheld.log" || { tail -n 20 "$work/chrome-withheld.log"; fail "withheld page: Chrome gave no DOM"; }
-page_text "$work/withheld.dom" >"$work/withheld.txt"
-grep -q "Withheld by the holder" "$work/withheld.txt" || fail "withheld page: no claim reads Withheld by the holder"
-echo "withheld page: claims read Withheld by the holder"
+# every claim the Result marks WITHHELD has its own line on the page, in the trust section
+python3 - "$work/withheld.dom" ./withheld-report/result.json <<'PYEOF' || fail "withheld page: a WITHHELD claim is not listed as withheld"
+import json, re, sys
+def claims(x):
+    if isinstance(x, dict):
+        if (x.get("presentation") or {}).get("status") == "WITHHELD":
+            yield x["id"]
+        x = list(x.values())
+    if isinstance(x, list):
+        for v in x:
+            yield from claims(v)
+ids = set(claims(json.load(open(sys.argv[2]))))
+items = re.findall(r'<li\b[^>]*data-cites="([^"]*)"[^>]*>(.*?)</li>', open(sys.argv[1]).read(), flags=re.S)
+listed = {i for i, item in items if 'data-key="card.mark.withheld.cited"' in item}
+sys.exit(0 if ids and ids <= listed else f"WITHHELD claims {sorted(ids)}, listed as withheld {sorted(listed)}")
+PYEOF
+echo "withheld page: every WITHHELD claim is listed as Withheld by the holder"
 fi
 
 if [[ "$PART" != airline ]]; then  # part eu

@@ -49,4 +49,4 @@ run python3 "$repo/compiler/wire_presentation.py" --bundle "$out/bundle.json" --
 run capsulectl book report build --profile tau2 --bundle "$out/bundle-wired.json" --card outcome \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
   --wording "$pack/wording.en.json" --wording-digest "$(cat "$pack/wording.en.sha256")" --out "$out/report.html" >/dev/null
-echo "The page is at $out/report.html. Claims that rest on a withheld payload read \"Withheld by the holder\"."
+echo "The page is at $out/report.html. Its trust section lists the claims that read \"Withheld by the holder\"."
