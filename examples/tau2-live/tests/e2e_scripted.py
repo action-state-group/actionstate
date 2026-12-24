@@ -214,6 +214,12 @@ def main() -> None:
     check(refused and not page.exists() and not (case.dir / "evaluation.json").exists()
           and len((case.dir / "evaluations.jsonl").read_text().splitlines()) == 2,
           "a refusing judge builds no Result, cites nothing and leaves no page")
+    failed = subprocess.run([sys.executable, str(HERE / "evaluate.py"), str(case.dir), "--state", str(state),
+                             "--judge-cmd", refusing, "--judge-model-id", "test-judge/1", "--allow-incomplete"],
+                            capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    printed = [json.loads(line) for line in failed.stdout.splitlines() if "capsule-cli-result/v1" in line]
+    check(failed.returncode == 1 and [o["error_class"] for o in printed] == ["operation_failed"],
+          "a judge command that fails is a failed operation, not a refusal")
     second = records.open_case(store, "40", evaluate.ensure_evaluator(store))
     for name in ("task.json", "transcript.json", "tool_calls.jsonl"):
         shutil.copy(case.dir / name, second.dir / name)

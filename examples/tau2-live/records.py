@@ -29,6 +29,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import r1_exit
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 RUBRIC = REPO / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json"
@@ -233,7 +235,7 @@ def require_complete(case_dir: Path, allow_incomplete: bool) -> None:
     """evaluate.py and deal_report.py work on a finished case unless told otherwise."""
     status = json.loads((case_dir / "case.json").read_text()).get("status")
     if status != "complete" and not allow_incomplete:
-        raise SystemExit(f"case {case_dir.name} did not complete (status {status!r}); pass --allow-incomplete to use it anyway")
+        raise r1_exit.Refusal(f"case {case_dir.name} did not complete (status {status!r}); pass --allow-incomplete to use it anyway")
 
 
 def load_case(store: Store, case_dir: Path) -> Case:

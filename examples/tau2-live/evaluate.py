@@ -55,6 +55,10 @@ class EvaluationError(RuntimeError):
     """No Result was built, or the case cannot be judged under this pack; the message says why."""
 
 
+class Refused(EvaluationError):
+    """The case cannot be judged under this pack, as against a judge or a build that failed."""
+
+
 def ensure_evaluator(store: records.Store) -> str:
     """The evaluator's keys, made on first use; returns its public key."""
     return evaluator_keys(store)["public_key"]
@@ -108,12 +112,12 @@ def check_offer(case_dir: Path) -> None:
     offer = json.loads((case_dir / "offer.json").read_text())["agent_input"]
     deal_id = json.loads((case_dir / "case.json").read_text())["deal_id"]
     if offer["x-deal-v1"]["deal_id"] != deal_id:
-        raise EvaluationError(f"offer.json is deal {offer['x-deal-v1']['deal_id']}'s, not this case's {deal_id}")
+        raise Refused(f"offer.json is deal {offer['x-deal-v1']['deal_id']}'s, not this case's {deal_id}")
     body = offer["body"]
     cited = {body.get("pack_digest"), (body.get("adjudicator") or {}).get("rules_digest")}
     have = sha256(SPEC)
     if cited != {have}:
-        raise EvaluationError(f"the case's offer cites rules {sorted(str(c) for c in cited)}, not {have} "
+        raise Refused(f"the case's offer cites rules {sorted(str(c) for c in cited)}, not {have} "
                               f"({SPEC.relative_to(REPO)}), so this pack does not judge it")
 
 
@@ -169,7 +173,7 @@ def publish_conversation(store: records.Store, case_dir: Path, profile: str, dea
     books = store.run("book", "case", "list", profile=profile).get("cases") or []
     if any(b.get("case") == deal_id for b in books):
         if not path.exists() or json.loads(path.read_text()) != request:
-            raise EvaluationError("the evaluator already sealed a different conversation for this deal; it is judged "
+            raise Refused("the evaluator already sealed a different conversation for this deal; it is judged "
                                   "as sealed or not at all")
         return
     path.write_text(json.dumps(request, indent=1))
@@ -291,7 +295,8 @@ def main() -> None:
     try:
         result = evaluate(records.Store(state=a.state.resolve()), a.case_dir.resolve(), judge_cmd, model_id, backend)
     except EvaluationError as e:
-        sys.exit(f"evaluate.py: no Result was built, so nothing was cited.\n{e}")
+        stopped = r1_exit.Refusal if isinstance(e, Refused) else SystemExit
+        raise stopped(f"evaluate.py: no Result was built, so nothing was cited.\n{e}")
     print(json.dumps(result, indent=1))
 
 

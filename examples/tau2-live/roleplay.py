@@ -135,7 +135,7 @@ def scenario(task_id: str) -> tuple[dict, str]:
     data = json.loads(SCENARIOS.read_text())
     task = next((t for t in data["tasks"] if str(t["id"]) == str(task_id)), None)
     if task is None:
-        sys.exit(f"no tau2 airline task {task_id} in {SCENARIOS.name}")
+        raise r1_exit.Refusal(f"no tau2 airline task {task_id} in {SCENARIOS.name}")
     return task, data["info"]["user_info"]["global_simulation_guidelines"]
 
 

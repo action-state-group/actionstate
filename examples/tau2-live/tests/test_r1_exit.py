@@ -47,6 +47,18 @@ def test_an_incomplete_case_is_the_commands_own_refusal(script, tmp_path):
     assert "--allow-incomplete" in stderr
 
 
+def test_a_missing_tool_or_a_crashed_judge_is_a_failed_operation_not_a_refusal(capsys):
+    sys.path.insert(0, str(DEMO))
+    import r1_exit
+
+    def stopped():
+        sys.exit("evaluate.py: no Result was built, so nothing was cited.\njudge exited 1")
+
+    with pytest.raises(SystemExit):
+        r1_exit.run(stopped)
+    assert json.loads(capsys.readouterr().out)["error_class"] == "operation_failed"
+
+
 def test_a_work_folder_that_is_not_empty_is_refused(tmp_path):
     (tmp_path / "kept").write_text("x")
     code, said, stderr = failed("range_report.py", tmp_path)

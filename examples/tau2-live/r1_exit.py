@@ -19,6 +19,11 @@ _SPEC.loader.exec_module(_FAILURE)
 _USAGE = 2  # argparse's exit status
 
 
+class Refusal(SystemExit):
+    """A command declining what it was asked (an incomplete case, a pack that does not judge it), as against failing
+    at it: exits as SystemExit does, and its object says `refused`."""
+
+
 def _say(cause: str) -> None:
     print(json.dumps(_FAILURE.failure(cause), sort_keys=True), flush=True)
 
@@ -31,8 +36,8 @@ def run(main) -> None:
     except SystemExit as e:
         if e.code in (None, 0, 130):
             raise
-        # A message is the script's own refusal; a bare status 2 is argparse's usage error.
-        _say("input" if e.code == _USAGE else "refused" if isinstance(e.code, str) else "other")
+        # A bare status 2 is argparse's usage error; anything a script did not mark as a refusal is a failure.
+        _say("refused" if isinstance(e, Refusal) else "input" if e.code == _USAGE else "other")
         raise
     except (FileNotFoundError, NotADirectoryError, IsADirectoryError, ValueError):
         traceback.print_exc()
