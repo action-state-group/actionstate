@@ -13,6 +13,7 @@ Environment: ``ARD_HOSTED_BUCKET`` (the bucket; with ``ARD_HOSTED_STORE_DIR`` a 
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 import os
 import sys
 import threading
@@ -44,6 +45,41 @@ def build_info() -> bytes:
     """What this image is (capsulectl release, demo commit), written at build time: never anything from the state."""
     lines = BUILD_FILE.read_text().splitlines() if BUILD_FILE.is_file() else []
     return json.dumps({"build": lines}, sort_keys=True).encode()
+
+
+#: A cut-only tick: under capsulectl-deal's 2 s floor for a witness request, so it records the checkpoint and sends nothing.
+CUT_ONLY = ("--deliver-for", "1ms")
+#: A delivering tick also cuts a checkpoint that has come due; none is sent this close to one, so no cut goes out unsaved.
+DUE_MARGIN_S = 10
+#: What the cut says of the checkpoint it made: the delivering tick, which cuts none, does not say it.
+CUT_FACTS = ("state", "tick", "checkpoint", "stamped_on_demand")
+
+
+def two_phase(party, name: str, *args, **kw) -> dict:
+    """``Party.tick`` or ``Party.stamp`` for a hosted book, in two phases (evidencebook#1765): cut and record the checkpoint,
+    snapshot the book to the bucket, then deliver. An instance that dies after the witness took a checkpoint leaves a
+    snapshot that holds it, so the restored book continues the witness's chain (without this it is refused, 409)."""
+    deadline = args[0] if name == "tick" and args else kw.get("deadline")
+    kind = "routine" if name == "tick" else (args[0] if args else kw.get("kind", "deal"))
+    stamp, made = ("--now",) if name == "stamp" else (), {}
+    for _ in range(2):  # again when the save took so long that the next checkpoint is about to come due
+        cut = party.run("tick", *stamp, *CUT_ONLY)
+        stamp = ()
+        if cut.get("state") == "ticked" and not made:  # the first: StampWait takes this or any later one as its receipt
+            made = {k: cut[k] for k in CUT_FACTS if k in cut}
+        bk.save_now(party.dir.parent)
+        if not _due_within(cut.get("due"), DUE_MARGIN_S):  # read after the save, just before the send
+            out = party.run("tick") if deadline is None else party.run_by(deadline, "tick")
+            return party._fed({**out, **made}, kind)
+    return party._fed({**cut, **made}, kind)  # nothing sent: the next poll cuts the due one, saves and sends
+
+
+def _due_within(due, seconds: float) -> bool:
+    try:
+        at = datetime.fromisoformat(str(due).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return (at - datetime.now(timezone.utc)).total_seconds() < seconds
 
 
 class HostedAgent:
@@ -98,7 +134,13 @@ class HostedAgent:
 
     def _watched(self, name: str, orig):
         def watched(*args, **kw):
-            out = orig(*args, **kw)
+            # ``orig`` is the party's bound method, or (while the agent is built) the class's, whose first argument is the party
+            party = getattr(orig, "__self__", None)
+            rest = args
+            if party is None and args:
+                party, rest = args[0], args[1:]
+            # a party with its capsulectl ticks in two phases; a test's stand-in has none and is only watched
+            out = two_phase(party, name, *rest, **kw) if hasattr(party, "ctl") else orig(*args, **kw)
             for p in (out.get("pending") or []) if isinstance(out, dict) else []:
                 text = " ".join(str(p.get("text") or "").split())[:300]  # the witness's own words (the HTTP status), no key or record
                 print(f"witness pending: {self.seller}: {name}: checkpoint {p.get('checkpoint')}: {p.get('reason')}: {text}", flush=True)

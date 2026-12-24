@@ -711,6 +711,9 @@ jobs:
           ARD_E2E=1 ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             python -m pytest -v examples/ard/tests/test_e2e.py
+          # the hosted seller's restore between its two stamp phases, on the same witness (evidencebook#1765)
+          ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" \
+            python -m pytest -v -rs examples/ard/hosted/tests/test_two_phase.py
       - name: the local witness took the run's stamps
         if: always() && steps.witness.outputs.log != ''
         env:

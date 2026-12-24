@@ -164,16 +164,16 @@ def test_no_step_tells_the_guest_to_click_submit():
     assert "answer Buy anyway" in _run(6) and "answer Dispute" in _run(7) and "answer Received" in _run(14)
 
 
-def test_step_1_labels_each_of_its_three_commands_and_says_which_one_to_run():
-    """#651: the first command is the outsider's, the other two are Action State's own and say which Mac each is for;
-    the intro says which model to choose and the Expect line shows the check passed (setup.sh's last line)."""
+def test_step_1_has_one_command_and_says_what_each_choice_leads_to():
+    """#1852, #1837: an outsider sees one command, each choice says what appears and what to type, and the Expect line
+    shows the check passed (setup.sh's last line). Action State's own commands have their own section."""
     step = re.search(r"^### 1\. .*?(?=^### )", RUNBOOK, re.M | re.S).group(0)
-    assert "\nAnyone outside Action State:\n\n```" in step
-    assert "Action State's own runs, on a new Mac:\n\n```" in step
-    assert "already has `~/ard-demo/evidencebook-skills` (run this one instead of the two above):\n\n```" in step
+    assert len(re.findall(r"^```$", step, re.M)) == 2 and "--main" not in step.split("**Expect:**")[0].replace("`--main`", "")
     assert "has you check that the model answers `hello`" in step
+    assert "type **1**" in step and "type **2**" in step and "Type `hello` in the chat" in step
     assert "Set-up is done at evidencebook-skills" in step and "provider" in step.split("**Expect:**")[1]
-    assert len(re.findall(r"^```$", step, re.M)) == 6  # three commands, each fenced once
+    own = RUNBOOK.split("\n## Action State's own set-up\n", 1)[1].split("\n## ", 1)[0]
+    assert "setup.sh\" --main" not in step and len(re.findall(r"^```$", own, re.M)) == 4
 
 
 def test_the_steps_run_1_to_8_then_the_runs_and_the_shut_down_is_not_a_third_numbering():
