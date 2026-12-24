@@ -5,10 +5,11 @@ terms pack, on your own Claude login, and read the result. It takes the steps of
 [outcome report quickstart](../../examples/quickstart/RUNBOOK.md) on three conversations instead of fifty.
 No Jev (hosted judge model) account or API key is needed.
 
-Status: every step run by hand with a live Claude judge, on both packs (the rerun after a mock run was not run).
+Status: every step run by hand with a live Claude judge, on the three packs (the rerun after a mock run with the
+FCA pack).
 
-Two packs run this way: the airline support outcomes pack and the EU AI Act obligations pack. There is no
-FCA pack yet.
+Three packs run this way: the airline support outcomes pack, the EU AI Act obligations pack and the
+[UK FCA Handbook pack](../../packs/uk-fca-handbook-obligations/README.md), an example over selected provisions.
 
 ## What you need
 
@@ -16,7 +17,7 @@ FCA pack yet.
 - Claude Code, installed and signed in (`claude auth status`).
 - `git`, `curl`, `jq`, `shasum`, `tar`, Python 3.10 or later with its `venv` module, and `gh` signed in
   (`gh auth login`).
-- About six Claude calls on your plan: one per conversation for each pack.
+- About nine Claude calls on your plan: one per conversation for each pack.
 
 ## Set up, once
 
@@ -92,6 +93,16 @@ python3 judge/run_case_set.py --profile tau2 \
   --from 2025-06-05 --to 2025-06-05 --seal --out ./eu-report "${judge_args[@]}"
 ```
 
+The UK FCA Handbook pack:
+
+```bash
+python3 judge/run_case_set.py --profile tau2 \
+  --spec packs/uk-fca-handbook-obligations/compiled/compiled.json \
+  --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
+  --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
+  --from 2025-06-05 --to 2025-06-05 --seal --out ./fca-report "${judge_args[@]}"
+```
+
 The conversations were recorded on 5 June 2025, which is why `--from` and `--to` name that day.
 
 Each command ends by printing a block of JSON, about a hundred lines. It worked when `report_build` in it shows
@@ -99,10 +110,10 @@ Each command ends by printing a block of JSON, about a hundred lines. It worked 
 
 ## Read the result
 
-Open `airline-report/report.html` and `eu-report/report.html` in a browser. Each page works offline.
+Open `airline-report/report.html`, `eu-report/report.html` and `fca-report/report.html` in a browser. Each page works offline.
 
 - The top of the page counts the conversations that met every rule that applied to them, and the rule checks
-  as **Met**, **Not met**, **Could not decide** or **Out of scope (did not arise)**. The EU page has a fifth
+  as **Met**, **Not met**, **Could not decide** or **Out of scope (did not arise)**. The EU and FCA pages have a fifth
   count, **Could not be checked**: a rule that is worked out from data a sample transcript does not carry, so
   no judge was asked. **Could not decide** means the judge was asked and could not tell. A verdict is one
   reading of one rule in one conversation, not a finding that any agent complies, or does not comply, with a
@@ -113,8 +124,9 @@ Open `airline-report/report.html` and `eu-report/report.html` in a browser. Each
   expected here.
 - Open the **Judged by** row to see the judge's model, `claude-cli:claude-sonnet-5-5`. If the page says
   **Verdicts are from a mock judge and are placeholders.**, the judge block above was not set: set it and run
-  the two commands again, changing `--out ./airline-report` to `--out ./airline-live` and `--out ./eu-report`
-  to `--out ./eu-live`, and open `airline-live/report.html` and `eu-live/report.html` instead. The old pages
+  the three commands again, changing `--out ./airline-report` to `--out ./airline-live`, `--out ./eu-report`
+  to `--out ./eu-live` and `--out ./fca-report` to `--out ./fca-live`, and open the reports in those folders
+  instead. The old pages
   still check out, but they hold the mock's verdicts.
 
 To check that a page is the one your book issued (use the `-live` path if you ran again):
@@ -122,9 +134,13 @@ To check that a page is the one your book issued (use the `-live` path if you ra
 ```bash
 capsulectl book report check --profile tau2 --page ./airline-report/report.html
 capsulectl book report check --profile tau2 --page ./eu-report/report.html
+capsulectl book report check --profile tau2 --page ./fca-report/report.html
 ```
 
 Each prints `"page":"match"` and `"verification":"VALID"`.
 
 The [EU AI Act pack's README](../../packs/eu-ai-act-obligations/README.md) lists what a conversation
 transcript can and cannot show, which is why many of its rows are not decided or out of scope.
+
+The FCA pack is an example over selected Handbook provisions, not a finding about any firm. These are airline
+conversations, so many of its rows are out of scope, and its record rows cannot be checked from a transcript.
