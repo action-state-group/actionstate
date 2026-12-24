@@ -1432,9 +1432,16 @@ def test_the_committed_manifest_pins_a_viewer_that_reads_standard_history_6():
     ver = lambda v: tuple(int(x) for x in v.removeprefix("v").split("."))  # noqa: E731
     assert ver(c["capsule-viewer-go"]["go_version"]) >= (0, 42, 1)
     assert ver(c["capsule-viewer-ts"]["npm"]["version"]) >= (0, 42, 1)
-    # one minor; a TypeScript-only patch (0.43.1: the words command) has no Go tag, and capsulectl links the Go module it built with
+    # one minor; a TypeScript-only patch (0.43.1: the words command) has no Go tag, and capsulectl links the Go module it built with.
+    # A company release links the viewer under its path in actionstate, which the set's entry cannot name yet (the pinned
+    # validator accepts the old module path only), so there the Go entry may stay at the last tag of the old path.
     go, ts = ver(c["capsule-viewer-go"]["go_version"]), ver(c["capsule-viewer-ts"]["npm"]["version"])
-    assert go[:2] == ts[:2] and go <= ts
+    tag = c["capsulectl"]["tag"]
+    assert go <= ts
+    if tag.startswith("actionstate/"):  # one company version: the npm package is the release's (docs/design/one-release.md)
+        assert ts == ver(tag.rsplit("/", 1)[1])
+    else:
+        assert go[:2] == ts[:2]
 
 
 def test_capsule_evidence_go_must_name_its_module_and_an_exact_version():
