@@ -1,0 +1,46 @@
+# A static, read-only listing of the demo sellers
+
+`build.py` writes the files that let a public ARD registry find the two hosted demo sellers. It publishes nothing: putting
+the tree on a host, and telling a registry about it, are separate steps taken by the person who operates the listing.
+
+Both sellers are **fictional demo sellers** of conference badges. Their history is sample history and the payment rail is
+simulated: no goods exist and no money moves.
+
+## Build
+
+It needs the Python packages the demo already uses, and reads the two hosted sellers over HTTPS:
+
+```bash
+python3 build.py --origin https://demo.example.ai --publisher demo.example.ai --out tree
+```
+
+`--publisher` is the domain inside each identifier (`urn:air:<publisher>:print:<name>`): the origin's host or its parent.
+Pick one you will keep, because the identifiers name it.
+
+The tree holds:
+
+| Path | What it is |
+|---|---|
+| `.well-known/ai-catalog.json`, `.well-known/ard.json` | The same ARD manifest (spec version 1.0) with one entry per seller |
+| `commitments/alder.json`, `commitments/kestrelwick.json` | Each seller's signed `evidence-commitment/1`, byte for byte as the seller serves it |
+| `commitments/policies/*.json` | The disclosure policy each commitment names |
+| `robots.txt` | The `Agentmap` line that points at the catalog |
+
+Serve `ai-catalog.json` as `application/ai-catalog+json` and `ard.json` as `application/ard+json`, over HTTPS.
+
+## Keep it current
+
+The sellers' own hosts stay the source. After a seller is republished or replaced, check the tree and rebuild it:
+
+```bash
+python3 build.py --check tree     # names each stale file, and exits 1 when there is one
+```
+
+The check compares the commitments and policy files. It does not compare the entry text, so rebuild after changing
+`build.py`.
+
+## What the listing does not do
+
+A visitor can find a seller and verify its signed commitment and policy. They cannot trade with it from this listing: the
+commitment's `ask.endpoint` is `ard:stage`, the demo buyer's own name for it. The History card inside each commitment is
+the one the seller signed when it was published, not a live one.
