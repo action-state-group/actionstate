@@ -455,6 +455,26 @@ the digest could try each likely content against it.
   adjudicator or audit copy carries it, nor does a keep copy carried inside a settlement report
   (u553), which `report.checkReceiptBundle` refuses.
 
+  **Code checks.** The holder's stand-alone keep `--bundle` of `deal report` carries, under the
+  bundle extension `x-deal-code-checks/v0`, what the everyday rules' code checks answered
+  (evidencebook#2875): `closed` (the report computes the deal as settled), `ruleset_id` and
+  `definition_digest` (null when no check ran `asg/everyday/*`), and `rules`, one entry per rule:
+  `rule` (its number), `rule_id`, `answer` (`pass`, `fail`, `not_applicable`, `not_evaluable`,
+  `not_run`), `record` (a record of the same bundle for the judged half to cite: its root, since a
+  check is private to the holder's journal) and `verdict` (the digest of the check's `verdict`
+  record, a name only); both are null for `not_run`. Only a
+  check whose action went ahead or was allowed counts (it passed, the person's answer let it
+  proceed, or an act or telling of its action followed with no authorization), and only checks under the newest one's definition digest. Several findings of a rule
+  answer as `fail` over `not_evaluable` over `pass` over `not_applicable`; a rule the rules
+  declare they do not measure, a limit left unchecked and a rule no finding names are `not_run`.
+  A `fail` entry, and no other, also has `approval`: `given` (the person said yes to that very
+  action and nothing of it went ahead without that yes), `missing` (an act or telling followed
+  the check with no authorization: no yes before it, a yes to something else, a later yes, or a
+  no) or `unknown` (the check did not ask). Over several failing checks of a rule, `missing`
+  stands over `unknown` over `given`, and `verdict` names that check's record. What was done
+  outside the deal's records is not seen.
+  It is unsigned, and no counterparty, adjudicator or audit copy carries it.
+
   The `rules_check_input` record is on the holder's private rules book, `deal/<deal_id>/rules`.
   That book is never part of a copy of the deal, and nothing that shares a deal reads it. The
   record has no statement and exactly one payload, the JCS form of an object with these members
