@@ -233,6 +233,8 @@ with no model; steps 2 to 5 are the same.
    the full records: never attach, send or publish it. A settlement page built before this
    (actionstate#2908) holds amounts, models and the other side's node id even with receipts
    off; tell the person not to forward one.
+   For a settlement report, step 6 hands over the page alone, never the bundle: the bundle
+   holds every record.
 5. **Check.** `capsulectl book report check --profile NAME --page report.html` must say
    `match`. Anything else (`mismatch`, `no sealed record`, `not covered by a checkpoint`)
    is reported verbatim and the page is not handed over.
