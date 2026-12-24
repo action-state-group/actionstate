@@ -1210,30 +1210,28 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 	return kept
 }
 
-// caseCommitments is the payload commitments of value's case_bundle records.
-func caseCommitments(value any) map[string]bool {
+// caseCommitments is what bundle's case_bundle records commit to, read where
+// the page reads it: a record's own disclosed agent_input. The same words
+// anywhere else commit to nothing.
+func caseCommitments(bundle any) map[string]bool {
+	b, _ := bundle.(map[string]any)
+	records, _ := b["records"].([]any)
+	disclosures, _ := b["disclosures"].(map[string]any)
 	out := map[string]bool{}
-	var walk func(any)
-	walk = func(v any) {
-		switch v := v.(type) {
-		case map[string]any:
-			if v["record_type"] == "case_bundle" {
-				commitments, _ := v["payload_commitments"].([]any)
-				for _, c := range commitments {
-					if text, ok := c.(string); ok {
-						out[text] = true
-					}
-				}
-			}
-			for _, member := range v {
-				walk(member)
-			}
-		case []any:
-			for _, item := range v {
-				walk(item)
+	for _, r := range records {
+		record, _ := r.(map[string]any)
+		id, _ := record["capsule_id"].(string)
+		disclosed, _ := disclosures[id].(map[string]any)
+		input, _ := disclosed["agent_input"].(map[string]any)
+		if input["record_type"] != "case_bundle" {
+			continue
+		}
+		commitments, _ := input["payload_commitments"].([]any)
+		for _, c := range commitments {
+			if text, ok := c.(string); ok {
+				out[text] = true
 			}
 		}
 	}
-	walk(value)
 	return out
 }
