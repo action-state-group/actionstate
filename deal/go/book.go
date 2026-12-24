@@ -87,11 +87,6 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 			return Sealed{}, fieldError("counterparty_class", " is the buyer's statement of how it paid: you are the "+d.Role)
 		}
 	}
-	if commitsToOrder(in.Body) {
-		if err := s.refuseOrder(ctx, d); err != nil {
-			return Sealed{}, err
-		}
-	}
 	logID := d.OwnLogID
 	if logID == "" {
 		if !isAgreement(in.Body) {
@@ -198,6 +193,11 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 		}
 		payload, digest, err := xdealv1.Encode(rec)
 		if err != nil {
+			return placeappend.Try{}, err
+		}
+		// Held on the record as encoded: no caller's body or callback gets
+		// round it.
+		if err := s.refuseOrderRecord(ctx, d, payload); err != nil {
 			return placeappend.Try{}, err
 		}
 		entry, err := xdealv1.BookEntry(rec, prevID)

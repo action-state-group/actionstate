@@ -281,7 +281,7 @@ func (s *dealSession) commitOrder(ctx context.Context, dealID string, ev *dealEv
 // the buyer's later records. It carries the commitment only.
 func sendOrderStatement(pair []byte, path string, out map[string]any) {
 	push := v1Push{Record: pair}
-	out["send"] = "send this to the other side, for their deal receive: they count none of your later records without it"
+	out["send"] = "send the other side the file, for their deal receive: they count none of your later records without it"
 	if path != "" {
 		data, err := json.Marshal(push)
 		if err == nil {
@@ -293,7 +293,8 @@ func sendOrderStatement(pair []byte, path string, out map[string]any) {
 		}
 		out["file_error"] = err.Error()
 	}
-	out["record"] = push.Record
+	out["send"] = "save send_file alone as a file and send that to the other side, for their deal receive: they count none of your later records without it"
+	out["send_file"] = push
 }
 
 func (s *dealSession) sealOrderCommitment(ctx context.Context, dealID, protocol, detail string) ([]byte, error) {
