@@ -351,7 +351,7 @@ def assess_again(maya: pt.Party, ev: Evidence | None, seller: str, seller_key: s
     if ev is None:
         raise NotGoNow(f"I have no current assessment of {name}, so nothing was paid. Ask me to assess the sellers again.")
     try:
-        maya.stamp()  # records after the last checkpoint leave a deal's report, and its ruling, unreadable
+        maya.wait_checkpoint(witness=False)  # records after the last checkpoint leave a deal's report, and its ruling, unreadable
         now = assess(maya, ev, seller_key, price_msat, pack)
     except pt.Refused as exc:
         raise pt.Refused(f"I could not check my records on {name} again, so nothing was paid. Ask me to assess "

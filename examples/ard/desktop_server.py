@@ -1978,7 +1978,7 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
     import receipt
 
     try:
-        p.stamp()
+        p.wait_checkpoint(pt.STAMP_WAIT_S, witness=False)
     except pt.Refused as exc:
         p.log(f"stamp for the deal's state after her statement: {exc!r}")
     try:

@@ -3,6 +3,8 @@ RUNBOOK steps 8, 13 and 15 never tell the person to ask again in a minute. ``Par
 is cut, not when the witness has taken it; the card waits as the receipt does (``wait_checkpoint``)."""
 from __future__ import annotations
 
+import pathlib
+
 import pytest
 
 import party as pt
@@ -42,7 +44,7 @@ def test_a_stamp_the_witness_has_not_taken_yet_is_cut_again_until_it_does(monkey
     p = pt.Party.__new__(pt.Party)
     p.name, ticks = "x", [{"state": "ticked", "checkpoint": 1, "delivered": []},
                           {"state": "ticked", "checkpoint": 2, "delivered": [2]}]
-    p.stamp = lambda *a: ticks.pop(0)
+    p.tick = lambda *a: ticks.pop(0)
     assert p.wait_checkpoint(pt.STAMP_WAIT_S)["delivered"] == [2] and not ticks
 
 
@@ -50,26 +52,33 @@ def test_with_no_witness_the_wait_ends_at_the_cut_stamp(monkeypatch):
     monkeypatch.setenv("ARD_WITNESS", "off")
     p = pt.Party.__new__(pt.Party)
     p.name, ticks = "x", [{"state": "ticked", "checkpoint": 1, "delivered": []}]
-    p.stamp = lambda *a: ticks.pop(0)  # a second call would raise IndexError: no 30 s of retries
+    p.tick = lambda *a: ticks.pop(0)  # a second call would raise IndexError: no 30 s of retries
     assert p.wait_checkpoint(pt.STAMP_WAIT_S)["state"] == "ticked"
 
 
-def test_the_first_checkpoint_of_a_wait_is_the_steps_and_each_one_cut_again_is_a_retry(monkeypatch):  # #728
-    kinds, ticks = [], iter([{"state": "ticked", "checkpoint": 1, "delivered": []},
-                             {"state": "ticked", "checkpoint": 2, "delivered": []},
-                             {"state": "ticked", "checkpoint": 3, "delivered": [3]}])
-    monkeypatch.setattr(pt, "witnessed", lambda: True)
+def test_a_wait_takes_no_stamp_off_the_schedule(monkeypatch):
+    """evidencebook#2033: the wait is the cadence's own poll; ``deal tick --now`` is never sent."""
+    monkeypatch.setenv("ARD_WITNESS", "public")
     monkeypatch.setattr(pt.time, "sleep", lambda s: None)
+    verbs, answers = [], iter([{"state": "not_due"}, {"state": "ticked", "checkpoint": 1, "delivered": [1]}])
+    p = pt.Party.__new__(pt.Party)
+    p.name, p.dir = "x", pathlib.Path("/nowhere/x")
+    p.run = lambda *a: verbs.append(a) or next(answers)
+    monkeypatch.setattr(pt.feeds, "stamp", lambda *a: None)
+    assert p.wait_checkpoint(1)["checkpoint"] == 1 and verbs == [("tick",), ("tick",)]
 
-    class P:
-        def stamp(self, kind="deal"):
-            kinds.append(kind)
-            return next(ticks)
 
-        def log(self, line):
-            pass
-    pt.Party.wait_checkpoint(P(), 600)
-    assert kinds == ["deal", "retry", "retry"], kinds
+def test_a_checkpoint_another_threads_poll_cut_after_the_wait_began_ends_it(monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "public")
+    monkeypatch.setattr(pt.time, "sleep", lambda s: None)
+    p = pt.Party.__new__(pt.Party)
+    p.name = "x"
+
+    def tick(*a):
+        p._cut = (pt.time.monotonic(), {"state": "ticked", "checkpoint": 4, "delivered": [4]})
+        return {"state": "not_due"}
+    p.tick = tick
+    assert p.wait_checkpoint(1)["checkpoint"] == 4
 
 
 def _waited(monkeypatch, tick):
@@ -79,7 +88,7 @@ def _waited(monkeypatch, tick):
     monkeypatch.setattr(pt.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(pt.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
     p = pt.Party.__new__(pt.Party)
-    p.name, p.stamp, p.log = "x", lambda *a: tick(), lambda line: None
+    p.name, p.tick, p.log = "x", lambda *a: tick(), lambda line: None
     return p.wait_checkpoint(pt.STAMP_WAIT_S)
 
 
