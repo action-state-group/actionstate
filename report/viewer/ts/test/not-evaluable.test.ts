@@ -245,4 +245,17 @@ for (const [page, optIn] of [
     const { root } = await draw(bundle);
     expect(lines(root)).toEqual([`readiness ${SHOWN}`]);
   });
+
+  it(`${page}: an empty path names the member called ""`, async () => {
+    const { root } = await one({ ...MEMBER, path: "" }, { "": "airline" });
+    expect(lines(root)).toEqual([SHOWN]);
+  });
+
+  it(`${page}: the line stands beside the producer's own reason`, async () => {
+    const { root } = await one(MEMBER, DAY, {
+      reason: "capsule_signature_did_not_verify",
+    });
+    expect(lines(root)).toEqual([SHOWN]);
+    expect(root.querySelector("[data-reason-code]") === null).toBe(!optIn);
+  });
 }

@@ -56,10 +56,6 @@ function valueAt(payload: unknown, path: string): string | undefined {
     : text;
 }
 
-/** Absent, or a non-empty string: anything else makes the member malformed. */
-const optionalName = (v: unknown): boolean =>
-  v === undefined || (typeof v === "string" && v !== "");
-
 function unusable(
   claim: ResultClaim,
   member: unknown,
@@ -68,7 +64,10 @@ function unusable(
   if (!isObj(member)) return undefined;
   const { kind, field, record, path } = member;
   if (typeof field !== "string" || field === "") return undefined;
-  if (![record, path].every(optionalName)) return undefined;
+  // `path` may be empty: the producer writes a member named "" that way.
+  if (record !== undefined && (typeof record !== "string" || record === ""))
+    return undefined;
+  if (path !== undefined && typeof path !== "string") return undefined;
   if (kind === "zero_divisor") return { say: "zero", field };
   if (kind !== "unusable_value") return undefined;
   const unknown: Unusable = { say: "unknown", field };
