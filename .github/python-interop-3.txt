@@ -1,7 +1,8 @@
 # The Python packages the CI jobs test against until releases carry evidence-interop/3
 # (https://github.com/action-state-group/capsule-evidence/issues/1167). agent-action-capsule is
 # the commit of .github/aac-ref; capsule-evidence is the commit the go.mod files pin. The
-# published packages keep their lower bounds. This file goes with those releases.
+# published packages keep their lower bounds. This file goes with those releases;
+# .github/release_plan.py refuses an actionstate release while it is here.
 agent-action-capsule @ git+https://github.com/action-state-group/agent-action-capsule@f01e887eb20c3ecf5b04676a29f3cbdcf82c4044#subdirectory=python
 checkpointed-local-log @ git+https://github.com/action-state-group/checkpointed-local-log@e84e41b5784e8936804e84e0b64550d993f31308#subdirectory=python
 capsule-evidence @ git+https://github.com/action-state-group/capsule-evidence@ab24ec3ba9c920ec66d4bcd33c0cb3f3b88569dd#subdirectory=python
