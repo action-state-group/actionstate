@@ -108,6 +108,8 @@ func TestCodeChecksSayWhetherTheYesWasThere(t *testing.T) {
 			Act: &dealAct{Action: "commit", Direction: "in", Reverses: "p"}}}}, ""},
 		"an unapproved cancel that returns money": {[]sealedEvent{held, {Event: dealEvent{Kind: "act",
 			Act: &dealAct{Action: "commit", Direction: "in", Reverses: "p", Unchecked: true}}}}, "missing"},
+		"an older check's yes taken back, then done on it": {[]sealedEvent{held, yes("y", "c", true), yes("n", "c", false),
+			check("c2", "commit", "pause"), act("y")}, "missing"},
 		"yes, then no, then done":    {[]sealedEvent{held, yes("y", "c", true), yes("n", "c", false), act("y")}, "missing"},
 		"yes, no, yes, then done":    {[]sealedEvent{held, yes("y", "c", true), yes("n", "c", false), yes("y2", "c", true), act("y2")}, "missing"},
 		"yes, then no, nothing done": {[]sealedEvent{held, yes("y", "c", true), yes("n", "c", false)}, ""},

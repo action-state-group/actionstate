@@ -72,6 +72,7 @@ func checkApprovals(events []sealedEvent) map[string]string {
 	// A check answered anything but proceed: no later yes to it counts
 	// (actionstate#2969).
 	saidNo := map[string]bool{}
+	approves := map[string]string{} // approval -> the check it answers
 	for _, se := range events {
 		action, authorized := "", ""
 		switch ev := se.Event; {
@@ -83,6 +84,7 @@ func checkApprovals(events []sealedEvent) map[string]string {
 		case ev.Kind == "approval" && ev.Approval != nil:
 			// "user" answered in their own words, "agent_card" answered the card;
 			// either authorizes a payment (xdealv1 personApprover).
+			approves[se.CapsuleID] = ev.Approval.Check
 			switch a := ev.Approval; {
 			case !a.Proceed:
 				saidNo[a.Check] = true
@@ -96,6 +98,10 @@ func checkApprovals(events []sealedEvent) map[string]string {
 			action, authorized = ev.Disclosure.action(), ev.Disclosure.AuthorizedBy
 		}
 		if check := latest[action]; action != "" && check != "" && (authorized == "" || saidNo[check]) {
+			missing[check] = true
+		}
+		// The yes it names may be of an earlier check than the latest one.
+		if check := approves[authorized]; action != "" && saidNo[check] {
 			missing[check] = true
 		}
 	}
