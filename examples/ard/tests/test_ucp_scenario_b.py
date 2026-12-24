@@ -422,5 +422,41 @@ def test_a_spent_agreement_is_refused_before_the_person_is_asked(monkeypatch):
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
     monkeypatch.setattr(ds, "_ucp", lambda: pytest.fail("nothing is asked or sent"))
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     with pytest.raises(ds.Said, match="already used"):
         ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+
+
+@pytest.mark.parametrize("outcome", ["placed, not saved", "answer lost"])
+def test_a_code_that_may_be_spent_is_not_asked_about_again(monkeypatch, outcome):
+    """#2448: an order that may exist, or one this window could not save, is not put to the person a second time."""
+    import threading
+    import types
+    from ucp import demo as d
+    import desktop_server as ds
+    calls = []
+
+    def buy(*a):
+        calls.append(a)
+        if outcome == "answer lost":
+            raise d.Refused("The answer was lost.", order_unknown=True)
+        return types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+
+    def broken(*a):
+        raise OSError("disk full")
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=broken), pay_lock=threading.Lock(), deals=[], keys={"sparrow": "k"},
+                              rail=types.SimpleNamespace(SEALED="simulated"))
+    agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
+    monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=buy))
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
+    monkeypatch.setattr(ds, "_count_order", lambda *a: None)
+    if outcome == "answer lost":
+        with pytest.raises(ds.Said):
+            ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+    else:
+        ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+    assert s.deals == []
+    with pytest.raises(ds.Said, match="already used"):
+        ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+    assert len(calls) == 1
