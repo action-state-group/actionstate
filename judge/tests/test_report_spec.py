@@ -1020,6 +1020,103 @@ class RecordProblems(unittest.TestCase):
         self.assertIn("'amount'", rows[1][UNREADABLE])
 
 
+class NotEvaluableMember(unittest.TestCase):
+    """x-not-evaluable (evidencebook#2110): the kind and the spec's own field name, never a value."""
+    MARKER = "marker-7f3a-private"
+
+    def spec(self, claims, fields=None, metrics=(), **extra):
+        source = {"name": "orders", "kind": "record", "fields": fields or {"n": "amounts.n"}}
+        return dict({"id": "not-evaluable-test", "version": 1, "group_by": "day", "sources": [source],
+                     "metrics": list(metrics), "claims": claims}, **extra)
+
+    def document(self, spec, rows):
+        rows = [{"day": "d1", "__capsule_id": hashlib.sha256(cid.encode()).hexdigest(), **row}
+                for cid, row in rows]
+        docs, _ = build_documents(spec, {"orders": rows}, "2026-12-23T00:00:00Z")
+        _validate(docs["d1"])
+        return docs["d1"]
+
+    def member(self, spec, rows):
+        return [c.get("x-not-evaluable") for c in self.document(spec, rows)["claims"]]
+
+    def rid(self, cid):
+        return hashlib.sha256(cid.encode()).hexdigest()
+
+    CLAIM = [{"id": "small", "kind": "forall", "source": "orders", "assert": "n < 5"}]
+
+    def test_an_unusable_value_names_its_record_and_path_and_never_the_value(self):
+        for value in ("airline", self.MARKER):
+            doc = self.document(self.spec(self.CLAIM), [("a", {"n": 1}), ("b", {"n": value})])
+            self.assertEqual(doc["claims"][0]["x-not-evaluable"],
+                             {"kind": "unusable_value", "field": "n", "record": self.rid("b"), "path": "amounts.n"})
+            self.assertNotIn(value, json.dumps(doc))
+
+    def test_a_zero_divisor(self):
+        claim = [dict(self.CLAIM[0], **{"assert": "10 / n > 1"})]
+        self.assertEqual(self.member(self.spec(claim), [("a", {"n": 0})]),
+                         [{"kind": "zero_divisor", "field": "n", "record": self.rid("a")}])
+
+    def test_a_sum_over_non_numbers_is_the_same_in_either_row_order(self):
+        spec = self.spec([{"id": "total", "kind": "threshold", "metric": "total", "op": "<", "value": 5}],
+                         metrics=[{"name": "total", "source": "orders", "op": "sum", "field": "n"}])
+        rows = [("a", {"n": "x"}), ("b", {"n": "y"}), ("c", {})]
+        first = self.member(spec, rows)
+        self.assertEqual(first[0]["kind"], "unusable_value")
+        self.assertEqual(first[0]["record"], min(self.rid("a"), self.rid("b")))
+        self.assertEqual(self.member(spec, rows[::-1]), first)
+
+    def test_a_metric_where_failure_is_the_same_in_either_row_order(self):
+        spec = self.spec([{"id": "few", "kind": "threshold", "metric": "big", "op": "<", "value": 5}],
+                         metrics=[{"name": "big", "source": "orders", "op": "count", "where": "n > 1"}])
+        rows = [("a", {}), ("b", {"n": "y"})]
+        first = self.member(spec, rows)
+        self.assertEqual(first[0]["record"], self.rid("b"))
+        self.assertEqual(self.member(spec, rows[::-1]), first)
+
+    def test_a_missing_field_alone_has_no_member_and_changes_none(self):
+        self.assertEqual(self.member(self.spec(self.CLAIM), [("a", {})]), [None])
+        rows = [("a", {}), ("b", {"n": "y"})]
+        first = self.member(self.spec(self.CLAIM), rows)
+        self.assertEqual(first[0]["record"], self.rid("b"))
+        self.assertEqual(self.member(self.spec(self.CLAIM), rows[::-1]), first)
+
+    def test_a_field_with_no_explicit_payload_path_has_none(self):
+        spec = self.spec(self.CLAIM, fields={"other": "amounts.n"})
+        self.assertEqual(self.member(spec, [("a", {"n": "y"})]),
+                         [{"kind": "unusable_value", "field": "n", "record": self.rid("a")}])
+        spec["sources"][0].update(kind="tool_result", fields={"n": "n"})
+        self.assertEqual(self.member(spec, [("a", {"n": "y"})]),
+                         [{"kind": "unusable_value", "field": "n", "record": self.rid("a")}])
+
+    def test_a_divisor_over_metrics_names_the_metric_and_no_record(self):
+        spec = self.spec([{"id": "share", "kind": "threshold", "metric": "seen", "op": "<", "value": "seen / none"}],
+                         metrics=[{"name": "seen", "source": "orders", "op": "count"},
+                                  {"name": "none", "source": "orders", "op": "count", "where": "n > 100"}])
+        self.assertEqual(self.member(spec, [("a", {"n": 1})]), [{"kind": "zero_divisor", "field": "none"}])
+
+    def test_a_value_read_through_a_nested_path_names_no_projection(self):
+        spec = self.spec([{"id": "total", "kind": "threshold", "metric": "total", "op": "<", "value": 5}],
+                         fields={"amount": "payment", "amount.msat": "alternate"},
+                         metrics=[{"name": "total", "source": "orders", "op": "sum", "field": "amount.msat"}])
+        self.assertEqual(self.member(spec, [("a", {"amount": {"msat": "x"}})]),
+                         [{"kind": "unusable_value", "field": "amount.msat", "record": self.rid("a")}])
+
+    def test_the_cause_scan_never_fails_a_report_the_metric_did_not(self):
+        claims = [{"id": "few", "kind": "threshold", "metric": "big", "op": "<", "value": 5}]
+        metrics = [{"name": "big", "source": "orders", "op": "count", "where": "n > 0 and 1 / 0"}]
+        rows = [("a", {}), ("b", {"n": 1})]
+        for extra in ({}, {"id": "tau2-airline-no-judge"}):
+            self.assertEqual(self.member(self.spec(claims, metrics=metrics, **extra), rows), [None])
+
+    def test_a_legacy_spec_version_gets_no_member(self):
+        spec = self.spec(self.CLAIM, id="tau2-airline-no-judge")
+        rows = [("a", {"n": "y"}), ("b", {})]
+        with mock.patch("report_spec._value_cause", return_value=None):
+            without = json.dumps(self.document(spec, rows))
+        self.assertEqual(json.dumps(self.document(spec, rows)), without)
+        self.assertNotIn("x-not-evaluable", without)
+
+
 class BuildDocuments(unittest.TestCase):
     SPEC = {
         "id": "test-spec", "version": 1, "title": "Test report",

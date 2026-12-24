@@ -667,10 +667,92 @@ def _problem_text(what, expr, e):
     return f"{what} {expr!r}: {e}"
 
 
+def _value_cause(e):
+    """The x-not-evaluable kind and field of an error that is a value the expression cannot use, else None.
+    Only the kind and the field: never the value or any other record text. `field` is a name out of the
+    spec's own expression (safe_expr). A missing field is no cause here, and neither is a derived value
+    other than a zero divisor (the field itself does not hold it)."""
+    if not isinstance(e, RecordValueError) or (e.derived and not e.divisor):
+        return None
+    return {"kind": "zero_divisor" if e.divisor else "unusable_value", "field": e.field}
+
+
+def _row_cause(e, row):
+    """_value_cause(e) naming the record (capsule id) the value was read from, or None."""
+    cause = _value_cause(e)
+    if cause is not None and "__capsule_id" in row:
+        cause["record"] = row["__capsule_id"]
+    return cause
+
+
+def _metric_causes(metric, rows):
+    """Every value cause among all of `metric`'s rows, not only the first one compute_metric() stops
+    at, so the one reported never depends on row order. It changes no verdict: an unreadable row or a
+    missing field is no value cause, and a row compute_metric() never reached cannot fail the report.
+    A value read through _row_value's nested path, not the row's own field, is marked `nested`: the
+    field's projection is not where it came from."""
+    if any(UNREADABLE in r for r in rows):
+        return []
+    causes = []
+    for r in rows:
+        try:
+            if metric.get("where") is not None and not eval_expr(metric["where"], r):
+                continue
+        except (MissingField, RecordValueError) as e:
+            causes.append(_row_cause(e, r))
+            continue
+        except ExprError:
+            continue
+        field = metric.get("field")
+        if metric["op"] not in ("sum", "count_distinct") or not field:
+            continue
+        v = _row_value(r, field)
+        if v is _MISSING:
+            continue
+        unusable = (not _in_range_number(v) if metric["op"] == "sum"
+                    else not isinstance(v, (str, int, float)) or isinstance(v, bool))
+        if unusable:
+            cause = _row_cause(RecordValueError("unusable metric operand", field, v), r)
+            if field not in r:
+                cause["nested"] = True
+            causes.append(cause)
+    return [c for c in causes if c is not None]
+
+
+def _payload_path(spec, source_name, field):
+    """The record payload path `field` of a source was projected from, only when that is explicit: the
+    `fields:` entry of a source whose rows are records' own payloads. None otherwise (a built-in,
+    joined, tool-result or flattened field)."""
+    for source in spec.get("sources") or []:
+        if source["name"] == source_name and source.get("kind") in ("case", "record"):
+            path = (source.get("fields") or {}).get(field)
+            return path if isinstance(path, str) else None
+    return None
+
+
+def _one_cause(spec, found, cited):
+    """The one x-not-evaluable member of a claim out of `found` [(source name or None, cause)]: the
+    smallest by (record, field, kind), so row order never changes it. `record` stays only when the
+    claim cites that record, and `path` only beside a `record`."""
+    members = []
+    for source, cause in found:
+        member = dict(cause)
+        nested = member.pop("nested", False)
+        if member.get("record") not in cited:
+            member.pop("record", None)
+        elif member["kind"] == "unusable_value" and not nested:
+            path = _payload_path(spec, source, member["field"])
+            if path is not None:
+                member["path"] = path
+        members.append(member)
+    return min(members, key=lambda m: ("record" not in m, m.get("record", ""), m["field"], m["kind"],
+                                       m.get("path", "")))
+
+
 UNREAD = object()  # one row's result when an expression could not be decided over it
 
 
-def _eval_rows(what, expr, rows, problems, stop_at_problem):
+def _eval_rows(what, expr, rows, problems, stop_at_problem, causes=None):
     """[(row, value or UNREAD)] for `expr` (the spec key `what`) over `rows`. A record problem (a missing field,
     or a value the expression cannot use) leaves that row UNREAD and its reason is appended to `problems`;
     a spec mistake raises.
@@ -681,6 +763,9 @@ def _eval_rows(what, expr, rows, problems, stop_at_problem):
             out.append((r, eval_expr(expr, r)))
         except (MissingField, RecordValueError) as e:
             problems.append(_problem_text(what, expr, e))
+            cause = _row_cause(e, r)
+            if causes is not None and cause is not None:
+                causes.append(cause)
             out.append((r, UNREAD))
             if stop_at_problem:
                 break
@@ -774,7 +859,8 @@ def _examined(spec, group_rows, name):
     return set()
 
 
-def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out_of_scope=None, states=None):
+def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out_of_scope=None, states=None,
+                   causes=None):
     """One group's (criterion_verdicts, report_digests, metric_values) --
     every claim in the spec, evaluated over only this group's own rows.
 
@@ -807,13 +893,18 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
     the evidence state of a not_evaluable claim} (Evidence Result v0 section 1: GAP when
     no record was found to check, INSUFFICIENT when records were found but cannot be
     read or decided on, UNKNOWN when whether any record backs the claim was not
-    established); metric_values holds None for an unknown metric."""
+    established); metric_values holds None for an unknown metric. `causes`, when given,
+    is filled with {claim id: the claim's x-not-evaluable member} for a claim a value
+    left not_evaluable (_value_cause); a legacy spec version gets none."""
     reasons = {} if reasons is None else reasons
     states = {} if states is None else states
     out_of_scope = {} if out_of_scope is None else out_of_scope
+    causes = {} if causes is None else causes
+    found = {}  # claim id -> [(source name or None, value cause)]
     group_rows = {name: [r for r in rows if r.get(group_field) == group_key] for name, rows in rows_by_name.items()}
 
-    metric_values, metric_cited, metric_unknown = {}, {}, {}
+    legacy = legacy_ungranted(f"{spec.get('id')}@{spec.get('version')}")
+    metric_values, metric_cited, metric_unknown, metric_causes = {}, {}, {}, {}
     for m in spec.get("metrics", []):
         if m["source"] not in group_rows:
             raise ReportSpecError(f"metric {m['name']!r}: unknown source {m['source']!r}")
@@ -829,12 +920,13 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             metric_values[m["name"]] = None
             metric_unknown[m["name"]] = str(e)
             metric_cited[m["name"]] = _cited(group_rows[m["source"]])
+            if not legacy:
+                metric_causes[m["name"]] = [(m["source"], c) for c in _metric_causes(m, group_rows[m["source"]])]
         except ExprError as e:
             raise ReportSpecError(f"metric {m['name']!r}: where {m.get('where')!r}: {e}") from e
 
     base_rows = group_rows.get(spec["sources"][0]["name"], [])
     verdicts, digests = {}, {}
-    legacy = legacy_ungranted(f"{spec.get('id')}@{spec.get('version')}")
 
     def zero_rows(claim, why, examined):
         # Readable sources, nothing to check: did not apply when the switch
@@ -882,6 +974,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 verdicts[cid] = "not_evaluable"
                 reasons[cid] = metric_unknown[unknown[0]]
                 states[cid] = "INSUFFICIENT"
+                found[cid] = [c for n in unknown for c in metric_causes.get(n, [])]
                 continue
             left = metric_values[metric_name]
             if not cited:
@@ -898,6 +991,8 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 verdicts[cid] = "not_evaluable"
                 reasons[cid] = _problem_text("value", value, e)
                 states[cid] = "INSUFFICIENT"
+                cause = _value_cause(e)  # over metrics, so it names a metric and no record
+                found[cid] = [] if cause is None else [(None, cause)]
                 continue
             except ExprError as e:
                 raise ReportSpecError(f"claim {cid!r}: value {value!r}: {e}") from e
@@ -924,9 +1019,11 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
 
             def rows_of(what, expr, rows, found):
                 try:
-                    return _eval_rows(what, expr, rows, found, legacy)
+                    return _eval_rows(what, expr, rows, found, legacy, row_causes)
                 except ExprError as e:  # a spec mistake: syntax, an operator the language refuses
                     raise ReportSpecError(f"claim {cid!r}: {'filter' if what != 'assert' else what} {expr!r}: {e}") from e
+
+            row_causes = []
 
             def undecided(reason):
                 verdicts[cid] = "not_evaluable"
@@ -966,6 +1063,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             if not source_rows:
                 if problems:
                     undecided(problems[0])
+                    found[cid] = [(claim["source"], c) for c in row_causes]
                     continue
                 why = (f"no {claim['source']!r} row matches where {claim['where']!r}: nothing to check"
                        if claim.get("where") is not None and group_rows[claim["source"]]
@@ -982,6 +1080,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 verdicts[cid] = "not_met"
             elif problems:
                 undecided(problems[0])
+                found[cid] = [(claim["source"], c) for c in row_causes]
             else:
                 verdicts[cid] = "met"
         else:
@@ -994,6 +1093,10 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
         # a legacy spec version's Results are byte-pinned: every undecided claim there has always sealed GAP
         for cid in states:
             states[cid] = "GAP"
+    else:
+        for cid, claim_causes in found.items():
+            if claim_causes:
+                causes[cid] = _one_cause(spec, claim_causes, set(digests[cid]))
     return verdicts, digests, metric_values
 
 
@@ -1092,9 +1195,9 @@ def build_documents(spec, rows_by_name, generated_at):
 
     docs, group_results = {}, []
     for group_key in group_keys:
-        reasons, oos, states = {}, {}, {}
+        reasons, oos, states, causes = {}, {}, {}, {}
         verdicts, digests, metric_values = evaluate_group(spec, group_key, rows_by_name, group_field, reasons, oos,
-                                                          states)
+                                                          states, causes)
         try:
             doc = build_result_v0_for_day(
                 f"{group_field}:{group_key}", [(str(group_key), verdicts, digests, tiers)],
@@ -1103,8 +1206,10 @@ def build_documents(spec, rows_by_name, generated_at):
                 never_out_of_scope=frozenset(c["id"] for c in spec["claims"] if c.get("never_out_of_scope")),
                 out_of_scope_allowed=frozenset(c["id"] for c in spec["claims"] if grants_out_of_scope(spec, c)),
                 # Result v0 section 1: why each undecided claim has no verdict (evaluate_group's `states`)
-                claim_extras={str(group_key): {cid: {"evidence_state": states[cid]}
-                                               for cid, v in verdicts.items() if v == "not_evaluable"}})
+                claim_extras={str(group_key): {
+                    cid: {"evidence_state": states[cid],
+                          **({"x-not-evaluable": causes[cid]} if cid in causes else {})}
+                    for cid, v in verdicts.items() if v == "not_evaluable"}})
         except RollupError as e:
             raise ReportSpecError(f"group {group_key!r}: {e}") from e
         doc["view"]["title"] = render_title(spec, group_key, metric_values)
