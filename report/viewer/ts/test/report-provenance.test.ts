@@ -270,10 +270,9 @@ for (const { card, file, page } of CARDS) {
     // the checker_ref itself must never surface as a "recomputed" name
     expect(judge.textContent).not.toContain("recompute.check_a");
     // against the judged results where the claims state their tier
-    expect(judge.textContent).toMatch(
-      new RegExp(
-        `judge not stated for 1 of (${total}|${judged.length} judged) results`,
-      ),
+    const against = card === "EU" ? judged.length : total;
+    expect(judge.textContent).toContain(
+      `judge not stated for 1 of ${against} judged results`,
     );
   });
 
@@ -290,12 +289,20 @@ for (const { card, file, page } of CARDS) {
     // count as recomputed, not as one more judged result under that pin.
     one.epistemic_type = "recomputed_determination";
     one.checker_ref = "recompute.check_b";
+    // and one judged result that states no judge: counted against the judged
+    // results, which the recomputed one is not among
+    delete judged[1]!.judge_pin_digest;
+    delete judged[1]!.judge_pin;
     const { bundle } = await sealEvidenceBundle(source);
     const judge = line(block(await render(bundle), page), "judge");
     // named by its own checker, distinct from any pre-existing recomputed
     // reports this fixture already carries
     expect(judge.textContent).toContain('"recompute.check_b" (1)');
-    expect(judge.textContent).toContain(`(${pinned - 1} of ${total} results)`);
+    expect(judge.textContent).toContain(`(${pinned - 2} of ${total} results)`);
+    const against = (card === "EU" ? pinned : total) - 1;
+    expect(judge.textContent).toContain(
+      `judge not stated for 1 of ${against} judged results`,
+    );
   });
 
   it(`${card} card: judge absent: withheld reports read "withheld", with the count, and no judge is named`, async () => {

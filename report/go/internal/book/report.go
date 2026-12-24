@@ -364,12 +364,6 @@ func reportCommands() *cobra.Command {
 				return err
 			}
 		}
-		var unsized []string
-		if view.CaseSet != nil {
-			if unsized, err = leftOffCaseSizes(c, raw); err != nil {
-				return err
-			}
-		}
 		if view.CaseSet == nil {
 			if view.Coverage, err = windowCoverage(raw, holderKey, witnessDirectory, diagnostic, permalink); err != nil {
 				return err
@@ -394,6 +388,13 @@ func reportCommands() *cobra.Command {
 				err = fmt.Errorf("%w%s", err, strings.TrimPrefix(hinted, err.Error()))
 			}
 			return refused(err)
+		}
+		var unsized []string
+		if page.CaseSet != nil {
+			var serr error
+			if unsized, serr = leftOffCaseSizes(c, page.CaseSet.Cases); serr != nil {
+				return serr
+			}
 		}
 		result := reportBuildResult{Root: page.Root, Form: page.Form, Member: page.Member, Card: card, Claims: page.Claims, UnsupportedClaims: page.UnsupportedClaims, ContractRefs: page.ContractRefs, Report: out, BundleDigest: page.BundleDigest, Verification: page.Verification, Draft: dryRun, ContractRef: page.ContractRef, ContractSHA256: page.ContractSHA256, Verdict: page.Verdict, UnmetClaims: page.UnmetClaims, Page: "written"}
 		result.Records, result.RecordsVerified, result.ClaimsNotEvaluable, result.StatusLine = page.Records, page.RecordsVerified, page.UnsupportedClaims, page.StatusLine()

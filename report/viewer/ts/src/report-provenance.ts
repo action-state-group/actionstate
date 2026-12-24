@@ -391,6 +391,8 @@ export async function tallyJudges(
     }
     const payload = reportPayload(records, claim);
     if (asString(payload?.epistemic_type) === "recomputed_determination") {
+      // Recomputed, so no judged result to count an unstated judge against.
+      if (claim.tier === "judged") judged -= 1;
       const checker = asString(payload?.checker_ref);
       if (checker !== undefined)
         checkers.set(checker, (checkers.get(checker) ?? 0) + 1);

@@ -2,7 +2,6 @@ package book
 
 import (
 	"encoding/base64"
-	"encoding/json"
 	"slices"
 	"strings"
 
@@ -16,39 +15,18 @@ import (
 // one Evidence Request reply; a test lowers it.
 var caseFetchLimit = evidencebook.MaxReplyBytes - caseBundleRecordMargin
 
-// leftOffCaseSizes sizes each case the bundle leaves off the page from the
-// selected profile's book, read only. A case too large for one reply could
-// never be fetched, so the page is refused, whenever it was sealed
-// (docs/design/er-case-bundle-responder.md, Size). The names returned are the
-// cases left off that no book at hand could size.
-func leftOffCaseSizes(c *cobra.Command, bundle []byte) ([]string, error) {
-	verified, err := evidencebook.VerifyBundle(bundle)
-	if err != nil {
-		return nil, nil
-	}
-	var doc struct {
-		Extensions struct {
-			Payloads map[string]json.RawMessage `json:"evidencebook/payloads"`
-		} `json:"extensions"`
-	}
-	if err := json.Unmarshal(bundle, &doc); err != nil {
-		return nil, nil
-	}
+// leftOffCaseSizes sizes each case of the page's case set that the page leaves
+// off from the selected profile's book, read only. A case too large for one
+// reply could never be fetched, so the page is refused, whenever it was sealed
+// (docs/design/er-case-bundle-responder.md, Size). A case_bundle record the set
+// does not list is not the page's to fetch. The names returned are the cases
+// left off that no book at hand could size.
+func leftOffCaseSizes(c *cobra.Command, cases []report.CaseLine) ([]string, error) {
 	left := map[string]string{} // case_bundle record id -> case
-	for _, r := range verified.Records {
-		if r.Header == nil || !r.HeaderVerified || r.Header.RecordType != report.RecordTypeCaseBundle || len(r.Header.PayloadCommitments) != 1 {
-			continue
+	for _, line := range cases {
+		if line.NotCarried {
+			left[line.Record] = line.Case
 		}
-		if _, carried := doc.Extensions.Payloads[r.Header.PayloadCommitments[0]]; carried {
-			continue
-		}
-		var st struct {
-			Case string `json:"case"`
-		}
-		if json.Unmarshal(r.Header.Statement, &st) != nil || st.Case == "" {
-			st.Case = r.RecordID
-		}
-		left[r.RecordID] = st.Case
 	}
 	if len(left) == 0 {
 		return nil, nil
