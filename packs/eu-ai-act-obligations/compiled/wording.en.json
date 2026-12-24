@@ -71,7 +71,7 @@
     "row.art26_11.ai_decision_notice.detail": "Applies to Annex III high-risk systems that make or help make decisions about people. A judge decides it only when the system is declared high-risk; otherwise a fixed check marks it not applicable, and the row shows as recomputed.",
     "row.art26_11.ai_decision_notice.rule_id": "EU-26-11",
     "row.art26_11.ai_decision_notice.finding_id": "F-08",
-    "row.art26_11.ai_decision_notice.finding": "Sample placeholder: the decisions about a customer in which the judge read nothing as telling them, or making plain, that an AI made them, with the turns cited.",
+    "row.art26_11.ai_decision_notice.finding": "Sample placeholder: the decisions about a customer in which the judge read nothing as telling them that an AI made them, with the turns cited.",
     "row.art26_11.ai_decision_notice.finding_owner": "Sample placeholder: owner \u00b7 due date",
     "row.art26_11.eu_26_11.label": "Natural persons subject to decisions made or assisted by the agent were informed of that fact",
     "row.art26_11.eu_26_11.not_evaluable": "A conversation transcript does not show when the people affected by a decision were told that an AI made it or helped make it.",
