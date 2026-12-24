@@ -1,4 +1,3 @@
-import { reportContradicts } from "./case-nested.js";
 // SPDX-License-Identifier: BSD-3-Clause
 import {
   asString,
@@ -549,9 +548,7 @@ function buildSessions(
         continue;
       }
       const payload = reportPayload(result.records, claim);
-      // A report that contradicts the claim lends it no reason and no tier.
-      const own = reportContradicts(claim) ? undefined : payload;
-      const rationale = asString(own?.rationale);
+      const rationale = asString(payload?.rationale);
       // The Result's own schema-checked contract_ref first, then what the
       // report states.
       const contract =
@@ -571,7 +568,10 @@ function buildSessions(
         // (the report withheld, or the cited payload not a clause report,
         // as a case-set claim's case_bundle is, #943) the tier the
         // Result's signed claim states.
-        tier: sealedTier(own) === "not stated" ? claim.tier : sealedTier(own),
+        tier:
+          sealedTier(payload) === "not stated"
+            ? claim.tier
+            : sealedTier(payload),
         claim,
         ...(reportDigest === undefined ? {} : { reportDigest }),
         ...(rationale === undefined ? {} : { rationale }),

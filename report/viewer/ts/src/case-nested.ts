@@ -114,11 +114,42 @@ const contradictedClaims = new WeakSet<ResultClaim>();
 /**
  * Whether the one report shown for the claim's case says another verdict, or
  * was reached the other way (judged or recomputed): the report stays, so the
- * page marks the mismatch, and neither its reason nor its tier is read
- * (actionstate#3264).
+ * page marks the mismatch, but the copy every reader of the page gets has no
+ * reason, and for the other way no type or judge pin (actionstate#3264).
  */
 export const reportContradicts = (claim: ResultClaim | undefined): boolean =>
   claim !== undefined && contradictedClaims.has(claim);
+
+/** The record without the payload members a contradicting report may not lend. */
+export function withoutLent(
+  record: CitedRecord,
+  report: Obj,
+  claim: Pick<ResultClaim, "tier">,
+): CitedRecord {
+  // The other way round: judged or recomputed, the verdict aside.
+  const type = str(report.epistemic_type);
+  const otherWay =
+    (type === "semantic_judgment" && claim.tier === "recomputed") ||
+    (type === "recomputed_determination" && claim.tier === "judged");
+  const strip = (input: unknown): unknown => {
+    if (!isObject(input) || !isObject(input.payload)) return input;
+    const payload = { ...input.payload };
+    delete payload.rationale;
+    if (otherWay) {
+      delete payload.epistemic_type;
+      delete payload.judge_pin_digest;
+      delete payload.judge_pin;
+    }
+    return { ...input, payload };
+  };
+  return {
+    ...record,
+    agentInput: strip(record.agentInput),
+    ...(record.carriedInput === undefined
+      ? {}
+      : { carriedInput: strip(record.carriedInput) }),
+  } as CitedRecord;
+}
 
 export function contradicts(
   report: Obj,
@@ -576,7 +607,12 @@ export async function withNestedCases(
       claims.push(claim);
       continue;
     }
-    records.set(reportPage, reportRecord);
+    records.set(
+      reportPage,
+      contradicts(report, claim)
+        ? withoutLent(reportRecord, report, claim)
+        : reportRecord,
+    );
     const keys = [reportPage];
     // The conversation only when the log binds it and its own case fields
     // say it is this case's.

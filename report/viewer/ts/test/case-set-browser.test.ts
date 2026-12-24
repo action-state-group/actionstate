@@ -918,6 +918,11 @@ describe.skipIf(executablePath === undefined)(
       );
       const marked = out!.claims.filter(reportContradicts);
       expect(marked.map((c) => c.id)).toEqual([flipped.id]);
+      // No reader of the page finds the reason in the record the claim cites.
+      const cited = out!.records.get(marked[0]!.evidence[0]!.digest)!;
+      const input = JSON.stringify(cited.carriedInput ?? cited.agentInput);
+      expect(input).toContain('"verdict"');
+      expect(input).not.toContain("the reasons of");
     });
 
     it("tells a pin read from a report apart from the one the producer states on the claim", async () => {
