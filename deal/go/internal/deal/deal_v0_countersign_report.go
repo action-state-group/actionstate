@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/url"
 	"path"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -53,7 +52,7 @@ const countersignVerifyTimeout = 10 * time.Second
 // its user, query or fragment (actionstate#3147).
 func shownDirectory(source string) string {
 	if !strings.Contains(source, "://") {
-		return filepath.Base(source)
+		return lastName(source)
 	}
 	u, err := url.Parse(source)
 	if err != nil {
@@ -61,13 +60,19 @@ func shownDirectory(source string) string {
 	}
 	if u.Scheme != "https" && u.Scheme != "http" {
 		// only the last part of the path: never a query, a host or a user
-		if name := path.Base(u.Path); name != "." && name != "/" {
+		if name := lastName(u.Path); name != "." && name != "/" {
 			return name
 		}
 		return unnamedDirectory
 	}
 	u.User, u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = nil, "", false, "", ""
 	return u.String()
+}
+
+// lastName is a path's last part, with either separator: a Windows path read
+// here, or decoded from a file URL, never stays whole.
+func lastName(p string) string {
+	return path.Base(strings.ReplaceAll(p, `\`, "/"))
 }
 
 // unnamedDirectory stands for a directory address that has no name to show.

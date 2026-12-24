@@ -326,6 +326,8 @@ func TestShownDirectoryCarriesNoLocalPathOrSecret(t *testing.T) {
 		"file:///Users/someone/d.json?token=secret#a":         "d.json",
 		"other://u:secret@host?token=x":                       unnamedDirectory,
 		"https://u:se%zz@example.test/d.json":                 unnamedDirectory,
+		"file:///C:%5CUsers%5Csomeone%5Cd.json":               "d.json",
+		`C:\Users\someone\d.json`:                             "d.json",
 	} {
 		assert.Equal(t, want, shownDirectory(source), source)
 	}
