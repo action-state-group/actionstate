@@ -173,7 +173,7 @@ their changes do not reach (the `CI scripts` job runs on every pull request), an
 the change reaches (`.github/scripts/race-packages.sh`);
 `deal/go/internal/deal` is raced, in eight shards, only when the change touches
 it, what shards it, or the module's `go.mod` or `go.sum` (evidencebook#1404, #1614); the Goose loop runs only when its own
-files change. Push to main and the nightly (ci.yml and capsulectl.yml) run
+files, or `deal/go/internal/deal`'s Go files or wording, change. Push to main and the nightly (ci.yml and capsulectl.yml) run
 everything, and a red run there opens or comments on one `ci-red` issue per
 workflow (`.github/scripts/report-failure.sh`), which the coordinator's
 watchdog routes the same day. `bash .github/scripts/ci-scripts_test.sh` tests
