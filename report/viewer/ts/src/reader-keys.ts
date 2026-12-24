@@ -24,6 +24,9 @@ const WORDS = {
   otherSide: ENTRIES["reader-key.other-side"],
   otherSideOne: ENTRIES["reader-key.other-side.one"],
   otherSideMatched: ENTRIES["reader-key.other-side.matched"],
+  otherSideMatchedPage: ENTRIES["reader-key.other-side.matched.page"],
+  otherSideFailed: ENTRIES["reader-key.other-side.failed"],
+  notShownListed: ENTRIES["reader-key.not-shown.listed"],
   unmatched: ENTRIES["reader-key.unmatched"],
   unmatchedWithPageKeys: ENTRIES["reader-key.unmatched.page-keys"],
 } as const;
@@ -33,6 +36,8 @@ interface Counted {
   total: number;
   passed: number;
   kids: (string | undefined)[];
+  /** ML-DSA records left unchecked because the key they name was not given. */
+  missing: number;
   /** Other signed (Ed25519) records, and how many of those passed. */
   others: number;
   othersPassed: number;
@@ -49,6 +54,7 @@ function count(context: VerifiedBundleContext): Counted {
     total: 0,
     passed: 0,
     kids: [],
+    missing: 0,
     others: 0,
     othersPassed: 0,
   };
@@ -61,6 +67,8 @@ function count(context: VerifiedBundleContext): Counted {
     } else {
       counted.total += 1;
       if (!left(id)) counted.passed += 1;
+      if (claim?.findings.includes(`producer_signature_unchecked:${id}`))
+        counted.missing += 1;
       counted.kids.push(readEnvelope(hex)?.kid);
     }
   }
@@ -71,7 +79,7 @@ function count(context: VerifiedBundleContext): Counted {
 async function otherSide(
   context: VerifiedBundleContext,
   keys: ReaderKey[] | undefined,
-): Promise<Counted | undefined> {
+): Promise<Counted | "unreadable" | undefined> {
   const half = (
     context.bundle as {
       extensions?: Record<string, { bundle?: unknown } | undefined>;
@@ -86,8 +94,7 @@ async function otherSide(
       ),
     );
   } catch {
-    // a half that cannot be read is the deal page's own finding
-    return undefined;
+    return "unreadable";
   }
 }
 
@@ -133,7 +140,8 @@ export async function addReaderKeyControl(
 ): Promise<void> {
   root.querySelectorAll("[data-reader-key]").forEach((node) => node.remove());
   const own = count(context);
-  const theirs = await otherSide(context, keys);
+  const half = await otherSide(context, keys);
+  const theirs = half === "unreadable" ? undefined : half;
   const total = own.total + (theirs?.total ?? 0);
   const passed = own.passed + (theirs?.passed ?? 0);
   if (total === 0) return;
@@ -146,6 +154,7 @@ export async function addReaderKeyControl(
   const words =
     source !== undefined &&
     passed === total &&
+    half !== "unreadable" &&
     // never a match beside a page that did not verify
     root.querySelector("[data-refusal]") === null
       ? signers > 1
@@ -170,27 +179,41 @@ export async function addReaderKeyControl(
     }
   }
   // The page's own "did not check" line covers its own records only.
-  const unchecked = theirs === undefined ? 0 : theirs.total - theirs.passed;
-  if (unchecked > 0) {
+  const say = (kind: string, text: string): void => {
     const line = document.createElement("p");
-    line.dataset.otherSide = "unchecked";
-    line.textContent = otherSideLine(unchecked, theirs!.total + theirs!.others);
+    line.dataset.otherSide = kind;
+    line.textContent = text;
     box.append(line);
-  }
-  // The reader's key checked the other side's records and not this page's own:
-  // say so, beside the page's "checked no record" line.
+  };
+  const records = theirs === undefined ? 0 : theirs.total + theirs.others;
+  const missing = theirs?.missing ?? 0;
+  if (missing > 0) say("unchecked", otherSideLine(missing, records));
   if (
-    source === "reader" &&
+    half === "unreadable" ||
+    (theirs !== undefined &&
+      theirs.total - theirs.passed + theirs.others - theirs.othersPassed >
+        missing)
+  )
+    say("failed", WORDS.otherSideFailed);
+  // A key that checked the other side's one record and none of this page's own:
+  // say so, and narrow the page's "checked no record" line to the listed ones.
+  if (
+    source !== undefined &&
+    // never a match beside a page that did not verify
+    root.querySelector("[data-refusal]") === null &&
     own.total > 0 &&
     own.passed === 0 &&
-    theirs !== undefined &&
-    theirs.passed > 0 &&
-    theirs.passed === theirs.total
+    records === 1 &&
+    theirs?.passed === 1
   ) {
-    const line = document.createElement("p");
-    line.dataset.otherSide = "matched";
-    line.textContent = WORDS.otherSideMatched;
-    box.append(line);
+    say(
+      "matched",
+      source === "reader" ? WORDS.otherSideMatched : WORDS.otherSideMatchedPage,
+    );
+    const bullet = root.querySelector<HTMLElement>(
+      'li[data-not-shown="signature.unchecked"]',
+    );
+    if (bullet !== null) bullet.textContent = WORDS.notShownListed;
   }
   // The browser's own file control says "No file chosen" after the page is
   // drawn again with the keys, so a button opens it instead.

@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { parseCoseKey } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { otherSideLine, readKeyFile } from "../src/reader-keys.js";
+import { readEnvelope } from "../src/record-page.js";
 
 const vector = JSON.parse(
   readFileSync(
@@ -150,5 +151,85 @@ describe("an ML-DSA page", async () => {
   it("words one record of the other side in the singular", () => {
     expect(otherSideLine(1, 1)).not.toMatch(/\d|records/u);
     expect(otherSideLine(1, 3)).toContain("1 of the other side's 3 records");
+  });
+
+  describe("with the other side's records in the file", () => {
+    type MlDsaRecord = { signature: string; key_id?: string };
+    type Bundle = { records: { signature?: string }[] };
+    const own = vector.bundle as Bundle;
+    const isMlDsa = (r: { signature?: string }) => r.signature!.length > 1000;
+    const flip = (hex: string, i: number) =>
+      hex.slice(0, i) + (hex[i] === "0" ? "1" : "0") + hex.slice(i + 1);
+    const changed = (edit: (r: MlDsaRecord) => MlDsaRecord): Bundle => ({
+      ...own,
+      records: own.records.map((r) =>
+        isMlDsa(r) ? edit(r as MlDsaRecord) : r,
+      ),
+    });
+    /** Names a key nobody gave. */
+    const unnamed = changed((r) => {
+      const kid = readEnvelope(r.signature)!.kid!;
+      return {
+        ...r,
+        signature: flip(r.signature, r.signature.indexOf(kid)),
+        key_id: flip(kid, 0),
+      };
+    });
+    const forged = changed((r) => ({
+      ...r,
+      signature: flip(r.signature, r.signature.length - 1),
+    }));
+    const withHalf = (bundle: Bundle, half: Bundle) => ({
+      ...bundle,
+      extensions: { "x-deal-v1-counterparty-half": { bundle: half } },
+    });
+    const page = { candidateKeys: keys, candidateKeysSource: "page" };
+
+    it.runIf(capable)(
+      "claims no match while the other side's key is missing",
+      async () => {
+        const root = await draw(withHalf(own, unnamed), page);
+        expect(note(root).textContent).toContain(
+          "because the keys they name were not given",
+        );
+        expect(note(root).textContent).not.toContain("ML-DSA signatures match");
+      },
+    );
+
+    it.runIf(capable)("gives no missing-key reason for a bad one", async () => {
+      const root = await draw(withHalf(own, forged), page);
+      expect(note(root).textContent).toContain("did not pass");
+      expect(note(root).textContent).not.toContain("not given");
+      expect(note(root).textContent).not.toContain("ML-DSA signatures match");
+    });
+
+    it.runIf(capable)(
+      "says a key matched only the other side's record",
+      async () => {
+        // Only the ML-DSA record signed, on each side: a signature is outside
+        // the record's id, so the bundle still verifies.
+        const only = (bundle: Bundle): Bundle => ({
+          ...bundle,
+          records: bundle.records.map((r) => {
+            if (isMlDsa(r)) return r;
+            const {
+              signature: _signature,
+              key_id: _keyId,
+              ...rest
+            } = r as { signature?: string; key_id?: string };
+            return rest;
+          }),
+        });
+        const root = await draw(withHalf(only(unnamed), only(own)), {
+          candidateKeys: keys,
+          candidateKeysSource: "reader",
+        });
+        expect(note(root).textContent).toContain(
+          "other side's record that this file carries matches the public key you loaded",
+        );
+        expect(root.textContent).toContain("any record listed below");
+        expect(root.textContent).not.toContain("checked no record's");
+      },
+    );
   });
 });
