@@ -214,7 +214,7 @@ def test_tallbrooks_decline_past_a_bound_states_only_its_listing(world, asked):
     # the whole of what is said: no other member, and no sentence but the reason, so no added text can state a bound
     assert answer["kind"] == "decline" and set(answer) == {"kind", "file", "deal_id", "stands", "why"}
     assert answer["why"] == {"reason": f"{term} is beyond what the terms file allows"}
-    assert set(answer["stands"]) == {"deal_id", "digest", "terms"}
+    assert set(answer["stands"]) == {"deal_id", "digest", "terms"} and answer["stands"]["terms"] == opening["terms"]
     said = _terms_in(answer)
     assert said and all(v == opening["terms"][k] for k, v in said)
 
