@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 
-use super::book::{book_pair, verify_book};
+use super::book::{book_pair, verify_book, BookRead};
 use super::check::{check, encode, record_digest, ref_to};
 use super::holder::{v1_payload, Payload, SENT_LOG_PREFIX};
 use super::names::*;
@@ -100,6 +100,101 @@ fn logs_of(held: &[HeldRecord], sender: &str, first: impl Fn(&Record) -> bool) -
     }
     out.sort();
     out
+}
+
+/// The branch of `sender`'s book `log_id`, forked at its first record, that
+/// the holder's own book names as received in `seen` (Go `namedBranch` over
+/// `branchNamed`). A book naming none of the held records reads the one first
+/// record held, when only one chains from seq 1; none when two do, or when
+/// the book names two branches.
+fn named_branch(
+    held: &[HeldRecord],
+    sender: &str,
+    log_id: &str,
+    named: &[String],
+) -> Vec<HeldBook> {
+    let mut reads = BTreeMap::new();
+    let mut pairs = HashMap::new();
+    for h in held {
+        if h.received.sender_key != sender || h.received.log_id != log_id {
+            continue;
+        }
+        if let Ok(b) = verify_book(&h.record) {
+            if b.record_id == h.received.digest {
+                pairs.insert(b.record_id.clone(), h.record.clone());
+                reads.insert(b.record_id.clone(), b);
+            }
+        }
+    }
+    let chained: BTreeMap<&str, &BookRead> = reads
+        .iter()
+        .filter(|(id, _)| branch_to(&reads, id).is_some())
+        .map(|(id, b)| (id.as_str(), b))
+        .collect();
+    let mut head: Option<&BookRead> = None;
+    for b in named.iter().filter_map(|id| chained.get(id.as_str())) {
+        if head.is_none_or(|h| b.seq > h.seq) {
+            head = Some(b);
+        }
+    }
+    let mut branch = if let Some(head) = head {
+        let branch = branch_to(&reads, &head.record_id).expect("a chained record");
+        // A seen naming a record of another book is not on this one.
+        for b in named.iter().filter_map(|id| chained.get(id.as_str())) {
+            if branch[(b.seq - 1) as usize].record_id != b.record_id {
+                return Vec::new();
+            }
+        }
+        branch
+    } else {
+        let roots: Vec<&BookRead> = chained.values().filter(|b| b.seq == 1).copied().collect();
+        let [root] = roots[..] else {
+            return Vec::new();
+        };
+        vec![root]
+    };
+    loop {
+        let last = &branch[branch.len() - 1].record_id;
+        let next: Vec<&BookRead> = chained
+            .values()
+            .filter(|b| b.seq > 1 && &b.prev == last)
+            .copied()
+            .collect();
+        let [one] = next[..] else {
+            break;
+        };
+        branch.push(one);
+    }
+    branch
+        .into_iter()
+        .map(|b| HeldBook {
+            rec: StatusRecord {
+                record: b.record.clone(),
+                record_id: b.record_id.clone(),
+                time: StatusTime::None,
+            },
+            pair: pairs[&b.record_id].clone(),
+        })
+        .collect()
+}
+
+/// The chain from seq 1 to `id`, or `None` when a record of it is not held
+/// (Go `branchTo`).
+fn branch_to<'a>(held: &'a BTreeMap<String, BookRead>, id: &str) -> Option<Vec<&'a BookRead>> {
+    let mut b = held.get(id)?;
+    let mut out = vec![b];
+    for seq in (1..b.seq).rev() {
+        b = held.get(&b.prev)?;
+        if b.seq != seq {
+            return None;
+        }
+        out.push(b);
+    }
+    if b.seq != 1 {
+        return None;
+    }
+    out.reverse();
+    Some(out)
 }
 
 /// The record ids the records name in `seen`.
@@ -879,6 +974,11 @@ impl DealStatus {
                 let log = &log;
                 let (recs, prefix) = counted_with(shelf, &held, key, log)?;
                 theirs = recs;
+                // Forked at its first record, so nothing is counted: the branch
+                // the holder's own book names is read (evidencebook#878).
+                if prefix.fork_at == 1 && theirs.is_empty() {
+                    theirs = named_branch(&held, key, log, &seen_of(own.iter().map(|o| &o.rec)));
+                }
                 for (i, t) in theirs.iter_mut().enumerate() {
                     t.rec.time = Self::received_time(shelf, input, log, i as u64 + 1, &keys)?;
                 }
@@ -894,10 +994,17 @@ impl DealStatus {
                         .expect("an agreement opens their book");
                     b.proof_held =
                         proof_covers(shelf, key, log, &theirs[0].rec.record_id, &their_ag)?;
+                }
+                // Nothing read of a forked book (the holder names no branch):
+                // the fork is still shown, with nothing counted.
+                if !theirs.is_empty() || prefix.fork_at > 0 {
                     counterpart_log = Some(ReportCounterpartLog {
                         log_id: log.clone(),
                         counted: theirs.len() as u64,
-                        last: last.rec.record_id.clone(),
+                        last: theirs
+                            .last()
+                            .map(|t| t.rec.record_id.clone())
+                            .unwrap_or_default(),
                         fork_at: prefix.fork_at,
                         conflict: None,
                     });

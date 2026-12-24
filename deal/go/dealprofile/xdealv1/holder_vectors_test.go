@@ -272,6 +272,8 @@ func TestHolderTranscripts(t *testing.T) {
 		{"status-provider-at-a-stamp", testStatusProviderAtAStamp}, {"status-provider-report", testStatusProviderReport},
 		{"name-rulings-at-the-next-stamp", testNameRulingsAtTheNextStamp},
 		{"name-rulings-unreadable-book-is-counted", testNameRulingsUnreadableBookIsCounted},
+		{"genesis-fork-named-branch", testGenesisForkNamedBranch},
+		{"genesis-fork-naming-neither", testGenesisForkNamingNeitherWithSecondAgreement},
 	}
 	type transcript struct {
 		Name  string `json:"name"`

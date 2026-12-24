@@ -109,3 +109,37 @@ func TestReportAfterOffererGenesisFork(t *testing.T) {
 	assert.Equal(t, f.b1, r.RestsOn.Counterparty.Last, "the branch the seller's delivery named")
 	assert.Equal(t, StateStarted, r.Start.State)
 }
+
+// The named first-record fork as a holder transcript, so the Rust and Python
+// providers read the branch Go reads (evidencebook#2244).
+func testGenesisForkNamedBranch(t *testing.T) {
+	h, _ := genesisFork(t, nil)
+	r, err := h.buyer.recReport(caseBuyerLog, keepCopy(h.buyer.now.Format(time.RFC3339)))
+	require.NoError(t, err)
+	require.NotNil(t, r.RestsOn.Counterparty)
+	assert.Equal(t, uint64(1), r.RestsOn.Counterparty.Counted, "the named branch is read")
+	assert.Equal(t, h.agreementID, r.RestsOn.Counterparty.Last)
+}
+
+// The unnamed first-record fork beside a second agreement of the other side:
+// nothing is counted, and the fork and the conflict are both shown.
+func testGenesisForkNamingNeitherWithSecondAgreement(t *testing.T) {
+	h, _ := genesisFork(t, func(*handshake) Null[string] { return Some(strings.Repeat("ab", 32)) })
+	second := h.agreement
+	bb := journalBlock(TypeAgree, "2026-11-01T09:55:00Z", true)
+	bb.Seq, bb.Seen = 1, NullOf[string]()
+	second.Block = bb
+	_, secondPair := h.seller.sealOnNewShelf(h.sellerLog+"-second", second)
+	h.buyer.receive(secondPair, nil)
+	_, err := h.buyer.recStampTick()
+	require.NoError(t, err)
+	r, err := h.buyer.recReport(caseBuyerLog, keepCopy(h.buyer.now.Format(time.RFC3339)))
+	require.NoError(t, err)
+	cp := r.RestsOn.Counterparty
+	require.NotNil(t, cp)
+	assert.Equal(t, uint64(1), cp.ForkAt)
+	assert.Zero(t, cp.Counted)
+	require.NotNil(t, cp.Conflict)
+	assert.Empty(t, cp.Conflict.Agreement)
+	assert.Len(t, cp.Conflict.Others, 1)
+}
