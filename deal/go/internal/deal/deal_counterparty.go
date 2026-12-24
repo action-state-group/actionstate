@@ -265,11 +265,8 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	leg := map[string]dealWho{}
 	// The website each held or asked check was about, by the check's id.
 	checked := map[string]string{}
-	// Who each deal holds now, as its records moved it: what an older check, which recorded
-	// no shop of its own, was about.
-	held := map[string]dealWho{}
 	dealtWith := func(id string, w dealWho) {
-		leg[id], held[id] = w, w
+		leg[id] = w
 		if id != dealID && w != (dealWho{}) && !unsent[id] {
 			m.dealt = append(m.dealt, dealPartyDeal{keys: counterpartyKeys(w, opened[id].Channel), deal: id})
 		}
@@ -283,6 +280,8 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	// Saying no afterwards takes back a yes, never a payment made.
 	saidYes, paid := map[string]string{}, map[string]string{}
 	var asked []checkedPayment
+	// Each deal's records so far, in order.
+	history := map[string][]sealedEvent{}
 	// Each deal's latest snapshot, which the check after it is about.
 	seen := map[string]*dealSnapshot{}
 	for _, st := range steps {
@@ -309,6 +308,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 		if err = json.Unmarshal([]byte(st.Local), &ev); err != nil {
 			return nil, err
 		}
+		history[id] = append(history[id], sealedEvent{CapsuleID: cli.FirstNonEmpty(st.CapsuleID, st.Digest), Digest: st.Digest, Sequence: uint64(st.N), Event: ev})
 		switch {
 		case kind == "approval" && ev.Approval != nil:
 			// The user's own yes only: a standing authority's is none.
@@ -324,12 +324,6 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			} else {
 				dealtWith(id, *ev.AgentMove.Who)
 			}
-		case kind == "message" && ev.Message != nil && ev.Message.Who != nil:
-			held[id] = overlayWho(held[id], *ev.Message.Who)
-		case kind == "evidence" && ev.Evidence != nil && ev.Evidence.Who != nil:
-			held[id] = overlayWho(held[id], *ev.Evidence.Who)
-		case kind == "change" && ev.Change != nil && ev.Change.Who != nil:
-			held[id] = overlayWho(held[id], *ev.Change.Who)
 		case kind == "snapshot":
 			seen[id] = ev.Snapshot
 		case kind == "act" && ev.Act != nil && ev.Act.Action == "pay" && ev.Act.AuthorizedBy != "":
@@ -337,23 +331,23 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			paid[cli.FirstNonEmpty(checkOf[ev.Act.AuthorizedBy], ev.Act.AuthorizedBy)] = ev.At
 		case kind == "check" && ev.Check != nil:
 			if snap := seen[id]; snap != nil && snap.Action == "pay" {
-				who := held[id]
+				who := leg[id]
 				if snap.Who != nil {
 					who = overlayWho(who, *snap.Who)
 				}
 				p := checkedPayment{names: stepNames(st), shop: who.Name, site: who.Domain}
-				rail := ""
-				if o := opened[id]; o != nil {
-					rail = o.Recourse.Rail
+				to := ev.Check.Receiving
+				if to == nil && isReceivingAddress(boundPayee(*snap)) {
+					// A check sealed before the address was read apart: read it as the deal
+					// stood, which says its rail, website and shop.
+					then, err := foldDeal(history[id])
+					if err != nil {
+						return nil, err
+					}
+					to = receiving(then, *snap)
 				}
-				if snap.Recourse != nil && snap.Recourse.Rail != "" {
-					rail = snap.Recourse.Rail
-				}
-				if to := ev.Check.Receiving; to != nil {
+				if to != nil {
 					p.shop, p.site, p.address = to.Shop, to.Site, to.Address
-				} else if isReceivingAddress(boundPayee(*snap)) && normRail(rail) == "x402" {
-					// A check sealed before the address was read apart.
-					p.address = boundPayee(*snap)
 				}
 				if snap.Who != nil && !isReceivingAddress(snap.Who.Payee) {
 					p.payee = snap.Who.Payee
