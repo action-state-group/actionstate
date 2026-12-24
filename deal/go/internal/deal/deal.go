@@ -2241,7 +2241,11 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 			return cli.InputError("this check passed; no answer is needed")
 		}
 		if !slices.ContainsFunc(check.Options, func(o dealOption) bool { return o.ID == a.Choice }) {
-			return cli.InputError("--choice is not one of the options the check offered")
+			offered := make([]string, len(check.Options))
+			for j, o := range check.Options {
+				offered[j] = o.ID
+			}
+			return cli.InputError(fmt.Sprintf("--choice %q is not one of the options the check offered: %s", a.Choice, strings.Join(offered, ", ")))
 		}
 		if err := judgeShownOptions(check.Options, a.ShownOptions); err != nil {
 			return err
@@ -2694,7 +2698,7 @@ func dealCheckCommand() *cobra.Command {
 			settleCheck(&result, state)
 			result.Snapshot = snapped.CapsuleID
 			// The card, in the profile's words (capsule-cli#344): one tag,
-			// one question, the facts, at most two reasons and the buttons.
+			// one question, the facts, the reasons and the buttons.
 			// On a pause or a deny its text is the card the answer is sealed
 			// against. A passing check has no card.
 			labelOptions(words, &result, snap, state)

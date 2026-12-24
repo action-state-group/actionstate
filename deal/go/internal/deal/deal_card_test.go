@@ -55,6 +55,9 @@ func TestTheCardCollapsesReasons(t *testing.T) {
 		{"both kinds of pick are whole as the second reason", dealCheckResult{Differences: diffs("payee_or_contact_changed", "agent_picked", "unattributed_pick")}, pay, []string{"the payee or contact changed since you first talked", "I picked 200 conference badges, which you didn't name, and I have no record that you named size small"}},
 		{"at most two", dealCheckResult{Differences: diffs("payee_or_contact_changed", "pay_before_seeing", "over_limit", "not_asked")}, pay, []string{"the payee or contact changed since you first talked", "you haven't seen the item yet"}},
 		{"a changed payee comes first on a rail with no way back", dealCheckResult{Differences: diffs("payee_or_contact_changed", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"the payee or contact changed since you first talked", "your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
+		{"three stopping reasons are all said, with the rules (evidencebook#2981)", dealCheckResult{Differences: diffs("payee_or_contact_changed", "credentials_requested", "pay_before_seeing", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"the payee or contact changed since you first talked", "they asked for a login or a code", "you haven't seen the item yet", "your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
+		{"three stopping reasons alone", dealCheckResult{Differences: diffs("payee_or_contact_changed", "verification_code_request", "pay_before_seeing", "irreversible_rail", "not_asked")}, pay, []string{"the payee or contact changed since you first talked", "they asked for a login or a code", "you haven't seen the item yet", "money paid this way can't be pulled back"}},
+		{"the rail line is last beside one stopping reason without the rules", dealCheckResult{Differences: diffs("pay_before_seeing", "irreversible_rail")}, pay, []string{"you haven't seen the item yet", "money paid this way can't be pulled back"}},
 		{"changed terms stay above the rules on a rail with no way back", dealCheckResult{Differences: diffs("terms_changed", "irreversible_rail", "rules_escalate"), Recipient: firstTime}, pay, []string{"the terms changed since you agreed", "your rules ask for your OK on this", "first time dealing with this seller", "money paid this way can't be pulled back"}},
 		{"a changed way back", dealCheckResult{Differences: diffs("recourse_changed")}, pay, []string{"the way to get your money back changed"}},
 		{"a rail with no way back, as agreed", dealCheckResult{Differences: diffs("irreversible_rail")}, pay, []string{"money paid this way can't be pulled back"}},
@@ -652,7 +655,7 @@ func TestARenamedCheckoutKeepsTheCodeRequestOnARailWithNoWayBack(t *testing.T) {
 	code, ask, rail := w.Line("card.why.credentials_requested", nil), w.Line("card.why.rules_ask", nil), w.Line("card.why.no_protection", nil)
 	require.Contains(t, c.Why, code, "%q", c.Why)
 	assert.Less(t, slices.Index(c.Why, code), slices.Index(c.Why, ask), "%q", c.Why)
-	assert.NotContains(t, c.Why, rail, "two higher reasons leave the rail line no place, as before")
+	assert.Equal(t, rail, c.Why[len(c.Why)-1], "a stopping reason keeps the rail line, last: %q", c.Why)
 }
 
 // The unchecked item and another pick are one reason: the higher reason

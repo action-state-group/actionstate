@@ -23,6 +23,8 @@ import {
   footer,
   ladder,
   shortHex,
+  mldsaName,
+  rung3Words,
   STATUS_ORDER,
   withWitnessLine,
   WITNESS_LINE,
@@ -74,6 +76,22 @@ export interface TechnicalDetailsSections {
  */
 const MAX_NAMED = 5;
 
+/** The signed records by signature algorithm, in the order first met: an ML-DSA name, or undefined for Ed25519. */
+function algorithms(input: PageLadderInput): [string | undefined, string[]][] {
+  const by = new Map<string | undefined, string[]>();
+  for (const id of input.capsuleIds) {
+    const record = input.context.recordIndex.get(id) as
+      | { signature?: unknown }
+      | undefined;
+    if (typeof record?.signature !== "string") continue;
+    const name = mldsaName(record.signature);
+    const ids = by.get(name);
+    if (ids === undefined) by.set(name, [id]);
+    else ids.push(id);
+  }
+  return [...by];
+}
+
 /**
  * Section 1: the page's one ladder as rung rows. Each rung's status is counted
  * over every record the page shows ("PASS · 4 of 4 records"), and a status only
@@ -110,6 +128,9 @@ export function renderLadderRows(
     el("h3", "l3-title", heading.title),
     el("p", "l3-note", heading.lede ?? words.lede(n)),
   );
+  const signed = algorithms(input);
+  const statusOf = (id: string, i: number): RungStatus | undefined =>
+    per.find((record) => record.capsuleId === id)?.rungs[i]!.status;
   const list = el("ol", "td-rungs");
   const rungCount = per[0]?.rungs.length ?? 0;
   for (let i = 0; i < rungCount; i++) {
@@ -177,16 +198,41 @@ export function renderLadderRows(
       }
     }
     body.push(...(heading.extra?.get(number) ?? []));
-    body.push(
-      ...rungEnd(
-        dom,
-        (key) => w.t(key),
-        number,
-        input.voice,
-        rungCheck(w, number),
-        by.size === 1 && by.has("PASS"),
-      ),
-    );
+    if (number === 3 && signed.some(([name]) => name !== undefined)) {
+      // A line per algorithm present, each with its own count and words: one
+      // algorithm's words are false of another's records (actionstate#2566).
+      for (const [name, ids] of signed) {
+        const said = rung3Words(w, input.voice, name);
+        const count = el("p", "td-count");
+        count.dataset.algorithm = name ?? "Ed25519";
+        const passed = ids.filter((id) => statusOf(id, i) === "PASS").length;
+        count.append(
+          el("b", "", name ?? "Ed25519"),
+          ` PASS ${words.count(passed, ids.length)}`,
+        );
+        body.push(count, el("p", "td-proves", said.proves));
+        if (said.check.command !== undefined) {
+          const command = el("div", "td-mono", said.check.command);
+          command.dataset.rungCheck = "";
+          body.push(command);
+        }
+        if (said.check.note !== undefined) {
+          const note = el("p", "td-note", said.check.note);
+          note.dataset.rungCheckNote = "";
+          body.push(note);
+        }
+      }
+    } else
+      body.push(
+        ...rungEnd(
+          dom,
+          (key) => w.t(key),
+          number,
+          input.voice,
+          rungCheck(w, number),
+          by.size === 1 && by.has("PASS"),
+        ),
+      );
     list.append(
       rungRow(dom, {
         number,
@@ -200,7 +246,14 @@ export function renderLadderRows(
             ? w.t("record.rung.4.sub.none")
             : number === 5
               ? words.inclusionSub()
-              : per[0]!.rungs[i]!.sub,
+              : number === 3 && signed.some(([name]) => name !== undefined)
+                ? signed
+                    .map(
+                      ([name, ids]) =>
+                        `${rung3Words(w, input.voice, name).sub} (${ids.length})`,
+                    )
+                    .join(" · ")
+                : per[0]!.rungs[i]!.sub,
         pills,
         body,
       }),
@@ -242,6 +295,18 @@ export function renderTechnicalDetails(
       ? {}
       : { extra: sections.rungExtra, counted: true }),
   });
+  // The anatomy said once above the records names Ed25519: say the signature
+  // part once for each algorithm the records use.
+  const signed = algorithms(input);
+  const anatomy = sections.recordsNote?.querySelector<HTMLElement>(
+    '[data-l3="anatomy-signature"]',
+  );
+  if (anatomy && signed.some(([name]) => name !== undefined))
+    anatomy.replaceWith(
+      ...signed.map(([name]) =>
+        el("p", "l3-note", rung3Words(w, input.voice, name).anatomy),
+      ),
+    );
   // v15 numbers the section with its heading above; the card's own title is that heading.
   ladderNode.querySelector(".l3-title")?.remove();
   root.append(ladderNode);

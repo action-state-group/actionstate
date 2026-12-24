@@ -179,7 +179,10 @@ func TestDealVerifyReaderMatchesRC47Goldens(t *testing.T) {
 		name := strings.TrimSuffix(filepath.Base(golden), ".rc47.json")
 		t.Run(name, func(t *testing.T) {
 			var want dealVerifyResult
-			require.NoError(t, json.Unmarshal(mustRead(t, golden), &want))
+			// The goldens' receipts predate cll-continuity, so their chains are
+			// now registered only, not witnessed (#2894); verdicts are unchanged.
+			recorded := bytes.ReplaceAll(mustRead(t, golden), []byte("(the producer's time); witnessed"), []byte("(the producer's time); "+registeredOnlyText))
+			require.NoError(t, json.Unmarshal(recorded, &want))
 			dir := filepath.Join(dealVerifyDir, name+".witnesses.json")
 			if _, err := os.Stat(dir); err != nil {
 				dir = ""

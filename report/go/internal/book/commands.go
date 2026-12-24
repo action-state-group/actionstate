@@ -25,7 +25,7 @@ func isBook(p cli.Profile) bool { return p.Type == "jsonl" && p.LogOwner() == Na
 const aliasRemovedIn = "v0.2.0"
 
 // BookMetadata is capsulectl-book's cli-plugin-metadata answer.
-var BookMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: []string{"close", "acknowledge", "rebut", "reconcile", "request", "respond", "serve", "remote", "result", "report", "holder-page", "backfill", "migrate", "doctor", "policy", "bundle-diff", "card", "window", "case", "record", "record-key", "history-check"}, Presentations: []cli.PluginPresentation{standardHistoryPresentation()}, HistoryCheckers: historyCheckerTokens()}
+var BookMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: []string{"close", "acknowledge", "rebut", "reconcile", "request", "respond", "serve", "remote", "result", "report", "holder-page", "backfill", "migrate", "doctor", "policy", "bundle-diff", "card", "window", "case", "record", "record-key", "history-check", "pack"}, Presentations: []cli.PluginPresentation{standardHistoryPresentation()}, HistoryCheckers: historyCheckerTokens()}
 
 // caseBundleOnce registers --case on the core's bundle verbs once per
 // process, however many trees it builds.
@@ -48,8 +48,9 @@ func BookCommands() []*cobra.Command {
 	})
 	commands := []*cobra.Command{closeCommand(), acknowledgeCommand(), rebutCommand(), reconcileCommand(), request, respond, serveCommand(), remote, resultCommands(), reportCommands(), holderPageCommand(), backfillCommands(), migrateCommand(), doctorCommand(), policyCommands(), bundleDiffCommand(), cardCommands(), windowCommands(), caseCommands(), recordCommands(), recordKeyCommands()}
 	addCaseFlags(commands)
-	// history-check reads a card from standard input and opens no book, so --case does not apply.
-	return setHelpGroups(append(commands, historyCheckCommand()))
+	// history-check reads a card from standard input and pack reads a source file; neither opens a book, so --case
+	// does not apply.
+	return setHelpGroups(append(commands, historyCheckCommand(), packCommands()))
 }
 
 // BookAliases are `capsulectl book list|get|head`, which read another

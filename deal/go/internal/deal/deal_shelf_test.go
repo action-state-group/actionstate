@@ -226,7 +226,7 @@ func TestADeliveryThatFailsAfterStoringItsReceiptIsReportedOnTheNextOpen(t *test
 		entry, err := record.EntryHash()
 		require.NoError(t, err)
 		next := state
-		next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, witnessKey), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
+		next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, witnessKey, state.Checkpoint), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 		require.NoError(t, store.CommitWitness(t.Context(), state.Attempts, next))
 		stored = size
 		cancel()

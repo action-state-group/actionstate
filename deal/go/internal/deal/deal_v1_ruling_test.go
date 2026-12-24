@@ -511,7 +511,7 @@ func witnessLastStamp(t *testing.T, endpoint string, key ed25519.PrivateKey, iat
 		entry, err := record.EntryHash()
 		require.NoError(t, err)
 		check, err := c.Witnessed(t.Context(), last.N, evidencebook.WitnessReceipt{TSURL: endpoint, EntryHash: hex.EncodeToString(entry),
-			Receipt: mintReceiptAt(t, entry, key, iat), LeafIndex: 0, TreeSize: 1})
+			Receipt: mintReceiptAt(t, entry, key, iat, last.Checkpoint), LeafIndex: 0, TreeSize: 1})
 		require.NoError(t, err)
 		require.Equal(t, evidencebook.WitnessVerified, check.State, check.Reason)
 	})

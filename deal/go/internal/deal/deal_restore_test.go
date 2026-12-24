@@ -51,7 +51,7 @@ func (w *chainWitness) deliver(t *testing.T, commit bool) func(context.Context, 
 		require.NoError(t, err)
 		next := state
 		next.Attempts++
-		next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, w.key), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
+		next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, w.key, state.Checkpoint), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 		require.NoError(t, store.CommitWitness(t.Context(), state.Attempts, next))
 		return next, nil
 	}

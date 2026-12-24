@@ -2354,21 +2354,26 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
     checkout, and the order is placed only at exactly that total. The person's dialog is the approval, as ``ard_ucp_buy``'s."""
     if not agreed.code:
         raise RuntimeError(f"{name} sent no code for the agreed price, so nothing was ordered. Ask {name} for its offer again.")
-    if any(d.deal_id == agreed.deal_id for d in s.deals):  # its code is spent: refuse before asking them to approve (#2448)
-        raise Said(f"{ucp_shopper.CODE_WORDS['discount_code_used'].format(seller=name)} {ucp_demo.NOTE}")
     if not _window_running({"id": key}, strict=True):
         raise Said(f"{name}'s window is not running, so nothing was ordered. Start it, then order. {ucp_demo.NOTE}")
     product = product or _b_product(key)  # read with the agreement (_pay_b): a later ask about another item must not change this deal's
     deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)  # read before the order: a failure here orders nothing
     deal.product = product
     with _ucp_lock:
+        # the code may be spent: refuse before asking them to approve (#2448). Read under the lock, so a second call waits
+        # for the first's outcome; an order that may exist, or one this window could not save, counts too
+        spent = vars(s).setdefault("spent_codes", set())
+        if agreed.deal_id in spent or any(d.deal_id == agreed.deal_id for d in s.deals):
+            raise Said(f"{ucp_shopper.CODE_WORDS['discount_code_used'].format(seller=name)} {ucp_demo.NOTE}")
         try:
             got = _ucp().buy_agreed(key, name, product, agreed.terms["price_msat"], agreed.code, agreed.deal_id,
                                     seller_b.terms_words({k: v for k, v in agreed.terms.items() if k != "price_msat"}))
         except ucp_demo.Refused as exc:
             if exc.order_unknown:  # an order may exist: the limit counts the agreed amount, as it would for a placed order
+                spent.add(agreed.deal_id)
                 _count_order(s, agreed.deal_id, agreed.terms["price_msat"])
             raise Said(str(exc)) from None
+        spent.add(agreed.deal_id)
         _count_order(s, agreed.deal_id, got.purchase.total_cents)  # the 7-day limit counts this order (the claim and return follow)
         deal.price_msat = got.purchase.total_cents  # cents on the dollar run
         _on_rail(s, key, got)
@@ -2653,7 +2658,7 @@ def ard_return_item(seller: str, condition: str) -> None:
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is paid in this window. Nothing was sent.")
     try:
         buyer_b.return_item(s.home, s.maya, deal, seller_b.catalog()[key][getattr(deal, "product", None) or _b_product(key)]["title"],
-                            SELLERS[key]["label"], condition, print)
+                            SELLERS[key]["label"], condition, print, payee=buyer.payee(BUYER, key))
     except pt.Refused as exc:
         raise Said(f"{exc}.") from None
 

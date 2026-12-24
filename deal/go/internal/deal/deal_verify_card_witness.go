@@ -318,7 +318,7 @@ func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, ti
 	if _, err := cli.SignedCheckpoint(statement); err != nil {
 		return none("the checkpoint given with the card does not verify")
 	}
-	name, at := "", time.Time{}
+	name, at, registered := "", time.Time{}, false
 	take := func(who string, seconds *int64) {
 		if seconds == nil {
 			return
@@ -345,7 +345,11 @@ func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, ti
 	if decoder.Decode(&carried) == nil {
 		_, _, results := witness.VerifyReceipts(carried.Witnesses, &signed, statement, directory)
 		for _, r := range results {
-			if r.Status == witness.StatusPass {
+			switch {
+			case r.Status != witness.StatusPass:
+			case r.Continuity == witness.ContinuityNotAsserted:
+				registered = true
+			default:
 				take(r.TSURL, r.RegistrationTime)
 			}
 		}
@@ -362,7 +366,11 @@ func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, ti
 		}
 	}
 	if report := witness.CheckAnchorWitnessed(anchor, receipts, policy); report.Status == witness.AnchorPass && report.Witness != nil {
-		take(*report.Witness, report.WitnessedTime)
+		// A Receipt over the anchor itself has no continuity claim.
+		registered = true
+	}
+	if name == "" && registered {
+		return none("the card's checkpoint is " + registeredOnlyText)
 	}
 	if name == "" {
 		return none("no receipt by a witness you trust gives the card's checkpoint a time")

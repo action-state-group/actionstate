@@ -249,7 +249,9 @@ func (s *dealSession) dealReportBundleAt(ctx context.Context, events []sealedEve
 	// shelf position and cadence); cadence is the holder's own state, for
 	// the holder's output only.
 	extensions := map[string]interface{}{dealprofile.Profile: ext}
-	s.hostCadence = cadence
+	if s.hostCadence, err = s.markCopyReceipts(b, cadence); err != nil {
+		return nil, err
+	}
 	if standalone != nil {
 		extensions[dealprofile.ReportExtension] = standalone
 	}
@@ -342,6 +344,9 @@ func (s *dealSession) dealAssembleAtCheckpoint(ctx context.Context, events []sea
 	// shared copy carries it too.
 	cadence, err := s.dealWitnessState(ctx, events[0].Event.DealID, statement)
 	if err != nil {
+		return nil, nil, err
+	}
+	if cadence, err = s.registeredOnly(ctx, s.p, cadence); err != nil {
 		return nil, nil, err
 	}
 	return b, cadence, nil
