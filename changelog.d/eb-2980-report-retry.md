@@ -1,0 +1,1 @@
+- A report or History card that waits for a checkpoint no longer tells the reader to run `deal tick` while one is scheduled; it says when to ask again (#2980).

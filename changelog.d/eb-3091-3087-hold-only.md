@@ -1,0 +1,2 @@
+- A card that offers only Hold no longer says what saying yes would agree to (#3091).
+- The receipt says the button the person chose ("You chose Pay $60") when the host named no labels of its own, not the option id (#3087).

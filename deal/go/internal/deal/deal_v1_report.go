@@ -668,7 +668,7 @@ func v1ReportError(dealID string, p cli.Profile, err error) error {
 	msg := err.Error()
 	switch {
 	case notCheckpointed(err):
-		return cli.InputError("your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint: the next cadence tick covers it (about every " + checkpointInterval(p, ShortDuration) + "; deal tick runs one once it is due), then run the command again")
+		return cli.InputError("your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint: the next scheduled checkpoint covers it (about every " + checkpointInterval(p, spokenInterval) + "), then run the same command again. If checkpoints are not scheduled on this computer, running `deal tick` is the user's step, never the agent's.")
 	case strings.Contains(msg, "after as_of"):
 		return cli.InputError("a record of deal " + dealID + " is timed after now, so no report can be computed: this computer's clock or the time the other side's witness gave is off")
 	}
@@ -1095,7 +1095,7 @@ type v1HeldLimit struct {
 	Value json.RawMessage `json:"value"`
 }
 
-// v1HeldAnswer is the choice and, when the host showed one, the label it showed.
+// v1HeldAnswer is the choice and the label of the button it was (heldLabel).
 type v1HeldAnswer struct {
 	Choice string `json:"choice"`
 	Label  string `json:"label,omitempty"`
@@ -1135,11 +1135,26 @@ func v1HeldOrders(w cli.Wording, events []sealedEvent) ([]v1HeldOrder, error) {
 			if later.Event.Kind != "approval" || a == nil || a.Check != se.CapsuleID || a.Reason != "" || a.Approver != "user" {
 				continue
 			}
-			h.Answer = &v1HeldAnswer{Choice: a.Choice, Label: a.ShownOptions[a.Choice]}
+			h.Answer = &v1HeldAnswer{Choice: a.Choice, Label: heldLabel(ck, a)}
 		}
 		held = append(held, h)
 	}
 	return held, nil
+}
+
+// heldLabel is what the person's button read: the label the host showed for
+// it, else, when the host named none for that choice, the one the recorded
+// check offered (#3087). Never one from today's wording; "" when the record holds neither.
+func heldLabel(ck *dealCheckResult, a *dealApproval) string {
+	if label := a.ShownOptions[a.Choice]; label != "" {
+		return label
+	}
+	for _, o := range ck.Options {
+		if o.ID == a.Choice {
+			return o.Label
+		}
+	}
+	return ""
 }
 
 // v1HeldReasons is every reason a paused check was held: what the deal's own

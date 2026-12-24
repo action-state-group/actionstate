@@ -36,6 +36,7 @@ func TestOnlyAReportThatWritesNoFileIsMarkedForARerun(t *testing.T) {
 		actions, jsonErr := json.Marshal(got["available_actions"])
 		require.NoError(t, jsonErr)
 		assert.JSONEq(t, `[{"action":"deal report"}]`, string(actions), args)
+		assert.NotContains(t, string(actions), "tick", "a tick writes and publishes: never a retry step (actionstate#2980)")
 		assert.ErrorContains(t, err, "after its last checkpoint", args)
 	}
 	dir := t.TempDir()
