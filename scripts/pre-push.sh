@@ -298,11 +298,12 @@ if touches '^(rust|deal/rust)/' '\.md$'; then
 fi
 
 # Python: the two distributions are independent (actionstate-deal stands on capsule-evidence's store
-# package alone, evidencebook#2611), so each runs its own tests when its folder changes.
-core_py=$(grep -E '^python/' "$changed" | grep -vE '^python/examples/goose/|\.md$' || true)
+# package alone, evidencebook#2611), so each runs its own tests when its folder changes. Both install the
+# packages of .github/python-interop-3.txt, as CI does, and run when that file changes.
+core_py=$(grep -E '^(python/|\.github/python-interop-3\.txt$)' "$changed" | grep -vE '^python/examples/goose/|\.md$' || true)
 # The Standard History vector generators stay in python/scripts; their regeneration tests moved with the
 # derivation into deal/python/tests.
-deal_py=$(grep -E '^(deal/python/|python/scripts/generate_standard_history_(v0|reader)_vectors\.py$)' "$changed" | grep -vE '\.md$' || true)
+deal_py=$(grep -E '^(deal/python/|\.github/python-interop-3\.txt$|python/scripts/generate_standard_history_(v0|reader)_vectors\.py$)' "$changed" | grep -vE '\.md$' || true)
 if [[ -n "$core_py" || -n "$deal_py" ]]; then
   installs=""
   tests=""
@@ -314,7 +315,7 @@ if [[ -n "$core_py" || -n "$deal_py" ]]; then
     installs+=" -e './deal/python[test]' 'jsonschema==4.23.0'"
     tests+=' && cd deal/python && "$t/venv/bin/python" -m pytest -q'
   fi
-  step "python tests" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q$installs$tests"
+  step "python tests" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q$installs -r .github/python-interop-3.txt$tests"
 fi
 # The engine's own light check, which reads the changed paths itself against the
 # same base.
