@@ -648,6 +648,8 @@ class Party:
         return self.dir / f"terms-{deal_id}.json"
 
     def _record_terms(self, deal_id: str, **terms: Any) -> None:
+        if not hasattr(self, "dir"):  # no folder of its own, so no later return to check
+            return
         path = self._terms_file(deal_id)
         held = json.loads(path.read_text()) if path.is_file() else {}
         path.write_text(json.dumps({**held, **terms}))
@@ -668,7 +670,7 @@ class Party:
         if shown and takes_shown_options(self.ctl.binary):
             args += ["--shown-options", json.dumps(shown)]
         sealed = self.run(*args)
-        if choice == "proceed" and self._terms_file(deal_id).is_file():
+        if choice == "proceed" and hasattr(self, "dir") and self._terms_file(deal_id).is_file():
             held = json.loads(self._terms_file(deal_id).read_text()).get("held", {}).get(check["check_id"])
             if held:
                 self._record_terms(deal_id, **held)
