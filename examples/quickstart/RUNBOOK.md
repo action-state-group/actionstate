@@ -32,12 +32,10 @@ before a real judge run spends any quota.
 ## Versions
 
 Nothing on this page is pinned: step 1 asks GitHub for the latest `capsulectl`
-release of evidencebook when you run it and installs that, with its book plugin, and
-capsule-cli's own plugins (`judge`, `contract`, `result` and the rest) from the newest capsule-cli
-release built for that release's capsulectl core (the two repositories number their releases
-separately, and capsulectl refuses a plugin built for another core); a machine that already has
-that core, its book plugin and plugins built for it keeps them, and the set-up takes the current
-`main` of this repository. If a step fails on a
+company release (`actionstate/vX.Y.Z`) when you run it and installs that release's capsulectl
+core, its plugins (`book`, `judge`, `contract`, `result` and the rest) and `capsule-engine`; a
+machine that already has that release keeps it, and the set-up takes the current `main` of this
+repository. If a step fails on a
 release newer than the one this page was last run on, say so in an issue on
 this repository instead of trying an older release by hand.
 
@@ -86,17 +84,15 @@ if you want to.
 
 The script checks the tools above, clones this repository into
 `~/outcome-report/evidencebook-skills` (or moves that checkout to the current
-`main`), installs `capsulectl` and `capsule-engine` (the pack's code checks) into `~/.local/bin` and its book plugin and capsule-cli's own
-plugins (`judge`, `contract`, `result` and the rest, each checked against its release's
-`SHA256SUMS`) where capsulectl loads plugins from, `~/.local/lib/capsulectl/plugins`, with
+`main`), installs `capsulectl` and `capsule-engine` (the pack's code checks) into `~/.local/bin` and the
+release's plugins (`book`, `judge`, `contract`, `result` and the rest) where capsulectl loads plugins from,
+`~/.local/lib/capsulectl/plugins`, with
 [`install_capsulectl.sh`](install_capsulectl.sh) and makes the checkout's own
 Python environment, `.venv`, with the packages the scripts import (`pyyaml`,
-`rfc8785`, `jsonschema`, `jevals`). The default set-up installs the latest
-release, checks each download against the release's `SHA256SUMS`, and stops,
-installing nothing, if GitHub cannot say which release is the latest or no published capsule-cli
-release has a judge built for that release's capsulectl core. The path for a
-release from before the company releases (`capsulectl/v*`) does not install
-`capsule-engine`.
+`rfc8785`, `jsonschema`, `jevals`). The default set-up installs the latest company
+release, checks each download against the digest in the release's `pairing.json`, and stops,
+installing nothing, if GitHub cannot say which release is the latest, there is no company release, or a
+file does not match.
 
 With `--main`, the set-up resolves evidencebook at its
 current `origin/main`, builds `capsulectl` (from capsule-evidence's `main`), its book plugin (with

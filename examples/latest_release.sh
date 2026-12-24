@@ -56,13 +56,6 @@ semver_tags() {  # semver_tags <repository> <tag prefix>: its vX.Y.Z tags under 
   printf '%s\n' "$out" | awk '{ print $2 }' | sed -n "s#^refs/tags/$2\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sort -V -r
 }
 
-# ---- Per component, for the quickstart (evidencebook#2048) ---------------------------------------------------------------
-# Since evidencebook#1950 an evidencebook capsulectl release carries a capsulectl core with its own version (capsule-evidence's),
-# beside capsule-cli plugins released under capsule-cli's numbers, so the two repositories no longer share one version.
-# examples/quickstart/install_capsulectl.sh therefore asks each repository for what it publishes, and checks every plugin's
-# core_version against the core it installs (capsulectl plugin install refuses a mismatch). The README blocks that carry the
-# rule inline read the core's version from the release's SHA256SUMS the same way.
-
 # newest_published <tag prefix> <repository>: the newest vX.Y.Z (no pre-release) the repository has published under that tag
 # prefix, on stdout, or nothing when it has none. A lookup that fails stops the run.
 newest_published() {
@@ -90,16 +83,4 @@ resolve_latest_capsulectl_release() {
   [ -n "$v" ] || latest_fail "no published capsulectl release was found. Check the network, then run this again."
   CAPSULECTL_VERSION=$v CAPSULECTL_TAG=$prefix$v
   EVIDENCEBOOK_COMMIT=$(tag_commit "$repo" "$prefix$v") || latest_fail "$repo has no tag $prefix$v."
-}
-
-# published_capsule_cli_releases: every vX.Y.Z release capsule-cli has published, newest first, one per line. A failed lookup stops the
-# run, as above.
-published_capsule_cli_releases() {
-  local v st tags
-  tags=$(semver_tags capsule-cli "") || latest_fail "could not list capsule-cli's tags. Check the network, then run this again."
-  for v in $tags; do
-    st=0; release_status capsule-cli "$v" || st=$?
-    [ "$st" != 2 ] || latest_fail "could not ask GitHub whether capsule-cli $v is published. Check the network, then run this again."
-    if [ "$st" = 0 ]; then printf '%s\n' "$v"; fi
-  done
 }
