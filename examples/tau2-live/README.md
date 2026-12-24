@@ -190,8 +190,8 @@ Space to play, Home to restart.
 
 capsulectl has no external clock, so a store made today has one open window. `range_report.py`
 instead runs on a fixture store with two ended months and one deal placed in each
-(`range/fixture`, copied unchanged from evidencebook#853: `git archive
-3d55909f860e166f065ae854eb4cf2ec57627a3a capsulectl/internal/deal/testdata/deal/window-store`;
+(`range/fixture`, a copy of `deal/go/internal/deal/testdata/deal/window-store` in this repository,
+made for evidencebook#853;
 its `PROVENANCE.md` says how it was made). It follows evidencebook's
 `capsulectl/cmd/window_store_cli_test.go` with the binaries installed above only, on a copy of the
 store. From `examples/tau2-live`, in a shell with the `export` line above:
