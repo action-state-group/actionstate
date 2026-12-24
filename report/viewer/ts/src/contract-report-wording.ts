@@ -687,6 +687,13 @@ const earlierWords = (key: string, text: string): boolean =>
   EARLIER_LOCKED_WORDS[key] === text;
 
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
+  "groups.row.none-decided.judged",
+  "groups.row.none-decided.unverified",
+  "groups.row.part.unchecked",
+  "groups.row.part.undecided",
+  "groups.row.part.unverified",
+  "front.trust.reported.judge",
+  "front.trust.reported.witness",
   // What a result label means, by how the rule was decided (#2995 B): the
   // page's own account of its records, which a pack cannot reword.
   "lines.help.judged.met",
@@ -1835,9 +1842,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "4b57e5b88e793ccf107626d0f174a2c422b049d7681208a9a6a36e10df5ace79",
-  groups: "c5ad45e2b5e91a1a9d834de8e94db0b1a44914f8a7d5868a99f4971f22cf3a52",
-  generic: "86e5c7460db2ec87dc023ac999b62119ce8ecf46dffd7e8fcc839b0990dd7ba2",
+  lines: "c84bdb7e96b5c6e94ca3aba46dc50a130cb28d14fd6e0562073f2cd3e6c39afd",
+  groups: "b7dd58fc130548aff70eb141faf5ace87a9766d5e3304f2e420be7c941026b21",
+  generic: "038b5ff2ddf970e425c7a0e951b6164e3e23ca2eee1ba3c53c571b4610d9115e",
 });
 
 export interface Words {

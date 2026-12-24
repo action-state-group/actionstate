@@ -336,7 +336,7 @@ function undecide(source: Obj, refs: readonly string[]): void {
   };
 }
 
-it("an obligation is a group heading with no tally; its tests, every result undecided, read 'Could not be checked' in a neutral tone, never '0 Not met'", async () => {
+it("an obligation is a group heading with no tally; its tests, every result undecided, say why in a neutral tone, never '0 Not met'", async () => {
   const { bundle } = await sealedComplianceBundle((source) =>
     undecide(source, [
       "art50.disclosure_before_first_turn",
@@ -354,7 +354,12 @@ it("an obligation is a group heading with no tally; its tests, every result unde
   expect(tests).toHaveLength(2);
   for (const test of tests) {
     const pill = test.querySelector<HTMLElement>(".st")!;
-    expect(pill.textContent).toBe("Could not be checked");
+    // A code check could not check the first; a judge could not decide the other (#2995 B).
+    expect(pill.textContent).toBe(
+      test.dataset.criterion === "art50.disclosure_before_first_turn"
+        ? "Could not be checked"
+        : "Could not decide",
+    );
     expect(pill.classList.contains("ne")).toBe(true);
   }
   expect(group.textContent).not.toContain("0 Not met");
@@ -456,7 +461,9 @@ it("a claim that failed verification or whose evidence is missing is never an ex
     const status = rowStatus(unverifiedOnly, words);
     expect(status.cls).toBe("ne");
     expect(status.text).not.toMatch(/Not met/iu);
-    expect(status.note).toContain("could not be verified");
+    expect(status.text).toBe(
+      "Could not be verified (failed verification or evidence missing)",
+    );
   }
   const metAndUnverified = row({ metCount: 2, unverifiedCount: 1 });
   const status = rowStatus(metAndUnverified, DEFAULT_WORDS.groups);
@@ -497,8 +504,8 @@ it("a producer's not-evaluable note never masks an actually-unverified row: the 
     notEvaluableNote: "Not evaluable against the agent on legacy data.",
   });
   const status = rowStatus(unverifiedWithStaleNote, DEFAULT_WORDS.groups);
-  expect(status.note).toContain("could not be verified");
-  expect(status.note).not.toContain("Not evaluable against the agent");
+  expect(status.text).toContain("Could not be verified");
+  expect(status.note ?? "").not.toContain("Not evaluable against the agent");
   expect(status.producerNote).toBeUndefined();
   const actuallyNotEvaluable = row({
     notEvaluableCount: 2,
@@ -1380,4 +1387,24 @@ it("says by each test's label how it was decided (#2995 B)", async () => {
     expect(text).toMatch(
       /^(The judge (found|could)|A code check found|The records did not settle|A placeholder verdict|The rule did not|This report holds no result)/u,
     );
+});
+
+it("words a test no session decided by why: the judge, failed verification, or both (#2995 B)", () => {
+  const judged = (n: number) =>
+    [{ tier: "judged", notEvaluable: n }] as unknown as Parameters<
+      typeof row
+    >[0]["byTier"];
+  const text = (over: Parameters<typeof row>[0]) =>
+    rowStatus(row(over), DEFAULT_WORDS.groups).text;
+  expect(text({ notEvaluableCount: 2, byTier: judged(2) })).toBe(
+    "Could not decide",
+  );
+  expect(text({ unverifiedCount: 2 })).toBe(
+    "Could not be verified (failed verification or evidence missing)",
+  );
+  expect(
+    text({ notEvaluableCount: 1, unverifiedCount: 2, byTier: judged(1) }),
+  ).toBe(
+    "1 could not decide · 2 could not be verified (failed verification or evidence missing)",
+  );
 });

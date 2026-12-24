@@ -760,6 +760,49 @@ function renderOutOfScopeFold(
 }
 
 /** Every claim for this test is not yet in force: readiness only, nothing in force to count (Result v0 section 4.3). */
+/**
+ * The words of a test no session decided, by why (#2995 B, #2910): the judge
+ * could not decide, the results could not be verified, or a code check could
+ * not check it. A mix names each with its count.
+ */
+function noneDecidedWords(
+  row: ObligationRowModel,
+  w: Words,
+): { text: string; saidUnverified: boolean } {
+  const of = (tier: string): number =>
+    row.byTier.reduce(
+      (sum, t) => (t.tier === tier ? sum + t.notEvaluable : sum),
+      0,
+    );
+  const judged = of("judged");
+  // A claim that states no tier keeps the old words, as a code check's does.
+  const unchecked = row.notEvaluableCount - judged;
+  const unverified = row.unverifiedCount;
+  const parts = (
+    [
+      ["groups.row.part.undecided", judged],
+      ["groups.row.part.unverified", unverified],
+      ["groups.row.part.unchecked", unchecked],
+    ] as const
+  ).filter(([, n]) => n > 0);
+  if (parts.length > 1)
+    return {
+      text: parts.map(([key, n]) => w.t(key, { n: fmt(n) })).join(" · "),
+      saidUnverified: unverified > 0,
+    };
+  if (judged > 0)
+    return {
+      text: w.t("groups.row.none-decided.judged"),
+      saidUnverified: false,
+    };
+  if (unverified > 0)
+    return {
+      text: w.t("groups.row.none-decided.unverified"),
+      saidUnverified: true,
+    };
+  return { text: w.t("groups.row.none-decided"), saidUnverified: false };
+}
+
 function allLater(row: ObligationRowModel): boolean {
   return nothingChecked(row) && row.notYetInForceCount > 0;
 }
@@ -840,6 +883,7 @@ export function rowStatus(
   if (nothingChecked(row))
     return { cls: "ne", text: w.t("groups.row.nothing") };
   if (noneDecided(row)) {
+    const { text, saidUnverified } = noneDecidedWords(row, w);
     const packNotEvaluable =
       row.notEvaluableCount > 0
         ? w.row(row.criterionId, "not_evaluable")
@@ -848,7 +892,7 @@ export function rowStatus(
     // and not-yet-in-force claims can coexist with an undecided row, and
     // both must still be said, whichever of the two branches below applies.
     const moduleNotes = [
-      ...(row.unverifiedCount > 0
+      ...(row.unverifiedCount > 0 && !saidUnverified
         ? [w.t("groups.row.unverified-note", { n: fmt(row.unverifiedCount) })]
         : []),
       ...(row.notYetInForceCount > 0
@@ -858,19 +902,19 @@ export function rowStatus(
     if (packNotEvaluable !== undefined)
       return {
         cls: "ne",
-        text: w.t("groups.row.none-decided"),
+        text,
         note: [packNotEvaluable, ...moduleNotes].join("; "),
       };
     if (row.notEvaluableNote !== undefined && row.notEvaluableCount > 0)
       return {
         cls: "ne",
-        text: w.t("groups.row.none-decided"),
+        text,
         note: modelText(w, row, "notEvaluableNote", row.notEvaluableNote),
         producerNote: true,
       };
     return {
       cls: "ne",
-      text: w.t("groups.row.none-decided"),
+      text,
       ...(moduleNotes.length > 0 ? { note: moduleNotes.join("; ") } : {}),
     };
   }

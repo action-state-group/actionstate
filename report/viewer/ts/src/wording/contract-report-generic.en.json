@@ -588,6 +588,8 @@
     "front.trust.h": "How you can trust this report",
     "front.trust.state.passed": "✓ passed",
     "front.trust.state.reported": "◐ reported, not checked here",
+    "front.trust.reported.judge": "The result says which judge was used. This page did not check it.",
+    "front.trust.reported.witness": "This file has a witness receipt. This page did not check it.",
     "front.trust.state.not-checked": "○ not checked here",
     "front.trust.state.none": "○ none in this file",
     "front.trust.state.failed": "✗ failed",
