@@ -20,6 +20,13 @@ import feeds  # noqa: E402
 import testbed  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _rail_left_as_found(monkeypatch):
+    """``up`` and ``reopen`` set the run's rail in this process: it is put back after each test."""
+    monkeypatch.setenv("ARD_RAIL", "x")
+    monkeypatch.delenv("ARD_RAIL")
+
+
 def _cfg(tmp_path, text):
     f = tmp_path / "testbed.yaml"
     f.write_text(text)
@@ -29,14 +36,14 @@ def _cfg(tmp_path, text):
 def test_the_shipped_config_names_every_role_and_the_hosted_witness():
     c = testbed.config()
     assert set(c["roles"]) == set(testbed.AGENTS + testbed.SCREENS)
-    assert (c["witness"], c["rail"]) == ("public", "fake")  # the hosted witness is the default
+    assert (c["witness"], c["rail"]) == ("public", "ucp")  # the hosted witness and the dollar run are the defaults
 
 
 @pytest.mark.parametrize("text, says", [
     ("roles: [alder, kestrel, adjudicator, maya, notary]\nwitness: public\nrail: fake\n", "notary"),
     ("roles: [alder, kestrel, maya]\nwitness: public\nrail: fake\n", "adjudicator is missing"),
     ("roles: [alder, kestrel, adjudicator, maya]\nwitness: hosted\nrail: fake\n", "witness is one of"),
-    ("roles: [alder, kestrel, adjudicator, maya]\nwitness: public\nrail: lightning\n", "rail is fake"),
+    ("roles: [alder, kestrel, adjudicator, maya]\nwitness: public\nrail: lightning\n", "rail is ucp, fake"),
     ("roles: [alder, kestrel, adjudicator, maya, maya]\nwitness: public\nrail: fake\n", "each once"),
     ("roles: [alder, kestrel, adjudicator, maya]\nwitness: public\nrail: fake\nextra: 1\n", "only"),
 ])
@@ -803,6 +810,8 @@ def _fake_windows(monkeypatch, running, died=()):
 
 
 class _Ow:
+    rail_problem = staticmethod(lambda home, rail: "")  # the history agrees with the rail
+
     """Stands in for open-windows.py: one command per role."""
     class ConfigError(Exception):
         pass
@@ -1200,3 +1209,32 @@ def test_cli_commands_resolve_a_relative_folder_and_a_failed_start_prints_a_comm
         assert f"GOOSE_PATH_ROOT={tmp_path.resolve()}/agents/goose-root" in cmd
         by_hand = testbed.by_hand(cmd)
         assert by_hand.startswith(f"cd {tmp_path.resolve()}/agents && env ") and "exec" not in by_hand.split(" && ")[1][:6]
+
+
+@pytest.mark.parametrize("rail", ["ucp", "fake"])
+def test_the_screens_and_the_seed_are_told_the_runs_rail(world, monkeypatch, rail):
+    """evidencebook#1747: a screen words the catalog and the amounts for the run it watches."""
+    seen = []
+    monkeypatch.setattr(testbed, "open_screen", lambda role, env: seen.append(env["ARD_RAIL"]))
+    monkeypatch.setenv("ARD_RAIL", "lightning")  # what an earlier shell left is never the run's
+    c = testbed.config()
+    c.update(witness="local", rail=rail)
+    assert testbed.up(c, say=lambda *_: None, ask=lambda q: "n") == 0
+    assert seen == [rail] * len(testbed.SCREENS)
+
+
+def test_the_dollar_runs_catalog_screen_is_the_sellers_own_ucp_catalog(monkeypatch):
+    monkeypatch.setenv("ARD_RAIL", "ucp")
+    assert "each seller's own UCP catalog" in feeds.heading("catalog")
+    monkeypatch.setenv("ARD_RAIL", "fake")
+    assert "stand-in" in feeds.heading("catalog")
+
+
+def test_a_command_line_reopen_on_another_currencys_history_is_refused(tmp_path, monkeypatch):
+    """evidencebook#1747: with two rails to choose from, the history's and the windows' must agree on the command line too."""
+    import cast
+
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    (tmp_path / cast.SEED_RAIL).write_text("fake")
+    with pytest.raises(testbed.Stop, match="made on the fake rail"):
+        testbed.open_agents_cli({}, "ucp", refresh=False, say=lambda *_: None)

@@ -1,5 +1,5 @@
 # The multi-role testbed (evidencebook-skills#382): which roles `testbed.py up` brings up, each on its own screen.
-# The four agents, the witness, the simulated rail, the catalog stand-in and the countersigner (the demo's own, run by
+# The four agents, the witness, the simulated rail, the sellers' catalog and the countersigner (the demo's own, run by
 # the operator, so not independent of the parties).
 
 # Each role gets one screen: a Goose window for the four that run an agent, a tmux window for each that does not.
@@ -10,8 +10,9 @@ roles: [alder, kestrel, adjudicator, maya, witness, rail, catalog, countersigner
 # when the hosted one is slow). off: no witness, nothing time-stamped (a Mac with no network).
 witness: public
 
-# fake: the simulated rail, no money moves. A rail that moves real money stays behind the RUNBOOK's real-rail steps.
-rail: fake
+# ucp: the main run, in US dollars with each seller's own UCP catalog; payment is simulated, no money moves. fake: the older
+# msat run on the simulated rail. A rail that moves real money stays behind the RUNBOOK's real-rail steps.
+rail: ucp
 
 # desktop: the four agents are Goose Desktop windows, a person at the screen (the default for the room).
 # cli: the four agents are goose command line sessions in windows of the testbed's own tmux server (no Goose Desktop, no

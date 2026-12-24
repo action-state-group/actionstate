@@ -108,7 +108,7 @@ def test_a_window_started_from_a_process_with_1_still_opens_nothing_when_its_rec
     assert run.stdout.strip() == "0"
 
 
-@pytest.mark.parametrize("value, opens", [(None, False), ("1", True)])
+@pytest.mark.parametrize("value, opens", [(None, False), ("0", False), ("1", True)])
 def test_the_card_page_tool_gives_its_path_only_when_not_opened(opened, monkeypatch, tmp_path, value, opens):
     import desktop_server as ds
     if value is not None:
@@ -120,7 +120,8 @@ def test_the_card_page_tool_gives_its_path_only_when_not_opened(opened, monkeypa
     out = ds.ard_open_card_page()
     # #642: opened, the person-facing line names no path and carries no instruction for the agent; the path stays only
     # when nothing opened (the person needs it then)
-    assert (str(page) in out) is not opens and ("written (not opened)" in out) is not opens
+    assert (str(page) in out) is not opens and ("written (not opened" in out) is not opens
+    assert ("turned off" in out) is (value == "0")  # #1890: switched off is said to be no failure
     assert "do not copy" not in out.lower() and "nothing else is needed" not in out
     assert "never copy or link the file" in ds.ard_open_card_page.__doc__
     assert opened == ([["open", str(page)]] if opens else [])

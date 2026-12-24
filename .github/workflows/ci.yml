@@ -28,7 +28,8 @@ jobs:
     # Which jobs a pull request needs. `root`: any path outside the nested
     # modules (capsulectl/, report/, each with its own workflow), the changelog
     # fragments and the other workflows. `race`: the root packages to race
-    # (.github/scripts/race-packages.sh). `goose`: the Goose loop's own files.
+    # (.github/scripts/race-packages.sh). `goose`: the Goose loop's own files
+    # and capsulectl-deal's own package and wording: the loop asserts its cards (#2837).
     # Every other event runs everything.
     name: CI changes
     runs-on: ubuntu-latest
@@ -84,7 +85,7 @@ jobs:
           # module's go.mod or company-packages.json moves (evidencebook#2614).
           helpers=$(bash .github/scripts/helper-tests-changed.sh < "$RUNNER_TEMP/changed.txt")
           goose=false
-          if matched -E '^(python/examples/goose/|test/interop/(goose-capsule/|go\.(mod|sum)$)|\.github/workflows/ci\.yml$)'; then
+          if matched -E '^(python/examples/goose/|test/interop/(goose-capsule/|go\.(mod|sum)$)|deal/go/internal/deal/(assets/wording/|[^/]*\.go$)|\.github/workflows/ci\.yml$)'; then
             goose=true
           fi
           # A checked assignment, not a pipeline: a script error fails this job.
