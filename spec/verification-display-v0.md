@@ -184,7 +184,8 @@ or that covers only part of the log leaves the strict verdict as it was and chan
 - **failed** is drawn whenever one of the bundle's own checks (including the producer
   signatures and the signed checkpoint) failed, or a witness receipt, a parent log's witnessed
   checkpoint or a category coverage property that gates the strict verdict failed, except for
-  records not yet checkpointed. It is also drawn when the other side's part (below) fails. The details line names each one.
+  records not yet checkpointed. It is also drawn when the other side's part (below) fails; that
+  failure is named in the lists of section 6.1, not on the details line. The details line names each one.
 - **records not yet checkpointed** is the **incomplete** state with `data-verdict`
   `incomplete`, never failed and never verified. It applies only when all of these hold: the one
   thing that failed is per-record membership; it failed only for records that claim no log
