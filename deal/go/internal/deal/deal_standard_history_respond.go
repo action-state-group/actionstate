@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -68,7 +70,22 @@ func (s *dealSession) respondStandardHistory(c *cobra.Command, check evidencereq
 // History card request, and what its owner does about it.
 const olderCadenceDetail = "this deal profile cannot answer " + evidencerequest.ProfileID + ": its log uses the older log format. " +
 	"Its owner can start a new store under the same keys: `capsulectl profile retire NAME`, then `capsulectl deal init --profile NAME " +
-	"--dir NEW_DIR --signing-key-file OLD_DIR/signing.seed --checkpoint-key-file OLD_DIR/checkpoint.seed`. The old one stays readable"
+	"--dir NEW_DIR --signing-key-file OLD_DIR/signing.seed --checkpoint-key-file OLD_DIR/checkpoint.seed` and `capsulectl deal standard-history declare --profile NAME`, " +
+	"with the same witness and answers as before. It answers after its first checkpoint. The old one stays readable"
+
+// unsupportedProfile is why a request in evidence-interop's shape asks for a
+// profile this node does not speak, or none, and "" when it asks for one it
+// speaks. The request reader weighs the coverage first, so its own detail is
+// missing when both are wrong.
+func unsupportedProfile(check evidencerequest.RequestCheck) string {
+	if check.Detail != "" {
+		return check.Detail
+	}
+	if check.Reason == evidencebook.ReasonCoverageUnsatisfiable && !slices.Contains(evidencerequest.Profiles, check.Request.Profile) {
+		return "profiles supported: " + strings.Join(evidencerequest.Profiles, ", ")
+	}
+	return ""
+}
 
 // answerStandardHistory is the reply's octets, the holder's answered record
 // and, when the reply is a card, the file that goes beside it
@@ -95,7 +112,7 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	if check.Reason != "" {
 		// The request reader's own refusal (profile §6.1), in the interop
 		// reply every other answer here is.
-		return refuse(check.Reason)
+		return refuseWith(check.Reason, check.Detail)
 	}
 	if req.Deadline != "" {
 		deadline, ok := evidencerequest.ParseRequestTime(req.Deadline)
