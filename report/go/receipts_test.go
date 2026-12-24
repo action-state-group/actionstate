@@ -645,6 +645,11 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	require.NoError(t, err)
 	carried := map[string]any{"evidencebook/payloads": map[string]any{"x": base64.RawURLEncoding.EncodeToString(inner)}}
 	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys([]cosekey.Key{unused, signer}, carried))
+	// Padding and leading space are read as the viewer reads them.
+	padded := map[string]any{"evidencebook/payloads": map[string]any{"x": base64.URLEncoding.EncodeToString(append([]byte(" "), inner...))}}
+	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys([]cosekey.Key{unused, signer}, padded))
+	// Base64url text anywhere else is not a carried case bundle.
+	assert.Empty(t, pageRecordKeys([]cosekey.Key{signer}, map[string]any{"note": base64.RawURLEncoding.EncodeToString(inner)}))
 
 	// The page that was built is read back the same way: under the key it is
 	// VALID and sealable, without it the check says it was not verified.

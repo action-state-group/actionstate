@@ -9,8 +9,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
-import * as aac from "@action-state-group/agent-action-capsule";
+import { describe, expect, it } from "vitest";
 import {
   buildVerifiedBundleContext,
   parseCoseKey,
@@ -22,14 +21,6 @@ import {
 } from "../src/evidence-graph-view.js";
 import { checkCountersignedCopy } from "../src/countersigned-copy.js";
 import { receiptModules } from "../src/receipt.js";
-
-vi.mock("@action-state-group/agent-action-capsule", async (original) => {
-  const real = await original<typeof aac>();
-  return {
-    ...real,
-    buildVerifiedBundleContext: vi.fn(real.buildVerifiedBundleContext),
-  };
-});
 
 type Obj = Record<string, unknown>;
 const raw = (dir: string, name: string): string =>
@@ -393,24 +384,38 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
   });
 });
 
-// actionstate#3110: the copy is verified under the shown copy's keys.
-describe("the countersigned copy's ML-DSA keys", () => {
-  it("are the shown copy's, so an ML-DSA copy is VALID only with them", async () => {
-    const vector = JSON.parse(raw("verifier", "mldsa-record.json")) as {
+// actionstate#3110: the copy is verified under the shown copy's keys. The
+// fixture is a test ML-DSA-65 deal: its keep copy, its withheld copy
+// countersigned by a test key, and that key's row.
+describe("an ML-DSA countersigned copy", () => {
+  it("fills the stamp under the shown copy's key, and not without it", async () => {
+    const fixture = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), "test/testdata/ml-dsa-countersigned.json"),
+        "utf8",
+      ),
+    ) as {
       candidate_keys: string[];
-      bundle: unknown;
+      countersigners: unknown;
+      copy: unknown;
+      shown: unknown;
     };
-    const keys = vector.candidate_keys.map((hex) =>
+    const keys = fixture.candidate_keys.map((hex) =>
       parseCoseKey(Uint8Array.from(Buffer.from(hex, "hex"))),
     );
-    const shown = await buildVerifiedBundleContext(vector.bundle);
-    const verdict = async () => {
-      await checkCountersignedCopy(shown, given(vector.bundle));
-      const made = vi.mocked(buildVerifiedBundleContext).mock.results.at(-1)!;
-      return (await made.value).strict?.verdict;
+    const shown = await buildVerifiedBundleContext(fixture.shown, {
+      candidateKeys: keys,
+    });
+    const input = {
+      bundle: fixture.copy,
+      countersigners: fixture.countersigners,
     };
-    expect(await verdict()).toBe("INCOMPLETE");
+    expect(await checkCountersignedCopy(shown, input)).toBeNull();
     rememberCandidateKeys(shown.bundle, keys);
-    expect(await verdict()).toBe("VALID");
+    expect(await checkCountersignedCopy(shown, input)).toMatchObject({
+      name: "Example Countersigner",
+      k: 1,
+      n: 1,
+    });
   });
 });
