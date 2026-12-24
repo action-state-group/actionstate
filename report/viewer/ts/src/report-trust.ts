@@ -231,7 +231,7 @@ const NOT_THAT =
 const NOT_CHECKED_NOT_THAT =
   "not that the judgement was right, that items outside its scope were met, or who owns each key.";
 
-/** The four statements, by what each says the signatures are matched against. */
+/** The four statements over ML-DSA records, by the keys their signatures match. */
 function statements(matched: string, untimed: string) {
   return {
     timed: `Checked by this page {time}: the sealed results are unchanged${matched}. ${NOT_THAT}`,
@@ -242,14 +242,21 @@ function statements(matched: string, untimed: string) {
   };
 }
 
-const NAMED = " and signed by the keys named in this report";
 // actionstate#2566: an ML-DSA record names its key only by thumbprint.
 const GIVEN = ", and their signatures match the public keys given to this page";
 const BOTH =
   ", and their signatures match the public keys named in this report or given to this page";
 
 export const CHECKED_LINE_WORDS = Object.freeze({
-  ...statements(NAMED, " and signed by the keys named in it"),
+  timed:
+    "Checked by this page {time}: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+  // The same line on a case-set page, where the time is when this copy was checked (#2416 I).
+  timedCopy:
+    "This copy was checked by this page {time}: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+  untimed:
+    "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+  notChecked:
+    "This page has not checked the seals. A check shows only that the sealed results are unchanged and signed by the keys named in this report, not that the judgement was right, that items outside its scope were met, or who owns each key.",
   mldsa: Object.freeze(statements(GIVEN, GIVEN)),
   mixed: Object.freeze(statements(BOTH, BOTH)),
   copyNote: "This copy leaves out names, payees and contact.",
