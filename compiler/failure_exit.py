@@ -9,8 +9,6 @@ import pathlib
 import sys
 import traceback
 
-import yaml
-
 
 
 def failure(cause, **kwargs):
@@ -32,8 +30,18 @@ def refused(issues, cause="input"):
     return 1
 
 
+def guard():
+    """For a script's own run, before its other imports: a dependency that will not import still prints the object."""
+    def hook(kind, value, tb):
+        say("other")
+        sys.__excepthook__(kind, value, tb)
+    sys.excepthook = hook
+
+
 def run(main, argv):
     """`main(argv)`'s exit status, with the object for every way it fails without printing its own."""
+    import yaml
+
     try:
         return main(argv)
     except SystemExit as e:  # argparse's usage error

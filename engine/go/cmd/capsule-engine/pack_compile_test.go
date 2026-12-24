@@ -98,6 +98,10 @@ func TestPackFailuresPrintOneObject(t *testing.T) {
 			if got != exit || err != nil || dec.More() || object.SpecVersion != "capsule-cli-result/v1" || object.ErrorClass != "invalid_input" {
 				t.Errorf("%v: exit %d, %+v, %v, stderr %q", args, got, object, err, stderr.String())
 			}
+			// a refusal says nothing on stderr; exit 2 says its one line
+			if (exit == 1) != (stderr.Len() == 0) || (exit == 2 && !strings.HasPrefix(stderr.String(), "capsule-engine: ")) {
+				t.Errorf("%v: stderr %q", args, stderr.String())
+			}
 			if (exit == 1) != (len(object.Issues) > 0) {
 				t.Errorf("%v: issues %v", args, object.Issues)
 			}

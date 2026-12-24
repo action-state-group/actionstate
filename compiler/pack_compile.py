@@ -34,11 +34,15 @@ import re
 import subprocess
 import sys
 
+import failure_exit
+
+if __name__ == "__main__":
+    failure_exit.guard()
+
 import yaml
 
 import admission_pack
 import deal_pack
-import failure_exit
 import disclosure_pack
 import chart_views
 import live_pack

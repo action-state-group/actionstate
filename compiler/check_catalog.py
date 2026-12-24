@@ -40,12 +40,16 @@ import subprocess
 import sys
 import tempfile
 
-import yaml
-
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
-import admission_pack  # noqa: E402
 import failure_exit  # noqa: E402
+
+if __name__ == "__main__":
+    failure_exit.guard()
+
+import yaml  # noqa: E402
+
+import admission_pack  # noqa: E402
 import live_pack  # noqa: E402
 import pack_compile  # noqa: E402
 import packs as packs_module  # noqa: E402
@@ -104,6 +108,8 @@ def _go_compile(source_path, work, out_rel):
         return None, f"does not compile: cannot run {engine}: {e}"
     if run.returncode != 0:
         said = run.stderr if run.returncode == 2 else run.stdout or run.stderr  # exit 2's stdout is the failure object
+        # a refusal's `valid` and `issues`, without the failure object's members beside them
+        said = re.sub(r',\n  "spec_version".*\n}', "\n}", said, flags=re.S)
         return None, f"does not compile: {said.strip()}"
     try:
         summary = json.loads(run.stdout)
