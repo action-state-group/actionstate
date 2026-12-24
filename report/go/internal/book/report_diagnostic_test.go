@@ -2,6 +2,7 @@ package book
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -37,6 +38,24 @@ func TestReportBuildDiagnosticWritesAMarkedPageAndStillFails(t *testing.T) {
 	require.NoError(t, readErr)
 	assert.Contains(t, string(html), "DIAGNOSTIC PAGE: not a verified report")
 	assert.Empty(t, result.Permalink)
+}
+
+// --fetch-endpoint on a bundle whose signature fails gets the verdict, not a
+// remark that the report is not over case books.
+func TestReportBuildFetchEndpointOnAnInvalidBundleGivesTheVerdict(t *testing.T) {
+	disclosed, _ := bookFormBundle(t)
+	tampered := rewriteBundle(t, disclosed, func(value map[string]interface{}) {
+		record := value["records"].([]interface{})[0].(map[string]interface{})
+		record["signature"] = strings.Repeat("0", len(record["signature"].(string)))
+	})
+	result, out, err := runReportBuild(t, tampered, "--card", "obligation", "--fetch-endpoint", "https://holder.example")
+	require.ErrorIs(t, err, cli.ErrBundleInvalid)
+	assert.Equal(t, "INVALID", result.Verdict)
+	assert.NoFileExists(t, out)
+
+	_, _, err = runReportBuild(t, disclosed, "--card", "obligation", "--fetch-endpoint", "https://holder.example")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, cli.SafeError(err), "--fetch-endpoint is for a report over case books")
 }
 
 func TestReportBuildDiagnosticRefusals(t *testing.T) {

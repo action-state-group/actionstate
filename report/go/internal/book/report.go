@@ -15,6 +15,7 @@ import (
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
 )
 
@@ -357,7 +358,9 @@ func reportCommands() *cobra.Command {
 			return err
 		}
 		if view.FetchEndpoint, _ = c.Flags().GetString("fetch-endpoint"); view.FetchEndpoint != "" {
-			if view.CaseSet == nil {
+			// A bundle that does not verify is left to report.Build, whose
+			// verdict matters more than what the flag is for.
+			if _, err := evidencebook.VerifyBundle(raw); err == nil && view.CaseSet == nil {
 				return cli.InputError("--fetch-endpoint is for a report over case books: it names where a case left off the page is fetched from")
 			}
 			if err := checkPageEndpoint(view.FetchEndpoint); err != nil {
