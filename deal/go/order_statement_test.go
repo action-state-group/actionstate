@@ -5,6 +5,7 @@ package deal
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -77,4 +78,23 @@ func TestTheOrderStatementIsSealedInTheBuyersBook(t *testing.T) {
 		return nil
 	}})
 	assert.ErrorContains(t, err, "not one you buy in")
+	// Nor does one that encodes as an order only the second time it is asked.
+	_, err = seller.store.SealInBook(ctx, dealID, BookRecord{Body: &twoFaced{then: body}})
+	assert.ErrorContains(t, err, "not one you buy in")
+}
+
+// twoFaced encodes as a statement of a row first and as then afterwards.
+type twoFaced struct {
+	calls int
+	then  xdealv1.StatementBody
+}
+
+func (*twoFaced) RecordType() string { return xdealv1.TypeStatement }
+
+func (b *twoFaced) MarshalJSON() ([]byte, error) {
+	b.calls++
+	if b.calls < 3 {
+		return json.Marshal(xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "paid_as_agreed", Value: "met"}}})
+	}
+	return json.Marshal(b.then)
 }
