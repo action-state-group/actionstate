@@ -138,6 +138,11 @@ func TestACompileThatCannotWriteIsOperationFailed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	stub := filepath.Join(t.TempDir(), "capsulectl") // the pack's report cards, as in TestPackCommands
+	if err := os.WriteFile(stub, []byte("#!/bin/sh\necho '{\"cards\":[\"settlement\"]}'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CAPSULECTL", stub)
 	t.Chdir(t.TempDir())
 	if err := os.Mkdir("a", 0o500); err != nil {
 		t.Fatal(err)
