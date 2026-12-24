@@ -158,10 +158,10 @@ func needsRecords(doc map[string]interface{}) bool {
 }
 
 // logRecords is every Capsule in t's log as a disclosing bundle over it
-// carries it: AssembleBundle carries every record in the log, and
-// cli.Disclosures reads the originals of every one (a disclosing bundle
-// itself carries only those of its root and what the root cites). This reuses
-// that step's policy (an original bound to the Capsule's payload digest, never one
+// carries it: AssembleBundle carries every record in the log, and this reads
+// the originals of every one through cli.Disclosures, whichever of them a
+// disclosing bundle itself carries. It reuses that step's policy (an original
+// bound to the Capsule's payload digest, never one
 // matched by name; a disclosure capsule's input withheld). Each record is
 // keyed by its Capsule ID with its disclosed agent_input, or withheld. A
 // Close's state is read from the links of every record, cited or not, so
