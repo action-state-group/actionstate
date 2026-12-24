@@ -22,7 +22,8 @@ describe("the Amount card (#391)", () => {
     const { model, host } = await l0("mesh-payer-selected");
     expect(model.headline.amount).toBe("not_present");
     // The billed token count is its own card (#1475), "-" where the bundle points to no billing record.
-    expect(labels(host)).toEqual(["Item", "Billed tokens", "Where it stands"]);
+    // The bill is its own card too, saying it is not in this receipt where no final accounting is named (#2529).
+    expect(labels(host)).toEqual(["Item", "Billed tokens", "Amount billed", "Where it stands"]);
     expect(host.L0.textContent).not.toMatch(/not present/i);
   });
 

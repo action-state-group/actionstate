@@ -1015,6 +1015,45 @@ describe("the half's check lines, ✓ only where this page ran the line (Sherloc
   });
 });
 
+describe("what an act's step says, in words only (#3210)", () => {
+  const line = async (act, book = "holder", role = "seller") => {
+    const { lib, model } = await draw(bundleOf(SELLER, asKeep));
+    const step = model.sealed_steps.find((s) => s.kind.value === "perform");
+    step.act.value = act;
+    step.book.value = book;
+    model.role = role;
+    const module = lib.api.createModule("deal", envOf({}));
+    const host = renderInto(lib, module, model, "L2");
+    return q(host.L0, '[data-step-kind="perform"] .cv-rcpt-step__title').textContent;
+  };
+  const OTHER = "Recorded an act this page has no words for";
+
+  it.each([
+    ["deliver", "Recorded as delivered"],
+    ["delivered", "Recorded as delivered"],
+    ["ship", "Recorded as shipped"],
+    ["shipped", "Recorded as shipped"],
+    ["some_new_act", OTHER],
+  ])("says %s", async (act, said) => {
+    expect(await line(act)).toBe(said);
+  });
+
+  it.each([
+    ["return_used", "buyer", "The buyer recorded a return: used"],
+    ["return_unused", "buyer", "The buyer recorded a return: unused"],
+    ["return_received_used", "seller", "The seller recorded receiving the return: used"],
+    ["return_received_unused", "seller", "The seller recorded receiving the return: unused"],
+  ])("says who recorded %s, only in that side's book", async (act, side, said) => {
+    const other = side === "buyer" ? "seller" : "buyer";
+    expect(await line(act, "holder", side)).toBe(said);
+    expect(await line(act, "other", other)).toBe(said);
+    expect(await line(act, "holder", other)).toBe(OTHER);
+    expect(await line(act, "other", side)).toBe(OTHER);
+    expect(await line(act, "holder", null)).toBe(OTHER);
+    expect(await line(act, "adjudicator", side)).toBe(OTHER);
+  });
+});
+
 describe("what happened, step by step", () => {
   it("one step per record the copy carries, each once, in the copy's order, opening to what it records", async () => {
     const { host, model } = await draw(bundleOf(SELLER, asKeep));
@@ -1033,7 +1072,7 @@ describe("what happened, step by step", () => {
     expect(steps.map((s) => q(s, ".cv-rcpt-step__title").textContent)).toEqual([
       "Deal agreed",
       "Payment recorded as received: 2 sat",
-      "Recorded as done: delivered",
+      "Recorded as delivered",
       "You said delivery and payment as agreed were met",
       "Said delivery and payment as agreed were met",
     ]);
