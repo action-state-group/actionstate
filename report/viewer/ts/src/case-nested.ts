@@ -165,6 +165,45 @@ interface NestedCase {
   readonly counterparty?: string;
 }
 
+/**
+ * The one report a claim rests on, when its case holds several for the rule
+ * (the same book judged again): those with the claim's verdict and, when the
+ * claim states a judge pin, that pin. The producer rolls up the first by
+ * capsule id (judge/rollup_day.py), so that one is read when the rest say the
+ * same thing; reports whose reasons differ cannot be told apart and none is
+ * read (actionstate#3220).
+ */
+export function claimsReport(
+  matches: readonly (readonly [string, Obj])[],
+  verdict: string,
+  pinDigest: string | undefined,
+): readonly (readonly [string, Obj])[] {
+  if (matches.length < 2) return matches;
+  const own = matches
+    .filter(
+      ([, report]) =>
+        report.verdict === verdict &&
+        (pinDigest === undefined || report.judge_pin_digest === pinDigest),
+    )
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  return new Set(own.map(([, report]) => report.rationale)).size === 1
+    ? own.slice(0, 1)
+    : matches;
+}
+
+/** The judge pin digest each claim of the Result document states (`x-judge-pin`), by claim id. */
+function statedPinDigests(document: unknown): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  if (!isObject(document) || !Array.isArray(document.claims)) return out;
+  for (const claim of document.claims) {
+    if (!isObject(claim) || !isObject(claim["x-judge-pin"])) continue;
+    const id = str(claim.id);
+    const digest = str(claim["x-judge-pin"].pin_digest);
+    if (id !== undefined && digest !== undefined) out.set(id, digest);
+  }
+  return out;
+}
+
 /** Whether the record is a disclosed case_bundle, valid or not. */
 function isCaseBundle(record: CitedRecord | undefined): boolean {
   return (
@@ -405,7 +444,9 @@ export async function withNestedCases(
   root: ResultRoot,
   bundle: unknown,
   drawn: VerifiedBundleContextOptions = memberOptions(bundle),
+  document?: unknown,
 ): Promise<ResultRoot> {
+  const pins = statedPinDigests(document);
   // A bundle with no extensions holds no payload at all.
   const outer: Obj =
     isObject(bundle) && isObject(bundle.extensions) ? bundle.extensions : {};
@@ -451,7 +492,7 @@ export async function withNestedCases(
       (said === caseId || said === `urn:${caseId}`)
     )
       noteContact(found, conflicted, caseId, nested.counterparty);
-    const matches =
+    const matches = claimsReport(
       nested === undefined
         ? []
         : [...nested.reports].filter(([, report]) => {
@@ -463,7 +504,10 @@ export async function withNestedCases(
                 claim.contractRef === "" ||
                 contract === claim.contractRef)
             );
-          });
+          }),
+      claim.verdict,
+      pins.get(claim.id),
+    );
     if (nested === undefined || matches.length !== 1) {
       claims.push(claim);
       continue;
