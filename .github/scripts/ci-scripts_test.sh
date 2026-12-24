@@ -885,6 +885,8 @@ helpers() { # description, want, paths...
 helpers "helpers: a company module's go.mod alone runs them" true deal/go/go.mod
 helpers "helpers: a nested module's go.mod runs them" true report/viewer/go/go.mod
 helpers "helpers: company-packages.json alone runs them" true .github/company-packages.json
+helpers "helpers: the release workflow alone runs them" true .github/workflows/release.yml
+helpers "helpers: the release build script alone runs them" true plugin/go/scripts/release-build.sh
 helpers "helpers: a helper's Python file runs them" true .github/release_plan.py
 helpers "helpers: go.sum alone and Go sources do not" false deal/go/go.sum deal/go/agentact/agentact.go
 helpers "helpers: a file named like go.mod does not" false deal/go/ago.mod

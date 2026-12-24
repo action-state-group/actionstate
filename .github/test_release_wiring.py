@@ -301,19 +301,15 @@ def test_the_release_notes_are_read_from_the_tagged_commit_and_hold_no_draft_mar
     assert 'notes="' in launchers and "ref:" not in launchers.split("Check out repository")[1].split("- ")[0]
     assert "(wording for" not in text and "wording for Sherlock" not in text
     block = "\n".join(line.strip() for line in launchers[launchers.index('notes="'):launchers.index("flags=()")].splitlines())
-    rendered = subprocess.run(["bash", "-ec", "VERSION=v0.0.0 CORE_VERSION=v0.0.0\n" + block + 'printf "%s" "$notes"'],
+    rendered = subprocess.run(["bash", "-euc", "VERSION=9.8.7 CORE_VERSION=v6.5.4 GITHUB_REPOSITORY=o/r\n" + block + 'printf "%s" "$notes"'],
                               capture_output=True, text=True, check=True).stdout
+    # What every release's text must hold, not the prose of one release: the next release rewrites what is new.
     paragraphs = rendered.split("\n\n")
-    assert paragraphs[1] == (
-        "**What changes first:** a shop's History card is now version 6 (`standard_history/6`) by default. "
-        "It counts everything version 5 counts, and adds each deal's rows by kind, its returns, its condition claims, "
-        "and its deliveries as a seller. `capsulectl-deal deal standard-history card` builds it and `deal admit --card` "
-        "reads it, with no version named. To build the earlier card, add `--derivation standard_history/5`.")
-    assert paragraphs[2].startswith("Install the core capsulectl-v0.0.0-OS-ARCH") and "set that pin again after this upgrade" in paragraphs[2]
-    assert paragraphs[-1] == (
-        "**Known limit:** with capsulectl v0.1.22, the core this release carries, `capsulectl verify --history` does not check a `standard_history/6` History answer: "
-        'it says `not_evaluable` ("unknown History instance") and does not accept it. '
-        "The answer has not been verified.")
+    assert paragraphs[0].startswith("actionstate 9.8.7: ") and "capsulectl v6.5.4" in paragraphs[0]
+    assert "$VERSION" not in rendered and "$CORE_VERSION" not in rendered
+    install = [p for p in paragraphs if p.startswith("Install the core capsulectl-v6.5.4-OS-ARCH")]
+    assert len(install) == 1 and "set that pin again after this upgrade" in install[0]
+    assert any(p.startswith("**Known limit") for p in paragraphs)
 
 
 def test_the_old_identity_check_names_a_release_built_under_the_old_name() -> None:
