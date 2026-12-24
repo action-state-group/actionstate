@@ -630,6 +630,7 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	page, err := Build(raw, view)
 	require.NoError(t, err)
 	assert.Equal(t, "VALID", page.Verdict)
+	assert.Contains(t, string(page.HTML), `"candidateKeys":[{"alg":-49`, "the page carries the key it checks with")
 
 	// The page that was built is read back the same way: under the key it is
 	// VALID and sealable, without it the check says it was not verified.

@@ -636,6 +636,9 @@ func Build(bundle []byte, view View) (*Page, error) {
 		options.Contract = &emitter.Contract{Text: view.Contract.Text, SHA256: view.Contract.SHA256}
 	}
 	options.Charts = charts
+	// A bundle carries no ML-DSA key: the page checks with the keys this
+	// build was trusted with and says the page's writer supplied them.
+	options.CandidateKeys = view.ProducerKeys
 	options.VerifierHint = view.VerifierHint
 	// Each case's first-source day, derived from the checked case set
 	// (evidencebook#1227); the page draws a conversation under it
