@@ -31,7 +31,10 @@ func (RulingBody) RecordType() string    { return TypeRuling }
 func (AskBody) RecordType() string       { return TypeAsk }
 func (AnswerBody) RecordType() string    { return TypeAnswer }
 func (AdmitBody) RecordType() string     { return TypeAdmit }
-func (CheckBody) RecordType() string     { return TypeCheck }
+func (ChallengeDecisionBody) RecordType() string {
+	return TypeChallengeDecision
+}
+func (CheckBody) RecordType() string { return TypeCheck }
 
 // newBody is the zero body of a v1 record type, nil for no v1 record type.
 func newBody(recordType string) Body {
@@ -56,6 +59,8 @@ func newBody(recordType string) Body {
 		return &AnswerBody{}
 	case TypeAdmit:
 		return &AdmitBody{}
+	case TypeChallengeDecision:
+		return &ChallengeDecisionBody{}
 	case TypeCheck:
 		return &CheckBody{}
 	case TypeIntent:

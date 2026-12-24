@@ -310,7 +310,7 @@ const (
 func PlacementOf(r Record) Placement {
 	t := r.Block.RecordType
 	switch {
-	case t == TypeRuling:
+	case t == TypeRuling || t == TypeChallengeDecision:
 		return PlacementCaseBook
 	case slices.Contains(dealBookTypes, t):
 		return PlacementDealBook
@@ -359,7 +359,7 @@ func checkRecord(r Record) error {
 		}
 		if place == PlacementCaseBook {
 			if b.Seen.Present || b.AgreementRef != nil {
-				return bad("a ruling carries no seen and no agreement_ref")
+				return bad("a %s carries no seen and no agreement_ref", t)
 			}
 			break
 		}
