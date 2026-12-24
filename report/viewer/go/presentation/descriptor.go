@@ -15,6 +15,10 @@ import (
 // ResultVersion is the Evidence Result v0 document version.
 const ResultVersion = "evidence-result-v0"
 
+// ResultRecordType is the record_type of an Evidence Result book record header,
+// as agent-action-capsule states it.
+const ResultRecordType = evidenceresult.RecordTypeResult
+
 // The bundle extension blocks a report page reads.
 const (
 	// CardExtension records which card a report was built for. Every card

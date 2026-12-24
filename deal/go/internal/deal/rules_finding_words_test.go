@@ -247,6 +247,9 @@ func TestAPriceReasonWithoutAmountsIsWordedFromItsValueAndLimit(t *testing.T) {
 	// No opening currency, another currency, or an amount that is not one: the checker's sentence stands.
 	assert.Equal(t, said, pricedRules(cli.BuiltinWording(), r, state, dealSnapshot{}, opened("")).Findings[0].Reason)
 	assert.Equal(t, said, pricedRules(cli.BuiltinWording(), r, state, dealSnapshot{}, opened("JPY")).Findings[0].Reason)
+	// A deal all in one other currency is worded too, in that currency's form (spokenMoney).
+	yen := pricedRules(cli.BuiltinWording(), r, dealState{terms: dealTerms{Currency: "JPY"}}, dealSnapshot{}, opened("JPY"))
+	assert.Equal(t, "r (the commit was ¥170,000, the offer ¥150,000)", yen.Findings[0].Reason)
 	bad := f
 	bad.Value = json.RawMessage(`"170000"`)
 	r.Findings = []dealRulesFinding{bad}

@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSentV1CopyPagePrintsTheSendersTimes: a v1 receipt page of a copy made
+// TestV1ReportPageSentCopyPrintsTheSendersTimes: a v1 receipt page of a copy made
 // for someone else says so (trust.copy "shared"), so a reader in any zone sees
 // the times the sender saw (UTC), while your own copy prints the reader's zone
 // (evidencebook#3208).
-func TestSentV1CopyPagePrintsTheSendersTimes(t *testing.T) {
+func TestV1ReportPageSentCopyPrintsTheSendersTimes(t *testing.T) {
 	usePluginVerify(t)
 	h := agreedBoth(t, offerTo)
 	h.buyer.act(t)
