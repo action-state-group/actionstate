@@ -246,8 +246,8 @@ type OfflineOptions struct {
 	// reaches the page as renderOptions' demo, and an Outcomes page (a case set
 	// with a positive conversation count) then says "Data: Sample data (marked
 	// by the publisher)" (#2420); other pages show nothing for it. Nothing
-	// sealed carries it; a page of real data never sets it. Html packaging
-	// only: a fragment refuses it.
+	// sealed carries it; a page of real data never sets it. Html and embedded
+	// packaging only: a fragment refuses it.
 	Demo bool
 	// CandidateKeys are the public COSE_Keys the writing program already
 	// trusts for ML-DSA producer signatures (a bundle carries none). The page
