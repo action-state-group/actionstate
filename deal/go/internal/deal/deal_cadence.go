@@ -624,7 +624,7 @@ var dealSleep = func(ctx context.Context, d time.Duration) error {
 // nothing. The waiting happens with the store unlocked, and every publish
 // re-checks the due time under the lock.
 func dealTickCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "tick", Short: "The checkpoint cadence's poll: when a tick is due, publish the profile's cadence checkpoint to its witness; a run that is not due cuts no tick and only retries any delivery still pending (schedule it every 5 minutes with --wait-up-to 5m; some deal steps also publish one at once)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "tick", Short: "The checkpoint cadence's poll: when a tick is due, publish the profile's cadence checkpoint to its witness; a run that is not due cuts no tick and only retries any delivery still pending (schedule it every 5 minutes with --wait-up-to 5m; deal steps publish nothing themselves)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		wait, _ := c.Flags().GetDuration("wait-up-to")
 		if wait < 0 {
 			return cli.InputError("--wait-up-to must not be negative")
@@ -712,7 +712,7 @@ func dealTickCommand() *cobra.Command {
 			}
 		}
 	}}
-	cmd.Flags().Bool("now", false, "Stamp at once, whatever the schedule, as deal agree and deal ruling do: the witness then sees a stamp off the cadence, so its time can say when this profile acted (for demos and tests; a scheduler never passes it)")
+	cmd.Flags().Bool("now", false, "Stamp and send at once, whatever the schedule: the witness then sees a stamp off the cadence, so its time can say when this profile acted (for demos and tests; a scheduler never passes it)")
 	cmd.Flags().Bool("unless-scheduled", false, "After a purchase or before opening a receipt: while the schedule has sent within its last two intervals, checkpoint the deal books on this computer and contact no one (the receipt reads not witnessed until the next send); otherwise as --now")
 	cmd.Flags().Duration("deliver-for", dealDeliverBudget, "How long each poll spends on witness requests for checkpoints still pending, oldest first, before leaving the rest for a later tick; a request still running then is ended and tried again at a later tick, and none starts with under 2s left. 0 is no limit, the default with --wait-up-to, whose runs nobody waits on")
 	cmd.Flags().Duration("wait-up-to", 0, "The scheduler's period (for example 5m): wait for each tick due within this long and publish it on time, so the cadence keeps its jitter; the run stays alive up to this long")
