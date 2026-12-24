@@ -56,6 +56,6 @@ jobs:
           echo "CAPSULECTL=$RUNNER_TEMP/bin/capsulectl" >> "$GITHUB_ENV"
           echo "CAPSULECTL_CORE_DIR=$dir" >> "$GITHUB_ENV"
       - name: Install this checkout's evidencebook and the surfaces' dependencies
-        run: python -m pip install ./python "mcp==2.3.0" "websockets==17.4" cryptography pyyaml rfc8785 "dns-aid==0.28.1" jsonschema opentelemetry-sdk pytest ./engine/python
+        run: python -m pip install ./python "mcp==2.3.0" "websockets==17.4" cryptography pyyaml rfc8785 "dns-aid==0.28.1" "agent-action-capsule==0.25.0" "scitt-cose==0.8.0" jsonschema opentelemetry-sdk pytest ./engine/python
       - name: Same failure, same object
         run: python -m pytest -q test/r1/test_cross_surface.py python/tests/test_failure.py

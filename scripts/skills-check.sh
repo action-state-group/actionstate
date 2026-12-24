@@ -719,7 +719,7 @@ job_syntax() {
 job_hosted_unit() {
   local eb py
   eb=$(checkout evidencebook "$(main_sha evidencebook)")
-  py=$(venv hosted pytest cryptography pyyaml rfc8785 "mcp==2.3.0")
+  py=$(venv hosted pytest cryptography pyyaml rfc8785 "mcp==2.3.0" "agent-action-capsule==0.25.0" "scitt-cose==0.8.0")
   ARD_EVIDENCEBOOK="$eb" PATH="$py/bin:$PATH" python -m pytest -q examples/ard/hosted/tests
 }
 
@@ -734,7 +734,7 @@ job_hosted_image() {
   docker info >/dev/null 2>&1 || { echo "hosted-image: the Docker daemon does not answer (docker info failed)" >&2; return 1; }
   sha=$(git rev-parse HEAD)
   tag=ard-hosted-check-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
-  py=$(venv hosted-smoke cryptography "mcp==2.3.0")
+  py=$(venv hosted-smoke cryptography "mcp==2.3.0" "agent-action-capsule==0.25.0" "scitt-cose==0.8.0")
   # The job runs in its own subshell, so this trap fires when the job ends, a TERM from the runner included; the
   # names are written into it now. A cleanup that leaves any of it fails the job.
   trap "hosted_image_cleanup '$tag' '$TMPDIR' || exit 1" EXIT
@@ -895,7 +895,7 @@ ard_setup() {
   # the trust walk refuses a group- or other-writable directory (skills.yml's ard-demo job does the same, evidencebook#2094)
   chmod 755 "$home/.local" "$home/.local/lib" "$home/.local/lib/capsulectl" "$home/.local/lib/capsulectl/plugins"
   install -m 755 "$(gobuild "$eb/report/go" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)" "$home/.local/lib/capsulectl/plugins/capsulectl-book"
-  py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist)
+  py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.25.0" "scitt-cose==0.8.0" pytest pytest-xdist)
 }
 
 # ard-demo's tests but the end-to-end one, as skills.yml's ard-demo job runs them first.
@@ -904,7 +904,9 @@ job_ard_demo_unit() {
   local eb ce deal core act home py vm words t=examples/ard/tests
   ard_setup
   (($#)) || set -- "$t" --ignore "$t/test_e2e.py"
-  HOME="$home" ARD_VIEWER_MAIN="$vm" ARD_TEST_VIEWER_WORDS="$words" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
+  # capsule-evidence's UCP reader at this checkout's test/interop pin, as skills.yml's ard-demo job builds it (actionstate#2175)
+  (cd test/interop && go build -o "$home/ucp-link" ./ucp-link)
+  UCP_LINK_READER="$home/ucp-link" HOME="$home" ARD_VIEWER_MAIN="$vm" ARD_TEST_VIEWER_WORDS="$words" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
     python -m pytest -q --durations=20 -n "$workers" --dist loadfile "$@"
 }
 
