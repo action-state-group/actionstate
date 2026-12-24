@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Callable
 
 import books as bk
+import adjudicator as adj
 import cast
 import state
 import wire
@@ -250,7 +251,7 @@ class HostedEndpoint(SellerEndpoint):
     def put(self, deal_id, kind, content, caller=None):
         if kind in ("from", "offer") and cast.SCENARIO == "b":  # scenario B sells only by negotiation, under its sealed terms file
             raise Refused("This seller takes an ask for its offer, not an offer of yours.")
-        if kind in ("dispute", "claim", "return"):  # the hosted adjudicator is not built: the guest run ends at the deal, whatever the buyer's code does
+        if kind in ("claim", "return") or (kind == "dispute" and not adj.public_url()):  # the guest run ends at the deal
             raise Refused(HOSTED_NO_AFTER_DEAL if cast.SCENARIO == "b" else screens_HOSTED_NO_DISPUTE)
         binding = kind in ("from", "offer", "ask")
 
@@ -263,6 +264,8 @@ class HostedEndpoint(SellerEndpoint):
                 raise Refused(RESTARTED)
             if kind == "ask":
                 _ask_again(inner.home, self.seller, deal_id, content)
+            if kind == "dispute" and not (inner.home / self.seller / "handled" / f"{deal_id}.disputable").is_file():
+                raise Refused(screens_HOSTED_NO_DISPUTE)  # its agreement names no adjudicator this seller can reach
             new = kind in ("from", "ask") and not bound
             _caps(inner.home, self.seller, kind, deal_id, self._caller(caller))
             if new and not self.starts.allow(self.address()):

@@ -36,6 +36,7 @@ services:
       ARD_HOSTED_ROOT: /tmp/ard
       ARD_HOSTED_ORIGIN: https://alder-svc.${ZONE:?set ZONE in .env}
       ARD_HOSTED_BOOK: shared
+      ARD_ADJUDICATOR_URL: ${ARD_ADJUDICATOR_URL:-}
     volumes: [alder:/srv/ard]
 
   kestrel:
@@ -47,6 +48,7 @@ services:
       ARD_HOSTED_ROOT: /tmp/ard
       ARD_HOSTED_ORIGIN: https://kestrel-svc.${ZONE:?set ZONE in .env}
       ARD_HOSTED_BOOK: shared
+      ARD_ADJUDICATOR_URL: ${ARD_ADJUDICATOR_URL:-}
     volumes: [kestrel:/srv/ard]
 
   proxy:

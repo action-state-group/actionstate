@@ -80,6 +80,7 @@ import ard  # noqa: E402
 import buyer  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
+import link  # noqa: E402
 import hf_search  # noqa: E402
 import pack as packs  # noqa: E402
 import pages  # noqa: E402
@@ -250,8 +251,14 @@ class Script:
         deal, payment = made
         print(screens.paid_line(payment.invoice_msat, payment.fee_msat, payment.status, self.real))
         observed = buyer.await_delivery(self.home, self.maya, deal)
-        print(screens.delivered_line(name, buyer.shipped(observed)))
+        self.shipped = buyer.shipped(observed)
+        print(screens.delivered_line(name, self.shipped))
         return deal
+
+    def nudge(self, seller: str) -> None:
+        """A hosted seller takes its steps in a round a request runs: ask it for what it has, which runs one."""
+        if self.hosted:
+            link.refresh(BUYER, [seller])
 
     def dispute(self, deal: buyer.Deal) -> None:
         rule("Maya disputes the delivery")
@@ -265,6 +272,7 @@ class Script:
         while True:
             raw = next(c for c in self.adjudicator.gather(5) if c["deal_id"] == deal.deal_id)
             adj.answer_requests(self.home, self.maya, BUYER, "buyer", print)
+            self.nudge(deal.seller)
             if len(raw["answers"]) == 2 or time.time() > stop:
                 break
         raw = next(c for c in self.adjudicator.cases() if c["deal_id"] == deal.deal_id)  # with an answer sent just now
@@ -279,6 +287,7 @@ class Script:
             adj.answer_requests(self.home, self.maya, BUYER, "buyer", print)
             self.adjudicator.rule_decided()
             self.adjudicator.resume()
+            self.nudge(deal.seller)
             raw = next(c for c in self.adjudicator.cases() if c["deal_id"] == deal.deal_id)
             if raw["ruling"] or adj.needs_person(raw["decision"], raw["answers"]) or time.time() > stop:
                 break
@@ -292,6 +301,9 @@ class Script:
                   f"ruling without a stamp. This run keeps asking for {adj.LATER_S // 60} minutes and, once stamped, "
                   "sends the ruling to both parties again with its stamp.")
         print("Sent to both parties; each enters it.")
+        if self.hosted:
+            hosted_entries(self, deal)
+            return
         agent = self.agents[deal.seller]
         stop = time.time() + 60
         while time.time() < stop and not (self.maya.notes(flow.RULING_ENTERED) and agent.party.notes(flow.RULING_ENTERED)):
@@ -304,6 +316,25 @@ class Script:
             if card["disputes"]["received"]["by_outcome"]["against"] and card["outcomes"]["did_not_hold"]:
                 break
             time.sleep(2)
+
+
+def hosted_entries(script: "Script", deal: buyer.Deal) -> None:
+    """Enter the ruling and wait until the adjudicator holds both parties' books with their entries. The seller is on
+    another host: it enters in the rounds these requests run."""
+    stop = time.time() + 120
+    while True:
+        flow.enter_rulings(script.home, script.maya, "buyer", deal.seller, print)
+        script.nudge(deal.seller)
+        script.adjudicator.gather(1)
+        case = next(c for c in script.adjudicator.cases() if c["deal_id"] == deal.deal_id)
+        entries = script.adjudicator.entries(case)
+        if len(entries) == 2 and all(e.get("entered") for e in entries):
+            print("Both parties entered the ruling.")
+            return
+        if time.time() > stop:
+            print("Not both parties' entries reached the adjudicator in time.")
+            return
+        time.sleep(1)
 
 
 def cmd_seed(args) -> int:
@@ -372,6 +403,11 @@ def cmd_run(args) -> int:
         cheaper = min(made, key=lambda k: made[k].price_msat)
         deal = s.buy(made, cheaper)
         if args.hosted:  # the guest run ends at the completed deal (hosted sellers refuse disputes, and deal 2 follows from the dispute)
+            if deal is not None and adj.public_url() and s.shipped != FULL_SHIP[1]:
+                s.pause("Enter: Maya disputes the short delivery")
+                s.dispute(deal)
+                s.assess("After the ruling: History cards read again")
+                return 0
             if deal is not None:
                 print(buyer.after_delivery(deal.seller, FULL_SHIP[1], hosted=True))  # a hosted seller ships in full (cast.FULL_SHIP)
                 buyer.confirm_by_question(home, s.maya, deal, SELLERS[deal.seller]["label"], s.ask, print)

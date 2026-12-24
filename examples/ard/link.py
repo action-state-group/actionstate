@@ -454,6 +454,13 @@ def registered(home: Path) -> dict[str, str]:
     return {f.name: f.read_text() for f in _registry(home).glob("*") if wire.NAME.fullmatch(f.name)}
 
 
+def register(home: Path, name: str, key_id: str) -> None:
+    """Name a party's key to the adjudicator's endpoint, replacing what that name held (a party on another host)."""
+    wire.check_names("deal-00000000", name=name)
+    (_registry(home) / name).parent.mkdir(parents=True, exist_ok=True)
+    wire.write_atomic(_registry(home) / name, key_id.encode())
+
+
 def use_adjudicator(home: Path, me: str, url: str | None, private=None) -> None:
     """Make ``me``'s code hand the adjudicator files by MCP, signed with ``private``, and name ``me``'s public key to
     the endpoint before the first request (the first name kept: a key does not change within a demo's home). Nothing on

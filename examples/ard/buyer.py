@@ -993,7 +993,8 @@ def close_received(home: Path, maya: pt.Party, deal: Deal) -> None:
 def dispute(home: Path, maya: pt.Party, deal: Deal) -> dict:
     """Maya disputes the delivery: her statement that it was not met, then ``deal dispute``; the dispute goes to the
     seller and to the adjudicator the agreement names, which then asks each side for its books."""
-    if link.hosted(deal.me, deal.seller):  # the hosted adjudicator is not built (evidencebook#861 PR 3): the guest run ends at the deal
+    hosted = link.hosted(deal.me, deal.seller)
+    if hosted and not adj.public_url():  # no adjudicator the hosted seller can reach: the guest run ends at the deal
         raise pt.Refused(screens.HOSTED_NO_DISPUTE)
     # the delivery row is what she disputes; she says the payment was met only when her payer leg reached the seller,
     # never for a deal whose payment did not go through
@@ -1001,6 +1002,8 @@ def dispute(home: Path, maya: pt.Party, deal: Deal) -> dict:
     link.send(home, maya.name, deal.seller, deal.deal_id, "statement", maya.statement(deal.deal_id, rows))
     d = maya.dispute(deal.deal_id, pt.DELIVERED)
     link.send(home, maya.name, deal.seller, deal.deal_id, "dispute", d["file"])
+    if hosted:
+        adj.name_parties(home, deal.deal_id, deal.me, deal.seller, maya.key_id, deal.seller_key)
     adj.send_dispute(home, Path(d["file"]), deal.deal_id, buyer=deal.me, seller=deal.seller)
     maya.note(flow.CASE, {"deal_id": deal.deal_id})
     return d

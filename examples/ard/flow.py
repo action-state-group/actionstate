@@ -177,6 +177,8 @@ class SellerAgent:
         if not hosted and wire.transport() == "mcp":  # a dispute and its ruling travel by the adjudicator's endpoint
             from stage import adjudicator_url  # here: the stage imports this module
             link.use_adjudicator(self.home, name, adjudicator_url(), link.deal_key(self.party))
+        elif hosted and adj.public_url():  # an adjudicator on another host, at the address this seller is told
+            link.use_adjudicator(self.home, name, adj.public_url(), link.deal_key(self.party))
         self._lock = threading.Lock()
         # a hosted seller has no window to open again, so it keeps no lines
         self.activity = None if hosted else self.party.dir / ACTIVITY
@@ -230,13 +232,20 @@ class SellerAgent:
         """What this seller's delivery record says and states: the cast's story on the local run (Kestrel's short delivery and
         its dispute, RUNBOOK.md Run 6); in full, stating nothing of its own on the delivered row, for a hosted seller, whose
         guest cannot dispute (cast.FULL_SHIP). In scenario B, what the deal agreed to sell (cast.SHIPS_B_PRODUCT)."""
-        if self.hosted and SCENARIO != "b":  # scenario B ships what was agreed, hosted or not (#1820)
+        if self.hosted and SCENARIO != "b" and not self.disputable(deal_id):  # scenario B ships what was agreed (#1820)
             return {"observed": FULL_SHIP[0], "shipped": FULL_SHIP[1], "states": {}}
         th = self.b.thread_of(deal_id) if deal_id and self.b is not None else None
         ships = SHIPS_B_PRODUCT.get((self.name, th.product)) if th is not None else None
         if ships is not None:
             return {"observed": ships[0], "shipped": ships[1], "states": {}}
         return {k: SELLERS[self.name][k] for k in ("observed", "shipped", "states")}
+
+    def disputable(self, deal_id: str) -> str:
+        """For a hosted seller, the adjudicator's key of a deal whose agreement names the adjudicator at this seller's
+        configured address (:func:`adjudicator.agreed_here`), "" for every other deal: that one ships in full and takes no
+        dispute."""
+        f = self.party.dir / "handled" / f"{deal_id}.disputable"
+        return f.read_text() if deal_id and f.is_file() else ""
 
     def say(self, line: str, once: str = "") -> None:
         """One line of this seller's activity, kept in its folder for the next window (:meth:`kept`). A deal step says
@@ -475,6 +484,8 @@ class SellerAgent:
             self._mark(deal_id, "offer")
             return
         p.receive(f)  # "already kept" on a retry
+        if self.hosted and SCENARIO != "b" and (key := adj.agreed_here(body.get("adjudicator"))):
+            self._mark(deal_id, "disputable", key)
         self._step(deal_id, "admit", lambda: p.admit(deal_id, seller_decision(price)))
         self._step(deal_id, "intent", lambda: p.intent(deal_id, f"sell {body['terms']['item']} at the listed price",
                                                        "service", ["commit"], None, "the buyer"))
@@ -602,7 +613,7 @@ class SellerAgent:
                 self.event(line)
             else:
                 self.say(line, once=line if " deal " in line else "")
-        adj.answer_requests(self.home, self.party, self.name, "seller", say)
+        adj.answer_requests(self.home, self.party, self.name, "seller", say, self.disputable if self.hosted else None)
 
     def _rulings(self) -> None:
         def say(line: str) -> None:  # the ruling entered is the event; its book and stamp lines are activity only

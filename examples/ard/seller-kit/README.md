@@ -83,6 +83,19 @@ The sellers keep their keys.
 For your zone the buyer's screens do not say Action State runs the sellers: they name your domain and say Action State
 has not checked who runs them.
 
+## Taking disputes (off by default)
+
+A dispute needs an adjudicator your sellers can reach. The buyer runs it: on their own host, with `demo.py run --hosted`
+and `ARD_ADJUDICATOR_URL=https://<their name>/mcp` set, behind a TLS proxy that passes that name to the adjudicator's
+port (`ARD_STAGE_PORT` + 4, 47485 by default) with the Host header unchanged. To take disputes:
+
+1. Put the same `ARD_ADJUDICATOR_URL` in `.env` and run `docker compose up -d`.
+2. For a deal whose agreement names the adjudicator at that address, Kestrel then records a delivery of 150 of 200 (the
+   demo's short delivery) and takes the dispute. Every other deal ships in full and takes none.
+
+When a deal is disputed, the seller sends that adjudicator the deal's full books. The adjudicator's private key stays on
+the buyer's host.
+
 ## Keeping it
 
 - Restarting or rebuilding the containers keeps each seller's key and book.
@@ -90,7 +103,7 @@ has not checked who runs them.
 
 ## What this kit does not do yet
 
-- **No dispute.** The sellers refuse a dispute, and a buyer on this path starts no adjudicator.
+- **No warranty claim or return.** The sellers refuse both.
 - **No inbox.** Every file goes by a direct call, so both sides must be online.
 - **The sellers keep test names.** Each seller's own entry identifies it as `alder.test` or `kestrel.test`, because the
   demo buyer accepts only that name, and the kit has no setting for it. A public listing under your own domain is a
