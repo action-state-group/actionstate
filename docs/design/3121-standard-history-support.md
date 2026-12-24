@@ -62,7 +62,7 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 ## 4. The draw rule
 
 The rule is the spec's: judge record family §4.1, `sample-manifest/v2`
-(`spec/judge-record-family-v1.md`, actionstate#3161). This note's earlier rule is removed: it let a
+([`spec/judge-record-family-v1.md` at `2a399e492`](https://github.com/action-state-group/actionstate/blob/2a399e492c2fa00772b041c29d3b4f207537d1a8/spec/judge-record-family-v1.md), actionstate#3161). This note's earlier rule is removed: it let a
 seller who lists only good deals steer the drawn group.
 
 **The witness today.** `witness.agentactioncapsule.org` (capsule-anchor at `65a7d4f`) meets that rule
