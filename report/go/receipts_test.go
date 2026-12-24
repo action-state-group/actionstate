@@ -643,11 +643,14 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	// A key only a case bundle's records name is read from its base64url text.
 	inner, err := json.Marshal(map[string]any{"records": []any{map[string]any{"signature": firstSignature(t, raw)}}})
 	require.NoError(t, err)
-	carried := map[string]any{"evidencebook/payloads": map[string]any{"x": base64.RawURLEncoding.EncodeToString(inner)}}
+	header := map[string]any{"record_type": "case_bundle", "payload_commitments": []any{"x"}}
+	carried := map[string]any{"header": header, "evidencebook/payloads": map[string]any{"x": base64.RawURLEncoding.EncodeToString(inner)}}
 	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys([]cosekey.Key{unused, signer}, carried))
 	// Padding and leading space are read as the viewer reads them.
-	padded := map[string]any{"evidencebook/payloads": map[string]any{"x": base64.URLEncoding.EncodeToString(append([]byte(" "), inner...))}}
+	padded := map[string]any{"header": header, "evidencebook/payloads": map[string]any{"x": base64.URLEncoding.EncodeToString(append([]byte(" "), inner...))}}
 	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys([]cosekey.Key{unused, signer}, padded))
+	// An attachment carried beside the case bundles is not one.
+	assert.Empty(t, pageRecordKeys([]cosekey.Key{signer}, map[string]any{"header": header, "evidencebook/payloads": map[string]any{"attachment": base64.RawURLEncoding.EncodeToString(inner)}}))
 	// Base64url text anywhere else is not a carried case bundle.
 	assert.Empty(t, pageRecordKeys([]cosekey.Key{signer}, map[string]any{"note": base64.RawURLEncoding.EncodeToString(inner)}))
 

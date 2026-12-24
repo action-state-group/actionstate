@@ -404,6 +404,7 @@ function cited(
 export async function withNestedCases(
   root: ResultRoot,
   bundle: unknown,
+  drawn: VerifiedBundleContextOptions = memberOptions(bundle),
 ): Promise<ResultRoot> {
   // A bundle with no extensions holds no payload at all.
   const outer: Obj =
@@ -439,10 +440,7 @@ export async function withNestedCases(
       continue;
     }
     if (!opened.has(only.capsuleId))
-      opened.set(
-        only.capsuleId,
-        await openCase(outer, header, memberOptions(bundle)),
-      );
+      opened.set(only.capsuleId, await openCase(outer, header, drawn));
     const nested = opened.get(only.capsuleId);
     const caseId = caseOf(claim);
     // The contact is the claim's case's only when the bundle's root is

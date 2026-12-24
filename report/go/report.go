@@ -1144,6 +1144,7 @@ func packable(bundle interface{}, limit int) bool {
 // inside a carried case bundle too (#3110).
 func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 	named := make([]bool, len(keys))
+	cases := caseCommitments(value)
 	var walk func(any)
 	walk = func(v any) {
 		switch v := v.(type) {
@@ -1152,7 +1153,12 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 				// A case bundle is carried there, as base64url text.
 				if name == "evidencebook/payloads" {
 					carried, _ := member.(map[string]any)
-					for _, payload := range carried {
+					// Only those a case_bundle record commits to: an
+					// attachment is carried there too.
+					for commitment, payload := range carried {
+						if !cases[commitment] {
+							continue
+						}
 						text, _ := payload.(string)
 						raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(text, "="))
 						var inner any
@@ -1202,4 +1208,32 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 		}
 	}
 	return kept
+}
+
+// caseCommitments is the payload commitments of value's case_bundle records.
+func caseCommitments(value any) map[string]bool {
+	out := map[string]bool{}
+	var walk func(any)
+	walk = func(v any) {
+		switch v := v.(type) {
+		case map[string]any:
+			if v["record_type"] == "case_bundle" {
+				commitments, _ := v["payload_commitments"].([]any)
+				for _, c := range commitments {
+					if text, ok := c.(string); ok {
+						out[text] = true
+					}
+				}
+			}
+			for _, member := range v {
+				walk(member)
+			}
+		case []any:
+			for _, item := range v {
+				walk(item)
+			}
+		}
+	}
+	walk(value)
+	return out
 }

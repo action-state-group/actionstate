@@ -13,7 +13,6 @@ import {
   type StandaloneReportFailure,
 } from "./deal-standalone-report.js";
 import {
-  candidateKeysOf,
   memberOptions,
   rememberCandidateKeys,
   snapshotCandidateKeys,
@@ -5553,10 +5552,15 @@ function memo<T>(
 /**
  * `memo` for a build whose result also depends on the keys the context's
  * bundle is drawn with: a case-set Result opens its nested bundles under them,
- * so one context drawn again with other keys is built again (#3110).
+ * so one context drawn again with other keys is built again (#3110). The keys
+ * are read once and handed to the build: a later draw cannot change the keys
+ * an earlier build verifies with.
  */
 function memoByKeys<T>(
-  build: (context: VerifiedBundleContext) => Promise<T>,
+  build: (
+    context: VerifiedBundleContext,
+    keys: VerifiedBundleContextOptions,
+  ) => Promise<T>,
 ): (context: VerifiedBundleContext) => Promise<T> {
   const none = {};
   const cache = new WeakMap<
@@ -5564,11 +5568,12 @@ function memoByKeys<T>(
     (context: VerifiedBundleContext) => Promise<T>
   >();
   return (context) => {
-    const keys = candidateKeysOf(context.bundle) ?? none;
-    let forKeys = cache.get(keys);
+    const keys = memberOptions(context.bundle);
+    const by = keys.candidateKeys ?? none;
+    let forKeys = cache.get(by);
     if (forKeys === undefined) {
-      forKeys = memo(build);
-      cache.set(keys, forKeys);
+      forKeys = memo((context) => build(context, keys));
+      cache.set(by, forKeys);
     }
     return forKeys(context);
   };
@@ -5578,13 +5583,13 @@ const reportRowsOf = memo(buildReportRows);
 // A Result root whose document is malformed makes buildResultRoot throw. The
 // throw rejects renderEvidenceGraph before anything is written, exactly as
 // before the registry: a malformed Result is refused, never rendered as one.
-const resultRootOf = memoByKeys(async (context: VerifiedBundleContext) => {
+const resultRootOf = memoByKeys(async (context, keys) => {
   if (!(await isResultRoot(context))) return undefined;
   const built = await buildResultRoot(context);
   // A case-set Result cites each case's `case_bundle`: its reports and
   // conversation are read from the nested bundle (case-nested.ts, #862).
   const root = markCaseTextWithheld(
-    await withNestedCases(built, context.bundle),
+    await withNestedCases(built, context.bundle, keys),
   );
   registerStatedJudgePins(root, resultDocument(context, built));
   return root;
