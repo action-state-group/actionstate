@@ -37,6 +37,9 @@ async function draw(bundle: unknown, options: object = {}) {
 }
 const verify = (root: HTMLElement) =>
   root.querySelector<HTMLElement>("[data-verify]")!.dataset.verify;
+/** An unwitnessed page is "incomplete" either way: its verdict tells them apart. */
+const verdict = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>("[data-verify]")!.dataset.verdict;
 const note = (root: HTMLElement) =>
   root.querySelector<HTMLElement>("[data-reader-key]")!;
 
@@ -347,6 +350,11 @@ describe("an ML-DSA page", async () => {
       ...r,
       signature: flip(r.signature, r.signature.length - 1),
     }));
+    /** The other side's part with its ML-DSA record alone: every record a real part carries is signed. */
+    const theirs = (bundle: Bundle): Bundle => ({
+      ...bundle,
+      records: bundle.records.filter(isMlDsa),
+    });
     const withHalf = (bundle: Bundle, half: Bundle) => ({
       ...bundle,
       extensions: { "x-deal-v1-counterparty-half": { bundle: half } },
@@ -388,7 +396,7 @@ describe("an ML-DSA page", async () => {
             return rest;
           }),
         });
-        const root = await draw(withHalf(only(unnamed), only(own)), {
+        const root = await draw(withHalf(only(unnamed), theirs(own)), {
           candidateKeys: keys,
           candidateKeysSource: "reader",
         });
@@ -416,7 +424,7 @@ describe("an ML-DSA page", async () => {
     it.runIf(capable)(
       "says the key matched the listed record when the other side's is missing",
       async () => {
-        const root = await draw(withHalf(only(own), only(unnamed)), {
+        const root = await draw(withHalf(only(own), theirs(unnamed)), {
           candidateKeys: keys,
           candidateKeysSource: "reader",
         });
@@ -437,7 +445,7 @@ describe("an ML-DSA page", async () => {
       "counts the other side's missing key as a check not run",
       async () => {
         const alone = await draw(only(own), page);
-        const root = await draw(withHalf(only(own), only(unnamed)), page);
+        const root = await draw(withHalf(only(own), theirs(unnamed)), page);
         const [passed, failed, notChecked] = summary(alone);
         expect(summary(root)).toEqual([passed, failed, notChecked! + 1]);
         expect(verify(root)).toBe("incomplete");
@@ -457,7 +465,7 @@ describe("an ML-DSA page", async () => {
       "counts the other side's passed signatures as a check passed",
       async () => {
         const alone = await draw(only(own), page);
-        const root = await draw(withHalf(only(own), only(own)), page);
+        const root = await draw(withHalf(only(own), theirs(own)), page);
         const [passed, failed, notChecked] = summary(alone);
         expect(summary(root)).toEqual([passed! + 1, failed, notChecked]);
       },
@@ -490,6 +498,49 @@ describe("an ML-DSA page", async () => {
         expect(verify(root)).toBe("failed");
       },
     );
+
+    // The extension is under no checkpoint of the page's: without its
+    // signature nothing holds a record of it to what was sealed.
+    const bare = (record: object) => {
+      const {
+        signature: _signature,
+        key_id: _keyId,
+        ...rest
+      } = record as MlDsaRecord & { action_type?: string };
+      return { ...rest, action_type: "fyi.changed" };
+    };
+    it.runIf(capable).each([
+      [
+        "a changed record with neither signature nor key_id",
+        own.records.map(bare),
+      ],
+      [
+        "one such record among signed ones",
+        [...own.records, bare(own.records[0]!)],
+      ],
+      ["no record at all", []],
+      ["an entry that is not a record", [...own.records, "x"]],
+    ])(
+      "is incomplete on the other side's part holding %s",
+      async (_, records) => {
+        const signed = await draw(withHalf(own, theirs(own)), page);
+        const root = await draw(
+          withHalf(own, { ...own, records } as Bundle),
+          page,
+        );
+        expect(verdict(signed)).toBe("valid");
+        expect(verify(root)).toBe("incomplete");
+        expect(verdict(root)).toBe("incomplete");
+        expect(root.querySelector("[data-other-side='matched']")).toBeNull();
+      },
+    );
+
+    it("is incomplete on an unsigned other side where this runtime checks no ML-DSA", async () => {
+      const root = await draw(
+        withHalf(own, { ...own, records: own.records.map(bare) } as Bundle),
+      );
+      expect(verdict(root)).toBe("incomplete");
+    });
 
     it.runIf(capable)(
       "does not call a loaded key unused when its signature is damaged",
