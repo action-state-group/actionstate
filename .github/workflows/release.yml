@@ -223,12 +223,13 @@ jobs:
         run: go vet ./...
       - name: Scan every module for reachable vulnerabilities
         # The scan vulncheck.yml runs, on the commit being released and against
-        # the vulnerability database of this day, before anything is built.
+        # the vulnerability database of this day, before a release asset is built.
         working-directory: ${{ github.workspace }}
         env:
           GOWORK: "off"
         run: |
           git ls-files -z 'go.mod' '*/go.mod' > "$RUNNER_TEMP/modules"
+          test -s "$RUNNER_TEMP/modules"
           while IFS= read -r -d '' f <&3; do
             (cd "$(dirname "$f")" && bash "$GITHUB_WORKSPACE/.github/scripts/govulncheck.sh")
           done 3< "$RUNNER_TEMP/modules"
