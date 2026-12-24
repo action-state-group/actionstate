@@ -265,6 +265,28 @@ type OfflineOptions struct {
 	// Result that cites no case_bundle record ignores it. Refused for a record
 	// id that is empty or "__proto__" and for a day that is not a calendar date.
 	CaseDays map[string]string
+	// The x-deal-v1 receipt page's own options (actionstate#3208). Html
+	// packaging only, like VerifierReport, and carried as renderOptions'
+	// members of the same name. The holder's own-copy members (YouChose,
+	// YouSaidNo, HeldOrders, Judged, OrderChecks) are the caller's to leave
+	// unset on a page made for someone else: the page draws what it is given.
+	//
+	// CountersignedCopy, HeldOrders, Judged and OrderChecks are JSON text, read
+	// as VerifierReport is (integers only, no "__proto__" member); empty sends
+	// none.
+	CountersignedCopy string
+	HeldOrders        string
+	Judged            string
+	OrderChecks       string
+	// YouChose is one "you chose ..." line for each answer the person gave. Nil
+	// sends none; empty sends an empty list, which the page reads as an own
+	// copy with no choice to show.
+	YouChose []string
+	// ApprovalNotes are whole sentences the caller worded; nil or empty sends none.
+	ApprovalNotes []string
+	// YouSaidNo and GuestRun are sent only when true.
+	YouSaidNo bool
+	GuestRun  bool
 	// Notices are the banners the page carries around its mount point (see
 	// Notices). Html packaging only: an embedded snippet and a fragment
 	// refuse them. Like every host option they are the caller's own data and
@@ -670,31 +692,93 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 	if o.Demo {
 		options["demo"] = true
 	}
+	receiptPage, err := addReceiptPageOptions(options, o)
+	if err != nil {
+		return "", err
+	}
 	encoded, err := canonical.JCS(options)
 	if err != nil {
 		return "", err
 	}
-	return escapeJSONForHTMLScript(string(encoded)), nil
+	text := escapeJSONForHTMLScript(string(encoded))
+	// The receipt page's options hold the host's free text, which may spell one
+	// of the shell's placeholders (__TITLE_SLOT__ and the rest), and the shell
+	// refuses a bootstrap that holds one. Underscores occur only inside JSON
+	// strings, so escaping every "__" keeps the decoded value.
+	if receiptPage {
+		text = strings.ReplaceAll(text, "__", `\u005f\u005f`)
+	}
+	return text, nil
+}
+
+// addReceiptPageOptions puts the receipt page's options in options and reports
+// whether there was one.
+func addReceiptPageOptions(options map[string]interface{}, o OfflineOptions) (bool, error) {
+	added := false
+	set := func(name string, value interface{}) {
+		options[name], added = value, true
+	}
+	for _, member := range []struct{ name, text string }{
+		{"countersignedCopy", o.CountersignedCopy},
+		{"heldOrders", o.HeldOrders},
+		{"judged", o.Judged},
+		{"orderChecks", o.OrderChecks},
+	} {
+		if member.text == "" {
+			continue
+		}
+		value, err := jsonOptionValue(member.name, member.text)
+		if err != nil {
+			return false, err
+		}
+		set(member.name, value)
+	}
+	if o.YouChose != nil {
+		set("youChose", stringList(o.YouChose))
+	}
+	if len(o.ApprovalNotes) > 0 {
+		set("approvalNotes", stringList(o.ApprovalNotes))
+	}
+	if o.YouSaidNo {
+		set("youSaidNo", true)
+	}
+	if o.GuestRun {
+		set("guestRun", true)
+	}
+	return added, nil
+}
+
+func stringList(list []string) []interface{} {
+	out := make([]interface{}, len(list))
+	for i, s := range list {
+		out[i] = s
+	}
+	return out
 }
 
 // verifierReportValue reads a verifier report's JSON text as the value the
 // page's options carry, refusing text that is not one JSON value or holds a
 // number canonical JSON cannot write.
 func verifierReportValue(text string) (interface{}, error) {
+	return jsonOptionValue("verifier report", text)
+}
+
+// jsonOptionValue reads one option's JSON text, what names it in a refusal.
+func jsonOptionValue(what, text string) (interface{}, error) {
 	decoder := json.NewDecoder(strings.NewReader(text))
 	decoder.UseNumber()
 	var value interface{}
 	if err := decoder.Decode(&value); err != nil {
-		return nil, fmt.Errorf("verifier report is not JSON; no page is written")
+		return nil, fmt.Errorf("%s is not JSON; no page is written", what)
 	}
 	if _, err := decoder.Token(); err != io.EOF {
-		return nil, fmt.Errorf("verifier report is not JSON; no page is written")
+		return nil, fmt.Errorf("%s is not JSON; no page is written", what)
 	}
 	if _, err := canonical.JCS(value); err != nil {
-		return nil, fmt.Errorf("verifier report cannot be carried: %w; no page is written", err)
+		return nil, fmt.Errorf("%s cannot be carried: %w; no page is written", what, err)
 	}
 	if hasProtoMember(value) {
-		return nil, fmt.Errorf(`verifier report has a member named "__proto__", which the page's options would read as a prototype; no page is written`)
+		return nil, fmt.Errorf(`%s has a member named "__proto__", which the page's options would read as a prototype; no page is written`, what)
 	}
 	return value, nil
 }
@@ -747,7 +831,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		return "", err
 	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || o.Demo || len(o.CaseDays) > 0 || len(o.CandidateKeys) > 0 {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || o.CountersignedCopy != "" || o.HeldOrders != "" || o.Judged != "" || o.OrderChecks != "" || o.YouChose != nil || len(o.ApprovalNotes) > 0 || o.YouSaidNo || o.GuestRun || o.Demo || len(o.CaseDays) > 0 || len(o.CandidateKeys) > 0 {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err
