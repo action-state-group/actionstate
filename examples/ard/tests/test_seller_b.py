@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -175,7 +176,8 @@ def _limits_in(doc) -> list:
     if isinstance(doc, list):
         return [x for v in doc for x in _limits_in(v)]
     if isinstance(doc, str):
-        words = {w.strip(".,;:%()").replace(",", "") for w in doc.split()} if " " in doc else {doc}
+        # a whole number inside a sentence ("8,000 msat", "90-day", "89%"); a digest or a key is one unspaced word
+        words = {w.replace(",", "") for w in re.findall(r"\d[\d,]*", doc)} if " " in doc else {doc.rstrip("%")}
         return [doc] if words & {str(b) for b in bounds} else []
     return [doc] if type(doc) is int and doc in bounds else []
 
@@ -187,12 +189,22 @@ def test_no_bound_reaches_the_buyer_who_asks_past_it(world, asked, yes):
     opening = _ask(home, becket, sparrow, "laptop-x1-used")
     c = _counter(home, becket, sparrow, opening, asked)
     assert _limits_in(c["answer"]) == []
-    if c["answer"]["kind"] == "held":  # only the term with a counter_at is put to the owner
-        assert list(asked) == ["battery_min_pct"] and "terms" not in c["answer"]
+    # only the term with a counter_at is put to the owner; the others are declined with no person asked
+    assert c["answer"]["kind"] == ("held" if list(asked) == ["battery_min_pct"] else "decline")
+    if c["answer"]["kind"] == "held":
+        assert "terms" not in c["answer"]
         sparrow.owner_answer(c["deal_id"], yes)
         assert _limits_in(_answer(home, becket, c["deal_id"])) == []
-    else:
-        assert c["answer"]["kind"] == "decline"
+
+
+def test_tallbrooks_decline_past_a_bound_states_no_bound_beyond_its_listing(world):
+    home, becket, tallbrook, *_ = world
+    opening = _ask(home, becket, tallbrook, "dock-usb4")
+    answer = _counter(home, becket, tallbrook, opening, {"delivery_days": 1})["answer"]
+    bounds = ot.load(sb.TERMS_DIR / "tallbrook.md").bounds["dock-usb4"].limits
+    assert answer["kind"] == "decline" and answer["stands"]["terms"] == opening["terms"]
+    assert answer["stands"]["terms"]["delivery_days"] != bounds["delivery_days"]
+    assert answer["why"]["reason"] == "delivery_days is beyond what the terms file allows"
 
 
 def test_an_owner_yes_to_an_older_counter_never_takes_back_what_now_stands(world):
