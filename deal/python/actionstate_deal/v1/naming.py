@@ -242,6 +242,61 @@ def counted(shelf: Any, held: list, sender: str, log_id: str) -> list[HeldBookRe
     return counted_with(shelf, held, sender, log_id)[0]
 
 
+def named_branch(held: list, sender: str, log_id: str, named: list[str]) -> list[HeldBookRecord]:
+    """The branch of ``sender``'s book ``log_id``, forked at its first record,
+    that the holder's own book names as received in ``seen`` (Go
+    ``namedBranch`` over ``branchNamed``). A book naming none of the held
+    records reads the one first record held, when only one chains from seq 1;
+    none when two do, or when the book names two branches."""
+    reads, pairs = {}, {}
+    for h in held:
+        if h.received.sender_key != sender or h.received.log_id != log_id:
+            continue
+        try:
+            b = verify_book(h.record)
+        except ValueError:
+            continue
+        if b.record_id == h.received.digest:
+            reads[b.record_id], pairs[b.record_id] = b, h.record
+    chained = {i: b for i, b in reads.items() if _branch_to(reads, i) is not None}
+    head = None
+    for i in named:
+        if i in chained and (head is None or chained[i].seq > head.seq):
+            head = chained[i]
+    if head is not None:
+        branch = _branch_to(chained, head.record_id)
+        # A seen naming a record of another book is not on this one.
+        if any(i in chained and branch[chained[i].seq - 1].record_id != i for i in named):
+            return []
+    else:
+        roots = [b for b in chained.values() if b.seq == 1]
+        if len(roots) != 1:
+            return []
+        branch = roots
+    while True:
+        nxt = [b for b in chained.values() if b.seq > 1 and b.prev == branch[-1].record_id]
+        if len(nxt) != 1:
+            break
+        branch.append(nxt[0])
+    return [HeldBookRecord(b.record, b.record_id, pairs[b.record_id]) for b in branch]
+
+
+def _branch_to(held: dict, record_id: str) -> list | None:
+    """The chain from seq 1 to ``record_id``, ``None`` when a record of it is
+    not held (Go ``branchTo``)."""
+    b = held.get(record_id)
+    if b is None:
+        return None
+    # Appended, never sized from the sender's seq, which may be huge.
+    out = []
+    for i in range(b.seq, 0, -1):
+        if b is None or b.seq != i:
+            return None
+        out.append(b)
+        b = held.get(b.prev)
+    return out[::-1]
+
+
 def counted_with(shelf: Any, held: list, sender: str, log_id: str) -> tuple[list[HeldBookRecord], Any]:
     """:func:`counted` and the counted prefix it walked (Go ``countedWith``)."""
     prefix = shelf.counted_prefix(sender, log_id)

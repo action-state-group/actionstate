@@ -22,7 +22,7 @@ from ..names import AUDIENCE_ADJUDICATOR
 from .check import Record, StageError, digest, encode
 from .names import KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_PROPOSE, TYPE_RULING, TYPE_STATEMENT
 from .naming import (agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
-                     name_all_rulings)
+                     name_all_rulings, named_branch)
 from .payment import PaymentInput, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
@@ -105,6 +105,10 @@ class StatusProvider:
             if log:
                 their_log = log
                 theirs, prefix = counted_with(self.shelf, held, key, their_log)
+                # Forked at its first record, so nothing is counted: the branch
+                # the holder's own book names is read (evidencebook#878).
+                if prefix.fork_at == 1 and not theirs:
+                    theirs = named_branch(held, key, their_log, own_seen)
             for i, t in enumerate(theirs):
                 counterpart.append({"record": t.record, "record_id": t.record_id,
                                     "time": self._received_time(inp, their_log, i + 1, keys)})
@@ -134,8 +138,11 @@ class StatusProvider:
         if unnamed:
             books["rulings_unnamed"] = unnamed
         cp = None
-        if theirs:
-            cp = {"log_id": their_log, "counted": len(theirs), "last": theirs[-1].record_id, "fork_at": prefix.fork_at}
+        # Nothing read of a forked book (the holder names no branch): the fork
+        # is still shown, with nothing counted.
+        if theirs or (their_log and prefix.fork_at > 0):
+            cp = {"log_id": their_log, "counted": len(theirs), "last": theirs[-1].record_id if theirs else "",
+                  "fork_at": prefix.fork_at}
         if cp is not None and others:
             conflict: dict = {"basis": basis, "others": [
                 {"log_id": lg, "record_id": agreement_record_id(held, key, lg)} for lg in others]}

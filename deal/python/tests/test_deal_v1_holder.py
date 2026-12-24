@@ -936,3 +936,12 @@ def test_a_forked_case_book_makes_no_checkpoint_claim(tmp_path, monkeypatch):
     pair_b = sealed(other)
     seller.shelf.receive(pair_b, None)
     assert seller.profile.proof_sender(key, log) == ("", False)
+
+
+def test_branch_to_does_not_size_from_the_senders_seq():
+    from types import SimpleNamespace
+
+    from actionstate_deal.v1 import naming
+
+    b = SimpleNamespace(seq=2**53 - 1, prev="missing")
+    assert naming._branch_to({"x": b}, "x") is None
