@@ -81,6 +81,9 @@ pub(crate) struct RowSources {
     pub(crate) decided: Vec<Vec<Option<RecRef>>>,
     pub(crate) replaced: Vec<Option<RecRef>>,
     pub(crate) replaces: Vec<Option<RecRef>>,
+    /// For each of `remedies` on a row with a replaced ruling, the indexes in
+    /// `rulings` of those it performs the remedy of; empty on any other row.
+    pub(crate) remedy_for: Vec<Vec<usize>>,
     /// For each of `disputes`, in the same order, the records that answer it
     /// (SH §17.1): see `answers_to`.
     pub(crate) dispute_answers: Vec<Vec<RecRef>>,
@@ -128,7 +131,77 @@ struct CaseDecisions {
     replaces: BTreeMap<String, RecRef>,
 }
 
-fn decisions_of(case_book: &[TimedRecord], deal_id: &str) -> CaseDecisions {
+/// Which of a case book's decisions of one deal replace a ruling (Go
+/// `replacements`): the digest of the ruling that applies per row, and by
+/// ruling digest the entry of the decision that replaced it or put it in place.
+#[derive(Default)]
+pub(crate) struct Replacements {
+    pub(crate) applied: BTreeMap<String, String>,
+    pub(crate) replaced: BTreeMap<String, usize>,
+    pub(crate) replaces: BTreeMap<String, usize>,
+}
+
+/// Go `replacementsOf`: read in book order; `entries` is each record with its
+/// digest, `challenged` the ruling each held challenge names.
+pub(crate) fn replacements_of(
+    entries: &[(&Record, String)],
+    challenged: &BTreeMap<String, String>,
+) -> Replacements {
+    let mut out = Replacements::default();
+    let mut rulings: BTreeMap<&str, &RulingBody> = BTreeMap::new();
+    for (i, (record, digest)) in entries.iter().enumerate() {
+        match &record.body {
+            Body::Ruling(rb) => {
+                rulings.insert(digest, rb);
+                if rb.r#final && !out.applied.contains_key(&rb.row) {
+                    out.applied.insert(rb.row.clone(), digest.clone());
+                }
+            }
+            Body::ChallengeDecision(d) if d.outcome == "replaced" => {
+                let Some(new) = &d.replacement else {
+                    continue;
+                };
+                let (Some(old), Some(next)) = (
+                    rulings.get(d.ruling.digest.as_str()),
+                    rulings.get(new.digest.as_str()),
+                ) else {
+                    continue;
+                };
+                // A final ruling on the old one's row, with its terms.
+                let same_terms = next.r#final
+                    && next.row == old.row
+                    && next.keys == old.keys
+                    && next.forum == old.forum
+                    && next.rules_digest == old.rules_digest;
+                if d.ruling.digest == new.digest
+                    || !same_terms
+                    || challenged
+                        .get(&d.challenge.digest)
+                        .is_some_and(|named| *named != d.ruling.digest)
+                    || out.replaced.contains_key(&d.ruling.digest)
+                    || out.replaced.contains_key(&new.digest)
+                    || out
+                        .applied
+                        .get(&old.row)
+                        .is_some_and(|a| *a != d.ruling.digest && *a != new.digest)
+                {
+                    continue;
+                }
+                out.replaced.insert(d.ruling.digest.clone(), i);
+                out.replaces.insert(new.digest.clone(), i);
+                out.applied.insert(old.row.clone(), new.digest.clone());
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+fn decisions_of(
+    case_book: &[TimedRecord],
+    deal_id: &str,
+    books: [&[TimedRecord]; 2],
+) -> Result<CaseDecisions, Error> {
     let mut out = CaseDecisions::default();
     for (i, r) in case_book.iter().enumerate() {
         let Body::ChallengeDecision(d) = &r.record.body else {
@@ -143,14 +216,75 @@ fn decisions_of(case_book: &[TimedRecord], deal_id: &str) -> CaseDecisions {
         };
         out.by_challenge
             .insert(d.challenge.digest.clone(), (d.ruling.digest.clone(), rf));
-        if let Some(new) = &d.replacement {
-            if d.outcome == "replaced" && !out.replaced.contains_key(&d.ruling.digest) {
-                out.replaced.insert(d.ruling.digest.clone(), rf);
-                out.replaces.insert(new.digest.clone(), rf);
+    }
+    if out.by_challenge.is_empty() {
+        return Ok(out);
+    }
+    let mut challenged = BTreeMap::new();
+    for r in books.into_iter().flatten() {
+        if let Body::Dispute(d) = &r.record.body {
+            if let (true, Some(ruling)) = (d.kind == KIND_CHALLENGE, &d.ruling) {
+                challenged.insert(record_digest(&r.record)?, ruling.digest.clone());
             }
         }
     }
-    out
+    let mut entries = Vec::new();
+    let mut at = Vec::new();
+    for (i, r) in case_book.iter().enumerate() {
+        if r.record.block.deal_id == deal_id {
+            entries.push((&r.record, record_digest(&r.record)?));
+            at.push(i);
+        }
+    }
+    let reps = replacements_of(&entries, &challenged);
+    let case = |i: usize| RecRef {
+        book: BookKind::Case,
+        i: at[i],
+    };
+    out.replaced = reps
+        .replaced
+        .into_iter()
+        .map(|(k, i)| (k, case(i)))
+        .collect();
+    out.replaces = reps
+        .replaces
+        .into_iter()
+        .map(|(k, i)| (k, case(i)))
+        .collect();
+    Ok(out)
+}
+
+/// Leaves out of a row with a replaced ruling every final ruling that is
+/// neither the first one nor a replacement: one sealed for a decision never
+/// sealed would otherwise apply once the first one is replaced (Go
+/// `dropStray`).
+fn drop_stray(input: &mut Input, src: &mut RowSources, bodies: &mut Vec<&RulingBody>) {
+    let mut first = true;
+    let keep: Vec<bool> = input
+        .rulings
+        .iter()
+        .enumerate()
+        .map(|(k, ru)| {
+            if ru.r#final && !first && src.replaces[k].is_none() {
+                return false;
+            }
+            first = first && !ru.r#final;
+            true
+        })
+        .collect();
+    filter(&mut input.rulings, &keep);
+    filter(bodies, &keep);
+    filter(&mut src.rulings, &keep);
+    filter(&mut src.ruling_challenge_by, &keep);
+    filter(&mut src.ruling_challenges, &keep);
+    filter(&mut src.decided, &keep);
+    filter(&mut src.replaced, &keep);
+    filter(&mut src.replaces, &keep);
+}
+
+fn filter<T>(v: &mut Vec<T>, keep: &[bool]) {
+    let mut k = keep.iter();
+    v.retain(|_| *k.next().unwrap_or(&true));
 }
 
 /// `input` and `src` with the rulings that do not stand at `at` left out: one
@@ -166,9 +300,17 @@ pub(crate) fn rulings_at(
     let keep: Vec<bool> = (0..src.rulings.len())
         .map(|k| !(made(src.replaced[k]) || (src.replaces[k].is_some() && !made(src.replaces[k]))))
         .collect();
-    fn filter<T>(v: &mut Vec<T>, keep: &[bool]) {
-        let mut k = keep.iter();
-        v.retain(|_| *k.next().unwrap_or(&true));
+    // The remedies that count are those of the ruling that then stands.
+    if !src.remedy_for.is_empty() {
+        let by = (0..keep.len()).find(|&k| keep[k] && input.rulings[k].r#final);
+        let performs: Vec<bool> = src
+            .remedy_for
+            .iter()
+            .map(|of| by.is_some_and(|k| of.contains(&k)))
+            .collect();
+        filter(&mut input.remedies, &performs);
+        filter(&mut src.remedies, &performs);
+        filter(&mut src.remedy_for, &performs);
     }
     filter(&mut input.rulings, &keep);
     filter(&mut src.rulings, &keep);
@@ -342,7 +484,11 @@ pub(crate) fn row_inputs_with(
     }
     let mut out = Vec::new();
     let mut srcs = Vec::new();
-    let decisions = decisions_of(&b.case_book, &b.offer.block.deal_id);
+    let decisions = decisions_of(
+        &b.case_book,
+        &b.offer.block.deal_id,
+        [&b.own, &b.counterpart],
+    )?;
     for row in &tr.rows {
         let mut src = RowSources {
             named: named_src.clone(),
@@ -418,6 +564,7 @@ pub(crate) fn row_inputs_with(
             }
         }
         let mut effective: Option<&RulingBody> = None;
+        let mut bodies = Vec::new(); // of input.rulings
         for (i, rb, r) in &rulings {
             if rb.row != row.id {
                 continue;
@@ -428,6 +575,7 @@ pub(crate) fn row_inputs_with(
                 time: r.time.clone(),
                 remedy_due: rb.remedy.as_ref().map(|m| m.due.clone()),
             });
+            bodies.push(*rb);
             src.rulings.push(RecRef {
                 book: BookKind::Case,
                 i: *i,
@@ -465,6 +613,36 @@ pub(crate) fn row_inputs_with(
                 && (effective.is_none() || decisions.replaces.contains_key(&rd))
             {
                 effective = Some(rb);
+            }
+        }
+        if src.replaced.iter().any(Option::is_some) {
+            effective = None;
+            drop_stray(&mut input, &mut src, &mut bodies);
+            for side in [ROLE_BUYER, ROLE_SELLER] {
+                let (recs, kind) = book(side);
+                for (i, r) in recs.iter().enumerate() {
+                    let Body::Perform(p) = &r.record.body else {
+                        continue;
+                    };
+                    if !p.remedy_for.as_ref().is_some_and(|f| f.row == row.id) {
+                        continue;
+                    }
+                    let of: Vec<usize> = (0..bodies.len())
+                        .filter(|&k| {
+                            let rb = bodies[k];
+                            rb.r#final
+                                && rb.against.value().map(String::as_str) == Some(side)
+                                && rb.remedy.as_ref().is_some_and(|m| p.act == m.kind)
+                        })
+                        .collect();
+                    if !of.is_empty() {
+                        input.remedies.push(row_status::Remedy {
+                            time: r.time.clone(),
+                        });
+                        src.remedies.push(RecRef { book: kind, i });
+                        src.remedy_for.push(of);
+                    }
+                }
             }
         }
         if let Some(eff) = effective {

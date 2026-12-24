@@ -2271,6 +2271,11 @@
     "omitempty": true
    },
    {
+    "name": "challenge_decisions_unnamed",
+    "type": "int64",
+    "omitempty": true
+   },
+   {
     "name": "rests_on",
     "type": {
      "struct": "dealprofile/xdealv1.ReportRestsOn"

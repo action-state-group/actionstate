@@ -658,12 +658,12 @@ func challengeTimes(v xdealv1.StatusValue) []xdealv1.StatusTime {
 
 // finality7 is a dispute's finality as of at (SH §16.1, §16.2): none when it
 // is open or withdrawn, and otherwise that of the ruling the host chose, the
-// row's first final ruling held as of at (rowstatus rule 1), read by
-// standardhistory.Finality. Only a challenge whose time is known and held as
-// of at is passed: an untimed one, or one not yet made, never makes a ruling
-// provisional; Finality itself leaves out one made after challenge_by. No
-// record decides a challenge (x-deal-v1 has none, evidencebook#2441), so none
-// is decided.
+// row's first final ruling standing and held as of at (rowstatus rule 1), read
+// by standardhistory.Finality. Only a challenge whose time is known and held
+// as of at is passed: an untimed one, or one not yet made, never makes a
+// ruling provisional; Finality itself leaves out one made after challenge_by.
+// Each challenge carries its decision's time, none while undecided or
+// untimed.
 func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.StatusDispute, at string, stamps map[uint64]string) (string, error) {
 	if d.Outcome == xdealv1.OutcomeOpen || d.Outcome == xdealv1.OutcomeWithdrawn {
 		return "none", nil
@@ -676,16 +676,46 @@ func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.Status
 		if idx < 0 || idx >= len(row.Input.Rulings) {
 			return "", fmt.Errorf("a ruled dispute has no held final ruling")
 		}
-		sr := row.Input.Rulings[idx]
-		var made []string
-		for _, c := range sr.Challenges {
-			if t := resolvedTime(c, stamps); t != nil && *t <= at {
-				made = append(made, *t)
-			}
+		sr := standingRulings(row.Input.Rulings, at)[idx]
+		ruling := standardhistory.Ruling{Final: true}
+		if sr.ChallengeBy != "" {
+			ruling.ChallengeBy = &sr.ChallengeBy
 		}
-		return xdealv1.RulingFinality(true, sr.ChallengeBy, made, at)
+		for i, c := range sr.Challenges {
+			t := resolvedTime(c, stamps)
+			if t == nil || *t > at {
+				continue
+			}
+			challenge := standardhistory.Challenge{At: *t}
+			if i < len(sr.ChallengesDecided) {
+				if d := resolvedTime(sr.ChallengesDecided[i], stamps); d != nil {
+					challenge.DecidedAt = d
+				}
+			}
+			ruling.Challenges = append(ruling.Challenges, challenge)
+		}
+		asOf, err := time.Parse(time.RFC3339, at)
+		if err != nil {
+			return "", err
+		}
+		return standardhistory.Finality(ruling, asOf)
 	}
 	return "", fmt.Errorf("a dispute names row %s, which the status value does not have", d.Row)
+}
+
+// standingRulings is rulings without those a decision made by at replaced and
+// the replacements whose decision is not made by then, as ResolveRow leaves
+// them out: the order firstHeldFinalRuling indexes.
+func standingRulings(rulings []xdealv1.StatusRuling, at string) []xdealv1.StatusRuling {
+	made := func(t *xdealv1.StatusTime) bool { return t != nil && t.Known != "" && t.Known <= at }
+	var out []xdealv1.StatusRuling
+	for _, r := range rulings {
+		if made(r.ReplacedAt) || (r.EffectiveFrom != nil && !made(r.EffectiveFrom)) {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 // rowKind6 is a row's /6 kind (SH §15.1): the kind its agreed row states,

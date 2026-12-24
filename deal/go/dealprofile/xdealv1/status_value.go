@@ -319,6 +319,9 @@ type StatusRuling struct {
 // StatusTimeOnly is a remedy's time.
 type StatusTimeOnly struct {
 	Time StatusTime `json:"time"`
+	// Rulings are, for a remedy on a row whose ruling a decision replaced, the
+	// indexes in the row's rulings of those it performs the remedy of.
+	Rulings []int `json:"rulings,omitempty"`
 }
 
 // StatusDispute is one dispute record of either side (design §8.1, "Card
@@ -480,7 +483,11 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 			row.Input.Rulings = append(row.Input.Rulings, sr)
 		}
 		for i := range in.Remedies {
-			row.Input.Remedies = append(row.Input.Remedies, StatusTimeOnly{Time: timeOf(src.remedies[i])})
+			m := StatusTimeOnly{Time: timeOf(src.remedies[i])}
+			if src.remedyFor != nil {
+				m.Rulings = src.remedyFor[i]
+			}
+			row.Input.Remedies = append(row.Input.Remedies, m)
 		}
 		effective := effectiveRuling(b, in.Row.ID, in.ConflictingFinalRulings)
 		if effective != nil && effective.Against.V != nil {
@@ -785,9 +792,23 @@ func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 		if err != nil {
 			continue
 		}
+		// A decision with no known time yet is not made.
+		if _, decision := bodyOf[ChallengeDecisionBody](r.Record.Body); decision && r.Time.Known == "" {
+			continue
+		}
 		entries = append(entries, caseEntry{rec: r.Record, digest: d})
 	}
-	applied := appliedRulings(entries)[row]
+	challenged := map[string]string{}
+	for _, book := range [][]StatusRecord{b.Own, b.Counterpart} {
+		for _, r := range book {
+			if d, ok := bodyOf[DisputeBody](r.Record.Body); ok && d.Kind == KindChallenge && d.Ruling != nil {
+				if digest, err := Digest(r.Record); err == nil {
+					challenged[digest] = d.Ruling.Digest
+				}
+			}
+		}
+	}
+	applied := replacementsOf(entries, challenged).applied[row]
 	for _, e := range entries {
 		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && e.digest == applied {
 			return rb
@@ -881,21 +902,25 @@ func ResolveRow(row StatusRow, at string, stamps map[uint64]string) (rowstatus.I
 	for _, w := range in.Withdrawals {
 		out.Withdrawals = append(out.Withdrawals, rowstatus.Withdrawal{Side: w.Side, Time: r(w.Time)})
 	}
-	// A decision counts once its time is known and not after at.
+	// A replacement counts once its decision's time is known and not after at.
+	// A {"stamp": n} is not resolved here: the value's disputes and
+	// ruling_against were computed with that decision not made.
 	made := func(st *StatusTime) bool {
-		if st == nil {
-			return false
-		}
-		t := r(*st)
-		return t != nil && *t <= at
+		return st != nil && st.Known != "" && st.Known <= at
 	}
-	for _, ru := range in.Rulings {
+	var kept []int
+	for k, ru := range in.Rulings {
 		if made(ru.ReplacedAt) || (ru.EffectiveFrom != nil && !made(ru.EffectiveFrom)) {
 			continue
 		}
+		kept = append(kept, k)
 		out.Rulings = append(out.Rulings, rowstatus.Ruling{Final: ru.Final, Value: ru.Value, Time: r(ru.Time), RemedyDue: ru.RemedyDue})
 	}
+	by := standing(kept, func(k int) bool { return in.Rulings[k].Final })
 	for _, m := range in.Remedies {
+		if m.Rulings != nil && !slices.Contains(m.Rulings, by) {
+			continue
+		}
 		out.Remedies = append(out.Remedies, rowstatus.Remedy{Time: r(m.Time)})
 	}
 	if len(in.Disputes) == 0 {

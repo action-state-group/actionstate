@@ -2995,8 +2995,13 @@
                 "canonicalization": "jcs",
                 "deal_id": "deal-6a1f0c93b27d4e58",
                 "record_type": "ruling",
-                "at": "2026-11-13T10:00:00Z",
-                "seq": 3
+                "at": "2026-11-21T10:00:00Z",
+                "seq": 3,
+                "prev": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "6b267a988b8c8a740551218ff0edb570dc63a33a41a0b09ac4d2ef81054c7a8e"
+                }
               },
               "body": {
                 "row": "as_described",
@@ -3038,18 +3043,18 @@
                 "ruling": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
-                  "digest": "3058bfbfbb527358915fbef3080a0a2d8da72401ad48ec162f3b9cdb51472a24"
+                  "digest": "03bfd300e5e29ba8ba83f49e3de56696ab2d36dc23e9aefce0eaca6abb2c2750"
                 },
                 "challenge": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
-                  "digest": "948342658ab9385cc4a9b28a969d6b1d3089fdf9e501dfa40524b9597e3f37d8"
+                  "digest": "ed6e1dd2b6f8f1c0b139832b357f7e6551d659a6e5774aec4be526c6074c5465"
                 },
                 "outcome": "replaced",
                 "replacement": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
-                  "digest": "086978abc8ad0df1fa14681323f87a1c7ac608b500394ad06d30c12d9442a4c2"
+                  "digest": "c4c09866404e57dad1f5c811551c0892fa81cd8c84741ceb9c77ed77ba069a23"
                 }
               }
             },
@@ -3070,12 +3075,12 @@
                 "ruling": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
-                  "digest": "03bfd300e5e29ba8ba83f49e3de56696ab2d36dc23e9aefce0eaca6abb2c2750"
+                  "digest": "3058bfbfbb527358915fbef3080a0a2d8da72401ad48ec162f3b9cdb51472a24"
                 },
                 "challenge": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
-                  "digest": "ed6e1dd2b6f8f1c0b139832b357f7e6551d659a6e5774aec4be526c6074c5465"
+                  "digest": "948342658ab9385cc4a9b28a969d6b1d3089fdf9e501dfa40524b9597e3f37d8"
                 },
                 "outcome": "upheld"
               }
@@ -3279,9 +3284,10 @@
                     "2026-11-14T09:00:00Z"
                   ],
                   "challenges_decided": [
-                    "2026-11-23T09:00:00Z"
-                  ],
-                  "replaced_at": "2026-11-23T09:00:00Z"
+                    {
+                      "stamp": 13
+                    }
+                  ]
                 },
                 {
                   "final": true,
@@ -3297,10 +3303,9 @@
                   ],
                   "challenges_decided": [
                     null,
-                    {
-                      "stamp": 13
-                    }
-                  ]
+                    "2026-11-23T09:00:00Z"
+                  ],
+                  "replaced_at": "2026-11-23T09:00:00Z"
                 },
                 {
                   "final": true,

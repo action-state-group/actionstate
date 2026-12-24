@@ -201,3 +201,32 @@ func TestStatusVersionsAgainstEveryCard(t *testing.T) {
 	assert.False(t, xdealv1.StatusVersionKnown(0))
 	assert.False(t, xdealv1.StatusVersionKnown(5))
 }
+
+// A /7 card counts challenge decisions as of its anchor (SH §16.1;
+// evidencebook#2441): a ruling challenged in time is final once every such
+// challenge is decided and challenge_by has passed.
+func TestTheV7CardCountsChallengeDecisions(t *testing.T) {
+	made := xdealv1.KnownTime("2026-11-14T00:00:00Z")
+	known := xdealv1.KnownTime
+	after := "2026-11-25T00:00:00Z"
+	for name, c := range map[string]struct {
+		decided []xdealv1.StatusTime
+		at      string
+		want    string
+	}{
+		"decided":                 {[]xdealv1.StatusTime{known("2026-11-16T00:00:00Z")}, after, "final"},
+		"decided, window open":    {[]xdealv1.StatusTime{known("2026-11-16T00:00:00Z")}, "2026-11-17T00:00:00Z", "provisional"},
+		"decision after the card": {[]xdealv1.StatusTime{known("2026-11-27T00:00:00Z")}, after, "provisional"},
+		"one of two decided":      {[]xdealv1.StatusTime{known("2026-11-16T00:00:00Z"), xdealv1.NoTime}, after, "provisional"},
+		"both decided":            {[]xdealv1.StatusTime{known("2026-11-16T00:00:00Z"), known("2026-11-17T00:00:00Z")}, after, "final"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := f7Final(f7By)
+			for range c.decided {
+				r.Challenges = append(r.Challenges, made)
+			}
+			r.ChallengesDecided = c.decided
+			assert.Equal(t, c.want, f7At(t, f7Deal(r), c.at, nil).Finality)
+		})
+	}
+}

@@ -190,6 +190,8 @@ def build_report_rows(books: dict, copy: dict) -> tuple[dict, list[dict]]:
             r["disputes"] = v["disputes"]
         if v.get("rulings_unnamed"):
             r["rulings_unnamed"] = v["rulings_unnamed"]
+        if v.get("challenge_decisions_unnamed"):
+            r["challenge_decisions_unnamed"] = v["challenge_decisions_unnamed"]
     if audience == AUDIENCE_AUDIT:
         # An audit copy carries no witness evidence (u219, evidencebook#1058):
         # no witnesses and no record's witnessed time.

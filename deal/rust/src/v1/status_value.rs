@@ -274,6 +274,10 @@ pub const STATUS_VERSION: i64 = 4;
 #[serde(deny_unknown_fields)]
 pub struct StatusTimeOnly {
     pub time: StatusTime,
+    /// For a remedy on a row whose ruling a decision replaced: the indexes in
+    /// the row's rulings of those it performs the remedy of.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rulings: Vec<usize>,
 }
 
 /// rowstatus's input without at, its times [`StatusTime`]s.
@@ -664,10 +668,11 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
                 effective_from: src.replaces[i].map(time_of),
             });
         }
-        for rf in src.remedies.iter().take(input.remedies.len()) {
-            row.input
-                .remedies
-                .push(StatusTimeOnly { time: time_of(*rf) });
+        for (i, rf) in src.remedies.iter().take(input.remedies.len()).enumerate() {
+            row.input.remedies.push(StatusTimeOnly {
+                time: time_of(*rf),
+                rulings: src.remedy_for.get(i).cloned().unwrap_or_default(),
+            });
         }
         let effective = effective_ruling(b, &input.row.id, input.conflicting_final_rulings);
         if let Some(e) = effective {
@@ -784,38 +789,33 @@ pub(crate) fn effective_ruling<'a>(
     if conflicting {
         return None;
     }
-    let mut rulings: BTreeMap<String, &'a RulingBody> = BTreeMap::new();
-    let mut applied = String::new();
-    for r in &b.case_book {
-        if r.record.block.deal_id != b.offer.block.deal_id {
-            continue;
-        }
-        match &r.record.body {
-            Body::Ruling(rb) => {
-                let Ok(d) = record_digest(&r.record) else {
-                    continue;
-                };
-                if rb.row == row && rb.r#final && applied.is_empty() {
-                    applied = d.clone();
-                }
-                rulings.insert(d, rb);
-            }
-            Body::ChallengeDecision(x) if x.outcome == "replaced" => {
-                let Some(new) = &x.replacement else {
-                    continue;
-                };
-                let of = |d: &str| rulings.get(d).is_some_and(|rb| rb.row == row);
-                if of(&x.ruling.digest)
-                    && of(&new.digest)
-                    && (applied == x.ruling.digest || applied.is_empty())
-                {
-                    applied = new.digest.clone();
+    let mut challenged = BTreeMap::new();
+    for r in b.own.iter().chain(&b.counterpart) {
+        if let Body::Dispute(d) = &r.record.body {
+            if let (true, Some(ruling)) = (d.kind == KIND_CHALLENGE, &d.ruling) {
+                if let Ok(digest) = record_digest(&r.record) {
+                    challenged.insert(digest, ruling.digest.clone());
                 }
             }
-            _ => {}
         }
     }
-    rulings.get(&applied).copied()
+    let entries: Vec<(&Record, String)> = b
+        .case_book
+        .iter()
+        .filter(|r| r.record.block.deal_id == b.offer.block.deal_id)
+        // A decision with no known time yet is not made.
+        .filter(|r| {
+            !matches!(r.record.body, Body::ChallengeDecision(_))
+                || matches!(r.time, StatusTime::Known(_))
+        })
+        .filter_map(|r| Some((&r.record, record_digest(&r.record).ok()?)))
+        .collect();
+    let applied = crate::v1::status_rows::replacements_of(&entries, &challenged);
+    let digest = applied.applied.get(row)?;
+    b.case_book.iter().find_map(|r| match &r.record.body {
+        Body::Ruling(rb) if record_digest(&r.record).ok().as_ref() == Some(digest) => Some(rb),
+        _ => None,
+    })
 }
 
 /// A deal's returns (Go `returnsOf`): the buyer's returns from the buyer's
@@ -1102,11 +1102,18 @@ pub fn resolve_row(
             time: r(&w.time),
         });
     }
-    // A decision counts once its time is known and not after at.
-    let made = |st: &Option<StatusTime>| st.as_ref().and_then(r).is_some_and(|t| t.as_str() <= at);
-    for ru in &input.rulings {
+    // A replacement counts once its decision's time is known and not after at.
+    // A stamp is not resolved here: the value's disputes and ruling_against
+    // were computed with that decision not made.
+    let made =
+        |st: &Option<StatusTime>| matches!(st, Some(StatusTime::Known(t)) if t.as_str() <= at);
+    let mut standing_by = None;
+    for (k, ru) in input.rulings.iter().enumerate() {
         if made(&ru.replaced_at) || (ru.effective_from.is_some() && !made(&ru.effective_from)) {
             continue;
+        }
+        if ru.r#final && standing_by.is_none() {
+            standing_by = Some(k);
         }
         out.rulings.push(row_status::Ruling {
             r#final: ru.r#final,
@@ -1116,6 +1123,9 @@ pub fn resolve_row(
         });
     }
     for m in &input.remedies {
+        if !m.rulings.is_empty() && !standing_by.is_some_and(|k| m.rulings.contains(&k)) {
+            continue;
+        }
         out.remedies.push(row_status::Remedy { time: r(&m.time) });
     }
     if input.disputes.is_empty() {

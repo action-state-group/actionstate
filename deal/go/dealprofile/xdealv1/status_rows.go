@@ -90,6 +90,10 @@ type rowSources struct {
 	// for none.
 	decided            [][]*recRef
 	replaced, replaces []*recRef
+	// remedyFor is, in the order of remedies, the indexes in rulings of the
+	// rulings each performs the remedy of; nil on a row no decision replaces a
+	// ruling of, whose remedies are all of the one ruling that applies.
+	remedyFor [][]int
 }
 
 func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
@@ -146,7 +150,7 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			return nil, nil, fmt.Errorf("xdealv1: row inputs: a check given for row %q, which the terms do not have", id)
 		}
 	}
-	decisions, err := decisionsOf(b.CaseBook, b.Offer.Block.DealID)
+	decisions, err := decisionsOf(b.CaseBook, b.Offer.Block.DealID, books)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -190,6 +194,7 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			}
 		}
 		var effective *RulingBody
+		var bodies []*RulingBody // of in.Rulings
 		for k, r := range rulings {
 			rb, _ := bodyOf[RulingBody](r.Record.Body)
 			if rb == nil || rb.Row != row.ID {
@@ -201,6 +206,7 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 				ru.RemedyDue = &due
 			}
 			in.Rulings = append(in.Rulings, ru)
+			bodies = append(bodies, rb)
 			src.rulings = append(src.rulings, recRef{bookCase, rulingAt[k]})
 			// A challenge names its ruling by the record's digest (SH §16.1).
 			rd, err := Digest(r.Record)
@@ -231,6 +237,11 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 				effective = rb
 			}
 		}
+		if slices.ContainsFunc(src.replaced, func(r *recRef) bool { return r != nil }) {
+			effective = nil
+			bodies = dropStray(&in, &src, bodies)
+			addRemedies(&in, &src, bodies, books, bookOf)
+		}
 		if effective != nil && effective.Against.V != nil && effective.Remedy != nil {
 			for i, r := range books[*effective.Against.V] {
 				if p, ok := bodyOf[PerformBody](r.Record.Body); ok && p.RemedyFor != nil && p.RemedyFor.Row == row.ID && p.Act == effective.Remedy.Kind {
@@ -246,6 +257,66 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 		srcs = append(srcs, src)
 	}
 	return out, srcs, nil
+}
+
+// dropStray leaves out of a row with a replaced ruling every final ruling
+// that is neither the first one nor a replacement: one sealed for a decision
+// that was never sealed would otherwise apply once the first one is replaced.
+func dropStray(in *rowstatus.Input, src *rowSources, bodies []*RulingBody) []*RulingBody {
+	rulings, was := in.Rulings, *src
+	in.Rulings, src.rulings, src.rulingChallengeBy, src.rulingChallenges, src.decided, src.replaced, src.replaces = nil, nil, nil, nil, nil, nil, nil
+	var kept []*RulingBody
+	first := true
+	for k, ru := range rulings {
+		if ru.Final && !first && was.replaces[k] == nil {
+			continue
+		}
+		first = first && !ru.Final
+		in.Rulings, kept = append(in.Rulings, ru), append(kept, bodies[k])
+		src.rulings = append(src.rulings, was.rulings[k])
+		src.rulingChallengeBy = append(src.rulingChallengeBy, was.rulingChallengeBy[k])
+		src.rulingChallenges = append(src.rulingChallenges, was.rulingChallenges[k])
+		src.decided = append(src.decided, was.decided[k])
+		src.replaced = append(src.replaced, was.replaced[k])
+		src.replaces = append(src.replaces, was.replaces[k])
+	}
+	return kept
+}
+
+// addRemedies adds, for a row with a replaced ruling, the performances of the
+// remedy of any of its final rulings, each with the rulings it performs:
+// which one stands depends on the time (rulingsAt).
+func addRemedies(in *rowstatus.Input, src *rowSources, bodies []*RulingBody, books map[string][]TimedRecord, bookOf map[string]byte) {
+	for _, side := range []string{RoleBuyer, RoleSeller} {
+		for i, r := range books[side] {
+			p, ok := bodyOf[PerformBody](r.Record.Body)
+			if !ok || p.RemedyFor == nil || p.RemedyFor.Row != in.Row.ID {
+				continue
+			}
+			var of []int
+			for k, rb := range bodies {
+				if rb.Final && rb.Against.V != nil && *rb.Against.V == side && rb.Remedy != nil && p.Act == rb.Remedy.Kind {
+					of = append(of, k)
+				}
+			}
+			if len(of) > 0 {
+				in.Remedies = append(in.Remedies, rowstatus.Remedy{Time: r.Time})
+				src.remedies = append(src.remedies, recRef{bookOf[side], i})
+				src.remedyFor = append(src.remedyFor, of)
+			}
+		}
+	}
+}
+
+// standing is the index of the first final ruling among those kept, -1 for
+// none: the one whose remedies count.
+func standing(kept []int, final func(int) bool) int {
+	for _, k := range kept {
+		if final(k) {
+			return k
+		}
+	}
+	return -1
 }
 
 // caseDecisions are a case book's challenge_decisions of one deal: by
@@ -272,8 +343,8 @@ func (d caseDecisions) of(challenge, ruling string) *recRef {
 }
 
 // decisionsOf reads them in case book order: the first decision on a
-// challenge and the first replacement of a ruling count.
-func decisionsOf(caseBook []TimedRecord, dealID string) (caseDecisions, error) {
+// challenge counts, and a replacement as replacementsOf says.
+func decisionsOf(caseBook []TimedRecord, dealID string, books map[string][]TimedRecord) (caseDecisions, error) {
 	out := caseDecisions{byChallenge: map[string]caseDecision{}, replaced: map[string]*recRef{}, replaces: map[string]*recRef{}}
 	for i, r := range caseBook {
 		d, ok := bodyOf[ChallengeDecisionBody](r.Record.Body)
@@ -285,10 +356,40 @@ func decisionsOf(caseBook []TimedRecord, dealID string) (caseDecisions, error) {
 			continue
 		}
 		out.byChallenge[d.Challenge.Digest] = caseDecision{ruling: d.Ruling.Digest, ref: ref}
-		if d.Outcome == OutcomeReplaced && d.Replacement != nil && out.replaced[d.Ruling.Digest] == nil {
-			out.replaced[d.Ruling.Digest] = &ref
-			out.replaces[d.Replacement.Digest] = &ref
+	}
+	if len(out.byChallenge) == 0 {
+		return out, nil
+	}
+	challenged := map[string]string{}
+	for _, book := range books {
+		for _, r := range book {
+			if d, ok := bodyOf[DisputeBody](r.Record.Body); ok && d.Kind == KindChallenge && d.Ruling != nil {
+				digest, err := Digest(r.Record)
+				if err != nil {
+					return out, fmt.Errorf("xdealv1: row inputs: the challenge's digest: %w", err)
+				}
+				challenged[digest] = d.Ruling.Digest
+			}
 		}
+	}
+	var entries []caseEntry
+	var at []int // entries[i] is the case book's record at[i]
+	for i, r := range caseBook {
+		if r.Record.Block.DealID != dealID {
+			continue
+		}
+		digest, err := Digest(r.Record)
+		if err != nil {
+			return out, fmt.Errorf("xdealv1: row inputs: a case record's digest: %w", err)
+		}
+		entries, at = append(entries, caseEntry{rec: r.Record, digest: digest}), append(at, i)
+	}
+	reps := replacementsOf(entries, challenged)
+	for ruling, i := range reps.replaced {
+		out.replaced[ruling] = &recRef{bookCase, at[i]}
+	}
+	for ruling, i := range reps.replaces {
+		out.replaces[ruling] = &recRef{bookCase, at[i]}
 	}
 	return out, nil
 }
@@ -327,11 +428,13 @@ func rulingsAt(in rowstatus.Input, src rowSources, time func(recRef) rowstatus.T
 		return t != nil && *t <= at
 	}
 	rulings, out := in.Rulings, src
+	var kept []int
 	in.Rulings, out.rulings, out.rulingChallengeBy, out.rulingChallenges, out.decided, out.replaced, out.replaces = nil, nil, nil, nil, nil, nil, nil
 	for k, ru := range rulings {
 		if made(src.replaced[k]) || (src.replaces[k] != nil && !made(src.replaces[k])) {
 			continue
 		}
+		kept = append(kept, k)
 		in.Rulings = append(in.Rulings, ru)
 		out.rulings = append(out.rulings, src.rulings[k])
 		out.rulingChallengeBy = append(out.rulingChallengeBy, src.rulingChallengeBy[k])
@@ -339,6 +442,16 @@ func rulingsAt(in rowstatus.Input, src rowSources, time func(recRef) rowstatus.T
 		out.decided = append(out.decided, src.decided[k])
 		out.replaced = append(out.replaced, src.replaced[k])
 		out.replaces = append(out.replaces, src.replaces[k])
+	}
+	if src.remedyFor != nil {
+		by := standing(kept, func(k int) bool { return rulings[k].Final })
+		remedies := in.Remedies
+		in.Remedies, out.remedies, out.remedyFor = nil, nil, nil
+		for i, m := range remedies {
+			if slices.Contains(src.remedyFor[i], by) {
+				in.Remedies, out.remedies = append(in.Remedies, m), append(out.remedies, src.remedies[i])
+			}
+		}
 	}
 	return in, out
 }

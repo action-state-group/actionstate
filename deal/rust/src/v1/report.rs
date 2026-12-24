@@ -164,6 +164,8 @@ pub struct Report {
     pub disputes: Vec<StatusDispute>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub rulings_unnamed: usize,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub challenge_decisions_unnamed: usize,
     pub rests_on: ReportRestsOn,
     pub status_fact: Option<ReportFact>,
     #[serde(rename = "report")]
@@ -406,6 +408,7 @@ pub(crate) fn build_report_rows(
         rows: Vec::new(),
         disputes: Vec::new(),
         rulings_unnamed: 0,
+        challenge_decisions_unnamed: 0,
         rests_on: ReportRestsOn {
             own: b.own.clone(),
             counterparty: None,
@@ -430,6 +433,7 @@ pub(crate) fn build_report_rows(
         r.rests_on.witnesses = own.witness_list().to_vec();
         r.disputes = v.disputes.clone();
         r.rulings_unnamed = v.rulings_unnamed;
+        r.challenge_decisions_unnamed = v.challenge_decisions_unnamed;
     }
     if c.audience == AUDIENCE_AUDIT {
         // An audit copy carries no witness evidence (u219,

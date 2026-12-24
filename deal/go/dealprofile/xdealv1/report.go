@@ -156,10 +156,13 @@ type Report struct {
 	// RulingsUnnamed is the status value's count of counted rulings held and
 	// named by neither book (#527): a page shows "ruling held, unnamed"
 	// beside an open outcome. Absent at zero and from a withheld copy.
-	RulingsUnnamed int            `json:"rulings_unnamed,omitempty"`
-	RestsOn        ReportRestsOn  `json:"rests_on"`
-	StatusFact     *ReportFact    `json:"status_fact"`
-	Text           map[string]any `json:"report"`
+	RulingsUnnamed int `json:"rulings_unnamed,omitempty"`
+	// ChallengeDecisionsUnnamed is the status value's count of challenge
+	// decisions held and not yet named.
+	ChallengeDecisionsUnnamed int            `json:"challenge_decisions_unnamed,omitempty"`
+	RestsOn                   ReportRestsOn  `json:"rests_on"`
+	StatusFact                *ReportFact    `json:"status_fact"`
+	Text                      map[string]any `json:"report"`
 }
 
 // ReportRestsOn is what the whole report rests on (design §9). Counterparty
@@ -418,7 +421,7 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 			r.RestsOn.Witnesses = []Witness{}
 		}
 		r.Disputes = v.Disputes
-		r.RulingsUnnamed = v.RulingsUnnamed
+		r.RulingsUnnamed, r.ChallengeDecisionsUnnamed = v.RulingsUnnamed, v.ChallengeDecisionsUnnamed
 	}
 	if c.Audience == dealprofile.AudienceAudit {
 		// An audit copy carries no witness evidence (u219, evidencebook#1058):
