@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -33,4 +35,31 @@ func TestOrderCommitmentMatchesOnlyItsFileAndNonce(t *testing.T) {
 	assert.NotContains(t, sealed, digest("order"))
 	_, err = OrderCommitment(nonce, "not a digest")
 	assert.Error(t, err)
+}
+
+// On a deal that names an adjudicator, each order the buyer received is one
+// statement in its deal book; the same one again adds none
+// (actionstate#3185).
+func TestTheOrderStatementIsSealedInTheBuyersBook(t *testing.T) {
+	buyer, seller, dealID := agreedFull(t)
+	ctx := t.Context()
+	first, second := strings.Repeat("c", 64), strings.Repeat("d", 64)
+	orders := func() (out []string) {
+		_, book, err := buyer.store.agreedDeal(ctx, dealID)
+		require.NoError(t, err)
+		for _, r := range book {
+			if b, ok := r.Body.(*xdealv1.StatementBody); ok && b.Order != nil {
+				out = append(out, b.Order.Commitment)
+			}
+		}
+		return out
+	}
+	for _, c := range []string{first, first, second} {
+		_, sealed, err := buyer.store.OrderStatement(ctx, dealID, "ucp", c)
+		require.NoError(t, err)
+		assert.True(t, sealed)
+	}
+	assert.Equal(t, []string{first, second}, orders())
+	_, _, err := seller.store.OrderStatement(ctx, dealID, "ucp", first)
+	assert.ErrorContains(t, err, "not one you buy in")
 }
