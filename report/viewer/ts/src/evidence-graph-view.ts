@@ -2855,7 +2855,7 @@ const isCapsulectlReading = (f: PageReportFailure): boolean =>
   f === "countersign";
 const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   "other-side-signature":
-    "Didn't verify: a producer signature on the other side's records that this file carries did not pass this page's check.",
+    "The other side's signed agreement in this file did not pass this page's check. If this is your own copy, your records are still in your book: make a new copy from there.",
   verifier:
     "Didn't verify: capsulectl deal verify reported that the deal report carried outside the log did not pass.",
   // The copy's counterparty half, the other side's signed agreement, did not verify (#557): its own line, so the

@@ -502,7 +502,7 @@ describe("an ML-DSA page", async () => {
           '[data-checks="failed"] [data-check="deal-report-other-side-signature"]',
         );
         expect(line?.textContent).toBe(
-          "Didn't verify: a producer signature on the other side's records that this file carries did not pass this page's check.",
+          "The other side's signed agreement in this file did not pass this page's check. If this is your own copy, your records are still in your book: make a new copy from there.",
         );
       },
     );

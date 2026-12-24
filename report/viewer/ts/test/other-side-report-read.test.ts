@@ -48,6 +48,13 @@ describe("the other side's signatures on a report-read page", () => {
     expect(verdict(root)).toBe("invalid");
     expect(halfLink(root)).toBeNull();
     expect(root.textContent).toContain("This bundle did not verify.");
+    expect(
+      root.querySelector(
+        '[data-checks="failed"] [data-check="deal-report-other-side-signature"]',
+      )?.textContent,
+    ).toBe(
+      "The other side's signed agreement in this file did not pass this page's check. If this is your own copy, your records are still in your book: make a new copy from there.",
+    );
   });
 
   it("refuses the page on a record of the half that carries no signature", async () => {
@@ -62,5 +69,7 @@ describe("the other side's signatures on a report-read page", () => {
       records.length = 0;
     });
     expect(verdict(root)).toBe("incomplete");
+    // Not refused: the page draws.
+    expect(root.textContent).not.toContain("This bundle did not verify.");
   });
 });
