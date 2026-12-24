@@ -500,3 +500,13 @@ fn sent_message_vectors() {
         }
     }
 }
+
+/// actionstate#3185: the record the order refusals are made from, without what
+/// each adds, passes.
+#[test]
+fn a_statement_that_commits_to_an_order_passes() {
+    let mut record =
+        read(&fixtures().join("negative/neg-statement-order-with-names.json"))["record"].take();
+    record["body"].as_object_mut().unwrap().remove("names");
+    v1::check(&jcs(&record).unwrap()).unwrap();
+}

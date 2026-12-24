@@ -73,6 +73,13 @@ def test_a_positive_fixture_passes_with_its_digest_and_placement(path):
     assert decode(raw).value == f["record"]
 
 
+def test_a_statement_that_commits_to_an_order_passes():
+    # actionstate#3185: the same record the refusals are made from, without what each adds.
+    record = fixture("negative/neg-statement-order-with-names.json")["record"]
+    del record["body"]["names"]
+    check(text(record))
+
+
 NEGATIVE = sorted(str(p.relative_to(FIXTURES)) for p in (FIXTURES / "negative").glob("*.json"))
 HELD = fixture("appendix-a/seller-book/01-agreement.json")["record_id"]
 
