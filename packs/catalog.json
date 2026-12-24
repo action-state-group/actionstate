@@ -202,6 +202,16 @@
       "label": "example"
     },
     {
+      "path": "packs/muse-default-disclosure",
+      "id": "muse-default-disclosure",
+      "version": "0.1.0",
+      "scope": "disclosure",
+      "definition_digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9",
+      "source": "packs/muse-default-disclosure/pack-source.yaml",
+      "compiled": "packs/muse-default-disclosure/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/sticker-sale",
       "id": "sticker-sale",
       "version": "0.1.2",

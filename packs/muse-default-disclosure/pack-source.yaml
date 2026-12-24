@@ -1,0 +1,23 @@
+# muse-default-disclosure -- what a person's Muse gives out by itself
+# (actionstate-muse#457). Muse answers no requests yet: the one thing that
+# leaves by itself is the History card on the person's own offer.
+scope:
+  kind: disclosure
+pack_id: muse-default-disclosure
+pack_version: 0.1.0
+title: Muse default disclosure
+statement: >-
+  The person's offer may carry their History card without deal counts; nothing
+  else about them or their deals is given out by itself.
+tiers:
+  stranger:
+    answers: [history_card/2]
+    budget: {asks: null, per: P7D}
+  identified:
+    answers: []
+    budget: {asks: null, per: P7D}
+  counterparty:
+    answers: []
+    budget: {asks: null, per: P7D}
+private_extra: [name, contact, asked_of_you_log, shop_purchases, pre_book_history]
+max_request_bytes: 16384

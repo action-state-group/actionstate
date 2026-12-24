@@ -16,6 +16,8 @@ file only turns a source into the member. The source:
         budget    {asks, per}: at most `asks` requests in any `per`; asks null is
                   no limit
     max_request_bytes
+    private_extra   optional: further private classes, added to the baseline's
+                    seven (profile section 2). It can only add.
 
 The compiler adds what the profile fixes: the profile name, the baseline's seven
 private classes, an empty `under_contract` tier, no judged rows, and
@@ -44,12 +46,13 @@ CEILING = {
     "identified": _IDENTIFIED,
     "counterparty": _IDENTIFIED + ("record", "exchange", "correlation", "deal_half", "adjudication"),
 }
-TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "tiers", "max_request_bytes"}
+TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "tiers", "max_request_bytes", "private_extra"}
 TIER_KEYS = {"answers", "budget"}
 BUDGET_KEYS = {"asks", "per"}
 MAX_INT = 2 ** 53 - 1
 _ID = re.compile(r"\A[a-z][a-z0-9_-]*\Z")
 _VERSION = re.compile(r"\A[0-9]+\.[0-9]+\.[0-9]+\Z")
+_CLASS = re.compile(r"\A[a-z][a-z0-9_]*\Z")  # as schemas/disclosure-pack.schema.json names a class
 _DURATION = re.compile(r"\AP(?=[0-9]|T[0-9])(?:[0-9]+D)?(?:T(?=[0-9])(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?\Z")
 
 
@@ -101,6 +104,11 @@ def validate_disclosure(source):
         issues.append("pack_version must look like 0.1.0")
     if not _positive(source.get("max_request_bytes")):
         issues.append("max_request_bytes must be a whole number above 0")
+    extra = source.get("private_extra", [])
+    if not isinstance(extra, list) or not all(isinstance(e, str) and _CLASS.match(e) for e in extra):
+        issues.append("private_extra must be a list of class names: lowercase letters, digits and _")
+    elif len(set(extra)) != len(extra) or set(extra) & set(PRIVATE):
+        issues.append("private_extra names each further class once, and none of the baseline's")
     tiers = source.get("tiers")
     if not isinstance(tiers, dict) or set(tiers) != set(CEILING):
         return issues + [f"tiers must have exactly {list(CEILING)} (under_contract stays empty until contracts name it)"]
@@ -118,7 +126,7 @@ def member(source):
             budget["shared"] = True  # strangers have no identity: a finite budget is one bucket (profile section 4)
         tiers[name] = {"answers": list(source["tiers"][name]["answers"]), "budget": budget}
     tiers["under_contract"] = {"answers": []}
-    return {"profile": PROFILE, "baseline": BASELINE, "private": list(PRIVATE), "tiers": tiers, "judged": [],
+    return {"profile": PROFILE, "baseline": BASELINE, "private": list(PRIVATE) + list(source.get("private_extra", [])), "tiers": tiers, "judged": [],
             "max_request_bytes": source["max_request_bytes"]}
 
 

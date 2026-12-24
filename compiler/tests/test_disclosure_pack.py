@@ -53,6 +53,48 @@ class TheShippedPack(unittest.TestCase):
             self.assertNotIn("full_history", tier["answers"])
 
 
+class MuseDefault(unittest.TestCase):
+    """packs/muse-default-disclosure (actionstate#3195), and private_extra."""
+
+    MUSE = ROOT / "packs/muse-default-disclosure"
+
+    def muse(self):
+        return pack_compile.load_source((self.MUSE / "pack-source.yaml").read_text())
+
+    def test_it_lists_the_persons_private_classes_and_one_card(self):
+        member = disclosure_pack.member(self.muse())
+        self.assertEqual(member["private"], list(disclosure_pack.PRIVATE) +
+                         ["name", "contact", "asked_of_you_log", "shop_purchases", "pre_book_history"])
+        self.assertEqual({name: t["answers"] for name, t in member["tiers"].items()},
+                         {"stranger": ["history_card/2"], "identified": [], "counterparty": [], "under_contract": []})
+
+    def test_every_shipped_disclosure_pack_is_its_source_and_its_catalog_digest(self):
+        entries = {e["id"]: e for e in json.loads((ROOT / "packs/catalog.json").read_text())["packs"]}
+        for name in ("ard-demo-disclosure", "mesh-default-disclosure", "muse-default-disclosure"):
+            with self.subTest(name):
+                src = pack_compile.load_source((ROOT / f"packs/{name}/pack-source.yaml").read_text())
+                self.assertEqual(disclosure_pack.compiled_bytes(src),
+                                 (ROOT / f"packs/{name}/compiled/compiled.json").read_bytes())
+                self.assertEqual(entries[name]["definition_digest"], disclosure_pack.policy_digest(src))
+
+    def test_private_extra_only_adds(self):
+        import jsonschema
+
+        schema = jsonschema.Draft202012Validator(
+            {**pack_schema.schema()["$defs"]["disclosure"], "$defs": pack_schema.schema()["$defs"]})
+        self.assertTrue(schema.is_valid(self.muse()))
+        for extra in (["amounts"], ["name", "name"], ["Name"], ["name\n"], "name", [1]):
+            with self.subTest(extra=extra):
+                s = self.muse()
+                s["private_extra"] = extra
+                self.assertTrue(any("private_extra" in i for i in pack_compile.validate_source(s, self.MUSE)))
+                self.assertFalse(schema.is_valid(s))
+        # there is no member that takes a class away: `private` itself is not a source member
+        s = self.muse()
+        s["private"] = ["name"]
+        self.assertIn("private is not a disclosure pack member", pack_compile.validate_source(s, self.MUSE))
+
+
 class TheMember(unittest.TestCase):
     def test_a_changed_setting_changes_the_member_and_its_digest(self):
         changed = source()

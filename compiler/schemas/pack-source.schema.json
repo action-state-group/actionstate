@@ -2246,6 +2246,32 @@
         "max_request_bytes": {
           "type": "integer",
           "minimum": 1
+        },
+        "private_extra": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]",
+            "not": {
+              "anyOf": [
+                {
+                  "pattern": "[^a-z0-9_]"
+                },
+                {
+                  "enum": [
+                    "payload_content",
+                    "amounts",
+                    "counterparty_identities",
+                    "free_text",
+                    "reasoning",
+                    "other_customers",
+                    "exact_timestamps"
+                  ]
+                }
+              ]
+            }
+          }
         }
       }
     },
