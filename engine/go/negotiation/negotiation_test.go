@@ -141,6 +141,14 @@ func TestAStandingOfferPastABoundIsNotAgreedAgain(t *testing.T) {
 	}
 }
 
+func TestAStandingTermTheBuyerAsksToImproveNeverPassesABound(t *testing.T) {
+	p := load(t, sparrow)
+	standing := map[string]int64{"price_msat": 8490, "warranty_days": 30, "battery_min_pct": 90}
+	if got := ask(p, "laptop", standing, map[string]int64{"battery_min_pct": 95, "warranty_days": 60}); got.Action != "decline" {
+		t.Fatal(got)
+	}
+}
+
 func TestPerBuyerTerms(t *testing.T) {
 	p := load(t, tallbrook)
 	in := Input{Kind: "offer", Card: Card{State: "verified", Deals: 7, Bought: 7, UsedReturns: 2, Months: 3}, MandateOK: true, SealedDigest: p.Digest}

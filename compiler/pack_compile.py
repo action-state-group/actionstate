@@ -119,12 +119,26 @@ def _strip_strings(obj):
     return obj
 
 
+def _refuse_duplicates(node):
+    if isinstance(node, yaml.MappingNode):
+        keys = [k.value for k, _ in node.value if isinstance(k, yaml.ScalarNode)]
+        for key in keys:
+            if keys.count(key) > 1:
+                raise yaml.constructor.ConstructorError(None, None, f"{key} is named twice", node.start_mark)
+        for _, value in node.value:
+            _refuse_duplicates(value)
+
+
 def load_source(text):
     """A pack source's YAML text -> the mapping every other function takes. An
     after-the-fact source has its strings stripped (_strip_strings); a live one
     keeps them as written, because capsule-engine digests a pack's strings
     as they are (`statement: >` keeps its trailing newline, `>-` does not)."""
     source = yaml.safe_load(text)
+    # A negotiation pack is read by the Go compiler, which refuses a member named twice; PyYAML keeps the last
+    # one, so the same source is refused here (actionstate#2167).
+    if live_pack.scope_kind(source) == "negotiation":
+        _refuse_duplicates(yaml.compose(text))
     # Only a source that is after_the_fact as written is stripped: a kind that is
     # neither (" live ") is left as is and refused by validate_scope, never
     # stripped into a live source.

@@ -353,7 +353,7 @@ class Negotiation(unittest.TestCase):
         self.assertTrue(NEGOTIATION)
         for path in NEGOTIATION:
             with self.assertRaisesRegex(ec.ContractError, "a negotiation pack has no Evidence Contract"
-                                        if os.environ.get("CAPSULE_ENGINE") else "validated by capsule-engine"):
+                                        if os.environ.get("CAPSULE_ENGINE") or shutil.which("capsule-engine") else "validated by capsule-engine"):
                 ec.load_input(path)
 
 

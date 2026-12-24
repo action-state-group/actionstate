@@ -452,15 +452,6 @@ func (p *Pack) Counter(in Input) Decision {
 	}
 	next := maps.Clone(standing)
 	maps.Copy(next, in.Asked)
-	// A term the buyer did not ask about is held to its bound too: a standing
-	// offer past a bound is never agreed to again.
-	for _, t := range terms {
-		bound, bounded := bounds[t.name]
-		v, stands := standing[t.name]
-		if _, asked := in.Asked[t.name]; !asked && bounded && stands && !within(t.name, v, bound) {
-			return decline("the standing offer is beyond what the terms file allows")
-		}
-	}
 	counter := false
 	if len(beyond) > 0 {
 		refused := decline("%s is beyond what the terms file allows", strings.Join(beyond, ", "))
@@ -484,6 +475,13 @@ func (p *Pack) Counter(in Input) Decision {
 			return refused
 		}
 		counter = true
+	}
+	// Whatever is agreed or countered is held to every bound, the terms carried
+	// from the standing offer too.
+	for k, v := range next {
+		if bound, ok := bounds[k]; ok && !within(k, v, bound) {
+			return decline("the standing offer is beyond what the terms file allows")
+		}
 	}
 	if f.AutoAgree != nil && !counter {
 		if in.SealedDigest != p.Digest {

@@ -235,6 +235,11 @@ class BreakingTheSchema(unittest.TestCase):
         self.assertEqual(pack_schema.schema_issues(source),
                          ["scope.kind 'receipt' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure', 'negotiation']"])
 
+    def test_a_negotiation_member_named_twice_is_refused(self):
+        source = SAMPLES["negotiation"].read_text() + "max_rounds: 1\n"
+        with self.assertRaisesRegex(yaml.YAMLError, "max_rounds is named twice"):
+            pack_compile.load_source(source)
+
     def test_not_a_mapping(self):
         self.assertEqual(pack_schema.schema_issues(["a"]), ["pack source must be a mapping"])
         self.assertIsNone(pack_schema.kind_of(["a"]))

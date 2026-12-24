@@ -56,6 +56,11 @@ func (c Compiled) writeNegotiation(dir, rel string) (CompileSummary, error) {
 	if err := os.WriteFile(filepath.Join(dir, "pack-definition.json"), pinned, 0o600); err != nil {
 		return CompileSummary{}, err
 	}
+	// The rules are the seller's own: a file already there keeps its mode on a
+	// write, so it is set.
+	if err := os.Chmod(filepath.Join(dir, "pack-definition.json"), 0o600); err != nil {
+		return CompileSummary{}, err
+	}
 	sum := sha256.Sum256(pinned)
 	return CompileSummary{newMap("valid", true, "pack_id", s.get("pack_id"), "pack_version", s.get("pack_version"), "scope", "negotiation",
 		"out", rel, "files", []string{rel + "/pack-definition.json"},
