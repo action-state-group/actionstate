@@ -138,7 +138,7 @@
 /* The provider's tiles end where the boxes below end (actionstate#3001): the kit's auto-fill keeps empty columns. Narrow
    containers keep the kit's one column. */
 @container (min-width: 24.0625rem) { [data-receipt-module="capsuleviewer.receipt.provider/v0"] .cv-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); } }
-[data-receipt-module] .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(min-content,1fr) minmax(min-content,.9fr) 18px; gap: 0 8px; align-items: center; }
+[data-receipt-module] .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) 18px; gap: 0 8px; align-items: center; }
 [data-receipt-module] .td-head { font-size: 12px; color: var(--cv-color-text-muted); margin: 0; }
 [data-receipt-module] .td-recs.td-deal [data-records=coverage]>li>details>[data-td-cell=body] { padding: 0 0 10px; }
 [data-receipt-module] .td-term { border-top: 1px solid var(--cv-color-border); }
@@ -149,10 +149,10 @@
 [data-receipt-module] .td-term[open]>summary::after { transform: rotate(45deg); }
 [data-receipt-module] .td-term .td-rb { padding-left: 0; }
 @media (max-width: 520px) {
-  [data-receipt-module] .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.3fr) minmax(min-content,1fr) minmax(min-content,.9fr) 14px; }
+  [data-receipt-module] .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr) 14px; }
   [data-receipt-module] .td-recs.td-deal .td-rec>summary>:nth-child(2) { display: block; font-size: 12px; }
   /* A bilateral record name stands whole beside its "·" ("Proposed commit ·"), so only the short id moves down (#1229). */
-  [data-receipt-module="capsuleviewer.receipt.bilateral/v0"] .td-recs.td-deal .td-head, [data-receipt-module="capsuleviewer.receipt.bilateral/v0"] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.5fr) minmax(min-content,1fr) minmax(min-content,.9fr) 14px; }
+  [data-receipt-module="capsuleviewer.receipt.bilateral/v0"] .td-recs.td-deal .td-head, [data-receipt-module="capsuleviewer.receipt.bilateral/v0"] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,.9fr) 14px; }
 }
 /* The notes under Terms and About this file are footnotes, in the section's own small muted type. */
 [data-receipt-module] [data-technical-details] p[data-coverage], [data-receipt-module] [data-technical-details] p.cv-muted, [data-receipt-module] [data-technical-details] [data-td-notes] { font-size: 13px; line-height: 1.45; color: var(--cv-color-text-muted); }
@@ -302,13 +302,13 @@
 /* The fact word is not broken ("No counter / signature" at 393 px, release set 7 hand run); only where a third of the window is too narrow for it whole (under 300 px: from there up the word stands whole on its own line) may it be split, between "counter" and "signature". */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-fact-words] wbr { display: none; }
 @media (max-width: 299px) { [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-fact-words] wbr { display: inline; } }
+[data-receipt-module] .cv-flag { white-space: nowrap; }
 /* A command and a field name break between words, or after "_" and "."; inside a word only where one part is wider than its box (#2802). */
 [data-receipt-module] :is(.cv-rcpt-command, .cv-rcpt-command code, [data-derive]) { word-break: normal; overflow-wrap: anywhere; }
 /* On the narrowest screens the circles use the card's side padding, so "Countersigned" fits its column and the row stays centred. */
 @media (max-width: 379px) {
-  /* The fact line takes a little more room, so "countersignature" stands whole at 320 px. */
-  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { margin-inline: -0.5rem; max-width: calc(100% + 1rem); }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { margin-inline: -0.75rem; column-gap: 0; }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle + .cv-rcpt-circle::before { left: -50%; width: 100%; }
 }
 /* Where three columns are too narrow for their words at the reader's own font size (#1314), the circles stack, at full text size. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles { container-type: inline-size; }
@@ -480,6 +480,11 @@
 @container (min-width: 15rem) and (max-width: 24rem) {
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle__name { min-height: 2lh; }
 }
+/* On the narrowest screens a record column is as wide as its longest word; a provider's command stays on its one line. */
+@media (max-width: 360px) {
+  [data-receipt-module] .td-recs.td-deal .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.3fr) minmax(min-content,1fr) minmax(min-content,.9fr) 14px; }
+}
+[data-receipt-module="capsuleviewer.receipt.provider/v0"] [data-technical-details] .cv-rcpt-command wbr { display: none; }
 /* A record column's word stays whole, and a table's short values are not split where the columns have room (#2802). */
 [data-receipt-module] :is(.td-head > *, .td-cov, .td-cov *) { overflow-wrap: break-word; word-break: normal; }
 @media (min-width: 900px) { [data-receipt-module] .cv-table td { min-width: 7.5em; } }

@@ -272,10 +272,10 @@ describe.skipIf(executablePath === undefined)(
           const parent = n.parentElement!;
           if (parent.closest("script, style") !== null) continue;
           if (!parent.checkVisibility()) continue;
-          // A line may break after "_", "." or "-". A part between those breaks
+          // A word inside a name, and a command's flag with its dashes, breaks
           // inside only when it alone is wider than its box.
           for (const m of (n.textContent ?? "").matchAll(
-            /[^\s_.\-/…·]+[_.\-/]?/g,
+            /(?:--)?[A-Za-z0-9]+[_.\-/]?/g,
           )) {
             // A hash is an id: it may break anywhere.
             if (/^[0-9a-f]{16,}/.test(m[0])) continue;
@@ -302,10 +302,13 @@ describe.skipIf(executablePath === undefined)(
       });
 
     const openEverything = async (page: Page): Promise<void> => {
-      for (let round = 0; round < 3; round++)
+      // A fold-out opened draws its content afterwards, so open and wait again.
+      for (let round = 0; round < 6; round++) {
         await page.evaluate(() => {
           for (const d of document.querySelectorAll("details")) d.open = true;
         });
+        await page.waitForTimeout(200);
+      }
     };
 
     it.each([320, 393, 536, 1280])(

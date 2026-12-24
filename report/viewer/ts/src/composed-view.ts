@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { allowBreaks } from "./technical-details-tree.js";
 import type { VerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import { BUILTIN_MANIFEST_COMPOSED } from "./builtin-manifests.js";
 import { COMPOSED_CSS } from "./composed-styles.js";
@@ -345,7 +346,7 @@ function renderComposed(
       ),
     );
   }
-  host.L1.append(section);
+  host.L1.append(allowBreaks(section));
 }
 
 /** The built-in composition section module (`aac.builtin.composed/v0`). */

@@ -34,30 +34,51 @@ export const dom: TreeFactory<Node> = (tag, attrs, ...children) => {
   return node;
 };
 
-/** A field name takes a second line only after "_" or "." (actionstate#2802). */
-const NAME_BREAK = /(?<=[_.])(?=[A-Za-z])/u;
+/** Where a long name may take a second line: after "_" or ".", and after "(". */
+const NAME_BREAK = /(?<=[_.(])(?=[A-Za-z"])/u;
+/** A run of this many characters or more may not fit a narrow box. */
+const LONG_RUN = 12;
+/** A command's flag stays with its dashes, up to its first inner hyphen. */
+const FLAG = /(--[A-Za-z0-9]+-?)/u;
 
-/** Put a `<wbr>`, which adds no text, after each "_" and "." of the names a record shows. */
+/**
+ * The one line-break rule for what a record shows (actionstate#2802): a long
+ * name breaks after "_", "." or "(" (a `<wbr>`, which adds no text), so a part
+ * breaks inside only when it alone is wider than its box, and "--" stays with
+ * its flag. A History is drawn the same by a script and by the page, so it is
+ * left as drawn.
+ */
 export function allowBreaks<T extends HTMLElement>(root: T): T {
-  const names = "dt, dd, code, pre, [data-derive], .l3-note, .td-t small";
+  const doc = root.ownerDocument;
   // 4 is NodeFilter.SHOW_TEXT: a scripted draw may have no NodeFilter global.
-  const walk = root.ownerDocument.createTreeWalker(root, 4);
+  const walk = doc.createTreeWalker(root, 4);
   const texts: Text[] = [];
   for (let n = walk.nextNode(); n; n = walk.nextNode())
-    // A History is drawn the same by a script and by the page, so it is left as drawn.
-    if (
-      n.parentElement?.closest(names) &&
-      !n.parentElement.closest(".cv-history")
-    )
+    if (!n.parentElement?.closest(".cv-history, .cv-flag, style, script"))
       texts.push(n as Text);
   for (const text of texts) {
-    const parts = text.data.split(NAME_BREAK);
-    if (parts.length < 2) continue;
-    text.replaceWith(
-      ...parts.flatMap((p, i) =>
-        i === 0 ? [p] : [root.ownerDocument.createElement("wbr"), p],
-      ),
-    );
+    const command = text.parentElement?.closest("code, pre, .td-mono") !== null;
+    const nodes: (Node | string)[] = [];
+    let cut = false;
+    for (const run of text.data.split(/(\s+)/u)) {
+      for (const [i, piece] of (command ? run.split(FLAG) : [run]).entries()) {
+        if (command && i % 2) {
+          const flag = doc.createElement("span");
+          flag.className = "cv-flag";
+          flag.textContent = piece;
+          nodes.push(flag);
+          cut = true;
+          continue;
+        }
+        const parts = run.length < LONG_RUN ? [piece] : piece.split(NAME_BREAK);
+        cut ||= parts.length > 1;
+        parts.forEach((p, j) => {
+          if (j > 0) nodes.push(doc.createElement("wbr"));
+          nodes.push(p);
+        });
+      }
+    }
+    if (cut) text.replaceWith(...nodes);
   }
   return root;
 }
@@ -77,7 +98,7 @@ export function rungRow<N>(
     readonly body: readonly (N | string)[];
   },
 ): N {
-  return h(
+  const row = h(
     "li",
     {
       "data-rung": String(rung.number),
@@ -112,6 +133,10 @@ export function rungRow<N>(
       h("div", { class: "td-rb" }, ...rung.body),
     ),
   );
+  // A row drawn into the page, however late, takes the line-break rule; a row drawn as a string has no tree to walk.
+  if (typeof Node !== "undefined" && row instanceof Node)
+    allowBreaks(row as unknown as HTMLElement);
+  return row;
 }
 
 /** A rung's command to check it yourself and what it leaves the reader, when the pack in use has them: the core names no host's command (#532). */
@@ -349,6 +374,7 @@ html [data-technical-details] :is(.td-cov,.td-head>*){overflow-wrap:break-word;w
 .td-foot dt{color:var(--l3-muted,#8e8e93)}
 .td-foot dd{margin:0;overflow-wrap:break-word}.td-foot dd>div>:first-child{margin-top:0}.td-foot dd>div>:last-child{margin-bottom:0}.td-foot code,.td-foot dd.td-hex{overflow-wrap:anywhere}
 /* The report chrome sets word-break:break-all on its own dd and code rules; prose here breaks between words, hex anywhere. */
+html .cv-flag{white-space:nowrap}
 html [data-technical-details] .td-foot dd,html [data-technical-details] .td-mono{word-break:normal;overflow-wrap:break-word}html [data-technical-details] .td-foot dd.td-hex{word-break:break-all;overflow-wrap:anywhere}html [data-technical-details] .td-foot code{word-break:normal;overflow-wrap:anywhere}
 /* An opened record's labels are v15's .anat .k on every page, over the report's own heading and list styles (#1141). */
 html [data-technical-details] .cv-record-body :is(h4,h5){font-size:11px;font-weight:400;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px;border:0;padding:0}
@@ -368,9 +394,10 @@ html [data-technical-details][data-technical-details] .seal-checkpointed{color:#
 html [data-technical-details][data-technical-details] :is(.seal-uncheckpointed,.seal-membership_invalid){color:#b5462f;color:light-dark(#b5462f,#ff9a92)}
 html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
 @media (max-width:40rem){html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields)>dt:not([data-seal]){color:#8e8e93;color:light-dark(#8e8e93,#c2cad1)}html [data-technical-details] .cv-record-body dl.l3-kv{grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body dl.l3-kv>dt{color:var(--l3-muted)}}
-@media (max-width:40rem){html .cv-l3 .l3-fields{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:360px){.td-rec>summary,.td-head{column-gap:4px}.td-rung>summary{gap:0 4px}}
-@media (max-width:520px){.td-rung>summary{grid-template-columns:20px minmax(0,1fr) 14px}.td-rung>summary>.td-rn{grid-column:1;grid-row:1/3}.td-rung>summary>.td-t{grid-column:2;grid-row:1}.td-rung>summary>.td-pills{grid-column:2;grid-row:2;justify-self:start;margin-top:4px}.td-rung>summary>.td-chev{grid-column:3;grid-row:1/3}.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-start}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary:has(>:nth-child(4))>:nth-child(2){display:none}.td-rec>summary:not(:has(>:nth-child(4))){row-gap:2px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-cov{grid-column:1;grid-row:2;font-size:12px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-chev{grid-column:2;grid-row:1/3}}
+
+@media (max-width:520px){.td-rung>summary{grid-template-columns:28px minmax(min-content,1fr) auto 18px}.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-end}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary:has(>:nth-child(4))>:nth-child(2){display:none}.td-rec>summary:not(:has(>:nth-child(4))){row-gap:2px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-cov{grid-column:1;grid-row:2;font-size:12px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-chev{grid-column:2;grid-row:1/3}}
+/* Too narrow for a title beside its pill: the pill goes under it, and the title has the width (#3159). */
+@media (max-width:360px){.td-rec>summary,.td-head{column-gap:4px}.td-rung>summary{gap:0 4px}.td-rung>summary{grid-template-columns:20px minmax(0,1fr) 14px}.td-rung>summary>.td-rn{grid-column:1;grid-row:1/3}.td-rung>summary>.td-t{grid-column:2;grid-row:1}.td-rung>summary>.td-pills{grid-column:2;grid-row:2;justify-self:start;margin-top:4px}.td-rung>summary>.td-chev{grid-column:3;grid-row:1/3}.td-rung>summary>.td-pills{align-items:flex-start}}
 `;
 
 /**

@@ -332,6 +332,12 @@ export function check<I = Inputs>(
     wbr.remove();
     parent.normalize();
   }
+  // A .cv-flag only keeps a command's flag with its dashes (#2802): it adds no text, so its words rejoin the run.
+  for (const flag of Array.from(region.querySelectorAll("span.cv-flag"))) {
+    const parent = flag.parentNode!;
+    flag.replaceWith(...flag.childNodes);
+    parent.normalize();
+  }
   const problems: Problem[] = [];
   const fail = (what: string, node: Node): void => {
     problems.push({ what, at: where(node) });
