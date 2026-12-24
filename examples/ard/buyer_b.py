@@ -332,7 +332,7 @@ def return_item(home: Path, p: pt.Party, deal: by.Deal, item: str, who: str, con
         sealed = _noted(p, RETURNED, deal.deal_id)
         if sealed is None:
             f, record_id = p.perform_return(deal.deal_id, f"return_{condition}", item, who,
-                                            f"I am returning the item as {condition}.", payee=payee)
+                                            f"I am returning the item as {condition}.", payee=payee, price=deal.price_msat)
             sealed = {"deal_id": deal.deal_id, "record_id": record_id, "file": f, "condition": condition}
             p.note(RETURNED, sealed)
         record_id = sealed["record_id"]
