@@ -1075,6 +1075,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "prov.judge.some-withheld",
   "prov.judge.not-carried",
   "prov.judge.unread",
+  "prov.judge.unnamed-judged",
+  "prov.judge.recomputed-unnamed",
   "prov.judge.checker-not-stated",
   "prov.judge.recomputed",
   "prov.judge.unnamed",
@@ -1850,9 +1852,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "51f1d9e627f4cca2be8f2b7ae45235ab764f77c3795ff3bc428f07af67db4d58",
-  groups: "775426e5118b1f6c1cc1387ebd0e9fc3caa498395cbb8613502ac28c215d1ae0",
-  generic: "2f944688453ac5c6827ec1f283c9a6d6b29bdbc2eb2808f7d66ac2b311a0a44e",
+  lines: "c114f71981446b3e23a8998c08e981e0be85b78fa385bdb4c26d0299b6055b4a",
+  groups: "d0dbaffe65253d505edb6585b3bde6e182516cd3f40a1d216b257d57a24569f5",
+  generic: "ecc16492b580fd97cf9a6677d7472bbdc6136b15f2237fb6cbab95d1aedcbf40",
 });
 
 export interface Words {

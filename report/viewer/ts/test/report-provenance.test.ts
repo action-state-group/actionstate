@@ -269,7 +269,12 @@ for (const { card, file, page } of CARDS) {
     const judge = line(block(await render(bundle), page), "judge");
     // the checker_ref itself must never surface as a "recomputed" name
     expect(judge.textContent).not.toContain("recompute.check_a");
-    expect(judge.textContent).toContain(`judge not stated for 1 of ${total}`);
+    // against the judged results where the claims state their tier
+    expect(judge.textContent).toMatch(
+      new RegExp(
+        `judge not stated for 1 of (${total}|${judged.length} judged) results`,
+      ),
+    );
   });
 
   it(`${card} card: a report naming both a judge pin and recomputed_determination is counted as recomputed, not judged`, async () => {
@@ -306,7 +311,7 @@ for (const { card, file, page } of CARDS) {
     expect(judge.textContent).toBe(
       recomputed === 0
         ? `not in this bundle: the judge's reports are withheld (${total} of ${total})`
-        : `the reports for ${total - recomputed} of ${total} results are withheld, so their judge is not in this bundle; ${recomputed} of ${total} results recomputed, not judged: checker not stated (${recomputed})`,
+        : `the reports for ${total - recomputed} of ${total} results are withheld, so their judge is not in this bundle; ${recomputed} of ${total} results recomputed, not judged`,
     );
     expect(judge.textContent).not.toMatch(/pin [0-9a-f]/u);
   });
@@ -321,7 +326,7 @@ for (const { card, file, page } of CARDS) {
     const { bundle } = await sealEvidenceBundle(source);
     const judge = line(block(await render(bundle), page), "judge");
     expect(judge.textContent).toContain(
-      `${total} of ${total} results recomputed, not judged: checker not stated (${total})`,
+      `${total} of ${total} results recomputed, not judged`,
     );
     expect(judge.textContent).not.toContain("withheld");
   });
@@ -407,6 +412,8 @@ const tally = (over: Partial<JudgeTally>): JudgeTally => ({
   checkers: [],
   recomputedUnnamed: 0,
   unnamed: 0,
+  judged: 10,
+  unnamedUntiered: 0,
   ...over,
 });
 
@@ -469,6 +476,19 @@ it("judged by: present, mixed, partly withheld, recomputed and absent", () => {
   );
 });
 
+it("judged by: an unnamed judge is counted against the judged results, and no checker named stops at not judged", () => {
+  const one = { digest: "ab".repeat(32), count: 6, model: "jev-1.13.0" };
+  const judged = judgeLine(
+    tally({ pins: [one], judged: 8, unnamed: 2, recomputedUnnamed: 2 }),
+  );
+  expect(judged.text).toContain("judge not stated for 2 of 8 judged results");
+  expect(judged.text).toContain("2 of 10 results recomputed, not judged;");
+  // a claim with no tier keeps the sentence over every cited result
+  expect(
+    judgeLine(tally({ judged: 0, unnamed: 3, unnamedUntiered: 1 })).text,
+  ).toBe("judge not stated for 3 of 10 results");
+});
+
 it("a pin digest that is not hex is quoted as the bundle's string, never truncated as though it were a digest", () => {
   const nonHex = judgeLine(
     tally({ pins: [{ digest: "VERIFIED BY ", count: 1 }] }),
@@ -505,7 +525,7 @@ it("absent facts read 'not stated', never a value", () => {
   expect(none.text).toBe("not stated: no result in this bundle cites a report");
   const unnamed = judgeLine(tally({ unnamed: 10 }));
   expect(unnamed.state).toBe("not-stated");
-  expect(unnamed.text).toBe("judge not stated for 10 of 10 results");
+  expect(unnamed.text).toBe("judge not stated for 10 of 10 judged results");
   const noModel = judgeLine(
     tally({
       pins: [{ digest: "ef".repeat(32), count: 10, modelNotShown: "differs" }],
