@@ -243,9 +243,11 @@ type OfflineOptions struct {
 	// stays the page's own. Any other value refuses the build.
 	TrustCopy string
 	// Demo is the publisher's statement that the page's data is sample data. It
-	// reaches the page as renderOptions' demo, and a case-set page then says
-	// "Data: Sample data (marked by the publisher)" (#2420). Nothing sealed
-	// carries it; a page of real data never sets it.
+	// reaches the page as renderOptions' demo, and an Outcomes page (a case set
+	// with a positive conversation count) then says "Data: Sample data (marked
+	// by the publisher)" (#2420); other pages show nothing for it. Nothing
+	// sealed carries it; a page of real data never sets it. Html packaging
+	// only: a fragment refuses it.
 	Demo bool
 	// CandidateKeys are the public COSE_Keys the writing program already
 	// trusts for ML-DSA producer signatures (a bundle carries none). The page
@@ -1001,6 +1003,10 @@ func BuildPresentationFragment(value interface{}, runtime []byte, o FragmentOpti
 	}
 	if o.Pack {
 		return nil, fmt.Errorf("a fragment permalink is not packed; build the html page to pack it")
+	}
+	// The token carries no such member: a rebuilt page must not lose the mark.
+	if o.Demo {
+		return nil, fmt.Errorf("a fragment permalink carries no sample-data mark; build the html page to carry it")
 	}
 	sum := sha256.Sum256(runtime)
 	runtimePin := hex.EncodeToString(sum[:])
