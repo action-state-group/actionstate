@@ -679,23 +679,26 @@ func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path st
 		check.Request.Derivation, check.Detail = derivation, unsupportedProfile(check)
 		return s.respondStandardHistory(c, check, raw, requester, path, signer)
 	}
-	// Any other derivation asked in evidence-interop's request shape is above
-	// the standard card too: held, once the request reads as well formed.
-	if _, interop := members["profile"]; interop && derivation != "" {
+	// A request that names a profile is in evidence-interop's shape, and the one
+	// who asked reads no other reply: every refusal of it is in that reply, one
+	// for a profile this node does not speak with the profiles it speaks.
+	if _, interop := members["profile"]; interop {
 		check := evidencerequest.ParseProfileRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
-		// A profile this node does not speak is refused in evidence-interop's
-		// reply, with the profiles it speaks, before anything is held: the one
-		// who asked reads no other reply, and an answer would never come.
-		if detail := unsupportedProfile(check); detail != "" {
-			check.Detail = detail
-			return s.respondStandardHistory(c, check, raw, requester, path, signer)
-		}
-		// A coverage that is not exactly one member is no reason to refuse a
-		// derivation the holder does not serve: held, as a deal-shaped one is.
-		if check.Reason == "" || check.Reason == evidencebook.ReasonCoverageUnsatisfiable {
+		check.Detail = unsupportedProfile(check)
+		// Any other derivation is above the standard card: held, once the
+		// request reads as well formed. A coverage that is not exactly one
+		// member is no reason to refuse a derivation the holder does not serve:
+		// held, as a deal-shaped one is.
+		if derivation != "" && check.Detail == "" && (check.Reason == "" || check.Reason == evidencebook.ReasonCoverageUnsatisfiable) {
 			answered["subject_kind"] = string(check.Request.Subject.Kind)
 			return s.holdRequest(c, "", answered, derivation)
 		}
+		if check.Reason == "" {
+			// No derivation asks for the records themselves, and a deal node
+			// serves none under the profile.
+			check.Reason = evidencebook.ReasonNoSuchSubject
+		}
+		return s.respondStandardHistory(c, check, raw, requester, path, signer)
 	}
 	req, e := parseDealRequest(raw)
 	if e != nil || !dealSubject(req.Subject) {
