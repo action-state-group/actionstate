@@ -2,6 +2,7 @@ package deal
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,13 +15,19 @@ import (
 // Only our check-adapter's hold over the rules is answered in chat: another
 // plugin reusing its reason codes is not taken for it (actionstate#3037).
 func TestOurRulesHoldIsToldByThePinsCommand(t *testing.T) {
-	ours := []string{"/p/capsulectl-deal", checkAdapterName, "--inner-pin", "/p/x"}
+	dir := t.TempDir()
+	self, other := filepath.Join(dir, "capsulectl-deal-renamed"), filepath.Join(dir, "capsulectl-deal")
+	require.NoError(t, os.WriteFile(self, []byte("ours"), 0o700))
+	require.NoError(t, os.WriteFile(other, []byte("ours"), 0o700))
+	was := adapterSelf
+	t.Cleanup(func() { adapterSelf = was })
+	adapterSelf = func() (string, error) { return self, nil }
+
+	ours := []string{self, checkAdapterName, "--inner-pin", "/p/x"}
 	rules := []string{"rules_escalate: rules: escalate", "not_evaluable: rules: not_evaluable"}
 	assert.True(t, ourRulesHold(ours, rules))
-	assert.True(t, ourRulesHold([]string{"/p/capsulectl-deal-v0.1.8-linux-amd64", checkAdapterName}, rules), "a release file name")
-	assert.False(t, ourRulesHold([]string{"/p/other-check", checkAdapterName}, rules))
-	assert.False(t, ourRulesHold([]string{"/p/capsulectl-deal-custom", checkAdapterName}, rules), "another program")
-	assert.False(t, ourRulesHold([]string{"/p/capsulectl-deal", "something"}, rules))
+	assert.False(t, ourRulesHold([]string{other, checkAdapterName}, rules), "another file, whatever its name and bytes")
+	assert.False(t, ourRulesHold([]string{self, "something"}, rules))
 	assert.False(t, ourRulesHold(ours, append(rules, "needs_manager: ask")))
 	assert.False(t, ourRulesHold(ours, nil))
 }
@@ -100,17 +107,19 @@ func TestAnAutomaticApprovalIsNotThePersonsAnswer(t *testing.T) {
 	withSession(t, func(s *dealSession) {
 		events := []sealedEvent{
 			{Digest: check}, // what the held send names
-			{CapsuleID: "c1", Event: dealEvent{Check: &dealCheckResult{Action: "pay"}}},
-			{CapsuleID: "c2", Event: dealEvent{Check: &dealCheckResult{Action: "pay"}}},
+			{CapsuleID: "c1", Event: dealEvent{Check: &dealCheckResult{}}},
+			{Digest: "now"}, // what the send being judged names
+			{CapsuleID: "c2", Event: dealEvent{Check: &dealCheckResult{}}},
 			{Event: dealEvent{Approval: &dealApproval{Check: "c2", Proceed: true, Approver: "standing_intent"}}},
 		}
 		s.contract = &checkContract{}
 		checker, err := s.checker(t.Context())
 		require.NoError(t, err)
-		assert.False(t, heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "another"))
-		events[3].Event.Approval.Approver = "user"
-		assert.True(t, heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "another"))
-		events[2].Event.Check.Action = "share_contact"
-		assert.False(t, heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "another"), "a yes to another action's card")
+		answered := func() bool { return heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "now") }
+		assert.False(t, answered())
+		events[4].Event.Approval.Approver = "user"
+		assert.True(t, answered())
+		events[4].Event.Approval.Check = "c1"
+		assert.False(t, answered(), "a yes to an earlier card")
 	})
 }
