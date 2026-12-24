@@ -1970,3 +1970,9 @@ def test_an_older_viewer_is_named_when_its_words_command_fails(monkeypatch, tmp_
     assert (hint in receipt.unreadable(receipt.ReceiptError(said), "your")) is says
     # a refusal the viewer had no part in keeps its own words, whatever is installed
     assert "newer than its last stamp" in receipt.unreadable(receipt.pt.Refused(receipt.NEEDS_CHECKPOINT), "your")
+
+
+def test_an_activity_lines_time_is_the_viewers_form():
+    import flow
+    import screens
+    assert flow._clock(1795000000) == screens.local_time("2026-11-18T11:06:40+00:00")
