@@ -586,7 +586,7 @@ func (s *dealSession) contractGate(ctx context.Context, c *cobra.Command, dealID
 		return nil, err
 	}
 	g := &sendGate{checker: checker, actionDigest: actionDigest, record: map[string]any{
-		"action_name": name, "deal_id": dealID, "check_id": in.check, "payload_digest": payloadDigest, "action_digest": actionDigest, "argv_digest": "sha256:" + gateSHA256Hex(argvJSON)}}
+		"action_name": name, "deal_id": dealID, "check_id": in.check, "journal_events": len(events), "payload_digest": payloadDigest, "action_digest": actionDigest, "argv_digest": "sha256:" + gateSHA256Hex(argvJSON)}}
 
 	// seal writes the not-run record, and prints what the person or agent
 	// needs: the answer's id and, for a hold, the answer's own record.
@@ -825,12 +825,14 @@ func ourRulesHold(command, reasons []string) bool {
 		len(reasons) > 0 && !slices.ContainsFunc(reasons, func(r string) bool { return !notShownReason(r) })
 }
 
-// heldAfterAnAnswer says whether the card this send runs under (check) is one
-// the person said yes to after an earlier hold of this action: they have
-// answered in chat once, and are not asked to again. A log that cannot be read
-// counts as answered, so the stricter path is taken.
+// heldAfterAnAnswer says whether the card this send runs under (check) was made
+// after an earlier hold of this action and the person said yes to it: they have
+// answered in chat once, and are not asked to again. Each hold's record says how
+// long the deal's journal was then (journal_events); one without it counts from
+// the start, and a log that cannot be read counts as answered, so the stricter
+// path is taken.
 func heldAfterAnAnswer(ctx context.Context, log cli.CheckLog, events []sealedEvent, dealID, action, check string) bool {
-	held := map[string]bool{}
+	heldAt := -1 // the journal's length at the first such hold
 	err := log.Entries(ctx, func(_ string, rec emitartifact.Record) bool {
 		for _, a := range rec.Artifacts {
 			var p struct {
@@ -839,10 +841,12 @@ func heldAfterAnAnswer(ctx context.Context, log cli.CheckLog, events []sealedEve
 				Action   string `json:"action_name"`
 				Check    string `json:"check_id"`
 				Decision string `json:"decision"`
+				Events   int    `json:"journal_events"`
 			}
 			if a.Name == "payload" && json.Unmarshal(a.Content, &p) == nil && p.Kind == "check-action-record/v0" &&
-				p.Deal == dealID && p.Action == action && p.Decision == cli.DecisionAskHuman && p.Check != check {
-				held[p.Check] = true
+				p.Deal == dealID && p.Action == action && p.Decision == cli.DecisionAskHuman && p.Check != check &&
+				(heldAt < 0 || p.Events < heldAt) {
+				heldAt = p.Events
 			}
 		}
 		return false
@@ -850,15 +854,19 @@ func heldAfterAnAnswer(ctx context.Context, log cli.CheckLog, events []sealedEve
 	if err != nil {
 		return true
 	}
-	earlier, current, card := false, false, ""
-	for _, se := range events {
+	if heldAt < 0 {
+		return false
+	}
+	current, card := false, ""
+	for i, se := range events {
 		switch {
-		case held[se.Digest]:
-			earlier = true
 		case se.Digest == check:
-			current = earlier
+			current = true
 		case current && card == "" && se.Event.Check != nil:
-			card = se.CapsuleID // the card of the send's own check
+			if i < heldAt {
+				return false // the card was made before anything was held
+			}
+			card = se.CapsuleID
 		case card != "":
 			// A check that passed is approved by the standing intent: no one
 			// was asked, so it is not their answer.

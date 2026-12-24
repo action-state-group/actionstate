@@ -98,28 +98,36 @@ func TestAnAutomaticApprovalIsNotThePersonsAnswer(t *testing.T) {
 	require.ErrorIs(t, err, cli.ErrPaused)
 	// checkLogCapsules opens its own session, so it is read first.
 	var action string
+	n := 0 // the journal's length the hold's record states
 	for _, c := range checkLogCapsules(t) {
 		if name, ok := c.Payload["action_name"].(string); ok {
 			action = name
 		}
+		if events, ok := c.Payload["journal_events"].(float64); ok {
+			n = int(events)
+		}
 	}
 	require.NotEmpty(t, action)
+	require.Positive(t, n)
 	withSession(t, func(s *dealSession) {
-		events := []sealedEvent{
-			{Digest: check}, // what the held send names
-			{CapsuleID: "c1", Event: dealEvent{Check: &dealCheckResult{}}},
-			{Digest: "now"}, // what the send being judged names
-			{CapsuleID: "c2", Event: dealEvent{Check: &dealCheckResult{}}},
-			{Event: dealEvent{Approval: &dealApproval{Check: "c2", Proceed: true, Approver: "standing_intent"}}},
-		}
 		s.contract = &checkContract{}
 		checker, err := s.checker(t.Context())
 		require.NoError(t, err)
+		// The send's card comes after the journal as it was at the hold.
+		events := make([]sealedEvent, n, n+3)
+		events = append(events,
+			sealedEvent{Digest: "now"}, // what the send being judged names
+			sealedEvent{CapsuleID: "c2", Event: dealEvent{Check: &dealCheckResult{}}},
+			sealedEvent{Event: dealEvent{Approval: &dealApproval{Check: "c2", Proceed: true, Approver: "standing_intent"}}})
 		answered := func() bool { return heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "now") }
 		assert.False(t, answered())
-		events[4].Event.Approval.Approver = "user"
+		events[n+2].Event.Approval.Approver = "user"
 		assert.True(t, answered())
-		events[4].Event.Approval.Check = "c1"
-		assert.False(t, answered(), "a yes to an earlier card")
+		events[n+2].Event.Approval.Check = "c1"
+		assert.False(t, answered(), "a yes to another card")
+		// The same card and yes made before the hold answer nothing.
+		events = []sealedEvent{{Digest: "now"}, events[n+1], events[n+2]}
+		events[2].Event.Approval.Check = "c2"
+		assert.False(t, answered(), "a card made before the hold")
 	})
 }
