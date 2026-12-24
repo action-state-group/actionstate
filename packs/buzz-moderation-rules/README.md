@@ -50,7 +50,7 @@ For the `urgent` row, which is never part of the overall answer:
 - `pack-source.yaml` is the source. To change a rule, edit it, give the pack your own `pack_id` and version, and compile:
 
   ```
-  python3 compiler/pack_compile.py compile packs/buzz-moderation-rules/pack-source.yaml --out packs/buzz-moderation-rules/compiled
+  capsulectl book pack compile packs/buzz-moderation-rules/pack-source.yaml --out packs/buzz-moderation-rules/compiled
   ```
 
   In this repository, also run `python3 compiler/evidence_contract.py publish` on the source and `python3 compiler/check_catalog.py --write`. Once merged, a published contract never changes, so every later edit needs a new version.

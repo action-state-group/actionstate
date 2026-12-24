@@ -79,6 +79,6 @@ The judge questions for a complaint (FCA-09) and a characteristic of vulnerabili
 ## Compile
 
 ```
-CAPSULECTL=<capsulectl> CAPSULECTL_PLUGIN_ROOTS=<plugins> python3 compiler/pack_compile.py compile \
+CAPSULECTL=<capsulectl> CAPSULECTL_PLUGIN_ROOTS=<plugins> capsulectl book pack compile \
     packs/uk-fca-handbook-obligations/pack-source.yaml --out packs/uk-fca-handbook-obligations/compiled
 ```
