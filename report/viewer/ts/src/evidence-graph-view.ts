@@ -4989,6 +4989,24 @@ function shownVerdict(claim: ResultClaim): string {
       : "unsupported";
 }
 
+/**
+ * The heading of the not_evaluable group, from the claims in it: the word of
+ * the one tier they all have, and both words for a mix, an empty group or a
+ * claim whose tier the page cannot tell.
+ */
+function notEvaluableLabel(
+  ids: readonly string[],
+  byId: ReadonlyMap<string, ResultClaim>,
+): string {
+  const tiers = new Set<string | undefined>(
+    ids.map((id) => byId.get(id)?.tier),
+  );
+  const [tier] = tiers;
+  return tiers.size === 1 && (tier === "recomputed" || tier === "judged")
+    ? claimWord("verdict", "not_evaluable", tier)
+    : "could not decide or could not be checked";
+}
+
 function appendVerdict(parent: HTMLElement, claim: ResultClaim): HTMLElement {
   const shown = shownVerdict(claim);
   // A later claim's verdict is readiness only (ER section 4.3): never read
@@ -5161,7 +5179,8 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
     const ids = result.buckets[key];
     if (ids === undefined) continue;
     const count = result.bucketCounts[key] ?? 0;
-    const heading = element("h3", `${label}: ${count === 0 ? "none" : count}`);
+    const named = key === "notEvaluable" ? notEvaluableLabel(ids, byId) : label;
+    const heading = element("h3", `${named}: ${count === 0 ? "none" : count}`);
     heading.dataset.bucketCount = String(count);
     heading.dataset.bucketOf = key;
     const marker = countMismatchMarker(result, field);
@@ -5264,7 +5283,17 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
     idCell.append(button);
     tr.append(idCell, element("td", claim.requirementRef));
     appendSufficiency(tr, claim);
-    appendVerdict(tr, claim).append(...unusableLine(claim, plainWords));
+    const verdictCell = appendVerdict(tr, claim);
+    const reason = unusableLine(claim, plainWords);
+    // The sentence says "could not be checked" itself: it stands alone.
+    if (reason.length > 0) {
+      if (
+        claimWord("verdict", shownVerdict(claim), claim.tier) ===
+        "could not be checked"
+      )
+        verdictCell.textContent = "";
+      verdictCell.append(...reason);
+    }
     const tier = element("td", claimWord("tier", claim.tier));
     tier.dataset.tier = claim.tier;
     const grade = element("td", claimWord("grade", claim.grade));

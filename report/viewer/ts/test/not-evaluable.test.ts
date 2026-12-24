@@ -259,3 +259,71 @@ for (const [page, optIn] of [
     expect(root.querySelector("[data-reason-code]") === null).toBe(!optIn);
   });
 }
+
+const cell = (root: HTMLElement): HTMLElement =>
+  root.querySelector<HTMLElement>('[data-claim-row="claim-3"] [data-verdict]')!;
+
+const heading = (root: HTMLElement): string =>
+  root.querySelector('h3[data-bucket-of="notEvaluable"]')!.textContent ?? "";
+
+it("plain Evidence result page: the reason sentence stands alone in its cell", async () => {
+  const { root } = await draw(source(MEMBER, DAY));
+  expect(cell(root).textContent).toBe(SHOWN);
+  expect(cell(root).dataset.verdict).toBe("not_evaluable");
+});
+
+it("plain Evidence result page: a row with no reason keeps the short status", async () => {
+  const { root } = await draw(source({ kind: "none" }, DAY));
+  expect(cell(root).textContent).toBe("could not be checked");
+});
+
+it("plain Evidence result page: a judged claim keeps its status beside the sentence", async () => {
+  const { root } = await draw(source(MEMBER, DAY, { tier: "judged" }));
+  expect(cell(root).textContent).toBe(`could not decide${SHOWN}`);
+});
+
+it("plain Evidence result page: the group heading follows its claims' tiers", async () => {
+  const code = await draw(source(MEMBER, DAY));
+  expect(heading(code.root)).toBe("could not be checked: 1");
+  const judged = await draw(source(MEMBER, DAY, { tier: "judged" }));
+  expect(heading(judged.root)).toBe("could not decide: 1");
+});
+
+it("plain Evidence result page: a mixed group and an empty one are named both ways", async () => {
+  const bundle = source(MEMBER, DAY);
+  const doc = ((bundle.disclosures as Obj).result as Obj).agent_input as Obj;
+  const claims = doc.claims as Obj[];
+  claims[1]!.verdict = "not_evaluable";
+  claims[1]!.tier = "judged";
+  claims[1]!.sufficiency = "GAP";
+  claims[1]!.presentation = {
+    kind: "analysis",
+    status: "INSUFFICIENT",
+    summary: "the judge did not decide",
+  };
+  const buckets = (doc.aggregate as Obj).buckets as Obj;
+  buckets.not_met = [];
+  buckets.not_evaluable = ["claim-2", "claim-3"];
+  const mixed = await draw(bundle);
+  expect(heading(mixed.root)).toBe(
+    "could not decide or could not be checked: 2",
+  );
+
+  const none = source({ kind: "none" }, DAY, {
+    verdict: "met",
+    sufficiency: "SATISFIED",
+    presentation: {
+      kind: "analysis",
+      status: "SATISFIED",
+      summary: "the rule was checked",
+    },
+  });
+  const after = (((none.disclosures as Obj).result as Obj).agent_input as Obj)
+    .aggregate as Obj;
+  (after.buckets as Obj).met = ["claim-1", "claim-3"];
+  (after.buckets as Obj).not_evaluable = [];
+  const empty = await draw(none);
+  expect(heading(empty.root)).toBe(
+    "could not decide or could not be checked: none",
+  );
+});
