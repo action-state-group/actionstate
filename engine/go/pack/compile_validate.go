@@ -86,7 +86,7 @@ func scopeIssues(source *pyMap) issueList {
 
 // validateSource is every issue found. A source of another scope is one "not
 // supported" issue.
-func validateSource(v any) issueList {
+func validateSource(v any, host Host) issueList {
 	source, ok := v.(*pyMap)
 	if !ok {
 		return issueList{"pack source must be a mapping"}
@@ -146,11 +146,11 @@ func validateSource(v any) issueList {
 	}
 	validateChecks(source, switches, checks, &issues)
 	if source.get("evaluator") != nil {
-		validateDeterministic(source, checks, &issues)
+		validateDeterministic(source, checks, host, &issues)
 	} else {
 		validateJudge(source.get("judge"), &issues)
 	}
-	validateReport(source, &issues)
+	validateReport(source, host, &issues)
 
 	if v := source.get("reason_code_overrides"); v != nil && !isMap(v) {
 		issues.add("reason_code_overrides must be a mapping")
@@ -172,7 +172,7 @@ func validateSource(v any) issueList {
 	}
 	// The words the page will read, checked only for an otherwise valid source.
 	if source.get("evaluator") == nil {
-		if issues := wordingIssues(source); len(issues) > 0 {
+		if issues := wordingIssues(source, host); len(issues) > 0 {
 			return issues
 		}
 	}
@@ -436,7 +436,7 @@ func pyInt(v any) (int64, bool) {
 }
 
 // validateDeterministic is _validate_deterministic.
-func validateDeterministic(source *pyMap, checks []any, issues *issueList) {
+func validateDeterministic(source *pyMap, checks []any, host Host, issues *issueList) {
 	if !oneOfValue(source.get("evaluator"), compileEvaluators) {
 		issues.add("evaluator must be one of %s, got %s", pyRepr(compileEvaluators), pyRepr(source.get("evaluator")))
 	}
@@ -490,7 +490,7 @@ func validateDeterministic(source *pyMap, checks []any, issues *issueList) {
 	}
 }
 
-func validateReport(source *pyMap, issues *issueList) {
+func validateReport(source *pyMap, host Host, issues *issueList) {
 	report, ok := source.get("report").(*pyMap)
 	if !ok {
 		issues.add("report must be a mapping")
@@ -500,7 +500,7 @@ func validateReport(source *pyMap, issues *issueList) {
 		validateTemplate(source, report, issues)
 		return
 	}
-	cards, err := reportCards()
+	cards, err := host.cards()
 	if err != nil {
 		issues.add("%s", err)
 		return
