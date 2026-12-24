@@ -6,7 +6,6 @@ said in chat, as the adjudicator's own."""
 from __future__ import annotations
 
 import json
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,7 +62,8 @@ def case_page(a: adj.Adjudicator, case: dict) -> CasePage:
     """The page of ``case`` (one of :meth:`adjudicator.Adjudicator.cases`), written to a folder of its own."""
     if not case["ruling"]:
         raise pt.Refused(NOT_RULED)  # not "ended": a side that answers again may still get it ruled (#1818)
-    into = Path(tempfile.mkdtemp(prefix="ard-case-"))
+    into = Path(a.party.tmp("case"))
+    into.mkdir(mode=0o700)
     books = books_of(a.home, case["deal_id"], case["ruling"]["ruling"], into, case["ruling"].get("decided_by", ""))
     if not books:
         raise pt.Refused(NO_BOOK)
