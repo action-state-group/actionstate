@@ -1,0 +1,4 @@
+receipt-bilateral-393-dark
+receipt-bilateral-393-light
+receipt-deal-393-dark
+receipt-deal-393-light

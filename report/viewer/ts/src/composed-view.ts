@@ -107,14 +107,22 @@ function table(
 ): HTMLElement {
   const node = element("table");
   node.setAttribute(`data-${name}`, "");
+  node.setAttribute("role", "table");
   const head = element("thead");
-  head.append(row(columns, true));
+  const headings = row(columns, true);
+  headings.setAttribute("role", "row");
+  for (const th of headings.children) th.setAttribute("role", "columnheader");
+  head.append(headings);
   const body = element("tbody");
-  // Each cell names its column, for the stacked rows of a phone (#2802).
-  for (const tr of rows)
-    [...tr.children].forEach((td, i) =>
-      td.setAttribute("data-head", columns[i] ?? ""),
-    );
+  // Each cell names its column, for the stacked rows of a phone, and the
+  // roles keep it a table to a screen reader there (#2802).
+  for (const tr of rows) {
+    tr.setAttribute("role", "row");
+    [...tr.children].forEach((td, i) => {
+      td.setAttribute("role", "cell");
+      td.setAttribute("data-head", columns[i] ?? "");
+    });
+  }
   body.append(...rows);
   node.append(head, body);
   const frame = element("div");

@@ -5271,6 +5271,8 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
   section.append(phone);
   const table = document.createElement("table");
   table.dataset.claims = "rows";
+  // The roles keep it a table to a screen reader where the phone stacks it.
+  table.setAttribute("role", "table");
   const plainWords = wordsOf(DEFAULT_PACKS.generic);
   const detail = element("section");
   for (const claim of result.claims) {
@@ -5315,6 +5317,8 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
     const withheldNote = caseTextNote("claim", claim);
     if (withheldNote !== undefined) type.append(withheldNote);
     tr.append(tier, grade, type);
+    tr.setAttribute("role", "row");
+    for (const cell of tr.children) cell.setAttribute("role", "cell");
     table.append(tr);
   }
   section.append(

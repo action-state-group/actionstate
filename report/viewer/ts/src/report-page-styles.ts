@@ -27,7 +27,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, light-da
 .cv-axes-scroll { overflow-x: auto; }
 /* The Evidence result's claims on a phone: seven columns do not fit, so each
    claim's cells stack under it (#3104). */
-@media (max-width: 600px) {
+@media screen and (max-width: 600px) {
 table[data-claims="rows"], table[data-claims="rows"] tbody, table[data-claims="rows"] tr, table[data-claims="rows"] td { display: block; }
 table[data-claims="rows"] tr { padding: 0.5rem 0; border-bottom: 1px solid var(--aac-line, #e3ded3); }
 table[data-claims="rows"] td { padding: 0.125rem 0; overflow-wrap: anywhere; }

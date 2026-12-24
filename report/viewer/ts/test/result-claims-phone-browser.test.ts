@@ -87,6 +87,9 @@ describe.skipIf(executablePath === undefined)(
           const cells = [...table.querySelectorAll("td")];
           const row = table.querySelector("tr")!;
           return {
+            roles: [table, row, row.firstElementChild!].map((e) =>
+              e.getAttribute("role"),
+            ),
             text: table.textContent,
             labels: [...row.querySelectorAll("td")].map(
               (td) => getComputedStyle(td, "::before").content,
@@ -107,6 +110,7 @@ describe.skipIf(executablePath === undefined)(
           };
         });
         expect(measured.cells).toBeGreaterThan(0);
+        expect(measured.roles).toEqual(["table", "row", "cell"]);
         expect(measured.text).toContain(LONG);
         expect(measured.hidden).toBe(0);
         // Each value says which field it is (the id is its own button).
