@@ -20,7 +20,7 @@ from agent_action_capsule.producer_envelope import AUTHORED, verify_record_signa
 
 from ucp import ap2
 from ucp.ap2 import b64u_decode
-from ucp.capsules import cite, typed
+from ucp.capsules import body, cite, typed
 from ucp import profile as prof
 
 AGENT_PROFILE = "https://buyer.demo.test/profiles/shopping-agent.json"  # the buyer's agent's profile, a demo address
@@ -148,41 +148,46 @@ class Purchase:
     record_keys: frozenset = frozenset()
 
 
-#: The members the extension defines for its ``config`` (a reader refuses any other).
-CONFIG_MEMBERS = {"record_kids", "card_forms", "sealed_terms", "history_card", "evidence_requests"}
+#: Why a record or a profile of another shape is refused, however valid another reader may find it (actionstate#2175).
+KIT = "this demo buys only from sellers made with this kit"
+CARD_FORMS = ["standard_history/6"]
+TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 
 
-def _config(read: Callable[[str], str]) -> tuple[dict, list]:
-    """The evidence link's ``config`` (which keys sign its records, and its standing terms) and the ``keys`` it names, from
-    one read of the seller's UCP profile: a key rotated since an earlier read is never mixed with this one."""
+def _profile_of(read: Callable[[str], str]) -> tuple[dict, str]:
+    """``(sealed_terms, record key in hex)`` from one read of the seller's UCP profile, held to the one shape a seller made
+    with this kit serves: ``config`` is exactly ``record_kids`` (one name), ``card_forms`` and ``sealed_terms``, and that
+    name is exactly one key, the Ed25519 record key as :meth:`ucp.capsules.Signer.jwk` writes it."""
     doc = json.loads(read(prof.WELL_KNOWN))
-    return doc["ucp"]["capabilities"][EVIDENCE][0]["config"], doc["keys"]
+    config = doc["ucp"]["capabilities"][EVIDENCE][0]["config"]
+    kids = config.get("record_kids") if isinstance(config, dict) else None
+    if not (isinstance(config, dict) and set(config) == {"record_kids", "card_forms", "sealed_terms"} and config["card_forms"] == CARD_FORMS
+            and isinstance(kids, list) and len(kids) == 1 and isinstance(kids[0], str) and kids[0]):
+        raise ValueError(f"the seller's profile config is not one record key, the card form and the standing terms: {KIT}")
+    named = [k for k in doc["keys"] if isinstance(k, dict) and k.get("kid") == kids[0]]
+    if not (len(named) == 1 and isinstance(named[0].get("x"), str)
+            and named[0] == {"kid": kids[0], "kty": "OKP", "crv": "Ed25519", "x": named[0]["x"], "use": "sig", "alg": "EdDSA"}):
+        raise ValueError(f"record_kids does not name exactly one Ed25519 record key: {KIT}")
+    return config["sealed_terms"], b64u_decode(named[0]["x"]).hex()
 
 
-def _record_keys(kids, keys: list) -> frozenset:
-    """The Ed25519 keys that may sign the seller's records, in hex: those ``kids`` (``config.record_kids``) names among the
-    profile's ``keys``, each one that may verify a signature."""
-    if not (isinstance(kids, list) and all(isinstance(k, str) and k for k in kids)):
-        raise ValueError("record_kids is not a list of key names")
-    return frozenset(b64u_decode(k["x"]).hex() for k in keys
-                     if isinstance(k, dict) and k.get("kid") in kids and k.get("kty") == "OKP" and k.get("crv") == "Ed25519"
-                     and k.get("use", "sig") == "sig"
-                     and isinstance(k.get("key_ops", ["verify"]), list) and "verify" in k.get("key_ops", ["verify"]))
-
-
-def _record(read: Callable[[str], str], ref: dict, kind: str, record_keys: frozenset) -> dict:
-    """The capsule ``ref`` names, read by the path of its ``https`` URI, held to the reference and to the seller's record
-    key: its id recomputes to the reference's digest, it is a confirmed ``kind``, and a key the profile lists signed it."""
+def _record(read: Callable[[str], str], ref: dict, record_keys: frozenset, what: str, action_id: str, effect: dict,
+            references: list[dict] | None = None) -> dict:
+    """The capsule ``ref`` names, read by the path of its ``https`` URI: its id recomputes to the reference's digest, a
+    record key the profile named signed it, and it is member for member the record this purchase makes (only the seller's
+    name and the time are the seller's own). ``what`` says what a different record fails to be."""
     capsule = json.loads(read(urlsplit(ref["uri"]).path))
     if not isinstance(capsule, dict) or compute_capsule_id(capsule) != ref["digest"] or capsule.get("capsule_id") != ref["digest"]:
         raise ValueError("the record served is not the one the reference names")
-    effect = capsule.get("effect")
-    if not isinstance(effect, dict) or effect.get("type") != kind or effect.get("status") != "confirmed":
-        raise ValueError(f"the record served is not a confirmed {kind}")
-    if "request_digest" in effect:
-        raise ValueError(f"a {kind} record carries no request_digest")
     if verify_record_signature(capsule)[0] != AUTHORED or capsule.get("key_id") not in record_keys:
         raise ValueError("the record is not signed by a record key the seller publishes")
+    operator, at = capsule.get("operator"), capsule.get("timestamp")
+    want = body(operator, action_id, effect, references, at)
+    got = {k: v for k, v in capsule.items() if k not in ("capsule_id", "signature", "key_id")}
+    if not (isinstance(operator, str) and operator and isinstance(at, str) and TIME.fullmatch(at)) \
+            or json_digest(got) != json_digest(want):  # by digest: true is not 1
+        differs = sorted(k for k in {*got, *want} if got.get(k) != want.get(k))
+        raise ValueError(f"{what} (differs in {', '.join(differs) or 'a value'}): {KIT}")
     return capsule
 
 
@@ -209,18 +214,12 @@ def _standing_terms(c, terms_digest: str, read: Callable[[str], str]) -> tuple[s
         octets = read(urlsplit(terms["document_uri"]).path)
         if hashlib.sha256(octets.encode()).hexdigest() != terms_digest:
             raise CheckoutRefused("the terms the checkout links are not the signed terms the buyer read")
-        config, published = _config(read)
-        if set(config) - CONFIG_MEMBERS:
-            raise CheckoutRefused("the seller's profile config has a member the extension does not define")
-        sealed = config["sealed_terms"]
-        if sealed != terms:
+        sealed, key = _profile_of(read)
+        if sealed != terms or urlsplit(terms["document_uri"]).scheme != "https":
             raise CheckoutRefused("the terms the checkout links are not the standing terms the seller's profile names")
-        keys = _record_keys(config["record_kids"], published)
-        capsule = _record(read, terms, "commerce.terms", keys)
-        if "external_ref" in capsule["effect"] or "references" in capsule:
-            raise CheckoutRefused("the standing terms capsule names a deal or another record")
-        if capsule["effect"].get("response_digest") != json_digest(json.loads(octets)):
-            raise CheckoutRefused("the terms capsule does not commit to the signed terms the buyer read")
+        keys = frozenset({key})
+        _record(read, terms, keys, "the standing terms capsule does not commit to the signed terms the buyer read", "terms-standing",
+                {"type": "commerce.terms", "response_digest": json_digest(json.loads(octets))})
     except CheckoutRefused:
         raise
     except Exception as exc:  # noqa: BLE001 - unreadable or not the record: nothing is paid on it
@@ -590,16 +589,13 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         if not _is_link(link["deal"], deal_id):
             return OrderCheck(purchase.order_id, (*found, "the order's deal reference is not a capsule link to this deal's record"))
         try:
-            deal = _record(lambda path: reach(ard_get, path), link["deal"], "commerce.deal", purchase.record_keys)
             refs = [("agent-action-capsule", purchase.terms_digest), ("ucp.checkout", purchase.completed_digest)]
             if purchase.mandate_reference is not None:
                 refs.append(("ap2.checkout_mandate", purchase.mandate_reference))
-            if deal["effect"].get("external_ref") != deal_id:
-                raise ValueError("the deal capsule is another deal's")
-            if deal["effect"].get("response_digest") != purchase.completed_digest:
-                raise ValueError("the deal capsule does not commit to the completed checkout")
-            if deal.get("references") != [typed(kind, digest) for kind, digest in refs]:
-                raise ValueError("the deal capsule does not cite this purchase's terms, checkout and mandate")
+            deal = _record(lambda path: reach(ard_get, path), link["deal"], purchase.record_keys,
+                           "the deal capsule does not commit to this purchase's checkout, terms and mandate", deal_id,
+                           {"type": "commerce.deal", "external_ref": deal_id, "response_digest": purchase.completed_digest},
+                           [typed(kind, digest) for kind, digest in refs])
             if shown:
                 name, event = f"{deal_id}-{shown[0]['id']}", shown[0]
                 records = link["records"]
@@ -607,10 +603,10 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
                         and records[0]["target"] == {"kind": "fulfillment_event", "id": event["id"]}
                         and _is_link(records[0]["record"], name)):
                     raise ValueError("the order does not link one record of its delivery")
-                entry = _record(lambda path: reach(ard_get, path), records[0]["record"], "commerce.order_entry", purchase.record_keys)
-                if entry["effect"].get("external_ref") != deal_id or entry["effect"].get("response_digest") != json_digest(event) \
-                        or entry.get("references") != [cite(deal)]:
-                    raise ValueError("the delivery record is not this order's delivery")
+                _record(lambda path: reach(ard_get, path), records[0]["record"], purchase.record_keys,
+                        "the delivery record is not this order's delivery", name,
+                        {"type": "commerce.order_entry", "external_ref": deal_id, "response_digest": json_digest(event)},
+                        [cite(deal)])
         except (ValueError, KeyError, TypeError) as exc:
             found.append(str(exc))
     except Unreadable as exc:  # no answer: nobody is accused, and what was already found wrong stands

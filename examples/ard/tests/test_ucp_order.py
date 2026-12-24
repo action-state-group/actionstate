@@ -190,10 +190,10 @@ def _reseal(st, p, effect=None, references=None):
 
 
 @pytest.mark.parametrize("change,word", [
-    ({"effect": {"external_ref": "deal-aaaaaaaaaaaa"}}, "another deal"),
-    ({"effect": {"response_digest": "e" * 64}}, "completed checkout"),
-    ({"effect": {"type": "ucp.deal"}}, "commerce.deal"),
-    ({"references": []}, "cite"),
+    ({"effect": {"external_ref": "deal-aaaaaaaaaaaa"}}, "differs in effect"),
+    ({"effect": {"response_digest": "e" * 64}}, "differs in effect"),
+    ({"effect": {"type": "ucp.deal"}}, "differs in effect"),
+    ({"references": []}, "differs in references"),
 ])
 def test_a_record_the_seller_re_signed_with_other_content_is_reported(change, word):
     world = _world()
@@ -563,7 +563,7 @@ def test_a_later_change_of_the_profile_does_not_change_what_a_placed_order_is_he
 
 # -- the buyer's checks against the pinned reader's (actionstate#2175) ------------------------------------------------
 # The buyer refuses before paying in Python; capsule-evidence's reader is not in any release a demo computer installs. So
-# each row below is judged by both, and they must agree: a check looser here than there fails this table.
+# each row below is judged by both: a buyer looser anywhere than the reader fails this table.
 
 
 def _config_of(doc):
@@ -579,33 +579,45 @@ def _cfg(**change):
 
 
 ELSEWHERE = "https://elsewhere.invalid"
-VERDICTS = [  # (what, accepted, profile edit, (record type, effect members added))
-    ("as the seller serves it", True, None, None),
-    ("a key that may verify and sign", True, _record_jwk({"key_ops": ["verify", "sign"]}), None),
-    ("a key with no use", True, lambda doc: [k.pop("use", None) for k in doc["keys"] if k["kty"] == "OKP"], None),
-    ("record_kids as one string", False, _cfg(record_kids="alder-records"), None),
-    ("record_kids naming another key", False, _cfg(record_kids=["another"]), None),
-    ("record_kids with a number", False, _cfg(record_kids=["alder-records", 1]), None),
-    ("record_kids with an empty name", False, _cfg(record_kids=["alder-records", ""]), None),
-    ("record_kids empty", False, _cfg(record_kids=[]), None),
-    ("an unknown config member", False, _cfg(extra=1), None),
-    ("a key for encryption", False, _record_jwk({"use": "enc"}), None),
-    ("a key of another type", False, _record_jwk({"kty": "EC"}), None),
-    ("a key that may only sign", False, _record_jwk({"key_ops": ["sign"]}), None),
-    ("key_ops as one string", False, _record_jwk({"key_ops": "never-verify"}), None),
-    ("no record key", False, lambda doc: doc.update(keys=[k for k in doc["keys"] if k["kty"] != "OKP"]), None),
-    ("other standing terms", False, lambda doc: _config_of(doc)["sealed_terms"].update(digest="0" * 64), None),
-    ("another document address", False, lambda doc: _config_of(doc)["sealed_terms"].update(document_uri=ELSEWHERE + "/commitments/alder.json"), None),
-    ("terms with a request_digest", False, None, ("commerce.terms", {"request_digest": "a" * 64})),
-    ("terms naming a deal", False, None, ("commerce.terms", {"external_ref": "deal-ffffffffffff"})),
-    ("a deal with a request_digest", False, None, ("commerce.deal", {"request_digest": "a" * 64})),
-    ("a delivery with a request_digest", False, None, ("commerce.order_entry", {"request_digest": "a" * 64})),
+
+
+def _second_record_key(doc):
+    other = capsules.Signer("alder", "alder-records-2").jwk()
+    doc["keys"].append(other)
+    _config_of(doc)["record_kids"].append(other["kid"])
+
+
+# (what, the buyer accepts, the reader accepts, profile edit, (record type, effect members added)). The buyer takes only the
+# shape this kit's sellers write, so it may refuse what the reader accepts; it must never accept what the reader refuses.
+VERDICTS = [
+    ("as the seller serves it", True, True, None, None),
+    ("a key that may verify and sign", False, True, _record_jwk({"key_ops": ["verify", "sign"]}), None),
+    ("a key with no use", False, True, lambda doc: [k.pop("use", None) for k in doc["keys"] if k["kty"] == "OKP"], None),
+    ("two record keys", False, True, _second_record_key, None),
+    ("a name with no key beside a good one", False, False, _cfg(record_kids=["alder-records", "missing"]), None),
+    ("record_kids as one string", False, False, _cfg(record_kids="alder-records"), None),
+    ("record_kids naming another key", False, False, _cfg(record_kids=["another"]), None),
+    ("record_kids with a number", False, False, _cfg(record_kids=["alder-records", 1]), None),
+    ("record_kids with an empty name", False, False, _cfg(record_kids=["alder-records", ""]), None),
+    ("record_kids empty", False, False, _cfg(record_kids=[]), None),
+    ("an unknown config member", False, False, _cfg(extra=1), None),
+    ("a key for encryption", False, False, _record_jwk({"use": "enc"}), None),
+    ("a key of another type", False, False, _record_jwk({"kty": "EC"}), None),
+    ("a key that may only sign", False, False, _record_jwk({"key_ops": ["sign"]}), None),
+    ("key_ops as one string", False, False, _record_jwk({"key_ops": "never-verify"}), None),
+    ("no record key", False, False, lambda doc: doc.update(keys=[k for k in doc["keys"] if k["kty"] != "OKP"]), None),
+    ("other standing terms", False, False, lambda doc: _config_of(doc)["sealed_terms"].update(digest="0" * 64), None),
+    ("another document address", False, False, lambda doc: _config_of(doc)["sealed_terms"].update(document_uri=ELSEWHERE + "/commitments/alder.json"), None),
+    ("terms with a request_digest", False, False, None, ("commerce.terms", {"request_digest": "a" * 64})),
+    ("terms naming a deal", False, False, None, ("commerce.terms", {"external_ref": "deal-ffffffffffff"})),
+    ("a deal with a request_digest", False, False, None, ("commerce.deal", {"request_digest": "a" * 64})),
+    ("a delivery with a request_digest", False, False, None, ("commerce.order_entry", {"request_digest": "a" * 64})),
 ]
 
 
 @pytest.mark.skipif(not os.environ.get("UCP_LINK_READER"), reason="UCP_LINK_READER names the built test/interop/ucp-link")
-@pytest.mark.parametrize("what,accepted,edit,sealed", VERDICTS, ids=[v[0] for v in VERDICTS])
-def test_the_buyer_and_the_pinned_reader_give_the_same_verdict(monkeypatch, what, accepted, edit, sealed):
+@pytest.mark.parametrize("what,by_buyer,by_reader,edit,sealed", VERDICTS, ids=[v[0] for v in VERDICTS])
+def test_the_buyer_never_accepts_what_the_pinned_reader_refuses(monkeypatch, what, by_buyer, by_reader, edit, sealed):
     st = checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(KEY, KID), require_mandate=True)
     if sealed:
         kind, extra = sealed
@@ -644,6 +656,7 @@ def test_the_buyer_and_the_pinned_reader_give_the_same_verdict(monkeypatch, what
                 "terms": {done[checkout.CAP_EVIDENCE]["terms"]["document_uri"]: json.loads(COMMITMENT)},
                 "mandate": st._placed_with[p.checkout_id]}
     ran = subprocess.run([os.environ["UCP_LINK_READER"]], input=json.dumps(purchase), capture_output=True, text=True, timeout=60)
+    assert ran.returncode in (0, 1), ran.stderr  # 2 is an input the reader could not read: no verdict at all
     reader = ran.returncode == 0
     try:
         bought = buy()
@@ -651,4 +664,4 @@ def test_the_buyer_and_the_pinned_reader_give_the_same_verdict(monkeypatch, what
         buyer = shopper.check_order(call, read, bought, offer, 2, CARD, keys).ok
     except shopper.CheckoutRefused:
         buyer = False
-    assert (buyer, reader) == (accepted, accepted), ran.stdout + ran.stderr
+    assert (buyer, reader) == (by_buyer, by_reader) and not (buyer and not reader), ran.stdout + ran.stderr

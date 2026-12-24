@@ -41,6 +41,20 @@ def link(capsule: dict, uri: str) -> dict:
     return {"type": "agent-action-capsule", "digest_alg": "SHA-256", "digest": capsule["capsule_id"], "uri": uri}
 
 
+def body(operator: str, action_id: str, effect: dict, references: list[dict] | None, at: str) -> dict:
+    """A record before it is identified and signed: every member a seller made with this kit writes, and no other. The
+    buyer (:mod:`ucp.shopper`) rebuilds it from what it knows of the purchase and accepts only an equal record."""
+    record = {"spec_version": "draft-mih-scitt-agent-action-capsule-05", "format_version": "4", "canonicalization_id": "jcs",
+              "action_id": action_id, "action_type": "fyi", "operator": operator, "developer": f"{operator}/orders@1",
+              "timestamp": at,
+              "assurance": {"effect_mode": "confirmed", "attestation_mode": "self_attested", "ledger_mode": "standalone"},
+              "disposition": {"verdict_class": "executed", "decision": "accept", "approver": "policy", "human_disposed": False},
+              "effect": {"status": "confirmed", "effect_attestation": "runtime_claimed", **effect}}
+    if references:
+        record["references"] = references
+    return record
+
+
 class Signer:
     """One seller's record key and name: it seals each capsule. ``operator`` is the seller's name in the records."""
 
@@ -54,14 +68,7 @@ class Signer:
         return {"kid": self.kid, "kty": "OKP", "crv": "Ed25519", "x": x, "use": "sig", "alg": "EdDSA"}
 
     def _seal(self, action_id: str, effect: dict, references: list[dict] | None = None, at: str | None = None) -> dict:
-        record = {"spec_version": "draft-mih-scitt-agent-action-capsule-05", "format_version": "4", "canonicalization_id": "jcs",
-                  "action_id": action_id, "action_type": "fyi", "operator": self.operator,
-                  "developer": f"{self.operator}/orders@1", "timestamp": at or now(),
-                  "assurance": {"effect_mode": "confirmed", "attestation_mode": "self_attested", "ledger_mode": "standalone"},
-                  "disposition": {"verdict_class": "executed", "decision": "accept", "approver": "policy", "human_disposed": False},
-                  "effect": {"status": "confirmed", "effect_attestation": "runtime_claimed", **effect}}
-        if references:
-            record["references"] = references
+        record = body(self.operator, action_id, effect, references, at or now())
         record["capsule_id"] = compute_capsule_id(record)
         pem = self._key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
         record["signature"] = sign_sign1(bytes.fromhex(record["capsule_id"]), alg="EdDSA", private_key_pem=pem,
