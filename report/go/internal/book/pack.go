@@ -105,13 +105,13 @@ func validPackSource(c *cobra.Command, path string) (pack.Compiled, error) {
 
 // refusePackSource is the refusal of a source with problems. Each problem can
 // quote the file's text, so the list goes to the error line and the stdout
-// object says only how many there are (R2 of capsule-evidence#1038), as
+// object is the same for every refused source: the file chooses neither its
+// text nor a count in it (R2 of capsule-evidence#1038), as
 // refuseUnreadWordingKeys does.
 func refusePackSource(c *cobra.Command, issues []string) error {
-	count := fmt.Sprintf("%d problem(s)", len(issues))
-	err := cli.Hint(cli.ErrInput, "the pack source has "+count+": "+strings.Join(issues, "; "))
-	safe := cli.Hint(cli.ErrInput, "the pack source has "+count+"; they are on the error line: correct the source and run the command again")
-	narration := cli.Narration{Voice: cli.VoiceError, Hold: true, Say: "The pack source has " + count + ". The list is on the error line."}
+	err := cli.Hint(cli.ErrInput, fmt.Sprintf("the pack source has %d problem(s): %s", len(issues), strings.Join(issues, "; ")))
+	safe := cli.Hint(cli.ErrInput, "the pack source has problems; they are on the error line: correct the source and run the command again")
+	narration := cli.Narration{Voice: cli.VoiceError, Hold: true, Say: "The pack source has problems. The list is on the error line."}
 	if werr := cli.Output(c, cli.Narrate(map[string]any{"error": cli.SafeError(safe)}, narration)); werr != nil {
 		return errors.Join(err, werr)
 	}

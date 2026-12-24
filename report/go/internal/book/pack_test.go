@@ -100,13 +100,19 @@ func TestPackRefusesWithoutWritingOrEchoingTheSource(t *testing.T) {
 		stdout, stderr, err := runPack(t, dir, args...)
 		assert.ErrorIs(t, err, cli.ErrInput, args)
 		assert.NotContains(t, stdout, marker, args)
-		assert.Contains(t, stdout, "problem(s)", args)
+		assert.Contains(t, stdout, "the pack source has problems", args)
 		assert.Contains(t, stderr, marker, args)
 	}
 	got, err := os.ReadFile(filepath.Join(held, "compiled.json"))
 	require.NoError(t, err)
 	assert.Equal(t, "as it was", string(got))
 	assert.NoDirExists(t, filepath.Join(dir, "packs", "absent"))
+
+	// The refusal on stdout is the same whatever the file holds.
+	one, _, _ := runPack(t, dir, "validate", source)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, source), []byte("scope: {kind: after_the_fact}\n"), 0o644))
+	many, _, _ := runPack(t, dir, "validate", source)
+	assert.Equal(t, one, many)
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, source), []byte(marker+": [unclosed"), 0o644))
 	stdout, _, err := runPack(t, dir, "validate", source)
