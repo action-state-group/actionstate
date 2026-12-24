@@ -130,6 +130,10 @@ It prints `{"valid": true, "issues": []}`. A source with a problem makes it exit
 on the error line. A failing validation stops everything downstream. If your own draft broke it, fix the draft and validate again; if the person's edit did,
 report the error line's problems verbatim. Never read an offending field loosely to get past it.
 
+When a command fails with a result marked `"retryable": true`, run the same command once more, unchanged; if it
+fails the same way, stop and report the error. Retry nothing marked `false`, and change no file or permission to
+get past a failure.
+
 When your own uncommitted edit broke a source that is already committed, `git diff HEAD --
 packs/NAME/pack-source.yaml` shows what you changed: put the broken lines back to what the committed
 ones say. Never write wording, an id, a tier or a version of your own in their place.
