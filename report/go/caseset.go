@@ -995,10 +995,11 @@ func recordSignatureProblems(bundle []byte, keys []cosekey.Key) []string {
 
 // refusedForRecordSignatures reports whether err is the bundle verifier's
 // refusal of a bundle for a producer signature that fails. The store gives it
-// no error of its own, so its text is read; the verifier's other refusals (a
-// size limit, a malformed bundle) keep their own words.
+// no error of its own, so its text is read, and only its opening, which the
+// bundle cannot write. The verifier's other refusals (a size limit, a
+// malformed bundle) keep their own words.
 func refusedForRecordSignatures(err error) bool {
-	return errors.Is(err, evidencebook.ErrInvalid) && strings.Contains(err.Error(), "bundle record signatures: ")
+	return err != nil && strings.HasPrefix(err.Error(), evidencebook.ErrInvalid.Error()+": bundle record signatures: ")
 }
 
 // checkpointKeyID is a given holder key in the form an anchor's key id is

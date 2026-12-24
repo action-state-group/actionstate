@@ -1237,12 +1237,19 @@ func TestACaseSetsRecordSignaturesAreChecked(t *testing.T) {
 		assert.Contains(t, joinAll(coverage.Findings), "case case-a: record "+id+"'s signature is invalid")
 	})
 	t.Run("a bundle over the record limit keeps that refusal", func(t *testing.T) {
-		over := []byte(`{"records":[null` + strings.Repeat(",null", evidencebook.MaxReplyItems) + `]}`)
-		_, findings := CheckCaseBundle(CaseBundleStatement{Case: "case-a", Payloads: CasePayloadsSelected}, over, holderKeyID())
-		require.Len(t, findings, 1)
-		assert.Contains(t, findings[0], "case case-a: its bundle does not verify")
-		assert.Contains(t, findings[0], "limit: records")
-		assert.NotContains(t, findings[0], "signature")
+		records := `"records":[null` + strings.Repeat(",null", evidencebook.MaxReplyItems) + `]}`
+		for prefix, want := range map[string]string{
+			`{`: "limit: records",
+			// A member name of the bundle's own that reads like the refusal.
+			`{"bundle record signatures: ":{"A":1,"a":2},`: "bundle record signatures: ",
+		} {
+			_, findings := CheckCaseBundle(CaseBundleStatement{Case: "case-a", Payloads: CasePayloadsSelected}, []byte(prefix+records), holderKeyID())
+			require.Len(t, findings, 1)
+			assert.Contains(t, findings[0], "case case-a: its bundle does not verify: ")
+			assert.Contains(t, findings[0], want)
+			assert.NotContains(t, findings[0], "signature is invalid")
+			assert.NotContains(t, findings[0], "carries no signature")
+		}
 	})
 	t.Run("ML-DSA without the key", func(t *testing.T) {
 		f, _ := newMLDSACaseFixture(t)
