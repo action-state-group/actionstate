@@ -35,18 +35,19 @@ export const dom: TreeFactory<Node> = (tag, attrs, ...children) => {
 };
 
 /** Where a long name may take a second line: after "_" or ".", and after "(". */
-const NAME_BREAK = /(?<=[_.(])(?=[A-Za-z"])/u;
+const NAME_BREAK = /(?<=[_.(])(?=[A-Za-z"])/gu;
 /** A run of this many characters or more may not fit a narrow box. */
-const LONG_RUN = 12;
+const LONG_RUNS = /\S{12,}/gu;
 /** A command's flag stays with its dashes, up to its first inner hyphen. */
-const FLAG = /(--[A-Za-z0-9]+-?)/u;
+const FLAGS = /--[A-Za-z0-9]+-?/gu;
 
 /**
  * The one line-break rule for what a record shows (actionstate#2802): a long
  * name breaks after "_", "." or "(" (a `<wbr>`, which adds no text), so a part
  * breaks inside only when it alone is wider than its box, and "--" stays with
  * its flag. A History is drawn the same by a script and by the page, so it is
- * left as drawn.
+ * left as drawn. A record can be very long: only the places that need a mark
+ * are looked at, and a text with none is left as it is.
  */
 export function allowBreaks<T extends HTMLElement>(root: T): T {
   const doc = root.ownerDocument;
@@ -54,32 +55,44 @@ export function allowBreaks<T extends HTMLElement>(root: T): T {
   const walk = doc.createTreeWalker(root, 4);
   const texts: Text[] = [];
   for (let n = walk.nextNode(); n; n = walk.nextNode())
-    if (!n.parentElement?.closest(".cv-history, .cv-flag, style, script"))
+    if (
+      /[_.(]|--/u.test((n as Text).data) &&
+      !n.parentElement?.closest(".cv-history, .cv-flag, style, script")
+    )
       texts.push(n as Text);
   for (const text of texts) {
+    const data = text.data;
     const command = text.parentElement?.closest("code, pre, .td-mono") !== null;
+    const flags = command ? [...data.matchAll(FLAGS)] : [];
+    const breaks: number[] = [];
+    for (const run of data.matchAll(LONG_RUNS))
+      for (const at of run[0].matchAll(NAME_BREAK))
+        breaks.push(run.index + at.index);
+    if (breaks.length === 0 && flags.length === 0) continue;
     // A fragment, not an argument list: a long record holds more pieces than a call can take.
     const nodes = doc.createDocumentFragment();
-    let cut = false;
-    for (const run of text.data.split(/(\s+)/u)) {
-      for (const [i, piece] of (command ? run.split(FLAG) : [run]).entries()) {
-        if (command && i % 2) {
-          const flag = doc.createElement("span");
-          flag.className = "cv-flag";
-          flag.textContent = piece;
-          nodes.append(flag);
-          cut = true;
-          continue;
-        }
-        const parts = run.length < LONG_RUN ? [piece] : piece.split(NAME_BREAK);
-        cut ||= parts.length > 1;
-        parts.forEach((p, j) => {
-          if (j > 0) nodes.append(doc.createElement("wbr"));
-          nodes.append(p);
-        });
+    let done = 0;
+    let next = 0;
+    const upTo = (end: number): void => {
+      for (; next < breaks.length && breaks[next]! < end; next++) {
+        const at = breaks[next]!;
+        if (at <= done) continue;
+        nodes.append(data.slice(done, at), doc.createElement("wbr"));
+        done = at;
       }
+      if (end > done) nodes.append(data.slice(done, end));
+      done = Math.max(done, end);
+    };
+    for (const flag of flags) {
+      upTo(flag.index);
+      const kept = doc.createElement("span");
+      kept.className = "cv-flag";
+      kept.textContent = flag[0];
+      nodes.append(kept);
+      done = flag.index + flag[0].length;
     }
-    if (cut) text.replaceWith(nodes);
+    upTo(data.length);
+    text.replaceWith(nodes);
   }
   return root;
 }
