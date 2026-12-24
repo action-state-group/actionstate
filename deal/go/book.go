@@ -87,6 +87,11 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 			return Sealed{}, fieldError("counterparty_class", " is the buyer's statement of how it paid: you are the "+d.Role)
 		}
 	}
+	if commitsToOrder(in.Body) {
+		if err := s.refuseOrder(ctx, d); err != nil {
+			return Sealed{}, err
+		}
+	}
 	logID := d.OwnLogID
 	if logID == "" {
 		if !isAgreement(in.Body) {

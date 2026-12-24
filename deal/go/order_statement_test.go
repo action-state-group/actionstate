@@ -29,6 +29,10 @@ func TestOrderCommitmentMatchesOnlyItsFileAndNonce(t *testing.T) {
 		require.NoError(t, err)
 		return c
 	}
+	for _, bad := range []string{"", "a1", strings.Repeat("A1", 32)} {
+		_, err := OrderCommitment(bad, digest("order"))
+		assert.ErrorContains(t, err, "nonce", bad)
+	}
 	assert.Equal(t, sealed, commit(nonce, "order"))
 	assert.NotEqual(t, sealed, commit(nonce, "order "))
 	assert.NotEqual(t, sealed, commit(other, "order"))
@@ -61,5 +65,9 @@ func TestTheOrderStatementIsSealedInTheBuyersBook(t *testing.T) {
 	}
 	assert.Equal(t, []string{first, second}, orders())
 	_, _, err := seller.store.OrderStatement(ctx, dealID, "ucp", first)
+	assert.ErrorContains(t, err, "not one you buy in")
+	// The one writer of records holds the same rule.
+	body := xdealv1.StatementBody{Statements: []xdealv1.StatementItem{}, Order: &xdealv1.StatementOrder{Protocol: "ucp", Commitment: first}}
+	_, err = seller.store.SealInBook(ctx, dealID, BookRecord{Body: body})
 	assert.ErrorContains(t, err, "not one you buy in")
 }

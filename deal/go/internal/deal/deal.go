@@ -2059,7 +2059,8 @@ func dealNoteCommand() *cobra.Command {
 			}
 			out := stepOutput(dealID, se)
 			if s.v1 {
-				s.commitOrder(ctx, dealID, se.Event.Evidence, out)
+				path, _ := c.Flags().GetString("out")
+				s.commitOrder(ctx, dealID, se.Event.Evidence, path, out)
 			}
 			switch kind {
 			case "intent":
@@ -2193,6 +2194,7 @@ func dealNoteCommand() *cobra.Command {
 	}}
 	cmd.Flags().String("deal", "", dealFlagHelp)
 	cmd.Flags().String("kind", "", "message, claim, evidence, change, intent, approval, act, disclosure, platform_approval, acceptance, payment_received, delivered, dispute or ruling")
+	cmd.Flags().String("out", "", "With an order note that seals the order's hash: write the file to send to the other side here (default: in the output)")
 	cmd.Flags().String("html", "", "With --kind act or --kind evidence --email: also write the updated receipt page (your own copy) to this new file, as `deal report --html` does")
 	addSettlementNoteFlags(cmd)
 	cmd.Flags().String("row", "", "dispute, ruling: the pack row it is about (price_as_offered)")
