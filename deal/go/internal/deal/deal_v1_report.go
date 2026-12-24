@@ -1142,12 +1142,12 @@ func v1HeldOrders(w cli.Wording, events []sealedEvent) ([]v1HeldOrder, error) {
 	return held, nil
 }
 
-// heldLabel is what the person's button read: the label the host showed, else,
-// when the host named none, the one the recorded check offered for the choice
-// (#3087). Never one from today's wording; "" when the record holds neither.
+// heldLabel is what the person's button read: the label the host showed for
+// it, else, when the host named none for that choice, the one the recorded
+// check offered (#3087). Never one from today's wording; "" when the record holds neither.
 func heldLabel(ck *dealCheckResult, a *dealApproval) string {
-	if len(a.ShownOptions) > 0 {
-		return a.ShownOptions[a.Choice]
+	if label := a.ShownOptions[a.Choice]; label != "" {
+		return label
 	}
 	for _, o := range ck.Options {
 		if o.ID == a.Choice {
