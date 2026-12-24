@@ -312,10 +312,19 @@ def test_the_release_notes_are_read_from_the_tagged_commit_and_hold_no_draft_mar
     # Every plugin file the install paragraph names is this release's.
     assert "capsulectl-book-9.8.7-OS-ARCH" in install[0] and "capsulectl-deal-9.8.7-OS-ARCH" in install[0]
     assert not re.search(r"capsulectl-(?:book|deal|actionstate)-v?(?!9\.8\.7)\d+\.\d+\.\d+", rendered)
-    # What changed for the reader comes before the install paragraph, and the known limits say something.
-    assert sum(len(p) for p in paragraphs[1:paragraphs.index(install[0])]) > 200
-    limits = rendered[rendered.index("**Known limit"):]
-    assert len(limits.partition(":**")[2].strip()) > 40
+    # What is new and the known limits each say something of their own: a section is its heading's paragraph and the
+    # bullet paragraphs that follow it.
+    def bullets(heading: str) -> str:
+        start = next(i for i, p in enumerate(paragraphs) if p.startswith(heading))
+        section = [paragraphs[start]]
+        for p in paragraphs[start + 1:]:
+            if not p.startswith("- "):
+                break
+            section.append(p)
+        return "\n".join(line for line in "\n".join(section).splitlines() if line.startswith("- "))
+
+    assert len(bullets("**What is new in 9.8.7")) > 40
+    assert len(bullets("**Known limit")) > 40
 
 
 def test_the_old_identity_check_names_a_release_built_under_the_old_name() -> None:
