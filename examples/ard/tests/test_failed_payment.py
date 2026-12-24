@@ -1,6 +1,7 @@
 """A payment that fails after both sides signed (#3228): the deal's page says it failed, and the History card, unchanged,
 counts the deal as undecided (Sherlock's answer)."""
 
+import os
 import time
 from pathlib import Path
 
@@ -10,6 +11,8 @@ import buyer_b as bb
 import flow
 import pay as rails
 from tests.test_buyer_b import _limit, _opening, world  # noqa: F401
+
+pytestmark = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal")
 
 
 def test_a_failed_payment_is_on_the_page_and_the_card_counts_the_deal_undecided(world, monkeypatch):  # noqa: F811
@@ -32,6 +35,7 @@ def test_a_failed_payment_is_on_the_page_and_the_card_counts_the_deal_undecided(
     becket.stamp()  # a report and a card rest on a checkpoint
     page = becket.tmp("page.html")
     becket.run("report", "--deal", deal.deal_id, "--html", page)
-    assert '"status":"failed"' in Path(page).read_text()  # the payer leg the page shows as "Recorded as failed"
+    # the payer's own leg, which the page shows as "Recorded as failed"
+    assert '"sealer_role":"payer","status":"failed"' in Path(page).read_text()
     card, _, _ = flow.read_card(becket.card_bundle(shared=True))
     assert card["outcomes"] == {"of": 1, "held": 0, "did_not_hold": 0, "undecided": 1}
