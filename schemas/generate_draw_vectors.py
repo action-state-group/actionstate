@@ -54,12 +54,14 @@ def closed(listing: list, attempt: int) -> bool:
 
 
 def compare(listing: list, attempt: int, withheld: list) -> dict | None:
-    """The two counting lists against each other; None when a side's list is not available."""
+    """Each side's first supplied commitment's list against the other's; None only when a side has none.
+    ``unexplained``: an earlier entry nobody supplies, so that commitment may not be the counting one."""
     counting = {}
+    unexplained = False
     for side in SIDES:
         for e in sorted((e for e in listing if e["subject"] == subject(side, attempt)), key=lambda e: e["leaf_index"]):
             if e["statement"] == "unobtained":
-                return None
+                unexplained = True
             if e["statement"] == "commitment":
                 counting[side] = e
                 break
@@ -71,6 +73,7 @@ def compare(listing: list, attempt: int, withheld: list) -> dict | None:
     candidates = held["buyer"] | held["seller"]
     return {
         "counting": counting,
+        "unexplained": unexplained,
         "candidates": candidates,
         "missing": [s for s in SIDES if held[s] & set(withheld)],
         "members": {
@@ -86,11 +89,19 @@ def draw(listing: list, attempt: int, withheld: list) -> dict:
     """``withheld``: references whose records, named by digest in a list, were not supplied."""
     compared = compare(listing, attempt, withheld)
 
+    def not_checked(reason: str) -> dict:
+        shown = {} if compared is None else {"one_sided": [
+            {k: o[k] for k in ("reference", "listed_by")} for o in compared["members"]["one_sided"]]}
+        return {"outcome": "not_checked", "reason": reason, **shown}
+
     def not_supplied() -> dict:
-        return {"outcome": "not_checked", "reason": f"the {compared['missing'][0]} did not supply a listed record",
-                "one_sided": [{k: o[k] for k in ("reference", "listed_by")} for o in compared["members"]["one_sided"]]}
+        return not_checked(f"the {compared['missing'][0]} did not supply a listed record")
+
+    unexplained = "an earlier entry under this subject is unexplained"
 
     def no_draw(reason: str) -> dict:
+        if compared and compared["unexplained"]:
+            return not_checked(unexplained)
         if compared and compared["missing"]:
             return not_supplied()
         return {"outcome": "no_draw", "reason": reason, **(compared["members"] if compared else {})}
@@ -105,7 +116,7 @@ def draw(listing: list, attempt: int, withheld: list) -> dict:
         if first is None:
             return no_draw("missing_commitment")
         if first["statement"] == "unobtained":
-            return {"outcome": "not_checked", "reason": "an earlier entry under this subject is unexplained"}
+            return not_checked(unexplained)
     first, second = (compared["counting"][s] for s in SIDES)
     if first["rule_digest"] != second["rule_digest"]:
         return no_draw("different_rules")
@@ -131,6 +142,9 @@ def cases() -> list:
              attempt: int = 1, withheld: list | None = None) -> dict:
         withheld = [] if withheld is None else withheld
         result = draw(listing, attempt, withheld)
+        both = all(any(e["statement"] == "commitment" and e["subject"] == subject(s, attempt) for e in listing)
+                   for s in SIDES)
+        assert ("one_sided" in result) == both, (cid, "two lists must always show their differences", result)
         assert (result["outcome"], result.get("reason")) == (expect, reason), (cid, result)
         out.append({"id": cid, "description": description,
                     "inputs": {"sample_size": RULE["sample_size"], "attempt": attempt, "listing": listing,
@@ -179,6 +193,22 @@ def cases() -> list:
     case("unobtained-earlier-entry", "An entry before the seller's commitment whose statement nobody supplies",
          [commit(10, "buyer", BUYER), entry(15, "seller", "unobtained"), commit(20, "seller", SELLER)],
          "not_checked", "an earlier entry under this subject is unexplained")
+    moved = [entry(11, "buyer", "move"), entry(12, "seller", "move")]
+    hidden = entry(15, "seller", "unobtained")
+    for cid, description, listing, k in (
+            ("unobtained-buyer-entry", "An entry before the buyer's commitment whose statement nobody supplies",
+             [entry(5, "buyer", "unobtained"), commit(10, "buyer", BUYER), commit(20, "seller", SELLER)], 1),
+            ("unobtained-on-a-closed-attempt", "A closed attempt with an unexplained entry: not checked, not no_draw",
+             [commit(10, "buyer", BUYER), *moved, hidden, commit(20, "seller", SELLER)], 1),
+            ("unobtained-on-an-early-second-attempt", "A second attempt, the first still open, with an unexplained entry",
+             base + [commit(30, "buyer", BUYER, 2), entry(31, "seller", "unobtained", 2), commit(32, "seller", SELLER, 2)], 2)):
+        case(cid, description, listing, "not_checked", "an earlier entry under this subject is unexplained", attempt=k)
+    case("record-withheld-on-a-closed-attempt", "A closed attempt, and a listed record is not supplied",
+         [commit(10, "buyer", BUYER), *moved, commit(20, "seller", SELLER)], "not_checked",
+         "the buyer did not supply a listed record", withheld=["d3"])
+    case("unobtained-and-no-commitment", "An unexplained entry and no commitment of the seller: nothing to compare",
+         [commit(10, "buyer", BUYER), entry(15, "seller", "unobtained")], "not_checked",
+         "an earlier entry under this subject is unexplained")
     case("missing-commitment", "The seller committed nothing", [commit(10, "buyer", BUYER)], "no_draw",
          "missing_commitment")
     other = case("different-rules", "The seller leaves d3 off and commits to a different rule: no draw, and d3 is "
