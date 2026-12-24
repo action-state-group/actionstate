@@ -17,7 +17,7 @@ from ucp import catalog, checkout, demo
 
 BUYER = Ed25519PrivateKey.from_private_bytes(bytes([7]) * 32)
 BUYER_ID = BUYER.public_key().public_bytes_raw().hex()
-CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
+CARD = {"form": "standard_history/6", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
         "uri": "https://buyer.example/evidence"}
 COMMIT = {"tallbrook": b'{"seller": "tallbrook"}', "sparrow": b'{"seller": "sparrow"}'}
 DEAL = "deal-0123456789abcdef"
