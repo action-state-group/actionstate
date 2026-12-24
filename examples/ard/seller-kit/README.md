@@ -17,9 +17,15 @@ docker buildx version
 ```
 
 Docker Desktop includes both. With a Docker from Homebrew (for example with colima) run
-`brew install docker-compose docker-buildx`, then point Docker at Homebrew's plugin folder by adding the
-`cliPluginsExtraDirs` line that `brew info docker-compose` prints to `~/.docker/config.json`. Without buildx, Compose
-builds the same image more than once at the same time and can fill the disk.
+`brew install docker-compose docker-buildx`, then point Docker at Homebrew's plugin folder: add this key to
+`~/.docker/config.json`, keeping what is there (`brew info docker-compose` prints your folder; it differs on Intel Macs):
+
+```json
+"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]
+```
+
+Without buildx, Compose builds the same image more than once at the same time and can fill the disk. The image is about
+3.4 GB; allow about 8 GB of free Docker disk for the build.
 
 The commands build the clone's `main`; to build a fixed version, `git checkout <commit>` first.
 
@@ -34,7 +40,7 @@ python3 dns_records.py --zone <your zone> --ip <your host's public address>
 
 Publish the records it prints at your DNS provider (TXT, SVCB and A, AAAA or CNAME; [HOST.md](HOST.md) lists them; any
 TTL). Your host must be reachable on ports 80 and 443. Before `up -d`, check that the addresses answer, or Caddy cannot get
-certificates: `dig +short alder-svc.<your zone>` and `dig +short kestrel-svc.<your zone>`.
+certificates: `dig +short alder-svc.<your zone>` and `dig +short kestrel-svc.<your zone>` (add `AAAA` for IPv6 records).
 
 Seed each seller, once. A seed makes the seller's key and a short sample history, takes several minutes and ends with
 `alder: base published` (or `kestrel:`). It refuses to run again for a seller that already has one.
@@ -61,6 +67,17 @@ The buyer runs the demo's hosted path with your zone. Follow [RUNBOOK-DNS.md](..
 `export ARD_DNSAID_DOMAIN=<your zone>` set first in the terminal that runs its commands. The buyer's build of the deal
 software must match the sellers': both take it from a release set. `curl https://alder-svc.<your zone>/build.json` names
 the sellers' set (`release-set:`), and the buyer's `demo.py seed --hosted` compares the builds and stops on a difference.
+Your sellers run the set that `examples/release-set.pin` names in your clone. On a difference, first see which side is
+behind: the buyer runs the release set-up again, never with `--main`. If the sellers are the older side:
+
+```bash
+git pull
+export DEMO_SHA=$(git rev-parse HEAD)
+docker compose build
+docker compose up -d
+```
+
+The sellers keep their keys.
 
 ## Keeping it
 
