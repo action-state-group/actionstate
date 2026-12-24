@@ -140,12 +140,28 @@ const BUNDLE_PIN_KEYS = [
   "schema_hash",
 ] as const;
 
+/** Whether `a` sorts strictly before `b` in Python's order of strings. */
+function codePointsBefore(a: string, b: string): boolean {
+  const x = [...a].map((c) => c.codePointAt(0)!);
+  const y = [...b].map((c) => c.codePointAt(0)!);
+  for (let i = 0; i < x.length && i < y.length; i++)
+    if (x[i] !== y[i]) return x[i]! < y[i]!;
+  return x.length < y.length;
+}
+
 /** `value` as a `build_pin` pin: exactly its members, and nothing else. */
 function bundlePin(value: ObjectValue): BundlePin | undefined {
   const keys = Object.keys(value).sort();
   if (keys.join() !== BUNDLE_PIN_KEYS.join()) return undefined;
   const refs = value.input_refs;
-  if (!Array.isArray(refs) || !refs.every((r) => typeof r === "string"))
+  // What build_pin writes: a non-empty list of distinct names, sorted as
+  // Python sorts them (by code point).
+  if (
+    !Array.isArray(refs) ||
+    refs.length === 0 ||
+    !refs.every((r) => typeof r === "string") ||
+    !refs.every((r, i) => i === 0 || codePointsBefore(refs[i - 1]!, r))
+  )
     return undefined;
   for (const key of BUNDLE_PIN_KEYS)
     if (key !== "input_refs" && typeof value[key] !== "string")

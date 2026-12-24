@@ -65,10 +65,13 @@ describe("the Withheld mark on a conversation's rule row", () => {
             summary: "withheld",
           };
         const root = await render(source);
-        const onRows = [
-          ...root.querySelectorAll('[data-mark="withheld"]'),
-        ].filter((mark) => mark.closest(PROOFS) === null);
-        expect(onRows).toHaveLength(withheld.length);
+        // Each mark on the row of a withheld claim, and on no other.
+        const onRows = [...root.querySelectorAll('[data-mark="withheld"]')]
+          .filter((mark) => mark.closest(PROOFS) === null)
+          .map((mark) =>
+            mark.closest("[data-claim-ref]")?.getAttribute("data-claim-ref"),
+          );
+        expect(onRows.sort()).toEqual(withheld.map((c) => c.id).sort());
       },
       120_000,
     );

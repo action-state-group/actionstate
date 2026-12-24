@@ -9,6 +9,7 @@
 // statement, only where no report names a pin, and only when its digest
 // recomputes from its components.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -347,4 +348,32 @@ describe("a judge_bundle.py pin (#3088)", () => {
       ruleLines(root).filter((t) => t.startsWith("A placeholder verdict.")),
     ).toEqual([]);
   });
+
+  // build_pin refuses an empty or repeated list and sorts the rest, so a pin
+  // of any such list is not one it wrote, whatever its digest.
+  for (const [what, refs] of [
+    ["empty", []],
+    ["repeated", ["target", "target"]],
+    ["unsorted", ["target", "amount_minor"]],
+  ] as const)
+    it(`an ${what} input_refs list is not read, its digest recomputing or not`, async () => {
+      const pin = { ...BUNDLE_PINS.mock.pin, input_refs: [...refs] };
+      // Python's json.dumps(pin, sort_keys=True) of these strings.
+      const python = `{${Object.keys(pin)
+        .sort()
+        .map((k) => {
+          const v = pin[k as keyof typeof pin];
+          const text = Array.isArray(v)
+            ? `[${v.map((r) => JSON.stringify(r)).join(", ")}]`
+            : JSON.stringify(v);
+          return `"${k}": ${text}`;
+        })
+        .join(", ")}}`;
+      const root = await bundlePinned({
+        pin_digest: createHash("sha256").update(python).digest("hex"),
+        pin,
+      });
+      expect(judgeLine(root)).not.toContain("jev-1.13.0");
+      expect(marks(root)).toHaveLength(0);
+    });
 });
