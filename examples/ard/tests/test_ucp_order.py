@@ -9,13 +9,14 @@ import re
 import subprocess
 
 import pytest
+from agent_action_capsule.canonical import json_digest
 
 from ucp import ap2, catalog, checkout, profile, shopper, ucp_validate
 
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
-CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
+CARD = {"form": "standard_history/6", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
         "uri": "https://buyer.example/evidence"}
-from test_ucp_checkout import COMMITMENT, TERMS
+from test_ucp_checkout import COMMITMENT, TERMS, _profile
 ME, OTHER = "1" * 64, "2" * 64
 KEY, KID = ap2.new_key(), "alder-ap2"
 PLAT = shopper.Platform(ap2.new_key(), "buyer-platform")
@@ -28,6 +29,8 @@ def _world(caller=ME, signing=True):
     def ard_get(path):
         if path == "/commitments/alder.json":
             return COMMITMENT.decode()
+        if path == profile.WELL_KNOWN:
+            return _profile(st)
         m = re.fullmatch(r"/records/(terms-standing|deal-[0-9a-f]{12}(?:-evt_[0-9a-f]{12})?)\.json", path)
         text = st.record_text(m.group(1), caller) if m else None
         if text is None:
@@ -319,6 +322,8 @@ def test_a_delivery_noted_in_the_file_by_another_process_shows_on_the_order(tmp_
     v = st.catalog.variant("badges-200")
     offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
     def read(path):
+        if path == profile.WELL_KNOWN:
+            return _profile(st)
         name = path[len("/records/"):-len(".json")]
         return COMMITMENT.decode() if path.startswith("/commitments/") else st.record_text(name, ME)
     keys = [st.merchant_jwk, st.records.jwk()]
@@ -440,9 +445,52 @@ def test_the_pinned_capsule_evidence_reader_reads_the_three_capsules_and_matches
     origin = "https://demo-seller.invalid"
     uris = [done[checkout.CAP_EVIDENCE]["terms"]["uri"], link["deal"]["uri"], link["records"][0]["record"]["uri"]]
     prof = profile.business_profile(f"{origin}/mcp", checkout.capabilities(with_ap2=True, config=st.profile_config()))
-    purchase = {"origin": origin, "profile": {**prof, "keys": keys}, "checkout": st.completed_answer(p.checkout_id), "order": order,
+    purchase = {"origin": origin, "profile": {**prof, "keys": keys}, "checkout": done, "order": order,
                 "capsules": {u: json.loads(ard_get(u[len(origin):])) for u in uris},
                 "terms": {done[checkout.CAP_EVIDENCE]["terms"]["document_uri"]: json.loads(COMMITMENT)},
                 "mandate": st._placed_with[p.checkout_id]}
     ran = subprocess.run([os.environ["UCP_LINK_READER"]], input=json.dumps(purchase), capture_output=True, text=True, timeout=60)
     assert ran.returncode == 0, ran.stdout + ran.stderr
+
+
+def test_a_completed_checkout_read_again_is_the_answer_the_deal_capsule_commits_to():
+    st, call, ard_get, offer, p, keys = _world()
+    again = call("get_checkout", {"meta": META, "id": p.checkout_id})
+    assert json_digest(again) == p.completed_digest == json.loads(ard_get(f"/records/{p.deal_id}.json"))["effect"]["response_digest"]
+
+
+@pytest.mark.parametrize("what,config", [
+    ("a key the profile does not name for records", {"record_kids": ["another"]}),
+    ("terms the profile does not name", {"sealed_terms": {"digest": "0" * 64, "uri": "https://demo-seller.invalid/records/terms-standing.json"}}),
+])
+def test_buy_refuses_records_the_profile_does_not_stand_behind(what, config):
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+
+    def read(path):
+        got = ard_get(path)
+        if path == profile.WELL_KNOWN:
+            doc = json.loads(got)
+            doc["ucp"]["capabilities"][checkout.CAP_EVIDENCE][0]["config"].update(config)
+            return json.dumps(doc)
+        return got
+    with pytest.raises(shopper.CheckoutRefused, match="terms"):
+        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=read)
+
+
+@pytest.mark.parametrize("extra", [{"request_digest": "a" * 64}, {"external_ref": "deal-ffffffffffff"}])
+def test_buy_refuses_a_standing_terms_capsule_of_another_shape(extra):
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+    st._terms_link()
+    octets, old = st._terms_sealed
+    new = st.records._seal(old["action_id"], {**old["effect"], **extra})
+    st._terms_sealed = (octets, new)
+    st._terms_capsules[new["capsule_id"]] = new
+    with pytest.raises(shopper.CheckoutRefused):
+        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=ard_get)
+
+
+def test_a_completed_answer_that_cannot_be_digested_is_an_unknown_order_never_no_order():
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+    huge = lambda t, a: {**call(t, a), "x": 2 ** 60} if t == "complete_checkout" else call(t, a)  # noqa: E731
+    with pytest.raises(shopper.OrderUnknown):
+        shopper.buy(huge, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=ard_get)

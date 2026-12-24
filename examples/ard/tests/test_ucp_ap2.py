@@ -15,7 +15,7 @@ from agent_action_capsule.canonical import json_digest
 from ucp import ap2, catalog, checkout, shopper
 
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
-CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
+CARD = {"form": "standard_history/6", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
         "uri": "https://buyer.example/evidence"}
 from test_ucp_checkout import COMMITMENT, TERMS, _read
 ME = "1" * 64

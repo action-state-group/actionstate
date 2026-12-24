@@ -21,7 +21,7 @@ NOTE = "These are demo sellers, and the payment is simulated: no money moves."
 
 
 def terms_digest_of(octets: bytes) -> str:
-    """The digest an evidence link names for a seller's signed commitment: the SHA-256 of the document as the seller serves it."""
+    """What the buyer holds the seller's linked terms to: the SHA-256 of its signed commitment as the seller serves it."""
     return hashlib.sha256(octets).hexdigest()
 
 
@@ -149,7 +149,7 @@ class Demo:
                 f"Ordered {quantity} x {o.title} from {found.label} at the price you agreed, {feeds.dollars(p.total_cents)}"
                 + (f" (listed at {feeds.dollars(listed)})" if p.total_cents != listed else "") + f". Order {p.order_id}.")
         if check.ok:
-            both = " and names the checkout mandate and the payment mandate your agent signed after you approved" if p.mandates else ""
+            both = " and names the checkout mandate your agent signed after you approved" if p.mandates else ""
             lines = (head, f"The order carries our evidence link (deal {p.deal_id}), and the signed record it links matches this "
                            f"purchase{both}. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "
                            f"your key; the seller's window tells its owner that the order was placed. {NOTE}")

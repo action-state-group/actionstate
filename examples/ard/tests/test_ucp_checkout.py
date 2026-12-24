@@ -6,15 +6,16 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import threading
 import uuid
 
 import pytest
 
-from ucp import catalog, checkout, shopper
+from ucp import catalog, checkout, shopper, profile
 
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
-CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
+CARD = {"form": "standard_history/6", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
         "uri": "https://buyer.example/evidence"}
 COMMITMENT = b'{"seller":"alder","terms":"standing"}'  # the signed commitment document as the seller serves it
 TERMS = {"digest": hashlib.sha256(COMMITMENT).hexdigest()}  # what the buyer read through ARD
@@ -274,11 +275,19 @@ def test_the_validator_refuses_a_checkout_whose_total_is_not_a_number(store):
 # -- the buyer's side: buy() checks the seller's answer against what was agreed ---------------------------------------------
 
 
+def _profile(store):
+    """The seller's UCP profile as served: the capabilities and the evidence link's config."""
+    return json.dumps(profile.business_profile("https://demo-seller.invalid/mcp",
+                                               checkout.capabilities(config=store.profile_config())))
+
+
 def _read(store, caller=ME):
     """The seller's ``ard_get`` over ``store``."""
     def read(path):
         if path.startswith("/commitments/"):
             return COMMITMENT.decode()
+        if path == profile.WELL_KNOWN:
+            return _profile(store)
         text = store.record_text(path[len("/records/"):-len(".json")], caller)
         if text is None:
             raise RuntimeError("no such page")

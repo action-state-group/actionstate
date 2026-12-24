@@ -128,8 +128,8 @@ def test_steps_prints_what_the_buyer_sent_and_got_for_find_and_buy(placed, capsy
     assert show.main(["steps", "U4"]) == 0
     u4 = capsys.readouterr().out
     headers = [ln.split()[1:4] for ln in u4.splitlines() if ln.startswith("=== ")]
-    assert headers == [["U4", "kestrel", "create_checkout"], ["U4", "kestrel", "ard_get"], ["U4", "kestrel", "ard_get"],
-                       ["U4", "kestrel", "complete_checkout"], ["U4", "kestrel", "get_order"], ["U4", "kestrel", "ard_get"]]
+    assert headers == [["U4", "kestrel", "create_checkout"], ["U4", "kestrel", "ard_get"], ["U4", "kestrel", "ard_get"], ["U4", "kestrel", "ard_get"],
+                       ["U4", "kestrel", "complete_checkout"], ["U4", "kestrel", "get_order"], ["U4", "kestrel", "ard_get"], ["U4", "kestrel", "ard_get"]]
     assert "checkout_mandate" in u4 and "org.agentactioncapsule.shopping.evidence_link" in u4 and "get_order" in u4
     assert "/records/deal-" in u4  # the record fetch
     assert "BEGIN" not in u4 and "private" not in u4.lower() and "seed" not in u4.lower()  # no key material

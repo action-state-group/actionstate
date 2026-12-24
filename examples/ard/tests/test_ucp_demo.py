@@ -14,7 +14,7 @@ import seller_mcp
 from ucp import demo
 
 BUYER = Ed25519PrivateKey.from_private_bytes(bytes([5]) * 32)
-CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
+CARD = {"form": "standard_history/6", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
         "uri": "https://buyer.example/evidence"}
 COMMIT = {"alder": b'{"seller": "alder"}', "kestrel": b'{"seller": "kestrel"}'}
 

@@ -7,17 +7,15 @@ The five MCP tools are ``create_checkout``, ``get_checkout``, ``update_checkout`
 ``cancel_checkout``. A request the binding cannot take is JSON-RPC -32602 (:class:`CheckoutError`); a checkout that does not
 exist, or a state that does not allow the call, is a UCP message with ``ucp.status: "error"`` (:func:`_error`).
 
-Known gap, owned by part 4 (the linked record, evidencebook#2032): the evidence link's ``terms`` points at the seller's signed
-commitment document as served (``digest`` is the SHA-256 of those octets), not yet at an AAC capsule sealing the terms, and
-a demo seller on this computer serves over HTTP, where the extension's schema asks for HTTPS (UCP's HTTPS requirement is
-open point 3.2 of the design note)."""
+The evidence link's ``terms`` names a ``commerce.terms`` capsule over the seller's signed commitment document
+(:mod:`ucp.capsules`). A demo seller on this computer serves over HTTP, so the ``https`` URIs the links carry name records
+and are not pages (UCP's HTTPS requirement is open point 3.2 of the design note)."""
 from __future__ import annotations
 
 import contextlib
 import copy
 import datetime
 import fcntl
-import hashlib
 import json
 import os
 import re
@@ -38,7 +36,7 @@ CAP_AP2 = "dev.ucp.common.payment.ap2_mandate"
 CAP_DISCOUNT = "dev.ucp.shopping.discount"
 CAP_EVIDENCE = "org.agentactioncapsule.shopping.evidence_link"
 EVIDENCE_VERSION = "2026-12-16"
-CARD_FORM = "standard_history/5"  # the buyer card form a seller reads
+CARD_FORM = "standard_history/6"  # the buyer card form a seller reads
 TERMS_NAME = "terms-standing"  # the record name of a seller's standing terms capsule
 HANDLER = "com.evidencebook.demo.simulated_payment"
 HANDLER_ID = "simulated"
@@ -422,7 +420,15 @@ class Store:
     def get_checkout(self, arguments, caller: str | None = None) -> dict:
         with self._lock:
             _, c = self._find(arguments, caller)
-            return _error("not_found", "no such checkout") if c is None else self._view(c)
+            if c is None:
+                return _error("not_found", "no such checkout")
+            return self._answer(c)
+
+    def _answer(self, c: dict) -> dict:
+        """``c`` as an answer now: for a completed one, the answer that placed its order, signature included, which its deal
+        capsule commits to (an ES256 signature made again would differ)."""
+        done = self._completed.get(c["id"])
+        return copy.deepcopy(done) if done is not None else self._view(c)
 
     def update_checkout(self, arguments, caller: str | None = None) -> dict:
         with self._lock:
@@ -489,7 +495,7 @@ class Store:
             if self.require_mandate and mandate != self._placed_with.get(c["id"]):
                 return _error("mandate_required" if mandate is None else "mandate_scope_mismatch",
                               "this checkout was placed on another mandate", "recoverable")
-            return self._view(c)
+            return self._answer(c)
         if c["status"] != READY:
             return _error("invalid_state", f"the checkout is {c['status']}")
         if self.require_mandate:
@@ -539,11 +545,6 @@ class Store:
         self._serve(deal_id, deal_id, capsule)
         self._serve(f"{deal_id}-ids", deal_id, {"deal_id": deal_id, "checkout_id": c["id"], "order_id": order["id"]})
         self._deals[order["id"]] = (deal_id, capsule)
-
-    def completed_answer(self, checkout_id: str) -> dict:
-        """The answer that placed the order of ``checkout_id``, byte for byte what its deal capsule commits to."""
-        with self._lock:
-            return copy.deepcopy(self._completed[checkout_id])
 
     def record_text(self, name: str, caller: str | None = None) -> str | None:
         """A record as served at ``/records/<name>.json``: the standing terms to anyone; a deal's to the key that opened its

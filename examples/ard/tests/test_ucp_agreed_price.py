@@ -12,8 +12,8 @@ import pytest
 
 import threading
 
-from ucp import ap2, catalog, checkout, shopper
-from test_ucp_checkout import CARD, COMMITMENT, ME, META, OTHER, PAY, TERMS, _complete, _direct, _offer, _on, _read
+from ucp import ap2, catalog, checkout, profile, shopper
+from test_ucp_checkout import CARD, COMMITMENT, ME, META, OTHER, PAY, TERMS, _complete, _direct, _offer, _on, _profile, _read
 
 DEAL = "deal-0123456789abcdef"
 AGREED = 20000  # a counter-offer on the list price of 24000
@@ -271,6 +271,8 @@ def _signed_world(agreed=AGREED):
     p = shopper.buy(_direct(st), _offer(st), 1, CARD, agreed, TERMS["digest"], plat, [st.merchant_jwk, st.records.jwk()], approved=True, agreement=ag, read=_read(st))
 
     def ard_get(path):
+        if path == profile.WELL_KNOWN:
+            return _profile(st)
         text = st.record_text(path[len("/records/"):-len(".json")], ME)
         if text is None:
             raise RuntimeError("no such page")
