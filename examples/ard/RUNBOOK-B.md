@@ -260,7 +260,7 @@ Show me the case.
 ### Run 16. Becket's window: return the dock (Act 3)
 
 ```
-Return the dock to Tallbrook, used.
+Used. Return it.
 ```
 
 **Expect:**
