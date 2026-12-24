@@ -79,6 +79,9 @@ docker compose up -d
 
 The sellers keep their keys.
 
+For your zone the buyer's screens do not say Action State runs the sellers: they name your domain and say Action State
+has not checked who runs them.
+
 ## Keeping it
 
 - Restarting or rebuilding the containers keeps each seller's key and book.
@@ -101,7 +104,6 @@ The sellers keep their keys.
 
   The publisher is the origin's host or its parent domain. The tree lists the sellers under its own made-up names
   (Aldermoss and Kestrelwick Badge Works).
-- **The buyer's screens say the sellers are run by Action State.** They say so for every seller on this path, yours too.
 - **Both sellers, under one zone.** You cannot host one of them alone.
 
 These are tracked in [#1744](https://github.com/action-state-group/actionstate/issues/1744).
