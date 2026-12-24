@@ -137,26 +137,50 @@ func pyYAMLInt(s string) (int64, bool) {
 
 // parseSource reads a pack source's YAML.
 func parseSource(text []byte) (any, error) {
+	v, _, err := readSource(text)
+	return v, err
+}
+
+// readSource is parseSource and, for an admission source, what the text rules
+// refuse in it (textIssues).
+func readSource(text []byte) (any, issueList, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(text))
 	var doc yaml.Node
 	if err := dec.Decode(&doc); err != nil {
 		if errors.Is(err, io.EOF) {
-			return nil, nil
+			return nil, nil, nil
 		}
-		return nil, err
+		return nil, nil, err
 	}
 	var more yaml.Node
 	switch err := dec.Decode(&more); {
 	case err == nil:
-		return nil, errors.New("a pack source is one YAML document")
+		return nil, nil, errors.New("a pack source is one YAML document")
 	case !errors.Is(err, io.EOF):
-		return nil, err
+		return nil, nil, err
 	}
 	// fromNode names a recursive alias itself, with its line.
 	if err := canon.CheckExpansion(&doc); errors.Is(err, canon.ErrExpansion) {
-		return nil, err
+		return nil, nil, err
 	}
-	return fromNode(&doc, map[*yaml.Node]bool{})
+	var lint issueList
+	if isAdmissionNode(&doc) {
+		lint = textIssues(&doc)
+		markKeys(&doc)
+	}
+	v, err := fromNode(&doc, map[*yaml.Node]bool{})
+	return v, lint, err
+}
+
+// isAdmissionNode says the document states scope.kind admission.
+func isAdmissionNode(doc *yaml.Node) bool {
+	var head struct {
+		Scope struct {
+			Kind string `yaml:"kind"`
+		} `yaml:"scope"`
+	}
+	_ = doc.Decode(&head) // a source that does not decode this way is not one
+	return head.Scope.Kind == "admission"
 }
 
 func fromNode(n *yaml.Node, open map[*yaml.Node]bool) (any, error) {

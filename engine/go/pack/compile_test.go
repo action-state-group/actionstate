@@ -48,7 +48,7 @@ func TestCompileRefusals(t *testing.T) {
 		Issues             []string
 	}
 	var cases []refusal
-	for _, name := range []string{"refusals.json", "refusals_deal.json"} {
+	for _, name := range []string{"refusals.json", "refusals_deal.json", "refusals_admission.json"} {
 		raw, err := os.ReadFile("testdata/compile/" + name)
 		if err != nil {
 			t.Fatal(err)

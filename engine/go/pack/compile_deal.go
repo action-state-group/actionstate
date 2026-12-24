@@ -394,7 +394,7 @@ func writeDealJCS(b *strings.Builder, v any) error {
 		b.WriteByte(']')
 	case *pyMap:
 		keys := slices.Clone(x.keys)
-		slices.Sort(keys) // the members of a deal pack are ASCII, where byte order is JCS's
+		slices.SortFunc(keys, utf16Less)
 		b.WriteByte('{')
 		for i, k := range keys {
 			if i > 0 {
