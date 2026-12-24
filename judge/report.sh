@@ -114,6 +114,10 @@
 # wording.en.sha256) with no flag; --wording replaces it whole, so it must name
 # a layout.grouping. The report-spec path passes the pack through as it is.
 #
+# The settlement page at --out embeds no record payload (actionstate#2908). For the inference-deals pack
+# report.sh also writes <out>-owner.html, the node owner's own page with the full records and each
+# exchange named (from the evaluator's rollup/exchanges.json). It is not sealed and nothing hands it on.
+#
 # --receipts FILE hands the sealed settlement report each deal's receipt, so the
 # page can open it from the deal's line (capsules-plugin#336, evidencebook#764).
 # FILE is what the plugin's settlement-report.sh writes: a JSON list of
@@ -221,6 +225,14 @@ done
 [[ ! -d "$OUT" ]] || { echo "report.sh: --out $OUT is a directory; give the page's file path" >&2; exit 2; }
 # A page without .html or .htm opens in a browser as source, so --out must name one that does.
 case "$OUT" in *.html|*.htm|/dev/null) ;; *) echo "report.sh: --out $OUT is not named like a page; end it in .html, e.g. report.html" >&2; exit 2 ;; esac
+# An older capsulectl puts every deal's records into the inference-deals page that is handed over
+# (actionstate#2908): refused here, before --seal removes an earlier page or anything is written. (The
+# subcommand is in an array so compiler/tests/test_presentation_digest.py still sees one real build call.)
+if [[ "$(jq -r '.evaluator? // empty' "$SPEC" 2>/dev/null)" == "inference_deals" ]]; then
+  HELP_CMD=(book report build --help)
+  { OWNER_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}" 2>/dev/null) && grep -q -e '--owner-page' <<<"$OWNER_HELP"; } \
+    || { echo "report.sh: this capsulectl ($CAPSULECTL) would put the deals' full records into the settlement page, or did not answer; update it (nothing was written)" >&2; exit 2; }
+fi
 if [[ "$SEAL" -eq 1 ]]; then rm -f "$OUT"; fi
 # Subject history (evidencebook-skills#950): a copy handed to someone else is built with --subject-tier shared,
 # the producer's salt and a share id picked fresh for that share, so a contact's handle never carries from one
@@ -872,6 +884,24 @@ if ! publish_page "$publish_mode"; then
   fail "the page was not handed over (above); it stays in $WORK/report.html"
 fi
 build_record "$OUT"
+# A settlement page holds no record payload (actionstate#2908). The node owner also gets a second page that
+# keeps them and names each exchange; it is never sealed, never --out, and nothing hands it on.
+if [[ "${EVALUATOR:-}" == "inference_deals" ]]; then
+  OWNER_OUT="${OUT%.html}-owner.html"
+  REPORT_EXTRA=(--owner-page --exchanges "$WORK/rollup/exchanges.json")
+  # Built under its own name, which the page's check line states. It replaces only an earlier page of its own:
+  # anything else at that name may be a file the person hands on.
+  mkdir "$PAGE_DIR/mine"
+  PAGE="$PAGE_DIR/mine/$(basename "$OWNER_OUT")"
+  if [[ -e "$OWNER_OUT" || -L "$OWNER_OUT" ]] && ! grep -qF '<div class="aac-banner" data-settlement-owner role="status">' "$OWNER_OUT" 2>/dev/null; then
+    echo "report.sh: $OWNER_OUT exists and is not your own page, so it was left as it is and no own page was written" >&2
+  elif build_page ${CHARTS_ARGS[@]+"${CHARTS_ARGS[@]}"} >"$WORK/owner-build.json" 2>"$WORK/owner-build.err" && mv -f "$PAGE" "$OWNER_OUT"; then
+    echo "your own page, with the full records (do not forward it): $OWNER_OUT"
+  else
+    cat "$WORK/owner-build.err" >&2
+    echo "report.sh: your own page was not written; the report at $OUT is complete" >&2
+  fi
+fi
 if [[ ${#CHARTS_ARGS[@]} -gt 0 ]]; then write_calendar_record "drawn"
 elif [[ "$MODE" == "no-judge" ]]; then write_calendar_record "none: a report spec declares no calendar view"
 else write_calendar_record "none: the pack declares no calendar view"; fi

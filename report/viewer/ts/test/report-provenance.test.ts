@@ -300,10 +300,30 @@ for (const { card, file, page } of CARDS) {
     const { bundle } = await sealEvidenceBundle(source);
     const judge = line(block(await render(bundle), page), "judge");
     expect(judge.dataset.state).toBe("withheld");
+    // The compliance fixture's three recomputed claims had no judge to
+    // withhold (actionstate#2908).
+    const recomputed = card === "EU" ? 3 : 0;
     expect(judge.textContent).toBe(
-      `not in this bundle: the judge's reports are withheld (${total} of ${total})`,
+      recomputed === 0
+        ? `not in this bundle: the judge's reports are withheld (${total} of ${total})`
+        : `the reports for ${total - recomputed} of ${total} results are withheld, so their judge is not in this bundle; ${recomputed} of ${total} results recomputed, not judged: checker not stated (${recomputed})`,
     );
     expect(judge.textContent).not.toMatch(/pin [0-9a-f]/u);
+  });
+
+  it(`${card} card: judge absent: recomputed claims with no report in the page say not judged, never withheld (actionstate#2908)`, async () => {
+    const source = fixture(file);
+    const total = reports(source).length;
+    const resultDoc = ((source.disclosures as Obj).result as Obj)
+      .agent_input as Obj;
+    for (const claim of resultDoc.claims as Obj[]) claim.tier = "recomputed";
+    withholdAll(source);
+    const { bundle } = await sealEvidenceBundle(source);
+    const judge = line(block(await render(bundle), page), "judge");
+    expect(judge.textContent).toContain(
+      `${total} of ${total} results recomputed, not judged: checker not stated (${total})`,
+    );
+    expect(judge.textContent).not.toContain("withheld");
   });
 
   it(`${card} card: witness absent: "None.", never a witness the bundle does not name`, async () => {

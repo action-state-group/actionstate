@@ -227,6 +227,12 @@ with no model; steps 2 to 5 are the same.
    it and the line "The wording pack supplied with this page was refused" must not
    (`judge/tests/fresh_env_deals.sh` does this). A worded page gets no permalink, by
    design: the permalink would carry the bundle without the words.
+
+   A settlement page embeds no record payload, so it is the one to hand over. For the
+   inference-deals pack report.sh also writes `<out>-owner.html`, the owner's own page with
+   the full records: never attach, send or publish it. A settlement page built before this
+   (actionstate#2908) holds amounts, models and the other side's node id even with receipts
+   off; tell the person not to forward one.
 5. **Check.** `capsulectl book report check --profile NAME --page report.html` must say
    `match`. Anything else (`mismatch`, `no sealed record`, `not covered by a checkpoint`)
    is reported verbatim and the page is not handed over.

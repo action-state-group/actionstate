@@ -1,0 +1,95 @@
+package report
+
+import (
+	"errors"
+	stdhtml "html"
+	"slices"
+	"strings"
+
+	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+// A settlement report (the inference-deals contract, or the settlement card) is
+// made to be passed on, and its deals' records hold their amounts, models and
+// the other side's node id, which the page never shows. So the page it builds
+// embeds no record payload (actionstate#2908): each record stays as its
+// Capsule, header and digests, and the Result, which holds none of those, stays
+// whole. Every check, and the pairing of receipts with deals, runs on the
+// bundle as given, before anything is left out.
+
+const (
+	inferenceDealsContract = "inference-deals@"
+	payloadsExtension      = "evidencebook/payloads"
+	producerKeyExtension   = "producer-key/v1"
+
+	sharedPageNotice         = "The deal records are not in this file. It can show that this report hasn't changed since it was sealed, not that its results are right. To check a deal, ask the sender for its receipt."
+	sharedPageReceiptsNotice = "Apart from the receipts included here, the deal records are not in this file. It can show that this report hasn't changed since it was sealed, not that its results are right. To check a deal, ask the sender for its receipt."
+	ownerPageNotice          = "This is your own page. Don't forward it: the file holds your full deal records, including amounts, models and the other side's node id, even where the page doesn't show them. To share, use the report without them."
+)
+
+// settlementPage reports whether a page is a settlement report: of the
+// inference-deals contract under any card, or drawn under the settlement card.
+func settlementPage(card string, contracts []string) bool {
+	return card == "settlement" || slices.ContainsFunc(contracts, func(c string) bool {
+		return strings.HasPrefix(c, inferenceDealsContract)
+	})
+}
+
+// withoutRecords takes every record payload out of the bundle a settlement page
+// embeds: all disclosures but the root's (the Result), and every extension but
+// the ones the page is drawn from, so a payload carried under a name added
+// later is left out too.
+func withoutRecords(bundle map[string]interface{}, root string) {
+	if disclosures, ok := bundle["disclosures"].(map[string]interface{}); ok {
+		for id := range disclosures {
+			if id != root {
+				delete(disclosures, id)
+			}
+		}
+	}
+	extensions, ok := bundle["extensions"].(map[string]interface{})
+	if !ok {
+		return
+	}
+	for name := range extensions {
+		switch name {
+		case presentation.CardExtension, presentation.PresentationExtension, contractReportExtension, producerKeyExtension:
+		default:
+			delete(extensions, name)
+		}
+	}
+}
+
+// pageNotice is the sentence, and on the owner's page the list of exchanges,
+// put at the top of a settlement report. It is part of the page's own HTML, so
+// the page's seal covers it.
+func pageNotice(sentence string, lines []string, owner bool) string {
+	var b strings.Builder
+	mark := "data-settlement-shared"
+	if owner {
+		mark = "data-settlement-owner"
+	}
+	b.WriteString(`<div class="aac-banner" ` + mark + ` role="status"><strong>` + stdhtml.EscapeString(sentence) + `</strong>`)
+	if len(lines) > 0 {
+		b.WriteString("<ul>")
+		for _, line := range lines {
+			b.WriteString("<li>" + stdhtml.EscapeString(line) + "</li>")
+		}
+		b.WriteString("</ul>")
+	}
+	b.WriteString("</div>")
+	return b.String()
+}
+
+// withPageNotice puts notice first in the page's body.
+func withPageNotice(page, notice string) (string, error) {
+	start := strings.Index(page, "<body")
+	if start >= 0 {
+		if end := strings.Index(page[start:], ">"); end >= 0 {
+			at := start + end + 1
+			return page[:at] + notice + page[at:], nil
+		}
+	}
+	return "", cli.Hint(errors.New("page has no body"), "the settlement report's page has no body to carry its notice; nothing was written")
+}

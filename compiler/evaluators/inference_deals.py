@@ -774,8 +774,44 @@ def _subject_bundle(deal, receipts):
     return digests.pop() if digests else None
 
 
+def exchange_line(case_id, deal):
+    """One line naming the deal for the node owner's own page (actionstate#2908):
+    case number, date, bought from or sold to, the other side's node id, model,
+    and the amount paid or invoiced. A detail the records do not hold, or hold
+    differently in two places, is left out. It is never part of the Result."""
+    def one(values):
+        found = {v for v in values if isinstance(v, str) and v and v != "unknown"}
+        return found.pop() if len(found) == 1 else None
+
+    def provenance(member):
+        return member.get("serving_provenance") or {}
+
+    parts = [case_id, _iso(deal.first)[:10]]
+    side = one(deal.roles)
+    if side in ("payer", "provider"):
+        key = "served_by_node_id" if side == "payer" else "requesting_party"
+        other = one(provenance(m).get(key) for _, _, m in deal.exchanges)
+        verb = "bought from" if side == "payer" else "sold to"
+        parts.append(f"{verb} {other}" if other else verb.split()[0])
+    invocations = [_attestation(body).get("invocation") or {} for _, body, _ in deal.exchanges]
+    model = one(i.get("resolved_model_id") or i.get("requested_model_id") for i in invocations)
+    if model:
+        parts.append(model)
+    invoices = [m for _, m in deal.observations if m.get("phase") in INVOICE_PHASES]
+    settled = [m for _, m in deal.observations if m.get("phase") in SETTLEMENT_PHASES
+               and m.get("source") == "wallet_reported"]
+    paired = [[s for s in settled if _join(i, s)] for i in invoices]
+    paid = bool(invoices) and all(paired)
+    # Both sides of one deal in one book observe the same payment twice: count each once.
+    amounts = {(m.get("payment_hash"), m.get("segment")): _amount(m)
+               for m in ([s for found in paired for s in found] if paid else invoices)}
+    if amounts and None not in amounts.values():
+        parts.append(f"{sum(amounts.values())} msat {'paid' if paid else 'invoiced'}")
+    return " · ".join(parts)
+
+
 def build_result(records, compiled, date, generated_at, policy=None, unverified=None, leg_unverified=None,
-                 receipts=None):
+                 receipts=None, exchanges=None):
     """Pure: the book's records -> (Result v0 document, summary). No I/O.
     `unverified` maps the book capsule ids that did not verify to UNVERIFIED or
     UNTRUSTED; those records are never read as evidence (see the module docstring).
@@ -784,7 +820,8 @@ def build_result(records, compiled, date, generated_at, policy=None, unverified=
     reasons; such a leg never makes a payment countersigned.
     `receipts` maps an exchange record's capsule id to its receipt's bundle
     digest (receipt_digests); each claim of a deal with one is given
-    `subject_bundle` (see Subject bundles in the module docstring)."""
+    `subject_bundle` (see Subject bundles in the module docstring).
+    A list given as `exchanges` gets one exchange_line per deal, in claim order."""
     unverified = unverified or {}
     leg_unverified = leg_unverified or {}
     bad = [(cid, body, unverified[cid]) for cid, body in records if cid in unverified]
@@ -839,6 +876,8 @@ def build_result(records, compiled, date, generated_at, policy=None, unverified=
                 counts["leg_rows"][e["reason"]] = counts["leg_rows"].get(e["reason"], 0) + 1
         n += 1
         case_id = f"d{n}"
+        if exchanges is not None:
+            exchanges.append(exchange_line(case_id, deal))
         tiers = {c: "recomputed" for c in verdicts}
         rollups.append((case_id, verdicts, {c: cited.get(c) for c in verdicts}, tiers))
         extras_by_case[case_id] = extras
@@ -976,8 +1015,9 @@ def main(argv=None):
                              "that period has not closed")
         receipts = receipt_digests(json.loads(args.receipts.read_text())) if args.receipts else None
         records, unverified, leg_unverified = read_book(args.capsulectl, args.profile)
+        exchanges = []
         doc, summary = build_result(records, compiled, date, args.generated_at, policy, unverified, leg_unverified,
-                                    receipts)
+                                    receipts, exchanges)
     except (DealsError, EvidenceUnavailable, ValueError) as e:
         print(json.dumps({"error": str(e)}, indent=2))
         return 2
@@ -985,6 +1025,7 @@ def main(argv=None):
     w = doc["x-window"]
     out = args.out / f"result-v0-{w['from'][:10]}_{w['to'][:10]}.json"
     out.write_text(json.dumps(doc, indent=2))
+    (args.out / "exchanges.json").write_text(json.dumps(exchanges, indent=2))
     summary["out"] = str(out)
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))

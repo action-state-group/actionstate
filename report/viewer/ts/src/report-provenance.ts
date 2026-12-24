@@ -361,6 +361,15 @@ export async function tallyJudges(
       addPin(pin.digest, pin.components, pin.producerStated);
       continue;
     }
+    // A recomputed claim had no judge, so a report left out of the page is
+    // not a judge's report withheld (actionstate#2908, #2801).
+    if (
+      claim.tier === "recomputed" &&
+      (state === "not_carried" || state === "withheld")
+    ) {
+      recomputedUnnamed += 1;
+      continue;
+    }
     if (state === "not_carried") {
       notCarried += 1;
       continue;
@@ -708,8 +717,10 @@ export function judgeLine(
   if (tally.unnamed > 0)
     parts.push(w.t("prov.judge.unnamed", { of: of("unnamed", tally.unnamed) }));
   const judged = tally.pins.length;
+  // Withheld when every result that could have had a judge has its report
+  // withheld; a recomputed one had none (actionstate#2908).
   const state: ProvenanceState =
-    tally.withheld === tally.cited
+    tally.withheld > 0 && tally.withheld === tally.cited - recomputed
       ? "withheld"
       : judged > 1 ||
           (judged === 1 &&

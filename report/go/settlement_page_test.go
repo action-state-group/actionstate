@@ -1,0 +1,139 @@
+package report
+
+import (
+	"bytes"
+	"compress/flate"
+	"compress/gzip"
+	"compress/zlib"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// everything is the page's text with its packed bundle inflated and every long
+// base64 string read as text, so a value left anywhere in the file is found.
+func everything(t *testing.T, page []byte) string {
+	t.Helper()
+	all := string(page)
+	for _, m := range regexp.MustCompile(`(?s)<script type="application/x-aac-bundle-deflate">(.*?)</script>`).FindAllStringSubmatch(all, -1) {
+		packed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(m[1]))
+		require.NoError(t, err)
+		var out []byte
+		for _, open := range []func(io.Reader) (io.Reader, error){
+			func(r io.Reader) (io.Reader, error) { return zlib.NewReader(r) },
+			func(r io.Reader) (io.Reader, error) { return gzip.NewReader(r) },
+			func(r io.Reader) (io.Reader, error) { return flate.NewReader(r), nil },
+		} {
+			if r, err := open(bytes.NewReader(packed)); err == nil {
+				if out, err = io.ReadAll(r); err == nil {
+					break
+				}
+			}
+		}
+		require.NotEmpty(t, out, "the packed bundle inflates")
+		all += string(out)
+	}
+	for _, run := range regexp.MustCompile(`[A-Za-z0-9+/_-]{40,}`).FindAllString(all, -1) {
+		if b, err := base64.RawURLEncoding.DecodeString(strings.NewReplacer("+", "-", "/", "_").Replace(run)); err == nil {
+			all += string(b)
+		}
+	}
+	return all
+}
+
+// disclosedMarker is a value that only a record payload of the fixture holds.
+func disclosedMarker(t *testing.T) string {
+	t.Helper()
+	page, err := Build(mustRead(t, settlementBundle), View{Card: "settlement", ContractReport: true, OwnerPage: true})
+	require.NoError(t, err)
+	bundle := decodedBundle(t, mustRead(t, settlementBundle))
+	root := bundle["root"].(string)
+	for id, members := range bundle["disclosures"].(map[string]interface{}) {
+		if id == root {
+			continue
+		}
+		for _, value := range members.(map[string]interface{}) {
+			m := regexp.MustCompile(`"[a-z_]+":"[^"\\]{12,40}"`).FindString(string(mustMarshal(t, value)))
+			if m != "" && !strings.Contains(string(mustMarshal(t, map[string]interface{}{"d": bundle["disclosures"].(map[string]interface{})[root], "r": bundle["records"]})), m) {
+				require.Contains(t, everything(t, page.HTML), m, "the owner's page holds the records")
+				return m
+			}
+		}
+	}
+	require.Fail(t, "the fixture discloses nothing a marker can be made of")
+	return ""
+}
+
+// A settlement report embeds no record payload, whatever card draws it, with
+// or without receipts (actionstate#2908).
+func TestASettlementReportEmbedsNoRecordPayload(t *testing.T) {
+	marker := disclosedMarker(t)
+	raw := mustRead(t, settlementBundle)
+	for name, view := range map[string]View{
+		"settlement card": {Card: "settlement", ContractReport: true},
+		"with a receipt":  settlementView(t, carried(t)),
+	} {
+		page, err := Build(raw, view)
+		require.NoError(t, err, name)
+		assert.Equal(t, "VALID", page.Verdict, name)
+		all := everything(t, page.HTML)
+		if name != "with a receipt" {
+			assert.NotContains(t, all, marker, name)
+			assert.Contains(t, string(page.HTML), "The deal records are not in this file.", name)
+			assert.NotContains(t, string(page.HTML), "Apart from the receipts", name)
+		} else {
+			assert.Contains(t, string(page.HTML), "Apart from the receipts included here, the deal records are not in this file.", name)
+		}
+		assert.NotContains(t, all, `"evidencebook/payloads":{`, name)
+		_, err = page.Permalink("")
+		assert.ErrorContains(t, err, "permalink", name)
+	}
+}
+
+// The owner's page keeps the records, says so, and lists the exchanges it was
+// given; nothing else may ask for either.
+func TestTheOwnersPageKeepsTheRecordsAndNamesTheExchanges(t *testing.T) {
+	raw := mustRead(t, settlementBundle)
+	page, err := Build(raw, View{Card: "settlement", ContractReport: true, OwnerPage: true, Exchanges: []string{"d1 · bought from <Becket> · 300 msat paid"}})
+	require.NoError(t, err)
+	html := string(page.HTML)
+	assert.Contains(t, html, "This is your own page. Don&#39;t forward it")
+	assert.Contains(t, html, "<li>d1 · bought from &lt;Becket&gt; · 300 msat paid</li>")
+	assert.NotContains(t, html, "The deal records are not in this file.")
+
+	shared, err := Build(raw, View{Card: "settlement", ContractReport: true})
+	require.NoError(t, err)
+	assert.NotContains(t, string(shared.HTML), "This is your own page")
+
+	_, err = Build(raw, View{Card: "settlement", ContractReport: true, Exchanges: []string{"d1"}})
+	assert.ErrorContains(t, err, "owner's page alone")
+}
+
+func decodedBundle(t *testing.T, raw []byte) map[string]interface{} {
+	t.Helper()
+	var bundle map[string]interface{}
+	require.NoError(t, json.Unmarshal(raw, &bundle))
+	return bundle
+}
+
+func mustMarshal(t *testing.T, value interface{}) []byte {
+	t.Helper()
+	raw, err := json.Marshal(value)
+	require.NoError(t, err)
+	return raw
+}
+
+// The inference-deals contract makes a settlement report under any card, so a
+// card override can't bring the records back; another pack's page is unchanged.
+func TestWhichPagesAreSettlementReports(t *testing.T) {
+	for _, card := range Cards() {
+		assert.True(t, settlementPage(card, []string{"inference-deals@0.1.4"}), card)
+		assert.Equal(t, card == "settlement", settlementPage(card, []string{"airline-support@1.0.0"}), card)
+	}
+}
