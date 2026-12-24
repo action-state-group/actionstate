@@ -1,1 +1,1 @@
-- The EU AI Act pack (0.5.6) counts its Art 26(11) row as met only when the customer was told an AI made the decision; an AI that was only obvious from the conversation now reads not met (#1831).
+- The EU AI Act pack (0.5.6) counts its Art 26(11) row as met only when the customer was told in the conversation that an AI made or helped make the decision; a greeting that says "I am an AI assistant", or an AI that was only obvious, now reads not met (#1831).

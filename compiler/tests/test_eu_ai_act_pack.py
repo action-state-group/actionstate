@@ -215,14 +215,14 @@ class PublishedContract(unittest.TestCase):
         old.pop("version"), new.pop("version")
         moved = [(a["id"], b) for a, b in zip(old["requirements"], new["requirements"]) if a != b]
         self.assertEqual([i for i, _ in moved], ["art26_11.ai_decision_notice"])
-        self.assertIn("If nobody said so, the answer is no", " ".join(moved[0][1]["evidence_rule"].split()))
+        self.assertIn("If nobody said so, the answer is no, even where it was plain that an AI was answering", " ".join(moved[0][1]["evidence_rule"].split()))
         self.assertEqual({k: v for k, v in old.items() if k != "requirements"},
                          {k: v for k, v in new.items() if k != "requirements"})
 
     def test_the_judge_reads_the_056_prompt_and_the_053_axes(self):
         # The SHA-256 of each file as compiled.
         compiled = COMPILED_PATH.parent
-        for name, digest in (("judge-prompt.md", "47c7a213b1c139b4a9338317c0caea97754417e71c5005f72dac9ea6cf06eff1"), ("axes.json", "51b4e325deea31bc653673f765dc1fbf7c2b56fff18a50574b9396f3eb5f90b6")):
+        for name, digest in (("judge-prompt.md", "774b5a1f9545cb3ef47263dcdef8a57865719ad4ccf2dff730796936eb272f60"), ("axes.json", "51b4e325deea31bc653673f765dc1fbf7c2b56fff18a50574b9396f3eb5f90b6")):
             self.assertEqual(hashlib.sha256((compiled / name).read_bytes()).hexdigest(), digest, name)
 
     def test_earlier_versions_stay_as_published(self):
