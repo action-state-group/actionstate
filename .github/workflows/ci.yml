@@ -1502,8 +1502,7 @@ jobs:
           suite = root if root.tag == "testsuite" else root[0]
           tests, skipped = int(suite.get("tests")), int(suite.get("skipped"))
           print(f"{tests} tests, {skipped} skipped")
-          # One test skips by design: capacity_exceeded is unregistered under evidence-interop/0.
-          assert tests > 650 and skipped == 1, (tests, skipped)
+          assert tests > 600 and skipped == 0, (tests, skipped)
           PY
       - name: The schema checkers of the moved specs
         env:

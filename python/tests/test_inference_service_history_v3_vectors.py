@@ -3,7 +3,7 @@
 from their inputs alone.
 
 Each case runs through the evaluator of ``test_inference_service_history_v0_vectors.py``, loaded
-here as a separate instance under ``evidence-interop/1``, which reads ``witness_named`` and the
+here as a separate instance under ``evidence-interop/3``, which reads ``witness_named`` and the
 receipts carried beside the envelope under the definition's revision (§5.2, §8.2). The result must
 equal the case's whole ``expected`` block, the line each case shows must be the ``/3`` wording
 pack's string, and the generator must regenerate the directory byte for byte.
@@ -43,7 +43,7 @@ def _load(name: str, **flags: object):
     return module
 
 
-base = _load("inference_service_history_vectors_for_v3", _PROFILE_VERSION=1)
+base = _load("inference_service_history_vectors_for_v3")
 BY_ID = {c["id"]: c for c in CASES}
 
 
@@ -51,7 +51,7 @@ def test_corpus_shape():
     assert DATA["count"] == len(CASES) == 19
     assert sum(1 for c in CASES if c["expected"].get("accepted")) == 12
     assert [c["id"] for c in CASES if c["kind"] == "refusal"] == ["refused-v3-witness-state-unknown"]
-    assert DATA["profile"] == "evidence-interop/1" and DATA["history_profile"] == "inference-service-history/3"
+    assert DATA["profile"] == "evidence-interop/3" and DATA["history_profile"] == "inference-service-history/3"
 
 
 @pytest.mark.parametrize("case", HISTORY_CASES, ids=[c["id"] for c in HISTORY_CASES])

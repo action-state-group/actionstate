@@ -52,15 +52,15 @@ CI also runs sets it does not vendor, from agent-action-capsule's default branch
 head at run time (each job records the commit): the interop profile's conformance
 vectors and registry conformance.
 
-The interop profile's vectors, counted at agent-action-capsule `ceeb4412453b`: 55
-under `evidence-interop/0` and 62 under `evidence-interop/1`. A responder's
-replies are run or mutated against them; the rest are skipped, and none fail.
+The interop profile's vectors, counted at agent-action-capsule `8e4a5d13d3a7`: 78
+under `evidence-interop/3`. A responder's replies are run or mutated against them;
+the rest are skipped, and none fail.
 
-| Responder | `/0` passed, skipped | `/1` passed, skipped | Run by |
-|---|---|---|---|
-| Go | 28, 27 | 29, 33 | `ci.yml` job `interop-profile`, `test/interop/responder` |
-| Python | 20, 35 | 21, 41 | `ci.yml` job `python`, `test/interop/python-evidencebook/responder.py` |
-| Rust | 20, 35 | 21, 41 | `rust.yml` job `interop`, `rust/interop/src/bin/responder.rs` |
+| Responder | Passed, skipped | Run by |
+|---|---|---|
+| Go | 36, 42 | `ci.yml` job `interop-profile`, `test/interop/responder` |
+| Python | 28, 50 | `ci.yml` job `python`, `test/interop/python-evidencebook/responder.py` |
+| Rust | 28, 50 | `rust.yml` job `interop`, `rust/interop/src/bin/responder.rs` |
 
 Python and Rust also skip the 8 A2A and MCP carriage cases: they answer over the
 native binding only.
@@ -70,7 +70,7 @@ native binding only.
 The company's specs (`spec/`) and their vector sets, moved here from agent-action-capsule
 ([agent-action-capsule#853](https://github.com/action-state-group/agent-action-capsule/issues/853)): byte for byte agent-action-capsule `vectors/<set>/` at
 `8fc903a2719bd2ef2c39d7690021994dd8d38040` (for `judge` the JSON; its README is rewritten for this repository; `personal-history-basic-v0` at `c37f241b`; `viewer-core-text` has since dropped its `failed` banner case, evidencebook#1554), each with its own `SHA256SUMS`. `scripts/check_vector_index.py` checks every set's
-checksums and case count (18 sets, 632 cases) and that this table lists it; the `company-specs` job of `ci.yml` runs it with the tests. The verifier libraries (`go/`, `python/agent_action_capsule`, `rust/agent-action-capsule`, `ts/src`) stay in agent-action-capsule; the tests and generators here import them.
+checksums and case count (17 sets, 606 cases) and that this table lists it; the `company-specs` job of `ci.yml` runs it with the tests. The verifier libraries (`go/`, `python/agent_action_capsule`, `rust/agent-action-capsule`, `ts/src`) stay in agent-action-capsule; the tests and generators here import them.
 
 | Path | What it is (cases) | Owning spec | Read by |
 |---|---|---|---|
@@ -85,11 +85,10 @@ checksums and case count (18 sets, 632 cases) and that this table lists it; the 
 | `testdata/card-registration-v0/` | card registration, 49 | `spec/standard-history-v0.md` §13 | `python/tests/test_card_registration_v0_vectors.py`, `ts/test/card-registration-vectors.test.ts`, `report/go/internal/book/card_test.go`, `go/vectors/witness/card_vectors_test.go` in capsule-evidence, `deal/rust/tests/card_registration_vectors.rs` |
 | `testdata/personal-history-basic-v0/` | Personal Agent History, Basic, 23 | `spec/personal-agent-history-profile-v0.md` | `go/vectors/personalhistorybasic/` in capsule-evidence, `test/interop/personal-history/` (the published `producer/main.go` is frozen and still imports the retired root module; the live program must reproduce `responder-run.json` byte for byte; `test/interop/python-evidencebook/personal_history.py` and `rust/interop/src/bin/personal-history.rs` reproduce it too), `python/tests/test_personal_history_basic_v0_vectors.py`, `python/tests/test_personal_history_outcome_v0_vectors.py` |
 | `testdata/personal-history-outcome-v0/` | Personal Agent History, Outcome, 29 | `spec/personal-agent-history-outcome-v0.md` | `go/vectors/personalhistoryoutcome/` in capsule-evidence, `python/tests/test_personal_history_outcome_v0_vectors.py` |
-| `testdata/inference-service-history-v0/` | inference-service history profile, 27 | `spec/inference-service-history-profile-v0.md` | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_v0_vectors.py` |
-| `testdata/inference-service-history-v0-interop-v1/` | the profile over `evidence-interop/1`, 28 | `spec/inference-service-history-profile-v0.md` | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_v0_interop_v1_vectors.py` |
+| `testdata/inference-service-history-v0/` | inference-service history profile, 28 | `spec/inference-service-history-profile-v0.md` | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_v0_vectors.py` |
 | `testdata/inference-service-history-verdicts-v0/` | the `verdict_counts` member, 15, and the `/4` `receipt_audit_counts` member, 36 (`receipt-audit-vectors.json`), 51 | `spec/inference-service-history-profile-v0.md` §5.3, §5.4 | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_verdicts_v0_vectors.py` |
 | `testdata/inference-service-history-v1/` | `inference-service-history/1`, 13 | `spec/inference-service-history-profile-v0.md` §6.2 | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_v1_vectors.py` |
 | `testdata/inference-service-history-v2/` | `inference-service-history/2`, 28 | `spec/inference-service-history-profile-v0.md` §6.2 | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_v2_vectors.py` |
-| `testdata/inference-service-history-v2-base/` | the `evidence-interop/1` base cases under `/2`, 28 | `spec/inference-service-history-profile-v0.md` §9.6 | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust` |
+| `testdata/inference-service-history-v2-base/` | the base cases under `/2`, 28 | `spec/inference-service-history-profile-v0.md` §9.6 | `go/vectors/inferencehistory/` in capsule-evidence, `deal/rust` |
 | `testdata/inference-service-history-v3/` | `inference-service-history/3`, 19 | `spec/inference-service-history-profile-v0.md` §5.2, §8.2, §9.7 | `python/tests/test_inference_service_history_v3_vectors.py` |
 | `testdata/adapters-x402/` | the x402 adapter corpus the Outcome test reads, a byte copy of agent-action-capsule `vectors/adapters/x402/` (which stays there); not one of the moved sets | `spec/personal-agent-history-outcome-v0.md` | `go/vectors/personalhistoryoutcome/` in capsule-evidence |

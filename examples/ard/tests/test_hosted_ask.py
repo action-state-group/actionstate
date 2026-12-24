@@ -32,7 +32,7 @@ import state  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey  # noqa: E402
 
 SELLER = "alder"
-CARD_REQUEST = {"coverage": {"min_freshness": 1}, "derivation": "standard_history/6", "profile": "evidence-interop/1",
+CARD_REQUEST = {"coverage": {"min_freshness": 1}, "derivation": "standard_history/6", "profile": "evidence-interop/3",
                 "subject": {"full_history": None}}
 DEAL_REQUEST = {"coverage": {"min_freshness": "2020-01-01T00:00:00Z"}, "derivation": "deal_adjudicator_copy/1", "subject": {"correlation": "deal-none"}}
 STALE_REQUEST = {**CARD_REQUEST, "coverage": {"min_freshness": "2999-01-01T00:00:00Z"}}  # asks for a freshness no card can have

@@ -1,0 +1,9 @@
+### Changed: Evidence Requests use `evidence-interop/3` only ([capsule-evidence#1167](https://github.com/action-state-group/capsule-evidence/issues/1167))
+
+- **A book you already have stops answering Evidence Requests when you update.** Its log uses the older log format; a refusal says so and what to do. Its records stay readable and can be verified. To answer again, start a new log:
+  - a `book` profile: `capsulectl profile retire NAME --new-log LOG_ID`;
+  - a deal profile: `capsulectl profile retire NAME`, then `capsulectl deal init --profile NAME --dir NEW_DIR --signing-key-file OLD_DIR/signing.seed --checkpoint-key-file OLD_DIR/checkpoint.seed`, then `deal standard-history declare` again. History cards are answered from the first `deal tick` on.
+- **Update capsulectl and the plugins together, and whoever checks your files first.** An earlier version reports a file from a new log as changed after it was locked.
+- The plugins ask, answer and check under `evidence-interop/3` alone. A History file or a staple made under an earlier version is refused by that version's name, never as a changed file or a missing history.
+- A deal bundle's witnessed chain names the leaf format of its cadence log, and `deal verify` reads it.
+- The hosted demo sellers and the `cases` endpoint need new books: `examples/ard/hosted/DEPLOY.md`, section 11.
