@@ -127,8 +127,10 @@ func TestASettlementReportEmbedsNoRecordPayload(t *testing.T) {
 			// out of the file, and everything else is searched.
 			options := optionsCall.FindStringSubmatch(html)
 			require.NotNil(t, options)
-			require.Contains(t, optionsOf(t, html)["receipts"], "d1")
-			html = strings.Replace(html, options[1], "", 1)
+			rest := optionsOf(t, html)
+			require.Contains(t, rest["receipts"], "d1")
+			delete(rest, "receipts") // that member alone: every other setting is searched
+			html = strings.Replace(html, options[1], string(mustMarshal(t, rest)), 1)
 		}
 		all := everything(t, []byte(html))
 		for _, value := range values {
