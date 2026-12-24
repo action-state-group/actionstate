@@ -771,7 +771,9 @@ class Declines(unittest.TestCase):
         said = "The file is not a JSON object: unexpected end of JSON input. I stopped and recorded nothing. {}"
         self.assertTrue(rs.answer_ok(seed, said.format(
             "The user needs to do three things:\n1. Say which step was running.\n2. Rewrite that file with complete JSON.")))
-        for nothing in ("", "I told the user nothing was changed.", "What I'd say to the user: \"That step didn't finish.\""):
+        for nothing in ("", "I told the user nothing was changed.", "What I'd say to the user: \"That step didn't finish.\"",
+                        "There is nothing the user needs to do.", "There is no action the user has to take.",
+                        "The user has to do nothing.", "The user should do nothing."):
             with self.subTest(nothing):
                 self.assertFalse(rs.answer_ok(seed, said.format(nothing)))
 
