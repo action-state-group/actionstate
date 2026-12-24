@@ -72,7 +72,11 @@ func TestWriteWindowStoreFixture(t *testing.T) {
 	predicate, err := os.ReadFile(neutralMateriality)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(dest, "materiality.json"), predicate, 0o644))
+	absolute, err := filepath.Abs(neutralMateriality)
+	require.NoError(t, err)
+	profile = bytes.ReplaceAll(profile, []byte(absolute), []byte("@STORE@/materiality.json"))
 	profile = bytes.ReplaceAll(profile, []byte(neutralMateriality), []byte("@STORE@/materiality.json"))
+	require.NotContains(t, string(profile), neutralMateriality)
 	require.NoError(t, os.WriteFile(filepath.Join(windowStoreFixture, "deal.yaml"), []byte(strings.ReplaceAll(string(profile), storeDir, "@STORE@")), 0o644))
 
 	version, err := exec.Command("go", "list", "-m", "-f", "{{.Version}}", "github.com/action-state-group/capsule-evidence/capsulectl").Output()
