@@ -669,27 +669,33 @@ func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path st
 	// variant is an unknown member, not the derivation.
 	var members map[string]json.RawMessage
 	var derivation string
-	// An adjudicator's request for an x-deal-v1 deal's full copy is answered
-	// in full or refused, never held (evidencebook#861).
-	if json.Unmarshal(raw, &members) == nil && isAdjudicatorCopyRequest(members) {
-		return s.respondAdjudicatorCopy(c, p, raw, requester, path, signer)
-	}
-	if json.Unmarshal(members["derivation"], &derivation) == nil && (derivation == evidencebook.DerivationStandardHistory || keptCard(derivation)) {
-		check := evidencerequest.ParseProfileRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+	readable := json.Unmarshal(raw, &members) == nil
+	_ = json.Unmarshal(members["derivation"], &derivation)
+	card := derivation == evidencebook.DerivationStandardHistory || keptCard(derivation)
+	// A request that names a profile is in evidence-interop's shape, and the one
+	// who asked reads no other reply: every refusal of it is in that reply. One
+	// for a profile this node does not speak is refused here, before anything
+	// it asks for is weighed, with the profiles it speaks.
+	_, interop := members["profile"]
+	var check evidencerequest.RequestCheck
+	if interop || card {
+		check = evidencerequest.ParseProfileRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
 		check.Request.Derivation, check.Detail = derivation, unsupportedProfile(check)
+	}
+	if card || check.Detail != "" {
 		return s.respondStandardHistory(c, check, raw, requester, path, signer)
 	}
-	// A request that names a profile is in evidence-interop's shape, and the one
-	// who asked reads no other reply: every refusal of it is in that reply, one
-	// for a profile this node does not speak with the profiles it speaks.
-	if _, interop := members["profile"]; interop {
-		check := evidencerequest.ParseProfileRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
-		check.Detail = unsupportedProfile(check)
+	// An adjudicator's request for an x-deal-v1 deal's full copy is answered
+	// in full or refused, never held (evidencebook#861).
+	if readable && isAdjudicatorCopyRequest(members) {
+		return s.respondAdjudicatorCopy(c, p, raw, requester, path, signer)
+	}
+	if interop {
 		// Any other derivation is above the standard card: held, once the
 		// request reads as well formed. A coverage that is not exactly one
 		// member is no reason to refuse a derivation the holder does not serve:
 		// held, as a deal-shaped one is.
-		if derivation != "" && check.Detail == "" && (check.Reason == "" || check.Reason == evidencebook.ReasonCoverageUnsatisfiable) {
+		if derivation != "" && (check.Reason == "" || check.Reason == evidencebook.ReasonCoverageUnsatisfiable) {
 			answered["subject_kind"] = string(check.Request.Subject.Kind)
 			return s.holdRequest(c, "", answered, derivation)
 		}

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
@@ -251,7 +252,7 @@ func TestARequestUnderAnotherProfileIsRefusedByName(t *testing.T) {
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
 	*now = now.Add(2 * time.Minute)
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
-	for _, derivation := range []string{standardhistory.Derivation, "outcome/1", ""} {
+	for _, derivation := range []string{standardhistory.Derivation, "outcome/1", xdealv1.DerivationAdjudicatorCopy, ""} {
 		member := `"derivation":"` + derivation + `",`
 		if derivation == "" {
 			member = "" // it asks for the records themselves

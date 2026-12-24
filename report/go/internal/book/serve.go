@@ -71,20 +71,15 @@ func pageCases(ctx context.Context, opened openedBook, path string, producerKeys
 	if err != nil {
 		return servedPage{}, refused(err)
 	}
-	sealedIn := opened.book
 	if opened.shelf != nil {
 		// A page sealed in an earlier window: its seal is in that window's
 		// book (evidencebook#689, #1269).
-		if check, sealedIn, err = checkPageInWindowsWithKeys(ctx, opened, page, check, producerKeys); err != nil {
+		if check, err = checkPageInWindowsWithKeys(ctx, opened, page, check, producerKeys); err != nil {
 			return servedPage{}, refused(err)
 		}
 	}
 	if check.Refusal != nil || check.Outcome != report.PageMatch {
 		return servedPage{}, cli.InputError(fmt.Sprintf("--page %s is not a page this book sealed (%s): serve opens only the cases of pages the book sealed; check it with `capsulectl book report check`", path, check.Outcome))
-	}
-	// A request for a case is answered by the book its page was sealed in.
-	if err = answersRequests(sealedIn); err != nil {
-		return servedPage{}, fmt.Errorf("--page %s: %w", path, err)
 	}
 	raw, err := emitter.ExtractBundle(page)
 	if err != nil {
@@ -93,6 +88,13 @@ func pageCases(ctx context.Context, opened openedBook, path string, producerKeys
 	verified, err := evidencebook.VerifyBundle(raw)
 	if err != nil {
 		return servedPage{}, refused(err)
+	}
+	answering, err := answeringBook(ctx, opened, verified.LogID)
+	if err != nil {
+		return servedPage{}, refused(err)
+	}
+	if err = answersRequests(answering); err != nil {
+		return servedPage{}, fmt.Errorf("--page %s: %w", path, err)
 	}
 	served := servedPage{path: path}
 	for _, r := range verified.Records {
@@ -113,6 +115,27 @@ func pageCases(ctx context.Context, opened openedBook, path string, producerKeys
 		return servedPage{}, cli.InputError(fmt.Sprintf("--page %s lists no case set: serve opens the cases of a case-set page", path))
 	}
 	return served, nil
+}
+
+// answeringBook is the book that answers a request for a case of a page whose
+// checkpoint is one of the log logID: the request pins that checkpoint, so a
+// windowed store answers it from that log's window, whichever window's book
+// holds the page's seal.
+func answeringBook(ctx context.Context, opened openedBook, logID string) (*evidencebook.Book, error) {
+	if opened.shelf == nil {
+		return opened.book, nil
+	}
+	windows, err := opened.shelf.Windows(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range windows {
+		if w.LogID == logID {
+			book, _, err := opened.shelf.WindowBook(ctx, w.Label)
+			return book, err
+		}
+	}
+	return opened.book, nil
 }
 
 // caseServer answers the -05 HTTP API for one opened book. Answers are made
