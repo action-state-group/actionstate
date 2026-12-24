@@ -85,14 +85,8 @@ def read_card(bundle: Path) -> tuple[dict, dict, str]:
 ADJUDICATOR_CALL_S = 10
 #: How long an on-demand publish waits for the witness to take its stamp, so the card carries its receipt (#350).
 CARD_STAMP_WAIT_S = 12
-#: How long after its last deal step (or its start) a seller's agent keeps cutting the cadence's routine checkpoints
-#: (evidencebook-skills#453). A window left open stamped Action State's witness about once a minute per seller for as
-#: long as it ran (2,596 stamps in 22 h from one stack left running). Past this with nothing new, the loop still
-#: publishes the card as of its newest checkpoint; a deal step it takes later starts the routine ticks again, so that
-#: deal reaches the card, and an on-demand publish stamps as before. After such an idle stretch the witness learns when
-#: a deal step happened (the restart) and roughly when the last one did (the stop, less this bound): acceptable for the
-#: demo, and the same idle-backoff trade-off evidencebook#1085 holds open for capsulectl's own cadence, which this leaves
-#: unchanged (Sherlock2 on #459).
+#: How long after its last deal step Maya's desktop still cuts the cadence's routine checkpoints. A seller's loop has no
+#: such stop: the stamps follow the schedule for as long as it runs (evidencebook#2033), so close the demo when finished.
 ROUTINE_TICKS_S = 2 * 3600
 
 
@@ -278,7 +272,6 @@ class SellerAgent:
             self.log.append(f"{_clock(time.time())}  {REOPENED}")  # about this window, so not kept
         self._stop = threading.Event()
         self.threads: list[threading.Thread] = []
-        self.active = time.monotonic()
         self.b = self.negotiation()
         self.advertise()
         self.wait_sample_held()
@@ -387,9 +380,7 @@ class SellerAgent:
 
     def event(self, line: str, once: str = "") -> None:
         """One of the events a seller is told of (evidencebook-skills#336, Sherlock2): deal agreed, paid, dispute
-        received, ruling. One line in its activity (a Goose window shows nothing until its agent is asked). A deal step:
-        the routine ticks go on (:meth:`routine_ticks`)."""
-        self.active = time.monotonic()
+        received, ruling. One line in its activity (a Goose window shows nothing until its agent is asked)."""
         self.say(line, once=once or line)  # most events name their deal, so the line itself names the step
 
     def _terms(self, deal_id: str) -> str:
@@ -459,24 +450,11 @@ class SellerAgent:
                     self.party.wait_checkpoint(CARD_STAMP_WAIT_S)
                 except (pt.WitnessSlow, pt.WitnessWaiting):
                     pass  # published without its receipt; a later round publishes it once the witness takes it
-            elif self.routine_ticks():
+            else:
                 self.party.tick()
             publish_card(self.home, self.party, keep_stamped=not now)
         except pt.Refused as exc:
             self.failed("publishing your History card", exc)
-
-    def routine_ticks(self) -> bool:
-        """Whether the loop still cuts the cadence's routine checkpoints (:data:`ROUTINE_TICKS_S` since the last deal
-        step, :meth:`_mark`); says once when they stop, and once when a deal step starts them again."""
-        if time.monotonic() - self.__dict__.setdefault("active", time.monotonic()) < ROUTINE_TICKS_S:
-            if self.__dict__.pop("_ticks_ended", False):
-                self.say(f"This deal step restarted your shop's regular time-stamps from {pt.WITNESS_NAME}.")
-            return True
-        if not self.__dict__.get("_ticks_ended"):
-            self._ticks_ended = True
-            self.say(f"Routine time-stamps stopped after {ROUTINE_TICKS_S // 3600} hours with no deal activity. The next "
-                     "deal step starts them again.")
-        return False
 
     def _loop(self) -> None:
         last_card = 0.0
@@ -524,8 +502,6 @@ class SellerAgent:
                 if not published.is_file() or not card_ready(published, asked):
                     if age > CARD_REQUEST_TTL_S:
                         self._mark(deal_id, CARD_REQUEST, "expired")
-                    else:  # a buyer waiting for a stamp is a deal step: routine stamps that had stopped start again
-                        self.active = time.monotonic()
                     continue
                 request, reply = Path(self.party.tmp("card-request.json")), Path(self.party.tmp("card-reply.json"))
                 request.write_text(sent)
@@ -572,8 +548,6 @@ class SellerAgent:
     def _mark(self, deal_id: str, kind: str, value: str = "") -> None:
         # whole or not at all: a reader never sees a "rejected" mark while it is still empty (Codex on PR 831)
         wire.write_atomic(self.party.dir / "handled" / f"{deal_id}.{kind}", value.encode())
-        if kind != CARD_REQUEST:  # a deal step: the routine ticks go on (routine_ticks); a card request says so itself
-            self.active = time.monotonic()
 
     def _step(self, deal_id: str, kind: str, make: Callable[[], str]) -> str:
         """One step of a deal, once: the file it wrote, made now or by an earlier round. A step is marked only after it
