@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+# The two demo sellers on your own host (README.md). Run from this folder with a .env file (.env.example).
+# Each seller has one volume, holding its own key and book only. A seller's work directory is inside the container and is
+# lost with it: the seed also makes a throwaway buyer and adjudicator there, and neither may stay on your host.
+x-seller: &seller
+  image: ard-demo-seller:local
+  build:
+    context: ../../..
+    dockerfile: examples/ard/hosted/Dockerfile
+    args:
+      DEMO_SHA: ${DEMO_SHA:-unknown}
+
+services:
+  seed-alder:
+    <<: *seller
+    profiles: [seed]
+    command: [seed, alder]
+    environment: &seed-env
+      ARD_HOSTED_STORE_DIR: /srv/ard
+      ARD_HOSTED_ROOT: /tmp/ard
+    volumes: [alder:/srv/ard]
+
+  seed-kestrel:
+    <<: *seller
+    profiles: [seed]
+    command: [seed, kestrel]
+    environment: *seed-env
+    volumes: [kestrel:/srv/ard]
+
+  alder:
+    <<: *seller
+    command: [serve, alder]
+    restart: unless-stopped
+    environment:
+      ARD_HOSTED_STORE_DIR: /srv/ard
+      ARD_HOSTED_ROOT: /tmp/ard
+      ARD_HOSTED_ORIGIN: https://alder-svc.${ZONE:?set ZONE in .env}
+      ARD_HOSTED_BOOK: shared
+    volumes: [alder:/srv/ard]
+
+  kestrel:
+    <<: *seller
+    command: [serve, kestrel]
+    restart: unless-stopped
+    environment:
+      ARD_HOSTED_STORE_DIR: /srv/ard
+      ARD_HOSTED_ROOT: /tmp/ard
+      ARD_HOSTED_ORIGIN: https://kestrel-svc.${ZONE:?set ZONE in .env}
+      ARD_HOSTED_BOOK: shared
+    volumes: [kestrel:/srv/ard]
+
+  proxy:
+    image: mirror.gcr.io/library/caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      ZONE: ${ZONE:?set ZONE in .env}
+      KIT_TLS: ${KIT_TLS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [alder, kestrel]
+
+volumes:
+  alder:
+  kestrel:
+  caddy-data:

@@ -203,7 +203,7 @@ INSTALL = WF.parents[2] / "examples" / "ard" / "hosted" / "install_release.sh"
 CORE_STAND_IN = '#!/bin/bash\necho "$@" >> "$HOME/core-calls"\n'
 
 
-def run_install(tmp_path, core, digest_of_core=None, company=False, launchers=(), book_and_deal=True):
+def run_install(tmp_path, core, digest_of_core=None, company=False, launchers=(), book_and_deal=True, git="exit 0"):
     """install_release.sh against a stand-in set and stand-in GitHub: a fake curl that serves files by URL (and logs each URL),
     a fake git, and the core the set names. ``core`` is capsule-cli (sets 1 to 5) or capsule-evidence-capsulectl (from set 6).
     Returns the run, the URLs fetched and the record the image would hold."""
@@ -239,7 +239,8 @@ def run_install(tmp_path, core, digest_of_core=None, company=False, launchers=()
         (www / hashlib.sha256(url.encode()).hexdigest()).write_text(text)
     fakes = {"curl": f'echo "$@" >> {tmp_path}/urls; url=${{!#}}; out=; while [ $# -gt 0 ]; do [ "$1" != -o ] || out=$2; shift; done\n'
                      f'cp {www}/$(printf %s "$url" | shasum -a 256 | cut -d" " -f1) "$out"',
-             "tar": "exit 0", "git": "exit 0", "uname": 'echo x86_64', "sha256sum": "shasum -a 256 \"$@\""}
+             "tar": "exit 0", "git": f'echo "$@" >> {tmp_path}/git-calls; {git}', "uname": 'echo x86_64', "sha256sum": "shasum -a 256 \"$@\"",
+             "sleep": f'echo "$1" >> {tmp_path}/sleeps'}
     for name, body in fakes.items():
         (bin_ / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
         (bin_ / name).chmod(0o755)
@@ -288,6 +289,31 @@ def test_a_company_set_listing_no_launcher_stops_the_build(tmp_path):
 def test_a_core_that_does_not_match_the_digest_the_set_lists_stops_the_build(tmp_path):
     run, _, record, plug = run_install(tmp_path, "capsule-evidence-capsulectl", digest_of_core="0" * 64)
     assert run.returncode != 0 and not plug.exists() and record == ""
+
+
+def test_the_image_fetches_the_sets_evidencebook_commit_alone(tmp_path):
+    run, _, _, plug = run_install(tmp_path, "capsule-evidence-capsulectl")
+    assert run.returncode == 0, run.stdout + run.stderr
+    calls = (tmp_path / "git-calls").read_text().splitlines()
+    checkout = plug.parents[2] / "evidencebook"
+    assert calls == [f"init -q {checkout}",
+                     f"-C {checkout} remote add origin https://github.com/action-state-group/evidencebook",
+                     f"-C {checkout} fetch -q --depth 1 origin {'c' * 40}",
+                     f"-C {checkout} checkout -q --detach FETCH_HEAD"]
+
+
+def test_a_commit_that_cannot_be_fetched_stops_the_build(tmp_path):
+    run, _, record, _ = run_install(tmp_path, "capsule-evidence-capsulectl", git='case "$*" in *" fetch "*) exit 1;; esac')
+    assert run.returncode != 0 and record == ""
+    assert (tmp_path / "sleeps").read_text().split() == ["20"] * 4
+
+
+def test_a_refused_download_is_tried_again(tmp_path):
+    once = f'case "$*" in *" fetch "*) [ -e {tmp_path}/refused ] || {{ : > {tmp_path}/refused; exit 1; }};; esac'
+    run, _, record, _ = run_install(tmp_path, "capsule-evidence-capsulectl", git=once)
+    assert run.returncode == 0 and record, run.stdout + run.stderr
+    curls = (tmp_path / "urls").read_text().splitlines()
+    assert curls and all(line.startswith("--retry 5 --retry-delay 20 ") for line in curls)
 
 
 def test_a_set_without_the_engine_asset_approves_nothing(tmp_path):

@@ -8,6 +8,9 @@
 # Usage: DEMO_SHA=<sha> install_release.sh <repository root>
 set -euo pipefail
 RS_ROOT=$1
+# GitHub rate-limits downloads (429) and one refusal failed a whole build: every download here, release_set.sh's too,
+# is tried again after a pause.
+curl() { command curl --retry 5 --retry-delay 20 "$@"; }
 ORG=${ORG:-https://github.com/action-state-group}
 # shellcheck source=/dev/null
 . "$RS_ROOT/examples/ard/release_set.sh"
@@ -73,7 +76,14 @@ install -m 0755 "$D/capsule-engine-$V-$PLATFORM" "$BIN/capsule-engine"
 tar -xzf "$D/standard-history-$V.tar.gz" -C "$PLUGINS"
 tar -xzf "$D/deal-view-$V.tar.gz" -C "$PLUGINS"
 for f in "${PLUGIN_FILES[@]}"; do "$BIN/capsulectl" plugin install "$D/$f"; done
-git clone -q "$ORG/evidencebook" "$HOME/evidencebook"
-git -C "$HOME/evidencebook" checkout -q --detach "$EVIDENCEBOOK_COMMIT"
+# That one commit and no history: the whole clone was 2.1 GB of the image (evidencebook#1744).
+git init -q "$HOME/evidencebook"
+git -C "$HOME/evidencebook" remote add origin "$ORG/evidencebook"
+for try in 1 2 3 4 5; do
+  git -C "$HOME/evidencebook" fetch -q --depth 1 origin "$EVIDENCEBOOK_COMMIT" && break
+  [ "$try" != 5 ] || { echo "could not fetch evidencebook $EVIDENCEBOOK_COMMIT" >&2; exit 1; }
+  sleep 20
+done
+git -C "$HOME/evidencebook" checkout -q --detach FETCH_HEAD
 { echo "evidencebook-skills: ${DEMO_SHA:-unknown}"; echo "release-set: $(rs_pin release_set) $(rs_pin manifest_sha256)"; echo "capsulectl: $V"; echo "$CORE: $CORE_COMMIT"; echo "evidencebook: $EVIDENCEBOOK_COMMIT"
   echo "capsule-engine: capsule-engine-$V-$PLATFORM $(sha256sum "$BIN/capsule-engine" | cut -d' ' -f1)"; } > "$HOME/ard-hosted-build"
