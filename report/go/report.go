@@ -509,7 +509,10 @@ func Build(bundle []byte, view View) (*Page, error) {
 		// The book's own verifier checks the header the record commits and
 		// the checkpoint under which it sits.
 		book, err := evidencebook.VerifyBundle(bundle)
-		if err != nil {
+		if err != nil && !view.Diagnostic && len(invalidRecordSignatures(bundle, view.ProducerKeys)) > 0 {
+			// The page gate below refuses this bundle too, with
+			// `verify --bundle`'s own verdict and the claims it fails.
+		} else if err != nil {
 			if !view.Diagnostic {
 				return nil, refusal("the bundle does not verify as an evidence-book bundle: " + err.Error())
 			}
