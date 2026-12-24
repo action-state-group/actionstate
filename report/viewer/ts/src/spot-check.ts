@@ -171,6 +171,19 @@ function criterion(
   return col;
 }
 
+/**
+ * Whether the text under the label is the page's own summary of a Jev line
+ * (`judge.note.sure`), which is not the judge's words (actionstate#3220).
+ */
+function summed(r: SpotCheckRule, w: Words): boolean {
+  if (r.rationale === undefined || !/^jev choice:/u.test(r.rationale))
+    return false;
+  if (r.judgePinDigest !== undefined && w.mockPins?.has(r.judgePinDigest))
+    return false;
+  const p = parseJudgeProbabilities(r.rationale).probabilities ?? {};
+  return Object.hasOwn(p, r.drawnVerdict);
+}
+
 function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
   const col = cell("verdict", w.t("spot.col.verdict"), r.ref);
   const head = el("div", `sc-box sc-v ${r.worded.tone}`);
@@ -178,7 +191,16 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
   if (r.rationale !== undefined) {
     // A recomputed rule's reason is the verifier's, not a judge's words (#1353).
     if (r.recomputed !== true)
-      head.append(tagSource(el("div", "sc-k", w.t("spot.says")), "pack"));
+      head.append(
+        tagSource(
+          el(
+            "div",
+            "sc-k",
+            w.t(summed(r, w) ? "spot.says.confidence" : "spot.says"),
+          ),
+          "pack",
+        ),
+      );
     head.append(
       el(
         "p",

@@ -2177,7 +2177,9 @@ function sessionBody(
           rationale: test.rationale,
           rationaleFrom: test,
           noNote:
-            test.tier === "recomputed" ? "" : notesGap([test.reportState], w),
+            test.tier === "recomputed"
+              ? ""
+              : notesGap([test.reportState], w, [test.claim]),
           ...(test.tier === "recomputed" ? { recomputed: true } : {}),
           judgePinDigest: test.judgePinDigest,
           reportState: test.reportState,

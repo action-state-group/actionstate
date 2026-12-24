@@ -108,6 +108,15 @@ const notCarriedRoots = new WeakSet<ResultRoot>();
 export const caseNotCarried = (claim: ResultClaim | undefined): boolean =>
   claim !== undefined && notCarriedClaims.has(claim);
 
+const ambiguousClaims = new WeakSet<ResultClaim>();
+
+/**
+ * Whether the claim's case holds several judgments of its rule and the page
+ * cannot tell which one the verdict rests on (actionstate#3220).
+ */
+export const reasonAmbiguous = (claim: ResultClaim | undefined): boolean =>
+  claim !== undefined && ambiguousClaims.has(claim);
+
 /** Whether the page's Result cites at least one case this copy leaves out. */
 export const resultHasNotCarried = (root: ResultRoot | undefined): boolean =>
   root !== undefined && notCarriedRoots.has(root);
@@ -511,6 +520,7 @@ export async function withNestedCases(
       pins.get(claim.id),
     );
     if (nested === undefined || matches.length !== 1) {
+      if (matches.length > 1) ambiguousClaims.add(claim);
       claims.push(claim);
       continue;
     }

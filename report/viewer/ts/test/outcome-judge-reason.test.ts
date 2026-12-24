@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
+// @vitest-environment jsdom
 // actionstate#3220: a case judged twice holds two reports for one rule; the
 // one the claim rests on is read, so its sealed reason is still shown.
 import { expect, it } from "vitest";
 import { claimsReport } from "../src/case-nested.js";
+import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
+import { notesGap } from "../src/outcome-report-view.js";
+import { ruleWord } from "../src/report-levels.js";
+import { spotCheckCard } from "../src/spot-check.js";
 
 const report = (verdict: string, pin: string, rationale: string) => ({
   verdict,
@@ -51,3 +56,44 @@ it("reads none when no report is the claim's", () => {
   ] as const;
   expect(claimsReport(matches, "not_met", "p")).toHaveLength(2);
 });
+
+it("says the reason is withheld with the conversation, not that the judge left none", () => {
+  expect(DEFAULT_WORDS.lines.t("card.gap.notes.case-withheld")).toBe(
+    "The judge's reason is withheld with the conversation text.",
+  );
+  expect(notesGap(["disclosed"], DEFAULT_WORDS.lines)).toBe(
+    "This report does not carry the judge's reason.",
+  );
+});
+
+for (const grouping of ["lines", "groups"] as const)
+  it(`${grouping}: a Jev summary is labelled the judge's confidence, a written reason the judge's words`, () => {
+    const W = DEFAULT_WORDS[grouping];
+    const label = (rationale: string) =>
+      spotCheckCard(
+        {
+          transcript: { state: "absent" },
+          caseRecord: "case1",
+          rules: [
+            {
+              name: "r",
+              ref: "r",
+              worded: ruleWord("not_met", "yes", W),
+              verdict: "not_met",
+              drawnVerdict: "not_met",
+              wording: { text: "t", source: "sealed" },
+              rationale,
+              noNote: "",
+              reportState: "disclosed",
+            },
+          ],
+        },
+        W,
+      ).querySelector('[data-column="verdict"] .sc-k')!.textContent;
+    expect(label("jev choice: not_met (probabilities={'not_met': 0.9})")).toBe(
+      "The judge's confidence",
+    );
+    expect(label("The agent charged a fee the fare forbids.")).toBe(
+      "The judge's words",
+    );
+  });
