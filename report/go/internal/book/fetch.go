@@ -377,6 +377,11 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 		line.Line, line.Detail = fetchUnverified, cli.SafeError(err)
 	case got.Refusal != nil:
 		line.Line, line.Detail = fetchRefused, got.Refusal.Reason
+		if got.Refusal.Reason == evidencebook.ReasonRequestMalformed {
+			// The profile's reason for a version the holder does not answer. The
+			// request is this command's own, so it is not shown as its fault.
+			line.Detail = "this book can't answer this version, " + evidencebook.ProfileID + " (" + got.Refusal.Reason + ")"
+		}
 		if note := got.Refusal.Detail; note != "" {
 			// The holder's words, quoted (no control character is printed) and
 			// cut: the reason is what counts, and the note is checked by nobody.
