@@ -56,7 +56,7 @@ def parser() -> argparse.ArgumentParser:
 if __name__ == "__main__":
     # Before the setup below, which needs ARD_EVIDENCEBOOK: no command prints the help, a missing variable one
     # message with the export line (no traceback), and reset, which needs none of them, runs here.
-    _args = parser().parse_args()
+    _args = r1.guard(parser().parse_args)
     if _args.command is None:
         parser().print_help()
         sys.exit(2)
@@ -70,7 +70,7 @@ if __name__ == "__main__":
     if _args.command == "reset":
         import reset  # noqa: E402
 
-        sys.exit(reset.main(["--home", _args.home] + (["--end-of-run"] if _args.end_of_run else [])))
+        sys.exit(r1.guard(lambda: reset.main(["--home", _args.home] + (["--end-of-run"] if _args.end_of_run else [])), "refused"))
 
 _paths.setup()
 
@@ -421,4 +421,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(r1.guard(main))

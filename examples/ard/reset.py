@@ -602,8 +602,10 @@ def follow_main(say=print, demo: Path | None = None) -> int:
     say(f"main mode: {where} resolving {eb}capsule-evidence's capsulectl, at main again ...")
     run = subprocess.run(["/bin/bash", str(HERE / "setup.sh"), "--main", "--update"], stdin=subprocess.DEVNULL)
     if run.returncode != 0:
-        raise SystemExit("reset removed the demo home, but main could not be followed (the set-up's message is above): "
-                         "nothing was built from an older main.")
+        stopped = SystemExit("reset removed the demo home, but main could not be followed (the set-up's message is above): "
+                             "nothing was built from an older main.")
+        stopped.said = True  # setup.sh ended with its own R1 object
+        raise stopped
     return 0
 
 

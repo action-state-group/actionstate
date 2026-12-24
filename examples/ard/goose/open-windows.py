@@ -87,8 +87,7 @@ PARTIES = {
     },
     "adjudicator": {
         "title": "The adjudicator (run by the operator)", "skill": "adjudicate-deal",
-        "facts": "You are the adjudicator's assistant. The adjudicator isn't independent: the operator "
-                 "that runs it also runs a side of this deal. The adjudicator rules without a person when the side it would rule "
+        "facts": "You are the adjudicator's assistant. The adjudicator rules without a person when the side it would rule "
                  "against has stated, in a record it signed, that the row was not met; you show the case and what it "
                  "ruled, and you decide nothing.",
         # the facts a person needs are the tool's own lines: an agent's retelling dropped the two-minute rule, who answered
@@ -100,6 +99,7 @@ PARTIES = {
                   "each party entered the ruling. When I ask to see the case as a page or in the browser, call "
                   "ard_open_case_page only, writing nothing before it, then copy every line it printed and write nothing "
                   "else; no other rule here applies to that reply. For this first message call the tool at once, writing nothing before it. "
+                  "Asking to see the ruling is asking to see the case: call ard_case again, however recently you called it. "
                   "Later, each time I ask to see the case, first write exactly this line and only then call ard_case: "
                   "\"Reading the case. This can take about a minute.\" Each time I ask whether each party entered the ruling, "
                   "first write exactly this line and only then call ard_case_activity: \"Checking whether both sides entered "
@@ -987,4 +987,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import r1  # noqa: E402
+
+    sys.exit(r1.guard(main))
