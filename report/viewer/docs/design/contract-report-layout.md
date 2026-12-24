@@ -468,6 +468,9 @@ the "not in this bundle" state. Both list the capsules behind the case.
   without claiming a binding the page didn't check.
 - No percentage, no single score, a denominator on every count; a row's
   denominator is its claims.
+  One ruled exception: the Outcomes report's exceptions table shows each missed
+  rule's share "Of all conversations" beside its count (Steven, 2026-12-20,
+  Bots Buzz 5f9415d4, approved in ad5591b1, thread cbb21a3b).
 - Each claim keeps its tier, grade and status.
 - An absence is stated and scoped to the bundle, never hidden.
 

@@ -1056,6 +1056,7 @@ interface ReadDeal {
   readonly band:
     | { readonly currency: string; readonly decade: number }
     | undefined;
+  readonly role?: "bought" | "provided" | undefined;
   readonly otherSide:
     | {
         readonly side: "buyer" | "seller";
@@ -1206,6 +1207,7 @@ function readRow(
   v: Json,
   path: string,
   ownerPage: boolean,
+  nodeOwner: boolean,
 ): ReadDeal | undefined {
   // The H2 checkpoint row is gone (#657): say so once, not once per member it lacks.
   if (isObj(v) && v["kind"] === "checkpoint") {
@@ -1237,6 +1239,7 @@ function readRow(
       "value_band",
       "counterparty",
       "receipt",
+      "role",
     ],
     [
       "kind",
@@ -1254,6 +1257,7 @@ function readRow(
     r.refuse(`${path}.kind`, "must be the page's kind, deal");
   // #681: what the owner's page says about this run and this holder's side. A node page or a copy made to send has no
   // such members; they are refused there, not ignored.
+  // A node's owner list also names who each exchange was with and links its receipt (#2914).
   for (const m of [
     "sample",
     "result",
@@ -1262,13 +1266,24 @@ function readRow(
     "counterparty",
     "receipt",
   ])
-    if (m in o && !ownerPage)
+    if (
+      m in o &&
+      !ownerPage &&
+      !(nodeOwner && (m === "counterparty" || m === "receipt"))
+    )
       r.refuse(
         `${path}.${m}`,
         "is only for the owner's own page, not a picked selection",
       );
+  // One node's list holds what it bought and what it sold, so its owner's rows say which.
+  if ("role" in o && !nodeOwner)
+    r.refuse(
+      `${path}.role`,
+      "is only for a node's own page, read by its owner",
+    );
+  const named = ownerPage || nodeOwner;
   const receiptFile =
-    "receipt" in o && ownerPage
+    "receipt" in o && named
       ? r.string(o["receipt"], `${path}.receipt`, 160)
       : undefined;
   if (receiptFile !== undefined && !FILE_HTML.test(receiptFile))
@@ -1360,8 +1375,12 @@ function readRow(
     floor,
     receipt: receiptFile,
     counterparty:
-      "counterparty" in o && ownerPage
+      "counterparty" in o && named
         ? r.string(o["counterparty"], `${path}.counterparty`, 200)
+        : undefined,
+    role:
+      "role" in o && nodeOwner
+        ? r.oneOf(o["role"], `${path}.role`, ["bought", "provided"] as const)
         : undefined,
     opened: r.time(o["opened_at"], `${path}.opened_at`) ?? EPOCH,
     openedKnown: "opened_at" in o,
@@ -6646,7 +6665,9 @@ export function buildHistoryView(
         r,
         row,
         `input.rows[${i}]`,
-        reader === "owner" && !isNode && !picked,
+        // Receipt links and the other side's name are drawn only on the owner's own private page.
+        reader === "owner" && audienceKind === "private" && !isNode && !picked,
+        reader === "owner" && audienceKind === "private" && isNode,
       );
       if (read) rows.push(read);
     });
@@ -6762,7 +6783,7 @@ export function buildHistoryView(
         (x) =>
           x.otherSide !== undefined ||
           x.band !== undefined ||
-          x.counterparty !== undefined,
+          (x.counterparty !== undefined && !isNode),
       ) ||
       checks.some((c) => c.ranBy !== undefined)) &&
     !rows.some((x) => x.sample || x.result !== undefined)
@@ -7574,7 +7595,7 @@ function drawRowsPage(
           : [say("slot.timestamped.at", { at })];
       if (s.through && s.through.k < s.through.n)
         line.push(
-          " · ",
+          "\u00a0· ",
           say("slot.part", {
             k: slotThrough(s, "k"),
             n: slotThrough(s, "n"),
@@ -7644,7 +7665,7 @@ function drawRowsPage(
         ...slotLine(sg, false, true),
         ...(sg.state === "passed" && sg.through !== undefined && part
           ? [
-              " · ",
+              "\u00a0· ",
               say("slot.part", {
                 k: slotThrough(sg, "k"),
                 n: slotThrough(sg, "n"),
@@ -7676,6 +7697,9 @@ function drawRowsPage(
   if (drawRows) {
     const items = rows.map((x) => {
       const detail = [
+        ...(x.role !== undefined
+          ? [say(x.role === "bought" ? "card.row.bought" : "card.row.sold")]
+          : []),
         x.outcomeWord ?? inputText(`${x.at}/outcome`, x.outcome),
         ...(x.amount !== undefined
           ? [rowAmount(x)!]
@@ -7690,8 +7714,26 @@ function drawRowsPage(
           "p",
           { class: "cvh-row-title" },
           x.askedWord ?? inputText(`${x.at}/asked`, x.asked),
+          ...(x.counterparty !== undefined
+            ? [" · ", inputText(`${x.at}/counterparty`, x.counterparty)]
+            : []),
         ),
         el("p", { class: "cvh-row-detail" }, detail),
+        x.receipt !== undefined
+          ? el(
+              "p",
+              { class: "cvh-row-detail" },
+              el(
+                "a",
+                {
+                  class: "cvh-link",
+                  href: x.receipt,
+                  "data-history": "receipt",
+                },
+                say("card.row.receipt"),
+              ),
+            )
+          : null,
         el(
           "ul",
           { class: "cvh-stamps" },
@@ -9967,10 +10009,10 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-row .cvh-stamp-name::after{content:none}
 .cvh-row .cvh-stamp-line{order:2;flex:0 0 100%;text-align:left;color:var(--cvh-slate);font-size:0.8125rem}
 .cvh-deals .cvh-deal{border-left-width:1px}.cvh-deals .cvh-deal:has(>.cvh-seal-art){display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px}.cvh-deals .cvh-deal>.cvh-seal-art{grid-row:1/span 6;width:44px;height:44px}.cvh-deals .cvh-deal:has(>.cvh-seal-art)>:not(.cvh-seal-art){grid-column:2}
-.cvh-deal-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}.cvh-deal-when{min-width:0;overflow-wrap:anywhere}.cvh-deal-amount{min-width:0;overflow-wrap:anywhere;text-align:right;margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.75rem}.cvh-sep{display:none}.cvh-deal-with{font-weight:600}
+.cvh-deal-meta{display:flex;justify-content:space-between;align-items:baseline;gap:2px 8px}.cvh-deal-when{min-width:0;overflow-wrap:anywhere}.cvh-deal-amount{flex:none;max-width:45%;overflow-wrap:anywhere;text-align:right;margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.75rem}.cvh-sep{display:none}.cvh-deal-with{font-weight:600}
 .cvh-deal[data-result^=ruled] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal[data-sample] .cvh-deal-what{color:var(--cvh-slate);font-weight:400}.cvh-sample-rows .cvh-deal{box-shadow:none;background:transparent}
 .cvh-samples{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:10px 12px;margin-top:12px}.cvh-samples>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--cvh-slate)}.cvh-samples>summary::after{content:"\\203A";content:"\\203A" / "";font-size:1.25rem;line-height:1;margin-left:8px}.cvh-samples[open]>summary::after{transform:rotate(90deg)}.cvh-sample-rows{margin-top:10px}
-@media (min-width:560px){.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=deals] .cvh-header-side{max-width:none;text-align:right}}
+@media (min-width:560px){.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=deals] .cvh-header-side{max-width:none;text-align:right;margin-left:auto}.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side):has(>.cvh-button)::after{content:"";flex-basis:100%;order:1}.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side)>.cvh-button{margin-left:auto;order:2}}
 .cv-history[data-layout=deals] .cvh-rows-block{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline}.cv-history[data-layout=deals] .cvh-rows-block>h2{grid-column:1}.cv-history[data-layout=deals] .cvh-rows-block>.cvh-note:first-of-type{grid-column:2;text-align:right;font-size:0.75rem;margin:0}.cv-history[data-layout=deals] .cvh-rows-block>ol,.cv-history[data-layout=deals] .cvh-rows-block>details{grid-column:1/-1}
 /* The owner page draws its headings and numbers in the mono face, as the v3 targets do (#713 step 8b). */
 .cv-history[data-layout=deals] .cvh-deal{border-left-color:var(--cvh-line)}

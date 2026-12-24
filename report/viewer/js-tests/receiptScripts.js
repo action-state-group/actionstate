@@ -248,7 +248,7 @@ export function withoutAmountCard(doc, html) {
  * line (js-tests/receipt_settlement.test.js) and who the deal was with
  * (js-tests/receipt_deal_view_lines.test.js).
  */
-export const VIEWER_FIELDS = ["settlement", "counterparty_named", "after_yes", "authority_sealed", "referee", "mesh_payment"];
+export const VIEWER_FIELDS = ["settlement", "counterparty_named", "after_yes", "authority_sealed", "referee", "mesh_payment", "closed_at"];
 /** Those lines' elements in a script's render. */
 export const VIEWER_LINES = ['[data-rung="settlement"]', '[data-rung="counterparty"]', '[data-rung="accepted"]', '[data-rung="after-yes"]', '[data-authority]', '[data-rung="referee"]', '[data-deal-id]'].join(", ");
 
