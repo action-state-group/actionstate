@@ -11,6 +11,7 @@ import {
 } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { checkedSummaryLine } from "../src/evidence-graph-view.js";
+import { PresentationAmbiguityError } from "../src/presentation-registry.js";
 import { matchedLine, otherSideLine, readKeyFile } from "../src/reader-keys.js";
 import { readEnvelope } from "../src/record-page.js";
 
@@ -154,7 +155,7 @@ describe("an ML-DSA page", async () => {
   };
 
   it.runIf(capable)(
-    "keeps the button after a wrong key and adds a second one to it",
+    "keeps the button after a wrong key and takes the right one",
     async () => {
       const root = await draw(vector.bundle);
       // the same key, one byte of its public key (the end of the COSE_Key) changed
@@ -176,6 +177,100 @@ describe("an ML-DSA page", async () => {
       expect(note(root).querySelector("button")).toBeNull();
     },
   );
+
+  /** `bundle` with its ML-DSA record signed by a fresh key, and that key. */
+  async function resigned(bundle: unknown) {
+    const pair = (await crypto.subtle.generateKey(
+      { name: "ML-DSA-65" },
+      false,
+      ["sign", "verify"],
+    )) as CryptoKeyPair;
+    const pub = new Uint8Array(
+      await crypto.subtle.exportKey("raw-public" as "raw", pair.publicKey),
+    );
+    const hexOf = (b: Uint8Array) => Buffer.from(b).toString("hex");
+    const coseKey =
+      vector.candidate_keys[0]!.slice(0, -2 * pub.length) + hexOf(pub);
+    const kid = hexOf(
+      new Uint8Array(await crypto.subtle.digest("SHA-256", bytes(coseKey))),
+    );
+    const own = bundle as {
+      records: { signature: string; key_id: string }[];
+    };
+    const records = [];
+    for (const record of own.records) {
+      if (record.signature.length < 1000) {
+        records.push(record);
+        continue;
+      }
+      // tag 18, [protected, {}, payload of 32 bytes, signature of 3309]
+      const old = record.signature.replace(record.key_id, kid);
+      const protectedLength = parseInt(old.slice(6, 8), 16);
+      const header = old.slice(4, 8 + 2 * protectedLength);
+      const payload = old.slice(header.length + 6, header.length + 74);
+      const toSign = `846a${hexOf(new TextEncoder().encode("Signature1"))}${header}40${payload}`;
+      const signature = new Uint8Array(
+        await crypto.subtle.sign(
+          { name: "ML-DSA-65" },
+          pair.privateKey,
+          bytes(toSign),
+        ),
+      );
+      records.push({
+        ...record,
+        key_id: kid,
+        signature: old.slice(0, -2 * signature.length) + hexOf(signature),
+      });
+    }
+    return { bundle: { ...own, records }, coseKey };
+  }
+
+  it.runIf(capable)(
+    "adds a second party's key to the first one loaded",
+    async () => {
+      const theirs = await resigned(vector.bundle);
+      const root = await draw({
+        ...(vector.bundle as object),
+        extensions: {
+          "x-deal-v1-counterparty-half": { bundle: theirs.bundle },
+        },
+      });
+      choose(root, [theirs.coseKey]);
+      await vi.waitFor(
+        () => expect(note(root)?.dataset.readerKey).toBe("reader"),
+        { timeout: 10_000 },
+      );
+      // theirs matched; this page's own record still waits for its key
+      expect(root.querySelector("[data-other-side]")).toBeNull();
+      expect(root.textContent).toContain("producer_signature_unchecked");
+      expect(note(root).querySelector("button")).not.toBeNull();
+      choose(root, vector.candidate_keys);
+      await vi.waitFor(
+        () =>
+          expect(root.textContent).not.toContain(
+            "producer_signature_unchecked",
+          ),
+        { timeout: 10_000 },
+      );
+      await vi.waitFor(() => expect(note(root)).not.toBeNull());
+      expect(root.querySelector("[data-other-side]")).toBeNull();
+      expect(note(root).querySelector("button")).toBeNull();
+    },
+  );
+
+  it("still offers the button where only the presentation was refused", async () => {
+    const registry = {
+      resolve() {
+        throw new PresentationAmbiguityError(["a", "b"]);
+      },
+    };
+    const root = await draw(vector.bundle, { registry });
+    expect(root.querySelector("[data-refusal]")).not.toBeNull();
+    expect(verify(root)).toBe("incomplete");
+    await vi.waitFor(() =>
+      expect(note(root).querySelector("button")).not.toBeNull(),
+    );
+  });
 
   it.runIf(capable)(
     "keeps the button where the page's writer supplied the key",
