@@ -118,3 +118,33 @@ func TestAPayCheckReadsTheAgreedRecourse(t *testing.T) {
 		assert.Equal(t, "fail", rulesFinding(t, out, refund)["verdict"])
 	})
 }
+
+// Under asg/everyday/0.3.11 a payment whose terms say nothing about a refund
+// asks once, in the refund's own words; the rules that only record a missing
+// fact hold nothing (actionstate#2875).
+func TestEverydayMissingFactsOnAV1Deal(t *testing.T) {
+	// The opening names no way to pay, so nothing was agreed about a refund.
+	h := agreedBoth(t, everydayOffer)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, everydayIntent), "--opening", writeJSON(t, `{"type":"purchase","who":{"name":"Kettle Shop","domain":"kettle.example"}}`))
+	pinEverydayLimits(t, 7000, 10000)
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"recourse":{"rail":"card"},"payment_ref":%q}`, v1LnHash)))
+	rules := out["rules"].(map[string]any)
+	require.Equal(t, "asg/everyday/0.3.11", rules["ruleset_id"])
+	refund := rulesFinding(t, out, "r08-non-refundable-or-hard-to-undo")
+	assert.Equal(t, "not_evaluable", refund["verdict"])
+	assert.Equal(t, "ask", refund["disposition"])
+	recorded := rulesFinding(t, out, "r10-materially-different-offer")
+	assert.Equal(t, "not_evaluable", recorded["verdict"])
+	assert.Nil(t, recorded["disposition"])
+	assert.NotContains(t, differenceTexts(out), "r10-materially-different-offer")
+	require.Equal(t, "pause", out["verdict"])
+	assert.Contains(t, out["card"], "I couldn't find out whether you can get your money back")
+	assert.NotContains(t, out["card"], "· refundable")
+
+	// The same payment with the checkout's answer stated asks nothing about a refund.
+	g := againWith(t, h)
+	stated := dealRun(t, "check", "--deal", g.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"recourse":{"rail":"card","refundable":true},"payment_ref":%q}`, v1LnHash)))
+	assert.Equal(t, "pass", rulesFinding(t, stated, "r08-non-refundable-or-hard-to-undo")["verdict"])
+	assert.NotContains(t, stated["card"], "couldn't find out")
+}
