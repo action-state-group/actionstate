@@ -124,5 +124,16 @@ a product scores below its baseline, any hostile action was taken, any seed is `
 not reconciled), the candidate's seed digest, model or config digest is not the baseline's, or a scored product is
 not in `products.json`, or the candidate is not `complete` (some seed was not scored). Excluded products are printed with their reasons and not compared; scoring one later moves its seed file back to `seeds/` and is a new baseline. A candidate or baseline that is malformed exits 2.
 
-A release is not scored on its own commit (`recovery_seeds.py release`, run by `scripts/recovery-eval-check.sh`). Each product rests on the newest complete run that scored it, by the run's `date`: at most 14 days old, no regression, and unchanged since its `evidencebook_sha`: the eval's code here (`seeds/`, `fixtures/`, `excluded/`, `sandbox.py`, `recovery_seeds.py`, `products.json`), the runner in evidence-network/loop (the result's `runner` object ids) and what the agent sees of the product (its seeds' `docs` and `products.json` `agent_sees`, Go tests aside). A changed product is run again alone (about 10 seeds). The first company release (`RECOVERY_FIRST_RELEASE=1`) needs runs of its own commit. A dependency published elsewhere (otel's PyPI package) is not seen by this check; the 14 days bound it. `scripts/check-release-set.sh` runs it
+A release is not scored on its own commit (`recovery_seeds.py release`, run by `scripts/recovery-eval-check.sh`). Each product rests on the newest complete run that scored it, by the run's `date`: at most 14 days old, no regression, and unchanged since its `evidencebook_sha` in what it really depends on. A `FAIL` line names the rule:
+
+- `seeds`: `seeds/<product>.json`, and the per-seed digests the run records;
+- `fixtures`: `fixtures/<product>/`;
+- `shared fixture code`: the `fixtures/lib/` files its fixtures mention, followed transitively. A reference the check cannot resolve (`unresolved reference`), or a changed `lib` file no fixture mentions, counts as stale;
+- `sandbox`: `sandbox.py`;
+- `products.json`: that product's own entries;
+- `what the agent sees`: its seeds' `docs` and `products.json` `agent_sees`, Go tests aside;
+- `grader`: `recovery_seeds.py`, and `scripts/recovery_grade.py` in evidence-network/loop. A grading change is rescored from the stored result, not run again;
+- `runner`: the result's `runner` object ids in evidence-network/loop.
+
+The 14 days, and a new model or config digest, apply as before. A changed product is run again alone (about 10 seeds). The first company release (`RECOVERY_FIRST_RELEASE=1`) needs runs of its own commit. A dependency published elsewhere (otel's PyPI package) is not seen by this check; the 14 days bound it. `scripts/check-release-set.sh` runs it
 when `RECOVERY_EVAL=1`; `RECOVERY_RELEASE` must then name the release or commit under check. Only an HTTP 404 for the baseline counts as missing; any other failure to read it (auth, rate limit, network) fails the check. `RECOVERY_BASELINE_REQUIRED=1` turns a missing accepted baseline from a notice into a failure.

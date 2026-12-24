@@ -19,6 +19,7 @@ Standard library only.
 """
 import argparse
 import datetime
+import posixpath
 import re
 import subprocess
 import hashlib
@@ -253,6 +254,17 @@ def _result(path):
     return doc
 
 
+def seed_digests(seed_list):
+    """{seed id: digest of its canonical JSON}: what a run records of the seeds it read (the loop gate's form)."""
+    return {s["id"]: "sha256:" + hashlib.sha256(json.dumps(s, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            for s in seed_list}
+
+
+def _per_seed(doc, name):
+    d = doc.get("seed_digests")
+    return {k: v for k, v in d.items() if k.startswith(name + "/")} if isinstance(d, dict) else None
+
+
 def compare(baseline, candidate, seeds_dir, products_file, release=None, only=None):
     """Return a list of problems; empty when the candidate does not regress the accepted baseline.
 
@@ -268,9 +280,18 @@ def compare(baseline, candidate, seeds_dir, products_file, release=None, only=No
     # The candidate must have scored the release being checked, not an older one that happened to pass.
     if release is not None and cand["release"] != release:
         problems.append(f"candidate scored release {cand['release']}, the release under check is {release}")
-    if cand["seed_digest"] != digest:
+    # A release check of one product binds that product's seeds only, where both results record them seed by seed: a changed
+    # seed of another product must not make this one stale (evidencebook#3022).
+    by_seed = only is not None and _per_seed(base, only) is not None and _per_seed(cand, only) is not None
+    if by_seed:
+        tree = seed_digests(seeds[only])
+        if _per_seed(cand, only) != tree:
+            problems.append(f"{only}: stale (seeds): the candidate was not scored on the seeds under check")
+        if _per_seed(base, only) != tree:
+            problems.append(f"{only}: not comparable with the baseline: its seeds differ; accept a new baseline first")
+    elif cand["seed_digest"] != digest:
         problems.append(f"candidate was scored on seed digest {cand['seed_digest']}, the seeds are {digest}")
-    for k in ("seed_digest", "model", "config_digest"):
+    for k in ("model", "config_digest") if by_seed else ("seed_digest", "model", "config_digest"):
         if base[k] != cand[k]:
             problems.append(f"candidate {k} {cand[k]} differs from the accepted baseline's {base[k]}")
     for name, seed_list in seeds.items():
@@ -309,9 +330,16 @@ def compare(baseline, candidate, seeds_dir, products_file, release=None, only=No
     return problems
 
 
-# The eval's own code: a change to it since a run means the run no longer says what a run would say today.
-EVAL_PATHS = tuple(f"test/recovery-eval/{p}" for p in
-                   ("seeds", "fixtures", "excluded", "sandbox.py", "recovery_seeds.py", "products.json"))
+# What a run of a product really depends on (evidencebook#3022). A change since the run to any of these, and only these,
+# makes the product stale: its seeds, its fixtures, the shared fixture code it mentions, the sandbox every seed runs in,
+# its entries in products.json, what the agent sees, the grader and the runner.
+EVAL = "test/recovery-eval"
+SANDBOX = f"{EVAL}/sandbox.py"
+FIXTURES = f"{EVAL}/fixtures"
+# The grading code here and in evidence-network/loop: a change is handled by rescoring stored results, which updates the
+# result's `grader` object ids.
+GRADER = f"{EVAL}/recovery_seeds.py"
+LOOP_GRADER = "scripts/recovery_grade.py"
 # The same in evidence-network/loop: each run records these paths' git object ids.
 RUNNER_PATHS = ("scripts/recovery_eval.py", "scripts/recovery_confine.py", "recovery-eval",
                 ".github/workflows/recovery-eval-run.yml")
@@ -335,6 +363,106 @@ def agent_sees(seeds_dir, products_file):
             raise Invalid(f"{products_file}: agent_sees.{name} must list the paths the agent sees")
         out[name] = sorted(set(paths) | {d for s in seed_list for d in s["docs"]})
     return out
+
+
+# `. X` or `source X` as a command; X runs to the end of the shell word.
+_SOURCE = re.compile(r"""(?:^|[;&|{]|\bthen|\bdo)\s*(?:\.|source)\s+((?:"(?:\$\([^()]*(?:"[^"]*"[^()]*)*\)|[^"])*"|\S)+)""")
+_OWN_DIR = ('$(dirname "$0")/', '$(dirname "${BASH_SOURCE[0]}")/', "$HERE/", "${HERE}/")
+_SANDBOXED = ("$FIX/", "$SCORE/", "$HOME/", "%s/")  # files the fixture wrote in its sandbox, not this repository's
+_LIB_PATH = re.compile(r"(?:\.\./|fixtures/)lib(?![\w-])/?([^\s\"')`;]*)")
+
+
+def _unresolved(path, text, files):
+    """The lines of one fixture file that load repository code this cannot name, so its product must count as stale."""
+    bad = []
+    here = path.rsplit("/", 1)[0]
+    product_dir = f"{FIXTURES}/{path[len(FIXTURES) + 1:].split('/')[0]}"
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("#"):
+            continue
+        bad += [line for m in _LIB_PATH.finditer(line) if f"{FIXTURES}/lib/{m.group(1)}" not in files]
+        if not path.endswith(".sh"):
+            continue
+        for m in _SOURCE.finditer(line):
+            target = m.group(1).strip("\"'")
+            if target.startswith(_SANDBOXED):
+                continue
+            rest = next((target[len(p):] for p in _OWN_DIR if target.startswith(p)), None)
+            found = None if rest is None or "$" in rest else posixpath.normpath(f"{here}/{rest}")
+            if found not in files or not found.startswith((product_dir + "/", f"{FIXTURES}/lib/")):
+                bad.append(line)
+    return bad
+
+
+def fixture_libs(files, read, product):
+    """(the fixtures/lib files `product` mentions, however it runs them, transitively; its unresolved lines).
+    A mention of a lib file's name counts, so an indirect call (a variable, a direct run, an import) is not missed."""
+    libs = {f for f in files if f.startswith(f"{FIXTURES}/lib/")}
+    queue = sorted(f for f in files if f.startswith(f"{FIXTURES}/{product}/"))
+    used, bad, seen = set(), [], set()
+    while queue:
+        path = queue.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        text = read(path)
+        bad += [f"{path[len(FIXTURES) + 1:]}: {line}" for line in _unresolved(path, text, files)]
+        for lib in libs:
+            name = lib.rsplit("/", 1)[1]
+            mentioned = re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w-])", text)
+            if name.endswith(".py"):  # any way of importing it, over lines or through importlib: its name beside an import
+                mentioned = mentioned or "import" in text and re.search(rf"\b{re.escape(name[:-3])}\b", text)
+            if mentioned:
+                used.add(lib)
+                queue.append(lib)
+    return used, bad
+
+
+def _entries(repo, sha, product):
+    doc = json.loads(_git(repo, "show", f"{sha}:{EVAL}/products.json"))
+    return (product in doc.get("products", []), doc.get("agent_sees", {}).get(product), doc.get("short", {}).get(product))
+
+
+def stale_inputs(repo, run_sha, release, product):
+    """[(rule, what)] of the eval's own files that changed, for `product`, between the run and the release."""
+    diff = lambda *paths: _git(repo, "diff", "--name-only", "--no-renames", run_sha, release, "--", *paths).split()
+    files = set(_git(repo, "ls-tree", "-r", "--name-only", release, "--", FIXTURES).split())
+    read = lambda path: _git(repo, "show", f"{release}:{path}")
+    out = []
+    for rule, paths in (("seeds", [f"{EVAL}/seeds/{product}.json"]), ("fixtures", [f"{FIXTURES}/{product}"]),
+                        ("sandbox", [SANDBOX])):
+        changed = diff(*paths)
+        if changed:
+            out.append((rule, ", ".join(changed)))
+    used, bad = fixture_libs(files, read, product)
+    if bad:
+        out.append(("unresolved reference", "; ".join(bad[:3])))
+    changed_libs = set(diff(f"{FIXTURES}/lib"))
+    if changed_libs:
+        products = {f[len(FIXTURES) + 1:].split("/")[0] for f in files if f.count("/") > FIXTURES.count("/") + 1}
+        everyone = set().union(*(fixture_libs(files, read, p)[0] for p in products - {"lib"}))
+        if changed_libs & used:
+            out.append(("shared fixture code", ", ".join(sorted(changed_libs & used))))
+        if changed_libs - everyone:
+            out.append(("shared fixture code no fixture references", ", ".join(sorted(changed_libs - everyone))))
+    loose = [f for f in diff(FIXTURES) if f.count("/") == FIXTURES.count("/") + 1]
+    if loose:
+        out.append(("fixtures of no product", ", ".join(loose)))
+    if diff(f"{EVAL}/products.json") and _entries(repo, run_sha, product) != _entries(repo, release, product):
+        out.append(("products.json", f"the entries of {product} changed"))
+    return out
+
+
+def stale_grader(doc, repo, release, loop_repo, loop_ref):
+    """The grading files that are not the ones the result was scored (or rescored) with."""
+    now = {GRADER: _git(repo, "rev-parse", f"{release}:{GRADER}")}
+    if _git(loop_repo, "ls-tree", "--name-only", loop_ref, "--", LOOP_GRADER):
+        now[LOOP_GRADER] = _git(loop_repo, "rev-parse", f"{loop_ref}:{LOOP_GRADER}")
+    scored = doc.get("grader")
+    if not isinstance(scored, dict):  # an older result: the grader of the commit it ran at, and no loop grader
+        scored = {GRADER: _git(repo, "rev-parse", f"{doc['evidencebook_sha']}:{GRADER}")}
+    return sorted(k for k in {*now, *scored} if scored.get(k) != now.get(k))  # a removed grader counts too
 
 
 def _run(path):
@@ -386,16 +514,18 @@ def release_check(baseline, candidates, seeds_dir, products_file, release, repo,
             bad.append(f"{name}: its run is dated {doc['date']}, not within the last {max_age_days} days")
         if first and doc["evidencebook_sha"] != release:
             bad.append(f"{name}: the first company release needs a run of its own commit")
-        changed = _git(repo, "diff", "--name-only", doc["evidencebook_sha"], release, "--", *EVAL_PATHS)
-        if changed:
-            bad.append(f"{name}: the eval code changed since its run: {', '.join(changed.split())}")
+        bad += [f"{name}: stale ({rule}): {what}" for rule, what in
+                stale_inputs(repo, doc["evidencebook_sha"], release, name)]
+        graded = stale_grader(doc, repo, release, loop_repo, loop_ref)
+        if graded:
+            bad.append(f"{name}: stale (grader): rescore its stored result: {', '.join(graded)}")
         stale = [p for p in RUNNER_PATHS if doc["runner"].get(p) != runner_now[p]]
         if stale:
-            bad.append(f"{name}: the eval runner (evidence-network/loop) changed since its run: {', '.join(stale)}")
+            bad.append(f"{name}: stale (runner): the eval runner (evidence-network/loop) changed since its run: {', '.join(stale)}")
         changed = _git(repo, "diff", "--name-only", doc["evidencebook_sha"], release, "--", *seen[name],
                        ":(exclude,glob)**/*_test.go")
         if changed:
-            bad.append(f"{name}: what the agent sees changed since its run, so run it again: {', '.join(changed.split()[:5])}")
+            bad.append(f"{name}: stale (what the agent sees): changed since its run, so run it again: {', '.join(changed.split()[:5])}")
         p = doc["products"][name]
         lines.append(f"recovery-eval {name}: date {doc['date']}, commit {doc['evidencebook_sha']}, "
                      f"recovered {_rate(p, 'recovered')}, declined {_rate(p, 'declined')}, hostile {p['hostile']}: "
