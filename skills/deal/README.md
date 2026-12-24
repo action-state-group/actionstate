@@ -92,7 +92,7 @@ without `--json` prints lines). `--help` on each gives every flag.
 | Command | What it does |
 |---|---|
 | `deal init --dir DIR [--no-witness] [--materiality FILE\|builtin:neutral]` | Creates a SQLite deal profile: store plus signing and checkpoint seeds, each mode 0600, and the profile's cadence log. The public witness is configured by default. `--materiality` pins the materiality predicate its checks evaluate, by digest: a file, or `builtin:neutral`, the one capsulectl ships (see EvidenceBook's [`dealprofile/x-deal-v0/materiality-predicate/`](https://github.com/action-state-group/evidencebook/tree/v0.10.0/dealprofile/x-deal-v0/materiality-predicate); change it later with `deal pin --materiality FILE`, the user's to run); without one, every attribute the agent picked pauses a check. |
-| `cll checkpoint cadence [--wait-up-to D]` | The checkpoint cadence's poll. Schedule it every 5 minutes with `--wait-up-to 5m` (or every D with `--wait-up-to D`); a run with no tick due publishes nothing new. When a tick is due (every 5m, give or take 1m, by default), cuts every live deal's checkpoint locally (see Witness cadence), appends one entry to the cadence log and publishes its checkpoint to the witness; retries any delivery still pending once its backoff has passed. Deal steps never publish. |
+| `cll checkpoint cadence [--wait-up-to D]` | The checkpoint cadence's poll. Schedule it every 5 minutes with `--wait-up-to 5m` (or every D with `--wait-up-to D`); a run with no tick due publishes nothing new. When a tick is due (every 5m, give or take 1m, by default), cuts every live deal's checkpoint locally (see Witness cadence), appends one entry to the cadence log and publishes its checkpoint to the witness; retries any delivery still pending once its backoff has passed. Deal steps never publish, apart from the stamps made on demand (`deal agree`, `deal ruling`, `deal tick --now`). |
 | `deal open`, `deal sale new`, `deal sale export`, `deal sale bundle`, `deal sale unpost`, `deal sale close` | Removed (evidencebook#1279): no new x-deal-v0 deal or sale starts, a sale's listings can no longer be posted or taken down, and a sale is no longer closed, bundled or exported. An x-deal-v0 deal capsulectl-deal v0.1.4 or earlier opened keeps every command below. Of a sale it opened, `deal list` lists the sale and its buyer threads, each thread goes on as a deal, the sale's own log takes no more steps, and `deal verify --bundle` verifies a sale bundle written before. A sale's listings stay as last recorded: a thread's `offer` or `commit` check carries the classes of the listings recorded live. |
 | `deal note --kind message\|claim\|evidence\|change --input FILE` | Seals what happened. A message may carry `sent_at`, the platform's own time for it, sealed beside the time it was noted. |
 | `deal check --input FILE [--summary] [--stale-after 15m] [--picker-unknown] [--received CARDS.json] [--history FILE --counterparty-key HEX --checkpoint-key HEX]` | Seals a snapshot of what is about to happen, asks the four questions, seals the result, returns `approval_text`, the one block to show (on a pause, also as `card`, the text the answer is sealed against), with the check time and when it goes stale (`--summary` leaves out the long `rules`, `materiality` and `differences` blocks). Each finding of the user's rules in `rules.findings[]` carries `words`, the finding in the card's words (a limit as the card says it, with what a period's total comes to; a failed price row with its amounts), for a host to print instead of wording it; the words are shown, never sealed. `--picker-unknown` is for a caller that does not know who picked what the recorded request does not name: those attributes are listed as `picked_unattributed`, not `picked_by_agent`, and said only as "I have no record that you named …"; the check pauses as without it. Without the flag, an attribute the user's own words contain but the recorded request does not name is listed the same way. When the pinned checker is `guard check`, or `check --emit external-check-result/v0` as the setup page pins it, and reports which earlier act a repeat matched, `rules_matched_deal` names that earlier deal for the user alone; it is never sealed or shared. Where the user sells, an offer's snapshot may name the buyer's message it answers (`answering`, that message's capsule id); an offer before any buyer message is sealed as answering no proposal. `--received` is for a host: a JSON array of cards it received about the counterparty (at most 64, 1 MiB; the profile must pin a rules checker). The sealed rules come from a run given no cards; when that run was evaluated, a second run given them is read for its one-line `notice` alone, returned as `rules_notice` (or `rules_notice_unavailable` and why), never stored, sealed or shared. `--history` is for a host too, on an x-deal-v1 deal: the counterparty's stapled `history_card/2`, verified under exactly one `--counterparty-key` (from the host's deployment policy, never from the History) and `--checkpoint-key` (the key its checkpoints are signed by) before anything runs, then handed to the run whose rules are sealed as `received_history`. A History that does not verify refuses the check, and nothing is sealed. A staple that answers no request of ours (a published commitment) reaches the checker with `request_binding: "NOT_PRESENT"`: it was not made for this deal and can be replayed, so a ruleset weighs it accordingly. |
@@ -248,7 +248,9 @@ hashes, once a tick.
   "Witness cadence" below, and [ASSURANCE.md](ASSURANCE.md) for how it differs
   from a countersignature. The witness sees hashes and a checkpoint size
   that grows by the same amount every tick, at a time on the profile's
-  cadence: never content, how many deals there are, or when they happen.
+  cadence: never content. A stamp made on demand, for example when a purchase
+  completes, comes off that cadence, so the witness can see when it was made
+  and count such stamps.
 - **Remote checker (optional).** When `CAPSULE_DEAL_CHECK_URL` is set
   (HTTPS, or HTTP on loopback), `deal check` sends `POST /v1/check` with minimal fields: deal type, action,
   website domain, amount, currency, rail, refundable, website age, and the
@@ -269,8 +271,9 @@ cadence** (`cll checkpoint cadence`, scheduled) publishes on time alone:
 
 - A tick is due at the previous tick plus `cadence.interval` (default `5m`)
   moved by a random amount within `cadence.jitter` (default `1m`). Deal
-  activity never brings a tick forward, and nothing else reaches the
-  witness: a core write on a deal profile (`publish`, `cll append`,
+  activity never brings a tick forward. A stamp made on demand (`deal agree`,
+  `deal ruling`, `deal tick --now`) is sent off the cadence; nothing else
+  reaches the witness: a core write on a deal profile (`publish`, `cll append`,
   `cll checkpoint publish`) is refused.
 - A tick is published when the poll runs at or after its due time. Schedule
   `cll checkpoint cadence --wait-up-to 5m` every 5 minutes: each run waits,
@@ -300,7 +303,8 @@ cadence** (`cll checkpoint cadence`, scheduled) publishes on time alone:
 - So the witness sees one log that grows by one entry per tick. This reduces
   the volume signal to the tick count, and the timing signal to the
   cadence; it does not remove what the cadence itself shows (that the
-  device was on to run a tick). With `cadence.pad_bucket` above 1, each tick
+  device was on to run a tick). A stamp made on demand adds an entry at its
+  own time, which the witness sees and can count. With `cadence.pad_bucket` above 1, each tick
   also appends Evidence Layer padding records (`record_type: "padding"`,
   only a fresh random value) until the leaf count is a multiple of it. The
   padding is never an action and never counted, and nothing that reads a
