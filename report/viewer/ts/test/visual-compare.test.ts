@@ -239,3 +239,88 @@ it("viewer result needs the draw job, so a failed drawing fails it", () => {
     "viewer-visual-draw",
   );
 });
+
+/** The `run: |` script of the step named `name` in a workflow. */
+function step(workflow: string, name: string): string {
+  const text = readFileSync(
+    resolve(process.cwd(), "../../../.github/workflows", workflow),
+    "utf8",
+  );
+  const from = text.indexOf(`- name: ${name}\n`);
+  const lines = text.slice(text.indexOf("run: |\n", from) + 7).split("\n");
+  const end = lines.findIndex((l) => l !== "" && !l.startsWith("          "));
+  return lines.slice(0, end).join("\n");
+}
+
+/** Run a step's script as Actions does, with `gh` and `git` played by functions. */
+function actions(
+  script: string,
+  stubs: string,
+  env: Record<string, string>,
+): { status: number; output: string; written: string } {
+  const at = mkdtempSync(join(tmpdir(), "cv-3086-step-"));
+  try {
+    const out = join(at, "output");
+    writeFileSync(out, "");
+    const options = {
+      encoding: "utf8" as const,
+      stdio: "pipe" as const,
+      env: {
+        ...process.env,
+        ...env,
+        GITHUB_OUTPUT: out,
+        GITHUB_REPOSITORY: "o/r",
+        RUNNER_TEMP: at,
+      },
+    };
+    try {
+      const output = execFileSync(
+        "bash",
+        ["-eo", "pipefail", "-c", `${stubs}\n${script}`],
+        options,
+      );
+      return { status: 0, output, written: readFileSync(out, "utf8") };
+    } catch (error) {
+      const e = error as { status: number; stdout: string; stderr: string };
+      return { status: e.status, output: e.stdout + e.stderr, written: "" };
+    }
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+}
+
+describe("the workflows' steps", () => {
+  const git =
+    'git() { case "$1" in rev-parse) echo parent ;; ls-remote) printf "mainsha\\trefs/heads/main\\n" ;; esac; }';
+
+  it.each([
+    ["pull_request", "", "parent"],
+    ["push", "before1", "before1"],
+    ["push", "0000000000", "parent"],
+    ["workflow_dispatch", "", "mainsha"],
+  ])("a %s run compares with the right base (%s)", (event, before, want) => {
+    const r = actions(step("viewer.yml", "Screenshot base"), git, {
+      EVENT: event,
+      BEFORE: before,
+    });
+    expect(r.written).toBe(`base=${want}\n`);
+  });
+
+  it("the nightly passes with no baseline, and fails when a lookup or a download does", () => {
+    const script = step(
+      "viewer-nightly.yml",
+      "Compare with the previous nightly",
+    );
+    const none = actions(script, "gh() { :; }", {});
+    expect(none.status).toBe(0);
+    expect(none.output).toContain("no earlier nightly drawing");
+    expect(actions(script, "gh() { return 1; }", {}).status).not.toBe(0);
+    const lost = actions(
+      script,
+      'gh() { [ "$1" = api ] && echo "2026-01-01T00:00:00Z 7 abc" && return; return 1; }',
+      {},
+    );
+    expect(lost.status).not.toBe(0);
+    expect(lost.output).not.toContain("no earlier nightly drawing");
+  });
+});

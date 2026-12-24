@@ -73,6 +73,8 @@ cleanup() {
   fi
   rm -rf "$tmp"
 }
+# Set only by the screenshot comparison below; never taken from the environment.
+visual=
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 aac=https://github.com/action-state-group/agent-action-capsule.git

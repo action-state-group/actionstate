@@ -72,13 +72,14 @@ jobs:
           # The newest baseline a nightly on main kept: only a run whose
           # comparison passed keeps one. A failed lookup or download fails the
           # job; only "there is none" passes.
-          row=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=viewer-visual-baseline-nightly&per_page=30" \
-            --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main")] | sort_by(.created_at) | last | if . == null then "" else "\(.workflow_run.id) \(.workflow_run.head_sha)" end')
+          rows=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=viewer-visual-baseline-nightly&per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main") | "\(.created_at) \(.workflow_run.id) \(.workflow_run.head_sha)"')
+          row=$(sort <<<"$rows" | tail -n 1)
           if [[ -z "$row" ]]; then
             echo "::notice::no earlier nightly drawing to compare with"
             exit 0
           fi
-          read -r id sha <<<"$row"
+          read -r _ id sha <<<"$row"
           gh run download "$id" -n viewer-visual-baseline-nightly -D "$RUNNER_TEMP/previous"
           git fetch --depth=1 origin "$sha"
           node report/viewer/ci/visual/compare.mjs --nightly --since "$sha" --base "$RUNNER_TEMP/previous" \

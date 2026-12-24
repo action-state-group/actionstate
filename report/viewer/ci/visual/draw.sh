@@ -19,7 +19,9 @@ status=0
 UPDATE_GOLDENS=1 "$viewer/ci/visual/run.sh" || status=$?
 # What was drawn is kept even when a case failed: it is what shows why.
 mkdir -p "$out"
+# The older folder only for the harness that writes it: in a newer checkout it
+# may still hold committed pictures, which are no drawing of this run.
 from="$drawn"
-[ -d "$from" ] || from="$committed"
+[ -e "$viewer/ci/visual/draw.sh" ] || [ -d "$drawn" ] || from="$committed"
 cp "$from"/*.png "$out"/ || [ "$status" -ne 0 ]
 exit "$status"
