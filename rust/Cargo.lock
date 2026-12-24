@@ -191,7 +191,7 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 [[package]]
 name = "capsule-evidence-artifact"
 version = "0.0.8"
-source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=6746bbe4ea60d6a26833e97be2f4bffccffb66b7#6746bbe4ea60d6a26833e97be2f4bffccffb66b7"
+source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=ed1191f4be88157d05f654f98a2c5a7ae8d7bf89#ed1191f4be88157d05f654f98a2c5a7ae8d7bf89"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
@@ -206,7 +206,7 @@ dependencies = [
 [[package]]
 name = "capsule-evidence-store"
 version = "0.0.6"
-source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=6746bbe4ea60d6a26833e97be2f4bffccffb66b7#6746bbe4ea60d6a26833e97be2f4bffccffb66b7"
+source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=ed1191f4be88157d05f654f98a2c5a7ae8d7bf89#ed1191f4be88157d05f654f98a2c5a7ae8d7bf89"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
