@@ -177,7 +177,7 @@ type siteAddress struct{ site, address, at string }
 // receiving address.
 type checkedPayment struct {
 	names               []string
-	shop, site, address string
+	shop, payee, site, address string
 }
 
 // stepNames are what another step may cite this one by: its Capsule id or record digest, and on
@@ -276,7 +276,9 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	saidNo := map[string]bool{}
 	// The x402 payments checked, and what shows one went ahead: the user's own yes to the check,
 	// or the payment recorded under it. A held or refused check's address does not become known.
-	checkOf, wentAhead := map[string]string{}, map[string]string{}
+	checkOf := map[string]string{}
+	// Saying no afterwards takes back a yes, never a payment made.
+	saidYes, paid := map[string]string{}, map[string]string{}
 	var asked []checkedPayment
 	// Each deal's latest snapshot, which the check after it is about.
 	seen := map[string]*dealSnapshot{}
@@ -294,7 +296,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 				checkOf[name] = a.Check
 			}
 			if a.Approver == "user" {
-				wentAhead[a.Check] = ev.At
+				saidYes[a.Check] = ev.At
 			}
 		}
 	}
@@ -323,16 +325,22 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			seen[id] = ev.Snapshot
 		case kind == "act" && ev.Act != nil && ev.Act.Action == "pay" && ev.Act.AuthorizedBy != "":
 			// Under an approval, or under the passing check itself.
-			wentAhead[cli.FirstNonEmpty(checkOf[ev.Act.AuthorizedBy], ev.Act.AuthorizedBy)] = ev.At
+			paid[cli.FirstNonEmpty(checkOf[ev.Act.AuthorizedBy], ev.Act.AuthorizedBy)] = ev.At
 		case kind == "check" && ev.Check != nil:
 			if snap := seen[id]; snap != nil && snap.Action == "pay" {
 				who := leg[id]
 				if snap.Who != nil {
 					who = overlayWho(who, *snap.Who)
 				}
-				p := checkedPayment{names: stepNames(st), shop: cli.FirstNonEmpty(who.Name, who.Payee), site: who.Domain}
+				p := checkedPayment{names: stepNames(st), shop: who.Name, site: who.Domain}
 				if to := ev.Check.Receiving; to != nil {
 					p.site, p.address = to.Site, to.Address
+				} else if isReceivingAddress(boundPayee(*snap)) {
+					// A check sealed before the address was read apart.
+					p.address = boundPayee(*snap)
+				}
+				if snap.Who != nil && !isReceivingAddress(snap.Who.Payee) {
+					p.payee = snap.Who.Payee
 				}
 				asked = append(asked, p)
 			}
@@ -363,14 +371,21 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 		}
 	}
 	for _, c := range asked {
-		var at string
+		var at, yes string
 		for _, name := range c.names {
-			at = cli.FirstNonEmpty(at, wentAhead[name])
+			at, yes = cli.FirstNonEmpty(at, paid[name]), cli.FirstNonEmpty(yes, saidYes[name])
 		}
-		if at == "" || slices.ContainsFunc(c.names, func(name string) bool { return saidNo[name] }) {
+		if !slices.ContainsFunc(c.names, func(name string) bool { return saidNo[name] }) {
+			at = cli.FirstNonEmpty(at, yes)
+		}
+		if at == "" {
 			continue
 		}
-		m.shops = append(m.shops, paidShop{shop: c.shop, site: c.site, at: at})
+		for _, shop := range []string{c.shop, c.payee} {
+			if shop != "" {
+				m.shops = append(m.shops, paidShop{shop: shop, site: c.site, at: at})
+			}
+		}
 		if c.address != "" {
 			m.received = append(m.received, siteAddress{site: c.site, address: c.address, at: at})
 		}
