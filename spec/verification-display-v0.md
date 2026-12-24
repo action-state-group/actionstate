@@ -148,7 +148,7 @@ The banner states exactly one verification state at a time, taken from the rende
 own result and never from the bundle. Its `data-verify` attribute names the state. Once the
 checks have finished, `data-verdict` names the strict verdict of
 `draft-mih-zhang-agent-disclosure-bundle` they reached, except for records not yet
-checkpointed (below). The state follows that verdict, so it
+checkpointed and for the other side's part (both below). The state follows that verdict, so it
 covers the bundle's own checks: records, signatures, graph closure, the checkpoint, interval
 coverage, per-record membership and disclosures. A countersignature is not one of them; its
 line appears in the lists of section 6.1 and never changes the state, so a countersignature
@@ -169,7 +169,8 @@ or that covers only part of the log leaves the strict verdict as it was and chan
 - **checking** is drawn as soon as rendering starts and stays until the checks finish. No
   record, module region or verdict is drawn while it is shown.
 - **verified** is drawn only for a `valid` verdict: every one of the bundle's own checks ran on
-  this page and passed, and an outside witness has vouched for the log, meaning a witness
+  this page and passed, no signature on the other side's part (below) failed or was left
+  unchecked, and an outside witness has vouched for the log, meaning a witness
   receipt over the signed checkpoint verified on this page, or a parent log's witnessed
   checkpoint that verified covers every entry. A runtime that cannot run one of the checks (for
   example, one that cannot authenticate the checkpoint) draws **incomplete** instead.
@@ -183,7 +184,8 @@ or that covers only part of the log leaves the strict verdict as it was and chan
 - **failed** is drawn whenever one of the bundle's own checks (including the producer
   signatures and the signed checkpoint) failed, or a witness receipt, a parent log's witnessed
   checkpoint or a category coverage property that gates the strict verdict failed, except for
-  records not yet checkpointed. The details line names each one.
+  records not yet checkpointed. It is also drawn when the other side's part (below) fails; that
+  failure is named in the lists of section 6.1, not on the details line. The details line names each one.
 - **records not yet checkpointed** is the **incomplete** state with `data-verdict`
   `incomplete`, never failed and never verified. It applies only when all of these hold: the one
   thing that failed is per-record membership; it failed only for records that claim no log
@@ -202,6 +204,23 @@ or that covers only part of the log leaves the strict verdict as it was and chan
   as failed.
 - "Records shown" is what the checks allow.
 - A presentation failure never changes the banner or its state.
+
+A file may carry the other side's records beside its own in an extension
+(`x-deal-v1-counterparty-half`, the other side's part of a two-party copy). Their producer
+signatures count toward the state, although they are not the bundle's own checks. A
+countersignature is someone's later statement about the file, and adds no record. The other
+side's part is records, signed as the file's own are, that the page's presentation can draw as
+part of what happened, so the page does not state more trust than their signatures support.
+Where one fails, or the part cannot be read, the state is failed and `data-verdict` is
+`invalid`. Where one is not checked, or a record there carries no signature, or the part holds
+no record, a state that is not failed is incomplete and `data-verdict` is `incomplete`, an
+unwitnessed `valid` included. The part never makes the state better than the bundle's own
+checks give. Anyone who can edit the file can therefore make its page fail by adding a broken
+part. That is accepted: the page then shows less trust, never more. Signatures that pass do not
+show that the part belongs to the same deal. This rule does not cover a copy the page reads
+with capsulectl's report: there a report that failed fails the page, and for a report that
+passed, the page's own check of the carried part is reported beside it and the banner does not
+count it.
 
 The banner's line for each state, and the details line under it naming the checks behind an
 incomplete or failed verdict and the missing witness behind an unwitnessed one, are the core's own fixed text, like the lists of section 6.1.
