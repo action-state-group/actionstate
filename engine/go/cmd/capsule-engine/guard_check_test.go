@@ -69,7 +69,7 @@ func TestGuardCheckAcceptsASellersV1Commit(t *testing.T) {
 	}
 }
 
-// TestGuardCheckRefusals: every refusal exits 2 with nothing on stdout and
+// TestGuardCheckRefusals: every refusal exits 2 with only the failure object on stdout and
 // one line on stderr that repeats no value of the input.
 func TestGuardCheckRefusals(t *testing.T) {
 	good, err := os.ReadFile(filepath.Join(emitDir, "pay-no-history.json"))
@@ -114,7 +114,7 @@ func TestGuardCheckRefusals(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			code, out, stderr := runGuardCheck(t, c.in, c.args...)
-			if code != 2 || out != "" {
+			if code != 2 || out != inputFailure {
 				t.Fatalf("exit %d, stdout %q, stderr %q", code, out, stderr)
 			}
 			if strings.Count(strings.TrimSpace(stderr), "\n") != 0 || !strings.Contains(stderr, c.stderr) {
@@ -221,7 +221,7 @@ func TestGuardCheckRoles(t *testing.T) {
 	}
 	// A pack and a digest that do not belong together name no pack.
 	bad := `{"pack":"asg/everyday/0.3.8","definition_digests":["` + digest("asg/seller/0.1.5") + `"]}`
-	if code, out, _ := runGuardCheck(t, with(map[string]string{"rules_pin": bad})); code != 2 || out != "" {
+	if code, out, _ := runGuardCheck(t, with(map[string]string{"rules_pin": bad})); code != 2 || out != inputFailure {
 		t.Fatalf("contradicting pin: exit %d, stdout %q", code, out)
 	}
 	// received_cards are for a notice only: the result is the golden's.
@@ -368,14 +368,14 @@ func TestGuardCheckUnreadableLimitsOrder(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			code, out, stderr := runGuardCheck(t, c.in, append([]string{"--limits", missing}, c.args...)...)
-			if code != 2 || out != "" || !strings.Contains(stderr, c.stderr) {
+			if code != 2 || out != inputFailure || !strings.Contains(stderr, c.stderr) {
 				t.Fatalf("exit %d, stdout %q, stderr %q", code, out, stderr)
 			}
 		})
 	}
 	// A file that is empty is read, and is no profile.
 	code, out, stderr := runGuardCheck(t, good, "--limits", writeLimits(t, ""))
-	if code != 2 || out != "" || !strings.Contains(stderr, "not a valid policy-profile") {
+	if code != 2 || out != inputFailure || !strings.Contains(stderr, "not a valid policy-profile") {
 		t.Fatalf("empty file: exit %d, stdout %q, stderr %q", code, out, stderr)
 	}
 }

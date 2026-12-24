@@ -21,7 +21,7 @@ import (
 // never printed.
 //
 // Exit status as for the other commands: 0 when a result was printed,
-// whatever its verdict; 2 otherwise, with nothing on stdout and one line on
+// whatever its verdict; 2 otherwise, with only the failure object on stdout and one line on
 // stderr that names no value from the input: a decode or check failure says
 // which step refused and nothing of the record.
 //
@@ -74,7 +74,7 @@ func guardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	raw, err := io.ReadAll(stdin)
 	if err != nil {
-		return fmt.Errorf("read stdin: %w", err)
+		return failed(fmt.Errorf("read stdin: %w", err))
 	}
 	var limits []byte
 	if *limitsFile != "" {
@@ -102,8 +102,8 @@ func guardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	out, err := json.Marshal(res)
 	if err != nil {
-		return err
+		return failed(err)
 	}
 	_, err = fmt.Fprintln(stdout, string(out))
-	return err
+	return failed(err)
 }

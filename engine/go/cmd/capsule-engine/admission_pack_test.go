@@ -84,7 +84,7 @@ func TestAdmissionPack(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			code, stdout, stderr := runPack(c.args...)
-			if code != exitUnusable || stdout != "" || !strings.Contains(stderr, c.want) {
+			if code != exitUnusable || stdout != inputFailure || !strings.Contains(stderr, c.want) {
 				t.Errorf("exit %d, stdout %q, stderr %q, want %q", code, stdout, stderr, c.want)
 			}
 			if _, err := os.Stat(other); err == nil {

@@ -94,7 +94,7 @@ func TestUnusable(t *testing.T) {
 		if code := run(tc.args, strings.NewReader(tc.stdin), &out, &errb); code != exitUnusable {
 			t.Errorf("%s: exit %d, want %d", name, code, exitUnusable)
 		}
-		if out.Len() != 0 || errb.Len() == 0 || strings.Count(strings.TrimSpace(errb.String()), "\n") != 0 {
+		if out.String() != inputFailure || errb.Len() == 0 || strings.Count(strings.TrimSpace(errb.String()), "\n") != 0 {
 			t.Errorf("%s: stdout %q, stderr %q", name, out.String(), errb.String())
 		}
 	}
@@ -225,7 +225,7 @@ func TestAdmit(t *testing.T) {
 		t.Errorf("without --admit: %s", out.String())
 	}
 
-	// A refs file the command cannot use is a usage error, exit 2, nothing on stdout.
+	// A refs file the command cannot use is a usage error, exit 2, only the failure object on stdout.
 	dir := t.TempDir()
 	for name, body := range map[string]string{
 		"an unknown member":      `{"asks":[],"answers":[],"card_digest":"` + strings.Repeat("c", 64) + `","nonce":"` + strings.Repeat("e", 64) + `"}`,
@@ -248,20 +248,20 @@ func TestAdmit(t *testing.T) {
 			`{"now":"2026-01-01T00:00:00Z","amount":"1","currency":"USD","operator":{"deny_listed":true}}`} {
 			var out, errb bytes.Buffer
 			code := run([]string{"admission", "evaluate", "--pack", pack, "--admit", path}, strings.NewReader(in), &out, &errb)
-			if code != exitUnusable || out.Len() != 0 {
+			if code != exitUnusable || out.String() != inputFailure {
 				t.Errorf("%s, %s: exit %d, stdout %q", name, in, code, out.String())
 			}
 		}
 	}
 	// A null card_digest under a pack that records nothing about the card
-	// is refused, with nothing on stdout; the baseline has no no_card row,
+	// is refused, with only the failure object on stdout; the baseline has no no_card row,
 	// and its output has no card_received.
 	nullRefs := filepath.Join(dir, "null.json")
 	if err := os.WriteFile(nullRefs, []byte(`{"asks":[],"answers":[],"card_digest":null}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	var outN, errN bytes.Buffer
-	if code := run([]string{"admission", "evaluate", "--pack", pack, "--admit", nullRefs}, strings.NewReader(`{"now":"2026-01-01T00:00:00Z","amount":"1","currency":"USD"}`), &outN, &errN); code == 0 || outN.Len() != 0 || !strings.Contains(errN.String(), "null only for a decision that records no card received") {
+	if code := run([]string{"admission", "evaluate", "--pack", pack, "--admit", nullRefs}, strings.NewReader(`{"now":"2026-01-01T00:00:00Z","amount":"1","currency":"USD"}`), &outN, &errN); code == 0 || outN.String() != inputFailure || !strings.Contains(errN.String(), "null only for a decision that records no card received") {
 		t.Errorf("null card_digest under the baseline: exit %d, stdout %q, stderr %q", code, outN.String(), errN.String())
 	}
 	if strings.Contains(out.String(), `"card_received"`) {
@@ -269,7 +269,7 @@ func TestAdmit(t *testing.T) {
 	}
 	// Under the retail pack, a decision that received a card prints
 	// card_received true and takes a digest; a null is refused, with
-	// nothing on stdout (evidencebook#1715).
+	// nothing on stdout but the failure object (evidencebook#1715).
 	var retail struct {
 		Cases []struct {
 			Case  string          `json:"case"`
@@ -306,7 +306,7 @@ func TestAdmit(t *testing.T) {
 		t.Errorf("a card received, a digest: card_received %v, admit %v", oc.CardReceived, oc.Admit)
 	}
 	var outR, errR bytes.Buffer
-	if code := run([]string{"admission", "evaluate", "--pack", retailPack, "--admit", nullRefs}, bytes.NewReader(withCard), &outR, &errR); code == 0 || outR.Len() != 0 || !strings.Contains(errR.String(), "null only for a decision that records no card received") {
+	if code := run([]string{"admission", "evaluate", "--pack", retailPack, "--admit", nullRefs}, bytes.NewReader(withCard), &outR, &errR); code == 0 || outR.String() != inputFailure || !strings.Contains(errR.String(), "null only for a decision that records no card received") {
 		t.Errorf("a card received, a null: exit %d, stdout %q, stderr %q", code, outR.String(), errR.String())
 	}
 	var out2, errb2 bytes.Buffer
@@ -383,7 +383,7 @@ func TestComposed(t *testing.T) {
 	for _, r := range set.Refusals {
 		var out, errb bytes.Buffer
 		if code := run(args(r.Packs), strings.NewReader("nope"), &out, &errb); code != exitUnusable ||
-			out.Len() != 0 || !strings.Contains(errb.String(), r.Error) || strings.Count(strings.TrimSpace(errb.String()), "\n") != 0 {
+			out.String() != inputFailure || !strings.Contains(errb.String(), r.Error) || strings.Count(strings.TrimSpace(errb.String()), "\n") != 0 {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q", r.Case, code, out.String(), errb.String())
 		}
 	}

@@ -180,7 +180,7 @@ class EverydayRulesRunsAfterTheFactOnly(unittest.TestCase):
         pack = next(e for e in CATALOG["packs"] if e["path"] == "packs/everyday-rules")
         run = subprocess.run([engine, "guard", "check", "--pack", f"{pack['id']}/{pack['version']}"],
                              input=check_input, capture_output=True)
-        self.assertEqual((run.returncode, run.stdout), (2, b""))
+        self.assertEqual((run.returncode, json.loads(run.stdout)["error_class"]), (2, "invalid_input"))
         self.assertIn(b"no embedded pack has that id", run.stderr)
 
 

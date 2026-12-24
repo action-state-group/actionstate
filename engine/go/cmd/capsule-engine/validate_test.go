@@ -21,11 +21,11 @@ func runValidate(t *testing.T, args ...string) (int, string, string) {
 	return code, out.String(), errb.String()
 }
 
-// requireRefused: exit 2, nothing on stdout, and exactly one line on
+// requireRefused: exit 2, only the failure object on stdout, and exactly one line on
 // stderr containing want.
 func requireRefused(t *testing.T, name string, code int, out, stderr, want string) {
 	t.Helper()
-	if code != exitUnusable || out != "" {
+	if code != exitUnusable || out != inputFailure {
 		t.Errorf("%s: exit %d, stdout %q; want exit 2 and nothing", name, code, out)
 	}
 	if strings.Count(stderr, "\n") != 1 || !strings.HasSuffix(stderr, "\n") {

@@ -47,7 +47,7 @@ func packCommand(verb string, args []string, stdout io.Writer) error {
 	}
 	refuse := func(issues []string) error {
 		if _, err := stdout.Write(pack.ValidationJSON(issues)); err != nil {
-			return err
+			return failed(err)
 		}
 		return errRefused
 	}
@@ -56,7 +56,7 @@ func packCommand(verb string, args []string, stdout io.Writer) error {
 	}
 	if verb == "validate" {
 		_, err := stdout.Write(pack.ValidationJSON(nil))
-		return err
+		return failed(err)
 	}
 	dir, rel, err := pack.ResolveOutDir(".", *out)
 	if err != nil {
@@ -68,8 +68,8 @@ func packCommand(verb string, args []string, stdout io.Writer) error {
 		return refuse([]string{refusal.Error()})
 	}
 	if err != nil {
-		return err
+		return failed(err)
 	}
 	_, err = stdout.Write(summary.JSON())
-	return err
+	return failed(err)
 }

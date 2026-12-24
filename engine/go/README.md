@@ -56,8 +56,9 @@ exactly that pack. The input is JSON read from `--input` or stdin, in the form o
 times that are not RFC 3339 are refused. Stdout is one JSON object: `verdict`, `source`, `tier`
 (null when none), `band`, `rows`, `asks`, `pack` (`id`, `digest`), `block` (the admission_decision
 block as JCS text) and `block_sha256`. Exit status 0 means a decision was made, whatever its verdict;
-2 means none could be (usage, unreadable or refused pack, pin mismatch, unusable input), with nothing
-on stdout and one line on stderr. The decision is about one counterparty and is local-only; the
+2 means none could be (usage, unreadable or refused pack, pin mismatch, unusable input), with one
+line on stderr and, on stdout, one `capsule-cli-result/v1` failure object (`invalid_input`, or
+`operation_failed` for a failure of the engine's own step; so for every command that exits 2). The decision is about one counterparty and is local-only; the
 command prints it to the caller's stdout and exports nothing. `cmd/capsule-engine` tests it over
 every shared vector.
 
@@ -93,7 +94,7 @@ call is `Decision.Admit(AdmitRefs)` (Rust `Decision::admit`), decided the same i
 `capsule-engine admission validate --pack pack-definition.json [--pack-id ID --digest SHA256]`
 loads the pack exactly as `admission evaluate` does (`admission.Load`, or `admission.LoadPinned`
 with the pin) and decides nothing. A `--pack-id` or `--digest` given empty is refused, on both commands. Exit 0 prints one JSON line, `{"kind": "admission", "pack_id":
-..., "definition_digest": ...}` (the SHA-256 of the pack file's bytes, the value `--digest` pins); exit 2 prints nothing on stdout
+..., "definition_digest": ...}` (the SHA-256 of the pack file's bytes, the value `--digest` pins); exit 2 prints the failure object on stdout
 and the loader's refusal as one line on stderr, so a pack author or tool learns whether the
 evaluator accepts a pack without a copy of the loader. Its tests run the loader's whole refusal
 corpus (`vectors/engine/admission/v0/refusals.json`) through it. It reads only the compiled

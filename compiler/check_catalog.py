@@ -102,7 +102,8 @@ def _go_compile(source_path, work, out_rel):
     except (OSError, UnicodeError, subprocess.TimeoutExpired) as e:
         return None, f"does not compile: cannot run {engine}: {e}"
     if run.returncode != 0:
-        return None, f"does not compile: {run.stdout.strip() or run.stderr.strip()}"
+        said = run.stderr if run.returncode == 2 else run.stdout or run.stderr  # exit 2's stdout is the failure object
+        return None, f"does not compile: {said.strip()}"
     try:
         summary = json.loads(run.stdout)
         if (summary["valid"] is True and re.fullmatch("[0-9a-f]{64}", summary.get("definition_digest") or summary["pack_source_digest"])

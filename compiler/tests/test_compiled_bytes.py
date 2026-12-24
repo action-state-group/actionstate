@@ -64,7 +64,8 @@ def go_files(source, out_rel):
         run = subprocess.run([os.path.abspath(engine), "pack", "compile", str(path), "--out", str(work / out_rel)],
                              cwd=work, capture_output=True, text=True, timeout=300)
         if run.returncode != 0:
-            raise ValueError("; ".join(json.loads(run.stdout)["issues"]) if run.stdout else run.stderr)
+            # exit 1 prints the refusal's issues; exit 2's stdout is the failure object, so its reason is stderr's
+            raise ValueError("; ".join(json.loads(run.stdout)["issues"]) if run.returncode == 1 else run.stderr)
         return files(work / out_rel)
 
 

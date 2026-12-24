@@ -19,7 +19,7 @@ func outcomesCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	raw, err := io.ReadAll(stdin)
 	if err != nil {
-		return err
+		return failed(err)
 	}
 	request, err := outcomes.DecodeRequest(raw)
 	if err != nil {
@@ -29,5 +29,5 @@ func outcomesCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	if id, _ := clause["id"].(string); id != outcomes.WithinFareRulesClause {
 		return fmt.Errorf("no check for clause %q", id)
 	}
-	return json.NewEncoder(stdout).Encode(outcomes.WithinFareRules(request))
+	return failed(json.NewEncoder(stdout).Encode(outcomes.WithinFareRules(request)))
 }
