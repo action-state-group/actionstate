@@ -9,6 +9,7 @@ package deal
 // x402 adapter's checks again, never from the report's words.
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -68,7 +69,7 @@ func settlementFromCheck(held []byte, want settlementWant) (string, error) {
 	if err != nil || len(response) == 0 {
 		return "", errors.New("the held object has no settlement response")
 	}
-	if r := object["report"]; len(r) == 0 || string(r) == "null" {
+	if r := bytes.TrimSpace(object["report"]); len(r) == 0 || (r[0] != '[' && r[0] != '{') {
 		return "", errors.New("the held object has no check report")
 	}
 	policy := adapter.TrustPolicy{Recorded: map[string]json.RawMessage{x402.RecordedLookup: object["lookup"]}}
@@ -115,8 +116,10 @@ func settlementFromCheck(held []byte, want settlementWant) (string, error) {
 	if want.Payee == nil || !want.Payee(strings.ToLower(to)) {
 		return "", errors.New("the deal's records do not name this payee")
 	}
-	if want.Nonce == "" && fittingTransfers(lookup, want, to) != 1 {
-		return "", errors.New("more than one transfer in the transaction fits the payee and amount")
+	// With no nonce to tell them apart, the chain's events do not say which
+	// of the payer's authorizations paid the payee: there must be one.
+	if want.Nonce == "" && (fittingTransfers(lookup, want, to) != 1 || authorizationsBy(lookup, asset, from) != 1) {
+		return "", errors.New("more than one authorization in the transaction may fit the payee and amount")
 	}
 	return canonical.JSONDigest(map[string]any{
 		"asset": strings.ToLower(asset), "network": want.Network,
@@ -155,6 +158,25 @@ func fittingTransfers(lookup x402.Lookup, want settlementWant, payee string) int
 		to := log.Topics[2]
 		amount, ok := new(big.Int).SetString(strings.TrimPrefix(log.Data, "0x"), 16)
 		if ok && len(to) == 66 && strings.EqualFold("0x"+to[26:], payee) && acceptedAmount(want, log.Address, amount) {
+			n++
+		}
+	}
+	return n
+}
+
+// authorizationUsedTopic is keccak256("AuthorizationUsed(address,bytes32)").
+const authorizationUsedTopic = "0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5"
+
+// authorizationsBy counts the asset's authorizations of payer used in the
+// recorded transaction.
+func authorizationsBy(lookup x402.Lookup, asset, payer string) int {
+	if lookup.TransactionReceipt == nil {
+		return 0
+	}
+	n := 0
+	for _, log := range lookup.TransactionReceipt.Logs {
+		if strings.EqualFold(log.Address, asset) && len(log.Topics) == 3 && strings.EqualFold(log.Topics[0], authorizationUsedTopic) &&
+			len(log.Topics[1]) == 66 && strings.EqualFold("0x"+log.Topics[1][26:], payer) {
 			n++
 		}
 	}

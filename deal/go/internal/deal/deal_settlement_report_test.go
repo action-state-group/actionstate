@@ -165,8 +165,42 @@ func TestOneSettlementOneIdentifier(t *testing.T) {
 	require.NoError(t, err, "the second token is not accepted")
 	want.Accepted = append(want.Accepted, acceptedAsset{Network: want.Network, Asset: other, Currency: "USD", AtomicPerMinor: 10000})
 	_, err = settlementFromCheck(second, want)
-	assert.ErrorContains(t, err, "more than one transfer")
+	assert.ErrorContains(t, err, "more than one authorization")
 
 	_, err = settlementFromCheck(vectorHeld(t, func(o *settlementCheckObject) { o.Report = nil }), vectorWant())
 	assert.ErrorContains(t, err, "no check report")
+}
+
+// A seller cannot tell two of the payer's authorizations apart, and a report
+// that is no report does not count.
+func TestASellerNeedsOneAuthorization(t *testing.T) {
+	two := vectorHeld(t, func(o *settlementCheckObject) {
+		var lookup map[string]any
+		require.NoError(t, json.Unmarshal(o.Lookup, &lookup))
+		receipt := lookup["transaction_receipt"].(map[string]any)
+		logs := receipt["logs"].([]any)
+		for _, l := range logs {
+			log := l.(map[string]any)
+			if topics := log["topics"].([]any); topics[0] == authorizationUsedTopic {
+				clone := map[string]any{"address": log["address"], "data": log["data"], "topics": []any{topics[0], topics[1], "0x" + strings.Repeat("4", 64)}}
+				receipt["logs"] = append(logs, clone)
+				break
+			}
+		}
+		require.Len(t, receipt["logs"], len(logs)+1)
+		var err error
+		o.Lookup, err = json.Marshal(lookup)
+		require.NoError(t, err)
+	})
+	_, err := settlementFromCheck(two, vectorWant())
+	require.NoError(t, err, "a buyer's nonce tells them apart")
+	seller := vectorWant()
+	seller.Nonce = ""
+	_, err = settlementFromCheck(two, seller)
+	assert.ErrorContains(t, err, "more than one authorization")
+
+	for _, report := range []string{"false", "1", `"PASS"`, "null"} {
+		_, err := settlementFromCheck(vectorHeld(t, func(o *settlementCheckObject) { o.Report = json.RawMessage(report) }), vectorWant())
+		assert.ErrorContains(t, err, "no check report", report)
+	}
 }
