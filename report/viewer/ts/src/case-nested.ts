@@ -177,8 +177,9 @@ interface NestedCase {
 /**
  * The one report a claim rests on, when its case holds several for the rule
  * (the same book judged again; actionstate#3220). A lone report is read as it
- * is: the page says where its pin differs from the claim's. Of several, a
- * recomputed result rests on no judge's report; then those with the claim's
+ * is (the page says where its pin differs from the claim's), unless both its
+ * pin and its verdict are another's, which is not this judgment. Of several, a
+ * recomputed result rests on a recomputed report only; then those with the claim's
  * verdict: the first by capsule id when the claim states its pin, which is the
  * one the producer rolls up (judge/rollup_day.py `_group`), else only when
  * they all give the same reason. More than one returned means the page cannot
@@ -189,12 +190,23 @@ export function claimsReport(
   claim: { readonly verdict: string; readonly tier: string },
   pinDigest: string | undefined,
 ): readonly (readonly [string, Obj])[] {
-  if (matches.length < 2) return matches;
+  const another = (report: Obj): boolean =>
+    pinDigest !== undefined &&
+    str(report.judge_pin_digest) !== undefined &&
+    report.judge_pin_digest !== pinDigest &&
+    report.verdict !== claim.verdict;
+  if (matches.length < 2)
+    return matches.filter(([, report]) => !another(report));
+  // `epistemic_type` alone says how a report was reached: a recomputed one may
+  // still carry a pin for traceability.
   const its =
     claim.tier === "recomputed"
-      ? matches.filter(
-          ([, report]) => str(report.judge_pin_digest) === undefined,
-        )
+      ? matches.filter(([, report]) => {
+          const type = str(report.epistemic_type);
+          return type === undefined
+            ? str(report.judge_pin_digest) === undefined
+            : type === "recomputed_determination";
+        })
       : matches;
   if (its.length === 1) return its;
   const own = its

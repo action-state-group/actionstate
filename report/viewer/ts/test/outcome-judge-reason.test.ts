@@ -58,10 +58,27 @@ it("reads none when no report is the claim's verdict", () => {
   expect(claimsReport(matches, judged, "p")).toHaveLength(2);
 });
 
-it("never gives a recomputed result a judge's reason", () => {
+it("never reads a lone report of another judge and another verdict", () => {
+  const matches = [["a", report("met", "old", "one")]] as const;
+  expect(claimsReport(matches, judged, "new")).toHaveLength(0);
+});
+
+it("gives a recomputed result the recomputed report, pinned or not", () => {
   const matches = [
-    ["a", report("not_met", "p", "a judge said")],
-    ["b", { verdict: "not_met", rationale: "the code check" }],
+    [
+      "a",
+      {
+        ...report("not_met", "p", "a person said"),
+        epistemic_type: "judgment",
+      },
+    ],
+    [
+      "b",
+      {
+        ...report("not_met", "p", "the code check"),
+        epistemic_type: "recomputed_determination",
+      },
+    ],
   ] as const;
   expect(
     ids(
