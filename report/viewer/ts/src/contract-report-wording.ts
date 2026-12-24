@@ -687,6 +687,10 @@ const earlierWords = (key: string, text: string): boolean =>
   EARLIER_LOCKED_WORDS[key] === text;
 
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
+  "lines.produced",
+  "lines.unchecked-by-others",
+  "groups.produced",
+  "groups.unchecked-by-others",
   "groups.row.none-decided.judged",
   "groups.row.none-decided.unverified",
   "groups.row.part.unchecked",
@@ -1842,9 +1846,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "c4de7b41713a7fee458408658ffde4c41190a092df86bc05c605e3b3263f63dc",
-  groups: "db0ad7eb5468a657041e0820c4881997e0c29bf27f00eebaf7408dbd8614322e",
-  generic: "3cf21dc6aa63563678fdd97340f86983f01de81550f4c336e158582ceca2fb6a",
+  lines: "a07fbf9ba7aa5888d3dd93df3766f06331a9038e859b9610d46cb590894e238f",
+  groups: "f154319575011e8e28ee7000a99c2ac4aba6ae24b6a4f2bb9d810b43bb53830d",
+  generic: "75d396ecdbdfa4e0fd5b6404ba7a6069e100b26a112ccd60bf87e6ef905d33e8",
 });
 
 export interface Words {

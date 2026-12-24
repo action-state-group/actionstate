@@ -1246,3 +1246,25 @@ it("says the checks not run each say why, and each one does (#2995 B)", async ()
   for (const rung of unrun)
     expect(rung.textContent).toMatch(/does not run|not authenticated/u);
 }, 120_000);
+
+it("says what a requirement and a rule are, who produced the report, and that no one else checked it (#2995 C, D)", async () => {
+  const caseSet = CASE_SET_CASES.find(
+    (c) => c.name === "outcome-case-set-none",
+  )!;
+  for (const c of [caseSet, EU_WEEK]) {
+    const { root } = await drawn(c);
+    const text = root.textContent!;
+    expect(text).toContain(
+      "A requirement is one obligation this report covers. A rule is one test under it, checked on one conversation at a time.",
+    );
+    expect(text).toContain("Other software that can check this file.");
+    const line = root.querySelector("[data-headline] + .produced-by");
+    expect(line?.textContent).toMatch(
+      /^Produced by [^ ]+.*, as the records state, on \d{4}-\d{2}-\d{2}\./u,
+    );
+    // The EU week carries a person's re-grades, so it says nothing of them.
+    expect(line?.textContent?.includes("no one else's check")).toBe(
+      c !== EU_WEEK,
+    );
+  }
+}, 120_000);

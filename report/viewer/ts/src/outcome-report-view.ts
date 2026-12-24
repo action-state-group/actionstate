@@ -2729,6 +2729,8 @@ function renderRules(
   section.dataset.section = "rules";
   section.append(el("h2", "", w.t("lines.rules.h")));
   section.append(el("p", "lede", w.t("lines.rules.lede")));
+  for (const key of ["lines.defs.rule", "lines.defs.met"] as const)
+    section.append(el("p", "lede", w.t(key)));
   const ofNote = el(
     "p",
     "lede",

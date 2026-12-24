@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { paintCaseGlyphs } from "./report-levels.js";
+import { derivedText, expandMarksIn } from "./report-marks.js";
 import {
   TRUST_GLYPH_WORDS,
   trustBall,
@@ -48,6 +49,7 @@ import {
   RECEIPT_RECORD_PACK,
 } from "./receipt-core-words.generated.js";
 import {
+  utcDateOf,
   AGENT_INPUT_ORIGINALS_EXTENSION,
   BOOK_PAYLOADS_EXTENSION,
   buildVerifiedBundleContext,
@@ -161,6 +163,7 @@ import {
   DEFAULT_PACKS,
   DEFAULT_WORDS,
   contractReportWords,
+  markWords,
   readWordingPack,
   wordsOf,
   type ContractReportGrouping,
@@ -887,6 +890,59 @@ const REPORT_TRUST_ROW_RUNG: Readonly<Record<string, string>> = {
 };
 
 type Counts = { passed: number; failed: number; notChecked: number };
+
+/**
+ * Under the headline: who produced the report and when, as its records state,
+ * and, where the copy carries no countersignature or re-grade, that no one
+ * else's check of the result is in it (#2995 D).
+ */
+function producedBy(
+  root: HTMLElement,
+  bundle: unknown,
+  result: ResultRoot,
+  w: Words,
+  prefix: string,
+): void {
+  const headline = root.querySelector("[data-headline]");
+  const records = (bundle as { records?: unknown }).records;
+  const list: readonly unknown[] = Array.isArray(records) ? records : [];
+  const at = list.findIndex(
+    (r) =>
+      (r as { capsule_id?: unknown } | null)?.capsule_id === result.capsuleId,
+  );
+  const own = list[at] as
+    | { operator?: unknown; timestamp?: unknown }
+    | undefined;
+  const date =
+    typeof own?.timestamp === "string" ? utcDateOf(own.timestamp) : undefined;
+  if (
+    headline === null ||
+    typeof own?.operator !== "string" ||
+    own.operator === "" ||
+    date === undefined
+  )
+    return;
+  // Marked, as the report views' words are, so each part names its source (#533).
+  const words = markWords(w);
+  const marked = (src: string, how: string, text: string): string =>
+    derivedText(how, [src], text);
+  const lines = [
+    words.t(`${prefix}.produced`, {
+      producer: marked(`bundle:/records/${at}/operator`, "text", own.operator),
+      date: marked(`bundle:/records/${at}/timestamp`, "sealedday", date),
+    }),
+  ];
+  // Said only where the checks list shows there is no countersignature.
+  if (
+    rungStates(root, "11").includes("NOT_PRESENT") &&
+    !JSON.stringify(bundle).includes("x-human-regrades")
+  )
+    lines.push(words.t(`${prefix}.unchecked-by-others`));
+  const note = document.createElement("p");
+  note.className = "produced-by";
+  note.textContent = lines.join(" ");
+  headline.after(expandMarksIn(note));
+}
 
 /** A rung's row in one state: what the Technical details ladder says about it. */
 function rungStates(root: HTMLElement, rung: string): string[] {
@@ -9339,6 +9395,9 @@ async function drawVerifiedContext(
       },
     );
     annotateTrustRows(root, totals, strip!.words);
+    const frame = plan?.drawn?.frame.words;
+    if (frame !== undefined && frame !== "generic")
+      producedBy(root, bundle, strip!.result, strip!.words, frame);
     // Each not-checked rung and row says why itself; say so only where every
     // one of them is a check that did not run (#2995 B).
     const countsLine = countsNode.querySelector(".counts-line");

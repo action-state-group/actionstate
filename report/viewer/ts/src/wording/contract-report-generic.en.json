@@ -507,7 +507,7 @@
     "record.foot.order": "Each rung assumes the one below: an envelope is over an id, an id is over the JSON, inclusion is of an id, a checkpoint is over inclusions, a witness is of a checkpoint, a judgment is over verified records.",
     "record.foot.status.k": "What a status means here.",
     "record.foot.status": "PASS the check ran and held · FAIL it ran and did not · NOT_PRESENT the material is not in the bundle · NOT_CHECKED the page did not run it (offline, no key, no adapter) · INCONCLUSIVE it ran and could not decide.",
-    "record.foot.sdk.k": "Who else checks this.",
+    "record.foot.sdk.k": "Other software that can check this file.",
     "record.foot.sdk": "Four implementations, in Go, Rust, Python and TypeScript, pass one vector corpus.",
     "record.rung.7.note-unread": "this page could not read the witness receipts here",
     "record.rung.5.other": "the bundle's membership claim did not hold, and its findings do not name this record",

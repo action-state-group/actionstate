@@ -1289,6 +1289,8 @@ function renderSummary(
       }),
     ),
   );
+  for (const key of ["groups.defs.rule", "groups.defs.met"] as const)
+    section.append(el("p", "lede", w.t(key)));
   // The sessions each requirement failed in, found without opening a
   // requirement: each a link to its card in the conversation list
   // (capsule-viewer#801, one card per view; #541).
