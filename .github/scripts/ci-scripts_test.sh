@@ -910,6 +910,21 @@ paths "paths: report/go reaches report" true report report/go/report.go
 paths "paths: capsulectl/ does not reach report" false report plugin/go/go.mod
 paths "paths: skills-result.sh reaches skills" true skills .github/scripts/skills-result.sh
 
+# Every place that gets the core for a -modfile build names the package it builds: `go get <module>@REF` names a module with
+# no package at its root, so go.sum gets nothing of what cmd/capsulectl imports and the build fails (capsule-evidence#1173).
+for f in examples/ard/setup.sh examples/quickstart/install_capsulectl.sh scripts/build-core-main.sh scripts/skills-check.sh; do
+  if grep -E 'go get -modfile=' "$here/../../$f" | grep -qv '/cmd/capsulectl@'; then
+    printf 'FAIL %s: go get names the capsulectl module, not the cmd/capsulectl package\n' "$f"; fails=$((fails + 1))
+  elif grep -q 'go get -modfile=' "$here/../../$f"; then printf 'ok   %s: go get names the package it builds\n' "$f"
+  else printf 'FAIL %s: no go get -modfile to check\n' "$f"; fails=$((fails + 1)); fi
+done
+
+# The third-party verifier's preflight asks for the go line of the modules it builds, not any 1.27.
+gate=$(sed -n '/^go_new_enough() {/,/^}/p' "$here/../../test/cleanroom/run.sh")
+got=$(for v in 1.26.9 1.27 1.27.4 1.27rc1 1.27.5 1.27.10 1.28rc1 2.0; do bash -c "$gate"$'\n''go_new_enough "$1"' _ "$v" && printf '%s ' "$v"; done)
+if [[ "$got" == "1.27.5 1.27.10 1.28rc1 2.0 " ]]; then printf 'ok   cleanroom: the preflight needs Go 1.27.5 or newer\n'; else
+  printf 'FAIL cleanroom: the preflight accepts: %s\n' "$got"; fails=$((fails + 1)); fi
+
 # Every capsulectl build of skills.yml follows capsule-evidence's main through scripts/build-core-main.sh, which resolves it first
 # (go get, the selected version, the download, its 40-hex check; evidencebook#2002), and none builds capsulectl from capsule-cli.
 resolved=$(awk '
@@ -918,7 +933,7 @@ resolved=$(awk '
   END { printf "%d/%d\n", ok, ok - bad }' "$here/../workflows/skills.yml")
 # every `| tee` of a core build has pipefail on, or a failed resolve would only show later (the default run shell is bash -e)
 if [[ $(grep -c 'set -o pipefail' "$here/../workflows/skills.yml") -lt 6 ]]; then resolved="a core build step lacks set -o pipefail"; fi
-if ! grep -q 'go get -modfile="\$work/ctl.mod" "\$ce@\$want"' "$here/../../scripts/build-core-main.sh" \
+if ! grep -q 'go get -modfile="\$work/ctl.mod" "\$ce/cmd/capsulectl@\$want"' "$here/../../scripts/build-core-main.sh" \
   || ! grep -q 'Origin.Hash' "$here/../../scripts/build-core-main.sh"; then resolved="build-core-main.sh does not resolve main"; fi
 # The core built from main carries a version that is no release's: main can sit on a release tag, whose core warns about, and
 # refuses to install, the plugins built from this tree.
@@ -1011,6 +1026,11 @@ mkdir -p "$lp/fakegit"
 printf '#!/usr/bin/env bash\n[[ "$1" == status ]] && { echo "fatal: injected" >&2; exit 128; }\nexec %q "$@"\n' "$(command -v git)" > "$lp/fakegit/git"
 chmod +x "$lp/fakegit/git"
 PATH="$lp/fakegit:$PATH" listing "listing: ci Goose loop with a failing git status" ci changes 0 goose=true "python/examples/goose/a.json"
+listing "listing: ci Goose loop for the card's wording" ci changes 0 goose=true deal/go/internal/deal/assets/wording/capsulectl-deal-en.json
+listing "listing: ci Goose loop for the card's code" ci changes 0 goose=true deal/go/internal/deal/deal_card.go
+listing "listing: ci Goose loop for the card's rules" ci changes 0 goose=true deal/go/internal/deal/deal_rules.go
+listing "listing: ci Goose loop for the check itself" ci changes 0 goose=true deal/go/internal/deal/deal.go
+listing "listing: ci no Goose loop for a deal golden" ci changes 0 goose=false deal/go/internal/deal/testdata/card-golden/a.txt
 listing "listing: ci skips root jobs for design notes" ci changes 0 root=false docs/design.md docs/design/é.md plugin/go/a.go
 listing "listing: ci root jobs for a document a test reads" ci changes 0 root=true docs/design.md docs/THIRD-PARTY-VERIFIER.md
 listing "listing: ci root jobs for a non-Markdown file beside the design notes" ci changes 0 root=true docs/design/a.json

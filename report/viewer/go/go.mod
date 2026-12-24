@@ -1,6 +1,6 @@
 module github.com/action-state-group/actionstate/report/viewer/go
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.28.0

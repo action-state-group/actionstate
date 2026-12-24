@@ -56,6 +56,11 @@ tag), and the check below passes in its CI. The tag `release-set/vN` and its Git
 cut once per batch, after the combined flow passes from the set and the change has been reviewed. The release is created with
 `--latest=false`, so the repository's Latest stays the binaries. A set already cut is never edited: the next version is the next number.
 
+A published release here is immutable, so the release is never made by hand. Push the annotated tag at the reviewed commit,
+then run `scripts/release-set-publish.sh COMMIT NOTES_FILE`: it creates the release as a draft, downloads the asset back,
+compares its name, bytes and `release_set` with the manifest at that commit, publishes only then, and checks that
+`resolve --release` returns the set.
+
 The pull request that makes a set runs the ARD demo's tests with the new set's History script before the tag: the chat's
 words and the page's must say the same (`skills.yml`'s `ard-demo` job takes the script from `release-set/release-set.json`;
 by hand, `examples/ard/release_set.sh viewer release-set/release-set.json DIR` and `ARD_VIEWER_SET=DIR` for pytest).
@@ -173,6 +178,12 @@ Set 8 is set 7 with one change: `capsule-viewer-ts` is `0.43.1`, the first npm r
 (`report/viewer/ts/v0.43.1`, `0ed94052d102`), whose `capsule-viewer-words amount` takes the two amounts the ARD demo compares
 (evidencebook#2709). Every other entry and `packs` are set 7's; `capsule-viewer-go` stays at `v0.43.0`, which `capsulectl/v0.1.19`
 links.
+
+## Sets 9 and 10
+
+Set 9 was never usable: its release went out with the asset misnamed and was removed at once, and on this repository a
+published release's tag name cannot be used again, so `release-set/v9` is a tag with no release. Set 10 carries the same
+manifest under the next number.
 
 ## Running a set before it is published
 
