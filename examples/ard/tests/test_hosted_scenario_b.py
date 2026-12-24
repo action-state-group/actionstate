@@ -3,8 +3,10 @@
 and Sparrow negotiates under standing approval only, with no owner to ask."""
 from __future__ import annotations
 
+import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hosted"))
 
 import adjudicator as adj  # noqa: E402
+import cast  # noqa: E402
+import endpoint as ep  # noqa: E402
 import flow  # noqa: E402
 import offer_terms as ot  # noqa: E402
 import party as pt  # noqa: E402
@@ -64,10 +68,76 @@ def test_a_restored_hosted_seller_negotiates_with_no_adjudicator_key(tmp_path, m
     monkeypatch.setitem(flow.SELLERS, "sparrow", {**flow.SELLERS["alder"]})
     party = pt.Party(tmp_path, "sparrow").create("node", neutral=True, witness=False)
     named = {"key_id": "ab" * 32, "rules_digest": adj.rules_digest(), "rules_url": adj.rules_url()}
-    (tmp_path / "sparrow" / server.ADJUDICATOR_FILE).write_text(__import__("json").dumps(named))
+    (tmp_path / "sparrow" / server.ADJUDICATOR_FILE).write_text(json.dumps(named))
     agent_class = server.seller_agent_class()
     agent = agent_class.__new__(agent_class)
     agent.home, agent.name, agent.party, agent.event = tmp_path, "sparrow", party, lambda line: None
     b = agent.negotiation()
     assert b.adjudicator == named and b.t.digest == ot.load(server.offer_terms_file("sparrow")).digest
     assert not (tmp_path / "adjudicator").exists()
+
+
+def _book(tmp_path, seller="sparrow"):
+    """A book as the endpoint sees it: ``bind(id, *kinds)`` makes a binding and its wire files, ``thread(...)`` the
+    seller's negotiation record."""
+    wire_dir, threads = tmp_path / "stage" / "wire" / seller, tmp_path / seller / "b"
+    wire_dir.mkdir(parents=True)
+    threads.mkdir(parents=True)
+
+    def bind(deal_id, *kinds, key="k1", age=0):
+        f = wire_dir / f"{deal_id}.key.bound"
+        f.write_text(json.dumps({"key": key}))
+        for k in kinds:
+            (wire_dir / f"{deal_id}.{k}").write_text("{}")
+        os.utime(f, (time.time() - age,) * 2)
+
+    def thread(thread_id, offers=(), agreed=""):
+        (threads / f"{thread_id}.json").write_text(json.dumps({"thread": thread_id, "offers": {o: {} for o in offers}, "agreed": agreed}))
+
+    return bind, thread
+
+
+def test_a_negotiation_is_one_deal_for_the_limits_and_an_agreed_one_counts(tmp_path, monkeypatch):
+    monkeypatch.setattr(cast, "SCENARIO", "b")
+    bind, thread = _book(tmp_path)
+    for n in (1, 2):
+        bind(f"deal-ask{n}", "ask")
+        bind(f"deal-offer{n}")
+        bind(f"deal-counter{n}")
+        thread(f"deal-ask{n}", offers=[f"deal-offer{n}"], agreed=f"deal-counter{n}" if n == 1 else "")
+    now = time.time()
+    assert ep.allowance(tmp_path, "sparrow", "k1", now)["remaining"] == ep.MAX_DEALS_PER_KEY_DAY - 2
+    assert ep._handled(tmp_path, "sparrow", "deal-counter1") and not ep._handled(tmp_path, "sparrow", "deal-offer2")
+    monkeypatch.setattr(ep, "MAX_GUEST_DEALS", 1)
+    for kind, deal_id in (("counter", "deal-offer2"), ("accept", "deal-offer2"), ("ask", "deal-ask3")):
+        with pytest.raises(ep.Refused):
+            ep._caps(tmp_path, "sparrow", kind, deal_id, "k2", now)
+    ep._caps(tmp_path, "sparrow", "accept", "deal-offer1", "k1", now)  # the accepted deal goes on to its end
+
+
+def test_an_unanswered_ask_is_dropped_and_an_agreed_or_answered_deal_is_not(tmp_path, monkeypatch):
+    monkeypatch.setattr(cast, "SCENARIO", "b")
+    bind, thread = _book(tmp_path)
+    for name in ("junk", "open", "done"):
+        bind(f"deal-{name}", "ask", age=ep.BARE_BINDING_S + 60)
+    thread("deal-open", offers=["deal-o1"])
+    thread("deal-done", offers=["deal-o2"], agreed="deal-o2")
+    ep._prune_bare_bindings(tmp_path, "sparrow", time.time())
+    assert set(ep._bindings(tmp_path, "sparrow")) == {"deal-open", "deal-done"}
+
+
+@pytest.mark.parametrize("kind", ["dispute", "claim", "return"])
+def test_what_needs_an_adjudicator_is_refused(kind):
+    with pytest.raises(ep.Refused):
+        ep.HostedEndpoint.put(None, "deal-x", kind, "{}")
+
+
+@pytest.mark.parametrize("scenario,product_thread,shipped", [("b", "laptop-x1-used", "1 used laptop, battery at 91%"),
+                                                             ("b", "dock-usb4", "1 of 1 dock"), ("a", None, flow.FULL_SHIP[1])])
+def test_a_hosted_seller_records_the_delivery_of_what_was_sold(monkeypatch, scenario, product_thread, shipped):
+    monkeypatch.setattr(flow, "SCENARIO", scenario)
+    monkeypatch.setitem(flow.SHIPS_B_PRODUCT, ("sparrow", "laptop-x1-used"), ("delivered:laptop_1_of_1_battery_91", "1 used laptop, battery at 91%"))
+    agent = flow.SellerAgent.__new__(flow.SellerAgent)
+    agent.hosted, agent.name = True, "sparrow"
+    agent.b = type("B", (), {"thread_of": staticmethod(lambda d: type("T", (), {"product": product_thread}))})() if product_thread else None
+    assert agent.delivery("deal-1")["shipped"] == shipped

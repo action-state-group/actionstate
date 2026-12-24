@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Callable
 
 import books as bk
+import cast
 import state
 import hostlimits as limits
 from party import Refused
@@ -44,7 +45,32 @@ def _handled(home: Path, seller: str, deal_id: str) -> bool:
     """Whether the seller accepted this deal: its ``agreed`` mark, which ``flow.SellerAgent`` writes only after it has received the
     offer (a verified, signed one) and sealed its agreement. The ``offer`` mark is no proof: it is also written for an offer that was
     refused. A junk offer a key can write for free is never accepted, so it never counts against the limit and is dropped."""
-    return (home / seller / "handled" / f"{deal_id}.agreed").is_file()
+    if (home / seller / "handled" / f"{deal_id}.agreed").is_file():
+        return True
+    # scenario B: the negotiation's own record says what was agreed (seller_b.Thread); a buyer's agreement may never come
+    return any(t.get("agreed") and deal_id in {t.get("thread"), t.get("agreed"), *t.get("offers", {})} for t in _threads(home, seller))
+
+
+def _threads(home: Path, seller: str) -> list[dict]:
+    """Scenario B's negotiations in the book (``<seller>/b/<thread>.json``); none in scenario A."""
+    out = []
+    for f in (home / seller / "b").glob("*.json"):
+        try:
+            t = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(t, dict) and "thread" in t:
+            out.append(t)
+    return out
+
+
+def _starts(home: Path, seller: str, live: dict[str, tuple[str, float]]) -> dict[str, tuple[str, float]]:
+    """The bindings that are one deal each, what the limits count. In scenario B a negotiation binds several ids (its
+    ``ask``, each offer and counter), and the deal is the ``ask``'s."""
+    if cast.SCENARIO != "b":
+        return live
+    wire = home / "stage" / "wire" / seller
+    return {d: v for d, v in live.items() if (wire / f"{d}.ask").is_file()}
 
 
 def _bindings(home: Path, seller: str) -> dict[str, tuple[str, float]]:
@@ -60,6 +86,12 @@ def _bindings(home: Path, seller: str) -> dict[str, tuple[str, float]]:
     return out
 
 
+def _negotiating(home: Path, seller: str) -> set[str]:
+    """The ids of the scenario B negotiations the seller has answered with an offer: a person is deciding, so they stand for
+    a day, not for :data:`BARE_BINDING_S`."""
+    return {d for t in _threads(home, seller) if t.get("offers") for d in (t["thread"], *t["offers"])}
+
+
 #: A binding (made by the first file of a deal, its ``from``) that no offer follows within this long is not a deal: it is dropped.
 BARE_BINDING_S = 900
 
@@ -68,8 +100,9 @@ def _prune_bare_bindings(home: Path, seller: str, now: float) -> None:
     """Drop the bindings no offer followed: a key is free, so a bare ``from`` must not spend the seller's deal budget (or grow
     its book) for ever. The deal's own files go with it."""
     wire = home / "stage" / "wire" / seller
+    kept = _negotiating(home, seller)
     for deal_id, (_key, bound_at) in _bindings(home, seller).items():
-        if now - bound_at > BARE_BINDING_S and not _handled(home, seller, deal_id):
+        if now - bound_at > (DAY_S if deal_id in kept else BARE_BINDING_S) and not _handled(home, seller, deal_id):
             for f in wire.glob(f"{deal_id}.*"):
                 f.unlink(missing_ok=True)
 
@@ -77,7 +110,9 @@ def _prune_bare_bindings(home: Path, seller: str, now: float) -> None:
 def _live(home: Path, seller: str, now: float) -> dict[str, tuple[str, float]]:
     """The bindings that stand at ``now``: :func:`_bindings` less the bare ones :func:`_prune_bare_bindings` would drop first. Every
     count below is taken over these, so the read (:func:`allowance`) and the decision (:func:`_caps`, which prunes first) agree."""
-    return {d: (k, t) for d, (k, t) in _bindings(home, seller).items() if now - t <= BARE_BINDING_S or _handled(home, seller, d)}
+    kept = _negotiating(home, seller)
+    return {d: (k, t) for d, (k, t) in _bindings(home, seller).items()
+            if now - t <= (DAY_S if d in kept else BARE_BINDING_S) or _handled(home, seller, d)}
 
 
 def _counted(live: dict[str, tuple[str, float]], caller: str, now: float) -> list[float]:
@@ -88,10 +123,10 @@ def _counted(live: dict[str, tuple[str, float]], caller: str, now: float) -> lis
 def _new_deal_refusal(home: Path, seller: str, caller: str, now: float) -> str | None:
     """The sentence this seller refuses a NEW deal from ``caller`` with at ``now``, or None when it would take one. Reads only: :func:`_caps`
     decides a new deal by it, and :func:`allowance` reports it before the buyer asks the person anything."""
-    live = _live(home, seller, now)
+    live = _starts(home, seller, _live(home, seller, now))
     if sum(1 for d in live if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
         return LIMIT_LINE.format(n=MAX_GUEST_DEALS)
-    if len(_counted(live, caller, now)) >= MAX_DEALS_PER_KEY_DAY:
+    if len(_counted(live, caller, now)) >= MAX_DEALS_PER_KEY_DAY:  # live: already one per deal
         return KEY_LINE.format(n=MAX_DEALS_PER_KEY_DAY)
     return None
 
@@ -104,13 +139,17 @@ def _caps(home: Path, seller: str, kind: str, deal_id: str, caller: str, now: fl
     now = time.time() if now is None else now
     _prune_bare_bindings(home, seller, now)
     live = _live(home, seller, now)
-    if kind in ("from", "offer") and not _handled(home, seller, deal_id):
+    starts = _starts(home, seller, live)
+    if kind in ("counter", "accept") and not _handled(home, seller, deal_id):  # scenario B's deals become accepted here
+        if sum(1 for d in starts if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
+            raise Refused(LIMIT_LINE.format(n=MAX_GUEST_DEALS))
+    if kind in ("from", "offer", "ask") and not _handled(home, seller, deal_id):
         if deal_id not in live:  # a new deal: every limit of a new one (a retry of a deal already bound is not a new deal)
             if (refusal := _new_deal_refusal(home, seller, caller, now)):
                 raise Refused(refusal)
         # the book's limit is enforced again where a deal becomes accepted, not only where it is bound: two bindings made at 99 deals
         # must not both go on to be accepted. A deal already accepted goes on to its end.
-        elif sum(1 for d in live if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
+        elif sum(1 for d in starts if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
             raise Refused(LIMIT_LINE.format(n=MAX_GUEST_DEALS))
 
 
@@ -118,7 +157,7 @@ def allowance(home: Path, seller: str, caller: str, now: float) -> dict:
     """The key's allowance of new deals, read with no effect on any deal (DESIGN.md 3d): ``remaining`` of ``limit`` deals in
     ``window_s``; ``oldest_leaves_at``, when the oldest counted deal leaves the window (unix seconds, None with none counted); and
     ``refusal``, the sentence a new deal from this key would be refused with now (None when the seller would take one)."""
-    counted = _counted(_live(home, seller, now), caller, now)
+    counted = _counted(_starts(home, seller, _live(home, seller, now)), caller, now)
     return {"limit": MAX_DEALS_PER_KEY_DAY, "window_s": DAY_S, "remaining": max(0, MAX_DEALS_PER_KEY_DAY - len(counted)),
             "oldest_leaves_at": counted[0] + DAY_S if counted else None, "refusal": _new_deal_refusal(home, seller, caller, now)}
 
@@ -158,9 +197,9 @@ class HostedEndpoint(SellerEndpoint):
             raise  # an error answer, not a refusal: the buyer retries it, and nothing was acknowledged
 
     def put(self, deal_id, kind, content, caller=None):
-        if kind == "dispute":  # the hosted adjudicator is not built: the guest run ends at the deal, whatever the buyer's code does
+        if kind in ("dispute", "claim", "return"):  # the hosted adjudicator is not built: the guest run ends at the deal, whatever the buyer's code does
             raise Refused(screens_HOSTED_NO_DISPUTE)
-        binding = kind in ("from", "offer")
+        binding = kind in ("from", "offer", "ask")
 
         def work(inner: SellerEndpoint) -> str:
             _prune_bare_bindings(inner.home, self.seller, time.time())  # first: a binding that expired is no binding
@@ -169,7 +208,7 @@ class HostedEndpoint(SellerEndpoint):
                 # a deal is begun by its ``from`` (the buyer sends it first); an offer with none (it was dropped after 15 minutes without
                 # one, or never sent) would be bound with no buyer name and could not be answered: the buyer starts the deal again
                 raise Refused(RESTARTED)
-            new = kind == "from" and not bound
+            new = kind in ("from", "ask") and not bound
             _caps(inner.home, self.seller, kind, deal_id, self._caller(caller))
             if new and not self.starts.allow(self.address()):
                 raise Refused("This demo seller is starting too many deals from this address today; try again later.")

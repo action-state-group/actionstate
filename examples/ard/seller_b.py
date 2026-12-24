@@ -42,7 +42,6 @@ import yaml
 import adjudicator as adj
 import authorize as az
 import cast
-from cast import SHIPS_B
 import flow
 import offer_terms as ot
 import party as pt
@@ -527,6 +526,17 @@ class SellerB:
 
     # -- a warranty claim ----------------------------------------------------------------------------------
 
+    def _shipped_battery(self, deal_id: str) -> int | None:
+        """The battery figure this deal's own delivery record states (the file the seller's act mark names, or the copy on
+        the wire), or None: with no record, nothing is said to have been shipped at any figure (actionstate#3078)."""
+        act = self.p.dir / "handled" / f"{deal_id}.act"
+        files = [Path(act.read_text())] if act.is_file() else []
+        for f in [*files, wire.path(self.home, self.p.name, deal_id, "act")]:
+            found = re.search(r"battery_(\d+)", flow._record_body(f).get("observed", "")) if f.is_file() else None
+            if found:
+                return int(found.group(1))
+        return None
+
     def _claim(self, deal_id: str, doc: dict) -> None:
         """A buyer's warranty claim on an agreed deal: held for the owner, with the agreed floor and days, what the shop
         shipped and what the buyer says it reads now. Nothing is signed until the owner says yes."""
@@ -534,10 +544,10 @@ class SellerB:
         if th is None or th.agreed != deal_id or doc["row"] != WARRANTY:
             raise ValueError("a claim names an agreed deal's warranty row")
         terms = th.agreed_terms
-        shipped = re.search(r"battery_(\d+)", SHIPS_B.get(self.p.name, ("",))[0])
+        shipped = self._shipped_battery(deal_id)
         q = {"deal_id": deal_id, "buyer": th.buyer, "reads_pct": int(doc["battery_pct"]),
              "floor_pct": int(terms["battery_min_pct"]), "days": int(terms["warranty_days"]),
-             "shipped_pct": int(shipped.group(1)) if shipped else None}
+             "shipped_pct": shipped}
         wire.write_atomic(self.dir / "claims" / f"{deal_id}.json", json.dumps(q).encode())
         self.tell_as(f"{cast.label(th.buyer)} claims the warranty on deal {deal_id[5:13]}: the battery reads {q['reads_pct']}% now; "
                      "your owner is asked",
