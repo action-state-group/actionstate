@@ -166,11 +166,8 @@ def _platform_keys(meta: dict) -> list[dict]:
     return [dict(k) for k in keys]
 
 
-def _buyer_card(link) -> dict | None:
-    """The buyer's card pointer of an evidence link, checked in the shape the extension's schema gives it; None for a request
-    that offers none (the pointer is optional)."""
-    if link == {}:
-        return None
+def _buyer_card(link) -> dict:
+    """The buyer's card pointer of an evidence link, checked in the shape the extension's schema gives it."""
     if not isinstance(link, dict) or not isinstance(link.get("buyer_card"), dict):
         raise CheckoutError(f"{CAP_EVIDENCE} carries a buyer_card object")
     if set(link) != {"buyer_card"}:
@@ -384,8 +381,10 @@ class Store:
         if disc is not None and not (isinstance(disc, dict) and set(disc) == {"codes"} and isinstance(disc["codes"], list)
                                      and len(disc["codes"]) == 1 and isinstance(disc["codes"][0], str)):
             raise CheckoutError("checkout.discounts is {codes: [one code]}")
-        if link is not None:
-            card = _buyer_card(link)
+        # a platform with no card sends no member (an empty one is not a request the extension allows); it asks for the
+        # records by naming the capability in its ``meta``, the demo's stand-in for its profile's own list
+        if link is not None or CAP_EVIDENCE in (arguments["meta"]["ucp-agent"].get("capabilities") or []):
+            card = None if link is None else _buyer_card(link)
             terms = self._terms_link()
             if not terms:
                 raise CheckoutError("this seller has no signed terms to link; send no evidence link")

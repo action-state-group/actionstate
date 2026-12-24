@@ -495,3 +495,38 @@ def test_a_completed_answer_that_cannot_be_digested_is_an_unknown_order_never_no
     huge = lambda t, a: {**call(t, a), "x": 2 ** 60} if t == "complete_checkout" else call(t, a)  # noqa: E731
     with pytest.raises(shopper.OrderUnknown):
         shopper.buy(huge, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=ard_get)
+
+
+@pytest.mark.parametrize("edit", [
+    lambda cfg: cfg.update(record_kids="other-alder-records"),
+    lambda cfg: cfg["sealed_terms"].update(document_uri="https://elsewhere.invalid/commitments/alder.json"),
+])
+def test_buy_holds_record_kids_to_a_list_and_the_standing_terms_to_the_whole_reference(edit):
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+
+    def read(path):
+        got = ard_get(path)
+        if path != profile.WELL_KNOWN:
+            return got
+        doc = json.loads(got)
+        edit(doc["ucp"]["capabilities"][checkout.CAP_EVIDENCE][0]["config"])
+        return json.dumps(doc)
+    with pytest.raises(shopper.CheckoutRefused):
+        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=read)
+
+
+@pytest.mark.parametrize("change", [{"use": "enc"}, {"kty": "EC"}, {"key_ops": ["sign"]}])
+def test_buy_refuses_a_record_key_that_may_not_verify(change):
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+    with pytest.raises(shopper.CheckoutRefused):
+        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=[{**keys[0], **change}], read=ard_get)
+
+
+def test_a_later_change_of_the_profile_does_not_change_what_a_placed_order_is_held_to():
+    st, call, ard_get, offer, p, keys = _world()
+
+    def rotated(path):
+        assert path != profile.WELL_KNOWN, "the order is held to the keys the profile named when it was placed"
+        return ard_get(path)
+    got = shopper.check_order(call, rotated, p, offer, 2, CARD, keys)
+    assert got.ok, got.problems

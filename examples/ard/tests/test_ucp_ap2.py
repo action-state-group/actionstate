@@ -315,7 +315,7 @@ def test_a_payment_mandate_for_another_total_checkout_instrument_or_consent_is_r
     assert not st._orders
 
 
-def test_the_record_points_at_the_exact_mandates_the_order_was_placed_on():
+def test_the_record_points_at_the_exact_checkout_mandate_the_order_was_placed_on():
     st = _store()
     c = _create(st)
     m = ap2.sign_mandate(c, PLAT, PKID)
@@ -326,7 +326,7 @@ def test_the_record_points_at_the_exact_mandates_the_order_was_placed_on():
     assert [r["digest"] for r in deal["references"] if r["type"] == "ap2.checkout_mandate"] == [json_digest(m)]
 
 
-def test_a_buyer_that_signs_both_mandates_has_a_record_that_names_them_and_a_swapped_digest_is_reported():
+def test_the_record_names_the_checkout_mandate_and_a_swapped_one_is_reported():
     st = _store()
     p = shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk, st.records.jwk()], approved=True, read=_read(st))
     assert p.mandates is not None and len(p.mandates) == 2
