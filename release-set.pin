@@ -1,3 +1,5 @@
 # The release set evidencebook pins (docs/RELEASE-SET.md), read by scripts/check-release-set.sh.
+# Stays at 10 while set 11's core (capsulectl v0.1.26) is built on older modules than the set names: release.yml checks the
+# core binary against this pin (actionstate#3126).
 release_set=10
 manifest_sha256=946aefb2f44d76b9225d6317d18718f6b63c333ca1a32d938d86c992b0781af7
