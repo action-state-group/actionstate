@@ -242,6 +242,11 @@ type OfflineOptions struct {
 	// trust.copy, the only member of trust a host sets; the page's check time
 	// stays the page's own. Any other value refuses the build.
 	TrustCopy string
+	// Demo is the publisher's statement that the page's data is sample data. It
+	// reaches the page as renderOptions' demo, and a case-set page then says
+	// "Data: Sample data (marked by the publisher)" (#2420). Nothing sealed
+	// carries it; a page of real data never sets it.
+	Demo bool
 	// CandidateKeys are the public COSE_Keys the writing program already
 	// trusts for ML-DSA producer signatures (a bundle carries none). The page
 	// checks the records that name one and says the page's writer supplied it;
@@ -660,6 +665,9 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 	if o.TrustCopy != "" {
 		options["trust"] = map[string]interface{}{"copy": o.TrustCopy}
 	}
+	if o.Demo {
+		options["demo"] = true
+	}
 	encoded, err := canonical.JCS(options)
 	if err != nil {
 		return "", err
@@ -737,7 +745,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		return "", err
 	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || len(o.CaseDays) > 0 || len(o.CandidateKeys) > 0 {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || o.Demo || len(o.CaseDays) > 0 || len(o.CandidateKeys) > 0 {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err
