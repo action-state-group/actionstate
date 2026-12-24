@@ -14,10 +14,14 @@ the new ones included; any other value fails. A verifier or page that shows any 
 row included, shows the label with it. `stamped_by_both` stays the holder's statement that it
 holds the other half; the reader has not checked it.
 
-A deal entry, where entries are handed over (SH §6), is `peer_confirmed` only when the other
-half passes IP §7.2: an accepted peer key, not the holder's, joined by digest, opposite roles.
-`stamped_by_both` alone is never `peer_confirmed`, so the two label sets still do not map.
-`corroborated` is defined and no card or entry reaches it (IP open point P-60).
+A deal entry, where entries are handed over (SH §6), is `peer_confirmed` only when all of IP §7.2
+holds: the holder's half verifies under the holder key; the other half verifies under a key the
+relying party accepts, not the holder's; both carry one join reference; the holder's half cites
+the other half by its digest; the roles are opposite. The x-deal-v1 counterparty check
+(`dealprofile/xdealv1/counterparty_half.go`) covers key, deal, offer and role but no citation of
+the other half by digest, so the spec states the deal's join, or deal entries stay
+`self_reported`. `stamped_by_both` alone is never `peer_confirmed`, so the two label sets still
+do not map. `corroborated` is defined and no card or entry reaches it (IP open point P-60).
 
 ## 2. Payments a third party supports
 
@@ -29,10 +33,21 @@ no signature.
 `outside_payment`, a tally over the counted deals that have a row of kind `payment` (SH §15.1):
 `of`, `settled_outside`, `no_outside_record`. `no_outside_record` is never shown as a failure.
 
-Work this needs: neither `deal/go` nor `report/go` reads an adapter's check report today, so the
-deal entry gains a member the host fills only from a report whose `settlement_onchain` is `PASS`,
-for the payment of that deal. The card names the source and the window; activity outside them is
-not covered (IP §4.2).
+Counting rules:
+
+- A deal is `settled_outside` only when **every** row of kind `payment` has its own passing
+  settlement. A deal with some rows covered is `no_outside_record`.
+- One settlement (network, asset, payer, authorization nonce) supports one row of one deal. A
+  settlement offered for a second is not counted there.
+- `settlement_onchain` shows that an authorization was executed, not that it paid this deal. The
+  settlement must also match the payee and the amount the deal agreed, and be bound to the deal
+  by its records.
+- **One card, one time** (SH §11.1): the check report is a record in the deal's book, counted only
+  if it is there as of the anchor's time. A report obtained later changes no earlier card. A
+  `counts_recompute` without the report in the handover is `NOT_CHECKED`.
+
+Work this needs: neither `deal/go` nor `report/go` reads an adapter's check report today. The
+card names the source and the window; activity outside them is not covered (IP §4.2).
 
 ## 3. Referee verdicts: not in `/9`
 
@@ -45,35 +60,45 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 
 ## 4. The draw rule
 
-- The witness is named before the period and neither party operates it.
-- Each side's first commitment for the period is the one that counts.
-- The seed is taken from the first checkpoint that witness signs after the later of the two
-  commitments.
-- No checkpoint: no draw, recorded as such. No substitute seed is chosen afterwards.
-- **Steering.** A digest of the checkpoint's root alone can be steered: a party that registers
-  last can try entries until the root suits it. So the seed is the digest of the witness's
-  signature over that checkpoint, which a party cannot compute without the witness's key.
-  Remaining risk: a witness that colludes with a party. A deterministic signature scheme does not
-  change this; a witness that signs twice and picks one does, and is the same risk.
+- The witness is named before the period, neither party operates it, and it signs with a
+  deterministic signature scheme (not hedged ML-DSA), once per checkpoint.
+- Each side's first commitment for the period is the one that counts, and both are registered with
+  that witness.
+- The seed is the digest of the witness's signature over the **first checkpoint that includes both
+  commitments**. A verifier shows it is the first: inclusion of both, and the preceding
+  checkpoint, consistent with it, lacking one.
+- No such checkpoint, a missing commitment or an empty candidate set: `no_draw` with that reason.
+  No substitute seed is chosen afterwards.
+- **What this prevents.** A party cannot steer or predict the seed: it cannot compute the
+  witness's signature, even though it may control the last leaf.
+- **What it does not.** It trusts the witness. A witness colluding with a party can sign twice and
+  publish the signature it prefers, or publish nothing; neither Ed25519 nor ML-DSA lets a verifier
+  prove there is only one signature. A source whose output is verifiably unique (a threshold
+  randomness beacon, or a VRF, RFC 9381) would remove that trust. It is a change from the accepted
+  rule, so it is left as an open choice for Sherlock.
 
-The sample record states the rule and the seed. `sample-manifest/v1`
-(`spec/judge-record-family-v1.md` §4) has no member for either, so this is `sample-manifest/v2`
-with `draw_rule` and `seed`; the weekly judge sample keeps its policy seed.
+The record is `sample-manifest/v2`, with `outcome` (`drawn` or `no_draw`), `draw_rule`, and, when
+drawn, `seed` and at least one case. The weekly judge already writes `seed`, `rule` and
+`selected` under `sample-manifest/v1` (`judge/run_weekly.py`); that path and its policy seed do
+not change.
 
 ## 5. Business holders
 
-SH §4 allows `holder_kind` `person` or `node`. `/9` adds `"business"`, with `controller_class`
-`"business_declared"`. It is the holder's own controller declaration (the host's holder setting),
-not a verified identity, and a page says so. A `node` holder is not a business by default.
+SH §4 allows `holder_kind` `person` or `node`, a profile sets it once, and `/1` to `/8` answer
+with those two values. A third value would leave a business holder unable to answer an older
+request. So `holder_kind` does not change, and `/9` adds `holder_business`, present only with the
+value `"declared"`: the holder's own declaration (the host's holder setting), not a verified
+identity, and a page says so. A holder that already declared `node` can add it. A `node` holder is
+not a business by default.
 
-`outside_payment` is on a `business` card only. A `person` or `node` card of `/9` has `/8`'s
-members and `counts_label`.
+`outside_payment` is on a card with `holder_business` only. Any other `/9` card has `/8`'s members
+and `counts_label`.
 
 ## For Steven at the spec PR's head
 
-New token `standard_history/9`; new members `counts_label`, `outside_payment`; new values
-`holder_kind: "business"` and `controller_class: "business_declared"`; `sample-manifest/v2`.
-`found_later` counts are left out until he answers.
+New token `standard_history/9`; new members `counts_label`, `outside_payment` and
+`holder_business` (value `"declared"`); `sample-manifest/v2`. `found_later` counts are left out
+until he answers.
 
 ## Order
 
