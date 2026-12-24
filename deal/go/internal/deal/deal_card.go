@@ -181,6 +181,7 @@ var cardReasons = []cardReason{
 	{key: "card.why.new_site", rules: []string{"domain_recent"}},
 	{key: "card.why.materiality_changed", rules: []string{"materiality_changed"}},
 	{key: "card.why.remote", rules: []string{"remote_pause"}, questions: []string{"remote"}},
+	{key: "card.why.refund_unknown", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return refundUnknown(r) }},
 	{key: "card.why.rules_not_checked", rules: []string{"rules_not_checked", "rules_not_evaluable"}},
 	{key: "card.why.rules_ask", rules: []string{"rules_escalate"}},
 	// A first dealing is said beside a rules escalation on a pay, as a fact
@@ -192,6 +193,24 @@ var cardReasons = []cardReason{
 	{key: "card.why.promised", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool {
 		return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "promised_ask" && !isSaidNo(d.Field) })
 	}},
+}
+
+// refundUnknown reports whether the check asks because nothing says whether
+// the money can be got back (actionstate#2875).
+func refundUnknown(r dealCheckResult) bool {
+	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, isRefundUnknown)
+}
+
+func isRefundUnknown(f dealRulesFinding) bool {
+	return f.Check == "refundability/1.1.0" && f.Verdict == "not_evaluable" && f.Disposition == "ask"
+}
+
+// refundUnknownAlone reports whether that is the only thing the rules ask
+// about or could not check.
+func refundUnknownAlone(r dealCheckResult) bool {
+	return refundUnknown(r) && !slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		return !isDeclaredRule(f) && !isRefundUnknown(f) && !recordedOnly(r.Rules, f) && (f.Verdict == "fail" || f.Verdict == "not_evaluable")
+	})
 }
 
 // cardWhy are the card's reasons: the first two rows of the collapse table
@@ -239,6 +258,10 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// cannot do is always said (Sherlock on evidencebook#2981).
 		owed := stop || row.key == "card.why.no_protection" && len(stops) > 0 || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
 		if !applies || (skip && !owed) {
+			continue
+		}
+		// An unknown refundability alone is said in its own words, not as the rules' too.
+		if (row.key == "card.why.rules_not_checked" || row.key == "card.why.rules_ask") && refundUnknownAlone(r) {
 			continue
 		}
 		// A row said only because it is owed takes no place, so no other reason
@@ -1356,7 +1379,8 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	default:
 		parts = append(parts, w.Line("card.facts.by", cli.V{"rail": railName(recourse.Rail)}))
 	}
-	if recourse.Refundable != nil {
+	// An agreed "refundable" the check did not restate is not said beside "I couldn't find out".
+	if recourse.Refundable != nil && !(*recourse.Refundable && refundUnknown(r)) {
 		key := "card.facts.not_refundable"
 		if *recourse.Refundable {
 			key = refundableKey(recourse.Rail, "card.facts.refundable")

@@ -244,7 +244,9 @@ A retail checkout is almost always the second shape.
    `"payment_ref_after_payment": true` instead, step 9). On a card or a wallet, `authorized_max_minor` is
    the largest amount the payment may be authorized for, as the checkout or
    wallet shows it (a hold larger than the total included), never just the
-   total:
+   total. `recourse.refundable` is what the checkout or the shop's terms say:
+   look at both before you check, and when neither says, leave it out, never
+   `true` as a guess; the check then asks the person:
 
    ```sh
    capsulectl --profile deal deal check --deal ID --input pay.json --summary

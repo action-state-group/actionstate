@@ -642,7 +642,7 @@ func ruleCauses(r *dealRules) []string {
 	}
 	var causes []string
 	for _, f := range r.Findings {
-		if isDeclaredRule(f) || f.Verdict != "fail" && f.Verdict != "not_evaluable" || r.Verdict == "allow" && f.Verdict != "not_evaluable" {
+		if isDeclaredRule(f) || recordedOnly(r, f) || f.Verdict != "fail" && f.Verdict != "not_evaluable" || r.Verdict == "allow" && f.Verdict != "not_evaluable" {
 			continue
 		}
 		cause := strings.TrimSpace(shownReason(f.Reason))
@@ -713,6 +713,23 @@ func sellerCommitRefusal(w cli.Wording, action, role string, r *dealRules) (d *d
 // rePinHint ends a sealed not-checked reason that a re-pin fixes.
 const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile update --rules-checker FILE for a check plugin)"
 
+// everydayRecordsFrom is the first everyday pack that says itself which
+// unevaluated rules ask: it gives those a disposition and leaves the ones it
+// only records without one (actionstate#2875).
+const everydayRecordsFrom = 11
+
+// recordedOnly reports whether f is a rule left unevaluated that the ruleset
+// only records: it holds nothing and is no reason on a card. An overall
+// verdict of not_evaluable holds whatever its findings say.
+func recordedOnly(r *dealRules, f dealRulesFinding) bool {
+	if f.Verdict != "not_evaluable" || f.Disposition != "" || r.Verdict == "not_evaluable" {
+		return false
+	}
+	version, found := strings.CutPrefix(r.RulesetID, everydayRuleset+"0.3.")
+	n, err := strconv.Atoi(version)
+	return found && err == nil && n >= everydayRecordsFrom
+}
+
 // rulesDifferences are the differences the rules add to a check: a deny, an
 // escalation, a rule left unevaluated, or a checker that could not answer.
 // An allow adds none unless a measured rule was left unevaluated; a profile
@@ -749,7 +766,7 @@ func rulesDifferences(r *dealRules) []dealDifference {
 			// never moves the verdict, so it is never a difference.
 			continue
 		}
-		if f.Verdict != "fail" && f.Verdict != "not_evaluable" {
+		if f.Verdict != "fail" && f.Verdict != "not_evaluable" || recordedOnly(r, f) {
 			continue
 		}
 		// The Rule token is the overall verdict's (settleCheck reads it);
@@ -796,7 +813,7 @@ func rulesDifferences(r *dealRules) []dealDifference {
 func unevaluatedUnderAllow(r *dealRules) []dealDifference {
 	var out []dealDifference
 	for _, f := range r.Findings {
-		if f.Verdict != "not_evaluable" || isDeclaredRule(f) {
+		if f.Verdict != "not_evaluable" || isDeclaredRule(f) || recordedOnly(r, f) {
 			continue
 		}
 		text := fmt.Sprintf("Your rules were not fully checked: %s: %s", f.ID, f.Reason)
