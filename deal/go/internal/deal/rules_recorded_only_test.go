@@ -76,6 +76,7 @@ func TestCheckerUnnamed(t *testing.T) {
 	for _, finding := range []string{
 		`{"id":"r08-non-refundable","verdict":"not_evaluable","reason":"the deal states no refundable"}`,
 		`{"id":"r07-subscription-or-free-trial","verdict":"not_evaluable","disposition":"ask"}`,
+		`{"id":"deal_id_conflict_extra","verdict":"not_evaluable"}`,
 		`{"id":"r08-non-refundable","verdict":"not_evaluable","reason":"declared, not measured"}`,
 	} {
 		assert.Error(t, checkerUnnamed(answer("asg/everyday/0.3.11", finding)), finding)

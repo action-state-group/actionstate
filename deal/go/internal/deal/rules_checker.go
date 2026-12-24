@@ -719,7 +719,7 @@ const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile updat
 // Which missing fact is only recorded is the pack's, applied by the engine and
 // pinned by its definition digest, not repeated here. A constant: neither the
 // engine's result nor the pinned engine module carries the list.
-var everydayUnnamed = []string{"r14-", "r24-", "r25-", "r07-", "r10-", "r19-", "r21-", "r22-", "r26-", dealIDConflictRow}
+var everydayUnnamed = []string{"r14-", "r24-", "r25-", "r07-", "r10-", "r19-", "r21-", "r22-", "r26-"}
 
 // dealIDConflictRow is capsule-engine's guard.DealIDConflictRow.
 const dealIDConflictRow = "deal_id_conflict"
@@ -741,7 +741,8 @@ func checkerUnnamed(out []byte) error {
 		if f.Verdict != "not_evaluable" || f.Check != "" {
 			continue
 		}
-		if f.Disposition != "" || !slices.ContainsFunc(everydayUnnamed, func(p string) bool { return strings.HasPrefix(f.ID, p) }) {
+		listed := f.ID == dealIDConflictRow || slices.ContainsFunc(everydayUnnamed, func(p string) bool { return strings.HasPrefix(f.ID, p) })
+		if f.Disposition != "" || !listed {
 			return fmt.Errorf("its finding %s names no check, and the ruleset does not only declare or record it", f.ID)
 		}
 	}
