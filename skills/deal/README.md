@@ -290,7 +290,7 @@ cadence** (`cll checkpoint cadence`, scheduled) publishes on time alone:
   matching smaller value. Without `--wait-up-to`, a scheduled run publishes on
   the scheduler's grid, which hides the jitter and can push a tick to a later
   run.
-- At a tick, every **live** deal's checkpoint is cut locally and becomes a
+- In a legacy x-deal-v0 store, at a tick every **live** deal's checkpoint is cut locally and becomes a
   leaf of a fixed-depth (16) Merkle tree, with a fresh random salt at a fresh
   random position.
   - A deal stays live until it has finally closed and a witnessed tick holds
@@ -302,18 +302,19 @@ cadence** (`cll checkpoint cadence`, scheduled) publishes on time alone:
     had (its deals, its sales and its deals' results books), plus one, made
     up with filler leaves. So the tree says nothing about how many are live.
     A results book ends with its deal.
-  - In a legacy x-deal-v0 store the tree's root is appended as exactly one
-    entry of the cadence log, and the cadence log's checkpoint is published. In
-    an x-deal-v1 store each scheduled send appends one entry for each record
-    book or journal that changed since the last one, plus the stamp's own.
+  - The tree's root is appended as exactly one entry of the cadence log, and
+    the cadence log's checkpoint is published.
   - Ticks happen whether or not anything happened.
+- In an x-deal-v1 store there is no tree: each scheduled send appends one entry
+  for each record book or journal that changed since the last one, plus the
+  stamp's own.
 - So in an x-deal-v1 store the size of each send shows how many parts of your
   record changed since the one before, and each deal is its own part
   ([capsule-evidence#1206](https://github.com/action-state-group/capsule-evidence/issues/1206)
   asks for padding). A legacy store's log grows by one entry per tick. Padding
   or not, it does not remove what the cadence itself shows (that the
   device was on to run a tick). A stamp made on demand adds an entry at its
-  own time, which the witness sees and can count. With `cadence.pad_bucket` above 1, each tick
+  own time, which the witness sees and can count. In a legacy store with `cadence.pad_bucket` above 1, each tick
   also appends Evidence Layer padding records (`record_type: "padding"`,
   only a fresh random value) until the leaf count is a multiple of it. The
   padding is never an action and never counted, and nothing that reads a
