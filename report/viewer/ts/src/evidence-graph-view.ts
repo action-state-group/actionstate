@@ -13,6 +13,7 @@ import {
   type StandaloneReportFailure,
 } from "./deal-standalone-report.js";
 import {
+  candidateKeysOf,
   memberOptions,
   rememberCandidateKeys,
   snapshotCandidateKeys,
@@ -5549,11 +5550,35 @@ function memo<T>(
   };
 }
 
+/**
+ * `memo` for a build whose result also depends on the keys the context's
+ * bundle is drawn with: a case-set Result opens its nested bundles under them,
+ * so one context drawn again with other keys is built again (#3110).
+ */
+function memoByKeys<T>(
+  build: (context: VerifiedBundleContext) => Promise<T>,
+): (context: VerifiedBundleContext) => Promise<T> {
+  const none = {};
+  const cache = new WeakMap<
+    object,
+    (context: VerifiedBundleContext) => Promise<T>
+  >();
+  return (context) => {
+    const keys = candidateKeysOf(context.bundle) ?? none;
+    let forKeys = cache.get(keys);
+    if (forKeys === undefined) {
+      forKeys = memo(build);
+      cache.set(keys, forKeys);
+    }
+    return forKeys(context);
+  };
+}
+
 const reportRowsOf = memo(buildReportRows);
 // A Result root whose document is malformed makes buildResultRoot throw. The
 // throw rejects renderEvidenceGraph before anything is written, exactly as
 // before the registry: a malformed Result is refused, never rendered as one.
-const resultRootOf = memo(async (context: VerifiedBundleContext) => {
+const resultRootOf = memoByKeys(async (context: VerifiedBundleContext) => {
   if (!(await isResultRoot(context))) return undefined;
   const built = await buildResultRoot(context);
   // A case-set Result cites each case's `case_bundle`: its reports and
