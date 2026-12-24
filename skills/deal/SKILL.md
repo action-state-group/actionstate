@@ -277,9 +277,13 @@ capsulectl. Follow them; never make up your own narration of a step.
   tell, Does not apply); under "Answered by code checks" a row whose `tier` is
   `recomputed`, with its verdict; under "Not judged" every other, with its
   `x-rationale` and no verdict. A judged row never changes the report's rows,
-  the deal's outcome or any sealed record. If the command fails, give the
-  report as it is and say: "The model couldn't judge this deal. Your report is
-  complete without it."
+  the deal's outcome or any sealed record. Then put the same rows on the
+  user's own receipt page, to a new file:
+  `deal report --deal ID --html FILE --judged $dir/judged.json --judged-pack packs/everyday-rules/compiled/compiled.json`.
+  That page is the user's own copy, never the one to send; if this command
+  fails, the list in chat stands. If judging fails, give the report as it is
+  and say: "The model couldn't judge this deal. Your report is complete
+  without it."
 - **"Show my deals" comes from the record, never from memory.** Run `deal
   list --json` and say each deal's `say`, one per line, in the order
   listed. For one deal, find it in the same list by its `say` and
