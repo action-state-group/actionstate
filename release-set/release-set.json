@@ -1,6 +1,6 @@
 {
   "schema": "release-set/v1",
-  "release_set": 9,
+  "release_set": 10,
   "components": {
     "capsulectl": {
       "repo": "action-state-group/actionstate",

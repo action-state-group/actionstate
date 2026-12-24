@@ -315,6 +315,20 @@ def test_resolve_release_takes_the_numerically_greatest_published_set_once_and_r
         rsd.resolve_release(_resolver(d, [_release(3, draft=True)]), "o/r")
 
 
+def test_resolve_release_passes_over_a_number_that_was_tagged_and_never_published():
+    # release-set/v9 is a tag without a release: the published releases decide, never the tags or a run of numbers
+    d = doc()
+    d["release_set"] = 10
+    r = _resolver(d, [_release(8), _release(10)])
+    r.tags[("o/r", "release-set/v9")] = "d" * 40
+    assert rsd.resolve_release(r, "o/r")["resolved"]["from"] == "release-set/v10"
+    only8 = doc()
+    only8["release_set"] = 8
+    r = _resolver(only8, [_release(8)])
+    r.tags.update({("o/r", "release-set/v8"): "e" * 40, ("o/r", "release-set/v9"): "d" * 40})
+    assert rsd.resolve_release(r, "o/r")["resolved"]["from"] == "release-set/v8"
+
+
 def test_resolve_release_refuses_a_manifest_that_is_not_the_tags_number():
     d = doc()  # release_set 1, attached to the v10 release
     with pytest.raises(rsd.Cannot, match="says release set 1"):
