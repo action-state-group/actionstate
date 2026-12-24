@@ -119,11 +119,11 @@ def test_a_form_round_never_waits_past_the_give_up_time():
     assert ds.round_wait_s(30) == 30 and ds.round_wait_s(600) == ds.FORM_LIMIT_S + 30 == 330
 
 
-def test_the_deadline_is_a_local_time_in_the_viewers_form():
+def test_the_deadline_is_a_local_clock_time_with_seconds_when_the_wait_is_not_whole_minutes():
     import time as t
     epoch = t.mktime((2026, 12, 9, 22, 42, 7, 0, 0, -1))
     zone = t.strftime("%Z", t.localtime(epoch))
-    assert ds.clock_words(epoch) == f"2026-12-09 22:42:07 {zone}"
+    assert ds.clock_words(epoch) == f"10:42 PM {zone}" and ds.clock_words(epoch, False) == f"10:42:07 PM {zone}"
 
 
 def test_the_named_minute_is_the_moment_the_wait_really_ends(monkeypatch):
@@ -133,14 +133,14 @@ def test_the_named_minute_is_the_moment_the_wait_really_ends(monkeypatch):
     assert ds.DIALOG_GIVE_UP_S == 600
     end = ds.typed_deadline(now)
     zone = t.strftime("%Z", t.localtime(end))
-    assert ds.clock_words(end) == f"2026-12-09 22:43:00 {zone}" and end % 60 == 0 and 600 <= end - now < 660
+    assert ds.clock_words(end) == f"10:43 PM {zone}" and end % 60 == 0 and 600 <= end - now < 660
     monkeypatch.setattr(ds, "DIALOG_GIVE_UP_S", 30)  # a test run's wait is not rounded
     assert ds.typed_deadline(now) == now + 30
     monkeypatch.setattr(ds, "DIALOG_GIVE_UP_S", 600)
     monkeypatch.setattr(ds.time, "time", lambda: now)
     job = ds._Job()
     job.pause("Approve this payment", "Pay X", "Pay", "Cancel")
-    assert f"If you don't answer by 2026-12-09 22:43:00 {zone}, nothing will be paid." in ds._question_text(job)
+    assert f"If you don't answer by 10:43 PM {zone}, nothing will be paid." in ds._question_text(job)
 
 
 def test_a_retry_of_a_form_round_that_is_over_runs_nothing(monkeypatch):
@@ -578,7 +578,7 @@ def test_without_a_form_the_tool_returns_the_question_and_the_exact_reply(monkey
     assert "Approve this payment\nPay Kestrel Print 1,000 msat." in shown
     assert "type exactly: Buy anyway" in shown and "type exactly: Don't buy" in shown and "means Don't buy" not in shown
     # Sherlock2 on #1101: a payment question says the deadline as the local time the wait ends and what silence means
-    assert re.search(r"\. If you don't answer by \d{4}-\d\d-\d\d \d\d:\d\d:\d\d [A-Z+0-9-]+, nothing will be paid\.\n", shown)
+    assert re.search(r"\. If you don't answer by \d{1,2}:\d\d [AP]M [A-Z+0-9-]+, nothing will be paid\.\n", shown)
     assert "ard_confirm" not in shown and "call ard_confirm" in out.split(fence)[2]
 
 

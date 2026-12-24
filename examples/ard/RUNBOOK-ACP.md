@@ -62,7 +62,7 @@ Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.0
 
 To answer Buy, type exactly: Buy
 To decline, type exactly: Cancel
-Any other reply is shown back to you and the question stays open. If you don't answer by <time ten minutes from now, for example 2026-12-24 22:42:00 CST>, nothing will be paid.
+Any other reply is shown back to you and the question stays open. If you don't answer by <time ten minutes from now, for example 10:42 PM CST>, nothing will be paid.
 ```
 
 (The seller's terms file is its signed `evidence-commitment/1`, long because it carries a checkpoint and a History card; the question shows the members a person can read, after Maya's agent has checked the signature against the key the file names. A file that does not verify ends the purchase before this question.) Answer No: type `Cancel` (a form that times out, after 5 minutes, also ends this way):

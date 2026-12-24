@@ -896,9 +896,12 @@ def _own_stdout() -> None:
 PAYMENT_YES = ("Pay", "Buy anyway", "Buy")
 
 
-def clock_words(epoch: float) -> str:
-    """The local time the wait ends, as the question says it, in the viewer's one time form (#1146, #1783)."""
-    return screens.local_time(datetime.fromtimestamp(epoch, timezone.utc).isoformat())
+# The short clock time is deliberate (Sherlock on #1783): a deadline a person must act on in the next minutes is not
+# given in the receipt page's long form. Do not change it to screens.local_time.
+def clock_words(epoch: float, whole_minutes: bool = True) -> str:
+    """The local time the wait ends, as the question says it: ``10:42 PM``, with seconds when the wait is not a whole
+    number of minutes (a test run's 30 s), then the time zone (#1146)."""
+    return time.strftime("%-I:%M %p %Z" if whole_minutes else "%-I:%M:%S %p %Z", time.localtime(epoch))
 
 
 def _question_text(job: _Job) -> str:
@@ -910,7 +913,7 @@ def _question_text(job: _Job) -> str:
     read = (f"Your reply was: \"{dialog_text(job.read)}\". It is not one of the answers, so nothing was done and "
             f"the question is still open. The answers are: {yes}, {no}.\n\n" if job.read is not None else "")
     if yes in PAYMENT_YES:  # Sherlock2 on #1101: the deadline as a clock time, so the chat says it before any silence
-        ends = clock_words(job.deadline)
+        ends = clock_words(job.deadline, DIALOG_GIVE_UP_S % 60 == 0)
         silence = f". If you don't answer by {ends}, nothing will be paid."
     else:
         silence = f"; no reply within {_wait_words(DIALOG_GIVE_UP_S)} means {no}."
