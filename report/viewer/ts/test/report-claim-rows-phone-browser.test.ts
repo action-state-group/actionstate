@@ -17,6 +17,7 @@ import {
   escapeJsonForHtmlScript,
 } from "../src/emitter.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { visualPages } from "./helpers/visual-pages.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // A contract report on a phone, a deal's receipt open (#2802): each claim's
@@ -254,6 +255,103 @@ describe.skipIf(executablePath === undefined)(
           expect(measured.page).toBeLessThanOrEqual(width);
         } finally {
           await page.close();
+        }
+      },
+      120_000,
+    );
+
+    /** The words of the page as it shows now that stand on two lines. */
+    const splitWords = (page: Page): Promise<string[]> =>
+      page.evaluate(() => {
+        const split: string[] = [];
+        const walk = document.createTreeWalker(
+          document.body,
+          NodeFilter.SHOW_TEXT,
+        );
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          const parent = n.parentElement!;
+          if (parent.closest("script, style") !== null) continue;
+          if (!parent.checkVisibility()) continue;
+          // Twenty characters or more without a space is an id or a hash.
+          for (const run of (n.textContent ?? "").matchAll(/\S+/g)) {
+            // A name with an underscore is a field or code name, an id too.
+            if (run[0].length >= 20 || run[0].includes("_")) continue;
+            for (const m of run[0].matchAll(/[A-Za-z]+/g)) {
+              const range = document.createRange();
+              range.setStart(n, run.index + m.index);
+              range.setEnd(n, run.index + m.index + m[0].length);
+              const tops = [...range.getClientRects()]
+                .filter((r) => r.width > 0.5)
+                .map((r) => Math.round(r.top));
+              if (new Set(tops).size > 1) {
+                let at = "";
+                for (
+                  let x: Element | null = parent;
+                  x && at.split("<").length < 5;
+                  x = x.parentElement
+                )
+                  at += `${x.tagName}.${String(x.getAttribute("class"))}<`;
+                split.push(`${at} ${run[0]}`);
+              }
+            }
+          }
+        }
+        return [...new Set(split)];
+      });
+
+    const openEverything = async (page: Page): Promise<void> => {
+      for (let round = 0; round < 3; round++)
+        await page.evaluate(() => {
+          for (const d of document.querySelectorAll("details")) d.open = true;
+        });
+    };
+
+    it.each([320, 393, 536, 1280])(
+      "at %i px keeps words whole with every fold-out open, a receipt included",
+      async (width) => {
+        const { page } = await open(receiptsOf());
+        try {
+          await page.setViewportSize({ width, height: 900 });
+          await openAt(page, '[data-claim-ref^="d1::"]');
+          await openEverything(page);
+          expect(await page.locator(".td-t").first().isVisible()).toBe(true);
+          expect(await splitWords(page)).toEqual([]);
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBeLessThanOrEqual(width);
+        } finally {
+          await page.close();
+        }
+      },
+      120_000,
+    );
+
+    it.each([320, 393, 536, 1280])(
+      "at %i px keeps words whole on the plain result and the receipt pages",
+      async (width) => {
+        const { bundle } = await sealEvidenceBundle(
+          JSON.parse(data("result-root-bundle.json")) as Obj,
+        );
+        const shown = visualPages();
+        const documents = [
+          emitEvidenceGraphHtml(bundle, runtime),
+          await shown.find((p) => p.id === "receipt-deal")!.html("light"),
+          await shown.find((p) => p.id === "receipt-bilateral")!.html("light"),
+        ];
+        for (const [i, html] of documents.entries()) {
+          const page = await browser.newPage();
+          try {
+            await page.setViewportSize({ width, height: 900 });
+            const file = join(directory, `whole-${width}-${i}.html`);
+            writeFileSync(file, html);
+            await page.goto(`file://${file}`);
+            await page.waitForSelector("details", { state: "attached" });
+            if (i === 0) await page.click("button[data-claim-id]");
+            await openEverything(page);
+            expect(await splitWords(page)).toEqual([]);
+          } finally {
+            await page.close();
+          }
         }
       },
       120_000,

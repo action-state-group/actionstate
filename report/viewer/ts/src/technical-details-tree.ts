@@ -312,14 +312,16 @@ details[open]>summary .td-chev{transform:rotate(45deg)}
 .td .l3-foot p{margin:3px 0}
 .td-recs [data-records=coverage]{list-style:none;margin:0;padding:0}
 .td-recs [data-records=coverage]>li{border-top:1px solid var(--l3-line,#e8e8ed)}
-.td-rec>summary{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 18px;gap:0 8px;align-items:center;padding:9px 0;font-size:14px}
+.td-rec>summary{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(min-content,1fr) 18px;gap:0 8px;align-items:center;padding:9px 0;font-size:14px}
 .td-rec .td-cov{font-size:12px}
+/* A column's word stays whole: the column makes room for it. */
+html [data-technical-details] :is(.td-cov,.td-head>*){overflow-wrap:break-word;word-break:normal}
 .td-rec>summary>:first-child>code,.td-rec .td-dot{white-space:nowrap}
 .td-foot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:12px 14px;margin:0}
 .td-foot dt{color:var(--l3-muted,#8e8e93)}
 .td-foot dd{margin:0;overflow-wrap:break-word}.td-foot dd>div>:first-child{margin-top:0}.td-foot dd>div>:last-child{margin-bottom:0}.td-foot code,.td-foot dd.td-hex{overflow-wrap:anywhere}
 /* The report chrome sets word-break:break-all on its own dd and code rules; prose here breaks between words, hex anywhere. */
-html [data-technical-details] .td-foot dd,html [data-technical-details] .td-mono{word-break:normal;overflow-wrap:break-word}html [data-technical-details] .td-foot dd.td-hex,html [data-technical-details] .td-foot code{word-break:break-all;overflow-wrap:anywhere}
+html [data-technical-details] .td-foot dd,html [data-technical-details] .td-mono{word-break:normal;overflow-wrap:break-word}html [data-technical-details] .td-foot dd.td-hex{word-break:break-all;overflow-wrap:anywhere}html [data-technical-details] .td-foot code{word-break:normal;overflow-wrap:anywhere}
 /* An opened record's labels are v15's .anat .k on every page, over the report's own heading and list styles (#1141). */
 html [data-technical-details] .cv-record-body :is(h4,h5){font-size:11px;font-weight:400;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px;border:0;padding:0}
 html [data-technical-details] .cv-record-body dd{margin-inline-start:0}
@@ -338,7 +340,8 @@ html [data-technical-details][data-technical-details] .seal-checkpointed{color:#
 html [data-technical-details][data-technical-details] :is(.seal-uncheckpointed,.seal-membership_invalid){color:#b5462f;color:light-dark(#b5462f,#ff9a92)}
 html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
 @media (max-width:40rem){html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields)>dt:not([data-seal]){color:#8e8e93;color:light-dark(#8e8e93,#c2cad1)}html [data-technical-details] .cv-record-body dl.l3-kv{grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body dl.l3-kv>dt{color:var(--l3-muted)}}
-@media (max-width:520px){.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-end}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary:has(>:nth-child(4))>:nth-child(2){display:none}.td-rec>summary:not(:has(>:nth-child(4))){row-gap:2px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-cov{grid-column:1;grid-row:2;font-size:12px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-chev{grid-column:2;grid-row:1/3}}
+@media (max-width:360px){.td-rec>summary,.td-head{column-gap:4px}.td-rung>summary{gap:0 4px}}
+@media (max-width:520px){.td-rung>summary{grid-template-columns:20px minmax(0,1fr) 14px}.td-rung>summary>.td-rn{grid-column:1;grid-row:1/3}.td-rung>summary>.td-t{grid-column:2;grid-row:1}.td-rung>summary>.td-pills{grid-column:2;grid-row:2;justify-self:start;margin-top:4px}.td-rung>summary>.td-chev{grid-column:3;grid-row:1/3}.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-start}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary:has(>:nth-child(4))>:nth-child(2){display:none}.td-rec>summary:not(:has(>:nth-child(4))){row-gap:2px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-cov{grid-column:1;grid-row:2;font-size:12px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-chev{grid-column:2;grid-row:1/3}}
 `;
 
 /**

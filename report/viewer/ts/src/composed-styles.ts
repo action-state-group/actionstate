@@ -14,7 +14,7 @@ export const COMPOSED_CSS = `
 [data-section=composition] .cv-composed-table{max-width:100%}
 @media screen{[data-section=composition] .cv-composed-table{overflow-x:auto}}
 [data-section=composition] table{font-size:.875em}
-[data-section=composition] :is(th,td){text-align:left;vertical-align:top}
+[data-section=composition] :is(th,td){text-align:left;vertical-align:top;overflow-wrap:normal;word-break:normal}
 [data-section=composition] dd,[data-section=composition] td[data-long]{overflow-wrap:anywhere}
 /* On a phone each row stacks, each value under its column's name, so no table is cut off and no word is split (#2802). */
 @media screen and (max-width:600px){[data-section=composition] :is(table,tbody,tr,td){display:block}
