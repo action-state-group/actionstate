@@ -358,9 +358,7 @@ func TestV1CheckpointStatusEdges(t *testing.T) {
 	p.ReadOnly = true
 	require.NoError(t, cli.SaveProfile(p, true))
 	assert.Equal(t, status, checkpointStatusOf(t, h.dealID), "a read-only profile reads the same")
-	_, err = invoke(t, "", "--profile", "deal", "deal", "disclosures", "--deal", h.dealID)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "not served for x-deal-v1 deals yet", "the other read verbs keep their refusal")
+	assert.Empty(t, dealRun(t, "disclosures", "--deal", h.dealID)["disclosures"], "disclosures reads a v1 deal from a read-only profile")
 
 	// An append interrupted after the record was stored, before the book's
 	// log took it: opening the book would finish it (capsule-evidence
