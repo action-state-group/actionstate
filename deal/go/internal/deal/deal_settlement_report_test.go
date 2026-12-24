@@ -23,6 +23,13 @@ const (
 	vectorNonce = "0x3f6a2671a3eb2be72a05ef3eb8e7659278ffc1957eaaea70fe531037d8a02797"
 )
 
+type settlementCheckObject struct {
+	PaymentPayload string          `json:"payment_payload"`
+	SettleResponse string          `json:"settle_response"`
+	Lookup         json.RawMessage `json:"lookup"`
+	Report         json.RawMessage `json:"report"`
+}
+
 func vectorHeld(t *testing.T, edit func(*settlementCheckObject)) []byte {
 	t.Helper()
 	read := func(name string) []byte {
@@ -107,4 +114,59 @@ func TestAChangedHeldObjectCountsNothing(t *testing.T) {
 		_, err := settlementFromCheck(held, vectorWant())
 		assert.Error(t, err, name)
 	}
+}
+
+func editPayload(t *testing.T, o *settlementCheckObject, old, new string) {
+	t.Helper()
+	b, err := base64.StdEncoding.DecodeString(o.PaymentPayload)
+	require.NoError(t, err)
+	require.Contains(t, string(b), old)
+	o.PaymentPayload = base64.StdEncoding.EncodeToString([]byte(strings.Replace(string(b), old, new, 1)))
+}
+
+// One settlement has one identifier, and a seller with two fitting transfers
+// gets nothing, whichever accepted token the second is in.
+func TestOneSettlementOneIdentifier(t *testing.T) {
+	id, err := settlementFromCheck(vectorHeld(t, nil), vectorWant())
+	require.NoError(t, err)
+
+	other := "0x" + strings.Repeat("1", 40)
+	held := vectorHeld(t, func(o *settlementCheckObject) {
+		editPayload(t, o, `"nonce":`, `"From":"`+other+`","nonce":`)
+	})
+	if got, err := settlementFromCheck(held, vectorWant()); err == nil {
+		assert.Equal(t, id, got, "a member differing in letter case changes nothing")
+	}
+
+	second := vectorHeld(t, func(o *settlementCheckObject) {
+		var lookup map[string]any
+		require.NoError(t, json.Unmarshal(o.Lookup, &lookup))
+		receipt := lookup["transaction_receipt"].(map[string]any)
+		logs := receipt["logs"].([]any)
+		for _, l := range logs {
+			log := l.(map[string]any)
+			if log["topics"].([]any)[0] == transferTopic {
+				clone := map[string]any{}
+				for k, v := range log {
+					clone[k] = v
+				}
+				clone["address"] = other
+				receipt["logs"] = append(logs, clone)
+				break
+			}
+		}
+		require.Len(t, receipt["logs"], len(logs)+1)
+		o.Lookup, err = json.Marshal(lookup)
+		require.NoError(t, err)
+	})
+	want := vectorWant()
+	want.Nonce = ""
+	_, err = settlementFromCheck(second, want)
+	require.NoError(t, err, "the second token is not accepted")
+	want.Accepted = append(want.Accepted, acceptedAsset{Network: want.Network, Asset: other, Currency: "USD", AtomicPerMinor: 10000})
+	_, err = settlementFromCheck(second, want)
+	assert.ErrorContains(t, err, "more than one transfer")
+
+	_, err = settlementFromCheck(vectorHeld(t, func(o *settlementCheckObject) { o.Report = nil }), vectorWant())
+	assert.ErrorContains(t, err, "no check report")
 }

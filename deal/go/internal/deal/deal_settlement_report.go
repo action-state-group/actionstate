@@ -24,13 +24,6 @@ import (
 // settlementCheckType is the wrapped object type of a held settlement check.
 const settlementCheckType = "x402-settlement-check"
 
-type settlementCheckObject struct {
-	PaymentPayload string          `json:"payment_payload"`
-	SettleResponse string          `json:"settle_response"`
-	Lookup         json.RawMessage `json:"lookup"`
-	Report         json.RawMessage `json:"report"`
-}
-
 // acceptedAsset is one token the host's settings accept for a currency:
 // AtomicPerMinor atomic units make one minor unit of the currency.
 type acceptedAsset struct {
@@ -61,19 +54,24 @@ func settlementFromCheck(held []byte, want settlementWant) (string, error) {
 	if want.Transaction == "" || want.Network == "" {
 		return "", errors.New("the settle record has no payment reference")
 	}
-	var object settlementCheckObject
-	if err := json.Unmarshal(held, &object); err != nil {
+	// Members are read by their exact names, as the adapter reads them:
+	// encoding/json matches a struct field in any letter case.
+	object, err := exactObject(held)
+	if err != nil {
 		return "", fmt.Errorf("the held object: %w", err)
 	}
-	payload, err := base64.StdEncoding.DecodeString(object.PaymentPayload)
+	payload, err := base64.StdEncoding.DecodeString(textMember(object, "payment_payload"))
 	if err != nil || len(payload) == 0 {
 		return "", errors.New("the held object has no payment payload")
 	}
-	response, err := base64.StdEncoding.DecodeString(object.SettleResponse)
+	response, err := base64.StdEncoding.DecodeString(textMember(object, "settle_response"))
 	if err != nil || len(response) == 0 {
 		return "", errors.New("the held object has no settlement response")
 	}
-	policy := adapter.TrustPolicy{Recorded: map[string]json.RawMessage{x402.RecordedLookup: object.Lookup}}
+	if r := object["report"]; len(r) == 0 || string(r) == "null" {
+		return "", errors.New("the held object has no check report")
+	}
+	policy := adapter.TrustPolicy{Recorded: map[string]json.RawMessage{x402.RecordedLookup: object["lookup"]}}
 	passed := false
 	for _, r := range x402.CheckObjects(payload, response, nil, policy) {
 		if adapter.CheckName(r) == x402.RowSettlementOnchain {
@@ -85,51 +83,44 @@ func settlementFromCheck(held []byte, want settlementWant) (string, error) {
 	}
 	// settlement_onchain passed, so these parse and the lookup is of the
 	// response's transaction on its network.
-	var res struct {
-		Transaction string `json:"transaction"`
-		Network     string `json:"network"`
+	res, err := exactObject(response)
+	if err != nil {
+		return "", fmt.Errorf("the settlement response: %w", err)
 	}
-	var pay struct {
-		Accepted struct {
-			Asset   string `json:"asset"`
-			Network string `json:"network"`
-		} `json:"accepted"`
-		Payload struct {
-			Authorization struct {
-				From  string `json:"from"`
-				To    string `json:"to"`
-				Value string `json:"value"`
-				Nonce string `json:"nonce"`
-			} `json:"authorization"`
-		} `json:"payload"`
+	pay, err := exactObject(payload)
+	if err != nil {
+		return "", fmt.Errorf("the payment payload: %w", err)
 	}
+	accepted, errA := exactObject(pay["accepted"])
+	inner, errP := exactObject(pay["payload"])
+	auth, errB := exactObject(inner["authorization"])
 	var lookup x402.Lookup
-	if err := errors.Join(json.Unmarshal(response, &res), json.Unmarshal(payload, &pay), json.Unmarshal(object.Lookup, &lookup)); err != nil {
+	if err := errors.Join(errA, errP, errB, json.Unmarshal(object["lookup"], &lookup)); err != nil {
 		return "", fmt.Errorf("the held object: %w", err)
 	}
-	auth := pay.Payload.Authorization
-	if !strings.EqualFold(res.Transaction, want.Transaction) || res.Network != want.Network || pay.Accepted.Network != want.Network {
+	asset, from, to, nonce := textMember(accepted, "asset"), textMember(auth, "from"), textMember(auth, "to"), textMember(auth, "nonce")
+	if !strings.EqualFold(textMember(res, "transaction"), want.Transaction) || textMember(res, "network") != want.Network || textMember(accepted, "network") != want.Network {
 		return "", errors.New("another transaction or network than the settle record's")
 	}
-	if want.Nonce != "" && !strings.EqualFold(auth.Nonce, want.Nonce) {
+	if want.Nonce != "" && !strings.EqualFold(nonce, want.Nonce) {
 		return "", errors.New("another nonce than the pay check's")
 	}
-	value, ok := new(big.Int).SetString(auth.Value, 10)
+	value, ok := new(big.Int).SetString(textMember(auth, "value"), 10)
 	if !ok {
 		return "", errors.New("the authorization value is not a number")
 	}
-	if !acceptedAmount(want, pay.Accepted.Asset, value) {
+	if !acceptedAmount(want, asset, value) {
 		return "", errors.New("not an accepted token and amount for the row")
 	}
-	if want.Payee == nil || !want.Payee(strings.ToLower(auth.To)) {
+	if want.Payee == nil || !want.Payee(strings.ToLower(to)) {
 		return "", errors.New("the deal's records do not name this payee")
 	}
-	if want.Nonce == "" && transfersTo(lookup, pay.Accepted.Asset, auth.To, value) != 1 {
+	if want.Nonce == "" && fittingTransfers(lookup, want, to) != 1 {
 		return "", errors.New("more than one transfer in the transaction fits the payee and amount")
 	}
 	return canonical.JSONDigest(map[string]any{
-		"asset": strings.ToLower(pay.Accepted.Asset), "network": want.Network,
-		"nonce": strings.ToLower(auth.Nonce), "payer": strings.ToLower(auth.From),
+		"asset": strings.ToLower(asset), "network": want.Network,
+		"nonce": strings.ToLower(nonce), "payer": strings.ToLower(from),
 	})
 }
 
@@ -150,22 +141,40 @@ func acceptedAmount(want settlementWant, asset string, value *big.Int) bool {
 // transferTopic is keccak256("Transfer(address,address,uint256)").
 const transferTopic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
-// transfersTo counts the asset's transfers of value to the payee in the
-// recorded transaction.
-func transfersTo(lookup x402.Lookup, asset, payee string, value *big.Int) int {
+// fittingTransfers counts the recorded transaction's transfers to the payee
+// that fit the row in any accepted token.
+func fittingTransfers(lookup x402.Lookup, want settlementWant, payee string) int {
 	if lookup.TransactionReceipt == nil {
 		return 0
 	}
 	n := 0
 	for _, log := range lookup.TransactionReceipt.Logs {
-		if !strings.EqualFold(log.Address, asset) || len(log.Topics) != 3 || !strings.EqualFold(log.Topics[0], transferTopic) {
+		if len(log.Topics) != 3 || !strings.EqualFold(log.Topics[0], transferTopic) {
 			continue
 		}
 		to := log.Topics[2]
 		amount, ok := new(big.Int).SetString(strings.TrimPrefix(log.Data, "0x"), 16)
-		if ok && len(to) == 66 && strings.EqualFold("0x"+to[26:], payee) && amount.Cmp(value) == 0 {
+		if ok && len(to) == 66 && strings.EqualFold("0x"+to[26:], payee) && acceptedAmount(want, log.Address, amount) {
 			n++
 		}
 	}
 	return n
+}
+
+// exactObject is a JSON object's members under their exact names.
+func exactObject(data []byte) (map[string]json.RawMessage, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// textMember is a string member, empty when absent or not a string.
+func textMember(m map[string]json.RawMessage, name string) string {
+	var s string
+	if json.Unmarshal(m[name], &s) != nil {
+		return ""
+	}
+	return s
 }
