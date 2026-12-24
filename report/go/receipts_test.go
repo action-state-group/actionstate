@@ -640,6 +640,12 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, strings.Count(string(again.HTML), `"alg":-49,"crv"`))
 
+	// A key only a case bundle's records name is read from its base64url text.
+	inner, err := json.Marshal(map[string]any{"records": []any{map[string]any{"signature": firstSignature(t, raw)}}})
+	require.NoError(t, err)
+	carried := map[string]any{"evidencebook/payloads": map[string]any{"x": base64.RawURLEncoding.EncodeToString(inner)}}
+	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys([]cosekey.Key{unused, signer}, carried))
+
 	// The page that was built is read back the same way: under the key it is
 	// VALID and sealable, without it the check says it was not verified.
 	plain, err := InspectPage(page.HTML)
@@ -1140,4 +1146,18 @@ func TestARefusalNamesADealAsThePageDoes(t *testing.T) {
 	err = got.requireStates()
 	assert.ErrorContains(t, err, ": deal d3 (claims[0]);")
 	assert.NotContains(t, err.Error(), "deal-A")
+}
+
+// firstSignature is the first record signature of a bundle.
+func firstSignature(t *testing.T, bundle []byte) string {
+	t.Helper()
+	var b struct {
+		Records []struct {
+			Signature string `json:"signature"`
+		} `json:"records"`
+	}
+	require.NoError(t, json.Unmarshal(bundle, &b))
+	require.NotEmpty(t, b.Records)
+	require.NotEmpty(t, b.Records[0].Signature)
+	return b.Records[0].Signature
 }

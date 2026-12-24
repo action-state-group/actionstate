@@ -15,6 +15,7 @@ import {
   bundleProducerKeys,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
+import { memberOptions } from "./candidate-keys.js";
 
 /** What the page was handed: the countersigned copy and the countersigner rows. */
 export interface CountersignedCopyInput {
@@ -63,7 +64,11 @@ export async function checkCountersignedCopy(
   if (!Array.isArray(given["countersigners"])) return null;
   let copy: VerifiedBundleContext;
   try {
-    copy = await buildVerifiedBundleContext(given["bundle"]);
+    // Under the shown copy's keys: an ML-DSA copy is VALID only with them (#3110).
+    copy = await buildVerifiedBundleContext(
+      given["bundle"],
+      memberOptions(shown.bundle),
+    );
   } catch {
     return null;
   }

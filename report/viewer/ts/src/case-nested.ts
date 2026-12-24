@@ -28,6 +28,7 @@
 // - the conversation is cited only when its own case fields name the claim's
 //   case, so another case's text is never reachable from a claim;
 // - a nested record never replaces an outer one with the same id.
+import { memberOptions } from "./candidate-keys.js";
 import { modelText } from "./report-marks.js";
 import {
   buildVerifiedBundleContext,
@@ -40,6 +41,7 @@ import {
   type ResultClaim,
   type ResultRoot,
   type VerifiedBundleContext,
+  type VerifiedBundleContextOptions,
 } from "@action-state-group/agent-action-capsule";
 
 type Obj = Record<string, unknown>;
@@ -205,6 +207,7 @@ function holdsPayload(outer: Obj, commitment: string): boolean {
 async function openCase(
   outer: Obj,
   header: { statement: Obj; commitment: string },
+  keys: VerifiedBundleContextOptions,
 ): Promise<NestedCase | undefined> {
   const { statement, commitment } = header;
   const carried = outer[BOOK_PAYLOADS];
@@ -220,7 +223,8 @@ async function openCase(
     return undefined;
   }
   if (!isObject(nested)) return undefined;
-  const context = await buildVerifiedBundleContext(nested);
+  // Under the page's keys, so a bad ML-DSA signature keeps the case closed (#3110).
+  const context = await buildVerifiedBundleContext(nested, keys);
   if (!bundleVerified(context.verification)) return undefined;
   // Both digests must be there to be equal: a bundle whose digest cannot be
   // computed, or a statement that names none, is refused.
@@ -435,7 +439,10 @@ export async function withNestedCases(
       continue;
     }
     if (!opened.has(only.capsuleId))
-      opened.set(only.capsuleId, await openCase(outer, header));
+      opened.set(
+        only.capsuleId,
+        await openCase(outer, header, memberOptions(bundle)),
+      );
     const nested = opened.get(only.capsuleId);
     const caseId = caseOf(claim);
     // The contact is the claim's case's only when the bundle's root is
