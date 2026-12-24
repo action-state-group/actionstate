@@ -62,7 +62,9 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 ## 4. The draw rule
 
 - The witness, its operator, its receipt key id, the period and the sample size `n` are named in
-  the sample record's rule before the period. Neither party operates the witness.
+  the sample record's rule before the period. `n` is a positive integer. Neither party operates
+  the witness. Each commitment carries the digest of this rule, so both sides sign it; two
+  commitments with different rules give `no_draw`.
 - **What a commitment fixes.** Each side's commitment carries the digest of that side's list for
   the period and its count. The list is the deal references of its deals in the period (the
   reference both sides' records carry), sorted, each once; the digest is the SHA-256 of its JCS
@@ -81,10 +83,12 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 - **An entry nobody claims.** Anyone can register under a subject. An earlier entry whose
   statement nobody supplies leaves the draw `NOT_CHECKED`, and a page says "an earlier entry
   under this subject is unexplained" and blames nobody. The way out is before the seed: each side
-  reads the listing before the second commitment is registered, and if it is not clean both move
-  to a new subject. A move counts only as one statement signed by **both** sides naming the
-  abandoned attempt, so neither side alone can move after seeing a seed; the subject carries the
-  attempt number, and a page shows it.
+  reads the listing and, if it is not clean, both sign one statement moving to the next attempt
+  number, which the subject carries, and register it with the witness. **A move counts only when,
+  at its `leaf_index`, at least one of the two sides' subjects for the abandoned attempt had no
+  entry at all.** No seed could exist then, and a verifier reads that from the listing. So nobody
+  moves after seeing a seed. Junk under both subjects closes the way out. A page shows the
+  attempt number.
 - **The same commitment registered twice.** What makes a new entry is the entry hash (the outer
   protected header and payload). A repeat with the same entry hash, even under another outer
   signature, returns the stored Receipt, so there is one. The same signed commitment in a
@@ -131,14 +135,14 @@ seller did badly on `d3`; `n` is 2.
 
 | Step | The seller tries | Result |
 |---|---|---|
-| Before the period | choose the witness or `n` | the rule needs both sides; they are fixed |
+| Before the period | choose the witness or `n` | both commitments sign the rule; a different one is `no_draw` |
 | Commit first | list `d1 d2 d4` | `d3` is only in the buyer's list: reviewed for certain, and shown |
 | Commit first | list `d3` under another reference | two one-sided deals, both reviewed |
 | Commit first | add invented `x1 x2` | both reviewed and shown; `d1`–`d4` are drawn as before |
 | Commit second, list seen | copy or cut the buyer's list | it moves deals between "both" (drawn) and one-sided (certain), never out |
 | Commit second | register several commitments, keep the best seed | the first counts; hiding it leaves `NOT_CHECKED` |
 | After the seed | change the list or commitment | the digest and the earliest entry are fixed |
-| After the seed | withhold, or ask for a new subject | `NOT_CHECKED`; a move needs the buyer's signature |
+| After the seed | withhold, or ask for a new subject | `NOT_CHECKED`; a move after both subjects have entries never counts |
 | Any time | not commit, or post an unclaimed entry first | no verified draw; who blocked may be unknown |
 
 With the lists `d1 d2 d3 d4` and `d1 d2 d4`: the cases are `d3` (only the buyer lists it) and the
@@ -158,8 +162,8 @@ among signatures, not silence or a chosen input, and is not proposed.
 trial that shows the rule between parties uses others' nodes or another operator's witness.
 
 The record is `sample-manifest/v2`, with `outcome` (`drawn` or `no_draw`), `draw_rule` (the
-witness, operator, key id and sample size among it), each side's list digest and count, and,
-when drawn, `seed`, at least one case and the one-sided deals with the side that lists each. The weekly
+witness, operator, key id and sample size among it), each committed side's list digest and count (absent, not empty, for a side that did not
+commit), and, when drawn, `seed`, at least one case and the one-sided deals with the side that lists each. The weekly
 judge already writes `seed`, `rule` and `selected` under `sample-manifest/v1`
 (`judge/run_weekly.py`); that path and its policy seed do not change.
 
