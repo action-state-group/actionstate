@@ -14,7 +14,7 @@ old="${org}(evidencebook/(capsulectl|deal/go|report/go|internal/plugin)|capsule-
 dir='(?<!skills/)(?<!main/)(?<!capsule-evidence/)(?<!capsule-evidence.s )(?<![A-Za-z0-9_-])(?<!MODFILES/)(?<!stage/)capsulectl/(\*\*|dist/|go\\\.\(mod\|sum\)|go\.mod|go\.sum|scripts|testdata|cmd|internal|docs|examples|RELEASING\.md|README\.md|SKILL\.md|BACKFILL\.md|AGENTS\.md|CHANGELOG-deal\.md)'
 # The launcher folder named as a bare word, in the forms CI and the release scripts use. Bare "capsulectl"
 # elsewhere is the tool's name, not a folder.
-bare='(pkgs_of +|MODULES=\(|CAPSULE_TEST_MODULE:-)capsulectl(?=[ :;)}]|$)|for [a-z_]+ in capsulectl +deal/go'
+bare='(?<![A-Za-z0-9_])(pkgs_of +|MODULES=\(|CAPSULE_TEST_MODULE(:-|=)|module_dir=|working-directory: +|cd +|git ls-files +|-C +)capsulectl(?=[ :;)}&|]|$)|for [a-z_]+ in capsulectl +deal/go'
 excl=(':!changelog.d' ':!release-set' ':!CHANGELOG*.md' ':!**/CHANGELOG*.md' ':!docs/design/module-paths.md'
   ':!judge/tests/test_install_capsulectl_shared_module.py' ':!scripts/release_set_drift.py' ':!scripts/test_release_set_drift.py' ':!.github/test_release_plan.py' ':!report/viewer' ':!examples/tau2-live/sample' ':!examples/tau2-live/range/fixture' ':!examples/tau2-live/README.md' ':!plugin/go/testdata/presentation' ':!scripts/rename-module-paths.py' ':!scripts/check-module-paths.sh' ':!scripts/test-rename-module-paths.sh')
 status=0
