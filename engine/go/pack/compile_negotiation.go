@@ -53,7 +53,7 @@ func (c Compiled) writeNegotiation(dir, rel string) (CompileSummary, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return CompileSummary{}, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "pack-definition.json"), pinned, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "pack-definition.json"), pinned, 0o600); err != nil {
 		return CompileSummary{}, err
 	}
 	sum := sha256.Sum256(pinned)

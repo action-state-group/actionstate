@@ -133,6 +133,14 @@ func TestStandingApproval(t *testing.T) {
 	}
 }
 
+func TestAStandingOfferPastABoundIsNotAgreedAgain(t *testing.T) {
+	p := load(t, tallbrook)
+	got := ask(p, "dock", map[string]int64{"price_msat": 1000, "delivery_days": 3}, map[string]int64{"delivery_days": 2})
+	if got.Action != "decline" || strings.Contains(got.Reason, "1500") {
+		t.Fatal(got)
+	}
+}
+
 func TestPerBuyerTerms(t *testing.T) {
 	p := load(t, tallbrook)
 	in := Input{Kind: "offer", Card: Card{State: "verified", Deals: 7, Bought: 7, UsedReturns: 2, Months: 3}, MandateOK: true, SealedDigest: p.Digest}
@@ -189,10 +197,11 @@ func TestLoadRefusesWhatItCannotHoldTo(t *testing.T) {
 }
 
 func TestParseInput(t *testing.T) {
-	if _, err := ParseInput([]byte(`{"kind":"counter","card":{"state":"verified"},"mandate_ok":true}`)); err != nil {
+	if _, err := ParseInput([]byte(`{"kind":"counter","card":{"state":"verified","deals":0,"bought":0,"disputes_lost":0},"mandate_ok":true}`)); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []string{``, `{"kind":"haggle","card":{"state":"verified"}}`, `{"kind":"offer","card":{"state":"seen"}}`,
+	for _, bad := range []string{``, `{"kind":"offer","card":{"state":"verified","deals":1,"bought":5,"disputes_lost":null}}`,
+		`{"kind":"offer","card":{"state":"verified","deals":1,"bought":5}}`, `{"kind":"offer","card":{"state":"verified","deals":1,"deals":2,"bought":1,"disputes_lost":0}}`, `{"kind":"haggle","card":{"state":"verified"}}`, `{"kind":"offer","card":{"state":"seen"}}`,
 		`{"kind":"counter","asked":{"price_msat":-1},"card":{"state":"verified"}}`, `{"kind":"counter","asked":{"price_msat":1.5},"card":{"state":"verified"}}`} {
 		if _, err := ParseInput([]byte(bad)); err == nil {
 			t.Error(bad, "was read")

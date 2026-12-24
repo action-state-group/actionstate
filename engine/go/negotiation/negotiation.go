@@ -319,11 +319,11 @@ func known(term string) bool { _, ok := wants(term); return ok }
 // verified card.
 type Card struct {
 	State        string `json:"state"`
-	Deals        int64  `json:"deals,omitempty"`
-	Bought       int64  `json:"bought,omitempty"`
-	DisputesLost int64  `json:"disputes_lost,omitempty"`
-	UsedReturns  int64  `json:"used_returns,omitempty"`
-	Months       int64  `json:"months,omitempty"`
+	Deals        int64  `json:"deals"`
+	Bought       int64  `json:"bought"`
+	DisputesLost int64  `json:"disputes_lost"`
+	UsedReturns  int64  `json:"used_returns"`
+	Months       int64  `json:"months"`
 }
 
 // kind is the per-buyer case: no card, an unchecked one and one with no counted
@@ -343,26 +343,38 @@ func (c Card) kind() string {
 // counters; kind offer asks for the per-buyer terms of an opening offer.
 type Input struct {
 	Kind         string           `json:"kind"`
-	Product      string           `json:"product,omitempty"`
-	Standing     map[string]int64 `json:"standing,omitempty"`
-	Asked        map[string]int64 `json:"asked,omitempty"`
-	Rounds       int64            `json:"rounds,omitempty"`
+	Product      string           `json:"product"`
+	Standing     map[string]int64 `json:"standing"`
+	Asked        map[string]int64 `json:"asked"`
+	Rounds       int64            `json:"rounds"`
 	Card         Card             `json:"card"`
 	MandateOK    bool             `json:"mandate_ok"`
-	SealedDigest string           `json:"sealed_digest,omitempty"`
+	SealedDigest string           `json:"sealed_digest"`
 }
 
-// ParseInput reads an Input, refusing a member it does not name and a count
-// below zero.
+// ParseInput reads an Input, refusing a member it does not name or names twice,
+// a null, a number below zero and a verified card that lacks a count: a count
+// left out is not read as none.
 func ParseInput(src []byte) (Input, error) {
 	var in Input
-	d := json.NewDecoder(bytes.NewReader(src))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&in); err != nil {
+	if _, err := canon.FromJSON(src); err != nil { // one value, no member twice
 		return Input{}, fmt.Errorf("negotiation input: %w", err)
 	}
-	if _, err := d.Token(); err != io.EOF {
-		return Input{}, errors.New("negotiation input: more than one JSON value")
+	if err := strict(src, &in); err != nil {
+		return Input{}, fmt.Errorf("negotiation input: %w", err)
+	}
+	if in.Card.State == "verified" {
+		var raw struct {
+			Card map[string]json.RawMessage `json:"card"`
+		}
+		if err := json.Unmarshal(src, &raw); err != nil {
+			return Input{}, fmt.Errorf("negotiation input: %w", err)
+		}
+		for _, k := range []string{"deals", "bought", "disputes_lost"} {
+			if _, ok := raw.Card[k]; !ok {
+				return Input{}, fmt.Errorf("negotiation input: a verified card states %s", k)
+			}
+		}
 	}
 	counts := []int64{in.Rounds, in.Card.Deals, in.Card.Bought, in.Card.DisputesLost, in.Card.UsedReturns, in.Card.Months}
 	for _, m := range []map[string]int64{in.Standing, in.Asked} {
@@ -440,6 +452,15 @@ func (p *Pack) Counter(in Input) Decision {
 	}
 	next := maps.Clone(standing)
 	maps.Copy(next, in.Asked)
+	// A term the buyer did not ask about is held to its bound too: a standing
+	// offer past a bound is never agreed to again.
+	for _, t := range terms {
+		bound, bounded := bounds[t.name]
+		v, stands := standing[t.name]
+		if _, asked := in.Asked[t.name]; !asked && bounded && stands && !within(t.name, v, bound) {
+			return decline("the standing offer is beyond what the terms file allows")
+		}
+	}
 	counter := false
 	if len(beyond) > 0 {
 		refused := decline("%s is beyond what the terms file allows", strings.Join(beyond, ", "))
@@ -498,8 +519,8 @@ type Offer struct {
 }
 
 // PerBuyer is the per-buyer terms of an opening offer to this buyer: none
-// without a verified card's kind, the buyer's mandate yes and the pack the
-// owner sealed.
+// without the buyer's mandate yes and the pack the owner sealed. A buyer with no
+// verified card gets the no_record terms.
 func (p *Pack) PerBuyer(in Input) Offer {
 	f, c := &p.f, in.Card
 	out := Offer{NeedsOwner: f.AutoAgree == nil}

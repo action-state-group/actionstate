@@ -36,7 +36,7 @@ func TestNegotiationEvaluateDecidesFromTheSellersPack(t *testing.T) {
 		t.Helper()
 		got, code := negotiate(t, []string{"evaluate", "--pack", pack, "--pack-id", "demo/ard_negotiation_sparrow/1.0.0", "--digest", digest},
 			`{"kind":"counter","product":"laptop-x1-used","standing":{"price_msat":8490,"warranty_days":30,"battery_min_pct":85},"asked":`+
-				asked+`,"card":{"state":"verified","deals":8,"bought":8},"mandate_ok":true}`)
+				asked+`,"card":{"state":"verified","deals":8,"bought":8,"disputes_lost":0},"mandate_ok":true}`)
 		if code != 0 || got["definition_digest"] != digest {
 			t.Fatal(code, got)
 		}
@@ -56,7 +56,7 @@ func TestNegotiationEvaluateDecidesFromTheSellersPack(t *testing.T) {
 		}
 	}
 	offer, code := negotiate(t, []string{"evaluate", "--pack", pack},
-		`{"kind":"offer","card":{"state":"verified","deals":8},"mandate_ok":true,"sealed_digest":"`+digest+`"}`)
+		`{"kind":"offer","card":{"state":"verified","deals":8,"bought":8,"disputes_lost":0},"mandate_ok":true,"sealed_digest":"`+digest+`"}`)
 	perBuyer, _ := offer["per_buyer"].(map[string]any)
 	if code != 0 || perBuyer["return_days"] != float64(30) || offer["needs_owner"] != true {
 		t.Fatal(code, offer)
@@ -73,7 +73,7 @@ func TestNegotiationFailsClosed(t *testing.T) {
 	if err := os.WriteFile(broken, []byte(strings.Replace(string(src), `"max_rounds":2`, `"max_rounds":2,"surprise":1`, 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	good := `{"kind":"offer","card":{"state":"verified"},"mandate_ok":true}`
+	good := `{"kind":"offer","card":{"state":"unavailable"},"mandate_ok":true}`
 	for name, c := range map[string]struct {
 		args  []string
 		stdin string
