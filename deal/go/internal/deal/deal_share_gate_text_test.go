@@ -74,7 +74,6 @@ func TestTheShareGateReadsAnUnplacedPageWhole(t *testing.T) {
 	assert.Error(t, dealShareGate([]byte(`<!doctype html><script type="application/json">{"line":"my limit is $8.00"</script>`), events, dealprofile.AudienceCounterparty), "a JSON bundle element that does not decode is read whole")
 	assert.NoError(t, dealShareGate([]byte(`<!doctype html><script type="application/json">{"line":"ok"}</script>`+code), events, dealprofile.AudienceCounterparty), "a JSON bundle element is placed, and the code beside it is not read")
 	assert.Error(t, dealShareGate([]byte(`<!doctype html><script>window.__BUNDLE__ = {"line":"ok"};</script><script>`+renderCall+`{"note":"my limit is $8.00"</script>`), events, dealprofile.AudienceCounterparty), "options that do not decode are read whole")
-	assert.Error(t, dealShareGate([]byte(`<!doctype html><script>window.__BUNDLE__ = {"line":"ok"};</script><script>globalThis.capsulectlDealPage = Object.freeze({"note":"my limit is $8.00"</script>`), events, dealprofile.AudienceCounterparty), "page data that does not decode is read whole")
 	// A bundle's JSON whose text holds script-like markup is not a page: its
 	// "script" is read like the rest of it.
 	json := []byte(`{"line":"<script>window.__BUNDLE__ = null;</script><script>my limit is $8.00</script>"}`)

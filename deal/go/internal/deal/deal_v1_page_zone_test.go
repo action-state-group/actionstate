@@ -23,7 +23,7 @@ func TestV1ReportPageSentCopyPrintsTheSendersTimes(t *testing.T) {
 	dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", copied)
 	dealRun(t, "report", "--copy", copied, "--html", shared)
 
-	const sharedOption = `trust: { copy: "shared" }`
+	const sharedOption = `"trust":{"copy":"shared"}`
 	ownPage, err := os.ReadFile(own)
 	require.NoError(t, err)
 	sharedPage, err := os.ReadFile(shared)

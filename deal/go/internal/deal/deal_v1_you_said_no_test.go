@@ -11,7 +11,7 @@ import (
 )
 
 // youSaidNoOption is the page bootstrap's own use of the option.
-const youSaidNoOption = "youSaidNo: capsulectlDealPage.you_said_no"
+const youSaidNoOption = `"youSaidNo":true`
 
 func personAnswer(check, choice string) sealedEvent {
 	return sealedEvent{Event: dealEvent{Kind: "approval", Approval: &dealApproval{Check: check, Choice: choice, Approver: "user"}}}

@@ -31,13 +31,13 @@ func TestV1ReportPageGuestRun(t *testing.T) {
 
 	// The viewer's runtime names guestRun itself, so only this page's own
 	// bootstrap is checked.
-	const option = "guestRun: capsulectlDealPage.guest_run });"
+	const option = `"guestRun":true`
 	assert.NotContains(t, string(usualPage), option)
-	assert.NotContains(t, string(pageBootstrapData(t, usualPage)), "guest_run")
+	assert.NotContains(t, string(pageBootstrapData(t, usualPage)), "guestRun")
 	assert.NotContains(t, string(offPage), option)
-	assert.NotContains(t, string(pageBootstrapData(t, offPage)), "guest_run")
+	assert.NotContains(t, string(pageBootstrapData(t, offPage)), "guestRun")
 	assert.Contains(t, string(guestPage), option)
-	assert.Contains(t, string(pageBootstrapData(t, guestPage)), `"guest_run":true`)
+	assert.Contains(t, string(pageBootstrapData(t, guestPage)), `"guestRun":true`)
 
 	binary := os.Getenv("CAPSULECTL_CHROME")
 	if binary == "" {

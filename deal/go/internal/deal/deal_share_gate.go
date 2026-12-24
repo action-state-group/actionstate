@@ -88,14 +88,12 @@ func removeAllowed(data []byte, allowed []string) []byte {
 var gateJSONElement = regexp.MustCompile(`(?is)^<script\b[^>]*\btype\s*=\s*["']?application/json["']?[^>]*>$`)
 
 // gateDataPrefixes start the page's data scripts: the emitter's bundle, the
-// deal page's bootstrap data (v1ReportPage), and the render options
-// emitter.BuildOfflineHTML writes (dealReportHTML, historyPageHTML), which
-// carry the verifier report and command. Each is followed by one JSON value.
+// render options emitter.BuildOfflineHTML writes (v1ReportPage,
+// dealReportHTML, historyPageHTML), which carry the verifier report and command. Each is followed by one JSON value.
 // A page built before 0.4.0 carries the bundle after window.__BUNDLE__ = and
 // is still read.
 var gateDataPrefixes = []string{
 	"window.__BUNDLE__ =",
-	"globalThis.capsulectlDealPage = Object.freeze(",
 	`renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, `,
 }
 

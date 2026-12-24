@@ -51,10 +51,10 @@ const v1PageVerifyTimeout = 2 * time.Minute
 // (capsule-viewer#1110, evidencebook-skills#990). The bundle is the same.
 //
 // With own (your own copy), the page also carries youChose, one "you chose
-// <label>" line for each answer the person gave (v1YouChose), as the array
-// `you_chose` and the option `youChose` (capsule-viewer#1438, evidencebook#1682).
+// <label>" line for each answer the person gave (v1YouChose), as the option
+// `youChose` (capsule-viewer#1438, evidencebook#1682).
 // The array is present, and empty when there is no human choice to show, only
-// for an own copy: a shared copy carries neither the key nor the option
+// for an own copy: a shared copy does not carry the option
 // (Sherlock2). An empty array does not say no act is sealed (a standing
 // intent seals an act with no choice); the page reads that from the bundle.
 //
@@ -73,7 +73,7 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, ownO
 	// speak of the same bytes (#2844); a report already made over a bundle that
 	// held one is of other bytes, and is made again. What held each order goes to
 	// your own page as data beside the bundle (evidencebook#2395): it holds the
-	// host's free text, which the bootstrap escapes.
+	// host's free text, which the emitter escapes.
 	heldOrders, err := heldOrdersOf(bundle)
 	if err != nil {
 		return nil, err
@@ -119,98 +119,71 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, ownO
 	if err != nil {
 		return nil, err
 	}
-	boot := map[string]any{"verifier_report": json.RawMessage(report), "verify_command": verifyCommand}
-	if countersigned != nil {
-		boot["countersigned_copy"] = countersigned
-	}
-	// Added only for your own copy, so a shared page never names the choice.
-	youChoseOption := ""
-	if own {
-		if youChose == nil {
-			youChose = []string{}
-		}
-		boot["you_chose"], youChoseOption = youChose, ", youChose: capsulectlDealPage.you_chose"
-		// The person's latest answer is a no and nothing is sealed: the page says "You said no"
-		// (the viewer's youSaidNo option); omitted otherwise, and on a copy for someone else.
-		if youSaidNo {
-			boot["you_said_no"] = true
-			youChoseOption += ", youSaidNo: capsulectlDealPage.you_said_no"
-		}
-	}
-	// The held orders, their reasons and figures and your answer (the viewer's heldOrders
-	// option): private terms, so your own copy only, and only when one was held.
-	if own && heldOrders != nil {
-		boot["held_orders"] = heldOrders
-		youChoseOption += ", heldOrders: capsulectlDealPage.held_orders"
-	}
-	// How the rules were approved and how the order was admitted, as whole sentences this side worded
-	// (the viewer draws each as text and chooses nothing); added only when there is one, so every other
-	// page is written as before. A shared copy is given its own words by the caller.
-	approvalOption := ""
-	if len(approvalNotes) > 0 {
-		boot["approval_notes"], approvalOption = approvalNotes, ", approvalNotes: capsulectlDealPage.approval_notes"
-	}
-	// The judged rows, on your own page only; labelled judged by the viewer.
-	judgedOption := ""
-	if own && judged != nil {
-		boot["judged"], judgedOption = judged, ", judged: capsulectlDealPage.judged"
-	}
-	// The holder's order checks, on your own page only (actionstate#3185).
-	orderOption := ""
-	if own && ownOrderChecks != nil {
-		boot["order_checks"], orderOption = ownOrderChecks, ", orderChecks: capsulectlDealPage.order_checks"
-	}
-	// Added only for a guest run, so every other page is written as before.
-	guestOption := ""
-	if guestRun {
-		boot["guest_run"], guestOption = true, ", guestRun: capsulectlDealPage.guest_run"
-	}
 	keys, err := pageKeys(ctx)
 	if err != nil {
 		return nil, err
 	}
-	keys = pageRecordKeys(keys, decoded)
-	keyOption := ""
-	if len(keys) > 0 {
-		list := make([]map[string]any, len(keys))
-		for i, k := range keys {
-			pub := make([]int, len(k.Pub))
-			for j, b := range k.Pub {
-				pub[j] = int(b)
-			}
-			list[i] = map[string]any{"kty": k.Kty, "alg": k.Alg, "crv": k.Crv, "pub": pub}
-		}
-		boot["candidate_keys"], keyOption = list, `, candidateKeys: capsulectlDealPage.candidate_keys, candidateKeysSource: "page"`
-	}
-	// A page that is not your own is a copy made for someone else, so it says so
-	// (the viewer's trust.copy): its times then print in UTC, as the sender saw
-	// them, not in the reader's zone (evidencebook#3208).
-	trustOption := ""
-	if !own {
-		trustOption = `, trust: { copy: "shared" }`
-	}
-	// json.Marshal escapes <, > and &, so the data cannot close its element.
-	data, err := json.Marshal(boot)
-	if err != nil {
-		return nil, err
-	}
-	// The emitter refuses a bootstrap that holds one of its placeholders
-	// (__TITLE_SLOT__ and the rest), and a host's label for an option is free
-	// text. Underscores occur only inside JSON strings, so escaping every "__"
-	// keeps the decoded value and breaks every placeholder.
-	data = bytes.ReplaceAll(data, []byte("__"), []byte(`\u005f\u005f`))
-	bootstrap := `globalThis.capsulectlDealPage = Object.freeze(` + string(data) + `);
-renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + approvalOption + judgedOption + orderOption + guestOption + keyOption + trustOption + ` });`
-	page, err := emitter.EmitEvidenceGraphHTMLWithOptions(b, pageruntime.IIFE, emitter.Options{
+	o := emitter.OfflineOptions{
+		Audience:          "*",
 		Title:             "Deal report",
 		CoreRuntimeSHA256: pageruntime.SHA256,
 		Modules:           []emitter.Module{module},
-		Bootstrap:         bootstrap,
-	})
+		VerifierReport:    string(report),
+		VerifyCommand:     verifyCommand,
+		VerifierHint:      verifyCommand,
+		CandidateKeys:     pageRecordKeys(keys, decoded),
+		// How the rules were approved and how the order was admitted, as whole sentences this side worded
+		// (the viewer draws each as text and chooses nothing). A shared copy is given its own words by the caller.
+		ApprovalNotes: approvalNotes,
+		GuestRun:      guestRun,
+	}
+	if countersigned != nil {
+		if o.CountersignedCopy, err = optionJSON(countersigned); err != nil {
+			return nil, err
+		}
+	}
+	// What follows is your own copy's only, so a shared page never carries it.
+	if own {
+		if youChose == nil {
+			youChose = []string{}
+		}
+		// The person's latest answer is a no and nothing is sealed: the page says "You said no".
+		o.YouChose, o.YouSaidNo = youChose, youSaidNo
+		// The held orders, their reasons and figures and your answer: private terms.
+		if heldOrders != nil {
+			if o.HeldOrders, err = optionJSON(heldOrders); err != nil {
+				return nil, err
+			}
+		}
+		// The judged rows, labelled judged by the viewer.
+		if judged != nil {
+			if o.Judged, err = optionJSON(judged); err != nil {
+				return nil, err
+			}
+		}
+		// The holder's order checks (actionstate#3185).
+		if ownOrderChecks != nil {
+			if o.OrderChecks, err = optionJSON(ownOrderChecks); err != nil {
+				return nil, err
+			}
+		}
+	} else {
+		// A page that is not your own is a copy made for someone else, so it says so
+		// (the viewer's trust.copy): its times then print in UTC, as the sender saw
+		// them, not in the reader's zone (evidencebook#3208).
+		o.TrustCopy = "shared"
+	}
+	page, err := emitter.BuildOfflineHTML(b, pageruntime.IIFE, o)
 	if err != nil {
 		return nil, err
 	}
 	return []byte(page), nil
+}
+
+// optionJSON is value as one of the page options the emitter takes as JSON text.
+func optionJSON(value any) (string, error) {
+	data, err := json.Marshal(value)
+	return string(data), err
 }
 
 // v1PageCountersignedCopy is what a v1 receipt page carries for its own
