@@ -123,7 +123,7 @@ func dealCountersignLine(r cli.CountersignatureReport) string {
 		}
 		return line + ". It vouches only as far as you trust that directory." + receipt
 	case "not_independent":
-		return "NOT INDEPENDENT: countersigned by a key that signs a record in this Bundle. A self-countersignature is not a check by anyone else."
+		return "NOT INDEPENDENT: countersigned by a key that signs a record in this Bundle, or by one named as its producer's. A self-countersignature is not a check by anyone else."
 	case "unresolved_signer":
 		return fmt.Sprintf("Countersigned by a key the directory you chose does not list (%s): its signer is unknown.", short(r.Signer.KeyID)) + receipt
 	default:
