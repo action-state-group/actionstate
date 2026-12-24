@@ -4,8 +4,9 @@
 (tier T1 and up) gets LIMIT at best, never GO.** A micro deal (tier T0) needs no card. Before you use the
 pack, put your own names in it.
 
-You need a checkout of this repository: a release ships `capsule-engine`, but neither the packs nor the pack
-compiler ([#2881](https://github.com/action-state-group/actionstate/issues/2881)). In the checkout:
+A release from 0.45.0 on ships the compiled pack (`admission-packs-<version>.tar.gz`), with placeholder names in it.
+To put yours in you need a checkout of this repository, because no release ships the pack source or the compiler
+([#2881](https://github.com/action-state-group/actionstate/issues/2881)). In the checkout:
 
 1. In `pack-source.yaml`, under `trust_roots`, replace `placeholder-witness` with the witness names you accept,
    `placeholder-controller` with the controllers you accept and `placeholder-judge` with your judges.

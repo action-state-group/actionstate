@@ -129,6 +129,11 @@ def old_viewer() -> str:
 _VIEWER_SAID: dict[tuple[str, ...], str] = {}  # one run of the command per distinct ask in this process (evidencebook#1783)
 
 
+def _no_home(text: str) -> str:
+    """``text`` with the user's home folder written as ``~``: a line on a shared screen never names the Mac user (#2181)."""
+    return text.replace(str(Path.home()), "~")
+
+
 def viewer_says(what: str, *args: str, keep: bool = True) -> str:
     """What the viewer's words command prints for ``args`` (``capsule-viewer-words ARGS``), the demo keeping no copy of it
     (evidencebook#1780, #1783). ``what`` names the line in a failure ("the card's counts"). A command that is missing or
@@ -141,10 +146,10 @@ def viewer_says(what: str, *args: str, keep: bool = True) -> str:
         done = subprocess.run([str(viewer_words()), *args], capture_output=True, text=True, errors="replace",
                               timeout=30, check=False)
     except (OSError, subprocess.SubprocessError) as exc:
-        return f"The viewer's words command could not run ({exc}), so {what} cannot be shown."
+        return f"The viewer's words command could not run ({_no_home(str(exc))}), so {what} cannot be shown."
     if done.returncode != 0 or not done.stdout.strip():
         why = [old_viewer()] if old_viewer() else (done.stderr or done.stdout).strip().splitlines()[:1] or [f"exit {done.returncode}"]
-        return f"The viewer's words command failed ({why[0]}), so {what} cannot be shown."
+        return f"The viewer's words command failed ({_no_home(why[0])}), so {what} cannot be shown."
     if keep:
         _VIEWER_SAID[args] = done.stdout.strip()
     return done.stdout.strip()

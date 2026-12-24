@@ -50,3 +50,12 @@ def test_a_set_up_that_cannot_finish_ends_with_not_set_up(tmp_path):
     code, out, _ = _setup(tmp_path, PATH=str(tmp_path))
     assert code != 0
     assert json.loads(out[-1]) == r1.failure("not_set_up")
+
+
+def test_a_words_command_failure_names_no_home_folder(monkeypatch, tmp_path):
+    import feeds
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("ARD_VIEWER_WORDS", str(tmp_path / "missing" / "capsule-viewer-words"))
+    said = feeds.viewer_says("the card's counts", "counts")
+    assert "~/missing/capsule-viewer-words" in said and str(tmp_path) not in said
