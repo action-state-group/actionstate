@@ -31,6 +31,39 @@ func TestOverlayRecourse(t *testing.T) {
 	assert.Equal(t, &yes, moved.Refundable)
 }
 
+// The one rule that decides refundability (actionstate#2875): it is read only
+// when the rail in use is the rail it was said of. Every rail against every
+// rail, said yes or no, directly and after a later agreement adopted the move.
+func TestRefundabilityIsReadOnlyOnTheRailItWasSaidOf(t *testing.T) {
+	var rails []string
+	for r := range railNames {
+		rails = append(rails, r)
+	}
+	for r := range railsWithoutRecourse {
+		if _, named := railNames[r]; !named {
+			rails = append(rails, r)
+		}
+	}
+	require.Greater(t, len(rails), 10)
+	for _, said := range []bool{true, false} {
+		for _, a := range rails {
+			agreed := dealRecourse{Rail: a, Refundable: &said}
+			for _, b := range rails {
+				moved := overlayRecourse(agreed, dealRecourse{Rail: b})
+				adopted := overlayRecourse(agreed, moved)
+				want := dealRecourse{Rail: b}
+				if a == b {
+					want.Refundable = &said
+				}
+				assert.Equal(t, want, moved.onItsRail(), "%s said %t, then %s", a, said, b)
+				assert.Equal(t, want, adopted.onItsRail(), "%s said %t, then %s, then agreed", a, said, b)
+				stated := !said
+				assert.Equal(t, dealRecourse{Rail: b, Refundable: &stated}, overlayRecourse(agreed, dealRecourse{Rail: b, Refundable: &stated}).onItsRail(), "%s, then %s says %t", a, b, stated)
+			}
+		}
+	}
+}
+
 // A pay check that leaves the way back out, or gives the rail alone, is checked
 // with what the deal agreed (actionstate#2875): the opening of everydayBuyer
 // says a refundable card.
