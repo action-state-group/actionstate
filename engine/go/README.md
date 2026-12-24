@@ -66,7 +66,7 @@ id of your own:
 
 ```bash
 capsule-engine admission pack --from packs/admission-baseline/compiled/pack-definition.json \
-  --id you/rules/1.0.0 --witness NAME --controller NAME --out pack.json
+  --id you/rules/1.0.0 --witness NAME --controller NAME --judge NAME --out pack.json
 ```
 
 `--witness`, `--controller` and `--judge` are repeatable and each replaces that list; a list you do
