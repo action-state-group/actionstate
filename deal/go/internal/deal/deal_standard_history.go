@@ -580,9 +580,13 @@ type errCardNotYet struct{}
 func (errCardNotYet) Error() string        { return errCardNotBuilt.Error() }
 func (errCardNotYet) Is(target error) bool { return target == cli.ErrPending }
 
+// askAgainUnscheduled is what a refusal that waits for a checkpoint says when
+// no time for one is known (Sherlock, actionstate#2980).
+const askAgainUnscheduled = "Ask again in a few minutes. If checkpoints are not scheduled on this computer, running `deal tick` first is the user's step, never the agent's."
+
 // shNoTick is errNoTick said to the operator, wherever it is found.
 func shNoTick(cause error) error {
-	return shRefusal("no finished checkpoint yet: run `deal tick`, then ask again", cause)
+	return shRefusal("no finished checkpoint yet. "+askAgainUnscheduled, cause)
 }
 
 // standardHistory derives the card as of tick n, or the newest finished tick when n is 0. The anchor is the profile's cadence
@@ -995,7 +999,7 @@ func staleAnchorMessage(ctx context.Context, cadence *evidencebook.Cadence) stri
 	if last, ok, err := cadence.Last(ctx); err == nil && ok && last.DueNext.After(cli.Clock()) {
 		// Whole minutes, rounded up: asking then is never too early.
 		wait := (last.DueNext.Sub(cli.Clock()) + time.Minute - 1).Truncate(time.Minute)
-		return "the declaration or policy changed after the last checkpoint. The next checkpoint is due in about " + spokenInterval(wait) + ": ask again then"
+		return "the declaration or policy changed after the last checkpoint. The next checkpoint is due in about " + spokenInterval(wait) + ": ask again then."
 	}
-	return "the declaration or policy changed after the last checkpoint: ask again in a few minutes. If no cadence is scheduled on this computer, running `deal tick` first is your step"
+	return "the declaration or policy changed after the last checkpoint. " + askAgainUnscheduled
 }

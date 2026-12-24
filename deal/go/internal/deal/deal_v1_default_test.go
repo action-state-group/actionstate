@@ -177,7 +177,7 @@ func TestAFreshProfilesCardSaysWhenToAskAgain(t *testing.T) {
 	freshProfile(t)
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
 	msg := v1Err(t, "standard-history", "card", "--out", filepath.Join(t.TempDir(), "c.json"))
-	assert.Regexp(t, `The next checkpoint is due in about \d+ minutes?: ask again then`, msg)
+	assert.Regexp(t, `The next checkpoint is due in about \d+ minutes?: ask again then\.`, msg)
 	assert.NotContains(t, msg, "deal tick", "a person cannot run it (actionstate#2980)")
 }
 

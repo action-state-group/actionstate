@@ -668,7 +668,7 @@ func v1ReportError(dealID string, p cli.Profile, err error) error {
 	msg := err.Error()
 	switch {
 	case notCheckpointed(err):
-		return cli.InputError("your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint: the next scheduled cadence tick covers it (about every " + checkpointInterval(p, ShortDuration) + "), then run the command again. If no cadence is scheduled on this computer, running `deal tick` once one is due is your step")
+		return cli.InputError("your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint: the next scheduled checkpoint covers it (about every " + checkpointInterval(p, spokenInterval) + "), then run the same command again. If checkpoints are not scheduled on this computer, running `deal tick` is the user's step, never the agent's.")
 	case strings.Contains(msg, "after as_of"):
 		return cli.InputError("a record of deal " + dealID + " is timed after now, so no report can be computed: this computer's clock or the time the other side's witness gave is off")
 	}

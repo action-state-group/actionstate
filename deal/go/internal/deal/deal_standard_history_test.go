@@ -292,7 +292,7 @@ func TestTheCardIsAsOfItsAnchor(t *testing.T) {
 	_, err := invoke(t, "", "--profile", "deal", "deal", "standard-history", "card", "--derivation", "standard_history/1", "--out", filepath.Join(t.TempDir(), "x.json"))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "deal tick")
-	assert.Equal(t, "the History card was not built: the declaration or policy changed after the last checkpoint: ask again in a few minutes. If no cadence is scheduled on this computer, running `deal tick` first is your step", cli.SafeError(err))
+	assert.Equal(t, "the History card was not built: the declaration or policy changed after the last checkpoint. "+askAgainUnscheduled, cli.SafeError(err))
 	assert.Equal(t, 4, cli.ExitCode(err))
 	assert.ErrorIs(t, err, errStaleAnchor)
 	assert.Equal(t, evidencebook.ReasonCoverageUnsatisfiable, refusedWith(t, respondCard(t, pinRequest(t, pin))))
@@ -828,7 +828,7 @@ func TestNoCardWithoutATickSaysSo(t *testing.T) {
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
 	_, err := invoke(t, "", "--profile", "deal", "deal", "standard-history", "card", "--derivation", "standard_history/1", "--out", filepath.Join(t.TempDir(), "card.json"))
 	require.Error(t, err)
-	assert.Equal(t, "the History card was not built: no finished checkpoint yet: run `deal tick`, then ask again", cli.SafeError(err))
+	assert.Equal(t, "the History card was not built: no finished checkpoint yet. "+askAgainUnscheduled, cli.SafeError(err))
 	assert.ErrorIs(t, err, errNoTick)
 	assert.Equal(t, 1, cli.ExitCode(err))
 
@@ -836,7 +836,7 @@ func TestNoCardWithoutATickSaysSo(t *testing.T) {
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node", "--answer")
 	_, err = invoke(t, "", "--profile", "deal", "deal", "standard-history", "staple")
 	require.Error(t, err)
-	assert.Contains(t, cli.SafeError(err), "no finished checkpoint yet: run `deal tick`, then ask again")
+	assert.Contains(t, cli.SafeError(err), "no finished checkpoint yet. "+askAgainUnscheduled)
 	assert.ErrorIs(t, err, errNoTick)
 }
 
