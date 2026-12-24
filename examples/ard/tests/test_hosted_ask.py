@@ -754,3 +754,26 @@ def test_a_409_in_the_pending_rows_status_field_marks_the_agent_refused_never_it
     agent._watched("tick", lambda **kw: {"pending": [{**row, "text": "the witness answered (HTTP 502)"}]})()
     assert agent.refused is True
     assert "witness pending: alder: tick: checkpoint 3: witness_error" in capsys.readouterr().out
+
+
+def test_a_nonce_over_the_limit_is_refused_and_nothing_is_kept_for_it(seller, tmp_path):
+    """#3229: a kept record holds the nonce, so an unbounded one let refusals fill the store."""
+    _, key = requester(tmp_path)
+    over = json.dumps(req(CARD_REQUEST, nonce="n" * (eh.MAX_NONCE + 1))).encode()
+    verify_refusal(seller.post(over, key)[2], over, seller.key_id, "request_malformed")
+    at = json.dumps(req(CARD_REQUEST, nonce="n" * eh.MAX_NONCE)).encode()
+    assert json.loads(seller.post(at, key)[2]).get("artifact_digest")
+
+
+def test_the_full_set_of_kept_refusals_leaves_the_store_room_for_asks(tmp_path):
+    """The worst the API keeps for refusals (every record at the longest nonce, all escapes) is a small part of its size bound."""
+    store = eh.Store(tmp_path, "alder", time.time)
+    signer_reply = b"r" * 512  # a signed refusal is five short members
+    for i in range(eh.MAX_KEPT_REFUSALS):
+        nonce = "\U0001F600" * eh.MAX_NONCE
+        rec = {"id": eh.Store.rid("k" * 64, str(i)), "digest": "d" * 64, "requester": "k" * 64, "nonce": nonce,
+               "token": "t" * 32, "at": time.time(), "deadline": None, "state": "pending", "refused": True}
+        store.add_nonce("k" * 64, nonce + str(i), "d" * 64)
+        store.add(rec)
+        store.finish(rec, signer_reply)
+    assert store.used() < (eh.MAX_STORED_BYTES - eh.MAX_REPLY) // 4
