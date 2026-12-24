@@ -1,0 +1,1 @@
+- The tau2 live demo installs the released judge plugin with the rest of the company release instead of building it from the checkout, and every failed `examples/tau2-live` command prints one `capsule-cli-result/v1` object on stdout. The test-only `capsule-engine` pin is now the released 0.45.0 (#1803).

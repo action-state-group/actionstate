@@ -27,8 +27,8 @@ the nightly run is [`daily-judge-and-close`](../daily-judge-and-close/SKILL.md);
 
 Run from the repository root, after `pip install -r scripts/skills-requirements.txt`.
 
-A run that judges cases also needs `capsule-engine` (`go -C engine/go build ./cmd/capsule-engine`; `$CAPSULE_ENGINE`,
-else on `PATH`): from pack 1.7.0 `capsule-engine outcomes check` reads the fare rules row
+A run that judges cases also needs `capsule-engine` (the `capsule-engine-v*` binary of release `actionstate/v0.45.0`
+or later, or `go -C engine/go build ./cmd/capsule-engine` from this checkout; `$CAPSULE_ENGINE`, else on `PATH`): from pack 1.7.0 `capsule-engine outcomes check` reads the fare rules row
 (`policy_compliance.within_fare_rules`) before the judge, and the judge answers it only where the engine cannot decide.
 Without the engine the run stops; the judge is not asked instead.
 
@@ -56,5 +56,5 @@ The demo `examples/tau2-live` judges its live case with this pack's compiled rul
 
 ## Failures
 
-`compiler/pack_compile.py`, `compiler/check_catalog.py` and `judge/report.sh` print their own messages, not the
-`capsulectl` failure object: read the command's own message and exit status.
+`capsulectl book pack` prints the `capsule-cli-result/v1` failure object. `compiler/pack_compile.py`,
+`compiler/check_catalog.py` and `judge/report.sh` print their own messages: read the message and exit status.

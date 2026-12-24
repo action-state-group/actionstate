@@ -36,6 +36,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import r1_exit
+
 HERE = Path(__file__).resolve().parent
 FIXTURE = HERE / "range" / "fixture"
 
@@ -207,4 +209,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    r1_exit.run(main)

@@ -39,6 +39,7 @@ it shows the gate, the act and the span join. A live run differs each time: the 
 
 ## Failures
 
-The R1 failure object is not built for these commands yet (capsule-evidence#1039; surfaces in evidencebook#2430).
+A failed command prints one `capsule-cli-result/v1` object on stdout: `error_class` says whether the input was
+wrong (`invalid_input`), the command refused (`refused`) or it failed otherwise; its own message is on stderr.
 `evaluate.py` and `deal_report.py` refuse a case that did not complete unless given `--allow-incomplete`; Ctrl-C during
 `roleplay.py` marks the case `stopped` in its `case.json`.

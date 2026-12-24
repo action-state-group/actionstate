@@ -1,0 +1,58 @@
+"""Each tau2-live command the two airline skills name fails with one R1 object (capsule-cli-result/v1) on stdout:
+a missing input, a malformed input and a refusal of the command's own, with the exit status it had before."""
+import json
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+DEMO = pathlib.Path(__file__).resolve().parents[1]
+
+
+def failed(script, *args):
+    proc = subprocess.run([sys.executable, str(DEMO / script), *map(str, args)], capture_output=True, text=True,
+                          stdin=subprocess.DEVNULL, timeout=120)
+    (line,) = [printed for printed in proc.stdout.splitlines() if "capsule-cli-result/v1" in printed]
+    return proc.returncode, json.loads(line), proc.stderr
+
+
+@pytest.mark.parametrize("script", ["evaluate.py", "deal_report.py", "export_walkthrough.py", "range_report.py",
+                                    "roleplay.py"])
+def test_a_usage_error_is_an_input_failure(script):
+    code, said, stderr = failed(script, "--no-such-flag")
+    assert (code, said["error_class"]) == (2, "invalid_input")
+    assert "usage:" in stderr
+
+
+@pytest.mark.parametrize("script", ["evaluate.py", "deal_report.py", "export_walkthrough.py"])
+def test_a_missing_case_is_an_input_failure(script, tmp_path):
+    code, said, stderr = failed(script, tmp_path / "no-case")
+    assert (code, said["error_class"]) == (1, "invalid_input"), stderr
+    assert "no-case" in stderr
+
+
+@pytest.mark.parametrize("script", ["evaluate.py", "deal_report.py", "export_walkthrough.py"])
+def test_a_malformed_case_is_an_input_failure(script, tmp_path):
+    (tmp_path / "case.json").write_text("{not json")
+    code, said, stderr = failed(script, tmp_path)
+    assert (code, said["error_class"]) == (1, "invalid_input"), stderr
+
+
+@pytest.mark.parametrize("script", ["evaluate.py", "deal_report.py"])
+def test_an_incomplete_case_is_the_commands_own_refusal(script, tmp_path):
+    (tmp_path / "case.json").write_text(json.dumps({"status": "stopped"}))
+    code, said, stderr = failed(script, tmp_path)
+    assert (code, said["error_class"]) == (1, "refused"), stderr
+    assert "--allow-incomplete" in stderr
+
+
+def test_a_work_folder_that_is_not_empty_is_refused(tmp_path):
+    (tmp_path / "kept").write_text("x")
+    code, said, stderr = failed("range_report.py", tmp_path)
+    assert (code, said["error_class"]) == (1, "refused"), stderr
+
+
+def test_an_unknown_task_is_refused():
+    code, said, stderr = failed("roleplay.py", "--task", "no-such-task", "--state", "/nonexistent/state")
+    assert code == 1, stderr

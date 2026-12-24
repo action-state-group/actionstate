@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 
 from telemetry import capsule_reference
+import r1_exit
 
 HERE = Path(__file__).resolve().parent
 
@@ -44,6 +45,8 @@ def capsule_id(path: Path) -> str | None:
 
 def export(case_dir: Path) -> dict:
     meta = load(case_dir / "case.json")
+    if meta is None:
+        raise FileNotFoundError(f"{case_dir / 'case.json'} is missing: give a recorded case folder")
     task = load(case_dir / "task.json")
     report = load(case_dir / "report" / "summary.json")
     spans = []
@@ -85,4 +88,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    r1_exit.run(main)
