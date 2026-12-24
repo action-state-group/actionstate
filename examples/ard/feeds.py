@@ -119,7 +119,8 @@ def old_viewer() -> str:
         return ""
     try:
         have = json.loads((prefix / "node_modules/@action-state-group/capsule-viewer/package.json").read_text())["version"]
-        older = [int(x) for x in have.split("-")[0].split(".")] < [int(x) for x in VIEWER_NEEDS.split(".")]
+        release, dash, _ = have.partition("-")  # 0.45.0-rc.1 comes before 0.45.0
+        older = ([int(x) for x in release.split(".")], not dash) < ([int(x) for x in VIEWER_NEEDS.split(".")], True)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return ""
     return f"this demo needs capsule-viewer {VIEWER_NEEDS} or later and {have} is installed: run setup.sh again" if older else ""

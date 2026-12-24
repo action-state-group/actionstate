@@ -1946,10 +1946,12 @@ def test_the_held_order_questions_first_price_takes_the_figures_unit():
     assert "for 2,000 msat" in text and "With this order: 2,000 msat" in text and " sat" not in text
 
 
-@pytest.mark.parametrize("have,main,says", [("0.44.0", False, True), ("0.45.0", False, False), ("0.44.0", True, False)],
-                         ids=["older release", "new enough", "a build from a checkout"])
+@pytest.mark.parametrize("have,main,says", [("0.44.0", False, True), ("0.45.0", False, False), ("0.44.0", True, False),
+                                             ("0.45.0-rc.1", False, True)],
+                         ids=["older release", "new enough", "a build from a checkout", "a pre-release"])
 def test_an_older_viewer_is_named_when_its_words_command_fails(monkeypatch, tmp_path, have, main, says):
     """evidencebook#1783: the demo calls words 0.45.0 added, so an older install is told to run setup.sh again."""
+    import receipt
     package = tmp_path / "node_modules/@action-state-group/capsule-viewer"
     command = tmp_path / "node_modules/.bin/capsule-viewer-words"
     package.mkdir(parents=True)
@@ -1961,5 +1963,8 @@ def test_an_older_viewer_is_named_when_its_words_command_fails(monkeypatch, tmp_
         (tmp_path / "built-from").write_text("abc1234\n")
     monkeypatch.setenv("ARD_VIEWER_WORDS", str(command))
     said = feeds.viewer_says("the amount", "amount", "--value", str(tmp_path), keep=False)
-    assert ("needs capsule-viewer 0.45.0 or later and 0.44.0 is installed" in said) is says, said
+    hint = f"needs capsule-viewer 0.45.0 or later and {have} is installed"
+    assert (hint in said) is says, said
     assert "cannot be shown" in said
+    # the receipt, which keeps refusals in the log, still tells the person this one
+    assert (hint in receipt.unreadable(receipt.ReceiptError(said), "your")) is says
