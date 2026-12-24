@@ -1,0 +1,12 @@
+# The TLS front of the two sellers. Caddy gets each certificate from a public authority on its own (ACME, HTTP-01), once
+# your DNS records point at this host and ports 80 and 443 reach it. KIT_TLS is empty for that; "tls internal" makes
+# Caddy sign with its own authority instead, for a test with a name no public authority can certify.
+alder-svc.{$ZONE} {
+	{$KIT_TLS}
+	reverse_proxy alder:8080
+}
+
+kestrel-svc.{$ZONE} {
+	{$KIT_TLS}
+	reverse_proxy kestrel:8080
+}
