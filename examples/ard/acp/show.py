@@ -67,8 +67,10 @@ def steps(step: str | None, full: bool = False) -> str:
     rows = exchange.read(step)
     if not rows:
         raise SystemExit(f"nothing logged yet at {exchange.path()}: run the step in Maya's window first")
+    import screens  # the viewer's time form (#3162); imported here, as it loads the demo's paths
+
     cut = (lambda v: v) if full else ucp_show.shorten
-    return "\n\n".join(f"=== {r['step']} {r['seller']} {r['tool']} ({r['at']})\n--- sent\n{json.dumps(cut(r['request']), indent=2, ensure_ascii=False)}\n--- received\n"
+    return "\n\n".join(f"=== {r['step']} {r['seller']} {r['tool']} ({screens.local_time(r['at'])})\n--- sent\n{json.dumps(cut(r['request']), indent=2, ensure_ascii=False)}\n--- received\n"
                        f"{json.dumps(cut(r['response']), indent=2, ensure_ascii=False) if not isinstance(r['response'], str) else cut(r['response'])}" for r in rows)
 
 

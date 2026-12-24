@@ -6,8 +6,8 @@ never stops the purchase."""
 from __future__ import annotations
 
 import json
-import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
@@ -31,7 +31,7 @@ def _append(entry: dict) -> None:
         p = path()
         p.parent.mkdir(parents=True, exist_ok=True)
         with p.open("a") as f:
-            f.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), **entry}) + "\n")
+            f.write(json.dumps({"at": datetime.now().astimezone().isoformat(timespec="seconds"), **entry}) + "\n")
     except (OSError, ValueError, RecursionError):
         pass  # the presenter's log is not worth a failed order
 
