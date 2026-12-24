@@ -1,0 +1,1 @@
+- The History card page no longer says that no witness is set by default, which `deal init` contradicts (#3197). With no accepted witness it says: "That an outside witness saw the snapshot. This page has not confirmed that any witness did."

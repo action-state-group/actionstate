@@ -212,11 +212,11 @@ describe("the witness line, with the reader's own witness list", () => {
     expect(text).not.toContain("Snapshot recorded");
     expect(text).not.toContain("receipt came with the card");
     expect(text).not.toContain("Services you accept");
-    // A default card is signed, not witnessed, and the page says so plainly (capsule-cli#519).
+    // The page says only what it checked: a card with no accepted witness may still have one (#3197).
     expect(text).toContain(
-      "signed by its holder. No outside witness recorded its snapshot",
+      "That an outside witness saw the snapshot. This page has not confirmed that any witness did.",
     );
-    expect(text).toContain("none is set by default");
+    expect(text).not.toContain("none is set by default");
   });
 
   it("draws no line when the card's as_of does not pass, even if the Receipt does", async () => {
