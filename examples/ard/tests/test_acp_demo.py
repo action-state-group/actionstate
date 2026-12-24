@@ -129,7 +129,7 @@ def test_an_unattributed_record_is_said_not_to_be_tied_to_the_seller():
 def test_order_status_reads_the_session_again_and_says_when_the_seller_delivered_it():
     w = World()
     d = _demo(w)
-    with pytest.raises(acp_demo.Refused, match="No order was placed"):
+    with pytest.raises(acp_demo.Refused, match="This window has no order with .* since it was opened. An order placed before a restart cannot be read here"):
         d.order_status("alder")
     got = d.buy(_found(w), 1)
     (line,) = d.order_status("alder")

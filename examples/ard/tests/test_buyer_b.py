@@ -183,7 +183,7 @@ def test_a_warranty_claim_waits_for_the_owner_who_signs_only_on_yes(world, yes):
     assert said == ["warranty claim sent to the seller and to the adjudicator"]
     [c] = _claim_seen(sellers["sparrow"])
     assert c == {"deal_id": deal.deal_id, "buyer": "becket", "reads_pct": 70, "floor_pct": agreed.terms["battery_min_pct"],
-                 "days": 90, "shipped_pct": 91}
+                 "days": 90, "shipped_pct": None}  # no delivery record, so no shipped figure (#3078)
     assert sellers["sparrow"].claim_answer(deal.deal_id, yes) == ("accepted" if yes else "not accepted")
     assert wire.path(home, "becket", deal.deal_id, "statement").is_file() == yes
     assert sellers["sparrow"].claims() == []
@@ -507,3 +507,17 @@ def test_on_the_dollar_run_a_counter_above_the_listing_is_declined_before_the_ow
     thread, opening = bb.ask_offer(home, becket, "sparrow", sparrow.key_id, "laptop-x1-used", 8490, seconds=30)
     _, a = bb.counter(home, becket, "sparrow", sparrow.key_id, thread, opening, {"price_msat": 8500}, "c" * 64, seconds=30)
     assert a.kind == "decline"
+
+
+@pytest.mark.parametrize("observed,figure", [(None, None), ("delivered:laptop_1_of_1_battery_91", 91),
+                                             ("delivered:dock_1_of_1", None), ("listed:laptop_battery_91", None)])
+def test_a_claim_names_a_shipped_figure_only_from_this_deals_delivery_record(world, observed, figure):
+    home, becket, sellers = world
+    seller = sellers["sparrow"]
+    if observed:
+        record = home / "record.json"
+        record.write_text(json.dumps({"act": "delivered", "observed": observed}))
+        (seller.p.dir / "handled").mkdir(parents=True, exist_ok=True)
+        (seller.p.dir / "handled" / "deal-1.act").write_text(str(record))
+    assert seller._shipped_battery("deal-1") == figure
+    assert seller._shipped_battery("deal-2") is None  # another deal's record names nothing here

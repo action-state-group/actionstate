@@ -201,7 +201,8 @@ def test_the_window_ships_each_order_once_and_the_endpoint_then_shows_the_delive
 
 
 def test_an_order_not_placed_in_this_run_is_not_read(desk):
-    assert "No order was placed" in desk.ard_ucp_order("alder")
+    said = desk.ard_ucp_order("alder")
+    assert "This window has no order with alder since it was opened" in said and "before a restart cannot be read here" in said
 
 
 def test_a_closed_window_is_not_a_mismatch_the_check_could_not_be_made(desk, monkeypatch):
@@ -231,7 +232,7 @@ def test_a_lost_order_answer_is_remembered_not_denied(desk, monkeypatch):
     desk.ard_ucp_find("badges")
     assert "may have been placed" in desk.ard_ucp_buy("kestrel", 2)
     out = desk.ard_ucp_order("kestrel")
-    assert "may have been placed: its answer was lost" in out and "No order was placed" not in out
+    assert "may have been placed: its answer was lost" in out and "This window has no order" not in out
 
 
 def test_a_first_order_that_stands_does_not_hide_a_second_whose_answer_was_lost(desk, monkeypatch):

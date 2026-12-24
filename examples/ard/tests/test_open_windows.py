@@ -11,6 +11,7 @@ import subprocess
 import types
 from pathlib import Path
 
+import sys
 import pytest
 
 HERE = Path(__file__).resolve().parents[1]
@@ -450,13 +451,17 @@ def test_goose_opens_its_windows_in_the_demos_own_folder_not_the_last_used_one(c
     assert work.is_dir() and not list(work.iterdir())
 
 
-def test_windows_on_another_rail_than_the_seeded_history_are_refused_before_anything_opens(calls, capsys, tmp_path):
+@pytest.mark.parametrize("tty", [True, False])
+def test_windows_on_another_rail_than_the_seeded_history_are_refused_before_anything_opens(
+        calls, capsys, monkeypatch, tmp_path, tty):
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: tty)
     (tmp_path / "home").mkdir()
     (tmp_path / "home" / ow.cast.SEED_RAIL).write_text("ucp")
     assert ow.main(["--rail", "fake"]) == 2
     assert calls == []
-    err = capsys.readouterr().err
+    out, err = capsys.readouterr()
     assert "made on the ucp rail" in err and "windows would run on the fake rail" in err and "--rail ucp" in err
+    assert ("Record keeping is not set up" in out) is not tty  # a person at a terminal reads the refusal alone
 
 
 def test_windows_open_when_nothing_is_seeded_yet(calls):
