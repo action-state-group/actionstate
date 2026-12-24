@@ -15,6 +15,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
+	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -326,6 +327,22 @@ func TestV1CheckpointStatusFollowsTheStamps(t *testing.T) {
 	p.Checkpoint.PublicKey = hex.EncodeToString(other)
 	require.NoError(t, cli.SaveProfile(p, true))
 	assert.Equal(t, map[string]any{"state": "unverified"}, witnessOf())
+
+	p.Checkpoint.PublicKey = hex.EncodeToString(public)
+	require.NoError(t, cli.SaveProfile(p, true))
+	// The witness refuses the next one for good: said first, and the part it
+	// witnessed stays beside it (evidencebook#2894).
+	held := witnessOf()
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=not_met", "--out", filepath.Join(t.TempDir(), "r.json"))
+	clockAt(t, cli.Clock().Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	refuseLatestDelivery(t, p, "witness returned HTTP 400: "+cli.WitnessFailureBody(409)+causeRearmed+causeNotReanchored+"the witness's last accepted checkpoint is not this log's")
+	got := witnessOf()
+	assert.Equal(t, "refused", got["state"])
+	assert.Equal(t, "part", got["extent"])
+	assert.Equal(t, held["witnessed_mmr_size"], got["witnessed_mmr_size"])
+	assert.Equal(t, held["tick"], got["tick"])
+	assert.Equal(t, held["tick_at"], got["tick_at"])
 }
 
 // What else the v1 status says: not_configured without a witness, the same
@@ -386,4 +403,96 @@ func TestV1CheckpointStatusEdges(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "has no deal book of yours yet")
 	assert.Equal(t, before, storeFiles(t, p))
+}
+
+// A witness that refuses a later checkpoint as not continuing, for good, is
+// said first; what it witnessed before stays beside it (evidencebook#2894).
+func TestDealCheckpointStatusSaysTheWitnessRefuses(t *testing.T) {
+	public, key, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	endpoint, _ := countingWitness(t)
+	p := cadenceFixture(t, endpoint, public, "1h", "0s", 0)
+	now := clockAt(t, time.Date(2026, 10, 4, 9, 0, 0, 0, time.UTC))
+	dealID := retailDeal(t)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	deliver(t, p, cadenceSize(t, p), key)
+	assert.Equal(t, "witnessed", checkpointStatusOf(t, dealID)["witness"].(map[string]any)["state"])
+
+	*now = now.Add(2 * time.Hour)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	refused := func(cause string) { refuseLatestDelivery(t, p, cause) }
+	conflict := "witness returned HTTP 400: " + cli.WitnessFailureBody(409)
+	refused(conflict)
+	assert.Equal(t, "witnessed", checkpointStatusOf(t, dealID)["witness"].(map[string]any)["state"], "a first refusal is sent once more")
+	refused(conflict + causeRearmed + causeNotReanchored + "the witness's last accepted checkpoint is not an earlier one")
+	got := checkpointStatusOf(t, dealID)["witness"].(map[string]any)
+	assert.Equal(t, "refused", got["state"])
+	assert.Equal(t, witnessRefusedText, got["text"])
+	assert.Equal(t, "all", got["extent"], "what was witnessed is still shown")
+
+	// A profile with a witness and no cadence log delivers nothing, so
+	// nothing is refused, and the command changes neither it nor the store.
+	bare := p
+	bare.LogID = ""
+	require.NoError(t, cli.SaveProfile(bare, true))
+	saved, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	assert.Equal(t, map[string]any{"state": "not_configured"}, checkpointStatusOf(t, dealID)["witness"])
+	after, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	assert.Equal(t, saved, after)
+	require.NoError(t, cli.SaveProfile(p, true))
+}
+
+// Which answer stands: the one for the largest checkpoint that has a receipt
+// or a refusal for good; a re-anchored refusal lets later ones through.
+func TestWitnessRefuses(t *testing.T) {
+	conflict := "witness returned HTTP 400: " + cli.WitnessFailureBody(409)
+	row := func(size uint64, cause string, receipt bool) cll.WitnessState {
+		w := cll.WitnessState{WitnessID: "w", CheckpointSize: size, Attempts: 2, Permanent: cause != "", LastError: cause, Marks: marksFromCause(cause)}
+		if receipt {
+			w.Receipt = &cll.WitnessReceiptState{}
+		}
+		return w
+	}
+	final := conflict + causeRearmed + causeNotReanchored + "the witness's last accepted checkpoint is not this log's"
+	for name, c := range map[string]struct {
+		rows []cll.WitnessState
+		want bool
+	}{
+		"nothing sent":                         {nil, false},
+		"refused for good":                     {[]cll.WitnessState{row(1, "", true), row(3, final, false)}, true},
+		"a later one not yet tried":            {[]cll.WitnessState{row(3, final, false), row(4, "", false)}, true},
+		"a later receipt":                      {[]cll.WitnessState{row(4, "", true), row(3, final, false)}, false},
+		"a later receipt that does not verify": {[]cll.WitnessState{row(3, final, false), {WitnessID: "w", CheckpointSize: 4, Receipt: &cll.WitnessReceiptState{EntryHash: "bad"}}}, true},
+		"to be proved again":                   {[]cll.WitnessState{row(3, conflict+causeRearmed+"; the witness last accepted mmr_size 1 root "+strings.Repeat("ab", 32), false)}, false},
+		"given up for another reason":          {[]cll.WitnessState{row(3, conflict+causeRearmed+causeNotReanchored+"the witness's receipt for the re-anchor did not verify", false)}, false},
+		"a later one re-anchored":              {[]cll.WitnessState{row(3, final, false), row(4, conflict+causeRearmed+causeReanchored, false)}, false},
+		"re-anchored, listed first":            {[]cll.WitnessState{row(4, conflict+causeRearmed+causeReanchored, false), row(3, final, false)}, false},
+		"to be sent again":                     {[]cll.WitnessState{row(3, conflict, false)}, false},
+		"re-anchored":                          {[]cll.WitnessState{row(3, conflict+causeRearmed+causeReanchored, false)}, false},
+		"another witness's":                    {[]cll.WitnessState{{WitnessID: "other", CheckpointSize: 3, Permanent: true, LastError: final, Marks: marksFromCause(final)}}, false},
+	} {
+		assert.Equal(t, c.want, witnessRefuses(c.rows, "w", DealDefaultWitness, func(w cll.WitnessState) bool { return w.Receipt.EntryHash == "" }), name)
+	}
+}
+
+// refuseLatestDelivery marks the cadence log's latest delivery as the witness
+// refusing it, with the cause capsule-cli would keep on the row.
+func refuseLatestDelivery(t *testing.T, p cli.Profile, cause string) {
+	t.Helper()
+	service, err := cli.ServiceID(p)
+	require.NoError(t, err)
+	size := cadenceSize(t, p)
+	target, err := openOwnedTarget(t.Context(), p, cli.UseCLL, &dealStoreLock{held: true})
+	require.NoError(t, err)
+	defer func() { require.NoError(t, target.Close()) }()
+	state, err := target.Log.GetWitness(t.Context(), service, size)
+	require.NoError(t, err)
+	next := state
+	next.Attempts++
+	next.Permanent = true
+	next.LastError = cause
+	next.Marks = marksFromCause(cause)
+	require.NoError(t, target.Log.CommitWitness(t.Context(), state.Attempts, next))
 }

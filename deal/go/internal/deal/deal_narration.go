@@ -116,6 +116,11 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 		if action == "pay" && amount == "" {
 			action = "other"
 		}
+		// A card whose rules were not evaluated is checked again before the
+		// money goes, and that run may hold it (evidencebook#2756).
+		if check, _, ok := checkedCard(events, a.Check); ok && action == "pay" && check.Event.Check.Rules != nil && check.Event.Check.Rules.Status == "not_evaluated" {
+			return line(w.Line("say.approval.proceed.pay.unchecked", cli.V{"amount": amount}))
+		}
 		if state.open.Intent.PartyRole == dealRoleSeller {
 			if text := w.Line("say.approval.proceed."+action+".seller", nil); text != "" {
 				return line(text)
