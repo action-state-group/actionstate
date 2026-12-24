@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/report/go/internal/drawndom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -41,10 +42,10 @@ var (
 
 // pageText renders html in headless Chrome, as the viewer's own browser
 // checks do, and returns the document's visible text once the page's
-// verification has drawn (drawnDOM; a --dump-dom read could end before it
+// verification has drawn (drawndom.DOM; a --dump-dom read could end before it
 // did, evidencebook#1305). EVIDENCEBOOK_CHROME names the browser; with it
 // unset the test is skipped. The assertions read no time, so the zone and
-// the fixed clock drawnDOM needs are UTC and the current time.
+// the fixed clock drawndom.DOM needs are UTC and the current time.
 func pageText(t *testing.T, html []byte) string {
 	t.Helper()
 	chrome := os.Getenv("EVIDENCEBOOK_CHROME")
@@ -56,7 +57,7 @@ func pageText(t *testing.T, html []byte) string {
 	require.NoError(t, os.WriteFile(file, html, 0o600))
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	defer cancel()
-	page, err := drawnDOM(ctx, chrome, dir, "UTC", "file://"+file, time.Now(), 60*time.Second)
+	page, err := drawndom.DOM(ctx, chrome, dir, "UTC", "file://"+file, time.Now(), 60*time.Second)
 	require.NoError(t, err)
 	return visibleText(page.HTML)
 }
