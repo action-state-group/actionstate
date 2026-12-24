@@ -1,0 +1,1 @@
+- `capsulectl-deal`: a seller can name the single item of a sale with `deal offer --item-ref` or `deal receive --item-ref` (x-deal-v1). After the seller approves one buyer's commit, the rules check refuses a commit of the same reference to another buyer. The reference stays on the seller's device (evidencebook#2654).

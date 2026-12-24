@@ -2,11 +2,24 @@
 
 Part of the [deal skill](../SKILL.md): its [Rules](../SKILL.md#rules-never-break-these) and [Points of no return](../SKILL.md#points-of-no-return) bind every step here, and `ID`, `OFFER` and `--profile deal` are as its [Procedures](../SKILL.md#procedures) say.
 
+When the user knows which single item a sale is of, give it a reference:
+`deal offer --item-ref REF` on their offer, or `deal receive FILE --item-ref
+REF` on a buyer's offer to them.
+Once they have approved the commit check for one buyer, the commit check for
+another buyer with the same reference is refused. Give the same reference only
+for the same single item (several of a kind get one each), and a new one when
+they relist. A deal's reference cannot be changed. It stays on their device.
+With no reference, the check can't tell whether two sales are of the same item:
+it may ask, but it won't refuse the second buyer for that.
+
 ## Sale
 
 The user sells one item. On x-deal-v1 each buyer sends an offer: keep each
 with `deal receive`, run admission on the buyer you agree with, and agree to
-that offer ([Purchase](purchase.md#purchase), steps 4 to 6, with the user as the seller). Decline
+that offer ([Purchase](purchase.md#purchase), steps 4 to 6, with the user as the seller). If the
+sale has an item reference, first run `deal check` with `"action": "commit"`
+on that buyer's deal and get the user's approval ([Purchase](purchase.md#purchase), step 8): on a
+deny, do not agree. Decline
 every other buyer's offer with `deal offer decline OFFER --out FILE` and
 send each its file. A sale's listings and buyer threads were x-deal-v0 only,
 and no new one starts: a sale opened before goes on only through its buyer
