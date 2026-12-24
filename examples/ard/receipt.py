@@ -62,7 +62,7 @@ def unreadable(exc: Exception, whose_log: str) -> str:
     3721c0b3): the stamp case, else where the full reason is. The person is told no tool's name and sees no raw refusal,
     which can carry paths, hex or flags (the party's own log, :meth:`Party.log`, holds it); ``whose_log`` is the possessive
     of the party whose log that is ("Maya's", "your")."""
-    if old := feeds.old_viewer():  # the one repair a person can make themselves (evidencebook#1783)
+    if (old := feeds.old_viewer()) and old in str(exc):  # its command failed: the one repair a person can make (#1783)
         return old
     if NEEDS_CHECKPOINT in str(exc):
         return "it has records newer than its last stamp, and a new stamp could not be made"

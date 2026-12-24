@@ -1968,3 +1968,5 @@ def test_an_older_viewer_is_named_when_its_words_command_fails(monkeypatch, tmp_
     assert "cannot be shown" in said
     # the receipt, which keeps refusals in the log, still tells the person this one
     assert (hint in receipt.unreadable(receipt.ReceiptError(said), "your")) is says
+    # a refusal the viewer had no part in keeps its own words, whatever is installed
+    assert "newer than its last stamp" in receipt.unreadable(receipt.pt.Refused(receipt.NEEDS_CHECKPOINT), "your")
