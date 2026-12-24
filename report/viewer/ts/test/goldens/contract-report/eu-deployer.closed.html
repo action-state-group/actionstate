@@ -24,6 +24,7 @@
 .cv-counts .counts-why a{color:inherit;text-decoration:underline}
 .produced-by{margin:6px 0 0;font-size:13px;color:var(--rpt-muted,#5f6b7a)}
 .produced-by [data-ph="date"]{white-space:nowrap}
+@supports (color:light-dark(#000,#fff)){.produced-by,.cv-counts .counts-why{color:var(--rpt-muted,light-dark(#5f6b7a,#aab4bf))}}
 .cv-counts .counts-notmet:empty{margin:0}
 .cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
 .cv-counts .counts-failed:empty{padding:0}
