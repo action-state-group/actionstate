@@ -46,6 +46,9 @@ func TestMissingFactReports(t *testing.T) {
 				t.Fatalf("%s: %s", c.Case, refused)
 			}
 			last := steps[len(steps)-1]
+			if c.Case == "ordinary" {
+				twoDealsNeverAllowed(t, e, steps)
+			}
 			r := e.Report(last.action, last.raw)
 			var got []string
 			found := recorded[c.Case] == ""
@@ -107,5 +110,29 @@ func TestOnlyTheListedMissingFactIsRecorded(t *testing.T) {
 				t.Errorf("%s missing %s: verdict %s, check %q, holds %v; want recorded %v", id, fact, res.Verdict, res.Check, blocks, recorded)
 			}
 		}
+	}
+}
+
+// twoDealsNeverAllowed: the same allowed purchase, its record naming two
+// different deals, is not allowed, and the marker row names no check, so the
+// verdict alone asks for the signature (actionstate#2875).
+func twoDealsNeverAllowed(t *testing.T, e *Engine, steps []replayStep) {
+	t.Helper()
+	var ledger []Record
+	for _, step := range steps[:len(steps)-1] {
+		ledger = append(ledger, RecordFor(step.action, step.raw))
+	}
+	a := steps[len(steps)-1].action
+	a.dealIDConflict = true
+	d, err := e.Check(a, MemoryHistory(ledger))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := e.Report(a, d)
+	marked := slices.ContainsFunc(r.Rules, func(rule RuleResult) bool {
+		return rule.Rule == DealIDConflictRow && rule.Check == "" && rule.Disposition == ""
+	})
+	if (r.Decision == Allow && !r.Refused) || !marked {
+		t.Errorf("two deals: decision %s, refused %v, marker row %v", r.Decision, r.Refused, marked)
 	}
 }
