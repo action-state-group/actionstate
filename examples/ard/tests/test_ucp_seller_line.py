@@ -10,6 +10,7 @@ import types
 
 import pytest
 
+from test_ucp_checkout import COMMITMENT, _read
 from test_ucp_order import CARD, KEY, KID, PLAT, TERMS
 from test_ucp_tools import _ep, desk  # noqa: F401 - the fixture
 from ucp import catalog, checkout, shopper
@@ -22,14 +23,14 @@ NO_AGREEMENT = "Your History card does not count this order: there is no agreeme
 
 
 def _store(notes):
-    return checkout.Store(catalog.catalogs()["alder"], TERMS, signing=(KEY, KID), require_mandate=True, on_order=notes.append)
+    return checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(KEY, KID), require_mandate=True, on_order=notes.append)
 
 
 def _buy(st, quantity=2, approved=True):
     call = lambda tool, args: getattr(st, tool)(args, "1" * 64)  # noqa: E731
     v = st.catalog.variant("badges-200")
     offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
-    return call, offer, shopper.buy(call, offer, quantity, CARD, 48000, TERMS["digest"], PLAT, [st.merchant_jwk], approved=approved)
+    return call, offer, shopper.buy(call, offer, quantity, CARD, 48000, TERMS["digest"], PLAT, [st.merchant_jwk, st.records.jwk()], approved=approved, read=_read(st))
 
 
 def test_one_notice_for_each_placed_order_with_what_was_bought():
@@ -52,7 +53,7 @@ def test_a_retried_completion_adds_no_second_notice():
         if tool == "complete_checkout":
             seen.append(args)
         return getattr(st, tool)(args, "1" * 64)
-    p = shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], PLAT, [st.merchant_jwk], approved=True)
+    p = shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], PLAT, [st.merchant_jwk, st.records.jwk()], approved=True, read=_read(st))
     assert len(notes) == 1 and seen
     again = call("complete_checkout", seen[-1])  # the buyer's agent asks again, the same request
     assert again["order"]["id"] == p.order_id and len(notes) == 1  # the order stands, the owner is told once
@@ -266,8 +267,8 @@ def test_an_order_placed_with_the_sellers_agreed_price_code_is_noted_agreed_and_
     code = checkout.issue_code(st._codes, st.catalog, "1" * 64, "badges-200", 1, v["price_cents"] - 1000, deal)
     call = lambda tool, args: getattr(st, tool)(args, "1" * 64)  # noqa: E731
     offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
-    p = shopper.buy(call, offer, 1, CARD, v["price_cents"] - 1000, TERMS["digest"], PLAT, [st.merchant_jwk], approved=True,
-                    agreement=shopper.Agreement(code, deal))
+    p = shopper.buy(call, offer, 1, CARD, v["price_cents"] - 1000, TERMS["digest"], PLAT, [st.merchant_jwk, st.records.jwk()], approved=True,
+                    agreement=shopper.Agreement(code, deal), read=_read(st))
     assert p.deal_id == deal and notes[0]["agreed"] is True and notes[0]["deal_id"] == deal
     checkout.note_order(checkout.orders_path(tmp_path, "kestrel"), notes[0])
     line, = desk._ucp_order_lines(types.SimpleNamespace(home=tmp_path, name="kestrel"))

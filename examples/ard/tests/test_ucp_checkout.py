@@ -5,18 +5,20 @@ binding cannot take refused, and the buyer's agent holding the seller's answers 
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import threading
 import uuid
 
 import pytest
 
-from ucp import catalog, checkout, shopper
+from ucp import catalog, checkout, shopper, profile
 
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
-CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
+CARD = {"form": "standard_history/6", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
         "uri": "https://buyer.example/evidence"}
-TERMS = {"type": "agent-action-capsule", "digest_alg": "SHA-256", "digest": "d" * 64,
-         "uri": "https://alder.example/commitments/alder.json", "document_uri": "https://alder.example/commitments/alder.json"}
+COMMITMENT = b'{"seller":"alder","terms":"standing"}'  # the signed commitment document as the seller serves it
+TERMS = {"digest": hashlib.sha256(COMMITMENT).hexdigest()}  # what the buyer read through ARD
 PAY = {"payment": {"instruments": [{"id": "i1", "handler_id": checkout.HANDLER_ID, "type": "simulated", "selected": True}]}}
 ME, OTHER = "1" * 64, "2" * 64
 
@@ -31,7 +33,7 @@ def idem():
 
 @pytest.fixture()
 def store():
-    return checkout.Store(catalog.catalogs()["alder"], TERMS)
+    return checkout.Store(catalog.catalogs()["alder"], COMMITMENT)
 
 
 def _create(store, qty=1, link=True, item="badges-200", caller=ME):
@@ -56,7 +58,7 @@ def test_create_prices_from_the_catalog_in_usd_cents(store):
 def test_the_evidence_link_echoes_the_buyers_card_and_the_sellers_terms(store):
     c = _create(store)
     link = c[checkout.CAP_EVIDENCE]
-    assert link["buyer_card"] == CARD and link["terms"] == TERMS and link["deal_id"].startswith("deal-")
+    assert link["buyer_card"] == CARD and link["terms"]["uri"] == "https://demo-seller.invalid/records/terms-standing.json" and link["deal_id"].startswith("deal-")
     assert checkout.CAP_EVIDENCE in c["ucp"]["capabilities"]
     assert checkout.CAP_EVIDENCE not in _create(store, link=False)
 
@@ -97,8 +99,8 @@ def test_a_seller_without_terms_refuses_an_evidence_link():
 
 
 def test_a_terms_function_is_read_when_a_checkout_asks():
-    st = checkout.Store(catalog.catalogs()["alder"], lambda: TERMS)
-    assert _create(st)[checkout.CAP_EVIDENCE]["terms"] == TERMS
+    st = checkout.Store(catalog.catalogs()["alder"], lambda: COMMITMENT)
+    assert _create(st)[checkout.CAP_EVIDENCE]["terms"]["document_uri"].endswith("/commitments/alder.json")
 
 
 def test_complete_places_one_order_and_a_retry_with_the_same_key_gets_the_same_answer(store):
@@ -273,6 +275,27 @@ def test_the_validator_refuses_a_checkout_whose_total_is_not_a_number(store):
 # -- the buyer's side: buy() checks the seller's answer against what was agreed ---------------------------------------------
 
 
+def _profile(store):
+    """The seller's UCP profile as served: the capabilities and the evidence link's config."""
+    keys = [*([store.merchant_jwk] if store.signing else []), store.records.jwk()]
+    return json.dumps({**profile.business_profile("https://demo-seller.invalid/mcp",
+                                                  checkout.capabilities(config=store.profile_config())), "keys": keys})
+
+
+def _read(store, caller=ME):
+    """The seller's ``ard_get`` over ``store``."""
+    def read(path):
+        if path.startswith("/commitments/"):
+            return COMMITMENT.decode()
+        if path == profile.WELL_KNOWN:
+            return _profile(store)
+        text = store.record_text(path[len("/records/"):-len(".json")], caller)
+        if text is None:
+            raise RuntimeError("no such page")
+        return text
+    return read
+
+
 def _direct(store, tamper=None, caller=ME):
     """A ``call`` straight over the store, with ``tamper(tool, answer)`` to play a seller that answers something else."""
     def call(tool, args):
@@ -292,12 +315,13 @@ def test_buy_of_a_one_cent_item_is_not_fooled_by_true(store):
     assert o.amount_cents == 1
     with pytest.raises(shopper.CheckoutRefused):
         shopper.buy(_direct(store, _on("create_checkout", lambda a: {**a, "totals": [
-            {"type": "subtotal", "amount": True}, {"type": "total", "amount": True}]})), o, 1, CARD, 1, TERMS["digest"])
+            {"type": "subtotal", "amount": True}, {"type": "total", "amount": True}]})), o, 1, CARD, 1, TERMS["digest"], merchant_keys=[store.records.jwk()], read=_read(store))
 
 
 def test_buy_places_the_order_once_everything_matches(store):
-    p = shopper.buy(_direct(store), _offer(store), 2, CARD, 48000, TERMS["digest"])
-    assert p.total_cents == 48000 and p.order_id in store._orders and p.terms_digest == TERMS["digest"]
+    p = shopper.buy(_direct(store), _offer(store), 2, CARD, 48000, TERMS["digest"], merchant_keys=[store.records.jwk()], read=_read(store))
+    assert p.total_cents == 48000 and p.order_id in store._orders
+    assert p.terms_digest == store.profile_config()["sealed_terms"]["digest"]
 
 
 def _on(tool, fn):
@@ -322,7 +346,7 @@ CASES = [
     ("terms are not the read ones", None, 48000, "e" * 64, True),
     ("no evidence link", _on("create_checkout", lambda a: {k: v for k, v in a.items() if k != checkout.CAP_EVIDENCE}), 48000, TERMS["digest"], True),
     ("empty deal id", _on("create_checkout", _link(deal_id="")), 48000, TERMS["digest"], True),
-    ("terms digest algorithm", _on("create_checkout", _link(terms={**TERMS, "digest_alg": "MD5"})), 48000, TERMS["digest"], True),
+    ("terms digest algorithm", _on("create_checkout", _link(terms={"type": "agent-action-capsule", "digest_alg": "MD5", "digest": "d" * 64})), 48000, TERMS["digest"], True),
     ("line total differs", _on("create_checkout", lambda a: {**a, "line_items": [{**a["line_items"][0], "totals": [
         {"type": "subtotal", "amount": 72000}, {"type": "total", "amount": 72000}]}]}), 48000, TERMS["digest"], True),
     ("line total is a boolean", _on("create_checkout", lambda a: {**a, "line_items": [{**a["line_items"][0], "totals": [
@@ -345,7 +369,7 @@ CASES = [
 @pytest.mark.parametrize("name,tamper,agreed,digest,before_payment", CASES, ids=[c[0] for c in CASES])
 def test_buy_refuses_what_differs_from_the_agreement(store, name, tamper, agreed, digest, before_payment):
     with pytest.raises(shopper.CheckoutRefused):
-        shopper.buy(_direct(store, tamper), _offer(store), 2, CARD, agreed, digest)
+        shopper.buy(_direct(store, tamper), _offer(store), 2, CARD, agreed, digest, merchant_keys=[store.records.jwk()], read=_read(store))
     if before_payment:  # found before the order: no order, and the checkout is cancelled
         assert not store._orders
         assert all(c["status"] == "canceled" for c in store._checkouts.values())

@@ -7,17 +7,15 @@ The five MCP tools are ``create_checkout``, ``get_checkout``, ``update_checkout`
 ``cancel_checkout``. A request the binding cannot take is JSON-RPC -32602 (:class:`CheckoutError`); a checkout that does not
 exist, or a state that does not allow the call, is a UCP message with ``ucp.status: "error"`` (:func:`_error`).
 
-Known gap, owned by part 4 (the linked record, evidencebook#2032): the evidence link's ``terms`` points at the seller's signed
-commitment document as served (``digest`` is the SHA-256 of those octets), not yet at an AAC capsule sealing the terms, and
-a demo seller on this computer serves over HTTP, where the extension's schema asks for HTTPS (UCP's HTTPS requirement is
-open point 3.2 of the design note)."""
+The evidence link's ``terms`` names a ``commerce.terms`` capsule over the seller's signed commitment document
+(:mod:`ucp.capsules`). A demo seller on this computer serves over HTTP, so the ``https`` URIs the links carry name records
+and are not pages (UCP's HTTPS requirement is open point 3.2 of the design note)."""
 from __future__ import annotations
 
 import contextlib
 import copy
 import datetime
 import fcntl
-import hashlib
 import json
 import os
 import re
@@ -28,6 +26,7 @@ from pathlib import Path
 from typing import Callable
 
 from ucp import ap2
+from ucp import capsules
 from ucp import catalog as cat
 from ucp.catalog import CatalogError
 
@@ -36,7 +35,8 @@ CAP_ORDER = "dev.ucp.shopping.order"
 CAP_AP2 = "dev.ucp.common.payment.ap2_mandate"
 CAP_DISCOUNT = "dev.ucp.shopping.discount"
 CAP_EVIDENCE = "org.agentactioncapsule.shopping.evidence_link"
-EVIDENCE_VERSION = "2026-12-06"
+CARD_FORM, EVIDENCE_VERSION = capsules.CARD_FORM, capsules.EVIDENCE_VERSION
+TERMS_NAME = "terms-standing"  # the record name of a seller's standing terms capsule
 HANDLER = "com.evidencebook.demo.simulated_payment"
 HANDLER_ID = "simulated"
 MAX_LINES = 20
@@ -114,16 +114,19 @@ def issue_code(book: CodeBook, catalog: cat.Catalog, caller: str | None, item: s
         return code
 
 
-def capabilities(with_ap2: bool = False) -> dict:
-    """The capabilities this module adds to a seller's profile (:func:`ucp.profile.business_profile`'s ``extra_capabilities``)."""
+def capabilities(with_ap2: bool = False, config: dict | None = None) -> dict:
+    """The capabilities this module adds to a seller's profile (:func:`ucp.profile.business_profile`'s ``extra_capabilities``).
+    ``config`` is the evidence link's own (:meth:`Store.profile_config`)."""
     v = cat.VERSION
     caps = {CAP_CHECKOUT: [{"version": v, "spec": f"https://ucp.dev/{v}/specification/shopping/checkout",
                             "schema": f"https://ucp.dev/{v}/schemas/shopping/checkout.json"}],
             CAP_ORDER: [{"version": v, "spec": f"https://ucp.dev/{v}/specification/shopping/order",
                          "schema": f"https://ucp.dev/{v}/schemas/shopping/order.json"}],
             CAP_EVIDENCE: [{"version": EVIDENCE_VERSION, "extends": [CAP_CHECKOUT, CAP_ORDER],
-                            "spec": "https://github.com/action-state-group/agent-action-capsule/blob/main/docs/ucp-extension.md",
+                            "spec": "https://github.com/action-state-group/agent-action-capsule/blob/main/docs/interop/ucp-extension.md",
                             "schema": f"https://agentactioncapsule.org/ucp/{EVIDENCE_VERSION}/schemas/evidence_link.json"}]}
+    if config is not None:
+        caps[CAP_EVIDENCE][0]["config"] = config
     caps[CAP_DISCOUNT] = [{"version": v, "extends": CAP_CHECKOUT, "spec": f"https://ucp.dev/{v}/specification/shopping/discount",
                            "schema": f"https://ucp.dev/{v}/schemas/shopping/discount.json"}]
     if with_ap2:
@@ -205,19 +208,22 @@ def _idempotency_key(a: dict) -> str:
 
 
 class Store:
-    """One seller's checkouts and orders, in memory (a demo seller restarts clean). ``terms`` is the seller's signed standing
-    terms as the evidence link points to them (``type``, ``digest_alg``, ``digest``, ``uri`` and ``document_uri``), or a function
-    that returns them (read when a checkout asks, so a seller whose terms are not signed yet is not stopped).
+    """One seller's checkouts, orders and records, in memory (a demo seller restarts clean). ``terms`` is the seller's signed
+    commitment document as served (its octets), or a function that returns them (read when a checkout asks, so a seller whose
+    terms are not signed yet is not stopped); the store seals the standing ``commerce.terms`` capsule over it.
 
     A checkout belongs to the key that created it (``caller``, the signer of the request; None where requests are not signed):
     any other caller is told it does not exist. ``complete`` and ``cancel`` are idempotent per ``meta.idempotency-key``: the
     same key with the same request answers what it answered, the same key with another request is refused."""
 
-    def __init__(self, catalog: cat.Catalog, terms: dict | Callable[[], dict | None] | None = None,
+    def __init__(self, catalog: cat.Catalog, terms: bytes | Callable[[], bytes | None] | None = None,
                  orders_url: str = "https://demo-seller.invalid/orders", signing: tuple | None = None,
                  require_mandate: bool = False, on_order: Callable[[dict], None] | None = None, codes: CodeBook | None = None,
-                 deliveries: Path | None = None):
-        """``on_order(note)`` is called once for each order this store places (never for a refused, cancelled or repeated request),
+                 deliveries: Path | None = None, origin: str | Callable[[], str] = "https://demo-seller.invalid",
+                 records: capsules.Signer | None = None):
+        """``origin`` is the seller's public origin, under which the links name the records (``https``); ``records`` seals them.
+
+        ``on_order(note)`` is called once for each order this store places (never for a refused, cancelled or repeated request),
         with ``order_id``, ``deal_id`` (None without an evidence link), ``lines`` (``[title, quantity]`` pairs) and ``total`` in
         cents; it must not raise: the order stands whatever the notice does. ``signing`` is the seller's AP2 key, ``(private key, kid)``: every answer then carries ``ap2.merchant_authorization``.
         ``require_mandate`` makes ``complete_checkout`` refuse an order without a checkout mandate that the platform's key signed
@@ -229,9 +235,13 @@ class Store:
         self._deliveries_path = deliveries
         self._delivered: dict[str, str] = {}  # order id -> when, for a store with no deliveries file
         self._placed_with: dict[str, str] = {}
-        self._records: dict[str, str] = {}  # deal id -> the order record as served (JSON text), see :meth:`_seal_record`
-        self._record_digests: dict[str, str] = {}
-        self._orders_by_deal: dict[str, str] = {}
+        self._completed: dict[str, dict] = {}  # checkout id -> the completion's answer, as the deal capsule commits to it
+        self.origin, self.records = origin, records or capsules.Signer(catalog.seller, f"{catalog.seller}-records")
+        self._served: dict[str, tuple[str, str]] = {}  # record name -> (its deal id, the JSON text as served)
+        self._terms_capsules: dict[str, dict] = {}  # capsule id -> the standing terms capsule
+        self._terms_sealed: tuple[bytes, dict] | None = None
+        self._deals: dict[str, tuple[str, dict]] = {}  # order id -> (deal id, its deal capsule)
+        self._entries: dict[str, dict] = {}  # order id -> the delivery entry's link
         self._checkout_of_deal: dict[str, str] = {}  # deal id -> the checkout that carries it
         self._codes = codes or CodeBook()  # an agreed price's single-use codes (:func:`issue_code`)
         self._platform: dict[str, list[dict]] = {}
@@ -241,6 +251,32 @@ class Store:
         self._orders: dict[str, dict] = {}
         self._idem: dict[tuple, tuple[str, dict]] = {}
         self._lock = threading.RLock()
+
+    # -- the seller's records --------------------------------------------------------------------------------------
+
+    def _record_uri(self, name: str) -> str:
+        origin = self.origin() if callable(self.origin) else self.origin
+        return f"{origin}{RECORDS}/{name}.json"
+
+    def _terms_link(self) -> dict | None:
+        """The link to the standing terms capsule over the commitment document as it is now, or None without one."""
+        octets = self.terms() if callable(self.terms) else self.terms
+        if not octets:
+            return None
+        with self._lock:
+            if self._terms_sealed is None or self._terms_sealed[0] != octets:
+                capsule = self.records.terms(json.loads(octets))
+                self._terms_sealed = (octets, capsule)
+                self._terms_capsules[capsule["capsule_id"]] = capsule
+            capsule = self._terms_sealed[1]
+        uri = self._record_uri(TERMS_NAME)
+        return {**capsules.link(capsule, uri),
+                "document_uri": uri[:-len(f"{RECORDS}/{TERMS_NAME}.json")] + f"/commitments/{self.catalog.seller}.json"}
+
+    def profile_config(self) -> dict | None:
+        """The evidence link's config in the seller's profile; None while the seller has no signed terms."""
+        terms = self._terms_link()
+        return None if terms is None else {"record_kids": [self.records.kid], "card_forms": [CARD_FORM], "sealed_terms": terms}
 
     # -- building a checkout --------------------------------------------------------------------------------------
 
@@ -344,12 +380,17 @@ class Store:
         if disc is not None and not (isinstance(disc, dict) and set(disc) == {"codes"} and isinstance(disc["codes"], list)
                                      and len(disc["codes"]) == 1 and isinstance(disc["codes"][0], str)):
             raise CheckoutError("checkout.discounts is {codes: [one code]}")
-        if link is not None:
-            card = _buyer_card(link)
-            terms = self.terms() if callable(self.terms) else self.terms
+        # a platform with no card sends no member (an empty one is not a request the extension allows); it asks for the
+        # records by naming the capability in its ``meta``, the demo's stand-in for its profile's own list
+        named = arguments["meta"]["ucp-agent"].get("capabilities", [])
+        if not (isinstance(named, list) and all(isinstance(n, str) for n in named)):
+            raise CheckoutError("meta.ucp-agent.capabilities is a list of names")
+        if link is not None or CAP_EVIDENCE in named:
+            card = None if link is None else _buyer_card(link)
+            terms = self._terms_link()
             if not terms:
                 raise CheckoutError("this seller has no signed terms to link; send no evidence link")
-            c[CAP_EVIDENCE] = {"deal_id": "deal-" + c["id"][4:], "terms": dict(terms), "buyer_card": card}
+            c[CAP_EVIDENCE] = {"deal_id": "deal-" + c["id"][4:], "terms": dict(terms), **({} if card is None else {"buyer_card": card})}
         with self._lock:
             messages: list[dict] = []
             if disc is not None:
@@ -383,7 +424,15 @@ class Store:
     def get_checkout(self, arguments, caller: str | None = None) -> dict:
         with self._lock:
             _, c = self._find(arguments, caller)
-            return _error("not_found", "no such checkout") if c is None else self._view(c)
+            if c is None:
+                return _error("not_found", "no such checkout")
+            return self._answer(c)
+
+    def _answer(self, c: dict) -> dict:
+        """``c`` as an answer now: for a completed one, the answer that placed its order, signature included, which its deal
+        capsule commits to (an ES256 signature made again would differ)."""
+        done = self._completed.get(c["id"])
+        return copy.deepcopy(done) if done is not None else self._view(c)
 
     def update_checkout(self, arguments, caller: str | None = None) -> dict:
         with self._lock:
@@ -450,7 +499,7 @@ class Store:
             if self.require_mandate and mandate != self._placed_with.get(c["id"]):
                 return _error("mandate_required" if mandate is None else "mandate_scope_mismatch",
                               "this checkout was placed on another mandate", "recoverable")
-            return self._view(c)
+            return self._answer(c)
         if c["status"] != READY:
             return _error("invalid_state", f"the checkout is {c['status']}")
         if self.require_mandate:
@@ -473,8 +522,10 @@ class Store:
         order = {"id": oid, "checkout_id": c["id"], "permalink_url": f"{self.orders_url}/{oid}"}
         self._orders[oid] = {**order, "total": c["totals"][-1]["amount"], "currency": "USD"}
         c["status"], c["order"] = COMPLETED, order
+        done = self._view(c)  # the answer itself is what the deal capsule commits to
         if CAP_EVIDENCE in c:
-            self._seal_record(c, order, (mandate, token) if mandate is not None and token is not None else None)
+            self._seal_deal(c, order, done, mandate if isinstance(mandate, str) else None)
+        self._completed[c["id"]] = copy.deepcopy(done)
         if mandate is not None:
             self._placed_with[c["id"]] = mandate
         if self.on_order is not None:
@@ -484,39 +535,36 @@ class Store:
                            # a seller-issued agreed-price code was applied: the seller agreed the deal this order is on (what
                            # the seller's line says of its History card rests on this, not on a count the card may not show yet)
                            "agreed": bool((c.get("discounts") or {}).get("applied"))})
-        return self._view(c)
+        return done
 
-    # -- the order and its record (part 4) ---------------------------------------------------------------------------
+    # -- the order and its records (part 4) --------------------------------------------------------------------------
 
-    def _seal_record(self, c: dict, order: dict, mandates: tuple[str, str] | None = None) -> None:
-        """The seller's record of this order: what was bought, for how much, under which deal, terms and buyer card, signed with
-        the seller's key when it has one (ES256 detached JWS over the JCS of the record). Demo form: an AAC capsule sealing it,
-        which the deal flow makes, replaces this record when the stage wiring supplies it."""
-        link = c[CAP_EVIDENCE]
-        record = {"type": "demo-order-record", "deal_id": link["deal_id"], "order_id": order["id"], "checkout_id": c["id"],
-                  "currency": "USD", "total": c["totals"][-1]["amount"],
-                  "line_items": [{"item": li["item"]["id"], "quantity": li["quantity"], "unit_price": li["item"]["price"]}
-                                 for li in c["line_items"]],
-                  "terms_digest": link["terms"]["digest"], "buyer_card_digest": link["buyer_card"]["digest"]}
-        if mandates is not None:  # the record points at the exact mandates the order was placed on (AP2 acceptance: group 3)
-            record["checkout_mandate_digest"], record["payment_mandate_digest"] = (ap2.digest(m) for m in mandates)
-        doc = {"record": record}
-        if self.signing:
-            doc["signature"] = ap2.merchant_authorize(record, *self.signing)["ap2"]["merchant_authorization"]
-        self._records[link["deal_id"]] = text = json.dumps(doc, sort_keys=True, indent=2)
-        self._record_digests[link["deal_id"]] = hashlib.sha256(text.encode()).hexdigest()  # fixed when sealed, never recomputed
-        self._orders_by_deal[order["id"]] = link["deal_id"]
+    def _serve(self, name: str, deal_id: str, value: dict) -> None:
+        self._served[name] = (deal_id, json.dumps(value, sort_keys=True, indent=2))
 
-    def record_text(self, deal_id: str, caller: str | None = None) -> str | None:
-        """The order record of ``deal_id`` as served at ``/records/<deal_id>.json``, to the key that opened the checkout only."""
+    def _seal_deal(self, c: dict, order: dict, done: dict, mandate: str | None) -> None:
+        """Seal the deal's capsule, and keep which checkout and order the deal is (``<deal id>-ids``, for :mod:`ucp.show`)."""
+        deal_id, terms = c[CAP_EVIDENCE]["deal_id"], self._terms_capsules[c[CAP_EVIDENCE]["terms"]["digest"]]
+        capsule = self.records.deal(deal_id, done, terms, mandate)
+        self._serve(deal_id, deal_id, capsule)
+        self._serve(f"{deal_id}-ids", deal_id, {"deal_id": deal_id, "checkout_id": c["id"], "order_id": order["id"]})
+        self._deals[order["id"]] = (deal_id, capsule)
+
+    def record_text(self, name: str, caller: str | None = None) -> str | None:
+        """A record as served at ``/records/<name>.json``: the standing terms to anyone; a deal's to the key that opened its
+        checkout only."""
         with self._lock:
-            cid = self._checkout_of_deal.get(deal_id) if isinstance(deal_id, str) else None
+            if name == TERMS_NAME:
+                return json.dumps(self._terms_sealed[1], sort_keys=True, indent=2) if self._terms_link() else None
+            deal_id, text = self._served.get(name, (None, None))
+            cid = self._checkout_of_deal.get(deal_id)
             if cid is None or self._owners.get(cid, object()) != caller:
                 return None
-            return self._records.get(deal_id)
+            return text
 
     def get_order(self, arguments, caller: str | None = None) -> dict:
-        """The order (UCP order, 2026-08-25) with our evidence link: the deal id and a reference to the order record by digest."""
+        """The order (UCP order, 2026-08-25) with our evidence link: the deal id, the deal capsule and, once delivered, the
+        delivery's entry capsule."""
         a = _meta(arguments)
         ident = a.get("id")
         if not isinstance(ident, str) or not ident:
@@ -541,12 +589,18 @@ class Store:
                                                                    for line in order["line_items"]],
                                                     "tracking_number": "DEMO-" + ident.removeprefix("ord_"), "carrier": "Demo Courier",
                                                     "description": "Delivered (simulated: nothing was shipped)"}]}
-            deal_id = self._orders_by_deal.get(ident)
-            if deal_id is not None:
+            if ident in self._deals:
+                deal_id, deal = self._deals[ident]
                 order["ucp"]["capabilities"][CAP_EVIDENCE] = [{"version": EVIDENCE_VERSION}]
-                digest = self._record_digests[deal_id]
-                order[CAP_EVIDENCE] = {"deal_id": deal_id, "deal": {"type": "demo-order-record", "digest_alg": "SHA-256",
-                                                                    "digest": digest, "uri": f"{RECORDS}/{deal_id}.json"}}
+                order[CAP_EVIDENCE] = {"deal_id": deal_id, "deal": capsules.link(deal, self._record_uri(deal_id))}
+                for event in order["fulfillment"].get("events", []):
+                    if ident not in self._entries:  # sealed once, over the event as first shown
+                        name = f"{deal_id}-{event['id']}"
+                        entry = self.records.entry(deal_id, event, deal)
+                        self._serve(name, deal_id, entry)
+                        self._entries[ident] = {"target": {"kind": "fulfillment_event", "id": event["id"]},
+                                                "record": capsules.link(entry, self._record_uri(name))}
+                    order[CAP_EVIDENCE]["records"] = [copy.deepcopy(self._entries[ident])]
             return order
 
     def deliver(self, order_id: str, at: str | None = None) -> bool:

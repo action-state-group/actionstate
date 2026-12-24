@@ -70,7 +70,8 @@ REFUSED = "REFUSED:"
 #: The key_id (64 hex) that signed the HTTP request being served, set by :class:`_Signed` for the length of the request.
 CALLER: contextvars.ContextVar[str | None] = contextvars.ContextVar("seller_mcp_caller", default=None)
 KEY_ID = re.compile(r"[0-9a-f]{64}")
-RECORD_PATH = re.compile(re.escape(ucp_checkout.RECORDS) + r"/(" + ucp_checkout.DEAL_ID.pattern + r")\.json")
+RECORD_PATH = re.compile(re.escape(ucp_checkout.RECORDS) + r"/(" + ucp_checkout.TERMS_NAME + "|" + ucp_checkout.DEAL_ID.pattern
+                         + r"(?:-evt_[0-9a-f]{12}|-ids)?)\.json")
 
 
 def offer_signer(doc: dict) -> str | None:
@@ -129,7 +130,7 @@ class SellerEndpoint:
         self.terms_origin = terms_origin
         # the seller's AP2 key lives as long as this endpoint (a demo seller restarts clean): its authorisation on every checkout answer, and its
         # public key in the profile; an order is placed only on a mandate the buyer's platform signed over the checkout as presented
-        self.checkout = (ucp_checkout.Store(self.ucp, self._terms, signing=(ucp_ap2.new_key(), f"{seller}-ap2"), require_mandate=True,
+        self.checkout = (ucp_checkout.Store(self.ucp, self._commitment, origin=self._public_origin, signing=(ucp_ap2.new_key(), f"{seller}-ap2"), require_mandate=True,
                                             on_order=self._note_order,
                                             codes=ucp_checkout.CodeBook(ucp_checkout.codes_path(self.home, seller)),
                                             deliveries=ucp_checkout.deliveries_path(self.home, seller))
@@ -145,6 +146,15 @@ class SellerEndpoint:
         """The scheme and host the seller's own pages are named at: where the profile says its tools are, else this endpoint."""
         u = urlsplit(self.ucp_url or self.url)
         return f"{u.scheme}://{u.netloc}"
+
+    def _public_origin(self) -> str:
+        """The ``https`` origin the UCP records are named under: a hosted seller's public address, else this endpoint's own
+        name (the buyer fetches a record by its path through ``ard_get``, never by opening the URI)."""
+        return f"https://{urlsplit(self.ucp_url or self.url).netloc}"
+
+    def _commitment(self) -> bytes | None:
+        """The seller's signed commitment document, as its own origin serves it."""
+        return self.origin_get(f"/commitments/{self.seller}.json") if self.origin_get is not None else None
 
     def _note_order(self, note: dict) -> None:
         """Tell the seller's window (another process) that an order was placed (evidencebook#2108). The order stands if this
@@ -297,8 +307,9 @@ class SellerEndpoint:
         if path == ucp_profile.WELL_KNOWN and self.ucp is None and self.ucp_error:
             raise Refused(self.ucp_error)  # said, not read as "this seller has no UCP"
         if path == ucp_profile.WELL_KNOWN and self.ucp is not None:  # the seller's UCP business profile: public, like its listing
-            prof = ucp_profile.business_profile(self.ucp_url or self.url, ucp_checkout.capabilities(with_ap2=True))
-            return json.dumps({**prof, "keys": [self.checkout.merchant_jwk]}, indent=2)
+            prof = ucp_profile.business_profile(self.ucp_url or self.url,
+                                                ucp_checkout.capabilities(with_ap2=True, config=self.checkout.profile_config()))
+            return json.dumps({**prof, "keys": [self.checkout.merchant_jwk, self.checkout.records.jwk()]}, indent=2)
         if self.origin_get is None or not isinstance(path, str) or not path.startswith("/") or ".." in path \
                 or not (path == "/.well-known/ard.json" or path.startswith("/commitments/")):
             raise Refused("no such page")

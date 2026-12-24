@@ -21,7 +21,7 @@ NOTE = "These are demo sellers, and the payment is simulated: no money moves."
 
 
 def terms_digest_of(octets: bytes) -> str:
-    """The digest an evidence link names for a seller's signed commitment: the SHA-256 of the document as the seller serves it."""
+    """What the buyer holds the seller's linked terms to: the SHA-256 of its signed commitment as the seller serves it."""
     return hashlib.sha256(octets).hexdigest()
 
 
@@ -128,8 +128,12 @@ class Demo:
         call, ard_get = self._logged("U4", seller)
         keys = self._profile(seller)["keys"]
         card = self._card()  # read once: the checkout, the mandate and the order check all hold the same pointer
+        unaddressed = ""
+        if not str(card.get("uri", "")).startswith("https://"):  # no public address: no pointer, never a made-up one
+            card, unaddressed = None, " Your History card has no public https address, so the order carries no pointer to it."
         try:
-            p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True, agreement=agreement)
+            p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True, agreement=agreement,
+                             read=ard_get)
         except shopper.OrderUnknown as exc:
             self._unknown.add(seller)  # an order may exist with this seller: a later question is answered with that, not "none"
             raise Refused(f"An order with {found.label} may have been placed, and it cannot be taken back here: {exc}. Check with "
@@ -148,10 +152,10 @@ class Demo:
                 f"Ordered {quantity} x {o.title} from {found.label} at the price you agreed, {feeds.dollars(p.total_cents)}"
                 + (f" (listed at {feeds.dollars(listed)})" if p.total_cents != listed else "") + f". Order {p.order_id}.")
         if check.ok:
-            both = " and names the checkout mandate and the payment mandate your agent signed after you approved" if p.mandates else ""
+            both = " and names the checkout mandate your agent signed after you approved" if p.mandates else ""
             lines = (head, f"The order carries our evidence link (deal {p.deal_id}), and the signed record it links matches this "
                            f"purchase{both}. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "
-                           f"your key; the seller's window tells its owner that the order was placed. {NOTE}")
+                           f"your key; the seller's window normally tells its owner that the order was placed.{unaddressed} {NOTE}")
         elif check.unchecked:  # nothing was found wrong: the check could not be made, so the seller is not accused
             lines = (head, f"The order was placed, but its linked record could not be checked ({check.unchecked}). Ask about the order "
                            f"again in a moment. {NOTE}")

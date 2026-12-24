@@ -12,8 +12,8 @@ import pytest
 
 import threading
 
-from ucp import ap2, catalog, checkout, shopper
-from test_ucp_checkout import CARD, ME, META, OTHER, PAY, TERMS, _complete, _direct, _offer, _on
+from ucp import ap2, catalog, checkout, profile, shopper
+from test_ucp_checkout import CARD, COMMITMENT, ME, META, OTHER, PAY, TERMS, _complete, _direct, _offer, _on, _profile, _read
 
 DEAL = "deal-0123456789abcdef"
 AGREED = 20000  # a counter-offer on the list price of 24000
@@ -21,7 +21,7 @@ AGREED = 20000  # a counter-offer on the list price of 24000
 
 @pytest.fixture()
 def store():
-    return checkout.Store(catalog.catalogs()["alder"], TERMS)
+    return checkout.Store(catalog.catalogs()["alder"], COMMITMENT)
 
 
 def _agreement(store, agreed=AGREED, qty=1, deal=DEAL, caller=ME):
@@ -29,7 +29,8 @@ def _agreement(store, agreed=AGREED, qty=1, deal=DEAL, caller=ME):
 
 
 def _buy(store, ag, qty=1, agreed=AGREED, call=None, caller=ME):
-    return shopper.buy(call or _direct(store, caller=caller), _offer(store), qty, CARD, agreed, TERMS["digest"], agreement=ag)
+    return shopper.buy(call or _direct(store, caller=caller), _offer(store), qty, CARD, agreed, TERMS["digest"], agreement=ag,
+                       merchant_keys=[store.records.jwk()], read=_read(store))
 
 
 def test_the_order_is_placed_at_the_agreed_total_under_the_agreed_deal(store):
@@ -47,7 +48,7 @@ def test_the_buyer_checks_the_order_and_its_record_after_an_agreed_price(store):
     ag = _agreement(store)
     p = _buy(store, ag)
     call = _direct(store)
-    got = shopper.check_order(call, lambda uri: store.record_text(uri.split("/")[-1][:-5], ME), p, _offer(store), 1, CARD, [], ag)
+    got = shopper.check_order(call, _read(store), p, _offer(store), 1, CARD, [store.records.jwk()], ag)
     assert [x for x in got.problems if "signed by the seller" not in x] == []  # this store has no key to sign with
 
 
@@ -165,7 +166,7 @@ def test_without_an_agreement_a_discounted_checkout_is_refused(store):
     """A listed-price purchase accepts no discount line: a seller that cuts the price on its own is not what the buyer agreed."""
     ag = _agreement(store)
     with pytest.raises(shopper.CheckoutRefused):
-        shopper.buy(_direct(store, _on("create_checkout", lambda a: {**a, "totals": _totals()})), _offer(store), 1, CARD, 24000, TERMS["digest"])
+        shopper.buy(_direct(store, _on("create_checkout", lambda a: {**a, "totals": _totals()})), _offer(store), 1, CARD, 24000, TERMS["digest"], merchant_keys=[store.records.jwk()], read=_read(store))
     assert store._codes._mem[ag.code]["checkout"] is None  # the refused request spent nothing
 
 
@@ -256,15 +257,23 @@ def test_the_buyer_refuses_a_discount_line_that_is_not_the_applied_amount(store)
         _buy(store, ag, call=_direct(store, tamper))
 
 
+def _alter(st, name):
+    """The record served under ``name`` is changed after the order named it."""
+    deal_id, text = st._served[name]
+    st._served[name] = (deal_id, json.dumps({**json.loads(text), "timestamp": "2000-01-01T00:00:00Z"}))
+
+
 def _signed_world(agreed=AGREED):
     key, kid = ap2.new_key(), "alder-ap2"
-    st = checkout.Store(catalog.catalogs()["alder"], TERMS, signing=(key, kid), require_mandate=True)
+    st = checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(key, kid), require_mandate=True)
     ag = _agreement(st, agreed=agreed)
     plat = shopper.Platform(ap2.new_key(), "buyer-platform")
-    p = shopper.buy(_direct(st), _offer(st), 1, CARD, agreed, TERMS["digest"], plat, [st.merchant_jwk], approved=True, agreement=ag)
+    p = shopper.buy(_direct(st), _offer(st), 1, CARD, agreed, TERMS["digest"], plat, [st.merchant_jwk, st.records.jwk()], approved=True, agreement=ag, read=_read(st))
 
     def ard_get(path):
-        text = st.record_text(path.split("/")[-1][:-5], ME)
+        if path == profile.WELL_KNOWN:
+            return _profile(st)
+        text = st.record_text(path[len("/records/"):-len(".json")], ME)
         if text is None:
             raise RuntimeError("no such page")
         return text
@@ -273,14 +282,14 @@ def _signed_world(agreed=AGREED):
 
 def test_the_order_and_its_signed_record_match_an_agreed_price():
     st, ag, p, ard_get = _signed_world()
-    got = shopper.check_order(_direct(st), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(_direct(st), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert got.ok, got.problems
 
 
 def test_check_order_reports_an_agreement_that_is_not_the_one_the_order_was_placed_under():
     st, ag, p, ard_get = _signed_world()
     other = shopper.Agreement(ag.code, "deal-fedcba9876543210")
-    got = shopper.check_order(_direct(st), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], other)
+    got = shopper.check_order(_direct(st), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], other)
     assert any("agreed price" in x for x in got.problems)
 
 
@@ -290,14 +299,14 @@ def test_check_order_reports_an_order_whose_discount_or_subtotal_was_changed():
     def fix(a):
         a["totals"] = [{"type": "subtotal", "amount": 25000}, {"type": "discount", "amount": -5000}, {"type": "total", "amount": AGREED}]
         return a
-    got = shopper.check_order(_direct(st, _on("get_order", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(_direct(st, _on("get_order", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert any("agreed price" in x for x in got.problems)
 
 
 def test_check_order_reports_an_order_placed_under_another_code():
     st, ag, p, ard_get = _signed_world()
     other = shopper.Agreement("AGREED-FFFFFFFFFFFFFFFF", ag.deal_id)
-    got = shopper.check_order(_direct(st), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], other)
+    got = shopper.check_order(_direct(st), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], other)
     assert any("code" in x for x in got.problems)
 
 
@@ -321,7 +330,7 @@ def test_check_order_reports_a_checkout_of_another_deal_returned_for_this_one():
     def other(a):
         a[checkout.CAP_EVIDENCE] = {**a[checkout.CAP_EVIDENCE], "deal_id": "deal-ffffffffffffffff"}
         return a
-    got = shopper.check_order(_direct(st, _on("get_checkout", other)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(_direct(st, _on("get_checkout", other)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert any("agreed price's code" in x for x in got.problems)
 
 
@@ -329,7 +338,7 @@ def test_check_order_reports_a_checkout_of_another_deal_returned_for_this_one():
 def test_check_order_holds_the_checkout_to_the_exact_applied_discount(name, fix):
     st, ag, p, ard_get = _signed_world()
     tamper = _on("get_checkout", lambda a: {**a, "discounts": {**a["discounts"], "applied": fix(a["discounts"]["applied"])}})
-    got = shopper.check_order(_direct(st, tamper), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(_direct(st, tamper), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert any("agreed price's code" in x for x in got.problems)
 
 
@@ -352,7 +361,7 @@ CHECKOUT_TAMPERS = [
 @pytest.mark.parametrize("name,fix", CHECKOUT_TAMPERS, ids=[x[0] for x in CHECKOUT_TAMPERS])
 def test_check_order_holds_the_returned_checkout_to_each_comparison_alone(name, fix):
     st, ag, p, ard_get = _signed_world()
-    got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert any("agreed price's code" in x for x in got.problems), name
 
 
@@ -361,19 +370,17 @@ def test_an_agreed_order_whose_checkout_the_seller_cannot_answer_is_no_answer_an
 
     def unavailable(out):
         return {"ucp": {"version": out["ucp"]["version"], "status": "error"}, "messages": [{"type": "error", "code": "unavailable"}]}
-    got = shopper.check_order(_direct(st, _on("get_checkout", unavailable)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(_direct(st, _on("get_checkout", unavailable)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert got.unchecked and "agreed price's code" not in " ".join(got.problems)
 
 
 def test_an_unavailable_checkout_does_not_stop_the_other_checks_and_a_swapped_record_is_still_found():
     st, ag, p, ard_get = _signed_world()
-    doc = json.loads(st._records[p.deal_id])
-    doc["record"]["total"] = 1
-    st._records[p.deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+    _alter(st, p.deal_id)
 
     def unavailable(out):
         return {"ucp": {"version": out["ucp"]["version"], "status": "error"}, "messages": [{"type": "error", "code": "unavailable"}]}
-    got = shopper.check_order(_direct(st, _on("get_checkout", unavailable)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(_direct(st, _on("get_checkout", unavailable)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)
 
 
@@ -382,7 +389,7 @@ def test_contradictory_totals_are_a_finding_not_a_failure_to_read():
 
     def fix(o):
         return {**o, "totals": [*o["totals"][:-1], {**o["totals"][-1], "amount": o["totals"][-1]["amount"] + 1}]}
-    got = shopper.check_order(_direct(st, _on("get_order", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(_direct(st, _on("get_order", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert not got.ok and not got.unchecked
 
 
@@ -393,28 +400,26 @@ def test_the_reread_checkout_must_keep_the_line_of_the_one_completed(line):
     def fix(c):
         li = {k: v for k, v in c["line_items"][0].items() if k != "id"}
         return {**c, "line_items": [{**li, "id": line} if line else li]}
-    got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert not got.ok and not got.unchecked and any("line is not the one" in x for x in got.problems)
 
 
 def test_a_checkout_that_times_out_skips_only_that_check_and_the_swapped_record_is_found():
     st, ag, p, ard_get = _signed_world()
-    doc = json.loads(st._records[p.deal_id])
-    doc["record"]["total"] = 1
-    st._records[p.deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+    _alter(st, p.deal_id)
     direct = _direct(st)
 
     def flaky(tool, args):
         if tool == "get_checkout":
             raise TimeoutError("timed out")
         return direct(tool, args)
-    got = shopper.check_order(flaky, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(flaky, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)
 
 
 def test_an_answer_with_no_status_and_an_events_member_that_is_null_are_findings():
     st, ag, p, ard_get = _signed_world()
-    nostatus = shopper.check_order(lambda t, a: {"id": "x"}, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    nostatus = shopper.check_order(lambda t, a: {"id": "x"}, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert not nostatus.ok and not nostatus.unchecked
     st.deliver(p.order_id)
     direct = _direct(st)
@@ -422,7 +427,7 @@ def test_an_answer_with_no_status_and_an_events_member_that_is_null_are_findings
     def null_events(tool, args):
         out = direct(tool, args)
         return {**out, "fulfillment": {"events": None}} if tool == "get_order" else out
-    got = shopper.check_order(null_events, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(null_events, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert not got.ok and any("delivery" in x for x in got.problems)
 
 
@@ -431,17 +436,29 @@ def test_an_answer_with_no_status_and_an_events_member_that_is_null_are_findings
 def test_only_a_not_found_among_the_error_messages_is_the_seller_saying_it_has_no_order(messages, finding):
     st, ag, p, ard_get = _signed_world()
     err = {"ucp": {"version": "2026-08-25", "status": "error"}, "messages": messages}
-    got = shopper.check_order(lambda t, a: err, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    got = shopper.check_order(lambda t, a: err, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()], ag)
     assert (not got.unchecked) == finding and not got.ok
 
 
 def test_a_checkout_error_with_malformed_messages_skips_only_its_check():
     st, ag, p, ard_get = _signed_world()
     direct = _direct(st)
-    doc = json.loads(st._records[p.deal_id])
-    doc["record"]["total"] = 1
-    st._records[p.deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+    _alter(st, p.deal_id)
     err = {"ucp": {"version": "2026-08-25", "status": "error"}, "messages": 1}
     got = shopper.check_order(lambda t, a: err if t == "get_checkout" else direct(t, a), ard_get, p, _offer(st), 1, CARD,
-                              [st.merchant_jwk], ag)
+                              [st.merchant_jwk, st.records.jwk()], ag)
     assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)
+
+
+def test_a_checkout_read_again_that_is_not_the_one_completed_is_reported(store):
+    ag = _agreement(store)
+    p = _buy(store, ag)
+    call = _direct(store)
+
+    def altered(tool, args):
+        out = call(tool, args)
+        if tool == "get_checkout":
+            out["links"] = [{"type": "terms_of_service", "url": "https://elsewhere.invalid"}]
+        return out
+    got = shopper.check_order(altered, _read(store), p, _offer(store), 1, CARD, [store.records.jwk()], ag)
+    assert any("placed with" in x for x in got.problems)

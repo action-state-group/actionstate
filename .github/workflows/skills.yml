@@ -157,7 +157,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: pip install pytest cryptography pyyaml rfc8785 "mcp==2.3.0"
+      - run: pip install pytest cryptography pyyaml rfc8785 "mcp==2.3.0" "agent-action-capsule==0.25.0" "scitt-cose==0.8.0"
       - run: python -m pytest -q examples/ard/hosted/tests
 
   hosted-image:
@@ -204,7 +204,7 @@ jobs:
           python-version: "3.12"
       - name: Python for the signed check
         if: steps.changed.outputs.run == 'true'
-        run: pip install cryptography "mcp==2.3.0"
+        run: pip install cryptography "mcp==2.3.0" "agent-action-capsule==0.25.0" "scitt-cose==0.8.0"
       - name: Seed, serve and smoke-check the container
         if: steps.changed.outputs.run == 'true'
         run: examples/ard/hosted/smoke.sh ard-hosted-ci "$(git rev-parse HEAD)"
@@ -614,7 +614,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: pip install cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist
+      - run: pip install cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.25.0" "scitt-cose==0.8.0" pytest pytest-xdist
       - name: capsulectl, capsulectl-deal and capsule-engine, built from this checkout with its viewer; the commits are recorded
         id: build
         # No binary cache: a cache key could only name main, and a hit would build nothing from today's main. The
@@ -643,6 +643,9 @@ jobs:
           (cd report/go && go build -o "$HOME/.local/lib/capsulectl/plugins/capsulectl-book" ./cmd/capsulectl-book)
           viewer_history_bundle "$GITHUB_WORKSPACE/report/viewer" "$RUNNER_TEMP/viewer-main"
           echo "ARD_VIEWER_MAIN=$RUNNER_TEMP/viewer-main" >> "$GITHUB_ENV"
+          # capsule-evidence's UCP reader at test/interop's pin, over one demo purchase's capsules (actionstate#2175)
+          (cd test/interop && go build -o "$RUNNER_TEMP/bin/ucp-link" ./ucp-link)
+          echo "UCP_LINK_READER=$RUNNER_TEMP/bin/ucp-link" >> "$GITHUB_ENV"
       # The released History script the tests draw with is the one release-set/release-set.json names, so a pull request that
       # makes a set runs them against it before the set is published (evidencebook#1297; docs/RELEASE-SET.md).
       - name: the release set's History script
@@ -839,7 +842,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt cryptography "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist
+      - run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt cryptography "mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.25.0" "scitt-cose==0.8.0" pytest pytest-xdist
       - name: the shellcheck the tests call
         run: bash .github/scripts/use-shellcheck.sh --check
       - name: the two Bash 3 classes, a skip failing the job

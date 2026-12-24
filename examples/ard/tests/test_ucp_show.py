@@ -59,14 +59,13 @@ def test_checkout_prints_the_evidence_link_and_the_sellers_authorization(placed)
 def test_record_prints_the_sellers_signed_order_record(placed):
     deal, _ = placed
     out = json.loads(show.show("record", "kestrel", deal))
-    assert out["record"]["deal_id"] == deal and out["record"]["total"] == 40000 and out["signature"]
+    assert out["effect"]["type"] == "commerce.deal" and out["effect"]["external_ref"] == deal and out["signature"]
 
 
 def test_order_is_read_through_the_records_order_id(placed):
     deal, _ = placed
-    rec = json.loads(show.show("record", "kestrel", deal))["record"]
     out = json.loads(show.show("order", "kestrel", deal))
-    assert out["id"] == rec["order_id"] and out["checkout_id"] == rec["checkout_id"]
+    assert out["id"].startswith("ord_") and out["checkout_id"] == "chk_" + deal[5:]
     assert out["org.agentactioncapsule.shopping.evidence_link"]["deal_id"] == deal
 
 
@@ -106,12 +105,12 @@ def test_key_without_a_demo_home_says_where_it_looked(monkeypatch, tmp_path):
 
 
 def test_main_prints_the_record_exactly_so_its_digest_is_the_one_the_order_names(placed, capsys):
-    import hashlib
+    from agent_action_capsule.canonical import compute_capsule_id
     deal, _ = placed
     assert show.main(["record", "kestrel", deal]) == 0
     printed = capsys.readouterr().out
     order = json.loads(show.show("order", "kestrel", deal))
-    assert hashlib.sha256(printed.encode()).hexdigest() == order["org.agentactioncapsule.shopping.evidence_link"]["deal"]["digest"]
+    assert compute_capsule_id(json.loads(printed)) == order["org.agentactioncapsule.shopping.evidence_link"]["deal"]["digest"]
 
 
 def test_steps_prints_what_the_buyer_sent_and_got_for_find_and_buy(placed, capsys):
@@ -129,8 +128,8 @@ def test_steps_prints_what_the_buyer_sent_and_got_for_find_and_buy(placed, capsy
     assert show.main(["steps", "U4"]) == 0
     u4 = capsys.readouterr().out
     headers = [ln.split()[1:4] for ln in u4.splitlines() if ln.startswith("=== ")]
-    assert headers == [["U4", "kestrel", "create_checkout"], ["U4", "kestrel", "complete_checkout"], ["U4", "kestrel", "get_order"],
-                       ["U4", "kestrel", "ard_get"]]
+    assert headers == [["U4", "kestrel", "create_checkout"], ["U4", "kestrel", "ard_get"], ["U4", "kestrel", "ard_get"], ["U4", "kestrel", "ard_get"],
+                       ["U4", "kestrel", "complete_checkout"], ["U4", "kestrel", "get_order"], ["U4", "kestrel", "ard_get"]]
     assert "checkout_mandate" in u4 and "org.agentactioncapsule.shopping.evidence_link" in u4 and "get_order" in u4
     assert "/records/deal-" in u4  # the record fetch
     assert "BEGIN" not in u4 and "private" not in u4.lower() and "seed" not in u4.lower()  # no key material
@@ -262,7 +261,7 @@ def test_steps_cuts_long_strings_unless_full(tmp_path, monkeypatch, capsys):
 @pytest.mark.parametrize("what", ["checkout", "order"])
 def test_a_record_served_for_another_deal_is_not_followed(placed, monkeypatch, what):
     deal, _ = placed
-    other = json.dumps({"record": {"deal_id": "deal-ffffffffffffffff", "checkout_id": "chk_ffffffffffff", "order_id": "ord_x"}})
+    other = json.dumps({"deal_id": "deal-ffffffffffffffff", "checkout_id": "chk_ffffffffffff", "order_id": "ord_x"})
     monkeypatch.setattr(show.client, "signed_ard", lambda url, private: (lambda path: other))
     with pytest.raises(SystemExit, match="is for deal-ffffffffffffffff"):
         show.show(what, "kestrel", deal)
@@ -287,14 +286,14 @@ def test_a_checkout_or_order_of_another_deal_behind_a_matching_record_is_not_sho
     monkeypatch.setattr(show.client, "signed_caller", caller)
     with pytest.raises(SystemExit, match="not showing it"):
         show.show(what, "kestrel", deal)
-    assert rec["record"]["deal_id"] == deal
+    assert rec["effect"]["external_ref"] == deal
 
 
-def test_the_ucp_runbook_says_the_evidence_link_is_a_demo_form_that_names_no_capsule():
-    """Sherlock's ruling (evidencebook#2011 thread, 2026-12-20): the seller's evidence link carries the signed terms' and order
-    record's digests, not `capsule_id`s, so the walkthrough says so beside the commands that print it."""
+def test_the_ucp_runbook_says_what_the_evidence_link_names_and_that_its_addresses_are_not_pages():
+    """actionstate#2175: the link names capsules; the local demo serves HTTP, so the walkthrough says the https address is
+    a name read through ``ard_get``, never a page to open."""
     from pathlib import Path
     text = (Path(__file__).resolve().parents[1] / "RUNBOOK-UCP.md").read_text()
     part = text[text.index("### See the UCP payloads"):]
-    assert "The evidence link here is a demo form." in part
-    assert "not yet to Agent Action Capsules" in part and "not a `capsule_id`" in part
+    assert "`commerce.terms`" in part and "`commerce.deal`" in part and "`commerce.order_entry`" in part
+    assert "it is not a page to open" in part

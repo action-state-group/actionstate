@@ -3,6 +3,9 @@ cryptography
 pyyaml
 rfc8785
 mcp==2.3.0
+# The seller signs each purchase's capsules (ucp/capsules.py).
+agent-action-capsule==0.25.0
+scitt-cose==0.8.0
 uvicorn
 google-cloud-storage
 # The cases seed (server.py seed-cases) runs judge/run_case_set.py, whose judge (judge/judges/jev_judge.py, mock backend)

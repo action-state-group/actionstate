@@ -128,7 +128,7 @@ import hashlib  # noqa: E402
 from ucp import checkout, shopper  # noqa: E402
 
 COMMITMENT = b'{"key_id": "k", "seller": "alder"}'
-CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
+CARD = {"form": "standard_history/6", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
         "uri": "https://buyer.example/evidence"}
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
 
@@ -146,12 +146,13 @@ def test_a_buyer_finds_buys_and_is_refused_without_a_mandate_over_the_signed_end
         assert {checkout.CAP_CHECKOUT, checkout.CAP_EVIDENCE, checkout.CAP_AP2} <= set(prof["ucp"]["capabilities"])
         offer = shopper.search("alder", call, "badges")[0]
         digest = hashlib.sha256(COMMITMENT).hexdigest()
-        p = shopper.buy(call, offer, 1, CARD, 24000, digest, shopper.Platform(ap2.new_key(), "buyer-platform"), prof["keys"], approved=True)
-        assert p.total_cents == 24000 and p.terms_digest == digest
+        p = shopper.buy(call, offer, 1, CARD, 24000, digest, shopper.Platform(ap2.new_key(), "buyer-platform"), prof["keys"], approved=True,
+                        read=client.signed_ard(e.url, KEY))
+        assert p.total_cents == 24000 and p.terms_digest == prof["ucp"]["capabilities"][checkout.CAP_EVIDENCE][0]["config"]["sealed_terms"]["digest"]
         # no mandate: the same seller places no order
         c = call("create_checkout", {"meta": META, "checkout": {"currency": "USD", checkout.CAP_EVIDENCE: {"buyer_card": CARD},
                                                                 "line_items": [{"item": {"id": "badges-200"}, "quantity": 1}]}})
-        assert c[checkout.CAP_EVIDENCE]["terms"]["uri"] == "https://alder.example/commitments/alder.json"
+        assert c[checkout.CAP_EVIDENCE]["terms"]["document_uri"].endswith("/commitments/alder.json")
         import uuid
         got = call("complete_checkout", {"meta": {**META, "idempotency-key": str(uuid.uuid4())}, "id": c["id"], "checkout": {
             "payment": {"instruments": [{"id": "i", "handler_id": checkout.HANDLER_ID, "type": "simulated", "selected": True}]}}})
