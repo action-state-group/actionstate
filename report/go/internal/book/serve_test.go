@@ -207,7 +207,7 @@ func TestServeManifest(t *testing.T) {
 // TestServeNamesWhereItIsReached: the manifest's request URL starts with
 // --endpoint, an origin, and serve does not start without one.
 func TestServeNamesWhereItIsReached(t *testing.T) {
-	for raw, want := range map[string]string{"https://cases.example.com": "https://cases.example.com", "https://cases.example.com/": "https://cases.example.com", "http://[::1]:8080": "http://[::1]:8080"} {
+	for raw, want := range map[string]string{"https://cases.example.com": "https://cases.example.com", "https://cases.example.com/": "https://cases.example.com", "http://[::1]:8080": "http://[::1]:8080", "https://cases.example.com:65535": "https://cases.example.com:65535"} {
 		got, err := serveOrigin(raw)
 		require.NoError(t, err, raw)
 		assert.Equal(t, want, got)
@@ -215,6 +215,10 @@ func TestServeNamesWhereItIsReached(t *testing.T) {
 	for _, bad := range []string{"cases.example.com", "/x", "ftp://cases.example.com", "https://", "https://u:p@cases.example.com", "https://cases.example.com/x", "https://cases.example.com//", "https://cases.example.com?x", "https://cases.example.com#", "https://cäses.example"} {
 		_, err := serveOrigin(bad)
 		require.ErrorContains(t, err, "--endpoint must be an origin", bad)
+	}
+	for _, bad := range []string{"https://cases.example.com:0", "https://cases.example.com:65536", "http://[::1]:99999999999999999999"} {
+		_, err := serveOrigin(bad)
+		require.ErrorContains(t, err, "from 1 to 65535", bad)
 	}
 	cp := sealedCasePage(t)
 	_, err := invoke(t, "", "serve", "--profile", cp.p.Name, "--page", cp.page, "--listen", "127.0.0.1:0")

@@ -13,6 +13,7 @@ import (
 	"os/signal"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -187,6 +188,11 @@ func serveOrigin(raw string) (string, error) {
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || !serveEndpointHost.MatchString(u.Host) || strings.TrimSuffix(raw, "/") != u.Scheme+"://"+u.Host {
 		return "", cli.InputError("--endpoint must be an origin (https://host or http://host:port), with no path, query or credentials")
+	}
+	if port := u.Port(); port != "" {
+		if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 {
+			return "", cli.InputError("--endpoint names port " + port + ": a port is a number from 1 to 65535")
+		}
 	}
 	return u.Scheme + "://" + u.Host, nil
 }
