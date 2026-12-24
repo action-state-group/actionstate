@@ -673,16 +673,16 @@ func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path st
 	_ = json.Unmarshal(members["derivation"], &derivation)
 	card := derivation == evidencebook.DerivationStandardHistory || keptCard(derivation)
 	// A request that names a profile is in evidence-interop's shape, and the one
-	// who asked reads no other reply: every refusal of it is in that reply. One
-	// for a profile this node does not speak is refused here, before anything
-	// it asks for is weighed, with the profiles it speaks.
+	// who asked reads no other reply. One that does not read as well formed, or
+	// names a profile this node does not speak, is refused in that reply here,
+	// before what it asks for is looked at.
 	_, interop := members["profile"]
 	var check evidencerequest.RequestCheck
 	if interop || card {
 		check = evidencerequest.ParseProfileRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
 		check.Request.Derivation, check.Detail = derivation, unsupportedProfile(check)
 	}
-	if card || check.Detail != "" {
+	if card || interop && (check.Detail != "" || check.Reason == evidencebook.ReasonRequestMalformed) {
 		return s.respondStandardHistory(c, check, raw, requester, path, signer)
 	}
 	// An adjudicator's request for an x-deal-v1 deal's full copy is answered
@@ -691,11 +691,10 @@ func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path st
 		return s.respondAdjudicatorCopy(c, p, raw, requester, path, signer)
 	}
 	if interop {
-		// Any other derivation is above the standard card: held, once the
-		// request reads as well formed. A coverage that is not exactly one
-		// member is no reason to refuse a derivation the holder does not serve:
-		// held, as a deal-shaped one is.
-		if derivation != "" && (check.Reason == "" || check.Reason == evidencebook.ReasonCoverageUnsatisfiable) {
+		// Any other derivation is above the standard card: held, as a
+		// deal-shaped request is. A coverage that is not exactly one member is
+		// no reason to refuse a derivation the holder does not serve.
+		if derivation != "" {
 			answered["subject_kind"] = string(check.Request.Subject.Kind)
 			return s.holdRequest(c, "", answered, derivation)
 		}
