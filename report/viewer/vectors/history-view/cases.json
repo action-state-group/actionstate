@@ -660,13 +660,17 @@
           "w2.example.test"
         ],
         "own_witnesses": [
-          {
-            "place": 0,
-            "own_witness_name": "Directory witness one"
-          },
+          0,
+          1
+        ],
+        "own_witness_details": [
           {
             "place": 1,
             "own_witness_name": "Directory witness two"
+          },
+          {
+            "place": 0,
+            "own_witness_name": "Directory witness one"
           }
         ]
       }

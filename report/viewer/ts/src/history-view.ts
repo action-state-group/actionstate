@@ -149,15 +149,16 @@ export interface HistorySharing {
   /**
    * Places (0-based) in `witnesses` whose key the reader's directory marks as
    * the directory's own (#638). Only with `witnesses`; each place once, within
-   * the list. Absent means no mark. A place may instead be an entry that also gives what the reader's directory says
-   * of that witness (#2555).
+   * the list. Absent means no mark.
    */
-  readonly own_witnesses?: ReadonlyArray<number | HistoryOwnWitness>;
+  readonly own_witnesses?: readonly number[];
+  /** What the reader's directory says of each own witness (#2555): one entry per place in `own_witnesses` at most. */
+  readonly own_witness_details?: readonly HistoryOwnWitness[];
   /** Only with `own_witnesses`: one domain for all of them (#782). A witness's own entry wins over it. */
   readonly own_witness_domain?: string;
 }
 
-/** One own witness of the settings list, with what the reader's own directory says of it (#2555). */
+/** One own witness of the settings list (its place is also in `own_witnesses`), with what the reader's own directory says of it (#2555). */
 export interface HistoryOwnWitness {
   /** Its place (0-based) in `witnesses`. */
   readonly place: number;
@@ -928,6 +929,16 @@ type CheckedSharing = HistorySharing & {
   readonly ownDetails?: ReadonlyMap<number, OwnDetail>;
 };
 
+/** The reader's directory's name of an own witness (#2555); a blank one is none. */
+function readDirectoryName(
+  r: Reader,
+  v: Json,
+  path: string,
+): string | undefined {
+  const s = r.string(v, path, 200);
+  return s === undefined || s.trim() === "" ? undefined : s;
+}
+
 /** A host-given domain: a plain hostname, never a URL or markup (#782). */
 function readDomain(r: Reader, v: Json, path: string): string | undefined {
   const s = r.string(v, path, 253);
@@ -1015,10 +1026,10 @@ function readSlot(
     if (!own)
       r.refuse(`${path}.own_witness_name`, "is only for an own witness");
     else
-      ownName = r.string(
+      ownName = readDirectoryName(
+        r,
         o["own_witness_name"],
         `${path}.own_witness_name`,
-        200,
       );
   }
   if (state === "passed") {
@@ -6966,6 +6977,7 @@ export function buildHistoryView(
       "witnesses",
       "own_witnesses",
       "own_witness_domain",
+      "own_witness_details",
       "share_deal_half",
       "stranger_safe",
       "stranger_may_be_refused",
@@ -6983,7 +6995,6 @@ export function buildHistoryView(
         else r.refuse("input.sharing.witnesses", "is not a list");
       }
       let ownWitnesses: number[] | undefined;
-      const ownDetails = new Map<number, OwnDetail>();
       if ("own_witnesses" in so) {
         ownWitnesses = [];
         if (witnesses === undefined)
@@ -6994,46 +7005,54 @@ export function buildHistoryView(
         else if (Array.isArray(so["own_witnesses"]))
           for (const [i, w] of so["own_witnesses"].entries()) {
             const at = `input.sharing.own_witnesses[${i}]`;
-            const entry =
-              typeof w === "object" && w !== null
-                ? r.object(
-                    w,
-                    at,
-                    ["place", "own_witness_domain", "own_witness_name"],
-                    ["place"],
-                  )
-                : undefined;
-            const place = count(entry ? entry["place"] : w);
+            const place = count(w);
             if (place === undefined || place >= witnesses.length)
               r.refuse(at, "is not a place in the witnesses list");
             else if (ownWitnesses.includes(place))
               r.refuse(at, "is listed twice");
-            else {
-              ownWitnesses.push(place);
-              const domain =
-                entry && "own_witness_domain" in entry
-                  ? readDomain(
-                      r,
-                      entry["own_witness_domain"],
-                      `${at}.own_witness_domain`,
-                    )
-                  : undefined;
-              const name =
-                entry && "own_witness_name" in entry
-                  ? r.string(
-                      entry["own_witness_name"],
-                      `${at}.own_witness_name`,
-                      200,
-                    )
-                  : undefined;
-              ownDetails.set(place, {
-                pointer: `/sharing/own_witnesses/${i}`,
-                domain,
-                name,
-              });
-            }
+            else ownWitnesses.push(place);
           }
         else r.refuse("input.sharing.own_witnesses", "is not a list");
+      }
+      const ownDetails = new Map<number, OwnDetail>();
+      if ("own_witness_details" in so) {
+        const list = so["own_witness_details"];
+        if (Array.isArray(list))
+          for (const [i, w] of list.entries()) {
+            const at = `input.sharing.own_witness_details[${i}]`;
+            const entry = r.object(
+              w,
+              at,
+              ["place", "own_witness_domain", "own_witness_name"],
+              ["place"],
+            );
+            if (!entry) continue;
+            const place = count(entry["place"]);
+            if (place === undefined || !ownWitnesses?.includes(place))
+              r.refuse(at, "is not a place in own_witnesses");
+            else if (ownDetails.has(place)) r.refuse(at, "is listed twice");
+            else
+              ownDetails.set(place, {
+                pointer: `/sharing/own_witness_details/${i}`,
+                domain:
+                  "own_witness_domain" in entry
+                    ? readDomain(
+                        r,
+                        entry["own_witness_domain"],
+                        `${at}.own_witness_domain`,
+                      )
+                    : undefined,
+                name:
+                  "own_witness_name" in entry
+                    ? readDirectoryName(
+                        r,
+                        entry["own_witness_name"],
+                        `${at}.own_witness_name`,
+                      )
+                    : undefined,
+              });
+          }
+        else r.refuse("input.sharing.own_witness_details", "is not a list");
       }
       let strangerSafe: string[] | undefined;
       if ("stranger_safe" in so) {
@@ -7430,6 +7449,19 @@ function drawRowsPage(
       ...(sharing?.witnesses ?? []),
     ].map(witnessKey),
   );
+  // Own witnesses the directory tells apart are two, whatever names the node gave them (#2555).
+  const ownWords = new Set<string>(
+    [
+      ...rows.map((x) => x.witness),
+      ...(chain ? [chain.witness] : []),
+      ...[...(sharing?.ownDetails?.values() ?? [])].map((d) => ({
+        ownDomain: d.domain,
+        ownName: d.name,
+      })),
+    ].flatMap((x) => x.ownDomain ?? x.ownName ?? []),
+  );
+  if (sharing?.own_witness_domain !== undefined)
+    ownWords.add(sharing.own_witness_domain);
   const WITNESS_MARK = "\u0000";
   const witnessMention = (
     raw: string,
@@ -9840,7 +9872,7 @@ function drawRowsPage(
   return {
     ok: true,
     tree:
-      witnessNames.size > 1
+      witnessNames.size > 1 || ownWords.size > 1
         ? tree
         : shortenLaterWitnessMentions(
             tree,

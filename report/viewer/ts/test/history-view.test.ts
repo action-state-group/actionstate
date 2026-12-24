@@ -1615,7 +1615,7 @@ describe("the page names the directory's own witness only on a key mark (#638, #
   });
   const PHRASE = "a witness your directory lists as its own";
   /** A settings list of two own witnesses, `entries` as `own_witnesses`, the chain's witness left unmarked. */
-  const twoOwn = (entries: unknown[], extra: Json = {}): Json => {
+  const twoOwn = (entries: Json[], extra: Json = {}): Json => {
     const m = clone(vectors.cases["mesh-witness-own"] as Json) as Json;
     const chainWitness = (m["chain"] as Json)["witness"] as Json;
     delete chainWitness["own"];
@@ -1624,7 +1624,8 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     const sharing = m["sharing"] as Json;
     delete sharing["own_witness_domain"];
     sharing["witnesses"] = ["node says one", "node says two"];
-    sharing["own_witnesses"] = entries;
+    sharing["own_witnesses"] = [0, 1];
+    sharing["own_witness_details"] = entries;
     Object.assign(sharing, extra);
     return m;
   };
@@ -1656,13 +1657,13 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     ]);
     expect(got.join(" ")).not.toContain("node says");
     expect(
-      drawn(
-        twoOwn([{ place: 0, own_witness_name: "<b>x</b>" }, 1]),
-      ).querySelector("[data-witness-mention] b"),
+      drawn(twoOwn([{ place: 0, own_witness_name: "<b>x</b>" }])).querySelector(
+        "[data-witness-mention] b",
+      ),
     ).toBeNull();
   });
   it("keeps the phrase alone with no directory name, says the domain over a name, and reads the old single domain (#2555)", () => {
-    expect(listed(twoOwn([0, { place: 1 }]))).toEqual([
+    expect(listed(twoOwn([{ place: 1, own_witness_name: "   " }]))).toEqual([
       `true|${PHRASE}`,
       `true|${PHRASE}`,
     ]);
@@ -1694,13 +1695,37 @@ describe("the page names the directory's own witness only on a key mark (#638, #
   it("refuses an own witness entry out of range, twice, or with an unknown member (#2555)", () => {
     for (const entries of [
       [{ place: 2 }],
-      [0, { place: 0 }],
+      [{ place: 0 }, { place: 0 }],
       [{ place: 0, name: "node's" }],
       [{ own_witness_name: "no place" }],
     ])
       expect(
         renderHistoryView(twoOwn(entries), document.createElement("div")),
       ).toBe(false);
+  });
+  it("never calls two own witnesses the witness when the node gave them one name (#2555)", () => {
+    for (const member of ["own_witness_name", "own_witness_domain"]) {
+      const input = twoOwn([
+        { place: 0, [member]: "one.example.test" },
+        { place: 1, [member]: "two.example.test" },
+      ]);
+      (input["sharing"] as Json)["witnesses"] = ["same", "same"];
+      (input["chain"] as Json)["witness"] = clone(
+        (vectors.cases["mesh-witness-own"] as Json)["chain"] as Json,
+      )["witness"];
+      const chainWitness = (input["chain"] as Json)["witness"] as Json;
+      chainWitness["by"] = "same";
+      delete chainWitness["own_witness_domain"];
+      const got = listed(input);
+      expect(got.join(" ")).toContain("one.example.test");
+      expect(got.join(" ")).toContain("two.example.test");
+      expect(got).not.toContain("true|the witness");
+    }
+  });
+  it("refuses details for a witness the list does not mark as own (#2555)", () => {
+    const input = twoOwn([{ place: 1, own_witness_name: "x" }]);
+    (input["sharing"] as Json)["own_witnesses"] = [0];
+    expect(renderHistoryView(input, document.createElement("div"))).toBe(false);
   });
   it("an own witness says no domain unless the host gave one, and says the one it gave as plain text (#782)", () => {
     const m = clone(vectors.cases["mesh-witness-own"]) as Json;

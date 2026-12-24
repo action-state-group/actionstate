@@ -230,10 +230,12 @@ caller passes is drawn as text, never parsed as HTML.
   reader's own directory gives that witness; the page says it in quotes after
   the label, `(“NAME”)`, only when there is no domain for it, and keeps the
   label alone when the host gave neither (#2555). The name is never taken from
-  `by` or `witnesses`, which are the node's words. In the settings list an
-  `own_witnesses` member is a place, or `{place, own_witness_domain,
-  own_witness_name}` so that each own witness has its own words; a member's
-  domain wins over `sharing.own_witness_domain`.
+  `by` or `witnesses`, which are the node's words, and a blank one is none.
+  For the settings list, `sharing.own_witness_details` holds `{place,
+  own_witness_domain, own_witness_name}`, one per place in `own_witnesses`
+  at most, so that each own witness has its own words; its domain wins over
+  `sharing.own_witness_domain`. Own witnesses with different words are never
+  shortened to "the witness".
 - `checks`: one entry per check the caller ran or did not, each an `id` from
   the closed list in the pack (`readable`, `refusal`, `artifact_digest`,
   `card_digest`, `checkpoint_signatures`, `checkpoint_chain`, `consistency`,
@@ -254,8 +256,8 @@ caller passes is drawn as text, never parsed as HTML.
   A Goose node may also state `share_deal_half` and `stranger_safe`, each
   drawn as one line when present. `own_witnesses` marks the places of
   `witnesses` whose key the reader's directory says is its own (#638);
-  `own_witness_domain` is one domain for all of them (#782), and a member of
-  `own_witnesses` may carry its own domain and directory name (#2555).
+  `own_witness_domain` is one domain for all of them (#782);
+  `own_witness_details` gives each its own domain and directory name (#2555).
 - `signer_directory` (optional, deal pages): the HTTPS address signers are
   looked up at, drawn with Muse's disclosure line.
 - `period` (optional): `{from, to}`, drawn in the header.
