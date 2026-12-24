@@ -8,6 +8,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
+	"net/url"
+	"path"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -43,6 +47,22 @@ const (
 // check does.
 const countersignVerifyTimeout = 10 * time.Second
 
+// shownDirectory is the countersigner directory as a receipt page names it. A
+// page is shared, and a local path carries its user's folders and login name,
+// so a file is named without its path; a URL keeps its host and path, never
+// its user, query or fragment (actionstate#3147).
+func shownDirectory(source string) string {
+	if !strings.Contains(source, "://") {
+		return filepath.Base(source)
+	}
+	u, err := url.Parse(source)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
+		return path.Base(source)
+	}
+	u.User, u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = nil, "", false, "", ""
+	return u.String()
+}
+
 // v0CountersignMember is the countersign member for the copy value: nil when
 // it carries no countersignatures. When they cannot be checked (the
 // directory cannot be read, or the array is malformed), the member is
@@ -72,5 +92,5 @@ func v0CountersignMember(ctx context.Context, value map[string]interface{}, dire
 	for i, r := range reports {
 		entries[i] = r
 	}
-	return map[string]any{"directory": directory, "countersignatures_sha256": hex.EncodeToString(sum[:]), "entries": entries}
+	return map[string]any{"directory": shownDirectory(directory), "countersignatures_sha256": hex.EncodeToString(sum[:]), "entries": entries}
 }
