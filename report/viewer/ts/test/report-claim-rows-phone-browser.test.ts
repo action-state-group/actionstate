@@ -432,6 +432,19 @@ describe.skipIf(executablePath === undefined)(
             };
           }),
         ).toEqual({ same: true, breaks: 2 });
+        // 12 UTF-16 units but 11 code points: still a long name.
+        expect(
+          await page.evaluate(() => {
+            const span = document.createElement("span");
+            span.textContent = "\u{1F600}abcd_efghi";
+            (
+              window as unknown as {
+                Tree: { allowBreaks: (el: HTMLElement) => void };
+              }
+            ).Tree.allowBreaks(span);
+            return span.querySelectorAll("wbr").length;
+          }),
+        ).toBe(1);
       } finally {
         await page.close();
       }

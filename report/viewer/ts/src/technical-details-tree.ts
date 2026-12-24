@@ -37,7 +37,8 @@ export const dom: TreeFactory<Node> = (tag, attrs, ...children) => {
 /** Where a long name may take a second line: after "_" or ".", and after "(". */
 const NAME_BREAK = /(?<=[_.(])(?=[A-Za-z"])/gu;
 /** A run of this many characters or more may not fit a narrow box. */
-const LONG_RUNS = /\S{12,}/gu;
+// No "u": the length is counted in UTF-16 units, as a string's length is.
+const LONG_RUNS = /\S{12,}/g;
 /** A command's flag stays with its dashes, up to its first inner hyphen. */
 const FLAGS = /--[A-Za-z0-9]+-?/gu;
 
