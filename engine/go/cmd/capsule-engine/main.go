@@ -100,7 +100,8 @@ func main() {
 }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	err := dispatch(args, stdin, stdout, stderr)
+	printed := &counted{w: stdout}
+	err := dispatch(args, stdin, printed, stderr)
 	switch {
 	case err == nil:
 		return 0
@@ -112,7 +113,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	default:
 		fmt.Fprintln(stderr, "capsule-engine: "+oneLine(err.Error()))
 	}
-	writeFailure(stdout, err)
+	// Output already begun (a write that failed part way) takes no second object: it would not parse.
+	if printed.n == 0 {
+		writeFailure(stdout, err)
+	}
 	return exitUnusable
 }
 
@@ -226,10 +230,10 @@ func validated(p *admission.Pack, stdout io.Writer) error {
 		DefinitionDigest string `json:"definition_digest"`
 	}{"admission", p.ID, p.Digest})
 	if err != nil {
-		return err
+		return failed(err)
 	}
 	_, err = fmt.Fprintln(stdout, string(out))
-	return err
+	return failed(err)
 }
 
 // oneLine is msg as one line of text: a line break (with a carriage return

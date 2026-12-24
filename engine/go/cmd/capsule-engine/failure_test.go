@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -57,6 +59,75 @@ func TestAFailedOwnStepIsOperationFailed(t *testing.T) {
 	writeFailure(&out, errors.Join(external.ErrDefect))
 	if out.String() != ownFailure {
 		t.Errorf("a checker's defect: %q", out.String())
+	}
+}
+
+// broken takes n bytes, then fails.
+type broken struct {
+	n   int
+	got bytes.Buffer
+}
+
+func (w *broken) Write(p []byte) (int, error) {
+	k := min(len(p), w.n)
+	w.n -= k
+	w.got.Write(p[:k])
+	if k < len(p) {
+		return k, io.ErrShortWrite
+	}
+	return k, nil
+}
+
+// Output that fails part way takes no second object; output that never began
+// gets the operation_failed one only if a later write reaches the reader.
+func TestAFailedWriteAppendsNothingToHalfAnAnswer(t *testing.T) {
+	pack := []string{"admission", "validate", "--pack", filepath.Join(vectorDir, "admission-retail-1.0.0", "pack-definition.json")}
+	var errs bytes.Buffer
+	half := &broken{n: 10}
+	if code := run(pack, strings.NewReader(""), half, &errs); code != exitUnusable || half.got.Len() != 10 {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, half.got.String(), errs.String())
+	}
+	once := &failOnce{}
+	if code := run(pack, strings.NewReader(""), once, &errs); code != exitUnusable || once.got.String() != ownFailure {
+		t.Errorf("exit %d, stdout %q", code, once.got.String())
+	}
+}
+
+// failOnce refuses the first write whole and takes the rest.
+type failOnce struct {
+	failed bool
+	got    bytes.Buffer
+}
+
+func (w *failOnce) Write(p []byte) (int, error) {
+	if !w.failed {
+		w.failed = true
+		return 0, io.ErrShortWrite
+	}
+	return w.got.Write(p)
+}
+
+// A reader that has closed stdout still gets exit 2 and the stderr line, not a
+// SIGPIPE death.
+func TestAClosedStdoutKeepsExit2(t *testing.T) {
+	if os.Getenv("CAPSULE_ENGINE_TEST_MAIN") == "1" {
+		os.Args = []string{"capsule-engine", "guard", "check", "--no-such-flag"}
+		main()
+		return
+	}
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = r.Close()
+	defer w.Close()
+	var errs bytes.Buffer
+	cmd := exec.Command(os.Args[0], "-test.run=^TestAClosedStdoutKeepsExit2$")
+	cmd.Env = append(os.Environ(), "CAPSULE_ENGINE_TEST_MAIN=1")
+	cmd.Stdout, cmd.Stderr = w, &errs
+	var exit *exec.ExitError
+	if err := cmd.Run(); !errors.As(err, &exit) || exit.ExitCode() != exitUnusable || !strings.Contains(errs.String(), "usage") {
+		t.Errorf("%v, stderr %q", err, errs.String())
 	}
 }
 

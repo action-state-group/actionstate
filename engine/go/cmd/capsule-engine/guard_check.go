@@ -21,7 +21,7 @@ import (
 // never printed.
 //
 // Exit status as for the other commands: 0 when a result was printed,
-// whatever its verdict; 2 otherwise, with nothing on stdout and one line on
+// whatever its verdict; 2 otherwise, with only the failure object on stdout and one line on
 // stderr that names no value from the input: a decode or check failure says
 // which step refused and nothing of the record.
 //

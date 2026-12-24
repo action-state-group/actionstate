@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"os/signal"
+	"syscall"
 
 	"github.com/action-state-group/actionstate/engine/go/guard/external"
 )
@@ -21,6 +23,18 @@ func failed(err error) error {
 		return nil
 	}
 	return ownStep{err}
+}
+
+// counted is a writer that remembers how much reached it.
+type counted struct {
+	w io.Writer
+	n int
+}
+
+func (c *counted) Write(p []byte) (int, error) {
+	n, err := c.w.Write(p)
+	c.n += n
+	return n, err
 }
 
 // failureObject is the capsule-cli-result/v1 object exit 2 prints on stdout
@@ -43,6 +57,8 @@ func writeFailure(stdout io.Writer, err error) {
 		o.Requirement, o.ErrorClass = "other", "operation_failed"
 		o.Reason = "That step didn't finish. I'll check what happened before I try it again."
 	}
-	// The status and the stderr line stand if stdout cannot be written.
+	// The status and the stderr line stand if stdout cannot be written: a reader
+	// that closed the pipe must not turn exit 2 into death by SIGPIPE.
+	signal.Ignore(syscall.SIGPIPE)
 	_ = json.NewEncoder(stdout).Encode(o)
 }

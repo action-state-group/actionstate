@@ -69,7 +69,7 @@ func TestGuardCheckAcceptsASellersV1Commit(t *testing.T) {
 	}
 }
 
-// TestGuardCheckRefusals: every refusal exits 2 with nothing on stdout and
+// TestGuardCheckRefusals: every refusal exits 2 with only the failure object on stdout and
 // one line on stderr that repeats no value of the input.
 func TestGuardCheckRefusals(t *testing.T) {
 	good, err := os.ReadFile(filepath.Join(emitDir, "pay-no-history.json"))
