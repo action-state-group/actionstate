@@ -12,7 +12,7 @@ receipt shape (vector-only, §9).
 
 The set, ``vectors/inference-service-history-v3/``, is built on
 ``generate_inference_service_history_v2_vectors.py``: the same node stream, card, period policy
-(floor 5) and envelopes under ``evidence-interop/1``, with definitions naming ``/3``.
+(floor 5) and envelopes under ``evidence-interop/3``, with definitions naming ``/3``.
 
 Every expected status and line is stated by hand from the profile text; nothing here runs a
 verifier. Deterministic. ``README.md`` is never rewritten, and every file in the set is listed in
@@ -40,7 +40,7 @@ DETAILED = "service_history_detail_example/3"
 README = "testdata/inference-service-history-v3/README.md"
 WITNESS_READ = "node: witness configuration when each checkpoint was cut"  # §4.1 under /3
 STATUS = ("Conformance vectors for inference-service-history/3 of the informational Inference-Service "
-          "History Profile, over evidence-interop/1. Every key is a test key derived from a public seed; "
+          "History Profile, over evidence-interop/3. Every key is a test key derived from a public seed; "
           "never use one for anything else.")
 PENDING, NO_WITNESS = "card.witness_pending", "card.no_witness"  # the -3 pack's keys (§5.2)
 ARTIFACT_FAIL = g.STANDARD_PROPS[:g.STANDARD_PROPS.index("artifact_form") + 1]  # §8.3

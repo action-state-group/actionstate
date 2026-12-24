@@ -25,7 +25,6 @@ import argparse
 import copy
 import importlib
 import json
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -252,7 +251,7 @@ AUDIT_NAME = "service_history_receipt_audits_example/4"
 AUDIT_RESULTS = ["passed", "failed"]  # §5.4: the order the counting table lists them in
 AUDIT_UNIT = "receipt_audits"
 AUDIT_STATUS = ("Conformance vectors for the receipt audit counts member of inference-service-history/4 of the "
-                "informational Inference-Service History Profile, over evidence-interop/1. Every key is a test key "
+                "informational Inference-Service History Profile, over evidence-interop/3. Every key is a test key "
                 "derived from a public seed; never use one for anything else.")
 EPOCH = datetime(2026, 10, 1, tzinfo=timezone.utc)
 
@@ -329,7 +328,7 @@ def audit_counts(held: list[dict[str, int]] = HELD_AUDITS) -> dict:
 
 
 def audit_definition(with_verdicts: bool = False, audits: bool = True) -> dict:
-    v3 = importlib.import_module("generate_inference_service_history_v3_vectors")  # switches g to evidence-interop/1
+    v3 = importlib.import_module("generate_inference_service_history_v3_vectors")
     d = v3.standard_definition()
     members = [m for m in d["members"]]
     if with_verdicts:
@@ -349,24 +348,8 @@ def audit_definition(with_verdicts: bool = False, audits: bool = True) -> dict:
 
 
 def audit_cases() -> dict:
-    """The receipt audit set. It is built under evidence-interop/1 and ``/4``, so the generator's switches
-    (``use_profile`` when the ``/1`` generator is imported) are restored before this returns."""
-    saved = (g.PROFILE, g.DEFAULT_OUT, g.SET, g.STATUS)
-    names = [f"generate_inference_service_history_v{n}_vectors" for n in (1, 2, 3)]
-    fresh = [n for n in names if n not in sys.modules]
-    try:
-        v2, v3 = importlib.import_module(names[1]), importlib.import_module(names[2])
-        g.PROFILE = "evidence-interop/1"
-        return _audit_cases(v2, v3)
-    finally:
-        g.PROFILE, g.DEFAULT_OUT, g.SET, g.STATUS = saved
-        # A module imported only for this set is dropped, so that a later import in this process runs its own
-        # ``use_profile(1)`` again instead of finding the switch undone above.
-        for n in fresh:
-            sys.modules.pop(n, None)
-
-
-def _audit_cases(v2: Any, v3: Any) -> dict:
+    """The receipt audit set, built under evidence-interop/3 and ``/4``."""
+    v2, v3 = (importlib.import_module(f"generate_inference_service_history_v{n}_vectors") for n in (2, 3))
     out: list[dict] = []
     stream = audit_stream()
     d, d_both = audit_definition(), audit_definition(with_verdicts=True)
@@ -583,7 +566,7 @@ def _audit_cases(v2: Any, v3: Any) -> dict:
     ids = [c["id"] for c in out]
     assert len(ids) == len(set(ids)), "duplicate case id"
     return {
-        "set": AUDIT_SET, "status": AUDIT_STATUS, "profile": "evidence-interop/1", "history_profile": AUDIT_PROFILE,
+        "set": AUDIT_SET, "status": AUDIT_STATUS, "profile": "evidence-interop/3", "history_profile": AUDIT_PROFILE,
         "spec": SPEC, "example_definitions": [AUDIT_NAME],
         "test_keys": {"note": "TEST-ONLY. Each private key is the 32-byte Ed25519 seed SHA-256(seed_label).",
                       "keys": {n: {"seed_label": g.SEED_LABELS[n], "public": g.PUB[n]} for n in g.SEED_LABELS}},

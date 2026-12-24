@@ -6,12 +6,12 @@
   "files": [
     {
       "path": "receipt-audit-vectors.json",
-      "sha256": "5d921ca777f41b06362756170daad39c0e154b40da37166917ea7af32925dc2f",
+      "sha256": "707ca56e760191cc58aafbade0200fdd45b1a88cab6c4036e487b8c0eaeb318f",
       "count": 36
     },
     {
       "path": "vectors.json",
-      "sha256": "102609bec7c5a1fc496d4dde63bdd0ca64994175b6321e156e0f568ed038554b",
+      "sha256": "6c0b52eaba0e892f484944306daf910e9a5043a6313e3fcded1a570e6bb2f610",
       "count": 15
     }
   ]

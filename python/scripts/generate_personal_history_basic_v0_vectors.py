@@ -32,12 +32,13 @@ from typing import Any
 import history_frame
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from generate_interop_profile_v0_vectors import (
+from generate_interop_profile_vectors import (
     KINDS,
     PROFILE,
     REFUSAL_PROPS,
     b64u,
     cbor,
+    cose_sign1,
     env_props,
     hash_pospair64,
     included_root,
@@ -45,6 +46,7 @@ from generate_interop_profile_v0_vectors import (
     index_height,
     jcs,
     json_digest,
+    leaf,
     mapped,
     mmr_peaks,
     ref,
@@ -67,16 +69,17 @@ RUN = DEFAULT_OUT / "responder-run.json"
 SET = "aac-personal-history-basic-v0"
 SPEC = "spec/personal-agent-history-profile-v0.md"
 STATUS = ("Conformance vectors for the informational Personal-Agent History Profile v0, Basic level, "
-          "over evidence-interop/0. Every key is a test key derived from a public seed; never use one "
+          "over evidence-interop/3. Every key is a test key derived from a public seed; never use one "
           "for anything else.")
 HISTORY = "personal_history_basic/1"
 J = "application/json"
 
-# The responder that produced responder-run.json, and the commit it ran at.
+# The responder that produced responder-run.json, and the commit it ran at. That repository carries a
+# copy of this set, so its history names the commit.
 RESPONDER = {
-    "repository": "https://github.com/action-state-group/evidencebook",
-    "commit": "14049a70ddb19d7010624e740d97b5e62ddad17b",
-    "entry_point": "Book.Respond, driven by producer/main.go from the repository's test/interop/ directory",
+    "repository": "https://github.com/action-state-group/capsule-evidence",
+    "commit": "the last one that changed go/vectors/testdata/personal-history-basic-v0/responder-run.json",
+    "entry_point": "Book.Respond of go/store, driven by producer/main.go",
 }
 
 SEED_LABELS = {
@@ -126,12 +129,12 @@ TICK_ROOTS = [sha(f"personal-agent-history-profile-v0 conformance vectors: tick 
 
 def tick_checkpoint(entries: list[bytes], prev_entries: int, issued_at: str) -> dict:
     """The tick log's checkpoint over ``entries`` in IP §6.2.1's one form, signed by the holder log
-    key, with the MMR consistency proof from its ``prev_entries`` checkpoint. The MMR is IP §10.1's
-    (leaf value SHA-256(0x00 || E)), and ``sub`` is the bare log id of CLL 0.9 (CLL -02)."""
+    key, with the MMR consistency proof from its ``prev_entries`` checkpoint. The MMR, its leaf and the
+    checkpoint's claims are IP §10.1's (CLL -04), and ``sub`` is the bare log id."""
     db: list[bytes] = []
     sizes = {0: 0}
     for n, e in enumerate(entries):
-        db.append(sha(b"\x00" + e))
+        db.append(leaf(len(db), e))
         g = 0
         while index_height(len(db)) > g:
             i = len(db)
@@ -140,27 +143,23 @@ def tick_checkpoint(entries: list[bytes], prev_entries: int, issued_at: str) -> 
         sizes[n + 1] = len(db)
     size, prev_size = sizes[len(entries)], sizes[prev_entries]
     commitment = [db[p] for p in mmr_peaks(size - 1)]
-    prev_commitment = [db[p] for p in mmr_peaks(prev_size - 1)] if prev_size else []
-    sub = TICK_LOG
-    protected = cbor({1: -8, 4: bytes.fromhex(PUB["holder-log"]), 15: {1: TICK_LOG, 2: sub}})
-    payload = cbor({"kind": "cll-checkpoint", "log_size": len(entries), "prev_size": prev_entries,
-                    "issued_at": issued_at, "commitment": cbor(commitment),
-                    "prev_commitment": cbor(prev_commitment) if prev_size else b""})
-    sig = PRIV["holder-log"].sign(cbor(["Signature1", protected, b"", payload]))
-    out = {"checkpoint": b"\xd2" + cbor([protected, {}, payload, sig]), "commitment": commitment,
-           "log_key": {"iss": TICK_LOG, "sub": sub, "kid": PUB["holder-log"]}}
-    if prev_size:
-        paths, roots = [], []
-        for p in mmr_peaks(prev_size - 1):
-            path = [db[j] for j in inclusion_path(p, size - 1)]
-            paths.append(path)
-            r = included_root(p, db[p], path)
-            if not roots or roots[-1] != r:
-                roots.append(r)
-        right = commitment[len(roots):]
-        assert roots + right == commitment
-        out["consistency"] = cbor([prev_size, size, paths, right])
-    return out
+    prev_commitment = [db[p] for p in mmr_peaks(prev_size - 1)]
+    paths, roots = [], []
+    for p in mmr_peaks(prev_size - 1):
+        path = [db[j] for j in inclusion_path(p, size - 1)]
+        paths.append(path)
+        r = included_root(p, db[p], path)
+        if not roots or roots[-1] != r:
+            roots.append(r)
+    right = commitment[len(roots):]
+    assert roots + right == commitment
+    consistency = cbor([prev_size, size, paths, right])
+    header = {1: -8, 4: bytes.fromhex(PUB["holder-log"]), 15: {1: TICK_LOG, 2: TICK_LOG}}
+    claims = {"kind": "cll-checkpoint", "log_size": size, "prev_size": prev_size, "leaf_count": len(entries),
+              "issued_at": issued_at, "cadence": 900, "commitment": b"".join(commitment),
+              "prev_commitment": b"".join(prev_commitment), "consistency_proof": consistency}
+    return {"checkpoint": cose_sign1(header, claims, PRIV["holder-log"].sign), "consistency": consistency,
+            "log_key": {"iss": TICK_LOG, "sub": TICK_LOG, "kid": PUB["holder-log"]}}
 
 
 EARLIER_TICK = tick_checkpoint(TICK_ROOTS[:3], 2, "2026-10-15T00:10:00Z")

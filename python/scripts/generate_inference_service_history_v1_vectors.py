@@ -10,7 +10,7 @@ the total fixes each of them, so it is withheld ``complementary``, even when it 
 too. A dimension cell is listed only for a value the period counted.
 
 These cases are built on ``generate_inference_service_history_v0_vectors.py``'s Standard History
-under ``evidence-interop/1``: the same node stream, card, period policy (floor 5) and envelopes,
+under ``evidence-interop/3``: the same node stream, card, period policy (floor 5) and envelopes,
 with definitions naming ``inference-service-history/1`` and 2 October's cells replaced by the
 table each case is about. The counts carry no records (§4.2), so a table need not match the card's
 log sizes. Two cases add the verdict counts member of
@@ -33,7 +33,6 @@ import generate_inference_service_history_v0_vectors as g
 import generate_inference_service_history_verdicts_v0_vectors as gv
 import history_frame
 
-g.use_profile(1)
 
 ROOT = g.ROOT
 DEFAULT_OUT = ROOT / "testdata" / "inference-service-history-v1"
@@ -44,7 +43,7 @@ STANDARD = "service_history_example/1"
 VERDICTS = "service_history_verdicts_example/1"
 FLOOR = g.POLICY["floor"]
 STATUS = ("Conformance vectors for inference-service-history/1 of the informational Inference-Service "
-          "History Profile, over evidence-interop/1. Every key is a test key derived from a public seed; "
+          "History Profile, over evidence-interop/3. Every key is a test key derived from a public seed; "
           "never use one for anything else.")
 
 
