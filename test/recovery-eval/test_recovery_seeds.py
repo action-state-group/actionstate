@@ -1102,12 +1102,16 @@ class PackFixtureCounterexamples(unittest.TestCase):
         sys.path.insert(0, str(root / "compiler"))
         import wording_pack
         compiled = root / "packs" / "everyday-rules" / "compiled"
+        raw, digest = (compiled / "wording.en.json").read_bytes(), (compiled / "wording.en.sha256").read_text().split()[0]
         try:
-            wording_pack.check_bytes((compiled / "wording.en.json").read_bytes(),
-                                     (compiled / "wording.en.sha256").read_text().split()[0])
+            wording_pack.check_bytes(raw, digest)
         except wording_pack.PackError as e:
-            # Only a missing capability skips (no capsulectl, no book plugin, too old for the verb); any other answer fails.
-            if not any(m in str(e) for m in ("cannot run ", "unknown command", "has no `capsulectl")):
+            # Only a missing capability skips: no capsulectl, no book plugin, or one too old to have the verb (it prints
+            # its parent's help). A check result that disagrees, or any other answer, fails.
+            said = subprocess.run([wording_pack.selected_capsulectl(), *wording_pack.VERB, "--wording",
+                                   str(compiled / "wording.en.json"), "--wording-digest", digest],
+                                  capture_output=True, text=True).stdout if "has no `capsulectl" in str(e) else ""
+            if "wording_sha256" in said or not any(m in str(e) for m in ("cannot run ", "unknown command", "has no `capsulectl")):
                 raise
             raise unittest.SkipTest(f"needs capsulectl v0.1.15 or later with the book plugin (`capsulectl book report "
                                     f"check-wording`): {e}")
