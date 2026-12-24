@@ -67,6 +67,7 @@ import argparse
 import datetime
 import functools
 import hashlib
+import importlib.util
 import json
 import pathlib
 import re
@@ -1414,6 +1415,18 @@ def write_compiled(source, source_dir, out_abs, out_rel):
     }
 
 
+def unreadable_source(cmd):
+    """The R1 failure object (python/evidencebook/failure.py, loaded by its path as examples/ard/r1.py loads it) beside
+    this script's own `valid` and `issues`, for a source it may not read."""
+    path = pathlib.Path(__file__).resolve().parents[1] / "python" / "evidencebook" / "failure.py"
+    spec = importlib.util.spec_from_file_location("compiler_evidencebook_failure", path)
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    return helper.failure("other", retryable=True, actions=[f"pack_compile.py {cmd}"], valid=False,
+                          issues=["the pack source could not be read: permission denied",
+                                  "If it fails the same way again, stop and report it: the file's permissions need fixing."])
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1429,7 +1442,11 @@ def main(argv):
     p_project.add_argument("source", type=pathlib.Path)
 
     args = ap.parse_args(argv)
-    text = args.source.read_text()
+    try:
+        text = args.source.read_text()
+    except PermissionError:  # another process may hold the file: the same command again is safe (#2950)
+        print(json.dumps(unreadable_source(args.cmd), indent=2))
+        return 1
     source = load_source(text)
     issues = validate_source(source, args.source.parent)
     if admission_pack.is_admission(source):

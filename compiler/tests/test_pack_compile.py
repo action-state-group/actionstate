@@ -4,7 +4,9 @@ report-template seam.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import contextlib
 import copy
+import io
 import json
 import pathlib
 import os
@@ -967,6 +969,44 @@ class ReportCards(unittest.TestCase):
         for script, want in ((None, "cannot run"), ("echo no such command >&2; exit 2", "no such command"),
                              ("echo help", "listed no report cards"), ("""echo '{"cards": []}'""", "listed no report cards")):
             self.assertIn(want, " | ".join(self.issues(script)), script)
+
+
+class UnreadableSource(unittest.TestCase):
+    """A source the compiler may not read fails with an R1 object naming the one safe step: the same command (#2950)."""
+
+    def test_permission_denied_is_retryable(self):
+        real = pathlib.Path.read_text
+
+        def denied(path, *a, **kw):  # only the source: the helper and everything else still reads
+            if path.name == "held.yaml":
+                raise PermissionError(13, "Permission denied", str(path))
+            return real(path, *a, **kw)
+
+        out = io.StringIO()
+        with mock.patch.object(pathlib.Path, "read_text", denied), contextlib.redirect_stdout(out):
+            code = pack_compile.main(["validate", "held.yaml"])
+        got = json.loads(out.getvalue())
+        self.assertEqual(code, 1)
+        self.assertFalse(got["valid"])
+        self.assertIn("stop and report it", got["issues"][1])
+        self.assertIs(got["retryable"], True)
+        self.assertEqual(got["available_actions"], [{"action": "pack_compile.py validate"}])
+        self.assertEqual(got["spec_version"], "capsule-cli-result/v1")
+        self.assertNotIn("held.yaml", out.getvalue())
+
+    def test_an_output_folder_it_may_not_write_is_a_plain_stop(self):
+        source = REPO_ROOT / "packs" / "airline-support-outcomes" / "pack-source.yaml"
+        out = io.StringIO()
+        with mock.patch.object(pack_compile, "validate_source", return_value=[]), \
+                mock.patch.object(pack_compile, "resolve_out_dir", return_value=(pathlib.Path("out/x"), "out/x")), \
+                mock.patch.object(pack_compile, "write_compiled", side_effect=PermissionError(13, "Permission denied")), \
+                contextlib.redirect_stdout(out), self.assertRaises(PermissionError):
+            pack_compile.main(["compile", str(source), "--out", "out/x"])
+        self.assertNotIn("retryable", out.getvalue())
+
+    def test_a_missing_source_is_not_marked(self):
+        with self.assertRaises(FileNotFoundError):
+            pack_compile.main(["validate", "no-such-pack.yaml"])
 
 
 if __name__ == "__main__":
