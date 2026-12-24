@@ -510,7 +510,7 @@ class Party:
                 return t
             sent = sent or (wait.first is not None and not _on_backoff(t))
             if say:
-                say("waiting for the next scheduled checkpoint, at most a minute")
+                say("waiting for your next scheduled checkpoint, at most a minute")
                 say = None
             time.sleep(1)
             if time.monotonic() >= stop:

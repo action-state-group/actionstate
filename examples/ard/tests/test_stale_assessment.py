@@ -21,7 +21,7 @@ def assessed(session, monkeypatch):  # noqa: F811
     session.evidence = {key: object() for key in session.assessed}
     session.keys = {key: key for key in session.assessed}
     session.pack = None
-    session.maya.stamp = lambda: {}
+    session.maya.wait_checkpoint = lambda *a, **k: {}
 
     def assess(maya, ev, seller_key, price_msat, pack):
         now["prices"].append(price_msat)
@@ -81,7 +81,7 @@ def test_records_that_cannot_be_read_at_buy_pay_nothing_and_leave_no_go(assessed
 
     def refuse():
         raise ds.pt.Refused("capsulectl: no")
-    monkeypatch.setattr(s.maya, "stamp", refuse)
+    monkeypatch.setattr(s.maya, "wait_checkpoint", lambda *a, **k: refuse(), raising=False)
     out = ds.ard_pick("kestrel")
     assert "I could not check my records on Kestrel Print again" in out and sent == [], out
     assert "kestrel" not in s.assessed and "kestrel" not in s.picked

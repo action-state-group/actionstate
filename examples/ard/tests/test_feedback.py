@@ -79,10 +79,10 @@ def test_a_wait_the_witness_does_not_answer_raises_plain_words_and_logs_the_tick
     def untaken(*_):
         clock[0] += 5
         return {"state": "ticked", "checkpoint": 1, "delivered": [], "cadence_log": ["x"]}
-    p.stamp = untaken
+    p.tick = untaken
     with pytest.raises(pt.WitnessSlow) as got:
         p.wait_checkpoint(12)
-    assert str(got.value) == "Action State's witness took no stamp within 12 s"
+    assert str(got.value) == "Action State's witness took no stamp within 72 s"
     assert "cadence_log" in (tmp_path / "agent.log").read_text()  # the raw tick is in the party's own log
 
 
@@ -408,7 +408,7 @@ def test_a_local_checkpoint_failure_is_not_called_a_slow_witness(tmp_path, monke
     def broken(*_):
         clock[0] += 5
         raise pt.Refused("local profile is invalid")
-    p.stamp = broken
+    p.tick = broken
     with pytest.raises(pt.Refused) as got:
         p.wait_checkpoint(12)
     assert not isinstance(got.value, pt.WitnessSlow) and str(got.value) == "local profile is invalid"

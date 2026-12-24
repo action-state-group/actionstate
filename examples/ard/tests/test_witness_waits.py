@@ -146,7 +146,7 @@ class SellerParty:
         self.calls, self.logged, self.fail = [], [], fail
         self.dir = Path("/nonexistent")
 
-    def wait_checkpoint(self, seconds=0, say=None):
+    def wait_checkpoint(self, seconds=0, say=None, witness=True):
         self.calls.append(seconds)
         if self.fail:
             raise self.fail
@@ -173,7 +173,7 @@ def test_the_seller_activity_waits_for_a_stamp_before_it_reads_and_a_slow_one_ne
     monkeypatch.setattr(flow, "rulings_entered", lambda p: order.append("rulings") or {})
     monkeypatch.setattr(flow, "read_card", lambda b: order.append("card") or (
         {"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}}, {"anchor_time": AT}, None))
-    sel.party.wait_checkpoint = (lambda f: lambda seconds=0, say=None: order.append("stamp") or f(seconds))(
+    sel.party.wait_checkpoint = (lambda f: lambda seconds=0, say=None, witness=True: order.append("stamp") or f(seconds))(
         sel.party.wait_checkpoint)
     out = ds.ard_seller_activity()
     assert order[0] == "stamp" and order.index("stamp") < order.index("rulings") < order.index("card"), order
@@ -234,7 +234,7 @@ def test_the_seller_tool_has_one_bound_for_the_checkpoint_and_the_rulings_stamp(
     sel = flow.SellerAgent.__new__(flow.SellerAgent)
     sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrel Print", "kestrel", Path("/x")
     sel.party = SellerParty()
-    sel.party.wait_checkpoint = lambda seconds=0, say=None: clock.__setattr__("now", clock.now + 30) or {}
+    sel.party.wait_checkpoint = lambda seconds=0, say=None, witness=True: clock.__setattr__("now", clock.now + 30) or {}
     monkeypatch.setattr(ds, "time", SimpleNamespace(monotonic=lambda: clock.now,
                                                     sleep=lambda s: clock.__setattr__("now", clock.now + max(s, 1))))
     monkeypatch.setattr(ds, "seller", lambda: sel)
