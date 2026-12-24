@@ -57,6 +57,7 @@ RETENTION_S = 24 * 3600  #: a stored reply is kept until this long after the lat
 PENDING_NO_DEADLINE_S = 7 * 24 * 3600  #: a held request that names no deadline is kept this long from the request
 RETRY_AFTER_S = 5
 MAX_KEPT_REFUSALS = 200  #: refusals this API made itself and keeps for a retry (a flood past it is refused unkept, never allowed to grow the book)
+MAX_NONCE = 256  #: a longer nonce is ``request_malformed``, unkept: it bounds every record, so kept refusals cannot fill the store
 MAX_DEADLINE_S = 7 * 86400  #: a request naming a deadline further off is refused (its reply would be kept 24 h past it)
 PENDING_RESERVE = 64 << 10  #: room each held request keeps in the book's size limit for its final reply
 STAMP_ROOM = 256 << 10  #: room kept besides, while a request is held, for the stamps instances make when they start (a few KiB each)
@@ -298,7 +299,7 @@ class EvidenceHttp:
         except ValueError:
             doc = None
         nonce = doc.get("nonce") if isinstance(doc, dict) else None
-        if not isinstance(nonce, str) or not nonce:  # an authenticated request MUST carry a nonce
+        if not isinstance(nonce, str) or not 0 < len(nonce) <= MAX_NONCE:  # an authenticated request MUST carry a nonce
             return self._refused(body, "request_malformed")
         digest = request_digest(body)
 

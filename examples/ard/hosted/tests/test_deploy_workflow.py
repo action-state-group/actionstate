@@ -477,3 +477,12 @@ def test_the_install_downloads_a_company_set_from_the_actionstate_release(tmp_pa
     assert any(u.endswith("action-state-group/actionstate/releases/download/actionstate/v1.2.3/capsule-engine-v1.2.3-linux-amd64") for u in urls)
     assert not any("evidencebook/releases/download/" in u for u in urls)
     assert "capsulectl: v1.2.3" in record.splitlines()
+
+
+def test_both_sellers_answer_evidence_requests_over_https_and_cases_does_not():
+    """#3229: the switch is part of the seller deploy, so a redeploy never drops it."""
+    deploys = [line for line in WF.read_text().splitlines() if '--set-env-vars "' in line]
+    sellers = [line for line in deploys if "ARD_HOSTED_BOOK=shared" in line]
+    assert len(sellers) == 1 and "|ARD_HOSTED_EVIDENCE_HTTP=1" in sellers[0]  # one line, run for each of $SELLERS
+    assert 'echo "SELLERS=alder kestrel"' in WF.read_text()
+    assert not any("ARD_HOSTED_EVIDENCE_HTTP" in line for line in deploys if line not in sellers)
