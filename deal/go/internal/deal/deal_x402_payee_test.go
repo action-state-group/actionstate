@@ -123,3 +123,14 @@ func TestAnAddressBecomesKnownOnlyWhenThePaymentWentAhead(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, changed(check(open("x402"), otherAddress)))
 }
+
+// A deal that named its shop only as the payee still pauses when the checkout names another shop.
+func TestAShopNamedAsThePayeeIsStillCompared(t *testing.T) {
+	opened := dealWho{Payee: "Sticker Shop", Domain: "stickers.example"}
+	check := func(name string) dealCheckResult {
+		return evaluateDeal(dealState{who: opened, legFirst: opened, memory: &dealCounterpartyMemory{}},
+			dealSnapshot{Action: "pay", Recourse: &dealRecourse{Rail: "x402"}, Who: &dealWho{Name: name, Payee: shopAddress}})
+	}
+	assert.Equal(t, []string{"Name changed since first contact (Sticker Shop → Other Shop)"}, changedWho(check("Other Shop")))
+	assert.Empty(t, changedWho(check("sticker shop")))
+}

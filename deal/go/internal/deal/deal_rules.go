@@ -2009,6 +2009,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("who", "payee_or_contact_changed", f.key, fmt.Sprintf("%s changed since first contact (%s)", f.label, detail))
 	}
 
+	// A deal that named its shop only as the payee compares that name with the shop's name now.
+	if name := s.legFirst.Payee; r.Receiving != nil && s.legFirst.Name == "" && name != "" && !isReceivingAddress(name) && who.Name != "" && !sameID("name", name, who.Name) {
+		add("who", "payee_or_contact_changed", "name", fmt.Sprintf("Name changed since first contact (%s → %s)", name, who.Name))
+	}
+
 	// A payee recorded with another website is not shown or bound for this one (ownWho), and the
 	// record of it still asks.
 	if other := s.who.Payee; other != "" && ownWho(s, shopDomain(s, snap)).Payee != other && newName(s.legFirst, other) &&
