@@ -1393,14 +1393,11 @@ def test_install_pins_tolerate_spacing_a_missing_final_newline_and_a_repeat(mini
 
 # ---------------------------------------------------------------- the engine module alone (actionstate#3199)
 
-ENGINE_YML = 'on:\n  push:\n    branches: [main]\n    paths: ["engine/**", "vectors/engine/**"]\n  pull_request:\n'
-
-
 def engine_repo(tmp_path: Path) -> tuple[Path, str]:
-    """A repository whose main holds the engine module, its workflow and one earlier engine tag."""
+    """A repository whose main holds the engine module and one earlier engine tag."""
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True)
     for path, text in (("engine/go/go.mod", "module github.com/action-state-group/actionstate/engine/go\n"),
-                       (".github/workflows/engine.yml", ENGINE_YML), ("vectors/engine/v.json", "1\n")):
+                       ("docs/a.md", "a\n")):
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_text(text)
     commit_all(tmp_path, "engine")
@@ -1423,11 +1420,12 @@ def engine_problems(repo: Path, sha: str, green: list[str], tag: str = "engine/g
     return rp.engine_tag_problems(repo, tag, sha, "main", lambda: green)
 
 
-def test_engine_tag_at_a_green_commit_or_one_with_the_same_engine_inputs(tmp_path):
+def test_engine_tag_at_a_green_commit_alone(tmp_path):
     repo, green = engine_repo(tmp_path)
     assert engine_problems(repo, green, [green]) == []
-    later = change(repo, "docs/x.md", "x\n")  # outside every push path: the earlier run covers it
-    assert engine_problems(repo, later, [green]) == []
+    later = change(repo, "docs/x.md", "x\n")  # engine tests read files outside engine.yml's paths, so no run is inherited
+    assert any("no successful engine.yml run" in p for p in engine_problems(repo, later, [green]))
+    assert any("no successful engine.yml run" in p for p in engine_problems(repo, green, [later]))
 
 
 @pytest.mark.parametrize("tag, words", [
@@ -1436,7 +1434,7 @@ def test_engine_tag_at_a_green_commit_or_one_with_the_same_engine_inputs(tmp_pat
     ("deal/go/v0.46.0", "is not engine/go/v"),
     ("engine/go/v0.45.0", "already exists"),
     ("engine/go/v0.44.9", "not above the newest"),
-    ("engine/go/v2.0.0", "does not match the module path"),
+    ("engine/go/v2.0.0", "does not declare"),
 ])
 def test_engine_tag_refuses_the_name(tmp_path, tag, words):
     repo, green = engine_repo(tmp_path)
@@ -1459,35 +1457,44 @@ def test_engine_tag_refuses_a_version_the_company_release_holds(tmp_path):
     assert any("company release holds" in p for p in engine_problems(repo, green, [green]))
 
 
-def test_engine_tag_needs_a_run_that_covers_the_commit(tmp_path):
+def test_engine_tag_refuses_an_annotated_tags_object(tmp_path):
     repo, green = engine_repo(tmp_path)
-    assert any("no successful engine.yml run" in p for p in engine_problems(repo, green, []))
-    # The engine/go tree is the same, but the shared vectors are not.
-    moved = change(repo, "vectors/engine/v.json", "2\n")
-    assert any("no successful engine.yml run" in p for p in engine_problems(repo, moved, [green]))
-    # A run at a later commit does not cover an earlier one.
-    assert any("no successful engine.yml run" in p for p in engine_problems(repo, green, [moved]))
+    subprocess.run(["git", "tag", "-a", "-m", "x", "other"], cwd=repo, check=True)
+    obj = subprocess.run(["git", "rev-parse", "other"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+    assert obj != green and "not a commit" in engine_problems(repo, obj, [obj])[0]
 
 
-def test_engine_green_runs_never_counts_a_pull_request(fake):
-    base = "/repos/o/r/actions/workflows/engine.yml/runs?branch=main&event="
+def test_engine_tag_refuses_another_module_path(tmp_path):
+    repo, _ = engine_repo(tmp_path)
+    old = change(repo, "engine/go/go.mod", "module github.com/action-state-group/capsule-engine/go\n")
+    assert any("does not declare" in p for p in engine_problems(repo, old, [old]))
+
+
+def test_engine_green_runs_counts_only_full_runs_on_main_at_the_commit(fake):
+    base = f"/repos/o/r/actions/workflows/engine.yml/runs?head_sha={COMMIT}&branch=main&event="
     run = {"head_branch": "main", "conclusion": "success", "head_sha": COMMIT, "event": "push"}
-    pr = {**run, "event": "pull_request", "head_sha": OTHER}
-    fake.put(f"{base}push&status=success&per_page=100", {"workflow_runs": [run, pr]})
+    others = [{**run, "event": "pull_request"}, {**run, "head_sha": OTHER}]
+    fake.put(f"{base}push&status=success&per_page=100", {"workflow_runs": [run, *others]})
     for event in ("schedule", "workflow_dispatch"):
-        fake.put(f"{base}{event}&status=success&per_page=100", {"workflow_runs": [pr]})
-    assert rp.engine_green_runs("o/r", fake.url) == [COMMIT]
+        fake.put(f"{base}{event}&status=success&per_page=100", {"workflow_runs": others})
+    assert rp.engine_green_runs("o/r", fake.url, COMMIT) == [COMMIT]
 
 
 def test_engine_green_runs_refuses_what_it_cannot_read(fake):
     with pytest.raises(rp.PlanError):
-        rp.engine_green_runs("o/r", fake.url)
+        rp.engine_green_runs("o/r", fake.url, COMMIT)
 
 
-def test_push_paths_reads_this_repository(tmp_path):
-    assert "engine/**" in rp.push_paths((REPO_ROOT / rp.ENGINE_WORKFLOW).read_text())
-    with pytest.raises(rp.PlanError):
-        rp.push_paths("on:\n  pull_request:\n")
+def test_engine_environment_must_already_require_review_from_main(fake):
+    base = "/repos/o/r/environments/engine-go-release"
+    assert "does not exist" in rp.engine_environment_problems("o/r", fake.url)[0]
+    fake.put(base, {"protection_rules": [], "deployment_branch_policy": None})  # as GitHub creates one by itself
+    fake.put(f"{base}/deployment-branch-policies", {"branch_policies": []})
+    assert len(rp.engine_environment_problems("o/r", fake.url)) == 2
+    fake.put(base, {"protection_rules": [{"type": "required_reviewers", "reviewers": [{"type": "User"}]}],
+                    "deployment_branch_policy": {"custom_branch_policies": True, "protected_branches": False}})
+    fake.put(f"{base}/deployment-branch-policies", {"branch_policies": [{"name": "main", "type": "branch"}]})
+    assert rp.engine_environment_problems("o/r", fake.url) == []
 
 
 def test_a_company_release_refuses_a_go_tag_on_another_commit(tmp_path):
@@ -1495,8 +1502,11 @@ def test_a_company_release_refuses_a_go_tag_on_another_commit(tmp_path):
     packages = {"engine/go": {"kind": "go", "path": "engine/go", "tag_prefix": "engine/go/v", "company": True}}
     later = change(repo, "docs/x.md", "x\n")
     assert rp.tags_elsewhere(repo, packages, "0.45.0", first) == []  # its own tag: a re-run
-    assert "another commit" in rp.tags_elsewhere(repo, packages, "0.45.0", later)[0]
+    assert "another object" in rp.tags_elsewhere(repo, packages, "0.45.0", later)[0]
     assert rp.tags_elsewhere(repo, packages, "0.46.0", later) == []
+    tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(["git", "tag", "engine/go/v0.46.0", tree], cwd=repo, check=True)
+    assert "not a commit" in rp.tags_elsewhere(repo, packages, "0.46.0", later)[0]
 
 
 def test_the_candidate_is_above_an_engine_tag(tmp_path):

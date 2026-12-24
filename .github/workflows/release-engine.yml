@@ -27,6 +27,7 @@ defaults:
 concurrency:
   group: go-module-tags
   cancel-in-progress: false
+  queue: max # a newcomer never cancels a pending run
 
 env:
   TAG: ${{ inputs.tag }}

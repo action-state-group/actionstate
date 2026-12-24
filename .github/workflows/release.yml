@@ -88,10 +88,12 @@ defaults:
     shell: bash
 
 concurrency:
-  # A tag push and a dispatch share release-engine.yml's group, so no engine/go tag appears between this
-  # run's plan and its Go tags; a pull request's dry run keeps its own.
-  group: ${{ github.event_name == 'pull_request' && format('release-{0}', github.ref) || 'go-module-tags' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A tag push shares release-engine.yml's group, so no engine/go tag appears between this run's plan and
+  # its Go tags; a dry run creates none and keeps its own. queue: max (which needs a literal false) keeps a
+  # pending release from being replaced by a later run.
+  group: ${{ github.event_name == 'push' && 'go-module-tags' || format('release-{0}', github.ref) }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   # Phase 0. Reads the tree and the registries; writes nothing.

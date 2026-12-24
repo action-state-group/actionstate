@@ -263,10 +263,11 @@ Between company releases, [Release · engine](https://github.com/action-state-gr
 creates one `engine/go/vX.Y.Z` tag and publishes nothing else (actionstate#3199). Add the version's
 `engine/go/CHANGELOG.md` entry, merge it, wait for `engine result` on main, then run the workflow from `main` with the
 tag and that commit's full SHA; a reviewer of the `engine-go-release` environment approves it. It refuses a commit that
-is not on main or that no successful `engine.yml` run on main covers, a version not above the newest engine tag or
+is not on main or has no successful `engine.yml` run on main of its own (re-run a cancelled one), a version not above the newest engine tag or
 already held by a company tag, and a major version the module path does not carry. It then fetches the module through
 the proxy and the checksum database. The next company release takes a version above it: a company release refuses a Go
-tag that already sits on another commit. The two workflows share a concurrency group, so they never run at once.
+tag that already sits on another commit. A company tag push shares its concurrency group, so the two never run at once. It also refuses to run while the
+`engine-go-release` environment is missing or lacks its reviewers: GitHub would create the environment unprotected.
 
 `engine/go/CHANGELOG.md` has the version's entry (its pack and definition lists come from the diff of
 `engine/go/packs/*/PROVENANCE.json` and `portedDefinitions` since the last tag). Before the tag, `engine go` is

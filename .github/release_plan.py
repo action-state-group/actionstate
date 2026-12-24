@@ -1029,9 +1029,12 @@ def tags_elsewhere(repo: Path, packages: dict, version: str, commit: str, rc: in
     for row in tag_rows(repo, packages, version, rc):
         if row["kind"] != "go":
             continue
-        found = release.git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{row['tag']}^{{commit}}")
-        if found.returncode == 0 and found.stdout.strip() != commit:
-            problems.append(f"{row['tag']} already exists on another commit ({found.stdout.strip()[:12]}): take the next free version")
+        ref = f"refs/tags/{row['tag']}"
+        if release.git(repo, "rev-parse", "--verify", "--quiet", ref).returncode != 0:
+            continue
+        found = release.git(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}").stdout.strip()
+        if found != commit:  # empty for a tag of a tree or blob, which occupies the name all the same
+            problems.append(f"{row['tag']} already exists on another object ({found[:12] or 'not a commit'}): take the next free version")
     return problems
 
 
@@ -1039,7 +1042,8 @@ def tags_elsewhere(repo: Path, packages: dict, version: str, commit: str, rc: in
 
 ENGINE_PREFIX = "engine/go/v"
 ENGINE_TAG = re.compile(r"engine/go/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
-ENGINE_WORKFLOW = ".github/workflows/engine.yml"
+ENGINE_MODULE = "github.com/action-state-group/actionstate/engine/go"
+ENGINE_ENVIRONMENT = "engine-go-release"
 
 
 def engine_versions(repo: Path) -> list[tuple[int, int, int]]:
@@ -1047,27 +1051,35 @@ def engine_versions(repo: Path) -> list[tuple[int, int, int]]:
     return [(int(m[1]), int(m[2]), int(m[3])) for m in map(ENGINE_TAG.fullmatch, tags) if m]
 
 
-def push_paths(workflow: str) -> list[str]:
-    """The one-line ``on.push.paths`` list, as .github/scripts/paths-changed.sh reads it."""
-    block = re.search(r"(?m)^  push:\s*\n((?:    .*\n)+)", workflow)
-    found = re.search(r"(?m)^    paths:\s*(\[.*\])\s*$", block[1]) if block else None
-    if not found:
-        raise PlanError(f"{ENGINE_WORKFLOW}: no one-line on.push.paths list")
-    return json.loads(found[1])
-
-
-def engine_green_runs(repo_slug: str, github_url: str) -> list[str]:
-    """The head commits of engine.yml's successful runs on main. Only push, schedule and dispatch runs
+def engine_green_runs(repo_slug: str, github_url: str, sha: str) -> list[str]:
+    """The successful runs of engine.yml on main at exactly ``sha``. Only push, schedule and dispatch runs
     count: they run every job, where a pull request's run may skip them all and still succeed."""
-    heads = []
+    found = []
     for event in ("push", "schedule", "workflow_dispatch"):
         data = fetch_json(f"{github_url}/repos/{repo_slug}/actions/workflows/engine.yml/runs"
-                          f"?branch=main&event={event}&status=success&per_page=100")
+                          f"?head_sha={sha}&branch=main&event={event}&status=success&per_page=100")
         if not isinstance(data, dict) or not isinstance(data.get("workflow_runs"), list):
             raise PlanError(f"{repo_slug}: cannot read engine.yml's runs")
-        heads += [run["head_sha"] for run in data["workflow_runs"]
-                  if run.get("head_branch") == "main" and run.get("conclusion") == "success" and run.get("event") == event]
-    return heads
+        found += [run["head_sha"] for run in data["workflow_runs"]
+                  if run.get("head_sha") == sha and run.get("head_branch") == "main"
+                  and run.get("conclusion") == "success" and run.get("event") == event]
+    return found
+
+
+def engine_environment_problems(repo_slug: str, github_url: str) -> list[str]:
+    """GitHub creates an environment a job names, with no protection, so the tag job's approval exists only
+    if the environment already does: required reviewers, and deployments from main alone."""
+    base = f"{github_url}/repos/{repo_slug}/environments/{ENGINE_ENVIRONMENT}"
+    env = fetch_json(base)
+    policies = fetch_json(f"{base}/deployment-branch-policies") if env is not None else None
+    if not isinstance(env, dict) or not isinstance(policies, dict):
+        return [f"the environment {ENGINE_ENVIRONMENT} does not exist (plugin/go/scripts/release-settings.sh)"]
+    reviewed = any(rule.get("type") == "required_reviewers" and rule.get("reviewers")
+                   for rule in env.get("protection_rules") or [])
+    main_only = (env.get("deployment_branch_policy") or {}).get("custom_branch_policies") is True and [
+        (b.get("name"), b.get("type")) for b in policies.get("branch_policies") or []] == [("main", "branch")]
+    problems = [] if reviewed else [f"the environment {ENGINE_ENVIRONMENT} has no required reviewers"]
+    return problems if main_only else problems + [f"the environment {ENGINE_ENVIRONMENT} does not take main alone"]
 
 
 def engine_tag_problems(repo: Path, tag: str, sha: str, main_ref: str, green_runs: Callable[[], list[str]]) -> list[str]:
@@ -1078,7 +1090,8 @@ def engine_tag_problems(repo: Path, tag: str, sha: str, main_ref: str, green_run
         return [f"{tag!r} is not engine/go/vMAJOR.MINOR.PATCH"]
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         return [f"{sha!r} is not a full commit SHA"]
-    if release.git(repo, "cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
+    kind = release.git(repo, "cat-file", "-t", sha)
+    if kind.returncode != 0 or kind.stdout.strip() != "commit":  # an annotated tag's object peels to one, but is not one
         return [f"{sha} is not a commit of this repository"]
     if release.git(repo, "merge-base", "--is-ancestor", sha, main_ref).returncode != 0:
         return [f"{sha} is not on {main_ref}"]
@@ -1093,22 +1106,12 @@ def engine_tag_problems(repo: Path, tag: str, sha: str, main_ref: str, green_run
         problems.append(f"the company release holds that version ({company_tag})")
     gomod = release.git(repo, "show", f"{sha}:engine/go/go.mod")
     module = re.search(r"(?m)^module\s+(\S+)", gomod.stdout)
-    if gomod.returncode != 0 or not module:
-        problems.append(f"no engine/go/go.mod module line at {sha}")
-    else:
-        suffix = re.search(r"/v([0-9]+)$", module[1])
-        if (version[0] >= 2 and (not suffix or int(suffix[1]) != version[0])) or (version[0] < 2 and suffix):
-            problems.append(f"major version {version[0]} does not match the module path {module[1]}")
-    workflow = release.git(repo, "show", f"{sha}:{ENGINE_WORKFLOW}")
-    if workflow.returncode != 0:
-        return problems + [f"no {ENGINE_WORKFLOW} at {sha}"]
-    paths = [f":(glob){p}" for p in push_paths(workflow.stdout)]
-    for head in green_runs():
-        if release.git(repo, "merge-base", "--is-ancestor", head, sha).returncode == 0 \
-                and release.git(repo, "diff", "--quiet", head, sha, "--", *paths).returncode == 0:
-            return problems
-    return problems + [f"no successful engine.yml run on main covers {sha}: none at it, or at an ancestor with the "
-                       "same files under every push path"]
+    wanted = ENGINE_MODULE + (f"/v{version[0]}" if version[0] >= 2 else "")
+    if gomod.returncode != 0 or not module or module[1] != wanted:
+        problems.append(f"engine/go/go.mod at {sha} does not declare {wanted}")
+    if sha not in green_runs():
+        problems.append(f"no successful engine.yml run on main at {sha} (re-run its run if it was cancelled)")
+    return problems
 
 
 def bootstrap_problems(packages: dict, regs: Registries) -> list[str]:
@@ -1288,8 +1291,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(row))
             return 0
         if args.command == "engine-tag":
-            found = engine_tag_problems(args.repo, args.tag, args.sha, args.main,
-                                        lambda: engine_green_runs(args.repo_slug, args.github_url))
+            found = engine_environment_problems(args.repo_slug, args.github_url)
+            found += engine_tag_problems(args.repo, args.tag, args.sha, args.main,
+                                         lambda: engine_green_runs(args.repo_slug, args.github_url, args.sha))
             for problem in found:
                 print(f"refused: {problem}", file=sys.stderr)
             if not found:

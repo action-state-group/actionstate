@@ -341,9 +341,9 @@ def test_the_old_identity_check_names_a_release_built_under_the_old_name() -> No
 def test_the_engine_tag_workflow_and_the_company_release_cannot_run_at_once() -> None:
     engine = (GITHUB / "workflows" / "release-engine.yml").read_text()
     company = (GITHUB / "workflows" / "release.yml").read_text()
-    assert "concurrency:\n  group: go-module-tags\n  cancel-in-progress: false\n" in engine
-    assert "github.event_name == 'pull_request' && format('release-{0}', github.ref) || 'go-module-tags'" in company
-    assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in company  # false for a tag push and a dispatch
+    assert "concurrency:\n  group: go-module-tags\n  cancel-in-progress: false\n  queue: max" in engine
+    assert "group: ${{ github.event_name == 'push' && 'go-module-tags' || format('release-{0}', github.ref) }}\n" \
+        "  cancel-in-progress: false\n  queue: max\n" in company
 
 
 def test_the_engine_tag_workflow_writes_one_tag_after_the_check_and_the_approval() -> None:
@@ -354,4 +354,5 @@ def test_the_engine_tag_workflow_writes_one_tag_after_the_check_and_the_approval
     assert "needs: check" in tag and "environment: engine-go-release" in tag
     assert tag.index("release_plan.py engine-tag") < tag.index('gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs"')
     assert text.count("git/refs") == 1 and "git push" not in text
-    assert "${{ inputs." not in "".join(line for line in text.splitlines(True) if "run:" in line)
+    # The inputs reach a shell only as environment variables, never spliced into a script.
+    assert [line.strip() for line in text.splitlines() if "inputs." in line] == ["TAG: ${{ inputs.tag }}", "SHA: ${{ inputs.sha }}"]
