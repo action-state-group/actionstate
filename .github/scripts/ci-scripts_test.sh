@@ -935,6 +935,25 @@ for f in examples/ard/setup.sh examples/quickstart/install_capsulectl.sh scripts
   else printf 'ok   %s: go get is given a commit\n' "$f"; fi
 done
 
+# build-core-main.sh run with a stand-in git and go: go is asked for the commit git ls-remote gave, and another one builds nothing.
+core_run() {  # core_run <commit go says it took>: prints "<exit> <what go get asked for> <built|not-built>"
+  local d rc=0
+  d=$(mktemp -d)
+  printf '#!/bin/sh\nprintf "%%s\\trefs/heads/main\\n" %040d\n' 1 >"$d/git"
+  printf '#!/bin/sh\ncase "$1" in get) echo "${3##*@}" >"%s/asked" ;; list) echo v0.0.0 ;; mod) echo "{\\"Origin\\":{\\"Hash\\":\\"%s\\"}}" ;; build) : >"%s/built" ;; esac\n' "$d" "$1" "$d" >"$d/go"
+  chmod +x "$d/git" "$d/go"
+  PATH="$d:$PATH" bash "$here/../../scripts/build-core-main.sh" "$d/out" >/dev/null 2>&1 || rc=$?
+  printf '%s %s %s\n' "$rc" "$(cat "$d/asked" 2>/dev/null)" "$([[ -e "$d/built" ]] && echo built || echo not-built)"
+  rm -rf "${d:?}"
+}
+head=$(printf '%040d' 1)
+got=$(core_run "$head")
+if [[ "$got" == "0 $head built" ]]; then printf 'ok   build-core-main: go is asked for the commit main is at\n'; else
+  printf 'FAIL build-core-main: main at %s gave: %s\n' "$head" "$got"; fails=$((fails + 1)); fi
+got=$(core_run "$(printf '%040d' 2)")
+if [[ "$got" == "1 $head not-built" ]]; then printf 'ok   build-core-main: another commit than main builds nothing\n'; else
+  printf 'FAIL build-core-main: another commit gave: %s\n' "$got"; fails=$((fails + 1)); fi
+
 # Every capsulectl build of skills.yml follows capsule-evidence's main through scripts/build-core-main.sh, which resolves it first
 # (go get, the selected version, the download, its 40-hex check; evidencebook#2002), and none builds capsulectl from capsule-cli.
 resolved=$(awk '
