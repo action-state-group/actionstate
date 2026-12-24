@@ -557,6 +557,7 @@ jobs:
           - A no after a yes takes the yes back: the payment or act on that check is refused until a new check gets a new yes.
           - A checkout on another website takes no yes: the card says how to switch, and after you switch, a fresh check asks again.
           - A deal card no longer drops a reason that stops the payment when several apply together, and says the payee changed when a checkout moved to another website, kept the shop's name and pays someone else.
+          - The Outcomes and EU AI Act report pages now say what their counts, labels and rules mean: each \"Could not decide\" count names its unit, each rule says whether a judge, a code check or a placeholder decided it, and the page says who produced the report.
           - A held payment's card names your own rule that holds it. When the record of what you asked names no item, the card says \"Check the item\" and no longer says you did not name one.
           - Your own deal receipt lists the orders a check held, and can show how a model judged a settled deal; the deal skill's report step now puts those judged rows on the page. A US dollar size band reads \"\$10 to under \$100\". History card pages read \`standard_history/7\` and \`/8\` cards.
           - Report pages are written packed (a bundle over 64 MiB stays unpacked), so large reports stay small. Anyone who checks a packed page with \`capsulectl verify --bundle\` should use capsulectl $CORE_VERSION or later. A page that leaves cases out can name where to fetch them (\`book report build --fetch-endpoint\`).
