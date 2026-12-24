@@ -332,3 +332,18 @@ func TestInitKeepsAProfileChangeMadeWhileItAddsItsKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{doc.COSEKey}, stored.TrustedCOSEKeys, "the revoked key stays revoked")
 }
+
+// A deal profile's record key sits beside its database file.
+func TestRecordKeyExportReadsBesideADealDatabase(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	dir := t.TempDir()
+	_, err := recordkey.Create(dir)
+	require.NoError(t, err)
+	p.Type, p.Connection.Database = "sqlite", filepath.Join(dir, "deal.db")
+	require.NoError(t, cli.SaveProfile(p, true))
+	out := filepath.Join(t.TempDir(), "record-key.cbor")
+	_, _, err = invokeSplit(t, "book", "record-key", "export", "--profile", p.Name, "--out", out)
+	require.NoError(t, err)
+	assert.FileExists(t, out)
+}

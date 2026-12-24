@@ -62,8 +62,8 @@ const text = (host) => [host.L0, host.L1, host.L2].map((r) => r.textContent).joi
 
 describe("the check is evidencebook's reference check_card under standard_history/6", () => {
   it("is the byte copy of evidencebook's vectors-6.json", () => {
-    expect(createHash("sha256").update(VECTORS_BYTES).digest("hex")).toBe("d0d7ca7ca7d35266838c1b4f9e08248844108b5fe27243660ae6cf0e34b4c601");
-    expect(VECTORS.cases).toHaveLength(15);
+    expect(createHash("sha256").update(VECTORS_BYTES).digest("hex")).toBe("d7b92f13a60853f1dcd3b6cf3b3e8ebbe686c00fbf1023b0ac6a6a4e6831143d");
+    expect(VECTORS.cases).toHaveLength(18);
   });
   const { api } = load();
   for (const c of VECTORS.cases) {
@@ -204,6 +204,6 @@ describe("a /6 card in the page", () => {
   });
   it("a /9 card is not drawn as a card", () => {
     const m = modelOf(contextOf(first, { editCard: (c) => { c.derivation = "standard_history/9"; } }));
-    expect(m.state).toBe("refused");
+    expect(m.state).toBe("unknown_version");
   });
 });

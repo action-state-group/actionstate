@@ -23,12 +23,13 @@ unset CAPSULE_DEAL_CHECK_URL
 
 bin="${CAPSULECTL:-}"
 if [[ -z "$bin" ]]; then
-  # The core from the capsule-cli release this repository builds against,
+  # The core from the capsule-evidence release this repository builds against,
   # and this repository's deal plugin on a plugin root of the run's own.
   bin="$work/capsulectl"
   mkdir -m 0700 "$work/plugins"
-  (cd "$skill_dir/../../plugin/go" && go build -o "$bin" github.com/action-state-group/capsule-cli/cmd/capsulectl) &&
-    (cd "$skill_dir/../../deal/go" && go build -o "$work/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
+  stamp="-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=$(cd "$skill_dir/../../plugin/go" && go list -m -f '{{.Version}}' github.com/action-state-group/capsule-evidence/capsulectl)"
+  (cd "$skill_dir/../../plugin/go" && go build -o "$bin" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl) &&
+    (cd "$skill_dir/../../deal/go" && go build -ldflags "$stamp" -o "$work/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
   export CAPSULECTL_PLUGIN_ROOTS="$work/plugins"
 fi
 buyer() { "$bin" --profile buyer deal "$@"; }

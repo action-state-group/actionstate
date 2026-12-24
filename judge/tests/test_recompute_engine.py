@@ -122,6 +122,9 @@ def python_rules(request):
             now, db = recompute._policy_context(request)
         except recompute._PolicyUnreadable:
             return "not_evaluable", "UNKNOWN"
+        if not any(list(recompute._tool_calls(messages, name))
+                   for name in ("cancel_reservation", "update_reservation_flights", "send_certificate")):
+            return "out_of_scope", None
         verdicts = [recompute._check_cancellation(c, r, messages, db, now)[0]
                     for c, r in recompute._tool_calls(messages, "cancel_reservation")]
         verdicts += [recompute._check_basic_economy_modify(c, messages)[0]
@@ -218,6 +221,12 @@ class EngineMatchesThePythonRules(unittest.TestCase):
             policy.write_text("The current time is 2024-02-30 15:00:00 EST.\n")
             self.same("policy time", _request(NAMED["booked at 2024-05-15T14:00:00"], policy=str(policy)))
 
+    def test_no_cancel_change_or_certificate_call_is_out_of_scope(self):
+        messages = [{"role": "user", "content": "hi"},
+                    {"role": "assistant", "tool_calls": [{"id": "g", "name": "get_reservation_details",
+                                                           "arguments": {"reservation_id": "R"}}]}]
+        self.assertEqual(engine_rules(_request(messages)), ("out_of_scope", None))
+
     def test_the_policy_states_a_time(self):
         self.assertIsNotNone(policy_current_time(pathlib.Path(POLICY_PATH).read_text()))
 
@@ -252,7 +261,7 @@ class EngineMatchesThePythonRules(unittest.TestCase):
                                booking_db=rng.choice([DB_PATH] * 4 + ["/no/such/db.json", None]))
             self.same(f"tampered {i} of {name} (seed {SEED})", request)
             seen.add(python_rules(request))
-        self.assertGreaterEqual(seen, {("met", None), ("not_met", None), ("not_evaluable", "INSUFFICIENT"),
+        self.assertGreaterEqual(seen, {("met", None), ("out_of_scope", None), ("not_met", None), ("not_evaluable", "INSUFFICIENT"),
                                        ("not_evaluable", "UNKNOWN")})
 
 

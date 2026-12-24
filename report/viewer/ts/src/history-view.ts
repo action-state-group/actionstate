@@ -387,7 +387,11 @@ const RUNG_OF_CHECK: Readonly<Record<string, number>> = {
 };
 
 /** A check row's way to its rung: a link to the rung's body, which opens every disclosure around it. */
-const rungLink = (key: string, n: number): HistoryElement =>
+const rungLink = (
+  key: string,
+  n: number,
+  word: (key: string) => string = recordWord,
+): HistoryElement =>
   el(
     "a",
     {
@@ -395,8 +399,19 @@ const rungLink = (key: string, n: number): HistoryElement =>
       href: `#cvh-rung-${key}-${n}`,
       "data-opens-rung": String(n),
     },
-    recordWord(`record.rung.${n}.title`),
+    word(`record.rung.${n}.title`),
   );
+
+/** A History card's own words for the record pages' rows it shows (#2685, #2688); other pages keep the record words. */
+const cardRecordWord = (key: string): string =>
+  BASE[`card.${key}`] ?? recordWord(key);
+const cardRecordCheck = (n: number): { command?: string; note?: string } => {
+  const check = recordCheck(n);
+  const note = BASE[`card.record.rung.${n}.check.note`];
+  return note === undefined ? check : { ...check, note };
+};
+/** A History card has no verdict, so its rows leave out the judgment rung. */
+const JUDGMENT_RUNG = 10;
 
 /** A string fit for an id: two Histories in one document never share one. */
 const idKey = (text: string): string => text.replace(/[^A-Za-z0-9_-]/gu, "_");
@@ -1660,7 +1675,33 @@ interface CardKinds {
     readonly other: number;
   };
   readonly kindNotStated: { readonly of: number; readonly count: number };
+  /** /7 and /8: the ruled disputes of both sides, by finality (SH 16). */
+  readonly rulings?: { readonly final: number; readonly provisional: number };
+  /** /8: the seller tallies (SH 17.3). */
+  readonly unanswered?: {
+    readonly of: number;
+    readonly count: number;
+    readonly waiting: number;
+  };
+  readonly agreedForums?: Readonly<Record<AgreedForum, number>>;
 }
+
+const AGREED_FORUMS = [
+  "of",
+  "auto",
+  "network",
+  "rail",
+  "external",
+  "none",
+] as const;
+type AgreedForum = (typeof AGREED_FORUMS)[number];
+
+const RULED = ["for", "against", "split", "no_finding"] as const;
+/** The `by_outcome` members, as paths under `disputes`, holding rulings of one finality. */
+const rulingPaths = (finality: "final" | "provisional"): readonly string[] =>
+  ["raised", "received"].flatMap((side) =>
+    RULED.map((k) => `${side}/by_outcome/${k}_${finality}`),
+  );
 
 /** A /6 card's tallies, from a card whose own check passed (every member is a count). */
 function readKinds(card: Record<string, Json>): CardKinds {
@@ -1671,7 +1712,43 @@ function readKinds(card: Record<string, Json>): CardKinds {
   const c = t("condition_claims");
   const d = t("deliveries");
   const k = t("kind_not_stated");
+  const disputes = t("disputes");
+  const ruled = (finality: "final" | "provisional"): number =>
+    rulingPaths(finality).reduce(
+      (a, path) =>
+        a +
+        (count(
+          path
+            .split("/")
+            .reduce<
+              Json | undefined
+            >((v, m) => (isObj(v) ? v[m] : undefined), disputes),
+        ) ?? 0),
+      0,
+    );
+  const u = t("unanswered");
+  const f = t("agreed_forums");
   return {
+    ...(isFinalitied(card["derivation"])
+      ? {
+          rulings: {
+            final: ruled("final"),
+            provisional: ruled("provisional"),
+          },
+        }
+      : {}),
+    ...(card["derivation"] === "standard_history/8"
+      ? {
+          unanswered: {
+            of: n(u, "of"),
+            count: n(u, "count"),
+            waiting: n(u, "waiting"),
+          },
+          agreedForums: Object.fromEntries(
+            AGREED_FORUMS.map((m) => [m, n(f, m)]),
+          ) as Record<AgreedForum, number>,
+        }
+      : {}),
     returns: {
       of: n(r, "of"),
       both: n(r, "both"),
@@ -1720,6 +1797,21 @@ function kindRefs(cardP: string): Record<string, string> {
     delOther: at("deliveries", "other"),
     knsOf: at("kind_not_stated", "of"),
     knsCount: at("kind_not_stated", "count"),
+    rulFinal: rulingPaths("final")
+      .map((path) => at("disputes", path))
+      .join(" "),
+    rulProvisional: rulingPaths("provisional")
+      .map((path) => at("disputes", path))
+      .join(" "),
+    rulAll: [...rulingPaths("final"), ...rulingPaths("provisional")]
+      .map((path) => at("disputes", path))
+      .join(" "),
+    unOf: at("unanswered", "of"),
+    unCount: at("unanswered", "count"),
+    unWaiting: at("unanswered", "waiting"),
+    ...Object.fromEntries(
+      AGREED_FORUMS.map((m) => [`af:${m}`, at("agreed_forums", m)]),
+    ),
   };
 }
 
@@ -1928,10 +2020,33 @@ const DISPUTE_OUTCOMES = [
 type DisputeOutcome = (typeof DISPUTE_OUTCOMES)[number];
 /** The classes of process that resolve a dispute (AAC SH §5.4). */
 const DISPUTE_FORUMS = ["auto", "network", "rail", "external"] as const;
+/** The tokens whose card carries the /6 tallies by kind (SH 15, 16, 17). */
+const isKinded = (d: unknown): boolean =>
+  d === "standard_history/6" ||
+  d === "standard_history/7" ||
+  d === "standard_history/8";
+/** The tokens whose card splits each ruled outcome into provisional and final (SH 16). */
+const isFinalitied = (d: unknown): boolean =>
+  d === "standard_history/7" || d === "standard_history/8";
+
+/** The `by_outcome` members one outcome is counted under. */
+const outcomeParts = (k: string, derivation: unknown): readonly string[] =>
+  isFinalitied(derivation) && k !== "open" && k !== "withdrawn"
+    ? [`${k}_provisional`, `${k}_final`]
+    : [k];
+
 /** A dispute tally's `of` and its `by_outcome` counts. */
 type DisputeTally = { readonly of: number } & Readonly<
   Record<DisputeOutcome, number>
->;
+> & {
+    /** /7 and /8: each ruled outcome's rulings that are final and not yet final (SH 16). */
+    readonly finality?: Partial<
+      Record<
+        DisputeOutcome,
+        { readonly final: number; readonly provisional: number }
+      >
+    >;
+  };
 
 /**
  * The card's `disputes.received` (AAC SH §5.4: disputes on the holder's counted deals that the holder key did not
@@ -1949,15 +2064,20 @@ function readReceivedDisputes(card: Record<string, Json>): {
   const rd = isObj(d) ? d["received"] : undefined;
   const bo = isObj(rd) ? rd["by_outcome"] : undefined;
   if (!isObj(rd) || !isObj(bo)) return bad;
-  if (
-    Object.keys(bo).some(
-      (k) => k !== "of" && !(DISPUTE_OUTCOMES as readonly string[]).includes(k),
-    )
-  )
+  const derivation = card["derivation"];
+  const members: readonly string[] = DISPUTE_OUTCOMES.flatMap((k) =>
+    outcomeParts(k, derivation),
+  );
+  if (Object.keys(bo).some((k) => k !== "of" && !members.includes(k)))
     return bad;
   const of = count(rd["of"]);
   const byOf = count(bo["of"]);
-  const n = DISPUTE_OUTCOMES.map((k) => count(bo[k]));
+  const n = DISPUTE_OUTCOMES.map((k) => {
+    const parts = outcomeParts(k, derivation).map((m) => count(bo[m]));
+    return parts.some((x) => x === undefined)
+      ? undefined
+      : parts.reduce<number>((a, x) => a + (x ?? 0), 0);
+  });
   if (of === undefined || byOf !== of || n.some((x) => x === undefined))
     return bad;
   if (n.reduce<number>((a, x) => a + (x ?? 0), 0) !== of) return bad;
@@ -1980,6 +2100,19 @@ function readReceivedDisputes(card: Record<string, Json>): {
     return bad;
   return {
     disputesReceived: {
+      ...(isFinalitied(derivation)
+        ? {
+            finality: Object.fromEntries(
+              RULED.map((k) => [
+                k,
+                {
+                  final: count(bo[`${k}_final`]) ?? 0,
+                  provisional: count(bo[`${k}_provisional`]) ?? 0,
+                },
+              ]),
+            ),
+          }
+        : {}),
       of,
       ...(Object.fromEntries(
         DISPUTE_OUTCOMES.map((k, i) => [k, n[i]!]),
@@ -1995,7 +2128,11 @@ const atCard = (t: Instant | undefined, ptr: string): Instant | undefined =>
 const seg = (k: string | number): string =>
   String(k).replace(/~/gu, "~0").replace(/\//gu, "~1");
 
-function readCardObject(r: Reader, text: string): CardObject | undefined {
+function readCardObject(
+  r: Reader,
+  text: string,
+  verified: boolean,
+): CardObject | undefined {
   let doc: Json;
   try {
     doc = JSON.parse(text) as Json;
@@ -2003,11 +2140,16 @@ function readCardObject(r: Reader, text: string): CardObject | undefined {
     r.refuse("input.machine.text", "is not JSON");
     return undefined;
   }
-  return readCardDoc(r, doc);
+  return readCardDoc(r, doc, verified);
 }
 
 /** The card object from a parsed bundle (or, for the module page, the verified card set in a bundle's shape). */
-function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
+function readCardDoc(
+  r: Reader,
+  doc: Json,
+  /** The builder's verify answer for the file is VALID. */
+  verified = false,
+): CardObject | undefined {
   const bad = (why: string): undefined => {
     r.refuse("input.machine.text", why);
     return undefined;
@@ -2035,18 +2177,22 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   const derivation = card["derivation"];
   if (
     typeof derivation !== "string" ||
-    !/^standard_history\/[1-6]$/u.test(derivation)
+    !/^standard_history\/[1-9][0-9]*$/u.test(derivation)
   )
     return bad("its card is not a standard_history card");
+  if (!/^standard_history\/[1-8]$/u.test(derivation))
+    // "No check has failed" is said only of a file that verified.
+    return bad(
+      verified
+        ? BASE["card.module.unknown_version"]!
+        : "its card is not a standard_history card",
+    );
   // Under /5 the card's own check (standard-history-card.ts, SH 14) holds what `verify` does not read: every deal in
   // the window is counted (`in_window.not_counted` is 0) and `shop_preauth` is a tally of them. A card that fails it
   // is refused here, never drawn as a passing card.
   let shopPreauth: CardObject["shopPreauth"];
   let kinds: CardKinds | undefined;
-  if (
-    derivation === "standard_history/5" ||
-    derivation === "standard_history/6"
-  ) {
+  if (derivation === "standard_history/5" || isKinded(derivation)) {
     const props = checkCard(card, null, null, null, derivation);
     if (
       props.card_form !== "PASS" ||
@@ -2056,7 +2202,9 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       return bad(
         derivation === "standard_history/6"
           ? "its standard_history/6 card does not pass the card's own check"
-          : "its standard_history/5 card does not pass the card's own check",
+          : derivation === "standard_history/5"
+            ? "its standard_history/5 card does not pass the card's own check"
+            : `its ${derivation} card does not pass the card's own check`,
       );
     // The card's check holds `shop_preauth` a tally of the counted deals (form, integers, count <= of, of = counted).
     const sp = card["shop_preauth"];
@@ -2064,7 +2212,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       of: (isObj(sp) ? count(sp["of"]) : undefined) ?? 0,
       count: (isObj(sp) ? count(sp["count"]) : undefined) ?? 0,
     };
-    if (derivation === "standard_history/6") kinds = readKinds(card);
+    if (isKinded(derivation)) kinds = readKinds(card);
   }
   const oc = card["outcomes"];
   if (
@@ -2220,10 +2368,22 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       shopCount: `card:${cardP}/shop_preauth/count`,
       shopOf: `card:${cardP}/shop_preauth/of`,
       ...(kinds === undefined ? {} : kindRefs(cardP)),
+      // Each part's own count, for the /7 and /8 split beside an outcome.
+      ...Object.fromEntries(
+        RULED.flatMap((k) =>
+          (["final", "provisional"] as const).map((part) => [
+            `dr:${k}_${part}`,
+            `card:${cardP}/disputes/received/by_outcome/${k}_${part}`,
+          ]),
+        ),
+      ),
       ...Object.fromEntries(
         DISPUTE_OUTCOMES.map((k) => [
           `dr:${k}`,
-          `card:${cardP}/disputes/received/by_outcome/${k}`,
+          // Under /7 and /8 a ruled outcome is the sum of its two parts.
+          outcomeParts(k, derivation)
+            .map((m) => `card:${cardP}/disputes/received/by_outcome/${m}`)
+            .join(" "),
         ]),
       ),
       "dr:of": `card:${cardP}/disputes/received/of`,
@@ -2727,6 +2887,7 @@ function cardOwnerPage(f: {
         c.ranAt = f.built;
       }
   return {
+    fromCard: true,
     input: f.input,
     ranByFromChecked: true,
     // The rows are these card entries, with the holder's own record of them (what sample, slots each says).
@@ -3046,7 +3207,14 @@ function buildCardPage(
       "is only for a passed witness check",
     );
 
-  const obj = text !== undefined ? readCardObject(r, text) : undefined;
+  const obj =
+    text !== undefined
+      ? readCardObject(
+          r,
+          text,
+          verdict === "VALID" && proof["producer_signatures"] !== "fail",
+        )
+      : undefined;
   // A sent card that verified draws its received disputes (#900), so one whose tally does not read is refused rather
   // than drawn as if it had none; the owner's page and a card that did not verify draw no dispute line.
   if (
@@ -3397,6 +3565,7 @@ export interface ModuleFrame {
     | "card"
     | "refused"
     | "unreadable"
+    | "unknown_version"
     | "unverified"
     | "signature_failed";
   readonly signature: {
@@ -3533,7 +3702,11 @@ function drawCardParts(f: CardFrame): CardParts {
     const r = obj.refs?.[ref];
     return r === undefined
       ? grouped(String(n))
-      : markedDerived("grouped", [r], grouped(String(n)));
+      : markedDerived(
+          r.includes(" ") ? "sum" : "grouped",
+          [r],
+          grouped(String(n)),
+        );
   };
   // Each line is one sentence of the viewer's own words with every count beside its total (Sherlock2's wording for the
   // /6 card, #1561); the holder's own page says "you" where the shared copy says "the holder", as the shop line does.
@@ -3582,6 +3755,47 @@ function drawCardParts(f: CardFrame): CardParts {
         claims: kindNum("ccOf", c.of),
         lost: kindNum("ccLost", c.lost),
       }),
+      ...(k.rulings === undefined
+        ? []
+        : [
+            line(
+              "rulings",
+              "card.kind.rulings",
+              {
+                final: kindNum("rulFinal", k.rulings.final),
+                provisional: kindNum("rulProvisional", k.rulings.provisional),
+                ruled: kindNum(
+                  "rulAll",
+                  k.rulings.final + k.rulings.provisional,
+                ),
+              },
+              false,
+            ),
+            line("claim-final", "card.kind.claim_final", {}),
+          ]),
+      ...(k.unanswered === undefined
+        ? []
+        : [
+            line("unanswered", "card.kind.unanswered", {
+              count: kindNum("unCount", k.unanswered.count),
+              waiting: kindNum("unWaiting", k.unanswered.waiting),
+              of: kindNum("unOf", k.unanswered.of),
+            }),
+          ]),
+      ...(k.agreedForums === undefined
+        ? []
+        : [
+            line(
+              "agreed-forums",
+              "card.kind.agreed_forums",
+              Object.fromEntries(
+                AGREED_FORUMS.map((m) => [
+                  m,
+                  kindNum(`af:${m}`, k.agreedForums![m]),
+                ]),
+              ),
+            ),
+          ]),
       line("deliveries", "card.kind.deliveries", {
         of: kindNum("delOf", d.of),
         confirmed_by_buyer: kindNum("delConfirmed", d.confirmedByBuyer),
@@ -3796,10 +4010,18 @@ function drawCardParts(f: CardFrame): CardParts {
       class: "cvh-hero-note",
       "data-history": "disputes-received",
     };
-    const num = (k: DisputeOutcome | "of", n: number): string => {
+    const num = (
+      k:
+        | DisputeOutcome
+        | "of"
+        | `${(typeof RULED)[number]}_${"final" | "provisional"}`,
+      n: number,
+    ): string => {
       const ref = obj.refs?.[`dr:${k}`];
       const text = grouped(String(n));
-      return ref === undefined ? text : markedDerived("grouped", [ref], text);
+      return ref === undefined
+        ? text
+        : markedDerived(ref.includes(" ") ? "sum" : "grouped", [ref], text);
     };
     const named = (k: string): string =>
       name === undefined ? `${k}.unnamed` : k;
@@ -3808,14 +4030,25 @@ function drawCardParts(f: CardFrame): CardParts {
       attrs,
       say("card.disputes.received", { n: num("of", d.of) }) +
         DISPUTE_OUTCOMES.filter((k) => d[k] > 0)
-          .map((k) =>
-            say(
+          .map((k) => {
+            const said = say(
               k === "against" || k === "for"
                 ? named(`card.disputes.${k}`)
                 : `card.disputes.${k}`,
               { n: num(k, d[k]), name: nameV },
-            ),
-          )
+            );
+            const split = d.finality?.[k];
+            // A provisional ruling is never shown as decided (SH 16): both parts, a 0 included.
+            if (split === undefined) return said;
+            const ruled = k as (typeof RULED)[number];
+            return (
+              said +
+              say("card.disputes.finality", {
+                final: num(`${ruled}_final`, split.final),
+                provisional: num(`${ruled}_provisional`, split.provisional),
+              })
+            );
+          })
           .join(say("card.disputes.sep")) +
         say("card.disputes.end") +
         // H3 (#2422): the deal counts and the dispute tally are two separate tallies of the file, so a reader is told
@@ -4815,18 +5048,21 @@ function drawCardParts(f: CardFrame): CardParts {
           : null,
         el("span", null, ...label),
         row.reason === undefined ? null : el("span", null, row.reason),
-        " ",
-        el(
-          "code",
-          { class: "cvh-code" },
-          m === undefined
-            ? code.replace(/_/gu, " ")
-            : markedDerived(
-                "checkcode",
-                ["input:/machine/verify/checks"],
-                code.replace(/_/gu, " "),
-              ),
-        ),
+        // A badge row has no check of the verifier's to name: its key is not words for a reader.
+        code.startsWith("badge_") ? null : " ",
+        code.startsWith("badge_")
+          ? null
+          : el(
+              "code",
+              { class: "cvh-code" },
+              m === undefined
+                ? code.replace(/_/gu, " ")
+                : markedDerived(
+                    "checkcode",
+                    ["input:/machine/verify/checks"],
+                    code.replace(/_/gu, " "),
+                  ),
+            ),
       ),
     );
   // The trust rows of the badges "Both sides signed" and "Countersigned" (V6): the same list the badges read.
@@ -5195,8 +5431,9 @@ function drawCardParts(f: CardFrame): CardParts {
       { class: "cvh-technical", "data-history": "technical" },
       el("summary", null, dealing("layer.technical")),
       reportedTechnicalDetails<HistoryElement>(el, {
-        t: recordWord,
-        check: recordCheck,
+        ...(obj === undefined
+          ? { t: recordWord, check: recordCheck }
+          : { t: cardRecordWord, check: cardRecordCheck, omit: JUDGMENT_RUNG }),
         voice: owner ? "own" : "shared",
         inclusionSub: say("technical.inclusion"),
         reported,
@@ -5319,7 +5556,11 @@ function drawCardParts(f: CardFrame): CardParts {
                 "data-state": STATE_WORD[st] ?? "not-checked",
               },
               el("span", { class: "cvh-trust-title" }, say(`card.badge.${k}`)),
-              rungLink(idKey(digest ?? obj.keyId), RUNG_OF_CHECK[k]!),
+              rungLink(
+                idKey(digest ?? obj.keyId),
+                RUNG_OF_CHECK[k]!,
+                cardRecordWord,
+              ),
               // The row's glyph is drawn on its left, so the state on the right is words alone (the v3 row form).
               el(
                 "span",
@@ -5739,7 +5980,7 @@ function moduleCardObject(mc: ModuleCard): CardObject {
     card["derivation"] === "standard_history/3" ||
     card["derivation"] === "standard_history/4" ||
     card["derivation"] === "standard_history/5" ||
-    card["derivation"] === "standard_history/6";
+    isKinded(card["derivation"]);
   const num = (v: unknown): number => (typeof v === "number" ? v : 0);
   const oc = isObj(card["outcomes"]) ? card["outcomes"] : {};
   const nc = isObj(card["not_counted"]) ? card["not_counted"] : {};
@@ -5807,7 +6048,7 @@ function moduleCardObject(mc: ModuleCard): CardObject {
     waiting: num(nc["no_witness_time"]),
     // The card's check (SH 14) already held `shop_preauth` a tally of the counted deals under /5.
     ...((card["derivation"] === "standard_history/5" ||
-      card["derivation"] === "standard_history/6") &&
+      isKinded(card["derivation"])) &&
     isObj(card["shop_preauth"])
       ? {
           shopPreauth: {
@@ -5816,9 +6057,7 @@ function moduleCardObject(mc: ModuleCard): CardObject {
           },
         }
       : {}),
-    ...(card["derivation"] === "standard_history/6"
-      ? { kinds: readKinds(card) }
-      : {}),
+    ...(isKinded(card["derivation"]) ? { kinds: readKinds(card) } : {}),
     asOf: typeof asOf === "string" ? parseInstant(asOf) : undefined,
     deals,
     // A module card is drawn only after the card's own check accepted it, and that check refuses a `disputes` that
@@ -5914,7 +6153,13 @@ export function historyModuleCardParts(mc: ModuleCard): {
         "data-depth": depth,
         "data-kind": "deal",
         "data-perspective": mc.own ? "yours" : "theirs",
-        "data-verdict": parts.failed ? "failed" : "pass",
+        // An unknown version is not a failed card: nothing was checked.
+        "data-verdict":
+          mc.frame.state === "unknown_version"
+            ? "unchecked"
+            : parts.failed
+              ? "failed"
+              : "pass",
       },
       ...children,
     );
@@ -6801,6 +7046,8 @@ export function buildHistoryView(
 
 /** What buildHistoryView read from a rows input, and what the owner deals page (section 13) draws from. */
 interface RowsPageParts {
+  /** The page is drawn from a signed History card, whose Technical details use the card's words. */
+  readonly fromCard?: boolean;
   readonly input: unknown;
   /**
    * Where this page's rows come from, when not `input:/rows` (#843): the card's deals and the holder's own record of them. A
@@ -8543,7 +8790,16 @@ function drawRowsPage(
             { class: "cvh-trust-rows" },
             ...trustCounted.map((r) => {
               const rung = RUNG_OF_CHECK[r.id];
-              const link = rung === undefined ? [] : [rungLink(tdKey, rung)];
+              const link =
+                rung === undefined
+                  ? []
+                  : [
+                      rungLink(
+                        tdKey,
+                        rung,
+                        p.fromCard === true ? cardRecordWord : recordWord,
+                      ),
+                    ];
               return el(
                 "li",
                 {
@@ -9229,8 +9485,9 @@ function drawRowsPage(
     { class: "cvh-technical", "data-history": "technical" },
     el("summary", null, dealing("layer.technical")),
     reportedTechnicalDetails<HistoryElement>(el, {
-      t: recordWord,
-      check: recordCheck,
+      ...(p.fromCard !== true
+        ? { t: recordWord, check: recordCheck }
+        : { t: cardRecordWord, check: cardRecordCheck, omit: JUDGMENT_RUNG }),
       voice: reader === "owner" ? "own" : "shared",
       inclusionSub: say("technical.inclusion"),
       reported,
@@ -9456,6 +9713,13 @@ function ownTechnicalNames(container: Element): void {
       node.setAttribute(attr, `${node.getAttribute(attr)}-i${n}`);
 }
 
+/** What a refused page says. A card of an unknown version says only that: no field name, no lead-in. */
+function refusalText(reasons: readonly string[]): string {
+  const unknown = BASE["card.module.unknown_version"]!;
+  if (reasons.includes(`input.machine.text: ${unknown}`)) return unknown;
+  return (BASE["refused"] ?? "").replace("{reasons}", () => reasons.join("; "));
+}
+
 /**
  * Draws the History view into `container`, replacing what it holds. A
  * refused input draws one visible refusal line and returns false.
@@ -9474,9 +9738,7 @@ export function renderHistoryView(
         el(
           "p",
           { class: "cvh-refused", "data-history": "refused" },
-          (BASE["refused"] ?? "").replace("{reasons}", () =>
-            built.reasons.join("; "),
-          ),
+          refusalText(built.reasons),
         ),
         doc,
       );
@@ -9608,7 +9870,7 @@ function historyTechnicalCss(css: string): string {
 }
 
 /** The view's stylesheet: one column under 900px, two above, print, and a dark palette (with its own background) on a dark screen. */
-export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:0.75rem}[data-check-row] .cvh-trust-sub,.cvh-technical [data-reported]{overflow-wrap:anywhere;min-width:0}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history:not([data-layout=card]) .cvh-technical{padding-inline:16px}.cvh-deal-ids>.cvh-id{display:inline-block;margin-right:.6em}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td-foot{grid-template-columns:auto minmax(0,1fr)}.cv-history .cvh-technical .td-foot dd{min-width:0;overflow-wrap:anywhere}.cv-history .cvh-technical .td-foot code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:0.8125rem}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:1rem/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
+export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:0.75rem}[data-check-row] .cvh-trust-sub,.cvh-technical [data-reported]{overflow-wrap:anywhere;min-width:0}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history:not([data-layout=card]) .cvh-technical{padding-inline:0}.cvh-deal-ids>.cvh-id{display:inline-block;margin-right:.6em}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td-foot{grid-template-columns:auto minmax(0,1fr)}.cv-history .cvh-technical .td-foot dd{min-width:0;overflow-wrap:anywhere}.cv-history .cvh-technical .td-foot code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:0.8125rem}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:1rem/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:1.375rem;margin:0}.cv-history h2{font-size:0.9375rem;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:0.75rem;font-weight:700;letter-spacing:.02em}
 .cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:0.8125rem}
@@ -9688,7 +9950,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cv-history[data-layout=deals] .cvh-outcome .cvh-tile{align-content:start}
 .cvh-backed{margin:6px 0 0;font:600 0.6875rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center}
 .cvh-outcome .cvh-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%}
-.cvh-outcome .cvh-badge-item{border:0;border-radius:0;padding:0;display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;font-size:0.8125rem;color:inherit;position:relative}
+.cvh-outcome .cvh-badge-item{grid-row:span 3;grid-template-rows:subgrid;border:0;border-radius:0;padding:0;display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;font-size:0.8125rem;color:inherit;position:relative}
 .cvh-outcome .cvh-badge-item::before{content:"";display:grid;place-items:center;width:56px;height:56px;border-radius:50%;box-sizing:border-box;border:2.5px dashed var(--cvh-line);background:var(--cv-color-surface);position:relative;z-index:1;font-size:1.25rem;font-weight:700;line-height:1;margin-bottom:6px}
 .cvh-outcome .cvh-badge-item::after{content:"";position:absolute;top:27px;right:50%;width:100%;border-top:2px dashed var(--cvh-line);z-index:0}.cvh-outcome .cvh-badge-item:first-child::after{display:none}.cvh-outcome .cvh-badge-joined::after{border-top-style:solid;border-top-color:var(--cv-color-text)}
 .cvh-outcome .cvh-badge-item[data-state=passed]::before{content:"\\2713";border:2.5px solid var(--cv-color-positive-fg);background:var(--cv-color-positive-bg);color:var(--cv-color-positive-fg)}.cvh-outcome .cvh-badge-item[data-state=reported]::before{content:"\\25D0";border:2.5px solid var(--cv-color-text);color:var(--cv-color-text-muted)}.cvh-outcome .cvh-badge-item[data-state=failed]::before{content:"\\2717";border:2.5px solid var(--cv-color-negative-fg);background:var(--cv-color-negative-bg);color:var(--cv-color-negative-fg)}

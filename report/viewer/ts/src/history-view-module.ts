@@ -84,7 +84,7 @@ export const HISTORY_VIEW_MANIFEST: PresentationManifest = Object.freeze({
   executable: {
     carrier: "core-runtime",
     style_sha256: [
-      "dc61a1bca4a411ab0fc76be27829d61b4e8e69d68374754ee785089defaea3e3",
+      "1d8e50f408e902fae24ff0381795f4f8357f6893cc617db01e49265d990bcfc4",
     ],
   },
 }) as PresentationManifest;
@@ -146,6 +146,7 @@ export type HistoryViewState =
   | "card"
   | "refused"
   | "unreadable"
+  | "unknown_version"
   | "unverified"
   | "signature_failed";
 
@@ -212,7 +213,10 @@ const checked = <T>(
   value: T,
 ): Sourced<T> => ({ value, src: { checked: check } });
 
-type Read = Exclude<CardReading, { state: "unverified" | "unreadable" }>;
+type Read = Exclude<
+  CardReading,
+  { state: "unverified" | "unreadable" | "unknown_version" }
+>;
 
 async function signatureOf(context: unknown): Promise<CardSignature> {
   try {
@@ -316,7 +320,22 @@ export async function buildHistoryViewModel(
     // Derived by the card's reading (whether the block carries deal entries), not a member it points at.
     src: { checked: "card_check" },
   };
-  if (read.state === "unverified" || read.state === "unreadable")
+  // A signature that does not check is said as that, whatever the card's version.
+  if (read.state === "unknown_version") {
+    const signature = await signatureOf(context);
+    if (signature.status === "FAIL")
+      return {
+        state: "signature_failed",
+        copy,
+        properties: checked("card_check", read.properties),
+        signature: checked("signature", signature),
+      };
+  }
+  if (
+    read.state === "unverified" ||
+    read.state === "unreadable" ||
+    read.state === "unknown_version"
+  )
     return {
       state: read.state,
       copy,

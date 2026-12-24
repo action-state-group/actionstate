@@ -33,8 +33,10 @@ start_epoch=$(date +%s)
 bin="$work/plugins/capsulectl"
 export CAPSULECTL_PLUGIN_ROOTS="$work/plugins"
 mkdir -p "$work/plugins"
-(cd "$repo_root/plugin/go" && go build -o "$bin" github.com/action-state-group/capsule-cli/cmd/capsulectl) \
-  && (cd "$repo_root/report/go" && go build -o "$work/plugins/capsulectl-book" ./cmd/capsulectl-book)
+# The plugin is stamped with the core's version, so the core does not warn that they differ.
+stamp="-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=$(cd "$repo_root/plugin/go" && go list -m -f '{{.Version}}' github.com/action-state-group/capsule-evidence/capsulectl)"
+(cd "$repo_root/plugin/go" && go build -o "$bin" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl) \
+  && (cd "$repo_root/report/go" && go build -ldflags "$stamp" -o "$work/plugins/capsulectl-book" ./cmd/capsulectl-book)
 
 profile=demo
 seed="$work/signing.hex"

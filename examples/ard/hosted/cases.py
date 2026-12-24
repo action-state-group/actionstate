@@ -20,12 +20,17 @@ import datetime
 import http.client
 import ipaddress
 import json
+import sys
 import threading
 import time
+from pathlib import Path
 from typing import Callable
 
-import hostlimits
-import state
+if __name__ == "__main__":  # the workflows run this file by itself; server.py sets the path when it imports it
+    sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
+
+import hostlimits  # noqa: E402
+import state  # noqa: E402
 
 #: Per client: two complete ``book report fetch --all`` runs of a 50-case page an hour (each is about 47 requests: the
 #: manifest and one answer per case the page leaves out).
@@ -308,8 +313,6 @@ def seed(store: state.ObjectStore, home, repo, origin: str, capsulectl: str = "c
     unsigned-ask limit of its own (capsule-evidence go/store interop_respond.go, effectivePolicy): the front's limits
     are the ones that apply, and two ``fetch --all`` runs in a row are both answered."""
     import subprocess
-    import sys
-    from pathlib import Path
 
     home, repo = Path(home), Path(repo)
     python = python or sys.executable
@@ -352,7 +355,11 @@ def seed(store: state.ObjectStore, home, repo, origin: str, capsulectl: str = "c
     sh(python, str(repo / "judge/run_case_set.py"), "--profile", PROFILE, "--spec", str(repo / EU_SPEC),
        "--date", utc_day(t), "--generated-at", datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime(
            "%Y-%m-%dT%H:%M:%SZ"), "--holder-checkpoint-key", checkpoint, "--from", SOURCE_DAY, "--to", SOURCE_DAY,
-       "--seal", "--out", "./eu-report", "--jobs", "8", "--capsulectl", c, "--fetch-endpoint", origin)
+       "--seal", "--out", "./eu-report", "--jobs", "8", "--capsulectl", c, "--carry", "examples",
+       "--fetch-endpoint", origin)
+    # Checked before the book is stored: once it is, the seed only finishes that book's publication.
+    if not left_out(home / PAGE, checkpoint, producer, c, env):
+        raise SystemExit("the page leaves no case out, so the endpoint would have nothing to answer: nothing was published")
     (work / ORIGIN).write_text(origin)  # the book keeps the origin its page names, for a resumed publication
     store.put(BOOK_OBJ, state.pack(home, book_paths()), 0)  # create-only: a second seed never replaces the book's keys
     publish_public(store, home / "published", origin, say)
@@ -363,7 +370,6 @@ def publish_public(store: state.ObjectStore, home, origin: str, say=print) -> No
     so a seed that stopped after the book finishes here with the same page and keys. One that exists already must be
     what the book holds."""
     import hashlib
-    from pathlib import Path
 
     restore(store, home)
     home = Path(home)
@@ -387,8 +393,6 @@ def publish_public(store: state.ObjectStore, home, origin: str, say=print) -> No
 
 def restore(store: state.ObjectStore, home) -> None:
     """Load the cases book into ``home`` (an instance's own copy: the answers it records are not written back)."""
-    from pathlib import Path
-
     got = store.get(BOOK_OBJ)
     if got is None:
         raise SystemExit(f"no {BOOK_OBJ}: run `server.py seed-cases` first")
@@ -399,7 +403,6 @@ def restore(store: state.ObjectStore, home) -> None:
 def start_serve(home, port: int, capsulectl: str = "capsulectl", wait_s: float = 120.0):
     """Start ``capsulectl book serve`` on 127.0.0.1:``port`` over the restored book and wait for its manifest."""
     import subprocess
-    from pathlib import Path
 
     home = Path(home)
     child = subprocess.Popen([capsulectl, "book", "serve", "--profile", PROFILE, "--page", str(home / PAGE),
@@ -425,6 +428,33 @@ def start_serve(home, port: int, capsulectl: str = "capsulectl", wait_s: float =
 
 # ---- The check: one verified fetch of a case the page leaves out, as an auditor runs it (the deploy and the hourly probe). ----
 
+class NoResult(Exception):
+    """``capsulectl book report fetch`` printed no result: it says nothing about the page's cases."""
+
+
+def fetch(page, checkpoint_key: str, responder_key: str, capsulectl: str, *args: str, env: dict | None = None) -> dict:
+    """``capsulectl book report fetch``'s result for ``page``. Its exit code is not read: it is nonzero for a case that got
+    no answer. Raises :class:`NoResult` when it printed no result at all."""
+    import subprocess
+
+    out = subprocess.run([capsulectl, "book", "report", "fetch", "--page", str(page), "--checkpoint-key", checkpoint_key,
+                          "--responder-key", responder_key, *args], capture_output=True, stdin=subprocess.DEVNULL,
+                         timeout=300, env=env)
+    try:
+        return json.loads(out.stdout)
+    except ValueError:
+        raise NoResult(f"fetch printed no result (exit {out.returncode}): "
+                       f"{out.stderr.decode(errors='replace')[-500:]}") from None
+
+
+def left_out(page, checkpoint_key: str, responder_key: str, capsulectl: str, env: dict | None = None) -> list[dict]:
+    """The cases ``page`` names and does not carry, with nothing sent: against an address no one listens on, a case not
+    carried shows "no answer" and a carried one "carried, checked here"."""
+    result = fetch(page, checkpoint_key, responder_key, capsulectl, "--endpoint", "http://127.0.0.1:9",
+                   "--allow-private-network", "--all", env=env)
+    return [c for c in result.get("cases", []) if c.get("line") == "no answer"]
+
+
 #: Exit codes of ``cases.py check``: the endpoint answered and the case checked; it refused with 429 (the per-client limit
 #: or the day's allowance: the reply does not say which, so the probe does not guess); anything else.
 CHECK_OK, CHECK_THROTTLED, CHECK_FAILED = 0, 4, 1
@@ -436,10 +466,8 @@ def check(endpoint: str, page_url: str, page_sha256: str, checkpoint_key: str, r
     which verifies the reply and checks the case against the page. The manifest's request URL must be on ``endpoint``.
     HTTP 200 alone would pass a signed refusal (serve answers refusals with 200 too); only "fetched, checked" passes."""
     import hashlib
-    import subprocess
     import tempfile
     import urllib.request
-    from pathlib import Path
 
     with tempfile.TemporaryDirectory() as d:
         page = Path(d) / "page.html"
@@ -449,25 +477,16 @@ def check(endpoint: str, page_url: str, page_sha256: str, checkpoint_key: str, r
         if got != page_sha256:
             say(f"FAIL: the page at {page_url} has sha256 {got}, not {page_sha256}")
             return CHECK_FAILED
-        base = [capsulectl, "book", "report", "fetch", "--page", str(page), "--checkpoint-key", checkpoint_key,
-                "--responder-key", responder_key]
-
-        def fetch(*args: str) -> dict:
-            out = subprocess.run([*base, *args], capture_output=True, stdin=subprocess.DEVNULL, timeout=300)
-            try:
-                return json.loads(out.stdout)
-            except ValueError:
-                say(f"FAIL: fetch printed no result (exit {out.returncode}): {out.stderr.decode(errors='replace')[-500:]}")
-                return {}
-        # Which cases the page leaves out, with nothing sent: against an address no one listens on, a case not carried shows
-        # "no answer" and a carried one "carried, checked here".
-        offline = fetch("--endpoint", "http://127.0.0.1:9", "--allow-private-network", "--all")
-        left_out = [c for c in offline.get("cases", []) if c.get("line") == "no answer"]
-        if not left_out:
-            say("FAIL: the page leaves no case out, so there is nothing to fetch" if offline else "FAIL: see above")
+        try:
+            absent = left_out(page, checkpoint_key, responder_key, capsulectl)
+            if not absent:
+                say("FAIL: the page leaves no case out, so there is nothing to fetch")
+                return CHECK_FAILED
+            case = absent[0]["record"]
+            result = fetch(page, checkpoint_key, responder_key, capsulectl, "--endpoint", endpoint, "--page-case", case)
+        except NoResult as exc:
+            say(f"FAIL: {exc}")
             return CHECK_FAILED
-        case = left_out[0]["record"]
-        result = fetch("--endpoint", endpoint, "--page-case", case)
         line = next((c for c in result.get("cases", []) if c.get("record") == case), {})
         asked = str(result.get("request_url", ""))
         if line.get("line") == "fetched, checked" and not asked.startswith(endpoint.rstrip("/") + "/"):
@@ -483,7 +502,6 @@ def check(endpoint: str, page_url: str, page_sha256: str, checkpoint_key: str, r
 
 if __name__ == "__main__":
     import argparse
-    import sys
 
     ap = argparse.ArgumentParser(description="One verified fetch from the hosted cases endpoint (DEPLOY.md 10).")
     ap.add_argument("command", choices=["check"])

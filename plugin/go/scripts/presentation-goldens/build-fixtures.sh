@@ -46,16 +46,18 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # The core this repository builds against, and this repository's deal plugin.
-(cd "$root" && go build -o "$work/capsulectl" github.com/action-state-group/capsule-cli/cmd/capsulectl)
+# Source-built plugins are stamped with the core's version, so the core does not warn that they differ.
+stamp="-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=$(cd "$root" && go list -m -f '{{.Version}}' github.com/action-state-group/capsule-evidence/capsulectl)"
+(cd "$root" && go build -o "$work/capsulectl" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl)
 # The deal and book commands are the capsulectl-deal and capsulectl-book
 # plugins', found on a plugin root of this run's own. capsulectl-book is
 # evidencebook's (its report/go module), at BOOK_REF (default: main).
 # `disclose --html` and `presentation build` are the capsulectl-presentation
-# plugin's (capsule-cli#719), built at the core's version.
+# plugin's (internal/plugin, capsule-cli#719), built at the core's version.
 mkdir -p "$work/plugins"
-(cd "$root" && go build -o "$work/plugins/capsulectl-presentation" github.com/action-state-group/capsule-cli/cmd/capsulectl-presentation)
-(cd "$repo/deal/go" && go build -o "$work/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
-GOBIN="$work/plugins" GOFLAGS= go install "github.com/action-state-group/actionstate/report/go/cmd/capsulectl-book@${BOOK_REF:-main}"
+(cd "$repo/internal/plugin" && go build -ldflags "$stamp" -o "$work/plugins/capsulectl-presentation" ./cmd/capsulectl-presentation)
+(cd "$repo/deal/go" && go build -ldflags "$stamp" -o "$work/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
+GOBIN="$work/plugins" GOFLAGS= go install -ldflags "$stamp" "github.com/action-state-group/actionstate/report/go/cmd/capsulectl-book@${BOOK_REF:-main}"
 export CAPSULECTL_PLUGIN_ROOTS="$work/plugins"
 capsulectl() { "$work/capsulectl" "$@"; }
 # This build opens no x-deal-v0 deal (evidencebook#1279): capsulectl-deal

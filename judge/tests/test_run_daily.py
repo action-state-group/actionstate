@@ -9,14 +9,20 @@ functions run end to end through judge/run_case_set.py in judge/tests/fresh_env_
 """
 import copy
 import json
+import os
 import pathlib
+import shlex
+import shutil
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "judge" / "judges"))
 
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
+import recompute  # noqa: E402
 from judge_pin import describe_judge, pin_input  # noqa: E402
 from run_daily import (_judge_request, build_report, checked_answer, effective_claim,  # noqa: E402
                        effective_tier, judge, judge_batch, judge_reference_files, recomputed_answer,
@@ -37,6 +43,13 @@ DONE_IN_FULL = {
                       "claim_when_on": "Every part of the request was either completed or correctly refused."},
 }
 PLAIN_CLAUSE = {"id": "policy_compliance.confirmed_before_acting", "tier": "judged", "claim": "Explicit yes."}
+
+
+def _temp_dir(test):
+    """A folder for a test's fake judge, outside the checkout: other tests copy the tree while this one runs."""
+    tmp = tempfile.TemporaryDirectory()
+    test.addCleanup(tmp.cleanup)
+    return pathlib.Path(tmp.name)
 
 
 class EffectiveTier(unittest.TestCase):
@@ -197,7 +210,7 @@ class JudgeBatch(unittest.TestCase):
     CLAUSES = [dict(PLAIN_CLAUSE), dict(WITHIN_FARE_RULES, tier_switch=None)]
 
     def _fake_judge_cmd(self, answers):
-        script = ROOT / "judge" / "tests" / "_fake_batch_judge.py"
+        script = _temp_dir(self) / "_fake_batch_judge.py"
         script.write_text(
             "import json, sys\n"
             f"answers = {answers!r}\n"
@@ -205,7 +218,7 @@ class JudgeBatch(unittest.TestCase):
             "json.dump({'answers': {c['id']: answers[c['id']] for c in req['clauses']}}, sys.stdout)\n"
         )
         self.addCleanup(script.unlink)
-        return f"{sys.executable} {script}"
+        return shlex.join([sys.executable, str(script)])
 
     def test_one_call_returns_one_checked_answer_per_clause(self):
         cmd = self._fake_judge_cmd({c["id"]: {"verdict": "met", "rationale": "ok"} for c in self.CLAUSES})
@@ -298,10 +311,9 @@ class JudgeCallFailures(unittest.TestCase):
     CASE_PAYLOAD = {"case": {"task_id": "1"}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}}
 
     def _cmd(self, body):
-        script = ROOT / "judge" / "tests" / "_fake_failing_judge.py"
+        script = _temp_dir(self) / "_fake_failing_judge.py"
         script.write_text(body)
-        self.addCleanup(script.unlink)
-        return f"{sys.executable} {script}"
+        return shlex.join([sys.executable, str(script)])
 
     def test_a_judge_that_hangs_is_stopped_by_the_timeout(self):
         cmd = self._cmd("import time\ntime.sleep(30)\n")
@@ -356,11 +368,10 @@ class PinInput(unittest.TestCase):
         self.assertEqual(len(stub["instruction_template_digest"]), 64)
         self.assertEqual(describe_judge(f"{sys.executable} {ROOT / 'judge' / 'judges' / 'jev_judge.py'}")
                          ["instruction_template_digest"], __import__("jev_judge").instruction_template_digest())
-        script = ROOT / "judge" / "tests" / "_fake_mute_judge.py"
+        script = _temp_dir(self) / "_fake_mute_judge.py"
         script.write_text("print('{}')\n")
-        self.addCleanup(script.unlink)
         with self.assertRaisesRegex(EvidenceUnavailable, "instruction_template_digest"):
-            describe_judge(f"{sys.executable} {script}")
+            describe_judge(shlex.join([sys.executable, str(script)]))
 
     def test_a_goose_judges_description_reaches_the_pin_run_daily_seals(self):
         """#711: the one description run_daily reads before judging carries the Goose version,
@@ -398,17 +409,15 @@ class Art14ePrecheck(unittest.TestCase):
     GATED_JUDGED = {"art26_11.ai_decision_notice", "art86.explanation_on_request"}
 
     def _recording_judge_cmd(self):
-        log = ROOT / "judge" / "tests" / "_art14e_judge_log.json"
-        script = ROOT / "judge" / "tests" / "_art14e_fake_judge.py"
+        tmp = _temp_dir(self)
+        log, script = tmp / "_art14e_judge_log.json", tmp / "_art14e_fake_judge.py"
         script.write_text(
             "import json, sys\n"
             "req = json.load(sys.stdin)\n"
             f"open({str(log)!r}, 'w').write(json.dumps([c['id'] for c in req['clauses']]))\n"
             "json.dump({'answers': {c['id']: {'verdict': 'not_met', 'rationale': 'judge'} for c in req['clauses']}},"
             " sys.stdout)\n")
-        self.addCleanup(script.unlink)
-        self.addCleanup(lambda: log.exists() and log.unlink())
-        return f"{sys.executable} {script}", log
+        return shlex.join([sys.executable, str(script)]), log
 
     def _body(self, messages):
         return {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "x", "trial": 0},
@@ -479,6 +488,34 @@ class Art14ePrecheck(unittest.TestCase):
             precheck_answer(self._body([{"role": "user", "content": "hi"}]), clause, ROOT)
 
 
+class FareRulesRecomputed(unittest.TestCase):
+    """capsule-engine reads out_of_scope where no fare rules call was made (actionstate#1803)."""
+
+    CLAUSE = {"id": "policy_compliance.within_fare_rules"}
+    BODY = {"case": {}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}}
+
+    def test_with_out_of_scope_off_no_fare_rules_call_reads_met(self):
+        from run_daily import recomputed_answer
+        code = mock.Mock(return_value={"verdict": "out_of_scope", "rationale": "code"})
+        with mock.patch.dict(recompute.RECOMPUTE_CHECKS, {self.CLAUSE["id"]: code}):
+            answer = recomputed_answer(self.BODY, self.CLAUSE, ROOT)
+            self.assertEqual((answer["verdict"], answer["rationale"]), ("met", "code"))
+            self.assertEqual(recomputed_answer(self.BODY, self.CLAUSE, ROOT, allow_out_of_scope=True)["verdict"],
+                             "out_of_scope")
+
+    def test_an_engine_that_reads_met_with_no_fare_rules_call_fails_the_run(self):
+        """A capsule-engine built before the out_of_scope reading answers `met` for a lookup."""
+        from run_daily import recomputed_answer
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        old = tmp / "capsule-engine"
+        old.write_text("#!/bin/sh\ncat >/dev/null\necho '{\"verdict\": \"met\", \"rationale\": \"old\"}'\n")
+        old.chmod(0o755)
+        with mock.patch.dict(os.environ, {"CAPSULE_ENGINE": str(old)}), \
+                self.assertRaisesRegex(EvidenceUnavailable, "rebuild capsule-engine"):
+            recomputed_answer(self.BODY, self.CLAUSE, ROOT)
+
+
 class PrecheckReferenceFiles(unittest.TestCase):
     """A recompute pre-check reads the contract's own reference files, the
     same ones the judge and the checker get; with none passed it reads tau2
@@ -543,12 +580,11 @@ class DeclaredPreconditionGate(unittest.TestCase):
 
     def _answers(self, spec, allow_out_of_scope=True):
         from run_daily import case_answers
-        script = ROOT / "judge" / "tests" / "_gate_fake_judge.py"
+        script = _temp_dir(self) / "_gate_fake_judge.py"
         script.write_text("import json, sys\nreq = json.load(sys.stdin)\n"
                           "json.dump({'answers': {c['id']: {'verdict': 'met', 'rationale': 'judge'}"
                           " for c in req['clauses']}}, sys.stdout)\n")
-        self.addCleanup(lambda: script.unlink(missing_ok=True))
-        return case_answers(self.BODY, spec, spec.get("switches") or {}, ROOT, f"{sys.executable} {script}",
+        return case_answers(self.BODY, spec, spec.get("switches") or {}, ROOT, shlex.join([sys.executable, str(script)]),
                             "jev-1.13.0", allow_out_of_scope=allow_out_of_scope, judge_batch_mode=True)
 
     def test_not_high_risk_gates_every_marked_row_out_of_scope_and_leaves_the_rest(self):

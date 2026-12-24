@@ -1,0 +1,1 @@
+- `capsulectl deal init --record-key ml-dsa-65` creates a deal store whose records are signed with ML-DSA-65: the key is added to the profile's `trusted_cose_keys`, and `capsulectl book record-key export` writes the public key file for a deal profile too. The default stays Ed25519.

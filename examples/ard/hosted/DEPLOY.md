@@ -239,13 +239,15 @@ environment, and labeled `app=ard-demo`, so it counts toward the 20 USD budget. 
 with a rate limit, and that we deploy it ourselves. DESIGN.md 10 describes
 the limits and their cost.
 
-**Order.** The seed runs once, after both of these are in the pinned release set (`examples/release-set.pin`):
+**Order.** The seed runs once, after all of these are in the pinned release set (`examples/release-set.pin`):
 
-- the page's fetch line (`--fetch-endpoint`, evidencebook#2102);
+- the page's fetch line (`--fetch-endpoint`; the `run_case_set.py` in the image must take it too);
+- the packed page (evidencebook PR 2966, after `actionstate/v0.44.0`) with the core at `capsulectl/v0.1.25` or later:
+  before it, the seed's `--carry examples` page is over its 3,000,000-byte limit and the seed stops;
 - the judge plugins the seed's judge run calls (evidencebook#2456).
 
-Before seeding, check the built image's `capsulectl book serve --help` and `capsulectl book report build --help`: they
-must show `serve` and `--fetch-endpoint`. There is no interim deployment.
+Before seeding, check the built image's `capsulectl book serve --help`, `capsulectl book report build --help` and
+`capsulectl judge pin --help`: they must show `serve`, `--fetch-endpoint` and `pin`. There is no interim deployment.
 
 **Its URL.** The page names the endpoint, so the seed needs the service's URL before the service exists. Cloud Run's
 project-number form is fixed by the name: `https://cases-1020437450833.us-central1.run.app`.
@@ -259,7 +261,9 @@ gcloud run jobs create seed-cases --image $IMAGE --region us-central1 --memory 2
 gcloud run jobs execute seed-cases --region us-central1 --wait
 ```
 
-The job runs examples/quickstart/RUNBOOK.md's steps 6, 7 and 9 (the first EU report) with the mock judge. It writes the
+The job runs examples/quickstart/RUNBOOK.md's steps 6, 7 and 9 (the first EU report) with the mock judge and
+`--carry examples`: the page carries a few example cases in full, and an auditor fetches the others. A page that leaves
+no case out is refused, and nothing is written. The job writes the
 book, create-only, to `cases/book.tar`. It also writes the page and the public keys to `cases/public/eu-report.html` and
 `cases/public/keys.json`. Its log prints the page's sha256 and both public keys.
 

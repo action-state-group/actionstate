@@ -7,13 +7,6 @@
   },
   "pins": [
     {
-      "component": "capsule-cli",
-      "file": "plugin/go/go.mod",
-      "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-cli",
-      "optional": true
-    },
-    {
       "component": "capsule-engine",
       "file": "plugin/go/go.mod",
       "kind": "gomod",

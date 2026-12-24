@@ -35,7 +35,7 @@ MAY = "(this history may include sample data; the signed file does not mark whic
 
 
 def card(of=11, held=10, dnh=1, undecided=0, against=1):
-    c = {"derivation": "standard_history/5", "outcomes": {"of": of, "held": held, "did_not_hold": dnh, "undecided": undecided},
+    c = {"derivation": "standard_history/6", "outcomes": {"of": of, "held": held, "did_not_hold": dnh, "undecided": undecided},
          "disputes": {"received": {"of": against, "by_outcome": {"against": against, "open": 0, "for": 0, "split": 0,
                                                                 "no_finding": 0, "withdrawn": 0, "of": against},
                                   "by_forum": {"auto": against, "network": 0, "rail": 0, "external": 0, "of": against}},

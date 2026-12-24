@@ -60,6 +60,11 @@ export interface CaseSetNotice {
    */
   readonly noExampleFailed?: readonly string[];
   readonly noExamplePassed?: readonly string[];
+  /**
+   * The holder's origin a reader fetches a left-out case from (caller data);
+   * omitted when the page names none. Only for a set that leaves cases out.
+   */
+  readonly fetchEndpoint?: string;
   /** The report's limit, one sentence. */
   readonly limit: string;
 }
@@ -120,6 +125,10 @@ function isDay(day: string): boolean {
   return length !== undefined && date >= 1 && date <= length;
 }
 
+// An https origin with nothing a shell expands or splits: the notice prints it
+// inside a command.
+const fetchOrigin = /^https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?\/?$/u;
+
 /** Refuse a notice that cannot be drawn, before any page is written; mirrors Go's checkNotices. */
 export function checkPageNotices(
   n: PageNotices | undefined,
@@ -165,6 +174,17 @@ export function checkPageNotices(
   if (notCarried !== flagged)
     fail(
       `case set notice counts ${notCarried} cases not carried but marks ${flagged}; no page is written`,
+    );
+  if ((s.fetchEndpoint ?? "") !== "" && notCarried === 0)
+    fail(
+      "case set notice names a fetch endpoint but carries every case; no page is written",
+    );
+  if (
+    (s.fetchEndpoint ?? "") !== "" &&
+    !fetchOrigin.test(s.fetchEndpoint ?? "")
+  )
+    fail(
+      "case set notice's fetch endpoint is not an https origin a shell reads as one word; no page is written",
     );
   for (const rules of [s.noExampleFailed ?? [], s.noExamplePassed ?? []]) {
     if (rules.length > 0 && notCarried === 0)
@@ -264,6 +284,13 @@ export function renderPageNotices(n: PageNotices | undefined): {
           n: total,
         });
     }
+    if (notCarried > 0)
+      eachCase +=
+        (s.fetchEndpoint ?? "") !== ""
+          ? word("notice.case-set.fetch", {
+              endpoint: esc(s.fetchEndpoint ?? ""),
+            })
+          : word("notice.case-set.no-endpoint");
     for (const [key, rules] of [
       ["notice.case-set.no-example.failed", s.noExampleFailed ?? []],
       ["notice.case-set.no-example.passed", s.noExamplePassed ?? []],

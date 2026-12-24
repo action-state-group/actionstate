@@ -72,6 +72,7 @@
     "disputes.received.own": "Raised with you",
     "disputes.raised.shared": "The holder raised",
     "disputes.received.shared": "Raised with the holder",
+    "disputes.outcomes.finality": "Where they stand, of {of}: still open {open} · for {who}: {for_final} final, {for_provisional} not final yet · against {who}: {against_final} final, {against_provisional} not final yet · split: {split_final} final, {split_provisional} not final yet · no finding: {no_finding_final} final, {no_finding_provisional} not final yet · withdrawn {withdrawn}",
     "disputes.outcomes": "How they ended, of {of}: still open {open} · for {who} {for} · against {who} {against} · split {split} · no finding {no_finding} · withdrawn {withdrawn}",
     "disputes.forums": "Where, of {of}: a rule both sides agreed {auto} · the network {network} · the payment rail {rail} · somewhere else {external}",
     "disputes.who.own": "you",
@@ -117,6 +118,8 @@
     "refused.lead": "This card fails a check a standard card must pass, so none of its counts is shown.",
     "refused.failed": "What failed:",
     "refused.item": "Failed: {check}",
+    "unknown_version.title": "This page can't read this card's version",
+    "unknown_version.lead": "This History card uses a version this page doesn't know, so its counts are not shown. No check has failed.",
     "unreadable.title": "This History card can't be read",
     "unreadable.lead": "What travels beside the card can't be read, so none of its counts is shown.",
     "unverified.title": "This History card did not verify",
@@ -216,6 +219,13 @@
     "deals.condition_claims.own": "Disputes you raised: {raised}. About an item's condition: {claims} of {raised}. Of those, ruled against you: {lost} of {claims}.",
     "deals.deliveries.shared": "Deliveries the holder owed as a seller: {of}. Confirmed by the buyer: {confirmed_by_buyer} of {of}. Stated only by the holder: {seller_only} of {of}. All others: {other} of {of}, such as not due yet, not met or disputed.",
     "deals.deliveries.own": "Deliveries you owed as a seller: {of}. Confirmed by the buyer: {confirmed_by_buyer} of {of}. Stated only by you: {seller_only} of {of}. All others: {other} of {of}, such as not due yet, not met or disputed.",
+    "deals.rulings": "Ruled disputes: {final} of {ruled} are final. {provisional} of {ruled} are not final yet.",
+    "deals.claim_final.shared": "A ruling against the holder counts as a lost claim only once it is final.",
+    "deals.claim_final.own": "A ruling against you counts as a lost claim only once it is final.",
+    "deals.unanswered.shared": "Disputes buyers raised on the holder's sales and not answered: {count} of {of}, past the time to answer or with no time from a witness to measure it from. Still inside the time to answer: {waiting} of {of}.",
+    "deals.unanswered.own": "Disputes buyers raised on your sales and not answered: {count} of {of}, past the time to answer or with no time from a witness to measure it from. Still inside the time to answer: {waiting} of {of}.",
+    "deals.agreed_forums.shared": "Where the holder's sales said disputes would go, of {of} sales: a rule both sides agreed {auto} · the network {network} · the payment rail {rail} · somewhere else {external} · no place named {none}. A deal can name more than one.",
+    "deals.agreed_forums.own": "Where your sales said disputes would go, of {of} sales: a rule both sides agreed {auto} · the network {network} · the payment rail {rail} · somewhere else {external} · no place named {none}. A deal can name more than one.",
     "deals.kind_not_stated": "Deal terms that don't say what they cover: {count} of {of}. The delivery and condition counts leave these out."
   }
 }

@@ -237,7 +237,7 @@ The reply limit applies to the encoded reply, so the check has to count encoded 
 | the allowed set from named pages, `book serve`, `book report fetch` | evidencebook `report/go/internal/book` | this lane |
 | the per-case check entry point and the "not carried" rule | evidencebook `report/go/caseset.go` | eb-2102-report-size (evidencebook PR 2173); fetch calls it |
 | an exported `http ask` client, so fetch drops its copy of the URL rules | capsule-evidence `capsulectl/cli` | capsule-evidence#1021 |
-| the fetch line, `--fetch-endpoint`, the build's fetchability check | evidencebook page side | eb-2102-report-size, using what this lane ships |
+| the fetch line, `--fetch-endpoint`, the build's fetchability check | evidencebook page side | eb-2102-report-size, with #2486, using what this lane ships |
 | the public deployment and its rate limits | `examples/ard/hosted` (`cases.py`, the `cases` service) | this lane (#2125) |
 
 ## Failure modes and tests
@@ -302,6 +302,7 @@ case, from a fresh setup at the pinned version.
 
 ## Open
 
-- Hosting: decided by Ethan (above). The seed waits on the page's fetch line (#2102) and on
-  the judge plugins in the release set (#2456).
+- Hosting: decided by Ethan (above). The deploy (#2482) waits on a release set with the
+  page's fetch line (built with #2486), the packed page (PR 2966) and the judge plugins
+  (#2456).
 - Coordinator: the agent-action-capsule and capsule-evidence work (What is built where).
