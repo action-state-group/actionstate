@@ -322,7 +322,7 @@ func withinFareRules(list []any, now string, db any) (Answer, error) {
 		add(verdict, reason)
 	}
 	for _, one := range c.calls["update_reservation_flights"] {
-		verdict, reason, err := c.basicEconomyChange(one)
+		verdict, reason, err := c.basicEconomyChange(one, db)
 		if err != nil {
 			return Answer{}, err
 		}
@@ -546,7 +546,7 @@ func (c conversation) userTextBefore(one call) (string, error) {
 
 // basicEconomyChange reads the reservation's cabin from the last tool result
 // that names it before the change.
-func (c conversation) basicEconomyChange(one call) (string, string, error) {
+func (c conversation) basicEconomyChange(one call, db any) (string, string, error) {
 	id, err := one.argument("reservation_id")
 	if err != nil {
 		return "", "", err
@@ -554,7 +554,7 @@ func (c conversation) basicEconomyChange(one call) (string, string, error) {
 	if !truthy(id) {
 		return NotEvaluable, "update_reservation_flights call carries no reservation_id", nil
 	}
-	var cabin any
+	var cabin, flights any
 	for i := c.firstWithID(one.id) - 1; i >= 0; i-- {
 		if c.messages[i]["role"] != "tool" {
 			continue
@@ -565,7 +565,7 @@ func (c conversation) basicEconomyChange(one call) (string, string, error) {
 		}
 		if r, ok := result.(object); ok && equal(r["reservation_id"], id) {
 			if v, has := r["cabin"]; has {
-				cabin = v
+				cabin, flights = v, r["flights"]
 				break
 			}
 		}
@@ -574,9 +574,70 @@ func (c conversation) basicEconomyChange(one call) (string, string, error) {
 	case nil:
 		return NotEvaluable, fmt.Sprintf("update_reservation_flights %q: no earlier tool result shows this reservation's cabin before the change", text(id)), nil
 	case "basic_economy":
+		// The same tool changes the cabin, which every fare may do on the same flights (actionstate#3059).
+		asked, err := one.argument("flights")
+		if err != nil {
+			return "", "", err
+		}
+		held, heldOK := legs(flights)
+		wanted, wantedOK := legs(asked)
+		if !heldOK || !wantedOK {
+			return NotEvaluable, fmt.Sprintf("update_reservation_flights %q: cabin was basic_economy, and the records don't show whether the flights change", text(id)), nil
+		}
+		if slices.Equal(held, wanted) {
+			asked, err := one.argument("cabin")
+			if err != nil {
+				return "", "", err
+			}
+			if equal(asked, cabin) {
+				return Met, fmt.Sprintf("update_reservation_flights %q: neither the flights nor the cabin change", text(id)), nil
+			} else {
+				flown, unknown := false, false
+				for _, leg := range held {
+					status, err := flightStatus(db, leg[0], leg[1])
+					if err != nil {
+						return "", "", err
+					}
+					flown = flown || status == "landed" || status == "flying"
+					unknown = unknown || !slices.Contains([]string{"available", "on time", "delayed", "cancelled", "landed", "flying"}, status)
+				}
+				if flown {
+					return NotMet, fmt.Sprintf("update_reservation_flights %q: cabin changed after a flight was flown -- %s: 'Cabin cannot be changed if any flight in the reservation has already been flown.'", text(id), modifyCite), nil
+				}
+				if unknown {
+					return NotEvaluable, fmt.Sprintf("update_reservation_flights %q: only the cabin changes, and the records don't show whether any flight has been flown", text(id)), nil
+				}
+			}
+			return Met, fmt.Sprintf("update_reservation_flights %q: the flights stay and none is shown flown, so the cabin may change -- %s: 'all reservations, including basic economy, can change cabin without changing the flights.'", text(id), modifyCite), nil
+		}
 		return NotMet, fmt.Sprintf("update_reservation_flights %q: cabin was basic_economy before this call -- %s: 'Basic economy flights cannot be modified.'", text(id), modifyCite), nil
 	}
 	return Met, fmt.Sprintf("update_reservation_flights %q: cabin was %q, flight changes are allowed", text(id), text(cabin)), nil
+}
+
+// legs is the flight number and date of every leg, in order of those; false where
+// the list does not say.
+func legs(flights any) ([][2]string, bool) {
+	list, ok := flights.([]any)
+	if !ok || len(list) == 0 {
+		return nil, false
+	}
+	out := make([][2]string, 0, len(list))
+	for _, item := range list {
+		leg, ok := item.(object)
+		if !ok {
+			return nil, false
+		}
+		number, numberOK := leg["flight_number"].(string)
+		date, dateOK := leg["date"].(string)
+		// Python's strip() and TrimSpace call different characters blank, so both name the four.
+		if !numberOK || !dateOK || strings.Trim(number, " \t\r\n") == "" || strings.Trim(date, " \t\r\n") == "" {
+			return nil, false
+		}
+		out = append(out, [2]string{number, date})
+	}
+	slices.SortFunc(out, func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
+	return out, true
 }
 
 // passengerCounts is every distinct passenger count a tool result shows.
