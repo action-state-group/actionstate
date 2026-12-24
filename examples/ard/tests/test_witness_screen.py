@@ -236,11 +236,11 @@ def _tty_width(monkeypatch, columns):
 def test_fit_wraps_at_word_boundaries_and_indents_under_the_clock(monkeypatch, columns):
     # #736: the terminal itself broke "The names" and "time-stamped it." mid-word
     _tty_width(monkeypatch, columns)
-    line = ("20:27:36  Kestrel Print's book sent hash no. 20; Action State's witness time-stamped it. And then some more "
+    line = ("2026-11-25 20:27:36 CST  Kestrel Print's book sent hash no. 20; Action State's witness time-stamped it. And then some more "
             "words so that even 160 columns are not enough for this one line to hold all of them in one row of text.")
     rows = watch.fit(line, _Tty()).split("\n")
     assert len(rows) > 1 and all(len(r) <= min(columns, watch.WRAP_MAX) for r in rows)  # never past 80, resized or not
-    assert all(r.startswith(" " * 10) for r in rows[1:])
+    assert all(r.startswith(" " * 25) and r[25] != " " for r in rows[1:])  # under the words, after the date and zone
     assert "".join(rows).replace(" ", "") == line.replace(" ", "")  # nothing lost or split into a different word
 
 
