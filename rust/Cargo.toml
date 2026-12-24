@@ -4,3 +4,12 @@ resolver = "2"
 # profiles (evidencebook#1282); interop
 # holds the programs the interop CI job runs and is never published.
 members = ["evidencebook", "../deal/rust", "interop"]
+
+# Until releases carry evidence-interop/3 (https://github.com/action-state-group/capsule-evidence/issues/1167):
+# the commits the go.mod files and .github/python-interop-3.txt take. This section goes with those releases.
+[patch.crates-io]
+capsule-evidence-store = { git = "https://github.com/action-state-group/capsule-evidence.git", rev = "6746bbe4ea60d6a26833e97be2f4bffccffb66b7" }
+capsule-evidence-artifact = { git = "https://github.com/action-state-group/capsule-evidence.git", rev = "6746bbe4ea60d6a26833e97be2f4bffccffb66b7" }
+agent-action-capsule = { git = "https://github.com/action-state-group/agent-action-capsule.git", rev = "8e4a5d13d3a748c55326cb2d305be86b653c7b46" }
+evidence-request = { git = "https://github.com/action-state-group/agent-action-capsule.git", rev = "8e4a5d13d3a748c55326cb2d305be86b653c7b46" }
+checkpointed-local-log = { git = "https://github.com/action-state-group/checkpointed-local-log.git", rev = "8d598b883b6711c662a5f6b1d26c31188d434be4" }
