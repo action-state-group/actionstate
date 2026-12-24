@@ -380,8 +380,7 @@ class Resolution(unittest.TestCase):
 
 
 class PerComponent(unittest.TestCase):
-    """What the quickstart installer asks of each repository on its own (evidencebook#2048): evidencebook's latest capsulectl
-    release, whatever number capsule-cli is at, and capsule-cli's latest published releases, newest first."""
+    """The resolver asks evidencebook alone for the latest capsulectl release (evidencebook#2048), whatever number capsule-cli is at."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -404,26 +403,6 @@ class PerComponent(unittest.TestCase):
         run = run_bash(self.stub, f'. "{HELPER}"; resolve_latest_capsulectl_release')
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("no published capsulectl release was found", run.stderr)
-
-    def test_capsule_cli_releases_come_newest_first_and_published_only(self):
-        s = self.stub
-        for v in ("v0.1.2", "v0.1.9", "v0.1.10", "v0.1.11"):
-            s.tag("capsule-cli", v, c(1))
-        s.tag("capsule-cli", "v0.1.12", c(1), published=False)
-        s.tag("capsule-cli", "v0.1.13-rc1", c(1))
-        run = run_bash(s, f'. "{HELPER}"; published_capsule_cli_releases')
-        self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertEqual(run.stdout.split(), ["v0.1.11", "v0.1.10", "v0.1.9", "v0.1.2"])
-
-    def test_a_failed_capsule_cli_lookup_stops_and_never_skips_to_an_older_release(self):
-        s = self.stub
-        s.tag("capsule-cli", "v0.1.2", c(1))
-        s.tag("capsule-cli", "v0.1.3", c(1))
-        (s.dir / "curl-fail").write_text("capsule-cli/releases/download/v0.1.3/")
-        run = run_bash(s, f'. "{HELPER}"; published_capsule_cli_releases')
-        self.assertNotEqual(run.returncode, 0)
-        self.assertEqual(run.stdout, "")
-        self.assertIn("could not ask GitHub whether capsule-cli v0.1.3 is published", run.stderr)
 
 
 class CompanyPairingCheck(unittest.TestCase):
