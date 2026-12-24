@@ -51,11 +51,9 @@ def _handled(home: Path, seller: str, deal_id: str) -> bool:
     refused. A junk offer a key can write for free is never accepted, so it never counts against the limit and is dropped."""
     if (home / seller / "handled" / f"{deal_id}.agreed").is_file():
         return True
-    # scenario B: the negotiation's own record says what was agreed (seller_b.Thread); a buyer's agreement may never come. A
-    # negotiation that signed and could not write that record still holds its slot, so a retry of its offer goes on
-    slots = agreed_slots(home, seller)
-    return deal_id in slots or any(deal_id in {t.get("thread"), t.get("agreed"), *t.get("offers", {})}
-                                   for t in _threads(home, seller) if t.get("agreed") or t.get("thread") in slots)
+    # scenario B: the negotiation's own record says what was agreed (seller_b.Thread, saved as soon as it signs); a buyer's
+    # agreement may never come
+    return any(t.get("agreed") and deal_id in {t.get("thread"), t.get("agreed"), *t.get("offers", {})} for t in _threads(home, seller))
 
 
 def _threads(home: Path, seller: str) -> list[dict]:
@@ -140,12 +138,6 @@ def _forget(home: Path, seller: str, deal_id: str) -> None:
             f.unlink(missing_ok=True)
 
 
-def agreed_slots(home: Path, seller: str) -> set[str]:
-    """The negotiations that reached signing (``<seller>/b/slots/<thread>``, written before the agreement is signed and
-    removed if nothing was signed)."""
-    return {f.name for f in (home / seller / "b" / "slots").glob("*")}
-
-
 def _prune_bare_bindings(home: Path, seller: str, now: float) -> None:
     """Drop the bindings no offer followed: a key is free, so a bare ``from`` must not spend the seller's deal budget (or grow
     its book) for ever. The deal's own files go with it."""
@@ -173,7 +165,9 @@ def _new_deal_refusal(home: Path, seller: str, caller: str, now: float) -> str |
     """The sentence this seller refuses a NEW deal from ``caller`` with at ``now``, or None when it would take one. Reads only: :func:`_caps`
     decides a new deal by it, and :func:`allowance` reports it before the buyer asks the person anything."""
     live = _starts(home, seller, _live(home, seller, now))
-    if sum(1 for d in live if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
+    # scenario B signs in a later round, so the book's limit is taken at the ask: every negotiation still standing counts, signed
+    # or not, and none can be signed that was not counted here
+    if (len(live) if cast.SCENARIO == "b" else sum(1 for d in live if _handled(home, seller, d))) >= MAX_GUEST_DEALS:
         return LIMIT_LINE.format(n=MAX_GUEST_DEALS)
     if len(_counted(live, caller, now)) >= MAX_DEALS_PER_KEY_DAY:  # live: already one per deal
         return KEY_LINE.format(n=MAX_DEALS_PER_KEY_DAY)
@@ -188,17 +182,13 @@ def _caps(home: Path, seller: str, kind: str, deal_id: str, caller: str, now: fl
     now = time.time() if now is None else now
     _prune_bare_bindings(home, seller, now)
     live = _live(home, seller, now)
-    starts = _starts(home, seller, live)
-    if kind in ("counter", "accept") and not _handled(home, seller, deal_id):  # scenario B's deals become accepted here
-        if sum(1 for d in starts if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
-            raise Refused(LIMIT_LINE.format(n=MAX_GUEST_DEALS))
     if kind in ("from", "offer", "ask") and not _handled(home, seller, deal_id):
         if deal_id not in live:  # a new deal: every limit of a new one (a retry of a deal already bound is not a new deal)
             if (refusal := _new_deal_refusal(home, seller, caller, now)):
                 raise Refused(refusal)
         # the book's limit is enforced again where a deal becomes accepted, not only where it is bound: two bindings made at 99 deals
         # must not both go on to be accepted. A deal already accepted goes on to its end.
-        elif sum(1 for d in starts if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
+        elif sum(1 for d in _starts(home, seller, live) if _handled(home, seller, d)) >= MAX_GUEST_DEALS:
             raise Refused(LIMIT_LINE.format(n=MAX_GUEST_DEALS))
 
 

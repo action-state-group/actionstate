@@ -454,6 +454,7 @@ class SellerB:
                                                                        if k != "price_msat"}})
         done = self.p.agree(digest)
         th.agreed, th.agreed_terms = deal_id, dict(terms)
+        self._save(th)  # signed is on record before anything else can fail: the hosted limits read it (#1820)
         self._answer(th, under, {"kind": "agree", "file": json.loads(Path(done["file"]).read_text()), "deal_id": deal_id,
                                  "terms": terms, "why": why, **({"code": code} if code else {})})
         self.tell_as(f"agreed with {cast.label(th.buyer)}: {terms_words(terms)}"

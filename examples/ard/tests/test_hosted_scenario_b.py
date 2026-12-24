@@ -118,9 +118,8 @@ def test_a_negotiation_is_one_deal_for_the_limits_and_an_agreed_one_counts(tmp_p
     assert ep.allowance(tmp_path, "sparrow", "k1", now)["remaining"] == ep.MAX_DEALS_PER_KEY_DAY - 2
     assert ep._handled(tmp_path, "sparrow", "deal-counter1") and not ep._handled(tmp_path, "sparrow", "deal-offer2")
     monkeypatch.setattr(ep, "MAX_GUEST_DEALS", 1)
-    for kind, deal_id in (("counter", "deal-offer2"), ("accept", "deal-offer2"), ("ask", "deal-ask3")):
-        with pytest.raises(ep.Refused):
-            ep._caps(tmp_path, "sparrow", kind, deal_id, "k2", now)
+    with pytest.raises(ep.Refused):
+        ep._caps(tmp_path, "sparrow", "ask", "deal-ask3", "k2", now)
     ep._caps(tmp_path, "sparrow", "accept", "deal-offer1", "k1", now)  # the accepted deal goes on to its end
 
 
@@ -201,35 +200,36 @@ def test_an_id_a_counter_holds_takes_no_ask(tmp_path):
         ep._ask_again(tmp_path, "sparrow", "deal-counter1", "{}")
 
 
-def test_no_agreement_is_signed_past_the_books_limit(tmp_path, monkeypatch):
-    import server
-    monkeypatch.setattr(ep, "MAX_GUEST_DEALS", 1)
-    _, thread = _book(tmp_path)
-    signed, fail = [], {"before": True}
+def test_no_ask_is_taken_that_could_agree_past_the_books_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(cast, "SCENARIO", "b")
+    monkeypatch.setattr(ep, "MAX_GUEST_DEALS", 2)
+    bind, thread = _book(tmp_path)
+    bind("deal-signed", "ask", age=ep.DAY_S + 60)
+    thread("deal-signed", offers=["deal-o1"], agreed="deal-o1")
+    bind("deal-open", "ask", age=ep.BARE_BINDING_S + 60)
+    thread("deal-open", offers=["deal-o2"])
+    now = time.time()
+    with pytest.raises(ep.Refused):  # one signed and one still open: a third could be agreed past the limit
+        ep._caps(tmp_path, "sparrow", "ask", "deal-new", "k2", now)
+    for kind in ("counter", "accept"):  # what was counted at its ask goes on to its end
+        ep._caps(tmp_path, "sparrow", kind, "deal-o2", "k1", now)
+    assert ep.allowance(tmp_path, "sparrow", "k2", now)["refusal"]
+    later = now + ep.DAY_S  # the open one expires and leaves room; the signed one never does
+    ep._caps(tmp_path, "sparrow", "ask", "deal-new", "k2", later)
+    assert set(ep._bindings(tmp_path, "sparrow")) == {"deal-signed"}
 
-    def sign(self, th):  # a step before the signing fails once; after the signing the negotiation is never saved
-        if fail.pop("before", False):
-            raise OSError("admit failed")
-        self.p.agree("digest")
-        signed.append(th.thread)
-        raise OSError("the answer could not be written")
-    party = type("P", (), {"name": "sparrow", "agree": lambda self, digest: {}})()
-    b = type("B", (), {"home": tmp_path, "p": party, "_agree": sign})()
-    server.limit_agreements(b)
-    th = lambda name: type("T", (), {"thread": name})()
+
+def test_a_signed_negotiation_is_on_record_even_if_its_answer_is_not_written(tmp_path):
+    saved = []
+    seller = sb.SellerB.__new__(sb.SellerB)
+    seller.p = type("P", (), {"name": "sparrow", "admit": lambda *a: None, "intent": lambda *a, **k: None,
+                              "agree": lambda *a: {"file": str(tmp_path / "gone")}})()
+    seller._price_code = lambda *a: None
+    seller._save = lambda th: saved.append(th.agreed)
+    th = sb.Thread("deal-ask1", "guest", "k1", "dock-usb4", {})
     with pytest.raises(OSError):
-        b._agree(th("deal-ask0"))
-    assert not ep.agreed_slots(tmp_path, "sparrow")  # nothing signed, nothing counted
-    with pytest.raises(OSError):
-        b._agree(th("deal-ask1"))
-    with pytest.raises(pt.Refused):
-        b._agree(th("deal-ask2"))
-    with pytest.raises(OSError):  # the same negotiation again is no second deal
-        b._agree(th("deal-ask1"))
-    assert signed == ["deal-ask1", "deal-ask1"]
-    thread("deal-ask1", offers=["deal-offer1"])  # saved at the offer, never with what was agreed
-    assert ep._handled(tmp_path, "sparrow", "deal-ask1") and ep._handled(tmp_path, "sparrow", "deal-offer1")
-    ep._caps(tmp_path, "sparrow", "accept", "deal-offer1", "k1", time.time())  # the retry of the signed deal goes on
+        seller._agree(th, "deal-offer1", "digest", {"price_msat": 1500}, under="deal-offer1", why={})
+    assert saved == ["deal-offer1"]
 
 
 def test_an_expired_negotiation_leaves_nothing_that_stops_the_same_ask(tmp_path, monkeypatch):

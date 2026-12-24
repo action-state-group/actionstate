@@ -107,42 +107,6 @@ def offer_terms_file(seller: str) -> Path:
     return own if own.is_file() else sb.TERMS_DIR / f"{seller}.md"
 
 
-def limit_agreements(b) -> None:
-    """The book's guest deal limit where a scenario B deal is agreed: two acceptances stored below the limit must not both
-    be signed by the round that takes them. A slot is taken before the signing and given back only when nothing was signed,
-    so a deal whose answer could not be written after it was signed still counts."""
-    agree = b._agree
-
-    def limited(th, *args, **kwargs):
-        import endpoint as ep
-        import party as pt
-
-        home, name = Path(b.home), b.p.name
-        taken = ep.agreed_slots(home, name) | {t["thread"] for t in ep._threads(home, name) if t.get("agreed")}
-        if len(taken - {th.thread}) >= ep.MAX_GUEST_DEALS:
-            raise pt.Refused("the demo seller's guest deal limit is reached")
-        slot = home / name / "b" / "slots" / th.thread
-        new, signed = not slot.exists(), []
-        slot.parent.mkdir(parents=True, exist_ok=True)
-        slot.touch()
-        sign = b.p.agree
-
-        def noted(digest):
-            done = sign(digest)
-            signed.append(True)
-            return done
-        b.p.agree = noted
-        try:
-            return agree(th, *args, **kwargs)
-        except BaseException:
-            if new and not signed:
-                slot.unlink(missing_ok=True)
-            raise
-        finally:
-            b.p.agree = sign
-    b._agree = limited
-
-
 def seller_agent_class():
     """``flow.SellerAgent`` whose scenario B negotiation needs no adjudicator key and no owner."""
     import flow
@@ -164,7 +128,6 @@ def seller_agent_class():
             b._price_code = lambda *_: None  # no hosted checkout takes a code; the buyer pays on the simulated rail
             b.keeps_agreements = False  # as flow.SellerAgent: the buyer's agreement is its own step's
             b.tell = self.event
-            limit_agreements(b)
             return b
 
     return HostedSellerAgent
