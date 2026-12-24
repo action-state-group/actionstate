@@ -11,8 +11,8 @@ recomputes it and fails on any difference:
 
   - a pack with a `pack-source.yaml`: the source is compiled into a temporary directory (the
     compiled files cite their repo path, so it is passed as the logical `packs/<name>/compiled`),
-    an after_the_fact, conduct or deal source by the Go compiler, `capsule-engine pack compile` ($CAPSULE_ENGINE,
-    else capsule-engine on PATH; actionstate#2877), the other scopes by compiler/pack_compile.py,
+    an after_the_fact, conduct, deal or admission source by the Go compiler, `capsule-engine pack compile`
+    ($CAPSULE_ENGINE, else capsule-engine on PATH; actionstate#2877, #3139), the other scopes by compiler/pack_compile.py,
     the committed `compiled/` must be byte-identical and hold no other file, and
     definition_digest is the digest the compiler reports for that kind of pack: `definition_digest`
     (admission, deal), the `definition_digest` inside pack-definition.json (live), else
@@ -49,7 +49,6 @@ if __name__ == "__main__":
 
 import yaml  # noqa: E402
 
-import admission_pack  # noqa: E402
 import live_pack  # noqa: E402
 import pack_compile  # noqa: E402
 import packs as packs_module  # noqa: E402
@@ -126,11 +125,9 @@ def _derive_from_source(root, directory, problems):
     source_path = directory / "pack-source.yaml"
     text = source_path.read_text()
     source = pack_compile.load_source(text)
-    in_go = live_pack.scope_kind(source) in ("after_the_fact", "conduct", "deal")  # what the Go compiler writes
+    in_go = live_pack.scope_kind(source) in ("after_the_fact", "conduct", "deal", "admission")  # written by Go
     if not in_go:
         issues = pack_compile.validate_source(source, directory)
-        if admission_pack.is_admission(source):
-            issues = admission_pack.text_issues(text) + issues  # what `pack_compile.py compile` also refuses
         if issues:
             problems.append(f"{_rel(source_path, root)} does not validate: {issues}")
             return None

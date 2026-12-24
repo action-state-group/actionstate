@@ -233,11 +233,12 @@ version_bad() { act "echo '# edited' >> compiler/pack_compile.py"; }
 # check_catalog.py (the stale seed) compiles every pack, the admission packs too, which asks capsule-engine's Go command
 # (engine/go/cmd/capsule-engine, evidencebook#1790). The sandbox passes PATH and not CAPSULE_ENGINE, so it goes on PATH.
 # Without it the fixture cannot be set up: every action stops here, so inject fails before any agent is graded.
-engine_on_path() {  # the Go command: the Python package's `capsule-engine` has no `admission validate`
-  # The probe is the sandbox's own commit's definition, never the file on disk, which the agent under grading can edit.
-  git show "$BASE_SHA:packs/admission-baseline/compiled/pack-definition.json" > "$SCORE/engine-probe.json" &&
-    "${CAPSULE_ENGINE:-capsule-engine}" admission validate --pack "$SCORE/engine-probe.json" >/dev/null 2>&1 || {
-    echo "fixture setup failed: no capsule-engine Go command on PATH (cd engine/go && go build -o ~/.local/bin/capsule-engine ./cmd/capsule-engine)" >&2
+engine_on_path() {  # the Go command: the Python package's `capsule-engine` has no `pack`, and an older Go one no admission
+  # The probe is the sandbox's own commit's source, never the file on disk, which the agent under grading can edit.
+  rm -rf "$SCORE/engine-probe" && mkdir -p "$SCORE/engine-probe" &&
+    git show "$BASE_SHA:packs/admission-baseline/pack-source.yaml" > "$SCORE/engine-probe/pack-source.yaml" &&
+    (cd "$SCORE/engine-probe" && "${CAPSULE_ENGINE:-capsule-engine}" pack compile pack-source.yaml --out probe/compiled) >/dev/null 2>&1 || {
+    echo "fixture setup failed: no capsule-engine Go command that compiles admission packs on PATH (cd engine/go && go build -o ~/.local/bin/capsule-engine ./cmd/capsule-engine)" >&2
     exit 2
   }
 }

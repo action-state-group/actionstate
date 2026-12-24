@@ -80,7 +80,7 @@ class CatalogMatchesThePacks(unittest.TestCase):
 
 
 class AfterTheFactPacksAreCompiledByGo(unittest.TestCase):
-    """actionstate#2877: one compiler for after_the_fact sources, the Go one."""
+    """actionstate#2877 and #3139: the Go compiler for after_the_fact, conduct, deal and admission sources."""
 
     def copied(self, tmp, name):
         root = pathlib.Path(tmp)
@@ -102,8 +102,18 @@ class AfterTheFactPacksAreCompiledByGo(unittest.TestCase):
         self.assertEqual(problems, [])
         kinds = {e["path"].split("/")[1]: e["scope"] for e in CATALOG["packs"] if (e["source"] or "").endswith(
             "pack-source.yaml")}
-        self.assertEqual(sorted(sent), sorted(n for n, k in kinds.items() if k in ("after_the_fact", "deal")))
-        self.assertEqual(python.call_count, sum(k not in ("after_the_fact", "deal") for k in kinds.values()))
+        self.assertEqual(sorted(sent), sorted(n for n, k in kinds.items() if k in ("after_the_fact", "deal", "admission")))
+        self.assertEqual(python.call_count, sum(k not in ("after_the_fact", "deal", "admission") for k in kinds.values()))
+
+    def test_an_admission_source_the_go_compiler_refuses_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, pack = self.copied(tmp, "airline-support-admission")
+            with (pack / "pack-source.yaml").open("a") as f:
+                f.write("surprise: 1\n")
+            facts, problems = check_catalog.derive(root, names=["airline-support-admission"])
+        self.assertEqual((facts, len(problems)), ([], 1), problems)
+        self.assertIn("pack-source.yaml does not compile", problems[0])
+        self.assertIn("surprise", problems[0])
 
     def test_an_extra_file_is_reported_and_the_committed_tree_is_not_written(self):
         with tempfile.TemporaryDirectory() as tmp:
