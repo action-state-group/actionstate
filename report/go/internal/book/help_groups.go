@@ -51,6 +51,8 @@ var bookHelpGroup = map[string]string{
 	"result open":           "show",
 	"result derived-inputs": "expert",
 
+	"pack": "expert", // validate, compile
+
 	"report":               "expert",
 	"report derive":        "record",
 	"report check":         "verify",

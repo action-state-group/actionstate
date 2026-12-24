@@ -1,0 +1,1 @@
+- `capsulectl book pack validate SOURCE` and `capsulectl book pack compile SOURCE --out DIR` check and compile an after-the-fact Terms Pack source with the Go compiler; a source with a problem writes nothing (#2937).
