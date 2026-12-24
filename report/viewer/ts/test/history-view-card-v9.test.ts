@@ -96,3 +96,18 @@ describe("the check reports handed over as one string", () => {
     ).toThrow("settlement_reports");
   });
 });
+
+describe("the check reports handed over as null", () => {
+  it("are an input error in this checker as in the shipped one", () => {
+    expect(() =>
+      checkCard(
+        vectorCard("business"),
+        null,
+        null,
+        null,
+        "standard_history/9",
+        null as unknown as string[],
+      ),
+    ).toThrow("settlement_reports");
+  });
+});

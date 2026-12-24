@@ -703,7 +703,7 @@
   function checkCard(cardIn, policy, asOf, deals, derivation, settlementReports) {
     if (derivation === undefined) derivation = DERIVATION;
     // As the Python reference reads it: a list, never one string that would match a settlement as a substring.
-    if (settlementReports !== undefined && settlementReports !== null && !Array.isArray(settlementReports)) throw new InputError("settlement_reports is not a list of settlements");
+    if (settlementReports !== undefined && !Array.isArray(settlementReports)) throw new InputError("settlement_reports is not a list of settlements");
     if (!has([DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5, DERIVATION_6, DERIVATION_7, DERIVATION_8, DERIVATION_9], derivation)) throw new InputError("not a standard_history token: " + JSON.stringify(derivation));
     // A card nested deeper than the shared 128-level limit reads as no card.
     var parsed = !nestedTooDeep(cardIn);

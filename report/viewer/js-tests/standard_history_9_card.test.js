@@ -111,5 +111,6 @@ describe("a business holder's card with its entries and no check reports", () =>
   it("refuses the check reports as one string", () => {
     const { api } = load();
     expect(() => api.checkCard(clone(c.card), c.policy, c.as_of, c.deals, c.derivation, c.settlement_reports.join(""))).toThrow(/settlement_reports/u);
+    expect(() => api.checkCard(clone(c.card), c.policy, c.as_of, c.deals, c.derivation, null)).toThrow(/settlement_reports/u);
   });
 });
