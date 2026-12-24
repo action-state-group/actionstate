@@ -1,0 +1,115 @@
+# Known vulnerabilities that the Go modules can reach, in their dependencies and
+# in the standard library of the Go they are built with. The form is
+# capsule-evidence's vulncheck.yml.
+#
+# Every go.mod in the repository is scanned: the list is read from git, so a new
+# module is scanned without a change here. The vulnerability database changes
+# with no commit here, so the scan also runs nightly. A red nightly or a red run
+# on main opens or comments on one issue.
+name: Vulnerability scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "**/*.go"
+      - "**/go.mod"
+      - "**/go.sum"
+      - ".github/workflows/**"
+      - ".github/scripts/govulncheck.sh"
+  workflow_dispatch:
+  schedule:
+    - cron: "30 6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pull request runs of one ref replace each other; any other run gets its own
+  # group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  modules:
+    # The module list for the scan, and one Go version across it: a toolchain
+    # line, or else the go line, which setup-go installs exactly.
+    name: one Go version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: List the modules and check they name one Go version
+        id: list
+        run: |
+          set -euo pipefail
+          files=$(git ls-files 'go.mod' '*/go.mod')
+          test -n "$files"
+          versions=""
+          for f in $files; do
+            version=$(sed -n 's/^toolchain go//p' "$f")
+            [ -n "$version" ] || version=$(sed -n 's/^go //p' "$f")
+            echo "$f: ${version:-none}"
+            versions="$versions${version:-none in $f}"$'\n'
+          done
+          if [ "$(printf '%s' "$versions" | sort -u | grep -c .)" != 1 ]; then
+            echo "::error::the go.mod files above name different Go versions"
+            exit 1
+          fi
+          echo "list=$(printf '%s\n' "$files" | jq -Rcn '[inputs | sub("/?go\\.mod$"; "") | if . == "" then "." else . end]')" >> "$GITHUB_OUTPUT"
+
+  scan:
+    name: scan ${{ matrix.module }}
+    needs: modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.modules.outputs.list) }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: ${{ matrix.module }}/go.mod
+          cache-dependency-path: "**/go.sum"
+      - name: Scan for reachable vulnerabilities
+        # Once per platform a release ships.
+        working-directory: ${{ matrix.module }}
+        env:
+          GOWORK: "off"
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/govulncheck.sh"
+
+  report-failure:
+    # A red nightly or a red run on main opens or comments on one issue. A pull
+    # request, a dispatch or a cancelled run is not reported.
+    name: report a red main or nightly run
+    if: failure() && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    needs: [modules, scan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Report on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Vulnerability scan failed on main or the nightly
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/report-failure.sh
