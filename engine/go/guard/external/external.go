@@ -39,6 +39,16 @@ const (
 // accepted.
 var ErrLimitsProfile = errors.New("the limits file is not a valid policy-profile/v0")
 
+// ErrDefect matches a refusal that is this checker's own fault, not the
+// input's (errors.Is); the message is the error's own.
+var ErrDefect = errors.New("external: a defect of this checker")
+
+type defect struct{ error }
+
+func (d defect) Is(target error) bool { return target == ErrDefect }
+
+func (d defect) Unwrap() error { return d.error }
+
 const resultSchema = "external-check-result/v0"
 
 // Result is external-check-result/v0. tier is always recomputed:
@@ -234,7 +244,7 @@ func evaluate(input []byte, packID string, limits []byte, unchecked []string, op
 		return fail(err)
 	}
 	if err := validateAgainst("external-check-result-v0.schema.json", out); err != nil {
-		return fail(fmt.Errorf("the result this checker built does not validate (a defect, not an input fault): %w", err))
+		return fail(defect{fmt.Errorf("the result this checker built does not validate (a defect, not an input fault): %w", err)})
 	}
 	return res, rep, nil
 }

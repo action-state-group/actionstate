@@ -82,7 +82,7 @@ func ownPack(args []string, stdout, stderr io.Writer) error {
 		err = closeErr
 	}
 	if err != nil {
-		return errors.Join(err, os.Remove(*out))
+		return failed(errors.Join(err, os.Remove(*out)))
 	}
 	for _, l := range []struct {
 		name  string
@@ -104,10 +104,10 @@ func ownPack(args []string, stdout, stderr io.Writer) error {
 		From ref `json:"from"`
 	}{"admission", ref{copied.ID, copied.Digest}, ref{source.ID, source.Digest}})
 	if err != nil {
-		return err
+		return failed(err)
 	}
 	_, err = fmt.Fprintln(stdout, string(line))
-	return err
+	return failed(err)
 }
 
 // withRoots is the pack definition src under id, its pack_version id's last

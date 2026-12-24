@@ -29,7 +29,7 @@ func TestGuardCheckRefusesBeforeOpeningLimits(t *testing.T) {
 	}()
 	select {
 	case r := <-done:
-		if r.code != 2 || r.out != "" || !strings.Contains(r.stderr, "does not validate") {
+		if r.code != 2 || r.out != inputFailure || !strings.Contains(r.stderr, "does not validate") {
 			t.Fatalf("exit %d, stdout %q, stderr %q", r.code, r.out, r.stderr)
 		}
 	case <-time.After(30 * time.Second):

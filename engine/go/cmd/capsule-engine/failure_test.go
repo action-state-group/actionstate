@@ -1,0 +1,78 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"os"
+	"strings"
+	"testing"
+	"testing/iotest"
+
+	"github.com/action-state-group/actionstate/engine/go/guard/external"
+)
+
+const (
+	inputFailure = `{"spec_version":"capsule-cli-result/v1","requirement":"input","reason":"Something in the request was not right.",` +
+		`"retryable":false,"available_actions":[],"error_class":"invalid_input"}` + "\n"
+	ownFailure = `{"spec_version":"capsule-cli-result/v1","requirement":"other",` +
+		`"reason":"That step didn't finish. I'll check what happened before I try it again.",` +
+		`"retryable":false,"available_actions":[],"error_class":"operation_failed"}` + "\n"
+)
+
+// Every command's exit 2 prints exactly the input failure object and keeps its
+// one stderr line.
+func TestEveryCommandFailsWithTheObject(t *testing.T) {
+	for _, args := range [][]string{
+		nil,
+		{"nothing"},
+		{"admission", "evaluate"},
+		{"admission", "validate", "--pack", "no-such-file"},
+		{"admission", "pack"},
+		{"guard", "check", "--no-such-flag"},
+		{"guard", "check"},
+		{"outcomes", "check"},
+		{"pack", "validate"},
+		{"pack", "validate", "no-such-file"},
+		{"pack", "compile", "no-such-file", "--out", "x"},
+	} {
+		var out, errs bytes.Buffer
+		code := run(args, strings.NewReader("{}"), &out, &errs)
+		if code != exitUnusable || out.String() != inputFailure || strings.Count(strings.TrimSpace(errs.String()), "\n") != 0 || errs.Len() == 0 {
+			t.Errorf("%q: exit %d, stdout %q, stderr %q", args, code, out.String(), errs.String())
+		}
+	}
+}
+
+// A step of the engine's own that fails is not the caller's input.
+func TestAFailedOwnStepIsOperationFailed(t *testing.T) {
+	for _, args := range [][]string{{"guard", "check"}, {"outcomes", "check"}} {
+		var out, errs bytes.Buffer
+		code := run(args, iotest.ErrReader(io.ErrUnexpectedEOF), &out, &errs)
+		if code != exitUnusable || out.String() != ownFailure || !strings.Contains(errs.String(), io.ErrUnexpectedEOF.Error()) {
+			t.Errorf("%q: exit %d, stdout %q, stderr %q", args, code, out.String(), errs.String())
+		}
+	}
+	var out bytes.Buffer
+	writeFailure(&out, errors.Join(external.ErrDefect))
+	if out.String() != ownFailure {
+		t.Errorf("a checker's defect: %q", out.String())
+	}
+}
+
+// The strings are the ones of python/evidencebook/failure.py.
+func TestTheObjectSaysWhatThePythonSurfacesSay(t *testing.T) {
+	src, err := os.ReadFile("../../../../python/evidencebook/failure.py")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`"input": (None, "invalid_input", "input", "Something in the request was not right.", False)`,
+		`_OTHER = "That step didn't finish. I'll check what happened before I try it again."`,
+		`"other": (None, "operation_failed", "other", _OTHER, False)`,
+	} {
+		if !strings.Contains(string(src), want) {
+			t.Errorf("failure.py no longer has %s", want)
+		}
+	}
+}

@@ -25,7 +25,7 @@ func runValidate(t *testing.T, args ...string) (int, string, string) {
 // stderr containing want.
 func requireRefused(t *testing.T, name string, code int, out, stderr, want string) {
 	t.Helper()
-	if code != exitUnusable || out != "" {
+	if code != exitUnusable || out != inputFailure {
 		t.Errorf("%s: exit %d, stdout %q; want exit 2 and nothing", name, code, out)
 	}
 	if strings.Count(stderr, "\n") != 1 || !strings.HasSuffix(stderr, "\n") {

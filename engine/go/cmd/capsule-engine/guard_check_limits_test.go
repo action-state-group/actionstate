@@ -85,7 +85,7 @@ func TestGuardCheckLimitsRefusals(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			code, out, stderr := runGuardCheck(t, in, "--limits", c.file)
-			if code != 2 || out != "" || !strings.Contains(stderr, c.stderr) || strings.Contains(stderr, "7777") {
+			if code != 2 || out != inputFailure || !strings.Contains(stderr, c.stderr) || strings.Contains(stderr, "7777") {
 				t.Fatalf("exit %d, stdout %q, stderr %q", code, out, stderr)
 			}
 		})

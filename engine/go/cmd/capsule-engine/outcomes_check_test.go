@@ -27,7 +27,7 @@ func TestOutcomesCheckRefuses(t *testing.T) {
 		"an argument":    {[]string{"outcomes", "check", "x"}, `{}`},
 	} {
 		var out, errs bytes.Buffer
-		if code := run(tc.args, strings.NewReader(tc.stdin), &out, &errs); code != exitUnusable || out.Len() != 0 {
+		if code := run(tc.args, strings.NewReader(tc.stdin), &out, &errs); code != exitUnusable || out.String() != inputFailure {
 			t.Errorf("%s: exit %d, stdout %q", name, code, out.String())
 		}
 	}

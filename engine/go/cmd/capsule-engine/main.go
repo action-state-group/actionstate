@@ -42,14 +42,16 @@
 // Exit status: 0 when a decision was made, whatever its verdict (the
 // verdict is in the output); 2 when it could not be: a usage error, an
 // unreadable or refused pack, a pin that does not match, or unusable input.
-// Nothing is printed to stdout in that case; the reason is one line on stderr.
+// The reason is one line on stderr, and stdout holds one capsule-cli-result/v1
+// failure object (failure.go): invalid_input for what the command was given,
+// operation_failed for a step of its own. Every command that exits 2 does so.
 //
 // admission validate loads the pack exactly as admission evaluate does
 // (admission.Load, or admission.LoadPinned with --pack-id and --digest) and
 // decides nothing: exit 0 prints one JSON line {"kind":"admission",
 // "pack_id":..., "definition_digest":...}, the SHA-256 of the pack's bytes;
-// exit 2 prints nothing on stdout and the loader's refusal as one line on
-// stderr. It reads only a compiled pack-definition.json: compiling a pack
+// exit 2 prints the failure object on stdout and the loader's refusal as one
+// line on stderr. It reads only a compiled pack-definition.json: compiling a pack
 // source, and the checks a source alone allows, are evidencebook-skills'
 // pack_compile.py.
 //
@@ -110,6 +112,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	default:
 		fmt.Fprintln(stderr, "capsule-engine: "+oneLine(err.Error()))
 	}
+	writeFailure(stdout, err)
 	return exitUnusable
 }
 
@@ -257,6 +260,7 @@ func evaluate(packs []*admission.Pack, inputPath, admitPath string, stdin io.Rea
 	)
 	if inputPath == "" || inputPath == "-" {
 		raw, err = io.ReadAll(stdin)
+		err = failed(err)
 	} else {
 		raw, err = os.ReadFile(inputPath)
 	}
@@ -283,7 +287,7 @@ func evaluate(packs []*admission.Pack, inputPath, admitPath string, stdin io.Rea
 	}
 	warnPlaceholders(os.Stderr, packs, d)
 	_, err = stdout.Write(out)
-	return err
+	return failed(err)
 }
 
 // output is the decision as printed: the decision's own members, the pack it
@@ -434,7 +438,7 @@ func readAdmitRefs(path string) (*admission.AdmitRefs, error) {
 	}
 	var n [32]byte
 	if _, err := rand.Read(n[:]); err != nil {
-		return nil, err
+		return nil, failed(err)
 	}
 	refs.Nonce = hex.EncodeToString(n[:])
 	return &refs, nil
