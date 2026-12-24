@@ -544,6 +544,8 @@ export async function withNestedCases(
   let changed = false;
   let anyNotCarried = false;
   const claims: ResultClaim[] = [];
+  const strippedPages = new Set<string>();
+  const citing: [ResultClaim, string][] = [];
   for (const claim of root.claims) {
     // One case bundle, sealed with its text: a claim citing more than one,
     // or a withheld one, is left as it was.
@@ -643,10 +645,13 @@ export async function withNestedCases(
       ],
     };
     derived.set(next, claim.evidence);
-    if (contradicts(report, claim)) contradictedClaims.add(next);
+    if (contradicts(report, claim)) strippedPages.add(reportPage);
+    citing.push([next, reportPage]);
     claims.push(next);
     changed = true;
   }
+  for (const [claim, page] of citing)
+    if (strippedPages.has(page)) contradictedClaims.add(claim);
   const out = changed ? { ...root, claims, records } : root;
   if (anyNotCarried) notCarriedRoots.add(out);
   const committed = committedContacts(found, conflicted);
