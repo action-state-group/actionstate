@@ -639,7 +639,8 @@ amount in a currency with no known minor units is refused. The record digests th
   over the approval's record digest, as for their own approval, whatever the verdict's `result`
   says (u503; evidencebook#982). The rules did not allow the act on their own when their `status` is
   `not_evaluated`; when it is `evaluated` and the checker's own `verdict` is not `allow`; or when,
-  whatever their `status`, a measured finding is `not_evaluable`. A finding for a rule of the
+  whatever their `status`, a measured finding is `not_evaluable`. A finding is measured when it names its `check`, whatever
+  reason the checker gave. A finding for a rule of the
   ruleset names its `check` unless it is `not_evaluable` and asks for nothing. That is so in two
   cases only: the ruleset declares the rule and no check measures it, or the check found a fact
   missing that the ruleset says is only recorded when missing. Neither moves the verdict. The

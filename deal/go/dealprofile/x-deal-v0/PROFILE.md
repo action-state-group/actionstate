@@ -1198,7 +1198,8 @@ At every check, after the `check` record is sealed:
     finding with no `check`, for a fact the check found missing and the ruleset says is only
     recorded when missing, never moves the verdict and, unless the checker's own `verdict` is
     `not_evaluable`, adds no difference. It stays
-    `not_evaluable` ("could not tell"): it was measured for, so it is not said to be unmeasured;
+    `not_evaluable` ("could not tell"): a check looked for the fact, so it is not
+    called unmeasured;
   - `deny` adds `rules_deny` differences, and the verdict is `deny` with no way to proceed.
   - Each difference's words follow its own finding's `disposition`: under a `deny`, a rule
     that only asks reads "Your rules ask for approval", and one with no disposition reads
