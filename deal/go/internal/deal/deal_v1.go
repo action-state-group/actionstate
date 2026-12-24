@@ -102,7 +102,7 @@ func v1Refusal(verb, dealID string) error {
 // errNotMigrated is what a v1 verb says on a deal store still in the old
 // layout, never the library's error (§3a, item 3).
 func errNotMigrated() error {
-	return fmt.Errorf("%w: %w", errNotMigratedSentinel, cli.InputError("This deal store is in an older layout, and x-deal-v1 deals (the default) need the new one. This move has not been made. The person can move it, one-way: `deal set-version x-deal-v1 --migrate` (a backup is kept beside the store, and `deal set-version --help` says more). Open deals keep their version and keep working."))
+	return fmt.Errorf("%w: %w", errNotMigratedSentinel, cli.InputError("This deal store is in an older layout, and x-deal-v1 deals (the default) need the new one. The store has not been moved to it. The person can move it, one-way: `deal set-version x-deal-v1 --migrate` (a backup is kept beside the store, and `deal set-version --help` says more). Open deals keep their version and keep working."))
 }
 
 // errNotMigratedSentinel marks errNotMigrated for errors.Is.
