@@ -27,7 +27,7 @@ const dealWitnessSees = "The witness sees one checkpoint per tick of this profil
 
 // dealWitnessSeesNow is said after a stamp made on demand (deal tick --now):
 // that stamp is the exception ASSURANCE.md names.
-const dealWitnessSeesNow = "This stamp was made on demand, off the cadence, so the witness sees the minute it was made. Otherwise the witness sees hashes, a size that grows by the same amount every tick, and a time on the cadence; never content; it can see when this one was made."
+const dealWitnessSeesNow = "This stamp was made on demand, off the cadence, so the witness sees the minute it was made and can count stamps like it. Otherwise the witness sees hashes, a size that grows by the same amount every tick, and a time on the cadence; never content."
 
 // dealCadenceSchema is the table released builds kept their ticks in. The
 // cadence now keeps its own (evidencebook's cadence_ticks); this one is read
@@ -619,7 +619,7 @@ var dealSleep = func(ctx context.Context, d time.Duration) error {
 // nothing. The waiting happens with the store unlocked, and every publish
 // re-checks the due time under the lock.
 func dealTickCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "tick", Short: "The checkpoint cadence's poll: when a tick is due, publish the profile's cadence checkpoint to its witness; a run that is not due cuts no tick and only retries any delivery still pending (schedule it every 5 minutes with --wait-up-to 5m; deal events never publish)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "tick", Short: "The checkpoint cadence's poll: when a tick is due, publish the profile's cadence checkpoint to its witness; a run that is not due cuts no tick and only retries any delivery still pending (schedule it every 5 minutes with --wait-up-to 5m; some deal steps also publish one at once)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		wait, _ := c.Flags().GetDuration("wait-up-to")
 		if wait < 0 {
 			return cli.InputError("--wait-up-to must not be negative")
