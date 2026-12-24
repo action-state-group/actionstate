@@ -247,8 +247,9 @@ A retail checkout is almost always the second shape.
    total. `recourse.refundable` is what the checkout or the shop's terms say:
    look at both before you check, and when neither says, leave it out, never
    `true` as a guess. The rules check then reads what the deal agreed for the
-   same rail, and asks the person when it agreed nothing; the retail rules
-   still need the checkout to show it:
+   same rail, and asks the person when it agreed nothing; an older x-deal-v0
+   deal reads only what the check states, and the retail rules still need the
+   checkout to show it:
 
    ```sh
    capsulectl --profile deal deal check --deal ID --input pay.json --summary
