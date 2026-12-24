@@ -895,7 +895,10 @@ func TestCardRightAfterDeclareAndTickInTheSameMinute(t *testing.T) {
 	_, err := invoke(t, "", "--profile", "deal", "deal", "standard-history", "card", "--derivation", "standard_history/1", "--out", filepath.Join(t.TempDir(), "x.json"))
 	require.Error(t, err)
 	assert.ErrorIs(t, err, errStaleAnchor)
-	assert.Contains(t, cli.SafeError(err), tick["due"].(string), "the refusal says when the next tick can be cut")
+	due, parseErr := time.Parse(time.RFC3339, tick["due"].(string))
+	require.NoError(t, parseErr)
+	wait := (due.Sub(*now) + time.Minute - 1).Truncate(time.Minute)
+	assert.Contains(t, cli.SafeError(err), "The next checkpoint is due in about "+spokenInterval(wait)+": ask again then.", "the refusal says when to ask again")
 	assert.Equal(t, 4, cli.ExitCode(err))
 	assert.ErrorIs(t, err, cli.ErrPending, "narrated as waiting on something, not as a device fault")
 }
