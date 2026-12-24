@@ -174,6 +174,33 @@ def test_a_set_that_cannot_be_read_is_not_a_difference(monkeypatch, capsys):
     assert stop.value.code == 2 and f"could not read release set {pinned}" in capsys.readouterr().out
 
 
+def _pinned(monkeypatch, tag):
+    """pinned_set() over a set whose capsulectl entry has this tag."""
+    import json
+    import subprocess as sp
+    check_skew = _check_skew()
+
+    def read(cmd, **kw):
+        assets = {"capsule-engine-v0.44.0-linux-amd64": "d" * 64}
+        Path(cmd[-1]).write_text(json.dumps({"components": {"capsulectl": {"tag": tag, "assets": assets}}}))
+        return sp.CompletedProcess(cmd, 0, "", "")
+    monkeypatch.setattr(check_skew.subprocess, "run", read)
+    return check_skew
+
+
+def test_the_engine_asset_is_found_under_a_company_tag_and_an_older_one(monkeypatch):
+    for tag in ("actionstate/v0.44.0", "capsulectl/v0.44.0"):
+        _, version, engine = _pinned(monkeypatch, tag).pinned_set()
+        assert version == "v0.44.0" and engine == "capsule-engine: capsule-engine-v0.44.0-linux-amd64 " + "d" * 64
+
+
+def test_an_unknown_capsulectl_tag_is_not_a_difference(monkeypatch, capsys):
+    import pytest
+    with pytest.raises(SystemExit) as stop:
+        _pinned(monkeypatch, "other/v0.44.0").run(["https://a"])
+    assert stop.value.code == 2 and "unknown capsulectl tag other/v0.44.0" in capsys.readouterr().out
+
+
 def _dispatch(tmp_path, runs, release="2", lookup_fails=False, recheck=1):
     """Run the dispatch step's own script against a stand-in ``gh`` whose run list is ``runs`` (newest first)."""
     import json

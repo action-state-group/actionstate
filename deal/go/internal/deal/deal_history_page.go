@@ -29,7 +29,7 @@ func historyPageHTML(ctx context.Context, b map[string]interface{}, verifyComman
 	if err != nil {
 		return "", err
 	}
-	if err := refuseMLDSAPage(value); err != nil {
+	if err := refuseMLDSAPage(ctx, value); err != nil {
 		return "", err
 	}
 	report, err := selfVerifyReport(ctx, bundle, nil, "", nil)
@@ -42,6 +42,10 @@ func historyPageHTML(ctx context.Context, b map[string]interface{}, verifyComman
 	}
 	// A History is sent to someone else, so the page says it is a shared copy
 	// (`trust.copy`): times print in UTC, as the sender saw them (evidencebook#1156).
+	keys, err := pageKeys(ctx)
+	if err != nil {
+		return "", err
+	}
 	page, err := emitter.BuildOfflineHTML(value, pageruntime.IIFE, emitter.OfflineOptions{
 		Audience:          "*",
 		Title:             "History sent to someone deciding whether to deal",
@@ -49,6 +53,7 @@ func historyPageHTML(ctx context.Context, b map[string]interface{}, verifyComman
 		CoreRuntimeSHA256: pageruntime.SHA256,
 		Modules:           []emitter.Module{module},
 		VerifierReport:    string(report),
+		CandidateKeys:     pageRecordKeys(keys, value),
 		VerifierHint:      verifyCommand,
 		TrustCopy:         "shared",
 	})

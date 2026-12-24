@@ -553,7 +553,7 @@ var errNoTick = errors.New("no finished cadence tick")
 
 // errStaleAnchor is a card as of a tick cut before the declaration or the
 // policy last changed.
-var errStaleAnchor = errors.New("the declaration or policy changed after that checkpoint (run `deal tick`, then ask again)")
+var errStaleAnchor = errors.New("the declaration or policy changed after that checkpoint")
 
 // errLegacyDeal is a deal still on the old SQLite index, whose records the
 // card does not read: it is refused, never counted as no deal.
@@ -580,9 +580,13 @@ type errCardNotYet struct{}
 func (errCardNotYet) Error() string        { return errCardNotBuilt.Error() }
 func (errCardNotYet) Is(target error) bool { return target == cli.ErrPending }
 
+// askAgainUnscheduled is what a refusal that waits for a checkpoint says when
+// no time for one is known (Sherlock, actionstate#2980).
+const askAgainUnscheduled = "Ask again in a few minutes. If checkpoints are not scheduled on this computer, running `deal tick` first is the user's step, never the agent's."
+
 // shNoTick is errNoTick said to the operator, wherever it is found.
 func shNoTick(cause error) error {
-	return shRefusal("no finished checkpoint yet: run `deal tick`, then ask again", cause)
+	return shRefusal("no finished checkpoint yet. "+askAgainUnscheduled, cause)
 }
 
 // standardHistory derives the card as of tick n, or the newest finished tick when n is 0. The anchor is the profile's cadence
@@ -988,11 +992,14 @@ func (s *dealSession) v0CardNote(ctx context.Context, derivation string) (string
 }
 
 // staleAnchorMessage says a card's anchor predates the declaration or policy,
-// and when the next checkpoint can be cut, which a tick due only then makes:
-// a store's first tick (deal init, a move) sets the next one an interval on.
+// and when to ask again: once the next checkpoint is due (a store's first
+// tick, deal init or a move, sets the next one an interval on). Only with no
+// checkpoint still to come does it name `deal tick` (actionstate#2980).
 func staleAnchorMessage(ctx context.Context, cadence *evidencebook.Cadence) string {
 	if last, ok, err := cadence.Last(ctx); err == nil && ok && last.DueNext.After(cli.Clock()) {
-		return "the declaration or policy changed after the last checkpoint. The next checkpoint can be cut at " + last.DueNext.UTC().Format(time.RFC3339) + "; run `deal tick` then and ask again"
+		// Whole minutes, rounded up: asking then is never too early.
+		wait := (last.DueNext.Sub(cli.Clock()) + time.Minute - 1).Truncate(time.Minute)
+		return "the declaration or policy changed after the last checkpoint. The next checkpoint is due in about " + spokenInterval(wait) + ": ask again then."
 	}
-	return "the declaration or policy changed after the last checkpoint: run `deal tick`, then ask again"
+	return "the declaration or policy changed after the last checkpoint. " + askAgainUnscheduled
 }

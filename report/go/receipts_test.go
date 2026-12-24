@@ -630,6 +630,15 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	page, err := Build(raw, view)
 	require.NoError(t, err)
 	assert.Equal(t, "VALID", page.Verdict)
+	assert.Contains(t, string(page.HTML), `"candidateKeys":[{"alg":-49`, "the page carries the key it checks with")
+
+	// A trusted key no record names stays out of the page.
+	unused := signer
+	unused.Pub = bytes.Repeat([]byte{7}, len(signer.Pub))
+	view.ProducerKeys = []cosekey.Key{unused, signer}
+	again, err := Build(raw, view)
+	require.NoError(t, err)
+	assert.Equal(t, 1, strings.Count(string(again.HTML), `"alg":-49,"crv"`))
 
 	// The page that was built is read back the same way: under the key it is
 	// VALID and sealable, without it the check says it was not verified.

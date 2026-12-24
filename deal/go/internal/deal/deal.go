@@ -1204,24 +1204,26 @@ const recordKeyEd25519 = "ed25519"
 
 // createRecordKey makes the ML-DSA-65 record key in dir and returns its
 // COSE_Key as trusted_cose_keys writes it, checked to be that key.
-func createRecordKey(dir string) (string, error) {
+// The second result is the public key itself, in hex: what an offer to this
+// store names in `to` (actionstate#3092).
+func createRecordKey(dir string) (string, string, error) {
 	public, err := recordkey.Create(dir)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	data, err := os.ReadFile(filepath.Join(dir, recordkey.File))
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	var doc recordkey.Doc
 	if err = json.Unmarshal(data, &doc); err != nil {
-		return "", err
+		return "", "", err
 	}
 	keys, err := cli.ParseCOSEKeys([]string{doc.COSEKey})
 	if err != nil || !bytes.Equal(keys[0].Pub, public) {
-		return "", cli.InputError(filepath.Join(dir, recordkey.File) + ": cose_key is not the key public_key names")
+		return "", "", cli.InputError(filepath.Join(dir, recordkey.File) + ": cose_key is not the key public_key names")
 	}
-	return doc.COSEKey, nil
+	return doc.COSEKey, hex.EncodeToString(public), nil
 }
 
 // absentStoreFiles are the database and record key files `deal init` may make
@@ -1346,10 +1348,15 @@ func dealInitCommand() *cobra.Command {
 		}
 		// The store's record key is fixed here, with the store.
 		var recordCOSEKey string
+		printedKey := public
 		if recordKey == recordkey.Algorithm {
-			if recordCOSEKey, err = createRecordKey(dir); err != nil {
+			var recordPublic string
+			if recordCOSEKey, recordPublic, err = createRecordKey(dir); err != nil {
 				return err
 			}
+			// The printed key is the one that signs the records: the other
+			// side names it in an offer's `to`.
+			printedKey = recordPublic
 		}
 		// Each deal gets its own log (see dealLogID), never published. The
 		// profile's log is the cadence log: the only one the witness sees.
@@ -1458,7 +1465,7 @@ func dealInitCommand() *cobra.Command {
 		// chosen (Sherlock2 on evidencebook#797).
 		fmt.Fprintln(dealNoticeOut, "capsulectl: "+dealWindowNotice(window))
 		out := map[string]any{
-			"profile": name, "store": p.Connection.Database, "public_key": public, "witness": witness, "cadence_log": p.LogID,
+			"profile": name, "store": p.Connection.Database, "public_key": printedKey, "witness": witness, "cadence_log": p.LogID,
 			"window": dealWindowPeriod(window), "notice": dealWindowNotice(window),
 			"guarantee": "tamper-evident against ourselves and the agent, not non-repudiation: the signing seed is on this machine",
 		}
@@ -3168,7 +3175,7 @@ func dealReportCommand() *cobra.Command {
 					return err
 				}
 			}
-			page, err := dealReportHTML(ctx, b, pageCS, pageWitness, dealVerifyCommand(htmlPath), audience != dealprofile.AudienceKeep)
+			page, err := dealReportHTML(withPageKeys(ctx, s.p.TrustedCOSEKeys), b, pageCS, pageWitness, dealVerifyCommand(htmlPath), audience != dealprofile.AudienceKeep)
 			if err != nil {
 				return err
 			}

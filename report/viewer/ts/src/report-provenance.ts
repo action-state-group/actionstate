@@ -11,6 +11,7 @@ import {
   jcs,
   reportState,
   verifyJudgePin,
+  sha256Hex,
   type BundleVerificationResult,
   type CitedRecord,
   type JudgePinComponents,
@@ -118,8 +119,78 @@ function reportPayload(
   return isObject(input.payload) ? input.payload : undefined;
 }
 
-function pinComponents(value: unknown): JudgePinComponents | undefined {
+/**
+ * A pin `judge/judge_bundle.py` writes (`judge/instrument_pin.py` `build_pin`):
+ * its digest is over Python's own JSON of these members, not over the
+ * prompt/axes components AAC recomposes.
+ */
+interface BundlePin {
+  readonly modelId: string;
+  readonly modelVersion?: undefined;
+  readonly bundlePin: Readonly<Record<string, string | readonly string[]>>;
+}
+
+type PinParts = JudgePinComponents | BundlePin;
+
+const BUNDLE_PIN_KEYS = [
+  "input_refs",
+  "model_hosting",
+  "model_id",
+  "prompt_template_hash",
+  "schema_hash",
+] as const;
+
+/** Whether `a` sorts strictly before `b` in Python's order of strings. */
+function codePointsBefore(a: string, b: string): boolean {
+  const x = [...a].map((c) => c.codePointAt(0)!);
+  const y = [...b].map((c) => c.codePointAt(0)!);
+  for (let i = 0; i < x.length && i < y.length; i++)
+    if (x[i] !== y[i]) return x[i]! < y[i]!;
+  return x.length < y.length;
+}
+
+/** `value` as a `build_pin` pin: exactly its members, and nothing else. */
+function bundlePin(value: ObjectValue): BundlePin | undefined {
+  const keys = Object.keys(value).sort();
+  if (keys.join() !== BUNDLE_PIN_KEYS.join()) return undefined;
+  const refs = value.input_refs;
+  // What build_pin writes: a non-empty list of distinct names, sorted as
+  // Python sorts them (by code point).
+  if (
+    !Array.isArray(refs) ||
+    refs.length === 0 ||
+    !refs.every((r) => typeof r === "string") ||
+    !refs.every((r, i) => i === 0 || codePointsBefore(refs[i - 1]!, r))
+  )
+    return undefined;
+  for (const key of BUNDLE_PIN_KEYS)
+    if (key !== "input_refs" && typeof value[key] !== "string")
+      return undefined;
+  return {
+    modelId: value.model_id as string,
+    bundlePin: value as BundlePin["bundlePin"],
+  };
+}
+
+/** Python's `json.dumps(pin, sort_keys=True)` of a pin's strings and string lists. */
+function pythonJson(pin: BundlePin["bundlePin"]): string {
+  const text = (s: string): string =>
+    JSON.stringify(s).replace(
+      /[\u007f-\uffff]/g,
+      (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    );
+  const value = (v: string | readonly string[]): string =>
+    typeof v === "string" ? text(v) : `[${v.map(text).join(", ")}]`;
+  return `{${Object.keys(pin)
+    .sort()
+    .map((k) => `${text(k)}: ${value(pin[k]!)}`)
+    .join(", ")}}`;
+}
+
+function pinComponents(value: unknown): PinParts | undefined {
   if (!isObject(value)) return undefined;
+  const bundle = bundlePin(value);
+  if (bundle !== undefined) return bundle;
   const modelId = asString(value.model_id);
   const promptDigest = asString(value.prompt_digest);
   const axesDigest = asString(value.axes_digest);
@@ -144,7 +215,7 @@ function pinComponents(value: unknown): JudgePinComponents | undefined {
 /** A claim's own `x-judge-pin`: `{pin_digest, pin}`, as the Result's producer sealed it. */
 export interface StatedJudgePin {
   readonly digest: string;
-  readonly components: JudgePinComponents | undefined;
+  readonly components: PinParts | undefined;
 }
 
 const stated = new WeakMap<ResultClaim, StatedJudgePin>();
@@ -253,7 +324,7 @@ export async function tallyJudges(
     string,
     {
       count: number;
-      parts: Map<string, JudgePinComponents>;
+      parts: Map<string, PinParts>;
       bare: number;
       producerStated: number;
     }
@@ -261,12 +332,12 @@ export async function tallyJudges(
   const checkers = new Map<string, number>();
   const addPin = (
     digest: string,
-    parts: JudgePinComponents | undefined,
+    parts: PinParts | undefined,
     producerStated: boolean,
   ): void => {
     const entry = pins.get(digest) ?? {
       count: 0,
-      parts: new Map<string, JudgePinComponents>(),
+      parts: new Map<string, PinParts>(),
       bare: 0,
       producerStated: 0,
     };
@@ -318,14 +389,18 @@ export async function tallyJudges(
     let modelName: string | undefined;
     let modelNotShown: JudgePinCount["modelNotShown"];
     // Each distinct set of components is checked against the pin once.
-    const recomputes = async (parts: JudgePinComponents): Promise<boolean> =>
-      (
-        await verifyJudgePin({
-          pinned: true,
-          judgePinDigest: digest,
-          judgePin: parts,
-        })
-      ).judgePinRecomputes === true;
+    const recomputes = async (parts: PinParts): Promise<boolean> =>
+      "bundlePin" in parts
+        ? (await sha256Hex(
+            new TextEncoder().encode(pythonJson(parts.bundlePin)),
+          )) === digest
+        : (
+            await verifyJudgePin({
+              pinned: true,
+              judgePinDigest: digest,
+              judgePin: parts,
+            })
+          ).judgePinRecomputes === true;
     let mock = false;
     let noModel = false;
     for (const parts of entry.parts.values()) {

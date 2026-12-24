@@ -1,14 +1,14 @@
 {
   "set": "aac-judgment-extension-v1",
-  "status": "PROVISIONAL: the judgment extension is held for ratification and not registered; the rubric_digest and judge_parameters_digest rules are proposed and unratified.",
+  "status": "ratified: the rubric_digest and judge_parameters_digest rules are final for x-judgment-v1; the judged_from and calibrated_against citation purposes are not yet registered.",
   "provenance": "spec-derived",
   "schema": "schemas/judgment/judgment-extension-v1.json",
   "member": "x-judgment-v1",
   "member_pointer": "/model_attestation/compute_attestation/x-judgment-v1",
   "digest_rules": {
     "json_digest": "lowercase hex SHA-256 of UTF8(JCS(value)) (RFC 8785), no member filtering",
-    "rubric_digest": "json_digest(rubric)  [PROPOSED, UNRATIFIED]",
-    "judge_parameters_digest": "json_digest(judge_parameters): {instruction_template_digest, prompt_file_digest?, axes_digest, sampling_params, min_confidence_micros?, judge_batch?} for a model judge; {protocol, packet_digest} for a human expert  [PROPOSED, UNRATIFIED]",
+    "rubric_digest": "json_digest(rubric)",
+    "judge_parameters_digest": "json_digest(judge_parameters): {instruction_template_digest, prompt_file_digest?, axes_digest, sampling_params, min_confidence_micros?, judge_batch?} for a model judge; {protocol, packet_digest} for a human expert",
     "agent_output_digest": "json_digest({verdict, rationale})",
     "raw_file_digests": "prompt_file_digest, axes_digest, policy_digest: SHA-256 of the raw file bytes",
     "capsule_id": "json_digest(capsule minus capsule_id)"

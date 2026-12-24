@@ -193,20 +193,7 @@ func dealBundleVerdict(value map[string]interface{}, keys ...cosekey.Key) (strin
 // dealCopyPageGate is rc47's cli.PageGate for a deal page: the core's gate with
 // the plugin's reader.
 func dealCopyPageGate(value map[string]interface{}) error {
-	if err := refuseMLDSAPage(value); err != nil {
-		return err
-	}
 	return cli.PageGateWith(value, newDealReader)
-}
-
-// refuseMLDSAPage refuses a page over records signed with ML-DSA: the page
-// runtime this build ships draws a valid one as a failed check
-// (capsule-viewer#1066). Every writer of a page calls it.
-func refuseMLDSAPage(value map[string]interface{}) error {
-	if hasMLDSARecord(value) {
-		return cli.Hint(cli.ErrInput, "no page can be made yet for records signed with ML-DSA: write the bundle with --bundle and check it with `capsulectl deal verify --bundle`")
-	}
-	return nil
 }
 
 // hasMLDSARecord reports whether a record of the bundle names an ML-DSA

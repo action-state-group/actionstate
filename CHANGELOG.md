@@ -845,7 +845,7 @@ ARD demo tests: the end-to-end test reads the witness screen's time in the viewe
 ARD demo tests: the end-to-end test reads capsulectl's limit findings in the viewer's amount words (#2721).
 ARD demo tests: the ruling entry check reads each entry's state, not the words capsulectl changed (#1787, #2721).
 
-- The local checks no longer fill the disk: `scripts/skills-check.sh` keeps its cache under 40 GB (`CHECK_CACHE_MB`),
+- The local checks no longer fill the disk: `scripts/skills-check.sh` keeps its cache under 15 GB (`CHECK_CACHE_MB`),
   least recently used first, and it and `scripts/pre-push.sh` remove the work folders that killed runs left (#2724).
 
 capsulectl deal: a rules checker that does not know `--matched-capsule-id`, such as a released Muse plugin's `check --emit`, is run again as pinned instead of the check ending as refused (#2726).

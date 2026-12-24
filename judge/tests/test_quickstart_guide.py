@@ -168,9 +168,12 @@ class GuideAndScript(unittest.TestCase):
                 self.assertIn(words, " ".join(GUIDE.split()))
         self.assertNotIn("does not run the weekly blind check", GUIDE)
 
-    def test_the_set_up_step_says_a_fresh_home_is_signed_out_before_its_blocks(self):
-        step = GUIDE[GUIDE.index("## 1. Set up, once"):GUIDE.index("```bash", GUIDE.index("## 1. Set up, once"))]
-        self.assertIn("a fresh `HOME` starts signed out, so run `gh auth login` there first", " ".join(step.split()))
+    def test_the_guide_asks_for_no_github_sign_in(self):
+        """The set-up installs from a public company release (#3038): gh is optional, and only checks the signature."""
+        # a "Status" line records what a hand run used; it is not an instruction
+        words = " ".join(" ".join(l for l in GUIDE.splitlines() if not l.startswith("Status")).split())
+        self.assertNotIn("gh auth login", words)
+        self.assertIn("`gh` 2.68 or later is optional: with it, the set-up also checks the release's signature (no sign-in needed)", words)
 
     def test_the_rater_returns_bare_json_and_a_clockless_one_is_given_the_time(self):
         words = " ".join(GUIDE.split())

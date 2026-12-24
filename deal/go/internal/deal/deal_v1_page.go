@@ -89,7 +89,7 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, bund
 	if err != nil {
 		return nil, err
 	}
-	if err := refuseMLDSAPage(decoded); err != nil {
+	if err := refuseMLDSAPage(ctx, decoded); err != nil {
 		return nil, err
 	}
 	ranAt := time.Now()
@@ -160,6 +160,23 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, bund
 	if guestRun {
 		boot["guest_run"], guestOption = true, ", guestRun: capsulectlDealPage.guest_run"
 	}
+	keys, err := pageKeys(ctx)
+	if err != nil {
+		return nil, err
+	}
+	keys = pageRecordKeys(keys, decoded)
+	keyOption := ""
+	if len(keys) > 0 {
+		list := make([]map[string]any, len(keys))
+		for i, k := range keys {
+			pub := make([]int, len(k.Pub))
+			for j, b := range k.Pub {
+				pub[j] = int(b)
+			}
+			list[i] = map[string]any{"kty": k.Kty, "alg": k.Alg, "crv": k.Crv, "pub": pub}
+		}
+		boot["candidate_keys"], keyOption = list, `, candidateKeys: capsulectlDealPage.candidate_keys, candidateKeysSource: "page"`
+	}
 	// json.Marshal escapes <, > and &, so the data cannot close its element.
 	data, err := json.Marshal(boot)
 	if err != nil {
@@ -171,7 +188,7 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, bund
 	// keeps the decoded value and breaks every placeholder.
 	data = bytes.ReplaceAll(data, []byte("__"), []byte(`\u005f\u005f`))
 	bootstrap := `globalThis.capsulectlDealPage = Object.freeze(` + string(data) + `);
-renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + approvalOption + judgedOption + guestOption + ` });`
+renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + approvalOption + judgedOption + guestOption + keyOption + ` });`
 	page, err := emitter.EmitEvidenceGraphHTMLWithOptions(b, pageruntime.IIFE, emitter.Options{
 		Title:             "Deal report",
 		CoreRuntimeSHA256: pageruntime.SHA256,
@@ -308,6 +325,9 @@ func selfVerifyReport(ctx context.Context, bundle []byte, proof *entryProof, dir
 		args = append(args, "--"+stampProofFlag, proofPath, "--witness-directory", dirPath)
 	}
 	args = append(args, extra...)
+	for _, key := range pageKeyHex(ctx) {
+		args = append(args, "--trusted-cose-key", key)
+	}
 	cmd := exec.CommandContext(ctx, exe, args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

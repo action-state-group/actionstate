@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""The judgment extension vectors (provisional) recompute from the files alone.
+"""The judgment extension vectors recompute from the files alone.
 
-Every digest check below is an independent reading of the proposed rules in
-``vectors/judgment/README.md``: it uses only the standard library, an
-independent RFC 8785 implementation, and the bytes in ``vectors/judgment/``.
+Every digest check below is an independent reading of the rules in
+``testdata/judgment/README.md``: it uses only the standard library, an
+independent RFC 8785 implementation, and the bytes in ``testdata/judgment/``.
 Nothing is imported from the generator. The base-profile checks (Capsule ID,
 Class 1) use this repository's reference library.
 """
@@ -100,11 +100,11 @@ def test_sha256sums_pin_every_file():
         assert _sha((VECTORS / name).read_bytes()) == digest, name
 
 
-def test_cases_and_provisional_status():
+def test_cases_and_ratified_status():
     assert DATA["count"] == len(DATA["cases"]) == 5
     assert set(POSITIVE) == {"pos-ai-judge", "pos-human-expert", "pos-ai-judge-out-of-scope"}
-    assert "PROVISIONAL" in DATA["status"] and "unratified" in DATA["status"]
-    assert "proposed and unratified" in (VECTORS / "README.md").read_text(encoding="utf-8")
+    assert DATA["status"].startswith("ratified:")
+    assert "**Status: ratified.**" in (VECTORS / "README.md").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------

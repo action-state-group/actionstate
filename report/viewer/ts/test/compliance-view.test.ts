@@ -1096,13 +1096,21 @@ it("draws the red withheld mark beside the assurance of the claim sealed WITHHEL
   for (const details of root.querySelectorAll('details[data-level="2"]'))
     open(details);
   const marks = root.querySelectorAll<HTMLElement>('[data-mark="withheld"]');
-  // The claim's assurance shows wherever its proofs do; every mark is on its criterion's proofs and no other's.
-  expect(marks.length).toBeGreaterThan(0);
+  // The claim's assurance shows wherever its proofs do; every mark is on its
+  // criterion's proofs, or on the rule row of that claim, and no other's.
+  const inProofs = [...marks].filter((m) => m.closest(".ev") !== null);
+  const onRows = [...marks].filter((m) => m.closest(".ev") === null);
+  expect(inProofs.length).toBeGreaterThan(0);
   expect(
     new Set(
-      [...marks].map((m) => m.closest(".ev")?.getAttribute("data-proof-crit")),
+      inProofs.map((m) => m.closest(".ev")?.getAttribute("data-proof-crit")),
     ),
   ).toEqual(new Set(["art5.no_manipulation_or_deception"]));
+  expect(onRows.length).toBeGreaterThan(0);
+  for (const mark of onRows)
+    expect(
+      mark.closest("[data-claim-ref]")?.getAttribute("data-claim-ref"),
+    ).toContain("art5.no_manipulation_or_deception");
   expect(marks[0]!.textContent).toMatch(/^Withheld by the holder/u);
   expect(root.textContent).not.toMatch(/tier-gated/iu);
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
-"""Generate the judgment extension vectors (PROVISIONAL, digest rules unratified).
+"""Generate the judgment extension vectors.
 
 The judgment extension adds one namespaced member to a Capsule that records a
 judgment, at ``/model_attestation/compute_attestation/x-judgment-v1``:
@@ -10,7 +10,7 @@ the judge's answer ``{verdict, rationale}``, and ``references[]`` carries
 exactly one ``judged_from`` entry naming the evidence by digest. Schema:
 ``schemas/judgment/judgment-extension-v1.json``.
 
-The digest rules below are PROPOSED and UNRATIFIED:
+The digest rules:
 
 * ``rubric_digest`` = JSON-DIGEST of the published rubric document;
 * ``judge_parameters_digest`` = JSON-DIGEST of
@@ -44,7 +44,7 @@ Cases:
 * ``neg-missing-rubric-version``: the extension member lacks the required
   ``rubric_version``; the schema rejects it.
 
-Output: ``vectors/judgment/`` (or ``--out DIR``). Deterministic: no clock, no
+Output: ``testdata/judgment/`` (or ``--out DIR``). Deterministic: no clock, no
 randomness, no keys. ``README.md`` is hand-written; when present in the
 output directory it is included in ``SHA256SUMS`` but never rewritten.
 Dependencies: the standard library only.
@@ -68,8 +68,8 @@ OPERATOR = "EXAMPLE-ORG"
 TIMESTAMP_EVIDENCE = "2026-10-01T09:00:00Z"
 TIMESTAMP_EXPERT = "2026-10-01T10:00:00Z"
 TIMESTAMP_JUDGE = "2026-10-01T11:00:00Z"
-STATUS = ("PROVISIONAL: the judgment extension is held for ratification and not registered; "
-          "the rubric_digest and judge_parameters_digest rules are proposed and unratified.")
+STATUS = ("ratified: the rubric_digest and judge_parameters_digest rules are final for x-judgment-v1; "
+          "the judged_from and calibrated_against citation purposes are not yet registered.")
 
 # ---------------------------------------------------------------------------
 # Encodings
@@ -495,12 +495,11 @@ def build() -> dict[str, bytes]:
             "member_pointer": MEMBER_POINTER,
             "digest_rules": {
                 "json_digest": "lowercase hex SHA-256 of UTF8(JCS(value)) (RFC 8785), no member filtering",
-                "rubric_digest": "json_digest(rubric)  [PROPOSED, UNRATIFIED]",
+                "rubric_digest": "json_digest(rubric)",
                 "judge_parameters_digest": "json_digest(judge_parameters): {instruction_template_digest, "
                                            "prompt_file_digest?, axes_digest, sampling_params, "
                                            "min_confidence_micros?, judge_batch?} for a model judge; "
-                                           "{protocol, packet_digest} for a human expert  "
-                                           "[PROPOSED, UNRATIFIED]",
+                                           "{protocol, packet_digest} for a human expert",
                 "agent_output_digest": "json_digest({verdict, rationale})",
                 "raw_file_digests": "prompt_file_digest, axes_digest, policy_digest: SHA-256 of the raw file bytes",
                 "capsule_id": "json_digest(capsule minus capsule_id)",

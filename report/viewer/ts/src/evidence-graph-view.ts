@@ -21,6 +21,7 @@ import {
   addReaderKeyControl,
   otherSideSignatures,
   withOtherSide,
+  signedWith,
 } from "./reader-keys.js";
 import { checkCounterpartyHalfLines } from "./counterparty-half.js";
 import {
@@ -108,6 +109,7 @@ import {
   jsonDigest,
 } from "@action-state-group/agent-action-capsule";
 import { chartDatasetOf, resultDocument } from "./chart-dataset.js";
+import { markUnusableValues, unusableLine } from "./not-evaluable.js";
 import { claimReasons } from "./claim-reasons.js";
 import { ChartRefusal, checkChart, type ChartDataset } from "./chart-spec.js";
 import {
@@ -1569,7 +1571,7 @@ function stampText(stamp: CountersignatureStamp, rung: RungStatus): string {
     case "invalid":
       return "a countersignature is present but failed to verify";
     case "not-independent":
-      return `countersigned by the producer — not independent · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
+      return `not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
     case "unresolved-signer":
       return `Countersigned by an unlisted key · not tied to any record key in this bundle · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
     case "resolved":
@@ -1626,7 +1628,7 @@ function renderStamps(
     if (stamp.kind === "resolved") {
       renderSignerStatement(item, stamp.name, stamp.statement);
     } else if (stamp.kind === "not-independent") {
-      renderSignerStatement(item, "The producer", stamp.statement);
+      renderSignerStatement(item, "This signer", stamp.statement);
     } else if (stamp.kind === "unresolved-signer") {
       renderSignerStatement(item, "The unlisted signer", stamp.statement);
     }
@@ -4988,6 +4990,25 @@ function shownVerdict(claim: ResultClaim): string {
       : "unsupported";
 }
 
+/**
+ * The heading of the not_evaluable group, from the claims in it: the word of
+ * the one tier they all have, and both words for a mix, an empty group or a
+ * claim whose tier the page cannot tell.
+ */
+function notEvaluableLabel(
+  ids: readonly string[],
+  byId: ReadonlyMap<string, ResultClaim>,
+): string {
+  // A failed claim stays listed but is not counted, so it names nothing here.
+  const tiers = new Set<string | undefined>(
+    ids.filter((id) => !byId.get(id)?.failed).map((id) => byId.get(id)?.tier),
+  );
+  const [tier] = tiers;
+  return tiers.size === 1 && (tier === "recomputed" || tier === "judged")
+    ? claimWord("verdict", "not_evaluable", tier)
+    : "could not decide or could not be checked";
+}
+
 function appendVerdict(parent: HTMLElement, claim: ResultClaim): HTMLElement {
   const shown = shownVerdict(claim);
   // A later claim's verdict is readiness only (ER section 4.3): never read
@@ -5160,7 +5181,8 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
     const ids = result.buckets[key];
     if (ids === undefined) continue;
     const count = result.bucketCounts[key] ?? 0;
-    const heading = element("h3", `${label}: ${count === 0 ? "none" : count}`);
+    const named = key === "notEvaluable" ? notEvaluableLabel(ids, byId) : label;
+    const heading = element("h3", `${named}: ${count === 0 ? "none" : count}`);
     heading.dataset.bucketCount = String(count);
     heading.dataset.bucketOf = key;
     const marker = countMismatchMarker(result, field);
@@ -5244,6 +5266,7 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
 
   const table = document.createElement("table");
   table.dataset.claims = "rows";
+  const plainWords = wordsOf(DEFAULT_PACKS.generic);
   const detail = element("section");
   for (const claim of result.claims) {
     const tr = document.createElement("tr");
@@ -5262,7 +5285,17 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
     idCell.append(button);
     tr.append(idCell, element("td", claim.requirementRef));
     appendSufficiency(tr, claim);
-    appendVerdict(tr, claim);
+    const verdictCell = appendVerdict(tr, claim);
+    const reason = unusableLine(claim, plainWords);
+    // The sentence says "could not be checked" itself: it stands alone.
+    if (reason.length > 0) {
+      if (
+        claimWord("verdict", shownVerdict(claim), claim.tier) ===
+        "could not be checked"
+      )
+        verdictCell.textContent = "";
+      verdictCell.append(...reason);
+    }
     const tier = element("td", claimWord("tier", claim.tier));
     tier.dataset.tier = claim.tier;
     const grade = element("td", claimWord("grade", claim.grade));
@@ -5654,11 +5687,13 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       await resultRootOf(context),
       CONTRACT_REPORT_MANIFEST.id,
     );
+    const document = resultDocument(context, result);
+    markUnusableValues(result, document);
     return {
       result,
       bundle: context.bundle,
       verification: withStrict(context),
-      document: resultDocument(context, result),
+      document,
     };
   },
   render: async (built, host) => {
@@ -5711,8 +5746,14 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
 const resultModule: PresentationModule<ResultRoot> = {
   manifest: BUILTIN_MANIFEST_RESULT,
   canRender: (context) => isResultRoot(context),
-  buildModel: async (context) =>
-    defined(await resultRootOf(context), BUILTIN_MANIFEST_RESULT.id),
+  buildModel: async (context) => {
+    const result = defined(
+      await resultRootOf(context),
+      BUILTIN_MANIFEST_RESULT.id,
+    );
+    markUnusableValues(result, resultDocument(context, result));
+    return result;
+  },
   render: (model, host) => renderResultPage(model, host.L1),
 };
 
@@ -8520,6 +8561,7 @@ async function drawVerifiedContext(
             {
               ...options.trust,
               copy: copyOf(options),
+              signed: signedWith(context.bundle),
               // Only the Outcomes report says what its copy carries; other case-set pages keep the old line.
               caseSet:
                 plan?.drawn?.frame.statesCopyCarried === true &&

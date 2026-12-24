@@ -247,12 +247,13 @@ local_run ASG_CHECK_BASE="$first"
 mkdir "$repo/scripts/tests" "$repo/ci" "$repo/ci/visual"
 for t in scripts/tests/downstream-wording-check-test scripts/tests/ts-touched-test \
   scripts/tests/visual-run-memory-test scripts/tests/regen-receipt-test \
-  scripts/pageruntime-squash-test scripts/pageruntime-test ci/visual/run; do
+  scripts/pageruntime-squash-test scripts/pageruntime-test ci/visual/run ci/visual/draw; do
   printf '#!/bin/sh\n' > "$repo/$t.sh"
   chmod +x "$repo/$t.sh"
 done
 printf '#!/bin/sh\necho main\n' > "$repo/.venv/bin/python"
-printf '#!/bin/sh\necho 1\n' > "$bin/node"
+# The comparison of the two drawings is node's; it records that it was asked for.
+printf '#!/bin/sh\necho "node $*" >> "${FAKE_SUITES:-/dev/null}"\necho 1\n' > "$bin/node"
 chmod +x "$repo/.venv/bin/python" "$bin/node"
 git -C "$repo" tag ts/v1 main
 flags=(--full)
@@ -265,6 +266,7 @@ local_run ASG_CHECK_BASE="$first" FAKE_SUITES="$tmp/suites" GIT_CONFIG_COUNT=2 \
 for want in 'pytest -q' 'npm test -- --minWorkers=1 --maxWorkers=1' 'go test ./...' 'go test -race ./...'; do
   grep -qxF -- "$want" "$tmp/suites" || fail "--full with ASG_CHECK_BASE: no '$want' in: $(cat "$tmp/suites")"
 done
+grep -q '^node ci/visual/compare.mjs --since ' "$tmp/suites" || fail "--full: no screenshot comparison"
 rm -r "$repo/scripts/tests" "$repo/ci" "$repo/scripts/pageruntime-squash-test.sh" \
   "$repo/scripts/pageruntime-test.sh" "$repo/.venv/bin/python" "$bin/node"
 flags=()

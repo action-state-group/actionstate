@@ -182,6 +182,20 @@ export function withOtherSide(
       };
 }
 
+/** The algorithms the bundle's record signatures name, checked or not. */
+export function signedWith(bundle: unknown): "ed25519" | "mldsa" | "mixed" {
+  const records = (bundle as { records?: unknown } | null | undefined)?.records;
+  let mldsa = 0;
+  let others = 0;
+  for (const record of Array.isArray(records) ? records : []) {
+    const hex = (record as { signature?: unknown } | null)?.signature;
+    if (typeof hex !== "string") continue;
+    if (mldsaName(hex) === undefined) others += 1;
+    else mldsa += 1;
+  }
+  return mldsa === 0 ? "ed25519" : others === 0 ? "mldsa" : "mixed";
+}
+
 /** A COSE_Key file, its hex, or a JSON file with a `cose_key` member (a store's record-key.json). */
 export function readKeyFile(bytes: Uint8Array): ReaderKey | undefined {
   let text = new TextDecoder().decode(bytes).trim();

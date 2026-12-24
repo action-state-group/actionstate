@@ -49,33 +49,54 @@ jobs:
       - run: test -x /usr/bin/google-chrome
       - run: npm run check
 
-  # The pixel goldens of the nine page kinds (capsule-viewer#879,
-  # docs/visual-goldens.md): ci/visual/run.sh draws them in the pinned
-  # Playwright image (ci/visual/env) on an arm64 runner, the architecture the
-  # goldens are drawn on, and compares them with ts/test/goldens/visual/. It
-  # fails, never skips, without its environment. On a failure the fresh image
-  # and the diff of each page that differs are uploaded.
+  # The page screenshots (docs/visual-goldens.md), drawn in the pinned
+  # Playwright image (ci/visual/env) on an arm64 runner and kept as an artifact.
+  # They are compared with the previous nightly's: two pull requests that each
+  # passed can combine into a layout neither showed. A difference no pull request
+  # merged in between declared fails.
   viewer-visual:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
-    strategy:
-      matrix:
-        # The image's Node; one shard. Named so the artifact stays distinct if
-        # the matrix grows.
-        node: ["24"]
-        shard: [1]
-    name: viewer visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
-    defaults:
-      run:
-        working-directory: report/viewer
+    timeout-minutes: 30
+    name: viewer visual
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: ci/visual/run.sh
+      - name: Draw
+        run: report/viewer/ci/visual/draw.sh "$GITHUB_WORKSPACE/report/viewer" "$RUNNER_TEMP/drawn"
+      - name: Compare with the previous nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The newest baseline a nightly on main kept: only a run whose
+          # comparison passed keeps one. A failed lookup or download fails the
+          # job; only "there is none" passes.
+          rows=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=viewer-visual-baseline-nightly&per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main") | "\(.created_at) \(.workflow_run.id) \(.workflow_run.head_sha)"')
+          row=$(sort <<<"$rows" | tail -n 1)
+          if [[ -z "$row" ]]; then
+            echo "::notice::no earlier nightly drawing to compare with"
+            exit 0
+          fi
+          read -r _ id sha <<<"$row"
+          gh run download "$id" -n viewer-visual-baseline-nightly -D "$RUNNER_TEMP/previous"
+          git fetch --depth=1 origin "$sha"
+          node report/viewer/ci/visual/compare.mjs --nightly --since "$sha" --base "$RUNNER_TEMP/previous" \
+            --head "$RUNNER_TEMP/drawn" --out "$RUNNER_TEMP/diff"
+      # The next night compares with this one only when it passed.
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: viewer-visual-baseline-nightly
+          path: ${{ runner.temp }}/drawn/
+          retention-days: 90
       - if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: viewer-visual-goldens-nightly-node${{ matrix.node }}-shard${{ matrix.shard }}
-          path: report/viewer/ts/test/visual/out/
+          name: viewer-visual-diff-nightly
+          path: |
+            ${{ runner.temp }}/diff/
+            ${{ runner.temp }}/drawn/
           if-no-files-found: ignore
 
   # A red nightly run opens or comments on one ci-red issue.

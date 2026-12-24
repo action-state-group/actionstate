@@ -553,7 +553,7 @@ func dealReportHTML(ctx context.Context, b map[string]interface{}, countersign *
 		}
 		extra = append(extra, "--"+stampProofFlag, proofPath, "--witness-directory", pageWitness.directory)
 	}
-	if err := refuseMLDSAPage(b); err != nil {
+	if err := refuseMLDSAPage(ctx, b); err != nil {
 		return "", err
 	}
 	report, err := selfVerifyReport(ctx, bundle, nil, "", extra)
@@ -579,6 +579,10 @@ func dealReportHTML(ctx context.Context, b map[string]interface{}, countersign *
 	if shared {
 		trust = "shared"
 	}
+	keys, err := pageKeys(ctx)
+	if err != nil {
+		return "", err
+	}
 	return emitter.BuildOfflineHTML(b, pageruntime.IIFE, emitter.OfflineOptions{
 		Audience:          "*",
 		Title:             dealPageTitle(b, openings),
@@ -586,6 +590,7 @@ func dealReportHTML(ctx context.Context, b map[string]interface{}, countersign *
 		CoreRuntimeSHA256: pageruntime.SHA256,
 		Modules:           modules,
 		VerifierReport:    string(report),
+		CandidateKeys:     pageRecordKeys(keys, b),
 		VerifyCommand:     verifyCommand,
 		VerifierHint:      verifyCommand,
 		TrustCopy:         trust,

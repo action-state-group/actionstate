@@ -292,7 +292,7 @@ func TestTheCardIsAsOfItsAnchor(t *testing.T) {
 	_, err := invoke(t, "", "--profile", "deal", "deal", "standard-history", "card", "--derivation", "standard_history/1", "--out", filepath.Join(t.TempDir(), "x.json"))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "deal tick")
-	assert.Equal(t, "the History card was not built: the declaration or policy changed after the last checkpoint: run `deal tick`, then ask again", cli.SafeError(err))
+	assert.Equal(t, "the History card was not built: the declaration or policy changed after the last checkpoint. "+askAgainUnscheduled, cli.SafeError(err))
 	assert.Equal(t, 4, cli.ExitCode(err))
 	assert.ErrorIs(t, err, errStaleAnchor)
 	assert.Equal(t, evidencebook.ReasonCoverageUnsatisfiable, refusedWith(t, respondCard(t, pinRequest(t, pin))))
@@ -828,7 +828,7 @@ func TestNoCardWithoutATickSaysSo(t *testing.T) {
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
 	_, err := invoke(t, "", "--profile", "deal", "deal", "standard-history", "card", "--derivation", "standard_history/1", "--out", filepath.Join(t.TempDir(), "card.json"))
 	require.Error(t, err)
-	assert.Equal(t, "the History card was not built: no finished checkpoint yet: run `deal tick`, then ask again", cli.SafeError(err))
+	assert.Equal(t, "the History card was not built: no finished checkpoint yet. "+askAgainUnscheduled, cli.SafeError(err))
 	assert.ErrorIs(t, err, errNoTick)
 	assert.Equal(t, 1, cli.ExitCode(err))
 
@@ -836,7 +836,7 @@ func TestNoCardWithoutATickSaysSo(t *testing.T) {
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node", "--answer")
 	_, err = invoke(t, "", "--profile", "deal", "deal", "standard-history", "staple")
 	require.Error(t, err)
-	assert.Contains(t, cli.SafeError(err), "no finished checkpoint yet: run `deal tick`, then ask again")
+	assert.Contains(t, cli.SafeError(err), "no finished checkpoint yet. "+askAgainUnscheduled)
 	assert.ErrorIs(t, err, errNoTick)
 }
 
@@ -895,7 +895,10 @@ func TestCardRightAfterDeclareAndTickInTheSameMinute(t *testing.T) {
 	_, err := invoke(t, "", "--profile", "deal", "deal", "standard-history", "card", "--derivation", "standard_history/1", "--out", filepath.Join(t.TempDir(), "x.json"))
 	require.Error(t, err)
 	assert.ErrorIs(t, err, errStaleAnchor)
-	assert.Contains(t, cli.SafeError(err), tick["due"].(string), "the refusal says when the next tick can be cut")
+	due, parseErr := time.Parse(time.RFC3339, tick["due"].(string))
+	require.NoError(t, parseErr)
+	wait := (due.Sub(*now) + time.Minute - 1).Truncate(time.Minute)
+	assert.Contains(t, cli.SafeError(err), "The next checkpoint is due in about "+spokenInterval(wait)+": ask again then.", "the refusal says when to ask again")
 	assert.Equal(t, 4, cli.ExitCode(err))
 	assert.ErrorIs(t, err, cli.ErrPending, "narrated as waiting on something, not as a device fault")
 }

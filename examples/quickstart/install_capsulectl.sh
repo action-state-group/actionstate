@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# install_capsulectl.sh -- capsulectl, its plugins and capsule-engine, from the latest release (examples/latest_release.sh), into
-# ~/.local/bin. From a company release actionstate/vX.Y.Z everything comes from that one release, as its pairing.json
-# lists it: needs curl, jq, shasum; gh 2.68 or later, if installed (no sign-in needed), also checks the signature. Until a company release exists:
-# capsulectl-book from evidencebook's latest capsulectl release and capsule-cli's plugins (judge, calibration, ...) from
-# the newest capsule-cli release built for that release's core; needs gh signed in too.
-# Stops, and installs nothing, if GitHub cannot say which release or a checksum fails; installs nothing when that release
-# is already installed. Run again after a new release, it replaces the binaries in place and touches nothing else. Run it with bash (examples/quickstart/setup.sh runs it for the runbook).
+# install_capsulectl.sh -- capsulectl, its plugins and capsule-engine, from the latest company release actionstate/vX.Y.Z
+# (examples/latest_release.sh), into ~/.local/bin. Everything comes from that one release, as its pairing.json lists it: needs
+# curl, jq, shasum; gh 2.68 or later, if installed (no sign-in needed), also checks the signature.
+# Stops, and installs nothing, if GitHub cannot say which release, the latest is no company release, or a checksum fails;
+# installs nothing when that release is already installed. Run again after a new release, it replaces the binaries in place
+# and touches nothing else. Run it with bash (examples/quickstart/setup.sh runs it for the runbook).
 #
 #   bash examples/quickstart/install_capsulectl.sh && export PATH=~/.local/bin:$PATH
 #
@@ -82,7 +81,7 @@ shared_replace() {
   if grep -Eq "^[[:space:]]*(require[[:space:]]+)?${declared//./\\.}[[:space:]]+v" "$1"; then printf '%s=%s\n' "$declared" "$2"; fi
   return 0
 }
-# cli_plugins_install: each capsule-cli plugin built into $D/bin, installed as a person installs one, then checked: capsulectl
+# cli_plugins_install: each plugin but book, built or downloaded into $D/bin, installed as a person installs one, then checked: capsulectl
 # lists each from this HOME's plugin folder (an older same-name plugin on /usr/local/lib would shadow it; a plugin of this machine's own that capsulectl refuses is refused_note's to name, not a failure here).
 cli_plugins_install() {
   local f names=()
@@ -150,11 +149,14 @@ install_main() {
   ce=github.com/action-state-group/capsule-evidence/capsulectl
   CE_MODFILE="$D/capsulectl-main.mod"
   cp "$cdir/go.mod" "$CE_MODFILE" && cp "$cdir/go.sum" "${CE_MODFILE%.mod}.sum" || die "could not copy capsulectl's module files"
-  logged bash -c 'cd "$1" && go get -modfile="$3" "$2/cmd/capsulectl@main"' _ "$cdir" "$ce" "$CE_MODFILE" || die "could not resolve capsule-evidence's capsulectl module at main"
+  # main is read from GitHub: go's own `@main` goes through the module proxy, which caches what a branch names (actionstate#3068)
+  ce_main=$(git ls-remote https://github.com/action-state-group/capsule-evidence.git refs/heads/main | cut -f1) || ce_main=
+  [[ "$ce_main" =~ ^[0-9a-f]{40}$ ]] || die "could not resolve capsule-evidence's capsulectl module at main (git ls-remote)"
+  logged bash -c 'cd "$1" && go get -modfile="$3" "$2/cmd/capsulectl@$4"' _ "$cdir" "$ce" "$CE_MODFILE" "$ce_main" || die "could not resolve capsule-evidence's capsulectl module at main"
   ce_version=$(cd "$cdir" && go list -modfile="$CE_MODFILE" -m -f '{{.Version}}' "$ce") || die "could not read the capsule-evidence version it resolved"
   ce_json=$(cd "$cdir" && go mod download -modfile="$CE_MODFILE" -json "$ce@$ce_version") || die "could not download capsule-evidence $ce_version"
   ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json") || die "capsule-evidence $ce_version names no commit"
-  [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || die "capsule-evidence main resolved to no full commit ($ce_commit)"
+  [[ "$ce_commit" == "$ce_main" ]] || die "capsule-evidence main is $ce_main and go took $ce_commit"
   echo "  capsule-evidence main at $ce_commit (capsulectl $ce_version)"
   CAPSULE_CLI_COMMIT=$ce_commit CORE_V="main-${ce_commit:0:7}"
   # the viewer is report/viewer of the evidencebook checkout (evidencebook#1629); the page runtime is brought up to its ts/ in a
@@ -322,99 +324,13 @@ fi
 [ $# -eq 0 ] || die "unknown option $1 (the only one is --main DIR)"
 
 # ---- The latest release --------------------------------------------------------------------------------------------
-# The core and the book plugin come from evidencebook's latest capsulectl release (its core has its own version, CORE_V), and
-# capsule-cli's own plugins (judge, calibration, ...) from the newest capsule-cli release built for that core: each plugin
-# reports the core it was built for as core_version, and `capsulectl plugin install` refuses a mismatch (evidencebook#2048).
+# One company release holds the core, the plugins and capsule-engine, and its pairing.json names each with its digest.
 . "$EC/examples/latest_release.sh"; resolve_latest_capsulectl_release     # sets CAPSULECTL_VERSION, EVIDENCEBOOK_COMMIT
 V=$CAPSULECTL_VERSION
 case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) P=darwin-arm64 ;; Linux-x86_64) P=linux-amd64 ;; Linux-aarch64|Linux-arm64) P=linux-arm64 ;;
   *) echo "no released capsulectl for this machine" >&2; exit 1 ;;
 esac
-D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; mkdir "$D/book" "$D/bin"
-case $CAPSULECTL_TAG in actionstate/*) install_company; exit 0 ;; esac
-# Releases before the company one are downloaded with gh.
-gh auth status >/dev/null 2>&1 || { echo "Stopped: gh is not signed in to GitHub. Run: gh auth login, then run this again." >&2; exit 1; }
-# The release's own list names its core (capsulectl-<core version>-<platform>, the one file of that shape).
-gh release download "capsulectl/$V" -R action-state-group/evidencebook -D "$D/book" -p SHA256SUMS
-CORE_V=$(awk -v suf="-$P" '
-  NF == 2 && substr($2, 1, 12) == "capsulectl-v" && substr($2, length($2) - length(suf) + 1) == suf {
-    v = substr($2, 12, length($2) - 11 - length(suf)); if (v ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/) print v }' "$D/book/SHA256SUMS")
-[ -n "$CORE_V" ] && [ "$(printf '%s\n' "$CORE_V" | wc -l)" -eq 1 ] \
-  || { echo "evidencebook capsulectl/$V lists no single capsulectl core for $P in its SHA256SUMS" >&2; exit 1; }
-# A machine that already has this release, its plugins and the view it declares installs nothing again (evidencebook-skills#837).
-# The quickstart's steps call `judge` (step 8: judge pin), `calibration` (step 9: calibration summarize), `contract`, `result` and
-# `presentation`; a release that does not ship all of them stops the install, whatever else its SHA256SUMS lists.
-REQUIRED_PLUGINS=(judge calibration contract result presentation)
-CLI_PLUGIN_V=
-# plugins_match_core: each required plugin installed here was built for this core (its handshake says so)
-plugins_match_core() {
-  local n
-  for n in "${REQUIRED_PLUGINS[@]}"; do
-    [ "$("$HOME/.local/lib/capsulectl/plugins/capsulectl-$n" cli-plugin-metadata 2>/dev/null | jq -r '.core_version // empty')" = "$CORE_V" ] || return 1
-  done
-}
-installed() {
-  local got
-  got=$(~/.local/bin/capsulectl --version 2>/dev/null) || return 1
-  grep -qF "capsulectl $CORE_V (commit " <<<"$got" || return 1
-  [ -d ~/.local/lib/capsulectl/plugins/standard-history-module ] || return 1
-  cli_plugins_listed "${REQUIRED_PLUGINS[@]}" || return 1
-  plugins_match_core || return 1
-  book_ok
-}
-if installed; then
-  refused_note
-  jv=$("$HOME/.local/lib/capsulectl/plugins/capsulectl-judge" cli-plugin-metadata 2>/dev/null | jq -r '.version // empty')
-  echo "capsulectl $CORE_V, the capsulectl-book plugin $V and capsule-cli's plugins ($jv): already installed in ~/.local/bin"
-  exit 0
-fi
-# capsule-cli's own plugins are the release's capsulectl-<name>-$T-$P assets (the glob does not match a core named
-# capsulectl-$T-$P); which of them are installed is what its SHA256SUMS lists, so the list is capsule-cli's, not a copy here. $T
-# is the newest of its releases whose judge was built for this core; each plugin is checked against SHA256SUMS, like the core,
-# and against the core's version before anything is installed.
-cli_releases=$(published_capsule_cli_releases) || exit 1
-T=
-for t in $cli_releases; do
-  mkdir "$D/probe-$t"
-  gh release download "$t" -R action-state-group/capsule-cli -D "$D/probe-$t" -p SHA256SUMS
-  # an older release without a judge is no candidate; one that lists it has it checked like any other download
-  if ! grep -q " capsulectl-judge-$t-$P\$" "$D/probe-$t/SHA256SUMS"; then tried="${tried:+$tried, }$t lists no judge"; continue; fi
-  gh release download "$t" -R action-state-group/capsule-cli -D "$D/probe-$t" -p "capsulectl-judge-$t-$P"
-  (cd "$D/probe-$t" && grep " capsulectl-judge-$t-$P\$" SHA256SUMS | shasum -a 256 -c)
-  chmod +x "$D/probe-$t/capsulectl-judge-$t-$P"
-  seen=$("$D/probe-$t/capsulectl-judge-$t-$P" cli-plugin-metadata | jq -r '.core_version // empty')
-  if [ "$seen" = "$CORE_V" ]; then T=$t; break; fi
-  tried="${tried:+$tried, }$t built for ${seen:-no core}"
-done
-[ -n "$T" ] || { echo "none of capsule-cli's published releases (${tried:-none}) has a judge built for capsulectl $CORE_V, the core of evidencebook capsulectl/$V" >&2; exit 1; }
-CLI_PLUGIN_V=$T
-gh release download "$T" -R action-state-group/capsule-cli -D "$D" -p SHA256SUMS -p "capsulectl-*-$T-$P"
-PLUGINS=$(awk -v pre="capsulectl-" -v suf="-$T-$P" '
-  { f = $2 }
-  length(f) > length(pre) + length(suf) && substr(f, 1, length(pre)) == pre && substr(f, length(f) - length(suf) + 1) == suf {
-    n = substr(f, length(pre) + 1, length(f) - length(pre) - length(suf))
-    if (n ~ /^[a-z][a-z0-9-]*$/ && length(n) <= 63 && n != "book") print n
-  }' "$D/SHA256SUMS")
-for n in "${REQUIRED_PLUGINS[@]}"; do
-  grep -qx "$n" <<<"$PLUGINS" || { echo "capsule-cli $T lists no capsulectl-$n plugin in its SHA256SUMS; the quickstart needs it (steps 8 and 9)" >&2; exit 1; }
-done
-for n in $PLUGINS; do
-  (cd "$D" && grep " capsulectl-$n-$T-$P\$" SHA256SUMS | shasum -a 256 -c)
-  install -m 755 "$D/capsulectl-$n-$T-$P" "$D/bin/capsulectl-$n"
-  seen=$("$D/bin/capsulectl-$n" cli-plugin-metadata | jq -r '.core_version // empty')
-  [ "$seen" = "$CORE_V" ] || { echo "capsule-cli $T's capsulectl-$n was built for capsulectl ${seen:-no core}, not $CORE_V; nothing is installed" >&2; exit 1; }
-done
-gh release download "capsulectl/$V" -R action-state-group/evidencebook -D "$D/book" -p "capsulectl-$CORE_V-$P" -p "capsulectl-book-$V-$P" -p "standard-history-$V.tar.gz"
-(cd "$D/book" && grep " capsulectl-$CORE_V-$P\$" SHA256SUMS | shasum -a 256 -c)
-(cd "$D/book" && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c)
-(cd "$D/book" && grep " standard-history-$V.tar.gz\$" SHA256SUMS | shasum -a 256 -c)
-mkdir -p ~/.local/bin ~/.local/lib/capsulectl/plugins
-# the view the plugin declares goes in first, so `capsulectl plugin ls` has nothing refused
-tar -xzf "$D/book/standard-history-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
-install -m 755 "$D/book/capsulectl-$CORE_V-$P" ~/.local/bin/capsulectl
-~/.local/bin/capsulectl plugin install "$D/book/capsulectl-book-$V-$P" | version_check_line
-cli_plugins_install || { echo "capsulectl does not load capsule-cli $T's plugins just installed (capsulectl plugin ls says why)" >&2; exit 1; }
-book_ok || { echo "capsulectl does not load the book plugin just installed at $V, or refuses its view (capsulectl plugin ls says why)" >&2; exit 1; }
-refused_note
-echo "capsulectl $CORE_V, the capsulectl-book plugin $V and capsule-cli $T's plugins: installed in ~/.local/bin"
+case $CAPSULECTL_TAG in actionstate/*) ;; *) die "the latest release is $CAPSULECTL_TAG, not a company release actionstate/vX.Y.Z; nothing was installed" ;; esac
+D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; mkdir "$D/bin"
+install_company

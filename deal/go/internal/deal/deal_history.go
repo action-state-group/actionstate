@@ -100,7 +100,7 @@ func dealHistoryCommand() *cobra.Command {
 		if html != "" {
 			// Drawn before anything is written, so a page that cannot be
 			// drawn leaves no half of the pair on disk.
-			if page, err = historyPageHTML(c.Context(), b, dealVerifyCommand(html)); err != nil {
+			if page, err = historyPageHTML(withPageKeys(c.Context(), s.p.TrustedCOSEKeys), b, dealVerifyCommand(html)); err != nil {
 				return err
 			}
 		}

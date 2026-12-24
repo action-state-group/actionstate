@@ -9,6 +9,7 @@
 // statement, only where no report names a pin, and only when its digest
 // recomputes from its components.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -232,4 +233,147 @@ it("a rule judged by a producer-stated mock pin reads as a placeholder, never as
   expect(said.length).toBeGreaterThan(0);
   expect(said.some((t) => t!.startsWith("A placeholder verdict."))).toBe(true);
   expect(said.filter((t) => t!.startsWith("The judge"))).toEqual([]);
+});
+
+// actionstate#3088: a `judge/judge_bundle.py` pin. Its digests are
+// `judge/instrument_pin.py` `build_pin`'s own (SHA-256 of Python's sorted
+// JSON), so the page must recompute them the same way.
+const BUNDLE_PINS = {
+  mock: {
+    pin_digest:
+      "9802e1495526df022e3421c8287d7ef545c4df495c4186c39a59d42d309a916b",
+    pin: {
+      model_id: "jev-1.13.0 (mock backend, no model read the evidence)",
+      prompt_template_hash:
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      schema_hash:
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      input_refs: ["amount_minor", "target"],
+      model_hosting: "hosted",
+    },
+  },
+  model: {
+    pin_digest:
+      "ca5329a048399e714565fa2ea9cc4c4840c4395da34cc4d57b9cfa844e159688",
+    pin: {
+      model_id: "judge-model-1.2.3",
+      prompt_template_hash:
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      schema_hash:
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      input_refs: ["amount_minor", "target"],
+      model_hosting: "hosted",
+    },
+  },
+  standIn: {
+    pin_digest:
+      "04941c9373787c4a634f29f33aa5ecf824a920bb9e10bbf90e8e72e42e670d48",
+    pin: {
+      model_id: "rules stand-in, no model read the evidence",
+      prompt_template_hash:
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      schema_hash:
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      input_refs: ["amount_minor", "target"],
+      model_hosting: "hosted",
+    },
+  },
+  accented: {
+    pin_digest:
+      "af7fb5e77bfa334866e523713efa48801e1ca597d737384f94cced88d419dc59",
+    pin: {
+      model_id: "modèle-é 1",
+      prompt_template_hash:
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      schema_hash:
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      input_refs: ["amount_minor", "target"],
+      model_hosting: "hosted",
+    },
+  },
+} as const;
+
+/** The case set with every claim stating `pin` as its `x-judge-pin`. */
+async function bundlePinned(pin: {
+  readonly pin_digest: string;
+  readonly pin: Obj;
+}): Promise<HTMLElement> {
+  const source = await caseSetSource(() => "live");
+  const doc = (source.disclosures as Obj).result as Obj;
+  for (const claim of (doc.agent_input as Obj).claims as Obj[])
+    claim["x-judge-pin"] = structuredClone(pin);
+  const root = await render(source);
+  for (const conv of root.querySelectorAll<HTMLElement>(".conv[data-case]"))
+    if (conv instanceof HTMLDetailsElement) {
+      conv.open = true;
+      conv.dispatchEvent(new Event("toggle"));
+    }
+  await new Promise((r) => setTimeout(r, 0));
+  return root;
+}
+
+const ruleLines = (root: HTMLElement): string[] =>
+  [...root.querySelectorAll(".vhelp")].map((e) => e.textContent ?? "");
+
+describe("a judge_bundle.py pin (#3088)", () => {
+  for (const [kind, placeholder] of [
+    ["mock", true],
+    ["standIn", true],
+    ["model", false],
+    ["accented", false],
+  ] as const)
+    it(`${kind}: the model is named, and ${placeholder ? "its verdicts read as placeholders" : "no placeholder is claimed"}`, async () => {
+      const pin = BUNDLE_PINS[kind];
+      const root = await bundlePinned(pin);
+      expect(judgeLine(root)).toContain(pin.pin.model_id);
+      expect(marks(root)).toHaveLength(placeholder ? 1 : 0);
+      // A stand-in is not called a mock judge.
+      if (placeholder)
+        expect(marks(root)[0]!.textContent!.includes("mock judge")).toBe(
+          kind === "mock",
+        );
+      expect(
+        ruleLines(root).some((t) => t.startsWith("A placeholder verdict.")),
+      ).toBe(placeholder);
+    });
+
+  it("a pin that does not recompute to its digest is not named and draws no mark", async () => {
+    const root = await bundlePinned({
+      pin_digest: "cc".repeat(32),
+      pin: BUNDLE_PINS.mock.pin,
+    });
+    expect(judgeLine(root)).not.toContain("jev-1.13.0");
+    expect(marks(root)).toHaveLength(0);
+    expect(
+      ruleLines(root).filter((t) => t.startsWith("A placeholder verdict.")),
+    ).toEqual([]);
+  });
+
+  // build_pin refuses an empty or repeated list and sorts the rest, so a pin
+  // of any such list is not one it wrote, whatever its digest.
+  for (const [what, refs] of [
+    ["empty", []],
+    ["repeated", ["target", "target"]],
+    ["unsorted", ["target", "amount_minor"]],
+  ] as const)
+    it(`an ${what} input_refs list is not read, its digest recomputing or not`, async () => {
+      const pin = { ...BUNDLE_PINS.mock.pin, input_refs: [...refs] };
+      // Python's json.dumps(pin, sort_keys=True) of these strings.
+      const python = `{${Object.keys(pin)
+        .sort()
+        .map((k) => {
+          const v = pin[k as keyof typeof pin];
+          const text = Array.isArray(v)
+            ? `[${v.map((r) => JSON.stringify(r)).join(", ")}]`
+            : JSON.stringify(v);
+          return `"${k}": ${text}`;
+        })
+        .join(", ")}}`;
+      const root = await bundlePinned({
+        pin_digest: createHash("sha256").update(python).digest("hex"),
+        pin,
+      });
+      expect(judgeLine(root)).not.toContain("jev-1.13.0");
+      expect(marks(root)).toHaveLength(0);
+    });
 });

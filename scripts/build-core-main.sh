@@ -17,11 +17,16 @@ ce=github.com/action-state-group/capsule-evidence/capsulectl
 cp "$root/plugin/go/go.mod" "$work/ctl.mod"
 cp "$root/plugin/go/go.sum" "$work/ctl.sum"
 cd "$root/plugin/go"
+# main is read from GitHub once: go's own `@main` goes through the module proxy, which caches what a branch names (actionstate#3068)
+if [[ "$want" == main ]]; then
+  want=$(git ls-remote https://github.com/action-state-group/capsule-evidence.git refs/heads/main | cut -f1) || want=
+  [[ "$want" =~ ^[0-9a-f]{40}$ ]] || { echo "build-core-main: git ls-remote gave no commit for capsule-evidence main" >&2; exit 1; }
+fi
 # the package that is built, not the module: only then does go.sum get what it imports (capsule-evidence#1173)
 go get -modfile="$work/ctl.mod" "$ce/cmd/capsulectl@$want" >&2
 version=$(go list -modfile="$work/ctl.mod" -m -f '{{.Version}}' "$ce")
 commit=$(go mod download -modfile="$work/ctl.mod" -json "$ce@$version" | jq -er '.Origin.Hash')
-[[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "build-core-main: capsule-evidence main did not resolve to a commit ($commit)" >&2; exit 1; }
+[[ "$commit" == "$want" ]] || { echo "build-core-main: capsule-evidence $want was asked for and go took $commit" >&2; exit 1; }
 echo "capsule-evidence main at $commit (capsulectl $version)"
 mkdir -p "$(dirname "$out")"
 # Named main-<commit>, never a release (as examples/quickstart/install_capsulectl.sh and examples/ard/setup.sh name theirs): when
