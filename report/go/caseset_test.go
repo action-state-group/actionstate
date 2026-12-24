@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -1205,9 +1206,9 @@ func zeroedSignature(t *testing.T, id *string) func(*CaseBundleStatement, *[]byt
 		*id = record["capsule_id"].(string)
 		out, err := json.Marshal(bundle)
 		require.NoError(t, err)
-		verified, err := evidencebook.VerifyBundle(out)
-		require.NoError(t, err, "the bundle verifier judges no signature without a key")
-		*raw, st.BundleDigest = out, verified.Digest
+		digest, err := aacbundle.BundleDigest(bundle)
+		require.NoError(t, err)
+		*raw, st.BundleDigest = out, digest
 	}
 }
 

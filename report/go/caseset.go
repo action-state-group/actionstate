@@ -710,6 +710,9 @@ func CheckCaseBundleWithKeys(st CaseBundleStatement, payload []byte, key string,
 	}
 	verified, err := evidencebook.VerifyBundle(payload)
 	if err != nil {
+		if invalid := invalidRecordSignatures(payload, keys); len(invalid) > 0 {
+			return fail("%s", strings.Join(invalid, "; "))
+		}
 		return fail("its bundle does not verify: %v", err)
 	}
 	if verified.Digest != st.BundleDigest {
@@ -968,12 +971,23 @@ type bundleCapsule struct {
 // given. The bundle verifier judges no signature when it has no key, so each
 // record is graded here.
 func recordSignatureProblems(bundle []byte, keys []cosekey.Key) []string {
+	problems, _ := gradeRecordSignatures(bundle, keys)
+	return problems
+}
+
+// invalidRecordSignatures is the part of recordSignatureProblems the bundle
+// verifier refuses the whole bundle for: signatures that fail.
+func invalidRecordSignatures(bundle []byte, keys []cosekey.Key) []string {
+	_, invalid := gradeRecordSignatures(bundle, keys)
+	return invalid
+}
+
+func gradeRecordSignatures(bundle []byte, keys []cosekey.Key) (problems, invalid []string) {
 	value, err := cli.DecodeBundleJSON(bundle)
 	if err != nil {
-		return []string{"its records' signatures cannot be read: " + err.Error()}
+		return []string{"its records' signatures cannot be read: " + err.Error()}, nil
 	}
 	records, _ := value["records"].([]interface{})
-	var problems []string
 	for _, raw := range records {
 		record, _ := raw.(map[string]interface{})
 		id, _ := record["capsule_id"].(string)
@@ -985,9 +999,10 @@ func recordSignatureProblems(bundle []byte, keys []cosekey.Key) []string {
 			problems = append(problems, fmt.Sprintf("record %s's signature could not be checked: the public key it names was not given (pass it with --candidate-key-file)", id))
 		default:
 			problems = append(problems, fmt.Sprintf("record %s's signature is invalid", id))
+			invalid = append(invalid, problems[len(problems)-1])
 		}
 	}
-	return problems
+	return problems, invalid
 }
 
 // checkpointKeyID is a given holder key in the form an anchor's key id is
