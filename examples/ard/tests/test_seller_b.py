@@ -154,7 +154,7 @@ def test_sparrow_asks_its_owner_and_a_yes_agrees(world):
     assert a["kind"] == "agree" and a["why"]["owner"] == "yes" and sparrow.owner_questions() == []
 
 
-def test_sparrow_counters_at_its_bound_with_the_owners_yes(world):
+def test_sparrow_counters_at_its_counter_at_with_the_owners_yes(world):
     home, becket, _, sparrow, *_ = world
     opening = _ask(home, becket, sparrow, "laptop-x1-used")
     c = _counter(home, becket, sparrow, opening, {"warranty_days": 90, "battery_min_pct": 90})
@@ -165,6 +165,29 @@ def test_sparrow_counters_at_its_bound_with_the_owners_yes(world):
     assert body["counter_to"]["digest"] == c["digest"]
     row = next(r for r in body["terms_rows"]["rows"] if r["id"] == sb.WARRANTY)
     assert row["owed"] == {"battery_min_pct": 88, "days": 90}
+
+
+def _limits_in(doc) -> list:
+    """Every place ``doc`` states one of Sparrow's bounds as its term's value."""
+    bound = ot.load(sb.TERMS_DIR / "sparrow.md").bounds["laptop-x1-used"].limits
+    if isinstance(doc, dict):
+        return [(k, v) for k, v in doc.items() if k in bound and v == bound[k]] + [x for v in doc.values() for x in _limits_in(v)]
+    return [x for v in doc for x in _limits_in(v)] if isinstance(doc, list) else []
+
+
+@pytest.mark.parametrize("asked", [{"price_msat": 1}, {"warranty_days": 3650}, {"battery_min_pct": 100}])
+@pytest.mark.parametrize("yes", [True, False])
+def test_no_bound_reaches_the_buyer_who_asks_past_it(world, asked, yes):
+    home, becket, _, sparrow, *_ = world
+    opening = _ask(home, becket, sparrow, "laptop-x1-used")
+    c = _counter(home, becket, sparrow, opening, asked)
+    assert _limits_in(c["answer"]) == []
+    if c["answer"]["kind"] == "held":  # only the term with a counter_at is put to the owner
+        assert list(asked) == ["battery_min_pct"] and "terms" not in c["answer"]
+        sparrow.owner_answer(c["deal_id"], yes)
+        assert _limits_in(_answer(home, becket, c["deal_id"])) == []
+    else:
+        assert c["answer"]["kind"] == "decline"
 
 
 def test_the_owners_no_declines_and_the_offer_stands(world):

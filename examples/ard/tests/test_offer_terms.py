@@ -158,7 +158,7 @@ def test_no_mandate_yes_means_nothing_off_the_listing(tallbrook, sparrow):
 LAPTOP = {"price_msat": 8490, "warranty_days": 30, "battery_min_pct": 85}
 
 
-def test_sparrow_asks_its_owner_to_counter_at_its_bound(sparrow):
+def test_sparrow_asks_its_owner_to_counter_at_its_counter_at(sparrow):
     r = ot.record_of(_card(12, 12), "verified")
     d = ot.decide_counter(sparrow, r, "laptop-x1-used", LAPTOP, {"warranty_days": 90, "battery_min_pct": 90}, 0, None, True)
     assert d.action == "ask_owner" and d.counter
@@ -171,10 +171,41 @@ def test_sparrow_asks_its_owner_to_agree_inside_its_bounds(sparrow):
     assert d.action == "ask_owner" and not d.counter and d.terms["warranty_days"] == 60
 
 
-def test_sparrow_never_goes_below_its_floor_even_for_its_owner(sparrow):
+@pytest.mark.parametrize("asked", [{"price_msat": 1}, {"warranty_days": 3650},
+                                   {"battery_min_pct": 100, "price_msat": 1}])
+def test_an_ask_past_a_bound_with_no_counter_at_is_declined(sparrow, asked):
     r = ot.record_of(_card(12, 12), "verified")
-    d = ot.decide_counter(sparrow, r, "laptop-x1-used", LAPTOP, {"price_msat": 7000}, 0, None, True)
-    assert d.action == "ask_owner" and d.terms["price_msat"] == 8000  # the owner is asked only about terms inside bounds
+    d = ot.decide_counter(sparrow, r, "laptop-x1-used", LAPTOP, asked, 0, None, True)
+    assert d.action == "decline" and d.terms == LAPTOP and "beyond" in d.reason
+
+
+@pytest.mark.parametrize("term, value", [("price_msat", 8000), ("price_msat", 7999), ("warranty_days", 90),
+                                         ("warranty_days", 91), ("battery_min_pct", 89), ("battery_min_pct", 90)])
+def test_a_counter_at_that_equals_or_passes_its_bound_is_refused(term, value):
+    d = _yaml("sparrow")
+    d["counter_at"] = {"laptop-x1-used": {term: value}}
+    with pytest.raises(ot.TermsError, match="short of its bound"):
+        ot.parse(_file(d))
+
+
+@pytest.mark.parametrize("counter_at", [{"dock-usb4": {"price_msat": 9000}}, {"laptop-x1-used": {"delivery_days": 3}},
+                                        {"laptop-x1-used": {"price_msat": "8100"}}, ["laptop-x1-used"]])
+def test_a_counter_at_for_nothing_bounded_is_refused(counter_at):
+    d = _yaml("sparrow")
+    d["counter_at"] = counter_at
+    with pytest.raises(ot.TermsError, match="counter_at"):
+        ot.parse(_file(d))
+
+
+def test_a_counter_is_never_worse_for_the_buyer_than_the_standing_offer():
+    d = _yaml("sparrow")
+    d["counter_at"] = {"laptop-x1-used": {"battery_min_pct": 80, "price_msat": 9000}}
+    t = ot.parse(_file(d))
+    r = ot.record_of(_card(12, 12), "verified")
+    got = ot.decide_counter(t, r, "laptop-x1-used", LAPTOP, {"battery_min_pct": 100, "warranty_days": 10}, 0, None, True)
+    assert got.action == "decline"  # nothing better than what stands
+    got = ot.decide_counter(t, r, "laptop-x1-used", LAPTOP, {"price_msat": 1, "warranty_days": 60}, 0, None, True)
+    assert got.action == "ask_owner" and got.terms == LAPTOP | {"warranty_days": 60}  # 9,000 would be dearer than 8,490
 
 
 def test_max_rounds_ends_the_negotiation(sparrow, tallbrook):

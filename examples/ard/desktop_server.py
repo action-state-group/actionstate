@@ -2460,7 +2460,7 @@ def _owner_dialog(q: dict) -> tuple[str, str]:
             f"Your shop has no History card from {who} that it could check, so it treats {who} as having no record.")
     if q["counter_terms"]:
         allows = "That is more than your terms file allows."
-        yes = f"your shop sends {who} a signed counter at the most your file allows: {terms_said()}."
+        yes = f"your shop sends {who} a signed counter at the terms your file sets for counters: {terms_said()}."
     else:
         allows = "Your terms file allows this."
         yes = f"your shop signs an agreement with {who} on these terms: {terms_said()}."
@@ -2596,7 +2596,7 @@ def _ucp_order_lines(agent) -> list[str]:
 def ard_seller_watch() -> None:
     """What your owner's shop did since this was last called, one line per event (the buyer found, the card read, an
     offer, a counter, an agreement), then each buyer's counter waiting for the owner's yes, one dialog each: a yes
-    agrees (or counters at the terms file's bound); a no, a closed dialog or no answer declines the counter, signed, and
+    agrees (or counters at the terms file's counter_at); a no, a closed dialog or no answer declines the counter, signed, and
     the shop's offer stands. Waits up to 50 seconds for something new first, so call it again each time it returns.
     Prints what was sent."""
     global _watched, _ucp_orders_seen

@@ -3,7 +3,7 @@
 Run scenario B on your own Mac in four Goose windows. Becket is the buyer. Tallbrook is a large merchant whose owner approves a terms file once, and Sparrow Refurb is a two-person shop whose owner answers yes or no to each counter. The fourth window is the adjudicator.
 
 - **Act 1:** Becket asks Tallbrook to deliver sooner. A Wednesday delivery is outside Tallbrook's terms file, so Tallbrook declines and its offer stands. Thursday is inside the file, so Tallbrook agrees without asking anyone. Becket pays.
-- **Act 2:** Becket asks Sparrow Refurb for a used laptop and counters with a longer warranty and a higher battery floor. Sparrow's owner sees Becket's History card rows in a question and says yes to a counter at the most the shop's file allows. Becket accepts and pays, then claims the warranty when the battery reads 70%. Sparrow's owner accepts the claim, and the adjudicator rules on Sparrow's own signed statement.
+- **Act 2:** Becket asks Sparrow Refurb for a used laptop and counters with a longer warranty and a higher battery floor. Sparrow's owner sees Becket's History card rows in a question and says yes to a counter at the terms the shop's file sets for counters. Becket accepts and pays, then claims the warranty when the battery reads 70%. Sparrow's owner accepts the claim, and the adjudicator rules on Sparrow's own signed statement.
 
 The story is set on a Tuesday. No money moves: this is the simulated rail. This guide is the older run in msat: type `--rail fake` in step 4 and step 5 as written (the main run, in dollars, is [RUNBOOK.md](RUNBOOK.md)).
 
@@ -188,7 +188,7 @@ Type nothing until the question shows: it comes in Sparrow's window on its own.
 
 **Expect:** a question, "Becket's counter":
 
-> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the most your file allows: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
+> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the terms your file sets for counters: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
 
 Type **Yes**. The window says "You said yes: your shop sent its signed counter." and "countered Becket with your yes: …".
 

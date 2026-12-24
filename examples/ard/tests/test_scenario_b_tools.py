@@ -120,8 +120,8 @@ def test_the_owners_counter_dialog_says_sherlock2s_words(counter):
          "counter_terms": counter, "terms": {"price_msat": 8490, "warranty_days": 90 if counter else 120,
                                              "battery_min_pct": 88 if counter else 90}}
     title, text = ds._owner_dialog(q)
-    allows, yes = (("That is more than your terms file allows.", "your shop sends becket a signed counter at the most "
-                    "your file allows: price 8,490 msat; warranty (days) 90; battery at least (%) 88.") if counter else
+    allows, yes = (("That is more than your terms file allows.", "your shop sends becket a signed counter at the terms "
+                    "your file sets for counters: price 8,490 msat; warranty (days) 90; battery at least (%) 88.") if counter else
                    ("Your terms file allows this.", "your shop signs an agreement with becket on these terms: price "
                     "8,490 msat; warranty (days) 120; battery at least (%) 90."))
     assert text == ("becket asks to change your offer: warranty (days) 30 → 120; battery at least (%) 85 → 90. "
