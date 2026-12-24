@@ -1159,7 +1159,7 @@ func (cov *retailCoverage) payLines(w cli.Wording) []string {
 	}
 	refundable := w.Line("retail.pay.not_refundable", nil)
 	if cov.refundable != nil && *cov.refundable {
-		refundable = w.Line("retail.pay.refundable", nil)
+		refundable = w.Line(refundableKey(cov.rail, "retail.pay.refundable"), nil)
 	}
 	lines := []string{w.Line("retail.pay.payment", map[string]string{"rail": railWords(w, cov.rail), "refundable": refundable})}
 	if cov.limit != nil {

@@ -79,6 +79,8 @@ type cardFacts struct {
 	// beside another rule's deny says nothing about why that rule denied.
 	acceptanceRefused bool
 	unnamed           string
+	// owed, when set, receives the lines of the user's own rule that cardWhy said on a payment.
+	owed *[]string
 }
 
 // cardReasons is the collapse table, in priority order: a card shows the
@@ -187,7 +189,12 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		rules[d.Rule], questions[d.Question] = true, true
 	}
 	var why []string
-	pickSaid, capSaid := false, false
+	pickSaid, capSaid, ruleAdded := false, false, false
+	ruleSaid := false
+	// A rule of the user's own that holds a payment is always named, with the
+	// first dealing beside it: another reason taking a place or ranking higher
+	// never drops it. A limit of theirs that failed already names it.
+	held := snap.Action == "pay" && rules["rules_escalate"] && !rules["rules_deny"]
 	places := 0 // of the two usual reasons; the repeat line counts in neither
 	for _, row := range cardReasons {
 		applies := row.when != nil && row.when(r, snap, f)
@@ -198,9 +205,22 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			applies = applies || questions[q]
 		}
 		repeat := row.key == "card.why.repeat"
-		if !applies || (places == 2 && !repeat) || (row.key == "card.why.rules_ask" && places > 0) {
+		skip := (places >= 2 && !repeat) || (row.key == "card.why.rules_ask" && places > 0)
+		// The deal's cap with the rules' first-payee finding is already the rules'
+		// reason in their words (evidencebook#1857): nothing is added to it.
+		// A failed limit counts as said only if a line shown says its figure.
+		unsaid := slices.ContainsFunc(f.brokenLimit, func(l limitSaid) bool {
+			return !slices.ContainsFunc(why, func(s string) bool { return strings.Contains(s, l.phrase) })
+		})
+		limitSaidAlready := len(f.brokenLimit) > 0 && !unsaid ||
+			len(f.brokenLimit) == 0 && capSaid && (ruleLimitFailed(r) || firstPayeeFailed(r))
+		owed := held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
+		if !applies || (skip && !owed) {
 			continue
 		}
+		// A row said only because it is owed takes no place, so no other reason
+		// is displaced or newly let in by it.
+		extra := owed && (skip || row.key == "card.why.first_dealing" && ruleAdded && !pickSaid)
 		// A first dealing is said only beside the rules' own reason, never
 		// in its place; or beside the agent's pick when the rules asked too,
 		// whose reason the pick takes the place of (evidencebook#953).
@@ -267,8 +287,18 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		switch {
 		case text != "" && !slices.Contains(why, text):
 			why = append(why, text)
-			if !repeat {
+			if !repeat && !extra {
 				places++
+			}
+			ruleAdded = ruleAdded || row.key == "card.why.rules_ask" && extra
+			// A failed limit of the user's rules, or the first payment their rules
+			// found beside the deal's cap, is their rule, named.
+			limitNamed := held && (text == limitFailedLine(w, f) || row.key == "card.why.first_dealing" && capSaid && firstPayeeFailed(r))
+			ruleSaid = ruleSaid || row.key == "card.why.rules_ask" || limitNamed
+			// A held payment's line about a limit is the rules' too: no later cut
+			// drops it.
+			if f.owed != nil && (owed || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
+				*f.owed = append(*f.owed, text)
 			}
 			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
 			pickSaid = pickSaid || row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
@@ -277,6 +307,16 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// nothing is said after it.
 		if row.key == "card.why.rules_deny.acceptance_too_old" && text != "" {
 			break
+		}
+	}
+	// On a rail with no way back, beside the user's rule that holds the payment,
+	// what the rail cannot do is said last and every other reason keeps its
+	// place, so nothing stands above a reason that stops the payment (Sherlock on
+	// evidencebook#2959). The rail line survives a later cut.
+	if rail := w.Line("card.why.no_protection", nil); ruleSaid && slices.Contains(why, rail) {
+		why = append(slices.DeleteFunc(why, func(s string) bool { return s == rail }), rail)
+		if f.owed != nil {
+			*f.owed = append(*f.owed, rail)
 		}
 	}
 	// The refusal for an old acceptance is always said: it takes the
@@ -983,7 +1023,8 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// pickup area needs none).
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
-	ask.Why = cardWhy(w, r, snap, cardFacts{notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	var ruleLines []string
+	ask.Why = cardWhy(w, r, snap, cardFacts{owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r)
@@ -1027,7 +1068,15 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			}
 			ask.Why = append([]string{moved}, rest...)
 			if len(ask.Why) > 2 {
-				ask.Why = ask.Why[:2]
+				// The line about the site takes a place; the rules' own lines
+				// are never the ones cut.
+				kept := ask.Why[:2:2]
+				for _, why := range ask.Why[2:] {
+					if slices.Contains(ruleLines, why) {
+						kept = append(kept, why)
+					}
+				}
+				ask.Why = kept
 			}
 		}
 	}
@@ -1241,7 +1290,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	if recourse.Refundable != nil {
 		key := "card.facts.not_refundable"
 		if *recourse.Refundable {
-			key = "card.facts.refundable"
+			key = refundableKey(recourse.Rail, "card.facts.refundable")
 		}
 		parts = append(parts, w.Line(key, nil))
 	}
@@ -1756,4 +1805,23 @@ func cardDenial(w cli.Wording, snap dealSnapshot, v cli.V, seller bool) string {
 		}
 	}
 	return w.Line("card.deny.other", v)
+}
+
+// refundableKey is the line that says a payment is refundable: on a rail that
+// cannot be reversed it can only be the seller's promise, and says so
+// (Sherlock on evidencebook#2959).
+func refundableKey(rail, plain string) string {
+	if railsWithoutRecourse[normRail(rail)] {
+		return "card.facts.refundable.seller"
+	}
+	return plain
+}
+
+// ruleLimitFailed is whether a spending limit of the user's rules was exceeded:
+// beside the deal's cap, the line that says it has then named their rule.
+func ruleLimitFailed(r dealCheckResult) bool {
+	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		_, _, _, over := exceededLimit(f)
+		return over
+	})
 }

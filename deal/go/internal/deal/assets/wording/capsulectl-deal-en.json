@@ -66,6 +66,7 @@
     "card.facts.post": "This listing states the item's {classes}",
     "card.facts.post.none": "This listing doesn't state the item's condition, price or anything else your rules track",
     "card.facts.refundable": "refundable",
+    "card.facts.refundable.seller": "the seller offers refunds",
     "card.facts.simulated": "a simulated payment: no money moves",
     "card.facts.up_to": "{amount}, up to {max}",
     "card.facts.within": "within your {limit}",
