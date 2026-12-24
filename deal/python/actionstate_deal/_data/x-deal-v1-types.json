@@ -3233,6 +3233,11 @@
     "name": "rulings_unnamed",
     "type": "int64",
     "omitempty": true
+   },
+   {
+    "name": "challenge_decisions_unnamed",
+    "type": "int64",
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.StatusDispute": [

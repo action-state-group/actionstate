@@ -105,6 +105,8 @@ type StatusBooks struct {
 	// the holder holds that neither book names yet (#527): the receive call
 	// names each, so a nonzero count is a naming that failed or waits.
 	RulingsUnnamed int `json:"rulings_unnamed,omitempty"`
+	// ChallengeDecisionsUnnamed is the same count for challenge decisions.
+	ChallengeDecisionsUnnamed int `json:"challenge_decisions_unnamed,omitempty"`
 }
 
 // StatusVersion is the status value's version. Version 2 adds each ruling's
@@ -150,6 +152,8 @@ type StatusValue struct {
 	// a dispute whose outcome reads open may have a ruling held unnamed,
 	// so a reader shows it beside the outcome (design §8.1).
 	RulingsUnnamed int `json:"rulings_unnamed,omitempty"`
+	// ChallengeDecisionsUnnamed is the same count for challenge decisions.
+	ChallengeDecisionsUnnamed int `json:"challenge_decisions_unnamed,omitempty"`
 	// Returns are the deal's returns (PROFILE "A return"): each buyer's
 	// return and seller's receipt, a return and a receipt paired when one
 	// names the other in answers. Absent when the deal has none.
@@ -376,7 +380,8 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 	layer := own.CounterpartyLayer != nil && *own.CounterpartyLayer
 	v := StatusValue{V: StatusVersion, Role: own.Role, Side: own.Side, AgreedAt: agreedAt, CounterpartyLayer: layer,
 		ValueBand: valueBand(of.Terms), Witnesses: own.Witnesses, CounterpartyProofHeld: b.ProofHeld,
-		Rows: []StatusRow{}, Disputes: []StatusDispute{}, Forums: forumClasses(own.Forums), RulingsUnnamed: b.RulingsUnnamed}
+		Rows: []StatusRow{}, Disputes: []StatusDispute{}, Forums: forumClasses(own.Forums), RulingsUnnamed: b.RulingsUnnamed,
+		ChallengeDecisionsUnnamed: b.ChallengeDecisionsUnnamed}
 	if v.Witnesses == nil {
 		v.Witnesses = []Witness{}
 	}
