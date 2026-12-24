@@ -48,10 +48,8 @@ software must match the sellers': both take it from the same release set.
 
 ## What this kit does not do yet
 
-- **No dispute.** A buyer cannot raise a problem against these sellers: the adjudicator runs on the buyer's own computer,
-  which your host cannot reach, and both sides refuse a dispute on this path.
+- **No dispute.** The sellers refuse a dispute, and a buyer on this path starts no adjudicator.
 - **No inbox.** Every file goes by a direct call, so both sides must be online.
-- **The History card is the one signed into the seller's commitment at seed time**, not a live view.
 - **The buyer's screens say the sellers are run by Action State.** They say so for every seller on this path, yours too.
 - **Both sellers, under one zone.** You cannot host one of them alone.
 

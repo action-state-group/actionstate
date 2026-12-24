@@ -65,5 +65,5 @@ def test_the_proxy_serves_exactly_the_two_hosts_and_the_readme_names_what_is_mis
     for name in ("alder", "kestrel"):
         assert f"{name}-svc.{{$ZONE}} {{" in caddy and f"reverse_proxy {name}:8080" in caddy
     readme = (KIT / "README.md").read_text()
-    for missing in ("No dispute", "No inbox", "History card", "Action State"):
+    for missing in ("No dispute", "No inbox", "Action State"):
         assert missing in readme
