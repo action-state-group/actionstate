@@ -348,7 +348,7 @@ export function countersignRungStatus(
   stamps: readonly CountersignatureStamp[],
 ): RungStatus {
   const kinds = new Set(stamps.map((s) => s.kind));
-  return stamps.length === 0 || (kinds.size === 1 && kinds.has("hollow"))
+  return stamps.length === 0 || (kinds.size === 1 && kinds.has("none"))
     ? "NOT_PRESENT"
     : kinds.has("invalid")
       ? "FAIL"

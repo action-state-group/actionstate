@@ -123,7 +123,7 @@ describe("a receipt page's Countersignatures line agrees with its stamp (#518)",
       const page = views(await receiptPage(stampOf(at)));
       expect(page.state, at).toBe("open");
       expect(page.details, at).toEqual([
-        { kind: "hollow", text: "Countersigned: none" },
+        { kind: "none", text: "Countersigned: none" },
       ]);
     }
   });
@@ -133,7 +133,7 @@ describe("a receipt page's Countersignatures line agrees with its stamp (#518)",
     expect(page.state).toBe("open");
     expect(page.text).toBe("No countersignature");
     expect(page.details).toEqual([
-      { kind: "hollow", text: "Countersigned: none" },
+      { kind: "none", text: "Countersigned: none" },
     ]);
   });
 });

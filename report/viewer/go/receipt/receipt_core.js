@@ -3160,12 +3160,17 @@
     var v = reportedEntry(verification, "verdict");
     return typeof v === "string" && v !== "" ? v : null;
   }
+  // A countersignature's kind as agent-action-capsule names it. Before its 0.24.0 three kinds had other names, and a
+  // page runtime built with an earlier one still hands them over.
+  function countersignKind(kind) {
+    return kind === "hollow" ? "none" : kind === "not-independent" ? "not_independent" : kind === "unresolved-signer" ? "unresolved_signer" : kind;
+  }
   // The page's classification of each countersignature, as the runtime carries it: [{kind, name, at}].
   function reportedCountersigned(verification) {
     var given = reportedEntry(verification, "countersigned");
     if (!Array.isArray(given)) return null;
     return given.filter(isMap).map(function (c) {
-      return { kind: or(str(get(c, "kind")), "unknown"), name: str(get(c, "name")), at: str(get(c, "at")) };
+      return { kind: countersignKind(or(str(get(c, "kind")), "unknown")), name: str(get(c, "name")), at: str(get(c, "at")) };
     });
   }
   // The page's own check of the countersigned copy it carries (#456), as the runtime carries it:
@@ -6424,7 +6429,7 @@
     }
     var list = model.countersigned;
     if (list === null) return model.countersignatures.length ? { state: "not_checked" } : { state: "open" };
-    var given = list.filter(function (c) { return c.kind !== "hollow"; });
+    var given = list.filter(function (c) { return c.kind !== "none"; });
     if (!given.length) return { state: "open" };
     // AAC's classifier keeps the signer's own time, fractions of a second included; the page says it to the second.
     var secondOf = function (t) { var s = t !== null ? stepTime(null, t) : null; return s !== null && validUtcTime(s) ? s : null; };
@@ -6434,8 +6439,8 @@
       return { state: "filled", signer: this.val(resolved.name, at(S.countersigned, "/" + i + "/name")), at: secondOf(resolved.at), at_src: at(S.countersigned, "/" + i + "/at") };
     }
     if (given.some(function (c) { return c.kind === "invalid"; })) return { state: "failed" };
-    if (given.some(function (c) { return c.kind === "not-independent"; })) return { state: "self" };
-    if (given.some(function (c) { return c.kind === "unresolved-signer"; })) return { state: "unresolved" };
+    if (given.some(function (c) { return c.kind === "not_independent"; })) return { state: "self" };
+    if (given.some(function (c) { return c.kind === "unresolved_signer"; })) return { state: "unresolved" };
     return { state: "not_checked" };
   };
   // The leaves an MMR of `size` nodes holds (size = 2L - popcount(L)), or null when no L gives it.
@@ -8299,10 +8304,10 @@
   function providerCountersigned(context) {
     var c = map(context);
     var carried = seq(c.countersignatures).length > 0;
-    var kinds = seq(c.countersigned).map(function (x) { return get(map(x), "kind"); });
+    var kinds = seq(c.countersigned).map(function (x) { return countersignKind(get(map(x), "kind")); });
     var kind = !carried ? null
       : kinds.indexOf("invalid") >= 0 ? "failed"
-      : ["resolved", "unresolved-signer", "not-independent"].find(function (k) { return kinds.indexOf(k) >= 0; }) || null;
+      : ["resolved", "unresolved_signer", "not_independent"].find(function (k) { return kinds.indexOf(k) >= 0; }) || null;
     return { key: "countersigned", by: "page", state: kind === "failed" ? "failed" : kind !== null ? "passed" : "not_checked", carried: carried, kind: kind };
   }
 

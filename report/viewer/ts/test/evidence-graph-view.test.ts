@@ -313,7 +313,7 @@ it("renders the verification page as the last page with the page ladder and a co
   await renderEvidenceGraph(bundle, blank, undefined, { verifierHint: " " });
   expect(blank.textContent).toContain(CHECK_WITHOUT_PAGE);
   expect(page!.querySelectorAll("li[data-rung]")).toHaveLength(11);
-  expect(page!.querySelector('[data-stamp-kind="hollow"]')?.textContent).toBe(
+  expect(page!.querySelector('[data-stamp-kind="none"]')?.textContent).toBe(
     "Countersigned: none",
   );
 });
@@ -325,7 +325,7 @@ it("renders the hollow countersignature stamp when countersignatures[] is an emp
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
   const stamp = root.querySelector("[data-stamp-kind]");
-  expect(stamp?.getAttribute("data-stamp-kind")).toBe("hollow");
+  expect(stamp?.getAttribute("data-stamp-kind")).toBe("none");
   expect(stamp?.textContent).toBe("Countersigned: none");
 });
 
@@ -335,7 +335,7 @@ it("renders the producer-key stamp as not independent", async () => {
   );
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
-  const stamp = root.querySelector('[data-stamp-kind="not-independent"]');
+  const stamp = root.querySelector('[data-stamp-kind="not_independent"]');
   expect(stamp?.querySelector("span")?.textContent).toBe(
     "not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's · recomputed 2026-09-10T00:00:00Z · not checked here",
   );
@@ -380,7 +380,7 @@ it("renders an unlisted signer's stamp when no countersigner list is passed", as
   );
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
-  const stamp = root.querySelector('[data-stamp-kind="unresolved-signer"]');
+  const stamp = root.querySelector('[data-stamp-kind="unresolved_signer"]');
   expect(stamp?.querySelector("span")?.textContent).toBe(
     "Countersigned by an unlisted key · not tied to any record key in this bundle · recomputed 2026-09-12T00:00:00Z · not checked here",
   );
@@ -1117,6 +1117,37 @@ it("omits the coverage counts when there is no checkpoint to stand under, and st
   expect(verification.textContent).not.toContain(
     "Sealed, not yet checkpointed: ",
   );
+});
+
+it("a bundle of a log in the mmr-profile-01 leaf format reads as one of an older log does, and only under the leaf it names", async () => {
+  const source = (await fixture("report-mixed-tz-bundle.json")) as Record<
+    string,
+    unknown
+  >;
+  const draw = async (
+    bundle: Record<string, unknown>,
+  ): Promise<HTMLElement> => {
+    const root = document.createElement("main");
+    await renderEvidenceGraph(bundle, root);
+    return root;
+  };
+  const older = (await sealEvidenceBundle(source)).bundle;
+  const newer = (
+    await sealEvidenceBundle(source, { leafFormat: "mmr-profile-01" })
+  ).bundle;
+  const banner = (root: HTMLElement): string =>
+    root.querySelector<HTMLElement>("[data-banner-detail]")!.textContent!;
+  const page = await draw(newer);
+  expect(banner(page)).toBe(banner(await draw(older)));
+  expect(page.querySelectorAll("[data-report-date]")).toHaveLength(2);
+
+  const unnamed = structuredClone(newer) as {
+    completeness_certificate: Record<string, unknown>;
+  };
+  delete unnamed.completeness_certificate.leaf;
+  const refused = await draw(unnamed);
+  expect(banner(refused)).toContain("range_proof_invalid");
+  expect(refused.querySelectorAll("[data-report-date]")).toHaveLength(0);
 });
 
 it("evaluation graph: an uncheckpointed act shows its own status and its checkpointed neighbour keeps its coordinates", async () => {

@@ -52,13 +52,14 @@ describe("browser IIFE emitter", () => {
   });
 
   // The runtime is carried in every report page, so its bytes are every
-  // page's bytes (#1284). Unminified it was 2.6 MB; minified, 1.6 MB.
+  // page's bytes (#1284). With agent-action-capsule 0.24.0 it is 3.3 MB
+  // unminified and 2.0 MB minified.
   it("is minified, under a ceiling an unminified build breaks", async () => {
     const iife = await readFile(
       new URL("../dist/evidence-graph.iife.js", import.meta.url),
       "utf8",
     );
-    expect(Buffer.byteLength(iife)).toBeLessThan(2_000_000);
+    expect(Buffer.byteLength(iife)).toBeLessThan(2_500_000);
     // The minifier writes the member with no space; the unminified build
     // wrote `viewerVersion: "`, which scripts/runtime-states-version.sh also accepts.
     expect(iife).toMatch(/viewerVersion:"\d/u);

@@ -75,7 +75,7 @@ it("a resolved stamp whose checks are all established, under a PASS rung, has no
 it("an unlisted signer's stamp under a NOT_CHECKED rung says it", async () => {
   expect(await page(() => undefined, false)).toEqual({
     rung: "NOT_CHECKED",
-    stamps: [["unresolved-signer", true]],
+    stamps: [["unresolved_signer", true]],
   });
 });
 
@@ -95,7 +95,7 @@ it("no stamp says it when an invalid signature makes the rung FAIL", async () =>
   );
   expect(seen.rung).toBe("FAIL");
   expect(seen.stamps).toEqual([
-    ["unresolved-signer", false],
+    ["unresolved_signer", false],
     ["invalid", false],
   ]);
 });

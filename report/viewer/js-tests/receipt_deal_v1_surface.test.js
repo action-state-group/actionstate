@@ -1464,7 +1464,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       "failed",
     );
     const self = await state([
-      { kind: "not-independent", name: null, at: null },
+      { kind: "not_independent", name: null, at: null },
     ]);
     expect(self).toEqual([
       "not_checked",
@@ -1472,7 +1472,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     ]);
     // A signer no list names is a key, never another party (#1482).
     const unlisted = await state([
-      { kind: "unresolved-signer", name: null, at: null },
+      { kind: "unresolved_signer", name: null, at: null },
     ]);
     expect(unlisted).toEqual([
       "not_checked",
@@ -1493,6 +1493,53 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
         '[data-trust-fact="countersigned"]',
       ),
     ).toBeNull();
+  });
+
+  it("COUNTERSIGNED: the names agent-action-capsule used before 0.24.0 read as today's, by the page's own reading", async () => {
+    const said = async (kind) => {
+      const bundle = bundleOf(SELLER, asKeep);
+      const lib = loadScript("deal");
+      const module = lib.api.createModule("deal", {
+        verification: envOf().verification,
+      });
+      const context = {
+        bundle,
+        records: bundle.records,
+        resolvedDisclosures: new Map(),
+        root: null,
+        completeness: { memberships: {} },
+        verification: {
+          extensions: [
+            {
+              kind: "x-deal-v1",
+              report: "standalone",
+              status: "pass",
+              countersigned: [{ kind, name: null, at: null }],
+            },
+          ],
+        },
+      };
+      expect(await module.canRender(context)).toBe(true);
+      const model = await module.buildModel(context);
+      const { L0 } = renderInto(lib, module, model, "L2");
+      const row = q(L0, '[data-trust-row="countersigned"]');
+      return row === null
+        ? "no row"
+        : [
+            row.getAttribute("data-check-state"),
+            q(row, ".cv-rcpt-proof__label").textContent,
+          ];
+    };
+    const unknown = await said("no kind this page knows");
+    for (const [earlier, kind] of [
+      ["hollow", "none"],
+      ["not-independent", "not_independent"],
+      ["unresolved-signer", "unresolved_signer"],
+    ]) {
+      const today = await said(kind);
+      expect(await said(earlier), earlier).toEqual(today);
+      expect(today, kind).not.toEqual(unknown);
+    }
   });
 
   it("the trust row says what the Technical details line says when the page carries a countersigned copy (#544)", async () => {

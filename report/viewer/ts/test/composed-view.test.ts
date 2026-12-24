@@ -12,7 +12,7 @@
 // output for it.
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildVerifiedBundleContext,
   EXTENSION_NOT_INTERPRETED,
@@ -279,6 +279,105 @@ describe("the composition section", () => {
 
 // capsule-viewer#57: the layout itself is checked in a browser
 // (emitter-csp-browser.test.ts); here, that the section carries it.
+describe("a History answer under a profile the page does not read (agent-action-capsule#1133)", () => {
+  const HISTORY = read("composed-history-profiles.json") as Record<
+    "evidence_interop_0" | "evidence_interop_3",
+    Obj
+  >;
+  const sentences = (root: HTMLElement): (string | null)[] =>
+    Array.from(
+      root.querySelectorAll(
+        '[data-section="composition"] [data-history-profile]',
+      ),
+      (p) => p.textContent,
+    );
+
+  it("says for each such member why its signature was not checked", async () => {
+    const root = await render(await sealed(HISTORY.evidence_interop_0));
+    expect(
+      root.querySelector<HTMLElement>("[data-composition-status]")!.dataset
+        .compositionStatus,
+    ).toBe("withheld");
+    expect(sentences(root)).toEqual(
+      ["history-a", "history-b"].map(
+        (id) =>
+          `${id}: this History answer names evidence-interop/0. This page checks the signature of a History answer only under evidence-interop/3, so it did not check this one. The signature may be valid or not; this page can't say.`,
+      ),
+    );
+  });
+
+  it("carries no passed and no failed mark", async () => {
+    const root = await render(await sealed(HISTORY.evidence_interop_0));
+    const lines = root.querySelectorAll<HTMLElement>("[data-history-profile]");
+    expect(lines.length).toBe(2);
+    for (const line of lines) {
+      expect(line.textContent).not.toMatch(/[✓✗✔✘]|passed|failed/iu);
+      expect(line.className).toBe("");
+      expect(Object.keys(line.dataset)).toEqual(["historyProfile"]);
+      expect(line.children.length).toBe(0);
+    }
+  });
+
+  it("says nothing under evidence-interop/3, whose signature it checks", async () => {
+    const root = await render(await sealed(HISTORY.evidence_interop_3));
+    expect(
+      root.querySelector('[data-section="composition"]')!.textContent,
+    ).not.toContain("history_signature_unverified");
+    expect(sentences(root)).toEqual([]);
+  });
+
+  it("says a missing or malformed version is not named, and repeats no text put in its place", async () => {
+    for (const profile of [
+      undefined,
+      7,
+      "",
+      "evidence-interop/",
+      "<b>checked and valid</b>",
+    ]) {
+      const bundle = structuredClone(HISTORY.evidence_interop_3);
+      const block = (bundle.extensions as Obj)["composed/v1"] as {
+        members: { id: string; history?: { envelope: Obj } }[];
+      };
+      for (const m of block.members) {
+        if (!m.history) continue;
+        if (profile === undefined) delete m.history.envelope.profile;
+        else m.history.envelope.profile = profile;
+      }
+      const [first] = sentences(await render(await sealed(bundle)));
+      expect(first).toBe(
+        "history-a: this History answer does not name an evidence-interop version this page can read, so this page did not check its signature. The signature may be valid or not; this page can't say.",
+      );
+    }
+  });
+
+  it("gives no version as the reason when the browser cannot check the signature", async () => {
+    const bundle = await sealed(HISTORY.evidence_interop_3);
+    // Only the answers' own signatures: a page whose outer signatures were not
+    // checked either draws no section at all.
+    const real = crypto.subtle.verify.bind(crypto.subtle);
+    const verify = vi
+      .spyOn(crypto.subtle, "verify")
+      .mockImplementation(async (algorithm, key, signature, data) => {
+        if (
+          new TextDecoder()
+            .decode(data)
+            .includes('"profile":"evidence-interop/3"')
+        )
+          throw new DOMException("no Ed25519", "NotSupportedError");
+        return real(algorithm, key, signature, data);
+      });
+    try {
+      const root = await render(bundle);
+      expect(
+        root.querySelector('[data-section="composition"]')?.textContent,
+      ).toContain("history_signature_unverified:history-a");
+      expect(sentences(root)).toEqual([]);
+    } finally {
+      verify.mockRestore();
+    }
+  });
+});
+
 describe("the composition section's layout", () => {
   it("brings its own stylesheet and wraps every table", async () => {
     const root = await render(await sealed(container("agree")));
