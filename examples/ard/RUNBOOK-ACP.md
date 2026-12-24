@@ -160,7 +160,7 @@ Find conference badges in the sellers' ACP checkout catalogs.
 Kestrel Print: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Then `Buy 2 from Kestrel Print through ACP checkout.` is refused and nothing is ordered (`REFUSED: Search first, then name a seller the search listed ...`, or, right after a search, that the window is not running). To reopen the window, print its link and open it as in RUNBOOK-UCP.md U6.
+Then `Buy 2 from Kestrel Print through ACP checkout.` is refused and nothing is ordered (`REFUSED: Kestrel Print's window is not running, so nothing new was ordered. Start it, search again, then order. ...`). To reopen the window, print its link and open it as in RUNBOOK-UCP.md U6.
 
 ### A7. Shut down and reset
 

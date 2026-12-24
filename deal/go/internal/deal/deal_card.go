@@ -16,8 +16,9 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
-// The check card (capsule-cli#344): one tag, one question, the facts, at
-// most two reasons, at most one thing good to know, what comes next, and the
+// The check card (capsule-cli#344): one tag, one question, the facts, two
+// reasons (more only for reasons that stop the payment and lines of the
+// user's own rule), at most one thing good to know, what comes next, and the
 // buttons. Its text (cardText) is what the user answers and what an answer
 // is sealed against (card_commitment). Rule ids, selector names, the ruleset,
 // unmeasured rules, defaults and ids never reach it: they stay in the sealed
@@ -197,7 +198,8 @@ var cardReasons = []cardReason{
 // that apply, each said once, plus the repeat line when it applies, which
 // takes neither place (Sherlock, evidencebook#2726): a repeat never removes a
 // reason the card would show without it. A rules escalation only speaks when
-// nothing above it does.
+// nothing above it does. A reason that stops the payment (stopRules) is never
+// dropped, by the two places or by a later cut (evidencebook#2981).
 func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) []string {
 	rules, questions := map[string]bool{}, map[string]bool{}
 	for _, d := range r.Differences {
@@ -206,6 +208,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	var why []string
 	pickSaid, capSaid, ruleAdded := false, false, false
 	ruleSaid := false
+	var stops []string // the reasons of stopRules that why says
 	// A rule of the user's own that holds a payment is always named, with the
 	// first dealing beside it: another reason taking a place or ranking higher
 	// never drops it. A limit of theirs that failed already names it.
@@ -231,7 +234,10 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		})
 		limitSaidAlready := len(f.brokenLimit) > 0 && !unsaid ||
 			len(f.brokenLimit) == 0 && capSaid && (ruleLimitFailed(r) || firstPayeeFailed(r))
-		owed := held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
+		stop := slices.ContainsFunc(row.rules, func(rule string) bool { return stopRules[rule] })
+		// Beside a reason that stops the payment, what a rail with no way back
+		// cannot do is always said (Sherlock on evidencebook#2981).
+		owed := stop || row.key == "card.why.no_protection" && len(stops) > 0 || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
 		if !applies || (skip && !owed) {
 			continue
 		}
@@ -330,6 +336,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			ruleSaid = ruleSaid || row.key == "card.why.rules_ask" || limitNamed
 			// A held payment's line about a limit is the rules' too: no later cut
 			// drops it.
+			if stop {
+				stops = append(stops, text)
+			}
 			if f.owed != nil && (owed || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
 				*f.owed = append(*f.owed, text)
 			}
@@ -345,11 +354,12 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			break
 		}
 	}
-	// On a rail with no way back, beside the user's rule that holds the payment,
-	// what the rail cannot do is said last and every other reason keeps its
-	// place, so nothing stands above a reason that stops the payment (Sherlock on
-	// evidencebook#2959). The rail line survives a later cut.
-	if rail := w.Line("card.why.no_protection", nil); ruleSaid && slices.Contains(why, rail) {
+	// On a rail with no way back, beside the user's rule that holds the payment
+	// or a reason that stops it, what the rail cannot do is said last and every
+	// other reason keeps its place, so nothing stands above a reason that stops
+	// the payment (Sherlock on evidencebook#2959, #2981). The rail line survives
+	// a later cut.
+	if rail := w.Line("card.why.no_protection", nil); (ruleSaid || len(stops) > 0) && slices.Contains(why, rail) {
 		why = append(slices.DeleteFunc(why, func(s string) bool { return s == rail }), rail)
 		if f.owed != nil {
 			*f.owed = append(*f.owed, rail)
@@ -360,7 +370,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	if f.acceptanceRefused && hasRule(r, "rules_deny") {
 		refusal := w.Line("card.why.rules_deny.acceptance_too_old", cli.V{"days": strconv.Itoa(cli.RulesHistoryDays)})
 		if refusal != "" && !slices.Contains(why, refusal) {
-			if len(why) == 2 {
+			if len(why) == 2 && !slices.Contains(stops, why[1]) {
 				why = why[:1]
 			}
 			why = append(why, refusal)
@@ -764,8 +774,11 @@ type siteMove struct {
 	// shop's own name or payee, which a copied checkout would also give).
 	kind                                string
 	oldName, oldDomain, name, newDomain string
-	// otherPayee is set on a renamed shop whose payee is a third one: the payee switch is said too.
+	// otherPayee is set when the payee is a new one the move's line does not name (a renamed shop
+	// with a third payee, or the old name kept on a new website): the payee switch is said too.
 	otherPayee bool
+	// newPayee is that payee where the card's question names the website in its place.
+	newPayee string
 }
 
 // foldedName is a name compared ignoring case and extra spaces.
@@ -823,6 +836,12 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 			m.kind = "nothing"
 		default:
 			m.kind = "other"
+		}
+		// A new payee the move's line does not name is said too (#3061), also one an earlier record
+		// already put on the deal, which given leaves out as copied.
+		// "New" is what the rules compare: the leg's first payee, or its name where it has none.
+		if p := boundPayee(snap); p != "" && !sameID("payee", p, cli.FirstNonEmpty(held.Payee, held.Name)) && (m.kind != "other" || !sameID("payee", p, cli.FirstNonEmpty(given.Payee, given.Name))) {
+			m.otherPayee, m.newPayee = true, p
 		}
 		if m.kind != "other" {
 			return newDomain, "", m
@@ -1089,17 +1108,24 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			// The line says the payee changed, so the plain line for that gives its place to the next
 			// reason: a checkout the rules did not admit keeps saying so.
 			changed := w.Line("card.why.payee_changed", nil)
-			if (siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere") && (siteMoved.otherPayee || slices.ContainsFunc(r.Differences, contactChanged)) {
+			if siteMoved.otherPayee || (siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere") && slices.ContainsFunc(r.Differences, contactChanged) {
 				// A contact or a third payee changed too: the plain line stays for it.
 				changed = ""
 			}
 			rest := slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })
 			if changed == "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return stopRules[d.Rule] && d.Rule != "payee_or_contact_changed" }) {
 				// The line above already says the shop differs: a scam warning comes before the
-				// plain line, which the two places would otherwise give it up for.
+				// plain line, which stays among the reasons that stop the payment.
 				plain := w.Line("card.why.payee_changed", nil)
 				if i := slices.Index(rest, plain); i >= 0 {
-					rest = append(slices.Delete(rest, i, i+1), plain)
+					rest = slices.Delete(rest, i, i+1)
+					after := len(rest) - 1
+					for j, why := range rest {
+						if why == w.Line("card.why.credentials_requested", nil) || why == w.Line("card.why.pay_before_seeing", nil) {
+							after = j
+						}
+					}
+					rest = slices.Insert(rest, after+1, plain)
 				}
 			}
 			ask.Why = append([]string{moved}, rest...)
@@ -1117,7 +1143,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 		}
 	}
 	// A line about the website or the new name already says who is paid, unless a third payee is.
-	sayWhatChanged(w, state, r, payee, siteMoved != nil && !siteMoved.otherPayee, &ask)
+	said := payee
+	if siteMoved != nil && siteMoved.newPayee != "" {
+		said = siteMoved.newPayee
+	}
+	sayWhatChanged(w, state, r, said, siteMoved != nil && !siteMoved.otherPayee, &ask)
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {

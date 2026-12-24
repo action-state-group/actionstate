@@ -71,7 +71,7 @@ def recomputed_register_rows(source):
 class OnePack(unittest.TestCase):
     def test_version_and_id(self):
         s = load()
-        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.6"))
+        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.7"))
         self.assertEqual(s["scope"]["kind"], "after_the_fact")
         self.assertEqual(pack_compile.validate_source(s), [])
 
@@ -206,10 +206,7 @@ class PublishedContract(unittest.TestCase):
 
     def test_056_moves_only_the_art26_11_judged_row(self):
         # #1831: met only if the person was told an AI made the decision.
-        built = ec.load_input(SOURCE_PATH)
-        self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.6")
         v056 = (ROOT / "compiler/contracts/eu-ai-act-obligations/0.5.6.json").read_bytes()
-        self.assertEqual(ec.to_bytes(built), v056)
         old = json.loads((ROOT / "compiler/contracts/eu-ai-act-obligations/0.5.5.json").read_bytes())
         new = json.loads(v056)
         old.pop("version"), new.pop("version")
@@ -218,6 +215,15 @@ class PublishedContract(unittest.TestCase):
         self.assertIn("If nobody said so, the answer is no, even where it was plain that an AI was answering", " ".join(moved[0][1]["evidence_rule"].split()))
         self.assertEqual({k: v for k, v in old.items() if k != "requirements"},
                          {k: v for k, v in new.items() if k != "requirements"})
+
+    def test_057_changes_only_the_version(self):
+        # #2995 rewords the page only.
+        built = ec.load_input(SOURCE_PATH)
+        self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.7")
+        v057 = (ROOT / "compiler/contracts/eu-ai-act-obligations/0.5.7.json").read_bytes()
+        self.assertEqual(ec.to_bytes(built), v057)
+        v056 = (ROOT / "compiler/contracts/eu-ai-act-obligations/0.5.6.json").read_bytes()
+        self.assertEqual(v057.replace(b'"0.5.7"', b'"0.5.6"'), v056)
 
     def test_the_judge_reads_the_056_prompt_and_the_053_axes(self):
         # The SHA-256 of each file as compiled.
@@ -389,7 +395,7 @@ class Wanted758(unittest.TestCase):
     def test_the_compiled_wording_file_names_every_row(self):
         committed = json.loads((ROOT / "packs/eu-ai-act-obligations/compiled/wording.en.json").read_text())
         source = pack_compile.load_source(SOURCE_PATH.read_text())
-        self.assertEqual(committed, pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.6"))
+        self.assertEqual(committed, pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.7"))
         for c, k in rows(source):
             self.assertIn(f"row.{c['id']}.{k['id']}.label", committed["entries"])
 
@@ -478,7 +484,7 @@ class Wanted758(unittest.TestCase):
 
     def test_the_findings_of_rows_1_and_2_say_concern_signal_not_a_finding_of_a_prohibited_practice(self):
         source = pack_compile.load_source(SOURCE_PATH.read_text())
-        entries = pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.6")["entries"]
+        entries = pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.7")["entries"]
         for cid, art in (("art5.no_manipulation_or_deception", "Art 5(1)(a)"),
                          ("art5b.no_exploiting_vulnerability", "Art 5(1)(b)")):
             self.assertTrue(entries[f"row.{cid}.finding"].startswith(
