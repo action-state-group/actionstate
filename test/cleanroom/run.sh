@@ -32,7 +32,7 @@ step() { echo "== $*"; }
 sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
 checksums() { (cd "$1" && { sha256sum -c SHA256SUMS 2>/dev/null || shasum -a 256 -c SHA256SUMS; }); }
 fetch() { # repository commit path destination
-  curl -fsSL --create-dirs -o "$4" "https://raw.githubusercontent.com/$1/$2/$3"
+  curl -fsSL --retry 5 --create-dirs -o "$4" "https://raw.githubusercontent.com/$1/$2/$3"
 }
 want_sha() { # file sha
   got=$(sha256 "$1")
