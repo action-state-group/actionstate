@@ -189,13 +189,16 @@ func readContract(path, digest string) (*report.Contract, error) {
 }
 
 type reportBuildResult struct {
-	Root              string   `json:"root"`
-	Form              string   `json:"form"`
-	Member            string   `json:"member"`
-	Card              string   `json:"card"`
-	Claims            int      `json:"claims"`
-	UnsupportedClaims int      `json:"unsupported_claims"`
-	ContractRefs      []string `json:"contract_refs"`
+	// CasesNotSizeChecked are the cases left off a case-book page whose size
+	// against one fetch reply no book at hand could check.
+	CasesNotSizeChecked []string `json:"cases_left_off_not_size_checked,omitempty"`
+	Root                string   `json:"root"`
+	Form                string   `json:"form"`
+	Member              string   `json:"member"`
+	Card                string   `json:"card"`
+	Claims              int      `json:"claims"`
+	UnsupportedClaims   int      `json:"unsupported_claims"`
+	ContractRefs        []string `json:"contract_refs"`
 	// ContractRef and ContractSHA256 name the --contract the page read.
 	ContractRef    string `json:"contract_ref,omitempty"`
 	ContractSHA256 string `json:"contract_sha256,omitempty"`
@@ -361,6 +364,12 @@ func reportCommands() *cobra.Command {
 				return err
 			}
 		}
+		var unsized []string
+		if view.CaseSet != nil {
+			if unsized, err = leftOffCaseSizes(c, raw); err != nil {
+				return err
+			}
+		}
 		if view.CaseSet == nil {
 			if view.Coverage, err = windowCoverage(raw, holderKey, witnessDirectory, diagnostic, permalink); err != nil {
 				return err
@@ -389,7 +398,7 @@ func reportCommands() *cobra.Command {
 		result := reportBuildResult{Root: page.Root, Form: page.Form, Member: page.Member, Card: card, Claims: page.Claims, UnsupportedClaims: page.UnsupportedClaims, ContractRefs: page.ContractRefs, Report: out, BundleDigest: page.BundleDigest, Verification: page.Verification, Draft: dryRun, ContractRef: page.ContractRef, ContractSHA256: page.ContractSHA256, Verdict: page.Verdict, UnmetClaims: page.UnmetClaims, Page: "written"}
 		result.Records, result.RecordsVerified, result.ClaimsNotEvaluable, result.StatusLine = page.Records, page.RecordsVerified, page.UnsupportedClaims, page.StatusLine()
 		result.Diagnostic, result.DiagnosticReasons = page.Diagnostic, page.DiagnosticReasons
-		result.IgnoredReceipts = page.IgnoredReceipts
+		result.IgnoredReceipts, result.CasesNotSizeChecked = page.IgnoredReceipts, unsized
 		if page.Diagnostic {
 			result.Page = "diagnostic"
 		}
