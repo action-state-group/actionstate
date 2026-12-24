@@ -884,11 +884,13 @@ def test_the_e2e_names_a_local_witness_only_where_a_party_asked_for_one(tmp_path
 
 def test_a_seller_agent_waits_for_the_minute_its_sample_deals_count_held(tmp_path, monkeypatch):
     import time
+    from types import SimpleNamespace
 
     from cast import HELD_FROM
 
     slept = []
-    monkeypatch.setattr(time, "sleep", slept.append)
+    # flow's own clock only: a log line's time runs the words command, and waiting for a process sleeps too
+    monkeypatch.setattr(flow, "time", SimpleNamespace(time=time.time, sleep=slept.append))
     agent = flow.SellerAgent.__new__(flow.SellerAgent)
     agent.home, agent.label, agent.log = tmp_path, "Kestrel Print", []
     agent._lock = __import__("threading").Lock()
@@ -1660,6 +1662,7 @@ def test_calls_during_the_start_up_wait_share_one_build_and_a_failed_build_can_b
 
 def test_the_held_wait_prints_nothing_to_the_servers_stdout(monkeypatch, tmp_path, capsys):
     import time
+    from types import SimpleNamespace
 
     from cast import HELD_FROM
 
