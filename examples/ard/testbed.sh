@@ -17,6 +17,12 @@
 # marker setup.sh leaves for testbed.py instead.
 set -euo pipefail
 
+# The R1 failure object (capsule-cli-result/v1) for what stops here before setup.sh or testbed.py can print their own
+# (#1799): python/evidencebook/failure.py's "not_set_up"; a test compares them.
+not_set_up() {
+  printf '%s\n' '{"available_actions": [], "error_class": "not_set_up", "reason": "Record keeping is not set up on this device yet.", "requirement": "not_set_up", "retryable": true, "spec_version": "capsule-cli-result/v1"}'
+}
+
 main() {
   local demo="${ARD_DEMO_DIR:-$HOME/ard-demo}"
   local skills="$demo/evidencebook-skills"
@@ -28,7 +34,9 @@ main() {
     # the set-up leaves the witness to testbed.py up, which measures it and offers the local one when it is slow
     local setup_args=()
     if [ "${1:-}" = --main ]; then setup_args=(--main); shift; fi
-    ARD_SETUP_WITNESS=testbed /bin/bash "$skills/examples/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
+    # a setup.sh that ran ended with its own object; one that is not there could not
+    ARD_SETUP_WITNESS=testbed /bin/bash "$skills/examples/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"} \
+      || { local code=$?; [ -f "$skills/examples/ard/setup.sh" ] || not_set_up; exit "$code"; }
     ARD_TESTBED_SET_UP_DONE=1 exec /bin/bash "$skills/examples/ard/testbed.sh" ${args[@]+"${args[@]}"}
   fi
   # The paths every demo command needs (RUNBOOK.md, "In every terminal"): the set-up just put them there.
@@ -36,7 +44,8 @@ main() {
     CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \
     CAPSULE_ENGINE="$demo/bin/capsule-engine" \
     CAPSULECTL_ACTIONSTATE="$demo/bin/capsulectl-actionstate"
-  cd "$skills"
+  cd "$skills" || { not_set_up; exit 1; }
+  [ -x "$skills/.venv/bin/python" ] || not_set_up  # the exec below still says what is wrong and exits 126 or 127
   exec "$skills/.venv/bin/python" "$skills/examples/ard/testbed.py" up "$@"
 }
 

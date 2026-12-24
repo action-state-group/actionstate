@@ -10,7 +10,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 _FILE = Path(__file__).resolve().parents[2] / "python" / "evidencebook" / "failure.py"
 _spec = importlib.util.spec_from_file_location("ard_evidencebook_failure", _FILE)
@@ -61,3 +61,40 @@ def read(structured: Any) -> dict[str, Any] | None:
     boolean: the seller writes it."""
     obj = from_cli(structured.get("failure")) if isinstance(structured, dict) else None
     return obj if obj and isinstance(obj["retryable"], bool) else None
+
+
+def guard(run: Callable[[], Any], cause: str = "other") -> Any:
+    """``run`` (a command's ``main``), ending every failing exit with one object (asg R1, evidencebook#1799): a non-zero
+    exit code, a ``sys.exit`` message or an uncaught error that the command did not say itself. ``cause`` is for a
+    ``sys.exit`` message of the command's own. The text and the exit code stay as they were; where the command leaves
+    the object out for a person at a terminal (:func:`say`), none is added."""
+    global say
+    outer, said = say, []
+
+    def once(why: str, person_has_it: bool = False) -> None:
+        said.append(why)
+        outer(why, person_has_it)
+
+    say = once
+    try:
+        code = run()
+    except SystemExit as exc:
+        if not said and exc.code not in (0, None) and not getattr(exc, "said", False):
+            outer("input" if exc.code == 2 else cause)  # 2: argparse's own refusal of the command line
+        raise
+    except KeyboardInterrupt:
+        if not said:
+            print()  # a prompt may be waiting on this line: the object is a line of its own
+            outer("other")
+        raise
+    except Exception as exc:
+        if not said:
+            if isinstance(exc, EOFError):
+                print()  # stdin closed at a prompt: the object is a line of its own
+            outer(cause_of(exc))
+        raise
+    finally:
+        say = outer
+    if type(code) is int and code and not said:  # an int subclass (testbed's Told) is a code already said
+        outer("input" if code == 2 else cause)
+    return code

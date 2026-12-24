@@ -568,7 +568,7 @@ class SellerB:
         self.p.receive(self._bundle(doc["file"], "buyer-return.json"))
         f, _ = self.p.perform_return(deal_id, f"return_received_{condition}", th.product, "the buyer",
                                      "Receiving the buyer's returned item, as the shop's own standing practice.",
-                                     answers=rec["record_id"])
+                                     answers=rec["record_id"], price=th.agreed_terms.get("price_msat"))
         wire.hand_to_buyer(self.home, self.p.name, th.buyer, deal_id, "return-received", f)
         self.tell_as(f"{cast.label(th.buyer)} returned the item on deal {deal_id[5:13]}: your shop recorded it received, {condition}",
                      f"{cast.label(th.buyer)} returned the item. I recorded it received, {condition}.")

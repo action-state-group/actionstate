@@ -138,4 +138,6 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    import r1  # noqa: E402
+
+    sys.exit(r1.guard(lambda: main(sys.argv[1:]), "refused"))

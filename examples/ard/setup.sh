@@ -75,6 +75,24 @@ say() { printf '%s\n' "$*"; }
 # A step that is already done says so once; after the hand-over to the checkout's copy (step 2) the checks of "What
 # you need" run again quietly.
 already() { [ "$CONTINUED" = 1 ] && [ "${QUIET_STEP:-0}" = 1 ] || printf '  %s\n' "$*"; }
+# Every failing exit ends with the R1 failure object (capsule-cli-result/v1) as the last line of stdout, after the text a
+# person reads (#2591, #1799): on_exit prints it, so no failure path has to. A set-up that did not finish is
+# not_set_up (run it again); a wrong option or variable is invalid_input; Ctrl-C is operation_failed. The three objects
+# are python/evidencebook/failure.py's (this can fail before Python exists); a test compares them.
+R1_CAUSE=not_set_up
+r1_object() {
+  case "$1" in
+    input) printf '%s\n' '{"available_actions": [], "error_class": "invalid_input", "reason": "Something in the request was not right.", "requirement": "input", "retryable": false, "spec_version": "capsule-cli-result/v1"}' ;;
+    other) printf '%s\n' '{"available_actions": [], "error_class": "operation_failed", "reason": "That step didn\u0027t finish. I\u0027ll check what happened before I try it again.", "requirement": "other", "retryable": false, "spec_version": "capsule-cli-result/v1"}' ;;
+    *) printf '%s\n' '{"available_actions": [], "error_class": "not_set_up", "reason": "Record keeping is not set up on this device yet.", "requirement": "not_set_up", "retryable": true, "spec_version": "capsule-cli-result/v1"}' ;;
+  esac
+}
+on_exit() {
+  local status=$?
+  [ -z "${LOG:-}" ] || [ "${KEEP_LOG:-0}" = 1 ] || rm -f "$LOG"
+  [ "$status" = 0 ] || r1_object "$R1_CAUSE"
+}
+bad_input() { R1_CAUSE=input; stop "$@"; }
 stop() {
   printf '\nSet-up stopped: %s\n' "$*" >&2
   exit 1
@@ -91,6 +109,7 @@ run() {
   # counts whatever the status (a step may swallow the signal and return 0); a bare 143 without it is an ordinary failure.
   if [ "$interrupted" = 1 ] || [ "$status" = 130 ]; then
     printf '\nSet-up was interrupted while %s.\nRun this again when you are ready: it skips everything already done.\n' "$DOING" >&2
+    R1_CAUSE=other
     exit 130
   fi
   if [ "$status" -ne 0 ]; then
@@ -790,6 +809,7 @@ record_resolved() {
 
 main() {
   set -euo pipefail
+  trap on_exit EXIT
   local arg
   for arg in ${1+"$@"}; do
     case "$arg" in
@@ -801,20 +821,18 @@ main() {
                  say "  --real-rail  also check for Rust, which the real rail needs"
                  say "  --main       Action State's own runs: build evidencebook, with its viewer and its capsule-engine (and capsulectl from capsule-evidence), from their main"
                  say "  --update     with --main: only resolve main again, rebuild what moved and record it (no Goose or witness step)"; return 0 ;;
-      *) say '{"available_actions": [], "error_class": "invalid_input", "reason": "Something in the request was not right.", "requirement": "input", "retryable": false, "spec_version": "capsule-cli-result/v1"}'  # the R1 object (#2591)
-         stop "unknown option $arg (the options are --real-rail, --main and --update)." ;;
+      *) bad_input "unknown option $arg (the options are --real-rail, --main and --update)." ;;
     esac
   done
-  [ "$UPDATE_ONLY" = 0 ] || [ "$MAIN_MODE" = 1 ] || stop "--update is for --main only: a release set-up has nothing to follow."
+  [ "$UPDATE_ONLY" = 0 ] || [ "$MAIN_MODE" = 1 ] || bad_input "--update is for --main only: a release set-up has nothing to follow."
   [ "$MAIN_MODE" = 1 ] || [ -z "${ARD_EVIDENCEBOOK_REF:-}" ] \
-    || stop "ARD_EVIDENCEBOOK_REF is for --main only: a release set-up builds nothing from it. Unset it, or add --main."
+    || bad_input "ARD_EVIDENCEBOOK_REF is for --main only: a release set-up builds nothing from it. Unset it, or add --main."
   [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_RELEASE_SET_FILE:-}" ] \
-    || stop "ARD_RELEASE_SET_FILE is for a release set-up only: --main resolves no release set. Unset it, or drop --main."
+    || bad_input "ARD_RELEASE_SET_FILE is for a release set-up only: --main resolves no release set. Unset it, or drop --main."
   # A set-up that fails or is stopped leaves no marker (see the end of this function); --update is the reset's own call.
   [ "$UPDATE_ONLY" = 1 ] || rm -f "$DEMO/.main-resolved"
   LOG=$(mktemp "${TMPDIR:-/tmp}/ard-setup.XXXXXX")
   KEEP_LOG=0
-  trap '[ "$KEEP_LOG" = 1 ] || rm -f "$LOG"' EXIT
   prerequisites
   if [ "$CONTINUED" = 0 ]; then
     say "Getting the code into $DEMO ..."

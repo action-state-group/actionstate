@@ -114,7 +114,7 @@ If that line fails, allow your terminal in System Settings, Privacy & Security, 
 
 Click each window once to bring it forward, then click Trust and Execute in it. A window that shows no prompt because Goose already trusted its recipe is fine: go on once it has answered. If a window shows nothing at all after a minute, quit Goose and start again from step 3.
 
-**Expect:** Alder says no deals in the window, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals in the window (plus the operator's 15 sample deals, not counted), and no disputes.", with 10 for Kestrel); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet, in that one line with nothing before it. A window that shows an error: [Troubleshooting 5](#troubleshooting).
+**Expect:** Alder says no deals in the window, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals in the window (plus the operator's 15 sample deals, not counted), and no disputes.", with 10 for Kestrel; "window" there is the card's time period, not the Goose window); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet, in that one line with nothing before it. A window that shows an error: [Troubleshooting 5](#troubleshooting).
 
 ### 8. Check each window's extensions (required)
 
@@ -187,7 +187,7 @@ Pick Kestrel Print, the cheaper one.
 
 ### Run 6. Maya's window: answer the payment question
 
-Type nothing: the question is already in her window (a form waits 5 minutes, a typed reply 10; only your answer releases the payment).
+Do not start this run with a message of your own: the question is already in her window (a form waits 5 minutes, a typed reply 10; only your answer releases the payment). Answer it as below.
 
 **Expect:** Maya asks whether to buy from Kestrel Print for $200.00 (a first payment, not refundable); answer Buy anyway. She then lists why she had held the order (you have not paid this seller before, and the payment cannot be refunded), says your approval is saved in your records, says the pretend payment went through and that Kestrel's record shows 150 of 200 badges shipped, and says you can dispute if fewer arrived. If the question timed out, ask for the step again.
 
@@ -263,7 +263,7 @@ Show my History card.
 Show your receipt.
 ```
 
-**Expect:** a receipt page for Kestrel with "Provisionally ruled: Delivery not met" and "Didn't go as agreed" beside it.
+**Expect:** a receipt page for Kestrel, of your Run 5 order (200 conference badges for $200.00; on the msat run, the msat price of Run 2), with "Provisionally ruled: Delivery not met" and "Didn't go as agreed" beside it.
 
 Then, in Maya's window:
 
@@ -295,7 +295,7 @@ I received all 200.
 Show your History card, then your receipt.
 ```
 
-**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal reads "Still open to dispute", or "Nothing is due yet" with "Since this card was signed, your records say: ... Not in a signed card yet." below it while the witness is behind; the chat itself only says "Your History card page opened in the browser." and "Your receipt page opened in the browser."; the page counts such a deal as still open) and the receipt of your Alder deal, going as agreed so far, on a simulated rail with no real money. With a slow witness a deal not stamped yet is counted too, and its row does not read as witnessed.
+**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal reads "Still open to dispute", or "Nothing is due yet" with "Since this card was signed, your records say: ... Not in a signed card yet." below it while the witness is behind; the chat itself only says "Your History card page opened in the browser." and "Your receipt page opened in the browser."; the page counts such a deal as still open) and the receipt of your Alder deal (200 conference badges from Alder Print Co. for $240.00 on the dollar run), going as agreed so far, on a simulated rail with no real money. With a slow witness a deal not stamped yet is counted too, and its row does not read as witnessed.
 
 ### Run 16. Maya's window: the countersign upgrade
 
@@ -311,7 +311,7 @@ Then, in the same window:
 Show your receipt.
 ```
 
-**Expect:** the receipt page opens and now shows "Countersigned" passing.
+**Expect:** the receipt page of the same Alder deal (200 conference badges, $240.00 on the dollar run) opens and now shows "Countersigned" passing.
 
 ### Shut down and reset (after Run 16)
 
