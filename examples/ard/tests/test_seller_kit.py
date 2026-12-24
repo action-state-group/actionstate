@@ -67,5 +67,6 @@ def test_the_proxy_serves_exactly_the_two_hosts_and_the_readme_names_what_is_mis
     readme = (KIT / "README.md").read_text()
     for missing in ("No dispute", "No inbox", "Action State", "`alder.test` or `kestrel.test`"):
         assert missing in readme
-    for needed in ("docker compose version", "docker buildx version", "brew install docker-compose docker-buildx"):
+    for needed in ("docker compose version", "docker buildx version", "brew install docker-compose docker-buildx",
+                   "--origin https://", "--out tree", "--source kestrel="):
         assert needed in readme

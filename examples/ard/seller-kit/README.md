@@ -19,7 +19,7 @@ docker buildx version
 Docker Desktop includes both. With a Docker from Homebrew (for example with colima) run
 `brew install docker-compose docker-buildx`, then point Docker at Homebrew's plugin folder by adding the
 `cliPluginsExtraDirs` line that `brew info docker-compose` prints to `~/.docker/config.json`. Without buildx, Compose
-builds the same image four times at once and can fill the disk.
+builds the same image more than once at the same time and can fill the disk.
 
 ```bash
 git clone https://github.com/action-state-group/actionstate.git
@@ -63,10 +63,17 @@ software must match the sellers': both take it from the same release set.
 - **No inbox.** Every file goes by a direct call, so both sides must be online.
 - **The sellers keep test names.** Each seller's own entry identifies it as `alder.test` or `kestrel.test`, because the
   demo buyer accepts only that name, and the kit has no setting for it. A public listing under your own domain is a
-  separate static tree that you build and host yourself: [`../listing/build.py`](../listing/README.md) with
-  `--publisher <your domain>`, `--source alder=https://alder-svc.<your zone>` and
-  `--source kestrel=https://kestrel-svc.<your zone>`. It lists them under its own made-up names (Aldermoss and
-  Kestrelwick Badge Works).
+  separate static tree that you build and host yourself, with [`../listing/build.py`](../listing/README.md) (Python
+  3.12 or later and the `cryptography` package), from this folder:
+
+  ```bash
+  ARD_EVIDENCEBOOK="$(git rev-parse --show-toplevel)" python3 ../listing/build.py \
+    --origin https://<the tree's host> --publisher <your domain> --out tree \
+    --source alder=https://alder-svc.<your zone> --source kestrel=https://kestrel-svc.<your zone>
+  ```
+
+  The publisher is the origin's host or its parent domain. The tree lists the sellers under its own made-up names
+  (Aldermoss and Kestrelwick Badge Works).
 - **The buyer's screens say the sellers are run by Action State.** They say so for every seller on this path, yours too.
 - **Both sellers, under one zone.** You cannot host one of them alone.
 
