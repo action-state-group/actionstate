@@ -20,7 +20,6 @@ package report
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -1142,7 +1141,7 @@ func packable(bundle interface{}, limit int) bool {
 // the keys that check its own records, never the rest of the profile's trust
 // list, and a page over Ed25519 records carries none (actionstate#2566). It
 // reads every COSE_Sign1 in the value, those inside JSON held as text and
-// inside a carried case bundle too (#3110).
+// inside base64url text, as a case bundle is carried, too (#3110).
 func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 	named := make([]bool, len(keys))
 	var walk func(any)
@@ -1164,6 +1163,14 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 				}
 				return
 			}
+			// A case bundle is carried as base64url text.
+			if raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(v, "=")); err == nil {
+				var inner map[string]any
+				if json.Unmarshal(raw, &inner) == nil {
+					walk(inner)
+					return
+				}
+			}
 			data, err := hex.DecodeString(v)
 			if err != nil || len(data) == 0 {
 				return
@@ -1183,9 +1190,6 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 		}
 	}
 	walk(value)
-	for _, inner := range carriedCases(value) {
-		walk(inner)
-	}
 	var kept []cosekey.Key
 	for i, key := range keys {
 		if named[i] {
@@ -1193,47 +1197,4 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 		}
 	}
 	return kept
-}
-
-// carriedCases is the record signatures of the case bundles the page opens,
-// found as the page finds them: a record's own disclosed case_bundle commits to a payload, the
-// bundle's extensions carry it as base64url text, and its SHA-256 is that
-// commitment.
-func carriedCases(bundle any) []any {
-	b, _ := bundle.(map[string]any)
-	records, _ := b["records"].([]any)
-	disclosures, _ := b["disclosures"].(map[string]any)
-	extensions, _ := b["extensions"].(map[string]any)
-	carried, _ := extensions["evidencebook/payloads"].(map[string]any)
-	var out []any
-	for _, r := range records {
-		record, _ := r.(map[string]any)
-		id, _ := record["capsule_id"].(string)
-		disclosed, _ := disclosures[id].(map[string]any)
-		input, _ := disclosed["agent_input"].(map[string]any)
-		commitments, _ := input["payload_commitments"].([]any)
-		if input["record_type"] != "case_bundle" || len(commitments) != 1 {
-			continue
-		}
-		commitment, _ := commitments[0].(string)
-		text, _ := carried[commitment].(string)
-		raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(text, "="))
-		if digest := sha256.Sum256(raw); err != nil || hex.EncodeToString(digest[:]) != commitment {
-			continue
-		}
-		// Only its records' signatures are checked on the page. Maps, not a
-		// struct: the page reads member names by case.
-		var inner map[string]any
-		if json.Unmarshal(raw, &inner) != nil {
-			continue
-		}
-		innerRecords, _ := inner["records"].([]any)
-		for _, item := range innerRecords {
-			innerRecord, _ := item.(map[string]any)
-			if signature, ok := innerRecord["signature"].(string); ok {
-				out = append(out, signature)
-			}
-		}
-	}
-	return out
 }

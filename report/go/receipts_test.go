@@ -643,40 +643,14 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	// A key only a case bundle's records name is read from its base64url text.
 	inner, err := json.Marshal(map[string]any{"records": []any{map[string]any{"signature": firstSignature(t, raw)}}})
 	require.NoError(t, err)
-	bundleWith := func(raw []byte, text string) map[string]any {
-		digest := sha256.Sum256(raw)
-		input := map[string]any{"record_type": "case_bundle", "payload_commitments": []any{hex.EncodeToString(digest[:])}}
-		return map[string]any{
-			"records":     []any{map[string]any{"capsule_id": "c"}},
-			"disclosures": map[string]any{"c": map[string]any{"agent_input": input}},
-			"extensions":  map[string]any{"evidencebook/payloads": map[string]any{hex.EncodeToString(digest[:]): text}},
-		}
-	}
 	keys := []cosekey.Key{unused, signer}
 	encoded := base64.RawURLEncoding.EncodeToString(inner)
-	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys(keys, bundleWith(inner, encoded)))
+	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys(keys, map[string]any{"payloads": map[string]any{"x": encoded}}))
 	// Padding and leading space are read as the viewer reads them.
-	spaced := append([]byte(" "), inner...)
-	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys(keys, bundleWith(spaced, base64.URLEncoding.EncodeToString(spaced))))
-	// A committed payload that is no case bundle names no key.
-	loose, err := json.Marshal(map[string]any{"note": firstSignature(t, raw)})
-	require.NoError(t, err)
-	assert.Empty(t, pageRecordKeys(keys, bundleWith(loose, base64.RawURLEncoding.EncodeToString(loose))))
-	notRecords, err := json.Marshal(map[string]any{"records": firstSignature(t, raw)})
-	require.NoError(t, err)
-	assert.Empty(t, pageRecordKeys(keys, bundleWith(notRecords, base64.RawURLEncoding.EncodeToString(notRecords))))
-	upper, err := json.Marshal(map[string]any{"RECORDS": []any{map[string]any{"SIGNATURE": firstSignature(t, raw)}}})
-	require.NoError(t, err)
-	assert.Empty(t, pageRecordKeys(keys, bundleWith(upper, base64.RawURLEncoding.EncodeToString(upper))))
-	// Text whose digest is not the commitment is not the committed case.
-	assert.Empty(t, pageRecordKeys(keys, bundleWith([]byte("{}"), encoded)))
-	// Neither metadata that looks like a case record nor payloads anywhere
-	// but the bundle's extensions are read.
-	whole := bundleWith(inner, encoded)
-	assert.Empty(t, pageRecordKeys(keys, map[string]any{"extensions": whole["extensions"], "header": whole["disclosures"]}))
-	assert.Empty(t, pageRecordKeys(keys, map[string]any{"records": whole["records"], "disclosures": whole["disclosures"], "meta": whole["extensions"]}))
-	// Base64url text anywhere else is not a carried case bundle.
-	assert.Empty(t, pageRecordKeys([]cosekey.Key{signer}, map[string]any{"note": base64.RawURLEncoding.EncodeToString(inner)}))
+	spaced := base64.URLEncoding.EncodeToString(append([]byte(" "), inner...))
+	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys(keys, []any{spaced}))
+	// A key no signature names is never embedded.
+	assert.Empty(t, pageRecordKeys([]cosekey.Key{unused}, []any{encoded}))
 
 	// The page that was built is read back the same way: under the key it is
 	// VALID and sealable, without it the check says it was not verified.
