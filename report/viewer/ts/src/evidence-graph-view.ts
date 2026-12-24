@@ -4998,8 +4998,9 @@ function notEvaluableLabel(
   ids: readonly string[],
   byId: ReadonlyMap<string, ResultClaim>,
 ): string {
+  // A failed claim stays listed but is not counted, so it names nothing here.
   const tiers = new Set<string | undefined>(
-    ids.map((id) => byId.get(id)?.tier),
+    ids.filter((id) => !byId.get(id)?.failed).map((id) => byId.get(id)?.tier),
   );
   const [tier] = tiers;
   return tiers.size === 1 && (tier === "recomputed" || tier === "judged")

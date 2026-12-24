@@ -327,3 +327,30 @@ it("plain Evidence result page: a mixed group and an empty one are named both wa
     "could not decide or could not be checked: none",
   );
 });
+
+it("plain Evidence result page: a failed claim does not name the group it is not counted in", async () => {
+  const bundle = source(MEMBER, DAY);
+  const doc = ((bundle.disclosures as Obj).result as Obj).agent_input as Obj;
+  const claims = doc.claims as Obj[];
+  // A calibration claim citing no calibration summary fails verification.
+  Object.assign(claims[1]!, {
+    type: "calibration",
+    verdict: "not_evaluable",
+    tier: "judged",
+    sufficiency: "GAP",
+    presentation: {
+      kind: "analysis",
+      status: "INSUFFICIENT",
+      summary: "the judge did not decide",
+    },
+  });
+  const aggregate = doc.aggregate as Obj;
+  const buckets = aggregate.buckets as Obj;
+  buckets.not_met = [];
+  buckets.not_evaluable = ["claim-2", "claim-3"];
+  const { root } = await draw(bundle);
+  expect(
+    root.querySelector('[data-claim-row="claim-2"][data-failed]'),
+  ).not.toBeNull();
+  expect(heading(root)).toContain("could not be checked: 1");
+});
