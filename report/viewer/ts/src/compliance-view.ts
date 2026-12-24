@@ -2194,11 +2194,10 @@ function sessionBody(
     spotCheckEmpty(spotInput) &&
     !session.tests.some((t) => reasonAmbiguous(t.claim));
   // Only a judged rule can be missing a judge's notes (#1353).
-  const judged = session.tests.filter((t) => t.tier !== "recomputed");
-  if (
-    judged.length > 0 &&
-    session.tests.every((t) => t.rationale === undefined)
-  ) {
+  const judged = session.tests.filter(
+    (t) => t.tier !== "recomputed" && t.verdict !== "not_yet_in_force",
+  );
+  if (judged.length > 0 && judged.every((t) => t.rationale === undefined)) {
     const gap = el(
       "p",
       "small",
