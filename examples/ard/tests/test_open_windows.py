@@ -390,6 +390,10 @@ def test_a_zone_override_is_in_the_hosted_recipe_and_the_opening_line(calls, mon
     spec.loader.exec_module(real := importlib.util.module_from_spec(spec))
     facts = real.instructions("maya", "fake", env={"ARD_SELLERS": "hosted", "ARD_DNSAID_DOMAIN": "example.net"})
     assert "DNS-AID on example.net" in facts and "yzhang.io" not in facts  # from the env given, not the process's
+    assert "not Action State's demo sellers, and Action State has not checked who runs them" in facts
+    assert "run by Action State" not in facts
+    ours = real.instructions("maya", "fake", env={"ARD_SELLERS": "hosted"})
+    assert "(demo sellers run by Action State)" in ours
 
 
 def test_a_short_screen_is_tiled_as_far_as_it_allows_and_says_so(calls, capsys):
