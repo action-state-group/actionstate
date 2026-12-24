@@ -19,12 +19,12 @@
     "section": []
   },
   "evidence_ids": [
+    "074447f34ebdd02a370ad7804119b8d6b9ba88f41dd3994ef70437e5e5cb0fce",
     "16f66dc8298b950e04eaa45f4dcb16f80c0320c1112918a09a0af60f51a80625",
     "275aa76b0710dc593d5cbb774e9759d129c21e6a46d13d0f2192b13df01b9103",
     "5743bc4e9ec214398fe36d544117279944caefd4a5e8ab59dfa34b6d0f4b7a4e",
     "71ed5fef137ba0605f3e75be840ccb96b636ac8249b575f80c878c7a0764e0a8",
     "97296499fb08c09bcc4661c11efef414fa3c45bb4d1925923fc01eb76485b5be",
-    "ac852391974351202035b0953e05499c8044d2eaf297ea2bcd150af5de8899ec",
     "af3c1753c654c0af3f084d6bf2bcf6ce3bc12eed7ef01fed6885e29f3cca6a47",
     "c5b07446c01acb6b644a0a7a254f84ab631bbe7f096106d7f3f0cadee5685b98",
     "de39f93a86fa9bd4ca7ccca248c2629545b2589f0930f58255d0ffdc63c18b06",
@@ -435,7 +435,7 @@
     "deal-86c7d5d15b01069d.bundle.json",
     "Expect: proof fingerprint (bundle_digest) 97296499…b5be.",
     "Download proof file",
-    "Verify independently at verify.agentactioncapsule.org or with a full verifier",
+    "Verify at verify.agentactioncapsule.org (a free community service run by Action State Group) or independently with a full verifier",
     "2",
     "Every sealed record",
     "6 records. Open a row to see that record's signed envelope and fields, one at a time.",
@@ -490,7 +490,7 @@
     "Witness",
     "This page did not check whether a witness vouched for this log",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.45.0 at ef1d46b302d4, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.45.0 plus unreleased changes at 058ed564d905, verifier @action-state-group/agent-action-capsule 0.24.0 with cll 0.12.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -499,7 +499,7 @@
     "This page's words: wording pack",
     "capsuleviewer.receipt.wording.en/v1",
     ", sha256",
-    "ac852391974351202035b0953e05499c8044d2eaf297ea2bcd150af5de8899ec",
+    "074447f34ebdd02a370ad7804119b8d6b9ba88f41dd3994ef70437e5e5cb0fce",
     "."
   ]
 }

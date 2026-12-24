@@ -97,6 +97,6 @@
     "Each disclosed value against the digest its record committed to.",
     "The producer signature on every record.",
     "None of these checks says who produced the records, or that this file is the most recent copy.",
-    "Verify independently at verify.agentactioncapsule.org or with a full verifier"
+    "Verify at verify.agentactioncapsule.org (a free community service run by Action State Group) or independently with a full verifier"
   ]
 }

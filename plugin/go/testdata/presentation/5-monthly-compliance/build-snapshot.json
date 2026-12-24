@@ -75,7 +75,7 @@
     "Incomplete",
     "No outside witness has vouched for this log",
     "How this page was checked",
-    "Checked by this page Dec 24, 2026, 10:03 AM UTC: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+    "Checked by this page Dec 24, 2026, 11:52 PM UTC: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
     "12 rule checks of 3 requirements in force",
     "·",
     "0 not applicable, no verdict",
@@ -495,7 +495,7 @@
     "Witness",
     "self-witnessed: no transparency-service receipt",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.45.0 at ef1d46b302d4, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.45.0 plus unreleased changes at 058ed564d905, verifier @action-state-group/agent-action-capsule 0.24.0 with cll 0.12.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Result 4512…a2eb · judge pin f5e4…d707"
   ]
 }
