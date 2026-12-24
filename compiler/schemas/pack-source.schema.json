@@ -15,7 +15,8 @@
             "live",
             "after_the_fact",
             "conduct",
-            "disclosure"
+            "disclosure",
+            "negotiation"
           ]
         }
       },
@@ -138,6 +139,28 @@
     },
     {
       "if": {
+        "required": [
+          "scope"
+        ],
+        "properties": {
+          "scope": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "negotiation"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/negotiation"
+      }
+    },
+    {
+      "if": {
         "not": {
           "anyOf": [
             {
@@ -220,6 +243,23 @@
                   "properties": {
                     "kind": {
                       "const": "disclosure"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "required": [
+                "scope"
+              ],
+              "properties": {
+                "scope": {
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "negotiation"
                     }
                   }
                 }
@@ -1816,7 +1856,10 @@
                     },
                     "on_code_not_applicable": {
                       "description": "What a code check's does-not-apply means for a rule with a code part and a judged part. rule_not_applicable: the whole rule does not apply, and nothing is judged. judge: the code part counts as met and the judge decides its part.",
-                      "enum": ["judge", "rule_not_applicable"]
+                      "enum": [
+                        "judge",
+                        "rule_not_applicable"
+                      ]
                     },
                     "asks_first": {
                       "description": "The rule asks the person before an action. A code check's fail then says asking was needed: met with their yes on record, not met without it, not evaluable when the record cannot say; a pass means no asking was needed and the rule does not apply.",
@@ -1829,7 +1872,9 @@
                     },
                     "on_code_fail": {
                       "description": "For a rule with a code part and a judged part: what a code check's fail means. judge: it does not decide the rule, the judge does.",
-                      "enum": ["judge"]
+                      "enum": [
+                        "judge"
+                      ]
                     },
                     "judge_input_refs": {
                       "type": "array",
@@ -2309,6 +2354,99 @@
               "type": "string",
               "minLength": 2
             }
+          }
+        }
+      }
+    },
+    "negotiation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "pack_id",
+        "pack_version",
+        "salt",
+        "seller",
+        "reads_from_buyer_card",
+        "per_buyer",
+        "bounds",
+        "max_rounds",
+        "confirm_with_owner",
+        "beyond_bounds",
+        "never_changes"
+      ],
+      "properties": {
+        "scope": {
+          "type": "object"
+        },
+        "per_buyer": {
+          "type": "object"
+        },
+        "bounds": {
+          "type": "object"
+        },
+        "counter_at": {
+          "type": "object"
+        },
+        "auto_agree": {
+          "type": "object"
+        },
+        "used_returns_rule": {
+          "type": "object"
+        },
+        "pack_id": {
+          "type": "string"
+        },
+        "seller": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "pack_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "salt": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32,128}$"
+        },
+        "reads_from_buyer_card": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "deals",
+              "bought",
+              "disputes_lost",
+              "used_returns"
+            ]
+          }
+        },
+        "max_rounds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "confirm_with_owner": {
+          "enum": [
+            "always",
+            "never"
+          ]
+        },
+        "beyond_bounds": {
+          "enum": [
+            "decline",
+            "counter"
+          ]
+        },
+        "never_changes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "currency",
+              "rail",
+              "adjudicator"
+            ]
           }
         }
       }

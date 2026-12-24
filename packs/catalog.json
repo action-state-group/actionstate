@@ -102,6 +102,26 @@
       "label": "example"
     },
     {
+      "path": "packs/ard-demo-negotiation-sparrow",
+      "id": "demo/ard_negotiation_sparrow/1.0.0",
+      "version": "1.0.0",
+      "scope": "negotiation",
+      "definition_digest": "2ded261f2f40ff3ca3930c0d28ca899ab139e1b3e4821ac88aeeef822a61f11e",
+      "source": "packs/ard-demo-negotiation-sparrow/pack-source.yaml",
+      "compiled": "packs/ard-demo-negotiation-sparrow/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/ard-demo-negotiation-tallbrook",
+      "id": "demo/ard_negotiation_tallbrook/1.0.0",
+      "version": "1.0.0",
+      "scope": "negotiation",
+      "definition_digest": "3bbe8c01684e7d86842d6e184454cc33c35e5944f9107c7738c917f21ab83580",
+      "source": "packs/ard-demo-negotiation-tallbrook/pack-source.yaml",
+      "compiled": "packs/ard-demo-negotiation-tallbrook/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/ard-demo-seller",
       "id": "demo/ard_seller_admission/1.0.0",
       "version": "1.0.0",

@@ -8,6 +8,8 @@
 //	capsule-engine outcomes check < request.json
 //	capsule-engine pack validate SOURCE
 //	capsule-engine pack compile SOURCE --out DIR
+//	capsule-engine negotiation validate --pack FILE [--pack-id ID --digest SHA256]
+//	capsule-engine negotiation evaluate --pack FILE [--pack-id ID --digest SHA256] [--input FILE]
 //
 // (The Python package's console script is also named capsule-engine; its
 // live-pack verbs, such as `packs validate`, are there, because the live
@@ -93,7 +95,8 @@ const usage = "usage: capsule-engine admission evaluate --pack FILE [--pack FILE
 	" | capsule-engine admission pack --from FILE --id OWNER/NAME/VERSION [--witness NAME] [--controller NAME] [--judge NAME] --out FILE" +
 	" | capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id]" +
 	" | capsule-engine outcomes check" +
-	" | capsule-engine pack validate SOURCE | capsule-engine pack compile SOURCE --out DIR"
+	" | capsule-engine pack validate SOURCE | capsule-engine pack compile SOURCE --out DIR" +
+	" | capsule-engine negotiation validate|evaluate --pack FILE [--pack-id ID --digest SHA256] [--input FILE]"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
@@ -129,6 +132,8 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return guardCheck(args[2:], stdin, stdout)
 	case len(args) >= 2 && args[0] == "outcomes" && args[1] == "check":
 		return outcomesCheck(args[2:], stdin, stdout)
+	case len(args) >= 2 && args[0] == "negotiation" && (args[1] == "validate" || args[1] == "evaluate"):
+		return negotiationCommand(args[1], args[2:], stdin, stdout)
 	case len(args) >= 2 && args[0] == "admission" && args[1] == "pack":
 		return ownPack(args[2:], stdout, stderr)
 	case len(args) >= 2 && args[0] == "pack" && (args[1] == "validate" || args[1] == "compile"):

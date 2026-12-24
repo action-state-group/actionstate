@@ -1,0 +1,24 @@
+# ard-demo-negotiation-tallbrook -- the ARD demo's dock seller's negotiation rules (actionstate#2167):
+# examples/ard/scenario_b/terms/tallbrook.md as a pack. A DEMO pack: every number is a placeholder for the demo
+# only. Published here, so its bounds are public; a seller's own pack stays in its pack home.
+pack_id: demo/ard_negotiation_tallbrook/1.0.0
+pack_version: 1.0.0
+scope:
+  kind: negotiation
+source: "the ARD demo's Tallbrook; placeholder numbers, for this demo only"
+# Random, drawn for this pack: the buyer is shown the digest, which must not be searchable for the bounds.
+salt: "f28f7a3207a0517f11e29b5fe45cd88d0c75af2612d74dd33b45475fd87c9b94"
+seller: tallbrook
+reads_from_buyer_card: [deals, bought, disputes_lost, used_returns]
+per_buyer:
+  no_record: {return_days: 14}
+  clean_record: {return_days: 30}
+  any_dispute_lost: {return_days: 14}
+bounds:
+  dock-usb4: {delivery_days: 2, price_msat: 1500}
+max_rounds: 2
+auto_agree: {bought_min: 5, disputes_lost_max: 0}
+used_returns_rule: {min: 2, months: 3, return_days: 14}
+confirm_with_owner: "never"
+beyond_bounds: decline
+never_changes: [currency, rail, adjudicator]

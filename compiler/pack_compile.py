@@ -29,10 +29,13 @@ import datetime
 import functools
 import hashlib
 import json
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 import failure_exit
 
@@ -448,6 +451,27 @@ def _cards(binary):
     return tuple(cards)
 
 
+def validate_negotiation(source):
+    """A `scope.kind: negotiation` source's issues, asked of the Go compiler, the only one that reads this kind
+    (actionstate#2167): no rule of it is copied here."""
+    binary = os.environ.get("CAPSULE_ENGINE") or shutil.which("capsule-engine")
+    if not binary:
+        return ["a negotiation pack is validated by capsule-engine: set CAPSULE_ENGINE, or put capsule-engine on PATH"]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "pack-source.yaml"
+        path.write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True, width=10**6))
+        try:
+            run = subprocess.run([binary, "pack", "validate", str(path)], stdin=subprocess.DEVNULL, capture_output=True,
+                                 text=True, timeout=300)
+            if run.returncode == 0:
+                return []
+            if run.returncode == 1:
+                return json.loads(run.stdout)["issues"]
+            return [f"capsule-engine could not validate the pack: {run.stderr.strip()}"]
+        except (OSError, UnicodeError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
+            return [f"capsule-engine could not validate the pack: {e}"]
+
+
 def validate_source(source, base_dir=None, engine=None, live_engine=None):
     """Every issue found, not just the first -- same `issues[]` convention
     `capsulectl contract validate --json` uses.
@@ -469,6 +493,8 @@ def validate_source(source, base_dir=None, engine=None, live_engine=None):
         return deal_pack.validate_deal(source)
     if disclosure_pack.is_disclosure(source):
         return disclosure_pack.validate_disclosure(source)
+    if live_pack.scope_kind(source) == "negotiation":
+        return validate_negotiation(source)
 
     def require_str(key):
         v = source.get(key)
@@ -1131,6 +1157,8 @@ def write_compiled(source, source_dir, out_abs, out_rel):
     """Write the compiled files of one valid pack source into out_abs, whose repo-relative name is
     out_rel (the compiled files cite it), and return the summary `compile` prints. out_abs may be a
     temporary directory while out_rel names the committed one (compiler/check_catalog.py does that)."""
+    if live_pack.scope_kind(source) == "negotiation":
+        raise ValueError("a negotiation pack is compiled by `capsule-engine pack compile`")
     if live_pack.is_live(source):
         write_live_pack(source, out_abs, source_dir)
         return {
