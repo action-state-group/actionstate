@@ -355,6 +355,16 @@ describe("an ML-DSA page", async () => {
       ...bundle,
       records: bundle.records.filter(isMlDsa),
     });
+    // The extension is under no checkpoint of the page's: without its
+    // signature nothing holds a record of it to what was sealed.
+    const bare = (record: object) => {
+      const {
+        signature: _signature,
+        key_id: _keyId,
+        ...rest
+      } = record as MlDsaRecord & { action_type?: string };
+      return { ...rest, action_type: "fyi.changed" };
+    };
     const withHalf = (bundle: Bundle, half: Bundle) => ({
       ...bundle,
       extensions: { "x-deal-v1-counterparty-half": { bundle: half } },
@@ -405,6 +415,16 @@ describe("an ML-DSA page", async () => {
         );
         expect(root.textContent).toContain("any record listed below");
         expect(root.textContent).not.toContain("checked no record's");
+        // one record there with no signature: not "the other side's matched"
+        const part = theirs(own);
+        const short = await draw(
+          withHalf(only(unnamed), {
+            ...part,
+            records: [...part.records, bare(own.records[0]!)],
+          } as Bundle),
+          { candidateKeys: keys, candidateKeysSource: "reader" },
+        );
+        expect(short.querySelector("[data-other-side='matched']")).toBeNull();
       },
     );
 
@@ -499,16 +519,6 @@ describe("an ML-DSA page", async () => {
       },
     );
 
-    // The extension is under no checkpoint of the page's: without its
-    // signature nothing holds a record of it to what was sealed.
-    const bare = (record: object) => {
-      const {
-        signature: _signature,
-        key_id: _keyId,
-        ...rest
-      } = record as MlDsaRecord & { action_type?: string };
-      return { ...rest, action_type: "fyi.changed" };
-    };
     it.runIf(capable).each([
       [
         "a changed record with neither signature nor key_id",
@@ -541,6 +551,34 @@ describe("an ML-DSA page", async () => {
       );
       expect(verdict(root)).toBe("incomplete");
     });
+
+    it.runIf(capable)(
+      "counts an unsigned record among the other side's records",
+      async () => {
+        const part = theirs(unnamed);
+        const root = await draw(
+          withHalf(own, {
+            ...part,
+            records: [...part.records, bare(own.records[0]!)],
+          } as Bundle),
+          page,
+        );
+        expect(
+          root.querySelector("[data-other-side='unchecked']")?.textContent,
+        ).toBe(otherSideLine(1, 2));
+      },
+    );
+
+    it.each([{}, null])(
+      "fails on an other side's part with no bundle (%j)",
+      async (part) => {
+        const root = await draw({
+          ...own,
+          extensions: { "x-deal-v1-counterparty-half": part },
+        });
+        expect(verify(root)).toBe("failed");
+      },
+    );
 
     it.runIf(capable)(
       "does not call a loaded key unused when its signature is damaged",

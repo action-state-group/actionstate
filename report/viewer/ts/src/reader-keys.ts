@@ -106,12 +106,15 @@ async function otherSide(
   context: VerifiedBundleContext,
   keys: ReaderKey[] | undefined,
 ): Promise<Counted | "unreadable" | undefined> {
-  const half = (
+  const part = (
     context.bundle as {
-      extensions?: Record<string, { bundle?: unknown } | undefined>;
+      extensions?: Record<string, { bundle?: unknown } | null | undefined>;
     }
-  ).extensions?.["x-deal-v1-counterparty-half"]?.bundle;
-  if (half === undefined) return undefined;
+  ).extensions?.["x-deal-v1-counterparty-half"];
+  if (part === undefined) return undefined;
+  // A part that names no bundle cannot be read.
+  const half = part?.bundle;
+  if (half === undefined) return "unreadable";
   try {
     return (
       count(
@@ -292,7 +295,8 @@ export async function addReaderKeyControl(
     line.textContent = text;
     box.append(line);
   };
-  const records = theirs === undefined ? 0 : theirs.total + theirs.others;
+  const records =
+    theirs === undefined ? 0 : theirs.total + theirs.others + theirs.unsigned;
   const missing = theirs?.missing ?? 0;
   if (missing > 0) say("unchecked", otherSideLine(missing, records));
   // Not passed is not failed: a runtime without ML-DSA leaves a signature
