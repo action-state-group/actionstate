@@ -137,3 +137,18 @@ func TestWhichPagesAreSettlementReports(t *testing.T) {
 		assert.Equal(t, card == "settlement", settlementPage(card, []string{"airline-support@1.0.0"}), card)
 	}
 }
+
+// Only the Result stays disclosed: not the root's other member, not a record,
+// and not an extension the page is not drawn from.
+func TestOnlyTheResultStaysDisclosed(t *testing.T) {
+	bundle := map[string]interface{}{
+		"disclosures": map[string]interface{}{
+			"root": map[string]interface{}{"agent_input": "result", "agent_output": "records"},
+			"deal": map[string]interface{}{"agent_input": "record"},
+		},
+		"extensions": map[string]interface{}{payloadsExtension: "records", "added/later": "records", producerKeyExtension: "key"},
+	}
+	withoutRecords(bundle, "root", "agent_input")
+	assert.Equal(t, map[string]interface{}{"root": map[string]interface{}{"agent_input": "result"}}, bundle["disclosures"])
+	assert.Equal(t, map[string]interface{}{producerKeyExtension: "key"}, bundle["extensions"])
+}

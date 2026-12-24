@@ -10,7 +10,8 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
-// A settlement report (the inference-deals contract, or the settlement card) is
+// A settlement report (the inference-deals contract, the settlement card, or any
+// page that discloses a payment record) is
 // made to be passed on, and its deals' records hold their amounts, models and
 // the other side's node id, which the page never shows. So the page it builds
 // embeds no record payload (actionstate#2908): each record stays as its
@@ -37,14 +38,21 @@ func settlementPage(card string, contracts []string) bool {
 }
 
 // withoutRecords takes every record payload out of the bundle a settlement page
-// embeds: all disclosures but the root's (the Result), and every extension but
-// the ones the page is drawn from, so a payload carried under a name added
+// embeds: all disclosures but the root member the Result is read from, and every
+// extension but the ones the page is drawn from, so a payload carried under a name added
 // later is left out too.
-func withoutRecords(bundle map[string]interface{}, root string) {
+func withoutRecords(bundle map[string]interface{}, root, member string) {
 	if disclosures, ok := bundle["disclosures"].(map[string]interface{}); ok {
 		for id := range disclosures {
 			if id != root {
 				delete(disclosures, id)
+			}
+		}
+		if members, ok := disclosures[root].(map[string]interface{}); ok {
+			for name := range members {
+				if name != member {
+					delete(members, name)
+				}
 			}
 		}
 	}

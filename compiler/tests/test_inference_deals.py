@@ -1502,5 +1502,11 @@ def test_the_owners_page_line_names_the_exchange_and_the_result_never_does():
     deal.observations.append(("s", {"observed_by": "payer", "phase": "input_settlement_observed",
                                     "source": "wallet_reported", "payment_hash": "h", "amount_msat": 300}))
     assert deals.exchange_line("d6", deal).endswith("300 msat paid")
+    # One payment stated with two amounts, in either order: no amount.
+    conflicting = {**deal.observations[1][1], "amount_msat": 301}
+    for observations in ([*deal.observations, ("t", conflicting)], [("t", conflicting), *deal.observations]):
+        other = deals.Deal("x")
+        other.first, other.exchanges, other.observations = deal.first, deal.exchanges, observations
+        assert deals.exchange_line("d6", other).endswith("qwen3")
     deal.exchanges, deal.observations = [("c", {}, {"role": "served"})], [("i", {"observed_by": "provider"})]
     assert deals.exchange_line("d1", deal) == "d1 · 2026-12-01 · sold"

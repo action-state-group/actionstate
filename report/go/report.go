@@ -581,7 +581,8 @@ func Build(bundle []byte, view View) (*Page, error) {
 			return nil, err
 		}
 	}
-	settlement := settlementPage(view.Card, checked.Contracts)
+	// By its records too, so a renamed copy of the contract keeps none.
+	settlement := settlementPage(view.Card, checked.Contracts) || len(meshPaymentRecords(value, verified.Disclosures)) > 0
 	if view.OwnerPage && !settlement {
 		return nil, refusal("owner page: only a settlement report has one")
 	}
@@ -589,7 +590,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 		return nil, refusal("exchanges are listed on the owner's page alone")
 	}
 	if settlement && !view.OwnerPage {
-		withoutRecords(value, root.id)
+		withoutRecords(value, root.id, root.member)
 	}
 	digest, err := aacbundle.BundleDigest(value)
 	if err != nil {

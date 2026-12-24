@@ -803,8 +803,10 @@ def exchange_line(case_id, deal):
     paired = [[s for s in settled if _join(i, s)] for i in invoices]
     paid = bool(invoices) and all(paired)
     # Both sides of one deal in one book observe the same payment twice: count each once.
-    amounts = {(m.get("payment_hash"), m.get("segment")): _amount(m)
-               for m in ([s for found in paired for s in found] if paid else invoices)}
+    stated = {}
+    for m in ([s for found in paired for s in found] if paid else invoices):
+        stated.setdefault((m.get("payment_hash"), m.get("segment")), set()).add(_amount(m))
+    amounts = {k: v.pop() if len(v) == 1 else None for k, v in stated.items()}  # two amounts for one payment: left out
     if amounts and None not in amounts.values():
         parts.append(f"{sum(amounts.values())} msat {'paid' if paid else 'invoiced'}")
     return " · ".join(parts)
