@@ -15,7 +15,7 @@ the same way.
 
 ## Setup
 
-The scripts here are Python (3.11 or later) and need their libraries (`rfc8785`, `pyyaml`, `jsonschema` and the
+The scripts here are Python (3.10 or later) and need their libraries (`rfc8785`, `pyyaml`, `jsonschema` and the
 Jev judge client among them). From a checkout of this repository:
 
 ```
