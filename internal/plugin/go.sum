@@ -14,8 +14,8 @@ github.com/action-state-group/capsule-evidence/capsulectl v0.1.25 h1:2SKy+2moyKE
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.25/go.mod h1:e06AnjDZ+pQHuxiAmSu6awfPYr4c+yOdOFJkvzXDuSM=
 github.com/action-state-group/capsule-evidence/go v0.12.0 h1:fEc3br94O/4h2ZSdt7+IZ4VOVFmYndiU2BGCAukq5dA=
 github.com/action-state-group/capsule-evidence/go v0.12.0/go.mod h1:cqpDByP6WSbOs0JG5302yOjxMKZapUOpTsvBLu4aK1w=
-github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b h1:QKSvgar2MkA70zKWh1YkOQOmtz4BtiE0hGVLjqXY9uk=
-github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b/go.mod h1:EyxKl2HTyBBFyXiwypVlgbeAZXJlyvTXxmSQbmqtbZk=
+github.com/action-state-group/checkpointed-local-log/go v0.11.0 h1:dDU61Qxby2BIq8umo495jiuCfMxkyD0I1qcsPQ3IadM=
+github.com/action-state-group/checkpointed-local-log/go v0.11.0/go.mod h1:EyxKl2HTyBBFyXiwypVlgbeAZXJlyvTXxmSQbmqtbZk=
 github.com/btcsuite/btcd/btcec/v2 v2.5.1 h1:zDnj4h0PTlFz69xIhoGGXYkkkYxPgTv/AfjBxQQLlnE=
 github.com/btcsuite/btcd/btcec/v2 v2.5.1/go.mod h1:jCw+V1Y+1y1AruEuF21h2wkWXiPBlAPE78UJHxwqdDk=
 github.com/btcsuite/btcd/chainhash/v2 v2.0.0 h1:PMLlSloHJuEeB80XG9EjpXWNEKAZAMLl6YHZ6YsEuoA=
