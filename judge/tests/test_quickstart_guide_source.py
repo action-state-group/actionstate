@@ -28,23 +28,34 @@ class CIMainSource(unittest.TestCase):
         git(origin, "init", "-q", "-b", "main")
         git(origin, "commit", "-q", "--allow-empty", "-m", "one")
         git(origin, "commit", "-q", "--allow-empty", "-m", "two")
-        # CI's checkout: shallow, at a commit that is on no branch of the origin.
+        # CI's checkout: a pull request's merge commit (two parents) on no branch, fetched at depth 1, detached.
+        git(origin, "checkout", "-q", "-b", "pr", "HEAD~1")
+        git(origin, "commit", "-q", "--allow-empty", "-m", "the pull request")
+        git(origin, "checkout", "-q", "--detach", "main")
+        git(origin, "merge", "-q", "--no-ff", "-m", "merge", "pr")
+        self.merge = git(origin, "rev-parse", "HEAD")
+        git(origin, "update-ref", "refs/pull/1/merge", self.merge)
         self.repo = self.tmp / "repo"
-        subprocess.run(["git", "clone", "-q", "--depth", "1", origin.as_uri(), str(self.repo)], check=True)
-        git(self.repo, "commit", "-q", "--allow-empty", "-m", "the pull request's merge commit")
+        self.repo.mkdir()
+        git(self.repo, "init", "-q")
+        git(self.repo, "fetch", "-q", "--depth", "1", origin.as_uri(), "refs/pull/1/merge")
+        git(self.repo, "checkout", "-q", "--detach", "FETCH_HEAD")
 
     def org_url(self, main: int, **env: str) -> str:
         work = Path(tempfile.mkdtemp(dir=self.tmp))
-        script = f'set -euo pipefail\nMAIN={main} REPO="{self.repo}" work="{work}"\n{BLOCK}echo "${{QUICKSTART_ORG_URL:-}}"\n'
+        script = f'set -euo pipefail\nMAIN={main} REPO="{self.repo}" work="{work}"\n{BLOCK}bash -c \'echo "${{QUICKSTART_ORG_URL:-}}"\'\n'
         clean = {k: v for k, v in os.environ.items() if k not in ("CI", "QUICKSTART_ORG_URL")}
         run = subprocess.run(["bash", "-c", script], check=True, capture_output=True, text=True, env={**clean, **env})
         return run.stdout.strip()
 
     def test_ci_builds_from_the_checked_out_commit(self) -> None:
         url = self.org_url(1, CI="true")
+        # As setup.sh's main_checkout does: clone, fetch origin's main, check out what was fetched.
         cloned = self.tmp / "cloned"
         subprocess.run(["git", "clone", "-q", f"{url}/evidencebook", str(cloned)], check=True)
-        self.assertEqual(git(cloned, "rev-parse", "origin/main"), git(self.repo, "rev-parse", "HEAD"))
+        git(cloned, "fetch", "-q", "origin", "refs/heads/main")
+        git(cloned, "checkout", "-q", "--detach", "FETCH_HEAD")
+        self.assertEqual(git(cloned, "rev-parse", "HEAD"), self.merge)
 
     def test_outside_ci_or_without_main_setup_keeps_its_own_source(self) -> None:
         self.assertEqual(self.org_url(1), "")
