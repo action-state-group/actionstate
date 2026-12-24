@@ -64,14 +64,18 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 - The witness, its operator and its receipt key id are named in the sample record's rule before
   the period. Neither party operates it.
 - Each side registers its commitment with that witness under a subject that names the deal or
-  holder, the period and the side. A commitment is a statement signed by that side's own key with
-  valid content; the witness checks neither, so a verifier checks both. The earliest such
-  statement under the subject counts, so a second commitment changes nothing.
+  holder, the period and the side. The witness checks no submitter's signature, and its entry hash
+  covers a COSE statement's protected header and payload, not its signature. So the side's signed
+  commitment, signature included, is the **payload** of the statement registered: the signature is
+  fixed at registration and cannot be supplied or withheld afterwards. The earliest entry under
+  the subject whose payload is a valid commitment signed by that side counts, so a second
+  commitment changes nothing.
 - **A verifier asks the witness itself** for everything registered under the two subjects, never
-  a list a party hands over. The witness returns Receipts and digests, not the statements, so
-  the parties supply those. If any entry earlier than the claimed commitment cannot be obtained,
-  the draw is `NOT_CHECKED`, never shown as verified. Someone registering junk under a subject can
-  therefore block a verification, but cannot steer a draw.
+  a list a party hands over. The witness returns Receipts and digests (by default it keeps no
+  statement bytes), so whoever holds each statement supplies it and the verifier checks it against
+  the entry hash. If any entry earlier than the claimed commitment cannot be obtained, the draw is
+  `NOT_CHECKED`, never shown as verified. Junk registered under a subject can therefore block a
+  verification, but cannot steer a draw.
 - **The seed** is the SHA-256 of the signature of the Ed25519 Receipt the witness issued when the
   later of the two commitments was registered. In that Receipt `leaf_index` is `tree_size - 1`,
   so it is the first tree holding both, and a verifier needs no checkpoint numbering. The other
@@ -82,9 +86,9 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 - No such Receipt, a missing commitment or an empty candidate set: `no_draw` with that reason.
   No substitute seed is chosen afterwards.
 - **What a page says:** "drawn using witness X". Never "random" or "independent".
-- **What a witness must keep.** A witness can be named only if it keeps the statements and
-  Receipts, and lists them by subject, for as long as the draw can be reviewed. capsule-anchor
-  does by default, and stops if its operator sets a retention limit.
+- **What a witness must keep.** A witness can be named only if it keeps the Receipts and lists
+  them by subject for as long as the draw can be reviewed. capsule-anchor does by default, and
+  stops if its operator sets a retention limit.
 - **What it does not do.** It trusts the named witness, which can sign twice and publish one, or
   publish nothing. The later side also sees the seed first, though it can change nothing.
 
