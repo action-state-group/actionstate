@@ -3,6 +3,7 @@
 package report
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -38,9 +39,48 @@ func coverageNotice(c evidencebook.ReportCoverage, witnessed bool) *emitter.Cove
 	return &emitter.CoverageNotice{From: c.From, To: c.To, Windows: len(c.Windows), Witnessed: witnessed, Limit: limit, Deals: deals}
 }
 
+// requirementNames is each requirement's statement by its id, from the
+// contract the page is built with (checked before, so it decodes); empty
+// without one.
+func requirementNames(contract *Contract) map[string]string {
+	names := map[string]string{}
+	if contract == nil {
+		return names
+	}
+	var doc struct {
+		Requirements []struct {
+			ID        string `json:"id"`
+			Statement string `json:"statement"`
+		} `json:"requirements"`
+	}
+	if json.Unmarshal([]byte(contract.Text), &doc) == nil {
+		for _, r := range doc.Requirements {
+			names[r.ID] = r.Statement
+		}
+	}
+	return names
+}
+
+// named is each rule by its requirement statement, else its id.
+func named(rules []string, names map[string]string) []string {
+	if len(rules) == 0 {
+		return nil
+	}
+	out := make([]string, len(rules))
+	for i, rule := range rules {
+		out[i] = cmp.Or(names[rule], rule)
+	}
+	return out
+}
+
 // caseSetNotice is a checked case set, for the viewer's banner.
-func caseSetNotice(c CaseSetCoverage) *emitter.CaseSetNotice {
-	out := &emitter.CaseSetNotice{BackfillOnly: c.BackfillOnly, SourceBackfillOnly: c.SourceBackfillOnly, Own: c.Own, Limit: c.Limit, NotCarried: c.NotCarried}
+func caseSetNotice(c CaseSetCoverage, contract *Contract) *emitter.CaseSetNotice {
+	names := requirementNames(contract)
+	if c.noExampleQualified {
+		names = nil
+	}
+	out := &emitter.CaseSetNotice{BackfillOnly: c.BackfillOnly, SourceBackfillOnly: c.SourceBackfillOnly, Own: c.Own, Limit: c.Limit, NotCarried: c.NotCarried,
+		NoExampleFailed: named(c.NoExampleFailed, names), NoExamplePassed: named(c.NoExamplePassed, names)}
 	if c.Selection == CaseSetSelectionPerson {
 		out.Selection = "person"
 	}
