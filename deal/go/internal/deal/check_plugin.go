@@ -605,12 +605,24 @@ func (s *dealSession) contractGate(ctx context.Context, c *cobra.Command, dealID
 			out["next"] = "the check asked a person: have them run `capsulectl record answer --check FILE --allow|--refuse --reason TEXT --out APPROVAL` on their own profile, with the check_answer above saved as FILE, then run this command again with --approval APPROVAL"
 		}
 		var result any = out
-		if decision == cli.DecisionAskHuman && slices.ContainsFunc(reasons, notShownReason) {
+		if decision == cli.DecisionAskHuman {
 			// The person hears that nothing was paid and why, never the
-			// finding count (evidencebook#2756).
-			out["next"] = fmt.Sprintf("run `deal check` again now and show the person its card with this sentence. %v", out["next"])
+			// finding count (evidencebook#2756). Our adapter's own hold is
+			// answered in chat: a new card and their yes, which the adapter
+			// then allows. Any other check's, and ours when it still asks
+			// after that, takes their signed answer (actionstate#3037).
+			say := "say.settle.held_not_shown"
+			if ourRulesHold(s.contract.pin.Command, reasons) && !heldAfterAnAnswer(ctx, checker.Log, events, dealID, name, in.check) {
+				out["next"] = "run `deal check` again now and show the person its card with this sentence; after their yes, run this command again with that check's id"
+			} else {
+				say = "say.settle.needs_signature"
+				if len(s.contract.pin.ApproverKeys) == 0 {
+					say = "say.settle.needs_key"
+				}
+				out["next"] = "tell the person only the sentence. If they want to go ahead, save the check_answer above to a file, tell them where it is, and walk them through \"A held payment that needs a signature\" in the deal skill's references/setup.md: they sign it on their own profile, never you. Then run this command again with --approval APPROVAL"
+			}
 			result = cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
-				return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line("say.settle.held_not_shown", nil)}
+				return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line(say, nil)}
 			})
 		}
 		if oerr := cli.Output(c, result); oerr != nil {
@@ -789,4 +801,55 @@ func (s *dealSession) replayedApproval(ctx context.Context, c *cobra.Command, st
 // not show (mapRulesAnswer), as the gate words it: the code, then its text.
 func notShownReason(r string) bool {
 	return strings.HasPrefix(r, "rules_escalate: ") || strings.HasPrefix(r, "not_evaluable: ")
+}
+
+// ourRulesHold says whether a hold is our check-adapter's over the rules alone:
+// the pin runs the adapter (never told from the reason codes, which any plugin
+// can reuse) and every reason is one a new card can show.
+func ourRulesHold(command, reasons []string) bool {
+	return len(command) > 1 && filepath.Base(command[0]) == "capsulectl-deal" && command[1] == checkAdapterName &&
+		len(reasons) > 0 && !slices.ContainsFunc(reasons, func(r string) bool { return !notShownReason(r) })
+}
+
+// heldAfterAnAnswer says whether an earlier hold on this deal's action was
+// followed by a later card and the person's yes to it: they have answered in
+// chat once, and are not asked to again. A log that cannot be read counts as
+// answered, so the stricter path is taken.
+func heldAfterAnAnswer(ctx context.Context, log cli.CheckLog, events []sealedEvent, dealID, action, check string) bool {
+	held := map[string]bool{}
+	err := log.Entries(ctx, func(_ string, rec emitartifact.Record) bool {
+		for _, a := range rec.Artifacts {
+			var p struct {
+				Kind     string `json:"kind"`
+				Deal     string `json:"deal_id"`
+				Action   string `json:"action_name"`
+				Check    string `json:"check_id"`
+				Decision string `json:"decision"`
+			}
+			if a.Name == "payload" && json.Unmarshal(a.Content, &p) == nil && p.Kind == "check-action-record/v0" &&
+				p.Deal == dealID && p.Action == action && p.Decision == cli.DecisionAskHuman && p.Check != check {
+				held[p.Check] = true
+			}
+		}
+		return false
+	})
+	if err != nil {
+		return true
+	}
+	for i, se := range events {
+		if !held[se.Digest] {
+			continue
+		}
+		cards := 0
+		for _, later := range events[i+1:] {
+			if later.Event.Check != nil {
+				cards++
+			}
+			// The held check's own result is the first; a later card follows it.
+			if a := later.Event.Approval; a != nil && a.Proceed && cards > 1 {
+				return true
+			}
+		}
+	}
+	return false
 }

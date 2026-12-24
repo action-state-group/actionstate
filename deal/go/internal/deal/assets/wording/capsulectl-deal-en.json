@@ -445,6 +445,8 @@
     "say.sale.new": "Listed: {item} at {price}; I'll keep each buyer in their own thread.",
     "say.sale.new.no_price": "Listed: {item}; I'll keep each buyer in their own thread.",
     "say.settle.held_not_shown": "I haven't paid. My last check before paying found something the card didn't show you. Here's the updated card.",
+    "say.settle.needs_key": "I haven't paid. Your setup has a check that needs your approval signed with your own key, but no key of yours is set up, and a yes in chat doesn't count for it. If you want to go ahead, I'll show you how to set one up.",
+    "say.settle.needs_signature": "I haven't paid. Your setup has a check that needs your approval signed with your own key, and a yes in chat doesn't count for it. If you want to go ahead, I'll show you how to sign it.",
     "say.verify_email.failed": "{sender}'s email did not check out, so I'm not relying on it.",
     "say.verify_email.ok": "{sender}'s email checks out: signed by {domain}.",
     "size.between": "{low} – {high}",

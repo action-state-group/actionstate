@@ -89,6 +89,22 @@ their own machine, never yours:
    person's key only, never the agent's. Keep both files where they are; the
    pin reads the first one at every payment.
 
+**A held payment that needs a signature.** When a held send says it needs the
+person's signed approval, a yes in chat doesn't count. Only if they want to go
+ahead:
+
+1. Save the output's `check_answer` to a file, `answer.json`, and tell the
+   person where it is.
+2. They answer on their own profile, with their own key, never you:
+   `capsulectl record answer --profile person --check answer.json --allow
+   --reason "WHY" --out approval.json` (or `--refuse`).
+3. Run the held `deal settle --sent` command again with `--approval
+   approval.json`. The approval counts once, for that payment only.
+
+If no key of theirs is set up, they first do steps 1 and 2 above and add its
+public key to the pin (step 3), and you run the held command again for a new
+`check_answer`.
+
 **After an upgrade.** The pin holds the hash of each plugin, so a new version
 of either no longer matches it, and payments are refused until the person
 sets the pin again. The one exception is a payment that stopped for their
