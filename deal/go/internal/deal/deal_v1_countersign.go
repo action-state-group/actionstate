@@ -202,16 +202,6 @@ func (s *dealSession) writeV1Withheld(c *cobra.Command, dealID string, d *v1Deal
 	if err != nil {
 		return err
 	}
-	own, err := s.orderChecksOf(ctx, dealID)
-	if err != nil {
-		return err
-	}
-	if own != nil {
-		w, _ := cli.ActiveWording(p)
-		if file, err = withOrderChecksWithheld(file, w.Line("report.order_checks_withheld", nil)); err != nil {
-			return err
-		}
-	}
 	file = append(file, '\n')
 	events, err := s.v1Events(ctx, dealID)
 	if err != nil {

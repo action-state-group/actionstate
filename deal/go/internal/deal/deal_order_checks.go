@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -68,7 +69,7 @@ type orderCheckDelegation struct {
 	PSP       string `json:"psp"`
 	URL       string `json:"url"`
 	SHA256    string `json:"sha256"`
-	MaxAmount int64  `json:"max_amount"`
+	MaxAmount *int64 `json:"max_amount"`
 	Currency  string `json:"currency"`
 	Reason    string `json:"reason"`
 	ExpiresAt string `json:"expires_at"`
@@ -128,8 +129,8 @@ func parseOrderChecks(raw []byte) (orderChecks, error) {
 		if c.Protocol != "acp" {
 			return bad("delegation is ACP's")
 		}
-		if d.PSP == "" || d.URL == "" || !isHex64(d.SHA256) {
-			return bad("delegation needs psp, url and sha256")
+		if d.PSP == "" || d.URL == "" || !isHex64(d.SHA256) || d.MaxAmount == nil || d.Currency == "" || d.Reason == "" || d.ExpiresAt == "" {
+			return bad("delegation needs psp, url, sha256, max_amount, currency, reason and expires_at")
 		}
 	}
 	return c, nil
@@ -141,10 +142,11 @@ func isHex64(s string) bool {
 
 // orderNoted is whether an evidence note of the deal recorded this order's digest.
 func orderNoted(events []sealedEvent, c orderChecks) bool {
-	want := "sha256:" + c.OrderSHA256
+	// The whole token: a longer digest, or one under another label, is not it.
+	want := regexp.MustCompile(`(^|[^0-9A-Za-z-])sha256:` + c.OrderSHA256 + `($|[^0-9A-Za-z])`)
 	return slices.ContainsFunc(events, func(se sealedEvent) bool {
 		ev := se.Event.Evidence
-		return se.Event.Kind == "evidence" && ev != nil && ev.Source == orderCheckNoteSources[c.Protocol] && strings.Contains(ev.Detail, want)
+		return se.Event.Kind == "evidence" && ev != nil && ev.Source == orderCheckNoteSources[c.Protocol] && want.MatchString(ev.Detail)
 	})
 }
 
@@ -174,6 +176,21 @@ func (s *dealSession) sealOrderChecks(ctx context.Context, dealID string, c orde
 		return evidencebook.Record{}, err
 	}
 	return book.Append(ctx, evidencebook.Entry{RecordType: orderChecksRecordType, EpistemicType: evidencebook.ProducerClaim, Payloads: [][]byte{payload}})
+}
+
+// hasOrderChecks is whether the deal holds order checks, read without their
+// payload, so a copy that leaves them out never depends on reading them.
+func (s *dealSession) hasOrderChecks(ctx context.Context, dealID string) (bool, error) {
+	books, err := s.shelf.Books(ctx)
+	if err != nil || !slices.Contains(books, dealOrderLogID(dealID)) {
+		return false, err
+	}
+	book, err := s.shelf.Open(ctx, dealOrderLogID(dealID))
+	if err != nil {
+		return false, err
+	}
+	records, err := book.QueryCommitted(ctx, evidencebook.Filter{RecordType: orderChecksRecordType})
+	return len(records) > 0, err
 }
 
 // orderChecksOf is the newest order checks of the deal, nil when it has none.
@@ -255,22 +272,4 @@ func dealOrderChecksCommand() *cobra.Command {
 	cmd.Flags().String("deal", "", "The deal id")
 	cmd.Flags().String("file", "", "The order checks file (JSON)")
 	return cmd
-}
-
-// withOrderChecksWithheld adds to a copy the sentence that says the holder's
-// checks are not in it. It names no row, and never says the order is left out.
-func withOrderChecksWithheld(bundle []byte, note string) ([]byte, error) {
-	var b map[string]any
-	dec := json.NewDecoder(bytes.NewReader(bundle))
-	dec.UseNumber()
-	if err := dec.Decode(&b); err != nil {
-		return nil, err
-	}
-	exts, _ := b["extensions"].(map[string]any)
-	if exts == nil {
-		exts = map[string]any{}
-		b["extensions"] = exts
-	}
-	exts[orderChecksWithheldExtension] = map[string]any{"note": note}
-	return json.Marshal(b)
 }

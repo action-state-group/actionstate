@@ -335,12 +335,6 @@ func runV1Report(c *cobra.Command) (err error) {
 	youSaidNo := false
 	var heldOrders []v1HeldOrder
 	var codeChecks *v1CodeChecks
-	// The holder's order checks (actionstate#3185): their page shows them, and
-	// every other copy says they are not in it.
-	ownChecks, err := s.orderChecksOf(ctx, dealID)
-	if err != nil {
-		return err
-	}
 	if share == dealprofile.AudienceKeep {
 		events, err := s.v1StoredEventsReadable(ctx, dealID)
 		if err != nil {
@@ -432,18 +426,12 @@ func runV1Report(c *cobra.Command) (err error) {
 					}
 				}
 			}
-			bundle, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, half, codeChecks, heldOrders...)
+			// Your own page shows your order checks (actionstate#3185);
+			// every other copy says they are not in it.
+			ownPage := asPage && share == dealprofile.AudienceKeep
+			bundle, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, half, codeChecks, ownPage, heldOrders...)
 			if err != nil {
 				return err
-			}
-			var pageOrderChecks *orderChecks
-			if asPage && share == dealprofile.AudienceKeep {
-				pageOrderChecks = ownChecks
-			} else if ownChecks != nil {
-				w, _ := cli.ActiveWording(p)
-				if bundle, err = withOrderChecksWithheld(bundle, w.Line("report.order_checks_withheld", nil)); err != nil {
-					return err
-				}
 			}
 			file, kind = append(bundle, '\n'), "bundle"
 			if asPage {
@@ -460,6 +448,12 @@ func runV1Report(c *cobra.Command) (err error) {
 					countersigned = v1CountersignedCopy(countersign)
 				}
 				guestRun, _ := c.Flags().GetBool("guest-run")
+				var pageOrderChecks *orderChecks
+				if ownPage {
+					if pageOrderChecks, err = s.orderChecksOf(ctx, dealID); err != nil {
+						return err
+					}
+				}
 				judged, err := v1JudgedSection(c, bundle)
 				if err != nil {
 					return err
@@ -876,7 +870,7 @@ func (s *dealSession) recordV1Share(ctx context.Context, p cli.Profile, dealID, 
 // is appended (DisclosureRecordedElsewhere), since a non-x-deal-v1 record
 // in it would make every later report refuse it. The bundle is checked as a
 // reader checks it before it is returned.
-func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xdealv1.ReportSnapshot, pair []byte, sealed string, half []byte, checks *v1CodeChecks, held ...v1HeldOrder) ([]byte, error) {
+func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xdealv1.ReportSnapshot, pair []byte, sealed string, half []byte, checks *v1CodeChecks, ownPage bool, held ...v1HeldOrder) ([]byte, error) {
 	var carried struct {
 		Record     json.RawMessage `json:"record"`
 		AgentInput json.RawMessage `json:"agent_input"`
@@ -908,6 +902,18 @@ func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xde
 	if len(held) > 0 {
 		if exts[v1HeldOrdersExtension], err = json.Marshal(map[string]any{"held_orders": held}); err != nil {
 			return nil, err
+		}
+	}
+	if !ownPage {
+		has, err := s.hasOrderChecks(ctx, snap.Report.DealID)
+		if err != nil {
+			return nil, err
+		}
+		if has {
+			w, _ := cli.ActiveWording(s.p)
+			if exts[orderChecksWithheldExtension], err = json.Marshal(map[string]any{"note": w.Line("report.order_checks_withheld", nil)}); err != nil {
+				return nil, err
+			}
 		}
 	}
 	raw, err := s.v1BookBundle(ctx, logID, snap.Report.DealCheckpoint, exts, nil)

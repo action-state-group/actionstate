@@ -73,10 +73,10 @@ func TestOrderChecksAreOnTheHoldersPageAlone(t *testing.T) {
 			for name, extra := range map[string][]string{
 				"own bundle":   nil,
 				"counterparty": {"--share", "counterparty", "--to", "the shop"},
-				"withheld":     {"--withheld"},
+				"audit":        {"--share", "audit", "--to", "the auditor"},
 			} {
 				got := reportFile(t, dealID, "--bundle", extra...)
-				assert.Contains(t, got, orderChecksSentence, name)
+				assert.Contains(t, got, `"x-deal-order-checks-withheld/v0":{"note":"The buyer's own checks of the merchant's order are not in this copy."}`, name)
 				for _, private := range []string{"adapt-order", "a fulfillment event", "the order says delivered", `"order_checks"`} {
 					assert.NotContains(t, got, private, name)
 				}
@@ -107,9 +107,42 @@ func TestOrderChecksRefusals(t *testing.T) {
 		"an overall result":  strings.Replace(good, `{"protocol"`, `{"overall":"met","protocol"`, 1),
 		"ucp delegation":     strings.Replace(orderChecksJSON(t, "acp"), `"acp"`, `"ucp"`, 1),
 		"two values":         good + good,
+		"a longer digest":    strings.Replace(good, orderDigest, orderDigest[:62], 1),
+		"no amount":          strings.Replace(orderChecksJSON(t, "acp"), `"max_amount":6000,`, "", 1),
+		"no expiry":          strings.Replace(orderChecksJSON(t, "acp"), `,"expires_at":"2026-12-25T00:00:00Z"`, "", 1),
 		"no checks":          strings.Replace(good, `[{"property":"possession","status":"PASS","method":"SHA-256 of the held bytes"}]`, "[]", 1),
 	} {
 		out, err := keepOrderChecks(t, dealID, body)
 		assert.Error(t, err, "%s: %s", name, out)
 	}
+}
+
+func TestOrderNotedTakesTheWholeDigest(t *testing.T) {
+	c := orderChecks{Protocol: "ucp", OrderSHA256: orderDigest}
+	for detail, want := range map[string]bool{
+		"sha256:" + orderDigest:              true,
+		"bytes, sha256:" + orderDigest + ";": true,
+		"sha256:" + orderDigest + "ff":       false,
+		"x-sha256:" + orderDigest:            false,
+	} {
+		ev := dealEvidence{Source: "ucp_order", Detail: detail}
+		assert.Equal(t, want, orderNoted([]sealedEvent{{Event: dealEvent{Kind: "evidence", Evidence: &ev}}}, c), detail)
+	}
+}
+
+func TestOrderChecksNewestWinsAndTheDealStillReads(t *testing.T) {
+	dealID := noLayerAgreed(t)
+	noteOrder(t, dealID, "ucp_order")
+	for _, body := range []string{orderChecksJSON(t, "ucp"), strings.Replace(orderChecksJSON(t, "ucp"), "a fulfillment event", "a second event", 1)} {
+		out, err := keepOrderChecks(t, dealID, body)
+		require.NoError(t, err, out)
+	}
+	page := reportFile(t, dealID, "--html")
+	assert.Contains(t, page, "a second event")
+	assert.NotContains(t, page, "a fulfillment event")
+	listed, err := invoke(t, "", "--profile", "deal", "deal", "list")
+	require.NoError(t, err, listed)
+	assert.Equal(t, 1, strings.Count(listed, "\tdeal\topen\t"), "the order book is no deal of its own: %s", listed)
+	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
+	assert.NotContains(t, reportFile(t, dealID, "--withheld", "--bundle"), "a second event")
 }

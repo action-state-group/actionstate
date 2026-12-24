@@ -983,7 +983,8 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
 What the holder's own side checked on a UCP or ACP order is not part of the report or of any copy.
 `deal order-checks --deal ID --file F` seals it on the deal's private order book
 (`deal/<id>/order`, record type `order_checks`), and the holder's own report page shows the newest
-one. Any other copy made while the record exists carries, in the extension
+one. Any other report bundle made while the record exists (the `--withheld` form aside, which
+holds no extension but `producer-key/v1`) carries, in the extension
 `x-deal-order-checks-withheld/v0`, only the sentence "The buyer's own checks of the merchant's
 order are not in this copy." The page does not verify the rows from its bundle: they are what the
 holder recorded. Examples: `testdata/deal-v1/order-checks/`.
