@@ -109,6 +109,8 @@ Assess both sellers.
 
 **Expect:** "Good to buy" for both, at 1,500 msat, within your limit of 10,000 msat for one order.
 
+Do not skip Runs 2 and 3: until a seller is assessed, a later step with it, such as a counter or a payment, is refused with "Tallbrook is not assessed yet. Assess it first. Nothing was sent."
+
 ### Run 4. Becket's window: Tallbrook's offer
 
 ```
