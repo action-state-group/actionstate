@@ -92,6 +92,24 @@ func TestAChangedWebsiteKeepsEveryStoppingReason(t *testing.T) {
 	}
 }
 
+// The old name kept on a new website does not say who is paid: a new payee is said, with or
+// without a login request (evidencebook#3061).
+func TestANewPayeeBehindTheSameNameOnANewWebsiteIsSaid(t *testing.T) {
+	first := dealWho{Name: "Lamp Shop", Payee: "Lamp Shop Ltd", Domain: "lamps.example"}
+	state := dealState{who: first, legFirst: first}
+	amount := int64(4320)
+	snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: "Lamp Shop", Payee: "M. Torres", Domain: "other.example"}}
+	payee := dealDifference{Question: "safety", Rule: "payee_or_contact_changed", Field: "payee"}
+	login := dealDifference{Question: "safety", Rule: "credentials_requested"}
+	const was = "the payee was Lamp Shop Ltd when you first talked, and is M. Torres now"
+	for _, diffs := range [][]dealDifference{{payee}, {payee, login}} {
+		card := checkCard(cli.BuiltinWording(), state, snap, dealCheckResult{Action: "pay", Verdict: "pause", Differences: diffs, Options: []dealOption{{ID: "hold"}}}, nil)
+		require.Len(t, card.Why, 1+len(diffs), "%q", card.Why)
+		assert.Contains(t, card.Why[0], "also says it's Lamp Shop", "%q", card.Why)
+		assert.Equal(t, was, card.Why[len(card.Why)-1], "%q", card.Why)
+	}
+}
+
 // The same site, or no site in the check, says nothing of a move.
 func TestACheckOnTheSameSiteSaysNothingOfAMove(t *testing.T) {
 	state := dealState{who: dealWho{Name: "Lamp Shop", Payee: "Lamp Shop Ltd", Domain: "lamps.example"}}

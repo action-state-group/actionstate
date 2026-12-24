@@ -774,8 +774,11 @@ type siteMove struct {
 	// shop's own name or payee, which a copied checkout would also give).
 	kind                                string
 	oldName, oldDomain, name, newDomain string
-	// otherPayee is set on a renamed shop whose payee is a third one: the payee switch is said too.
+	// otherPayee is set when the payee is a new one the move's line does not name (a renamed shop
+	// with a third payee, or the old name kept on a new website): the payee switch is said too.
 	otherPayee bool
+	// newPayee is that payee where the card's question names the website in its place.
+	newPayee string
 }
 
 // foldedName is a name compared ignoring case and extra spaces.
@@ -829,6 +832,10 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		}
 		switch {
 		case m.kind == "same":
+			// The line says the shop's own name, so a new payee behind it is said too (#3061).
+			if newName(held, given.Payee) {
+				m.otherPayee, m.newPayee = true, given.Payee
+			}
 		case given.Name == "" && given.Payee == "":
 			m.kind = "nothing"
 		default:
@@ -1099,7 +1106,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			// The line says the payee changed, so the plain line for that gives its place to the next
 			// reason: a checkout the rules did not admit keeps saying so.
 			changed := w.Line("card.why.payee_changed", nil)
-			if (siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere") && (siteMoved.otherPayee || slices.ContainsFunc(r.Differences, contactChanged)) {
+			if siteMoved.otherPayee || (siteMoved.kind == "renamed" || siteMoved.kind == "elsewhere") && slices.ContainsFunc(r.Differences, contactChanged) {
 				// A contact or a third payee changed too: the plain line stays for it.
 				changed = ""
 			}
@@ -1134,7 +1141,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 		}
 	}
 	// A line about the website or the new name already says who is paid, unless a third payee is.
-	sayWhatChanged(w, state, r, payee, siteMoved != nil && !siteMoved.otherPayee, &ask)
+	said := payee
+	if siteMoved != nil && siteMoved.newPayee != "" {
+		said = siteMoved.newPayee
+	}
+	sayWhatChanged(w, state, r, said, siteMoved != nil && !siteMoved.otherPayee, &ask)
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {
