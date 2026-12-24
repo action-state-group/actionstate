@@ -40,7 +40,7 @@ func TestTheCodedRefusalsKeepTheirCLIText(t *testing.T) {
 		{dealapi.CodeAgreeAdmitNotOwn, "admit", []string{a, b, c}, false, "--admit aaaa is not this deal's admission decision: `deal admit` sealed bbbb for deal cccc, and the agreement cites that one"},
 		{dealapi.CodeAgreeAdmitOtherDeal, "admit", []string{a, b, c}, false, "--admit aaaa is the admission decision `deal admit` sealed for deal bbbb, not for deal cccc"},
 		{dealapi.CodeAgreeFirst, "", []string{a}, false, "deal aaaa has no deal book yet: it opens at your agreement (`deal agree`)"},
-		{dealapi.CodeRecordRetry, "", nil, true, "the deal book kept changing while the record was sealed; run the command again"},
+		{dealapi.CodeRecordRetry, "", nil, true, "the deal book kept changing, so this record was not written; run the command again"},
 		{dealapi.CodeRecordNotRebuilt, "", []string{a}, true, "the record aaaa was sealed but its file was not made, and the library cannot rebuild it: for an offer, cancel it with `deal offer cancel`"},
 	} {
 		t.Run(string(tc.code), func(t *testing.T) {

@@ -81,7 +81,7 @@ func TestSetVersionMovesTheStoreOnlyOnTheUsersWord(t *testing.T) {
 	msg := v1Err(t, "set-version", "x-deal-v1")
 	assert.Contains(t, msg, "Muse or Goose")
 	assert.Contains(t, msg, backup)
-	assert.Contains(t, msg, "Run again with --migrate")
+	assert.Contains(t, msg, "If the person wants the move, run again with --migrate.")
 	assert.NotContains(t, msg, "<db>")
 	assert.NotContains(t, msg, "written first")
 	assert.NotContains(t, msg, "History card")
