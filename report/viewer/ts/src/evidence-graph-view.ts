@@ -901,15 +901,15 @@ function notRunWhy(root: HTMLElement, w: Words): HTMLElement {
   });
   expandMarksIn(why);
   const words = why.querySelector('[data-ph="link"]');
-  if (words !== null) {
+  const target = root.querySelector<HTMLElement>("[data-technical-details]");
+  if (words !== null && target !== null) {
+    target.id ||= "technical-details";
     const link = document.createElement("a");
-    link.href = "#";
+    // A plain fragment link: a page that runs no script still reaches it, the
+    // browser opening the closed <details> around it.
+    link.setAttribute("href", `#${target.id}`);
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      const target = root.querySelector<HTMLElement>(
-        "[data-technical-details]",
-      );
-      if (target === null) return;
       revealDepth(target);
       openWithAncestors(target);
       target.scrollIntoView?.({ block: "start" });
@@ -1471,7 +1471,7 @@ export function keepIdsOwn(root: HTMLElement): void {
   if (!root.isConnected) ids.push(...root.querySelectorAll("[id]"));
   const links = [...root.querySelectorAll("a[href]")].filter(own);
   for (const node of root.querySelectorAll<HTMLElement>(
-    "[data-checked], .td-rb[id]",
+    "[data-checked], .td-rb[id], [data-technical-details][id]",
   )) {
     if (!own(node)) continue;
     const old = node.id;

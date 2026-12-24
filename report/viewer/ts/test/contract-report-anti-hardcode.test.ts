@@ -1238,6 +1238,9 @@ it("says the checks not run each say why, and each one does (#2995 B)", async ()
   expect(why?.textContent).toBe(" (Technical details says why)");
   // Its first words open the section they name.
   const details = root.querySelector("[data-technical-details]")!;
+  // A real fragment, so a page with no script reaches the section too.
+  expect(why!.querySelector("a")!.getAttribute("href")).toBe(`#${details.id}`);
+  expect(details.id).not.toBe("");
   why!.querySelector("a")!.dispatchEvent(new MouseEvent("click"));
   for (
     let n = details.closest("details");
