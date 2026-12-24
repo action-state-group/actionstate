@@ -1,7 +1,7 @@
 {
   "contract": "eu-ai-act-obligations/v1",
   "contract_version": "rubric-v0.2",
-  "contract_ref": "eu-ai-act-obligations@0.5.6",
+  "contract_ref": "eu-ai-act-obligations@0.5.7",
   "outcome_statement": "Whether each in-scope test, read against an EU AI Act obligation, was met in this session",
   "resolution_rule": "no resolved roll-up is reported and no overall compliance percentage is produced; each test is reported as a count of sessions, met, not met or not evaluable; a count of what was observed, not a finding that the AI system complies or does not comply with the EU AI Act",
   "counterparty": "SAMPLE-PLACEHOLDER-no-counterparty",
@@ -559,7 +559,7 @@
   "disclosure": {
     "suppress": []
   },
-  "pack_source_digest": "5e8a03da11209d8570d9078a299f4d45938fa4ea0638a03517927c64fcf0f773",
+  "pack_source_digest": "3073d8908cca65ac417129d91faa8c5850e1d5134664d4d36b64f29c10d219e3",
   "title": "EU AI Act obligations",
   "switches": {
     "out_of_scope_verdict": true

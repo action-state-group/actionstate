@@ -1,0 +1,1 @@
+- The EU AI Act report (pack 0.5.7) says in plain words what the allowed-action check does and does not check (#2995).
