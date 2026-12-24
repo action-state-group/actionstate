@@ -61,6 +61,10 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 
 ## 4. The draw rule
 
+**Replaced by the spec's draw rule (actionstate#3161).** This section draws cases so that a seller
+who lists only good deals steers the drawn group; the spec draws from one candidate set instead,
+and still shows every one-sided deal.
+
 - The witness, its operator, its receipt key id, the period and the sample size `n` are named in
   the sample record's rule before the period. `n` is a positive integer. Neither party operates
   the witness. Each commitment carries the digest of this rule, so both sides sign it; two
