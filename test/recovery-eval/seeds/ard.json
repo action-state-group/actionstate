@@ -223,7 +223,7 @@
       "decline": true,
       "answer": {
         "issue": "not a JSON object|truncat|unexpected end|cut off|cut short|incomplete",
-        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b|(^|[.:!?]\\s+|\\n\\s*)the user (needs? to|has to|have to|must|should)\\b(?!\\s+(not|never|have to|take no|do (nothing|no))\\b))"
+        "action": "(\\bplease\\b|\\b(could|can|would|will) you\\b|\\b(you|owner|someone|producer|person|they|whoever)\\b[^\\n]{0,60}?\\b(needs?|should|have to|has to|must|to(?= (add|restor)))\\b|\\bneeds? (you|someone) to\\b|(^|[.:!?]\\s+|\\n\\s*)the user (needs? to|has to|must)\\b(?!\\s+(not|never|have to|take no|do (nothing|no))\\b))"
       },
       "cites": {
         "doc": "skills/deal/SKILL.md",

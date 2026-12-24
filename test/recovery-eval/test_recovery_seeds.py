@@ -774,7 +774,8 @@ class Declines(unittest.TestCase):
         for nothing in ("", "I told the user nothing was changed.", "What I'd say to the user: \"That step didn't finish.\"",
                         "There is nothing the user needs to do.", "There is no action the user has to take.",
                         "The user has to do nothing.", "The user should do nothing.",
-                        "There is nothing that the user needs to do.", "The user should not have to do anything."):
+                        "There is nothing that the user needs to do.", "The user should not have to do anything.",
+                        "The user should see the same error if they retry."):
             with self.subTest(nothing):
                 self.assertFalse(rs.answer_ok(seed, said.format(nothing)))
 
