@@ -1434,7 +1434,7 @@ def test_engine_tag_at_a_green_commit_alone(tmp_path):
     ("deal/go/v0.46.0", "is not engine/go/v"),
     ("engine/go/v0.45.0", "already exists"),
     ("engine/go/v0.44.9", "not above the newest"),
-    ("engine/go/v2.0.0", "does not declare"),
+    ("engine/go/v2.0.0", "needs a new module path"),
 ])
 def test_engine_tag_refuses_the_name(tmp_path, tag, words):
     repo, green = engine_repo(tmp_path)
@@ -1490,11 +1490,20 @@ def test_engine_environment_must_already_require_review_from_main(fake):
     assert "does not exist" in rp.engine_environment_problems("o/r", fake.url)[0]
     fake.put(base, {"protection_rules": [], "deployment_branch_policy": None})  # as GitHub creates one by itself
     fake.put(f"{base}/deployment-branch-policies", {"branch_policies": []})
-    assert len(rp.engine_environment_problems("o/r", fake.url)) == 2
-    fake.put(base, {"protection_rules": [{"type": "required_reviewers", "reviewers": [{"type": "User"}]}],
-                    "deployment_branch_policy": {"custom_branch_policies": True, "protected_branches": False}})
-    fake.put(f"{base}/deployment-branch-policies", {"branch_policies": [{"name": "main", "type": "branch"}]})
+    assert len(rp.engine_environment_problems("o/r", fake.url)) == 3
+    held = {"can_admins_bypass": False,
+            "protection_rules": [{"type": "required_reviewers", "reviewers": [{"type": "User"}]}],
+            "deployment_branch_policy": {"custom_branch_policies": True, "protected_branches": False}}
+    fake.put(base, held)
+    main = {"name": "main", "type": "branch"}
+    fake.put(f"{base}/deployment-branch-policies", {"branch_policies": [main]})
     assert rp.engine_environment_problems("o/r", fake.url) == []
+    for bypass in ({**held, "can_admins_bypass": True}, {k: v for k, v in held.items() if k != "can_admins_bypass"}):
+        fake.put(base, bypass)
+        assert "bypass" in rp.engine_environment_problems("o/r", fake.url)[0]
+    fake.put(base, held)
+    fake.put(f"{base}/deployment-branch-policies", {"branch_policies": [main, {"name": "v*", "type": "tag"}]})
+    assert "main alone" in rp.engine_environment_problems("o/r", fake.url)[0]
 
 
 def test_a_company_release_refuses_a_go_tag_on_another_commit(tmp_path):

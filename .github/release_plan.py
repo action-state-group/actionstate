@@ -1068,7 +1068,7 @@ def engine_green_runs(repo_slug: str, github_url: str, sha: str) -> list[str]:
 
 def engine_environment_problems(repo_slug: str, github_url: str) -> list[str]:
     """GitHub creates an environment a job names, with no protection, so the tag job's approval exists only
-    if the environment already does: required reviewers, and deployments from main alone."""
+    if the environment already does: required reviewers no administrator can bypass, and deployments from main alone."""
     base = f"{github_url}/repos/{repo_slug}/environments/{ENGINE_ENVIRONMENT}"
     env = fetch_json(base)
     policies = fetch_json(f"{base}/deployment-branch-policies") if env is not None else None
@@ -1079,6 +1079,8 @@ def engine_environment_problems(repo_slug: str, github_url: str) -> list[str]:
     main_only = (env.get("deployment_branch_policy") or {}).get("custom_branch_policies") is True and [
         (b.get("name"), b.get("type")) for b in policies.get("branch_policies") or []] == [("main", "branch")]
     problems = [] if reviewed else [f"the environment {ENGINE_ENVIRONMENT} has no required reviewers"]
+    if env.get("can_admins_bypass") is not False:
+        problems.append(f"the environment {ENGINE_ENVIRONMENT} lets administrators bypass its review")
     return problems if main_only else problems + [f"the environment {ENGINE_ENVIRONMENT} does not take main alone"]
 
 
@@ -1097,6 +1099,8 @@ def engine_tag_problems(repo: Path, tag: str, sha: str, main_ref: str, green_run
         return [f"{sha} is not on {main_ref}"]
     problems = []
     version = (int(named[1]), int(named[2]), int(named[3]))
+    if version[0] >= 2:  # a /vN module path: the proxy check below would ask for the wrong module
+        problems.append(f"{tag}: major {version[0]} needs a new module path, which this workflow does not release")
     if release.git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 0:
         problems.append(f"{tag} already exists")
     elif any(v >= version for v in engine_versions(repo)):
@@ -1106,9 +1110,8 @@ def engine_tag_problems(repo: Path, tag: str, sha: str, main_ref: str, green_run
         problems.append(f"the company release holds that version ({company_tag})")
     gomod = release.git(repo, "show", f"{sha}:engine/go/go.mod")
     module = re.search(r"(?m)^module\s+(\S+)", gomod.stdout)
-    wanted = ENGINE_MODULE + (f"/v{version[0]}" if version[0] >= 2 else "")
-    if gomod.returncode != 0 or not module or module[1] != wanted:
-        problems.append(f"engine/go/go.mod at {sha} does not declare {wanted}")
+    if gomod.returncode != 0 or not module or module[1] != ENGINE_MODULE:
+        problems.append(f"engine/go/go.mod at {sha} does not declare {ENGINE_MODULE}")
     if sha not in green_runs():
         problems.append(f"no successful engine.yml run on main at {sha} (re-run its run if it was cancelled)")
     return problems

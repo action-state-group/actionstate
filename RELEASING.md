@@ -264,7 +264,7 @@ creates one `engine/go/vX.Y.Z` tag and publishes nothing else (actionstate#3199)
 `engine/go/CHANGELOG.md` entry, merge it, wait for `engine result` on main, then run the workflow from `main` with the
 tag and that commit's full SHA; a reviewer of the `engine-go-release` environment approves it. It refuses a commit that
 is not on main or has no successful `engine.yml` run on main of its own (re-run a cancelled one), a version not above the newest engine tag or
-already held by a company tag, and a major version the module path does not carry. It then fetches the module through
+already held by a company tag, and a major version of 2 or more (a new module path). It then fetches the module through
 the proxy and the checksum database. The next company release takes a version above it: a company release refuses a Go
 tag that already sits on another commit. A company tag push shares its concurrency group, so the two never run at once. It also refuses to run while the
 `engine-go-release` environment is missing or lacks its reviewers: GitHub would create the environment unprotected.
