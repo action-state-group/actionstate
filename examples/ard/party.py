@@ -637,7 +637,11 @@ class Party:
         flags = ["--picker-unknown"] if picker_unknown and takes_picker_unknown(self.ctl.binary) else []
         done = self.run("check", "--deal", deal_id, "--input", self.write("check.json", body), *flags)
         if remember:
-            self._record_terms(deal_id, item=item, price=price_msat, rail=rail, refundable=refundable)
+            terms = {"item": item, "price": price_msat, "rail": rail, "refundable": refundable}
+            if done.get("proceed"):
+                self._record_terms(deal_id, **terms)
+            else:  # a held check says nothing about the deal until the person approves it (approve)
+                self._record_terms(deal_id, held={done["check_id"]: terms})
         return done
 
     def _terms_file(self, deal_id: str) -> Path:
@@ -663,7 +667,12 @@ class Party:
                 "--said", said, "--shown-card", self.write("card.txt", check["card"])]
         if shown and takes_shown_options(self.ctl.binary):
             args += ["--shown-options", json.dumps(shown)]
-        return self.run(*args)
+        sealed = self.run(*args)
+        if choice == "proceed" and self._terms_file(deal_id).is_file():
+            held = json.loads(self._terms_file(deal_id).read_text()).get("held", {}).get(check["check_id"])
+            if held:
+                self._record_terms(deal_id, **held)
+        return sealed
 
     def sending(self, deal_id: str, check_id: str, rail: str = "") -> None:
         """Count the buyer's payment as in flight (``deal settle --sent``) before any money moves: capsulectl checks it
@@ -730,8 +739,8 @@ class Party:
         all (evidencebook#3066), is the person's to answer: refused, nothing sealed. The second side passes ``answers``,
         the first record's id, which pairs the two on card. Returns (the record's file, its id)."""
         terms = self.deal_terms(deal_id)
-        price = terms.get("price", price)  # a side that returns before its own check passes the agreed price
-        if price is None:
+        price = terms.get("price") if price is None else price  # the agreed price, where the caller holds it
+        if price is None or "rail" not in terms:
             raise Refused("Nothing was returned. This side has no record of the deal's price")
         check = self.check(deal_id, "commit", item, price, who, rail=terms["rail"],
                            refundable=terms["refundable"], remember=False, **(payee or {}))
