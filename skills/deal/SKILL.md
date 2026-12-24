@@ -42,7 +42,7 @@ profile, never the deal profile, and only after you have read
 | ask | answer a request a party sent | `book respond` (book profile); a referee's request for the deal is the user's to answer (`deal respond`) |
 | verify | a bundle or a copy before you treat it as authentic | `capsulectl verify --bundle`; `capsulectl deal verify --bundle` for a deal copy |
 | verify | a period against a counterparty's held bundle | `book reconcile` (book profile) |
-| show | the user's deals | `deal list --json` |
+| show | the user's deals | `deal list --json`, and `deal found-later list` for payments recorded later |
 | show | one deal, its receipt, or the copy for the other side | `deal report` |
 | show | a sealed Result's report page | `book report build` (book profile) |
 | show | the user's History card, as a file the History page draws | `deal standard-history card` |

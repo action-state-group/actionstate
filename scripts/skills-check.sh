@@ -80,7 +80,7 @@ for arg in "$@"; do
 done
 ((!full || !light)) || { echo "$usage" >&2; exit 2; }
 # Every setting is checked before the run does any work (evidencebook#2866).
-cache_cap_mb=${CHECK_CACHE_MB:-40960}
+cache_cap_mb=${CHECK_CACHE_MB:-15360}
 [[ "$cache_cap_mb" =~ ^[0-9]+$ ]] || { echo "check.sh: CHECK_CACHE_MB must be a number of megabytes, not $cache_cap_mb" >&2; exit 2; }
 
 root=$(cd "$(dirname "$0")/.." && pwd)
