@@ -79,6 +79,8 @@ def read_card(bundle: Path) -> tuple[dict, dict, str]:
     return card, doc["extensions"]["x-standard-history/v0"]["as_of"], rec["key_id"]
 
 
+#: One call of a hosted seller to the adjudicator: well inside a request's deadline (hosted/books.py REQUEST_S).
+ADJUDICATOR_CALL_S = 10
 #: How long an on-demand publish waits for the witness to take its stamp, so the card carries its receipt (#350).
 CARD_STAMP_WAIT_S = 12
 #: How long after its last deal step (or its start) a seller's agent keeps cutting the cadence's routine checkpoints
@@ -178,7 +180,7 @@ class SellerAgent:
             from stage import adjudicator_url  # here: the stage imports this module
             link.use_adjudicator(self.home, name, adjudicator_url(), link.deal_key(self.party))
         elif hosted and adj.public_url():  # an adjudicator on another host, at the address this seller is told
-            link.use_adjudicator(self.home, name, adj.public_url(), link.deal_key(self.party))
+            link.use_adjudicator(self.home, name, adj.public_url(), link.deal_key(self.party), call_s=ADJUDICATOR_CALL_S)
         self._lock = threading.Lock()
         # a hosted seller has no window to open again, so it keeps no lines
         self.activity = None if hosted else self.party.dir / ACTIVITY
@@ -244,8 +246,17 @@ class SellerAgent:
         """For a hosted seller, the adjudicator's key of a deal whose agreement names the adjudicator at this seller's
         configured address (:func:`adjudicator.agreed_here`), "" for every other deal: that one ships in full and takes no
         dispute."""
-        f = self.party.dir / "handled" / f"{deal_id}.disputable"
-        return f.read_text() if deal_id and f.is_file() else ""
+        return adj.marked_key(self.party.dir / "handled" / f"{deal_id}.disputable") if deal_id else ""
+
+    def disputed(self, deal_id: str) -> str:
+        """:meth:`disputable`, once this seller has kept the deal's dispute: only then do its books go to the adjudicator
+        or a ruling on it enter them."""
+        return self.disputable(deal_id) if self._done(deal_id, "dispute") else ""
+
+    def _awaiting(self) -> bool:
+        """Whether there is anything to ask the adjudicator: a hosted seller asks only while a dispute is open, so a slow or
+        dead adjudicator never holds up its other deals."""
+        return not self.hosted or adj.open_dispute(self.party.dir / "handled", time.time())
 
     def say(self, line: str, once: str = "") -> None:
         """One line of this seller's activity, kept in its folder for the next window (:meth:`kept`). A deal step says
@@ -485,7 +496,7 @@ class SellerAgent:
             return
         p.receive(f)  # "already kept" on a retry
         if self.hosted and SCENARIO != "b" and (key := adj.agreed_here(body.get("adjudicator"))):
-            self._mark(deal_id, "disputable", key)
+            self._mark(deal_id, "disputable", adj.mark_for(body["adjudicator"]))
         self._step(deal_id, "admit", lambda: p.admit(deal_id, seller_decision(price)))
         self._step(deal_id, "intent", lambda: p.intent(deal_id, f"sell {body['terms']['item']} at the listed price",
                                                        "service", ["commit"], None, "the buyer"))
@@ -613,7 +624,8 @@ class SellerAgent:
                 self.event(line)
             else:
                 self.say(line, once=line if " deal " in line else "")
-        adj.answer_requests(self.home, self.party, self.name, "seller", say, self.disputable if self.hosted else None)
+        if self._awaiting():
+            adj.answer_requests(self.home, self.party, self.name, "seller", say, self.disputed if self.hosted else None)
 
     def _rulings(self) -> None:
         def say(line: str) -> None:  # the ruling entered is the event; its book and stamp lines are activity only
@@ -622,7 +634,8 @@ class SellerAgent:
                 self.event(self._ruling_narrated(once.rsplit(" ", 1)[-1]) or line, once=once)
             else:
                 self.say(line, once=line if " deal " in line else "")
-        enter_rulings(self.home, self.party, "seller", self.buyer_of, say)
+        if self._awaiting():
+            enter_rulings(self.home, self.party, "seller", self.buyer_of, say, self.disputed if self.hosted else None)
 
     def _named(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "named"):
@@ -750,8 +763,9 @@ def _admission(pack: Path, price_msat: int) -> dict:
 # -- a party and a ruling --------------------------------------------------------------------------------
 
 def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str], str],
-                  say: Callable[[str], None]) -> list[str]:
-    """For each ruling the adjudicator sent this party: enter it in the party's own book (``deal receive --out``), hand the
+                  say: Callable[[str], None], allow: Callable[[str], str] | None = None) -> list[str]:
+    """``allow``: a party with no window of its own (a hosted seller) enters a ruling only on a deal it says yes to, and
+    nothing more is sent for a ruling that turns out to be on another deal than the file's name. For each ruling the adjudicator sent this party: enter it in the party's own book (``deal receive --out``), hand the
     naming statement to the other side, and send the adjudicator this party's book with the entry and its stamp proof,
     for its entry check. A ruling file that arrives again after the adjudicator's stamp reached the witness is taken again
     for its receipt. A book sent before the witness took its stamp has its proof sent again, with the witness's receipt,
@@ -764,9 +778,15 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
     done = []
     link.from_adjudicator(p.name)
     for deal_id, file in wire.pending(home, p.name, "ruling"):
+        if allow and not allow(deal_id):
+            continue
         if deal_id not in entered:
             named = p.tmp("named.json")
-            when = _stamped(p.receive(file, out=named))
+            got = p.receive(file, out=named)
+            if allow and (got or {}).get("deal_id", deal_id) != deal_id:
+                p.log(f"the ruling filed for deal {deal_id} is on deal {got['deal_id']}: nothing is sent for it")
+                continue
+            when = _stamped(got)
             if side == "seller":  # to the buyer: through the seller's outbox on MCP
                 wire.hand_to_buyer(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
             else:  # to the seller: through its endpoint

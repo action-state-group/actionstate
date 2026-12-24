@@ -364,17 +364,19 @@ def open_dispute(root: Path, now: float) -> bool:
     """Whether a book here took a dispute recently enough that a ruling or its stamp may still be on the way."""
     import adjudicator as adj
 
-    return any(now - f.stat().st_mtime < adj.RULE_AFTER_S + adj.LATER_S for f in root.glob("books/**/handled/*.dispute"))
+    return any(adj.open_dispute(d, now) for d in root.glob("books/**/handled"))
 
 
 def dispute_timer(provider, root: Path, wait: Callable[[float], None] = time.sleep) -> None:
+    first = True  # one round at start restores the book, so a dispute open before a restart is found
     while True:
         wait(DISPUTE_ROUND_S)
-        if open_dispute(root, time.time()):
-            try:  # one round under the book's own lock and snapshot, as a request runs it
+        try:  # one round under the book's own lock and snapshot, as a request runs it
+            if first or open_dispute(root, time.time()):
                 provider.serve("dispute-timer", False, lambda home: None)
-            except Exception as exc:  # noqa: BLE001 -- the next tick tries again
-                print(f"dispute round failed: {type(exc).__name__}", flush=True)
+                first = False
+        except Exception as exc:  # noqa: BLE001 -- the next tick tries again
+            print(f"dispute round failed: {type(exc).__name__}", flush=True)
 
 
 def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> None:
@@ -513,6 +515,7 @@ def main(argv: list[str]) -> None:
     if mode != "shared":
         raise SystemExit("ARD_HOSTED_BOOK is shared: books forked from one seller share one witness chain, and the witness refuses "
                          "all but the first fork to stamp (409), so only a shared book is served (DESIGN.md 3)")
+    adj.enable()
     app = build_app(seller, store, root, os.environ["ARD_HOSTED_ORIGIN"], mode)
     if adj.public_url():  # a dispute's ruling arrives when no buyer is calling: rounds are run for it (evidencebook#1744)
         threading.Thread(target=dispute_timer, args=(app.provider, root), daemon=True).start()

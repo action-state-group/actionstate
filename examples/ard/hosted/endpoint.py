@@ -264,7 +264,7 @@ class HostedEndpoint(SellerEndpoint):
                 raise Refused(RESTARTED)
             if kind == "ask":
                 _ask_again(inner.home, self.seller, deal_id, content)
-            if kind == "dispute" and not (inner.home / self.seller / "handled" / f"{deal_id}.disputable").is_file():
+            if kind == "dispute" and not adj.marked_key(inner.home / self.seller / "handled" / f"{deal_id}.disputable"):
                 raise Refused(screens_HOSTED_NO_DISPUTE)  # its agreement names no adjudicator this seller can reach
             new = kind in ("from", "ask") and not bound
             _caps(inner.home, self.seller, kind, deal_id, self._caller(caller))

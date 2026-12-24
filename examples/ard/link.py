@@ -119,6 +119,8 @@ class SellerLink:
         wire.check_names("deal-00000000", name=me)
         self.home, self.me, self.endpoint, self.private = Path(home).expanduser(), me, endpoint, private
         self.dir = self.home / me
+        #: One call's time limit, None for the endpoint's own (:func:`_timeout_for`).
+        self.call_s: float | None = None
 
     # -- what Maya has queued and what reached the seller -------------------------------------------------------
 
@@ -220,7 +222,7 @@ class SellerLink:
                     except Refused:  # no endpoint known yet: the file waits
                         break
                     try:
-                        _run(_call, url, "deal_put", {"deal_id": deal_id, "kind": kind, "content": f.read_text()}, self.private)
+                        _run(_call, url, "deal_put", {"deal_id": deal_id, "kind": kind, "content": f.read_text()}, self.private, timeout=self.call_s)
                     except Refused as exc:  # the endpoint answered and will never take this file: not retried
                         f.with_suffix(".rejected").write_text(str(exc))
                         f.unlink(missing_ok=True)
@@ -286,7 +288,7 @@ class SellerLink:
         self.flush(seller)
         url = self._url(seller)
         try:
-            listed = json.loads(_run(_call, url, "deal_list", {"buyer": self.me}, self.private))
+            listed = json.loads(_run(_call, url, "deal_list", {"buyer": self.me}, self.private, timeout=self.call_s))
         except Exception:  # noqa: BLE001
             return 0
         got = 0
@@ -295,7 +297,8 @@ class SellerLink:
             if dest.is_file() and hashlib.sha256(dest.read_bytes()).hexdigest() == item.get("sha256"):
                 continue  # already here, as the seller has it (a replaced file has another digest and is fetched again)
             try:
-                body = _run(_call, url, "deal_get", {"deal_id": item["deal_id"], "kind": item["kind"], "buyer": self.me}, self.private)
+                body = _run(_call, url, "deal_get", {"deal_id": item["deal_id"], "kind": item["kind"], "buyer": self.me}, self.private,
+                            timeout=self.call_s)
             except Exception:  # noqa: BLE001
                 if seller == ADJUDICATOR:
                     break  # in order: a ruling never arrives without the basis listed before it
@@ -461,7 +464,7 @@ def register(home: Path, name: str, key_id: str) -> None:
     wire.write_atomic(_registry(home) / name, key_id.encode())
 
 
-def use_adjudicator(home: Path, me: str, url: str | None, private=None) -> None:
+def use_adjudicator(home: Path, me: str, url: str | None, private=None, call_s: float | None = None) -> None:
     """Make ``me``'s code hand the adjudicator files by MCP, signed with ``private``, and name ``me``'s public key to
     the endpoint before the first request (the first name kept: a key does not change within a demo's home). Nothing on
     the ``wire`` transport, or with no ``url`` (a hosted run has no adjudicator endpoint and no disputes)."""
@@ -474,6 +477,7 @@ def use_adjudicator(home: Path, me: str, url: str | None, private=None) -> None:
         named.parent.mkdir(parents=True, exist_ok=True)
         wire.write_atomic(named, httpsig.key_id_of(private).encode())
     adjudicators[me] = SellerLink(home, me, lambda _name: url, private)
+    adjudicators[me].call_s = call_s
 
 
 def _link_to_adjudicator(me: str) -> SellerLink | None:

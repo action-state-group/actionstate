@@ -3,6 +3,7 @@
 a deal whose signed agreement names the adjudicator at that address."""
 import json
 import os
+import time
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -33,6 +34,7 @@ NAMED = {"key_id": "a" * 64, "rules_url": "https://judge.example/adjudicator/rul
 @pytest.fixture(autouse=True)
 def _env(monkeypatch):
     monkeypatch.delenv(adj.ENV_URL, raising=False)
+    monkeypatch.setattr(adj, "ENABLED", True)  # as demo.py run --hosted and server.py serve do
     monkeypatch.setenv("ARD_TRANSPORT", "mcp")
 
 
@@ -74,7 +76,14 @@ def test_a_hosted_seller_takes_a_dispute_only_of_a_deal_it_marked(tmp_path, monk
     e.files("maya", K1)  # the book is loaded again: a refused request drops it
     handled = home_of(p) / "alder" / "handled"
     handled.mkdir(parents=True, exist_ok=True)
-    (handled / "deal-00000001.disputable").write_text("a" * 64)
+    (handled / "deal-00000001.disputable").write_text(adj.mark_for(NAMED))
+    monkeypatch.setenv(adj.ENV_URL, "https://other.example/mcp")  # the seller's address changed since the agreement
+    with pytest.raises(Refused, match="does not include disputes"):
+        e.put("deal-00000001", "dispute", "{}", K1)
+    monkeypatch.setenv(adj.ENV_URL, URL)
+    e.files("maya", K1)
+    (home_of(p) / "alder" / "handled").mkdir(parents=True, exist_ok=True)
+    (home_of(p) / "alder" / "handled" / "deal-00000001.disputable").write_text(adj.mark_for(NAMED))
     assert e.put("deal-00000001", "dispute", "{}", K1) == "stored"
 
 
@@ -105,6 +114,10 @@ def test_the_public_adjudicator_judges_each_call_by_the_deals_two_keys(tmp_path)
             put(maya, "parties")
         with pytest.raises(Refused):
             put(eve, "answer-seller")
+        with pytest.raises(Refused, match="only the deal's buyer"):  # the seller cannot replace the dispute
+            kestrel.put("adjudicator", DEAL, "dispute", b'{"x": 1}')
+        with pytest.raises(Refused, match="only the deal's buyer"):  # nor the buyer, once
+            maya.put("adjudicator", DEAL, "dispute", b'{"x": 1}')
         wire.hand_json(tmp_path, "adjudicator", "kestrel", DEAL, "basis", {"row": "delivered"})
         assert [f["deal_id"] for f in json.loads(e.files("kestrel", IDS["kestrel"]))] == [DEAL]
         # the same name under another key (a re-registration) reads nothing of this deal
@@ -160,7 +173,8 @@ def test_a_hosted_seller_ships_short_only_on_a_disputable_deal(tmp_path, monkeyp
     agent.hosted, agent.name, agent.b, agent.party = True, "kestrel", None, Party(tmp_path)
     if marked:
         (agent.party.dir / "handled").mkdir(parents=True)
-        (agent.party.dir / "handled" / f"{DEAL}.disputable").write_text("a" * 64)
+        monkeypatch.setenv(adj.ENV_URL, URL)
+        (agent.party.dir / "handled" / f"{DEAL}.disputable").write_text(adj.mark_for(NAMED))
     assert agent.delivery(DEAL)["shipped"] == shipped
 
 
@@ -178,12 +192,12 @@ def test_the_timer_runs_a_round_only_while_a_dispute_is_recent(tmp_path):
         if n is None:
             raise KeyboardInterrupt
         if n == 1:
-            (handled / f"{DEAL}.dispute").write_text("1")
+            (handled / f"{DEAL}.dispute").write_text(repr(time.time()))
 
     with pytest.raises(KeyboardInterrupt):
         server.dispute_timer(Provider(), tmp_path, wait)
-    assert served == [False]
-    assert not server.open_dispute(tmp_path, os.path.getmtime(handled / f"{DEAL}.dispute") + 10_000)
+    assert served == [False, False]  # the round at start, then the one for the open dispute
+    assert not server.open_dispute(tmp_path, time.time() + 10_000)
 
 
 def test_the_first_screen_says_where_the_adjudicator_is(monkeypatch):
@@ -195,3 +209,23 @@ def test_the_first_screen_says_where_the_adjudicator_is(monkeypatch):
     assert "There is no adjudicator in this run" in text()
     monkeypatch.setenv(adj.ENV_URL, URL)
     assert "reached at judge.example" in text() and "no adjudicator" not in text()
+
+
+def test_only_an_enabled_process_reads_the_address(monkeypatch):
+    monkeypatch.setenv(adj.ENV_URL, URL)
+    monkeypatch.setattr(adj, "ENABLED", False)  # the local demo and the desktop window
+    assert adj.public_url() is None and adj.rules_url().startswith("http://127.0.0.1:")
+
+
+@pytest.mark.parametrize("kept, expect", [(False, ""), (True, NAMED["key_id"])])
+def test_a_hosted_sellers_books_move_only_once_the_dispute_is_kept(tmp_path, monkeypatch, kept, expect):
+    monkeypatch.setenv(adj.ENV_URL, URL)
+    agent = object.__new__(flow.SellerAgent)
+    agent.hosted, agent.party = True, Party(tmp_path)
+    handled = agent.party.dir / "handled"
+    handled.mkdir(parents=True)
+    (handled / f"{DEAL}.disputable").write_text(adj.mark_for(NAMED))
+    assert not agent._awaiting()  # no dispute: the adjudicator is not asked at all
+    if kept:
+        (handled / f"{DEAL}.dispute").write_text(repr(time.time()))
+    assert agent.disputed(DEAL) == expect and agent._awaiting() is kept

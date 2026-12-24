@@ -508,6 +508,10 @@ class AdjudicatorEndpoint(SellerEndpoint):
                     raise Refused("the deal's parties are its buyer and seller, the caller among them, and do not change")
             elif not sides or name not in sides.values():
                 raise Refused("the caller is no party of this deal")
+            elif kind == "dispute" and self.public_hosts:
+                f = wire.path(self.home, ADJUDICATOR, deal_id, kind)
+                if sides["buyer"] != name or (f.is_file() and f.read_bytes() != data):
+                    raise Refused("only the deal's buyer disputes it, once")
             elif kind != "dispute" and sides[kind.rsplit("-", 1)[1]] != name:
                 raise Refused(f"only the deal's {kind.rsplit('-', 1)[1]} hands the adjudicator this file")
             wire.write_atomic(wire.path(self.home, ADJUDICATOR, deal_id, kind), data)

@@ -116,10 +116,20 @@ def rules_digest() -> str:
 ENV_URL = "ARD_ADJUDICATOR_URL"
 
 
+#: Set only by the two entry points that take a dispute across hosts (``demo.py run --hosted`` and the hosted seller's
+#: ``server.py serve``): the desktop window and the local demo never do, whatever the environment holds.
+ENABLED = False
+
+
+def enable() -> None:
+    global ENABLED
+    ENABLED = True
+
+
 def public_url() -> str | None:
-    """:data:`ENV_URL`, or None when it is not set. Anything but ``https://<host>/mcp`` on the default port is refused:
+    """:data:`ENV_URL`, or None when it is not set or this process has not called :func:`enable`. Anything but ``https://<host>/mcp`` on the default port is refused:
     the endpoint judges signatures against exactly that Host."""
-    url = os.environ.get(ENV_URL, "").strip()
+    url = os.environ.get(ENV_URL, "").strip() if ENABLED else ""
     if not url:
         return None
     u = urlsplit(url)
@@ -619,6 +629,37 @@ def send_dispute(home: Path, dispute_file: Path, deal_id: str, buyer: str, selle
         files = files[1:]
     if not link.batch_to_adjudicator(home, buyer, deal_id, files):
         raise pt.Refused("the adjudicator's endpoint has not taken the dispute yet; it goes on the next sync")
+
+
+#: How long after a dispute arrives a hosted seller still asks the adjudicator for anything: the wait to rule, then the
+#: ruling's stamp and the proof of the entry.
+DISPUTE_OPEN_S = RULE_AFTER_S + LATER_S
+
+
+def open_dispute(handled: Path, now: float) -> bool:
+    """Whether a party's ``handled`` folder holds a dispute taken less than :data:`DISPUTE_OPEN_S` ago (the mark's text is
+    the time it was sealed)."""
+    for f in handled.glob("*.dispute"):
+        try:
+            if now - float(f.read_text()) < DISPUTE_OPEN_S:
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def mark_for(named: dict) -> str:
+    """A hosted seller's mark of a disputable deal: the adjudicator's key and the address the agreement names."""
+    return json.dumps([named.get("key_id"), named.get("rules_url")])
+
+
+def marked_key(mark: Path) -> str:
+    """The adjudicator's key of a marked deal, "" when there is no mark or the configured address has changed since."""
+    try:
+        key, url = json.loads(mark.read_text())
+    except (OSError, ValueError, TypeError):
+        return ""
+    return agreed_here({"key_id": key, "rules_url": url})
 
 
 def name_parties(home: Path, deal_id: str, buyer: str, seller: str, buyer_key: str, seller_key: str) -> None:
