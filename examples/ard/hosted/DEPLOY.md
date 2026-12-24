@@ -337,7 +337,9 @@ file from a new log changed, so the readers go first.
      capsulectl deal standard-history declare --profile NAME --holder-kind node
      ```
 
-     Give `declare` the same answers as before. A scheduled `cll checkpoint cadence` that names the profile goes on with
+     The new profile takes nothing but the keys from the old one. Give `declare` the same answers as before, and set the
+     same witness: `--no-witness` if the old profile had none, and its endpoint and key under `checkpoint:` in the new
+     profile's file if it was not the default one. A scheduled `cll checkpoint cadence` that names the profile goes on with
      the new store. Until the first tick, about five minutes later, a History card is refused with
      `coverage_unsatisfiable`.
 3. **Ask it once from another machine.** Section 7 for a seller.

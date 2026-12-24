@@ -4,6 +4,6 @@
 # published packages keep their lower bounds. This file goes with those releases.
 agent-action-capsule @ git+https://github.com/action-state-group/agent-action-capsule@8e4a5d13d3a748c55326cb2d305be86b653c7b46#subdirectory=python
 checkpointed-local-log @ git+https://github.com/action-state-group/checkpointed-local-log@e84e41b5784e8936804e84e0b64550d993f31308#subdirectory=python
-capsule-evidence @ git+https://github.com/action-state-group/capsule-evidence@ecd8b1c03a097bee248e54dc167072635a71c35f#subdirectory=python
-capsule-evidence-store @ git+https://github.com/action-state-group/capsule-evidence@ecd8b1c03a097bee248e54dc167072635a71c35f#subdirectory=python-store
+capsule-evidence @ git+https://github.com/action-state-group/capsule-evidence@112e5aa6c2ca8a9f3caba36fa90cc8aa2453fdba#subdirectory=python
+capsule-evidence-store @ git+https://github.com/action-state-group/capsule-evidence@112e5aa6c2ca8a9f3caba36fa90cc8aa2453fdba#subdirectory=python-store
 cbor2==6.1.5
