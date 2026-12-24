@@ -309,8 +309,9 @@ obligations:
       Checks that a consequential action is inside the allowed actions of
       the task-authority record it cites by digest, reading that record only
       when its digest matches, and records the plan digest and the
-      containment result. An action citing no record, or whose record is not
-      supplied, is recorded as not checked.
+      containment result. An action citing no record is recorded as not
+      checked. If the cited record is missing or does not match, the user is
+      asked.
     check: task_authority
     default_disposition: ASK
     missing_fact: ask
