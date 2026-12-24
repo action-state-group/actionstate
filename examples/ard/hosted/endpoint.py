@@ -19,6 +19,7 @@ from typing import Callable
 import books as bk
 import cast
 import state
+import wire
 import hostlimits as limits
 from party import Refused
 from seller_mcp import SellerEndpoint
@@ -72,15 +73,23 @@ def _starts(home: Path, seller: str, live: dict[str, tuple[str, float]]) -> dict
     ``ask``, each offer and counter), and the deal is the ``ask``'s."""
     if cast.SCENARIO != "b":
         return live
-    wire = home / "stage" / "wire" / seller
-    return {d: v for d, v in live.items() if (wire / f"{d}.ask").is_file()}
+    return {d: v for d, v in live.items() if wire.path(home, seller, d, "ask").is_file()}
+
+
+def _ask_again(home: Path, seller: str, deal_id: str, content: str) -> None:
+    """A negotiation is begun once: an id that already carries another ask, or an offer this seller made, takes no new one
+    (it would write over the negotiation, and count as no new deal)."""
+    ask = wire.path(home, seller, deal_id, "ask")
+    if ask.is_file() and ask.read_text() == content:  # a retry
+        return
+    if ask.is_file() or any(deal_id == t["thread"] or deal_id in t.get("offers", {}) for t in _threads(home, seller)):
+        raise Refused("this deal is already under negotiation: ask under a new one")
 
 
 def asks(home: Path, seller: str) -> list[tuple[float, str]]:
     """When each ask came in and the fingerprint of the key that signed it, newest first; nothing of what was asked."""
-    wire = home / "stage" / "wire" / seller
     seen = [(t, hashlib.sha256(k.encode()).hexdigest()[:16]) for d, (k, t) in _bindings(home, seller).items()
-            if (wire / f"{d}.ask").is_file()]
+            if wire.path(home, seller, d, "ask").is_file()]
     return sorted(seen, reverse=True)
 
 
@@ -190,7 +199,8 @@ class HostedEndpoint(SellerEndpoint):
                  public_hosts: tuple[str, ...] = (), starts: limits.NewBooks | None = None):
         """``base_get(path)`` is the seller's public page from its base (ard.json, commitment); ``address()`` the client
         address of the request being served (the ASGI layer sets it)."""
-        super().__init__(provider.root, seller, require_signature=True, origin_get=base_get, public_hosts=public_hosts)
+        super().__init__(provider.root, seller, require_signature=True, origin_get=base_get, public_hosts=public_hosts,
+                         **({"ucp": None} if cast.SCENARIO == "b" else {}))  # scenario B's hosted sellers serve no checkout
         self.provider, self.base_get = provider, base_get
         self.key_limiter = key_limiter or limits.RateLimiter(limits.KEY_PER_MIN)
         # a new deal costs the seller a binding and a round: a free key must not be a free deal, so starts are bounded per client
@@ -199,7 +209,8 @@ class HostedEndpoint(SellerEndpoint):
         self.address = address
 
     def _inner(self, home: Path) -> SellerEndpoint:
-        return SellerEndpoint(home, self.seller, require_signature=True, origin_get=self.base_get)
+        return SellerEndpoint(home, self.seller, require_signature=True, origin_get=self.base_get,
+                              **({"ucp": None} if cast.SCENARIO == "b" else {}))
 
     def _run(self, caller: str | None, binding: bool, fn: Callable[[SellerEndpoint], str], card_now: bool = False,
              then: Callable[[Path], BaseException | None] | None = None, after_round: bool = False) -> str:
@@ -219,6 +230,8 @@ class HostedEndpoint(SellerEndpoint):
             raise  # an error answer, not a refusal: the buyer retries it, and nothing was acknowledged
 
     def put(self, deal_id, kind, content, caller=None):
+        if kind == "offer" and cast.SCENARIO == "b":  # scenario B sells only by negotiation, under its sealed terms file
+            raise Refused("This seller takes an ask for its offer, not an offer of yours.")
         if kind in ("dispute", "claim", "return"):  # the hosted adjudicator is not built: the guest run ends at the deal, whatever the buyer's code does
             raise Refused(screens_HOSTED_NO_DISPUTE)
         binding = kind in ("from", "offer", "ask")
@@ -230,6 +243,8 @@ class HostedEndpoint(SellerEndpoint):
                 # a deal is begun by its ``from`` (the buyer sends it first); an offer with none (it was dropped after 15 minutes without
                 # one, or never sent) would be bound with no buyer name and could not be answered: the buyer starts the deal again
                 raise Refused(RESTARTED)
+            if kind == "ask":
+                _ask_again(inner.home, self.seller, deal_id, content)
             new = kind in ("from", "ask") and not bound
             _caps(inner.home, self.seller, kind, deal_id, self._caller(caller))
             if new and not self.starts.allow(self.address()):

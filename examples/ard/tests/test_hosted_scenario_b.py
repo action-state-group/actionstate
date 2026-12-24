@@ -16,10 +16,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hosted"))
 
 import adjudicator as adj  # noqa: E402
+import authorize as az  # noqa: E402
 import books as bk  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "listing"))
 import cast  # noqa: E402
 import endpoint as ep  # noqa: E402
+import state  # noqa: E402
 import flow  # noqa: E402
 import offer_terms as ot  # noqa: E402
 import party as pt  # noqa: E402
@@ -76,6 +78,9 @@ def test_a_restored_hosted_seller_negotiates_with_no_adjudicator_key(tmp_path, m
     agent_class = server.seller_agent_class()
     agent = agent_class.__new__(agent_class)
     agent.home, agent.name, agent.party, agent.event = tmp_path, "sparrow", party, lambda line: None
+    with pytest.raises(RuntimeError):  # nothing sealed yet (or the file was edited since)
+        agent.negotiation()
+    az.seal_terms(party, ot.load(server.offer_terms_file("sparrow")))
     b = agent.negotiation()
     assert b.adjudicator == named and b.t.digest == ot.load(server.offer_terms_file("sparrow")).digest
     assert not (tmp_path / "adjudicator").exists()
@@ -92,7 +97,7 @@ def _book(tmp_path, seller="sparrow"):
         f = wire_dir / f"{deal_id}.key.bound"
         f.write_text(json.dumps({"key": key}))
         for k in kinds:
-            (wire_dir / f"{deal_id}.{k}").write_text("{}")
+            (wire_dir / f"{deal_id}.{k}.json").write_text("{}")
         os.utime(f, (time.time() - age,) * 2)
 
     def thread(thread_id, offers=(), agreed=""):
@@ -153,25 +158,39 @@ def test_the_asks_window_shows_times_and_fingerprints_and_nothing_asked(tmp_path
     bind, _ = _book(tmp_path)
     bind("deal-secretid", "ask", key="key-one")
     bind("deal-offer1", key="key-one")
-    (tmp_path / "stage" / "wire" / "sparrow" / "deal-secretid.ask").write_text('{"product": "PRIVATE"}')
+    (tmp_path / "stage" / "wire" / "sparrow" / "deal-secretid.ask.json").write_text('{"product": "PRIVATE"}')
 
-    class Provider:
-        def serve(self, key, binding, work):
-            assert binding is False
-            return work(tmp_path)
-    page = server.asks_window("sparrow", Provider())().decode()
+    store = state.LocalStore(tmp_path / "store")
+    store.put("live/sparrow.tar", state.pack(tmp_path, ["stage/wire/sparrow"]), 0)
+    before = store.generation("live/sparrow.tar")
+    page = server.asks_window("sparrow", store)().decode()
     assert page.count("<td><code>") == 1 and hashlib.sha256(b"key-one").hexdigest()[:16] in page
     assert "PRIVATE" not in page and "secretid" not in page and "key-one" not in page
+    assert store.generation("live/sparrow.tar") == before
 
 
-def test_the_asks_window_of_a_seller_nobody_wrote_to_is_empty(monkeypatch):
+def test_the_asks_window_of_a_seller_nobody_wrote_to_is_empty(tmp_path, monkeypatch):
     import server
     monkeypatch.setitem(cast.SELLERS, "tallbrook", {"name": "Tallbrook"})
+    assert b"No asks yet" in server.asks_window("tallbrook", state.LocalStore(tmp_path / "store"))()
 
-    class Provider:
-        def serve(self, *a):
-            raise bk.NoBook("asks")
-    assert b"No asks yet" in server.asks_window("tallbrook", Provider())()
+
+def test_a_negotiation_id_takes_no_second_ask(tmp_path, monkeypatch):
+    monkeypatch.setattr(cast, "SCENARIO", "b")
+    bind, thread = _book(tmp_path)
+    bind("deal-ask1", "ask")
+    thread("deal-ask1", offers=["deal-offer1"], agreed="deal-offer1")
+    ep._ask_again(tmp_path, "sparrow", "deal-ask1", "{}")  # the same ask again is a retry
+    ep._ask_again(tmp_path, "sparrow", "deal-new", "{}")
+    for deal_id, content in (("deal-ask1", '{"product": "dock-usb4"}'), ("deal-offer1", "{}")):
+        with pytest.raises(ep.Refused):
+            ep._ask_again(tmp_path, "sparrow", deal_id, content)
+
+
+def test_a_scenario_b_seller_takes_no_direct_offer(monkeypatch):
+    monkeypatch.setattr(cast, "SCENARIO", "b")
+    with pytest.raises(ep.Refused):
+        ep.HostedEndpoint.put(None, "deal-x", "offer", "{}")
 
 
 def test_the_scenario_b_sellers_are_listed_under_their_public_names():

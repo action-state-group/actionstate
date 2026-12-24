@@ -17,6 +17,7 @@ import json
 from datetime import datetime, timezone
 import os
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -120,6 +121,11 @@ def seller_agent_class():
             named = json.loads((Path(self.home) / self.name / ADJUDICATOR_FILE).read_text())
             b = sb.SellerB(self.home, self.party, ot.load(offer_terms_file(self.name)), named,
                            flow.SELLERS[self.name]["terms_pack"])
+            import authorize as az
+
+            if az.sealed_digest(self.party, b.t) != b.t.digest:  # a file edited since the seed sealed it sells nothing
+                raise RuntimeError(f"{self.name}: the offer terms file is not the one sealed at seed: seed again")
+            b._price_code = lambda *_: None  # no hosted checkout takes a code; the buyer pays on the simulated rail
             b.keeps_agreements = False  # as flow.SellerAgent: the buyer's agreement is its own step's
             b.tell = self.event
             return b
@@ -279,16 +285,19 @@ class PublicPages:
         await self.app(scope, receive, send)
 
 
-def asks_window(seller: str, provider) -> Callable[[], bytes]:
-    """``GET /asks`` (scenario B): the shared book's incoming asks, read with no effect on any deal."""
+def asks_window(seller: str, store: state.ObjectStore) -> Callable[[], bytes]:
+    """``GET /asks`` (scenario B): the shared book's incoming asks, read from a copy of its stored snapshot: no round runs
+    and nothing is written."""
     from cast import SELLERS
     from endpoint import asks, asks_page
 
     def page() -> bytes:
-        try:
-            seen = provider.serve("asks", False, lambda home: asks(home, seller))
-        except bk.NoBook:  # no guest has written yet
-            seen = []
+        got = store.get(f"live/{seller}.tar")  # none until a guest has written
+        seen = []
+        if got is not None:
+            with tempfile.TemporaryDirectory() as tmp:
+                state.unpack(got[0], Path(tmp))
+                seen = asks(Path(tmp), seller)
         return asks_page(SELLERS[seller]["name"], seen)
     return page
 
@@ -321,7 +330,7 @@ def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mo
     get = base_pages(root, seller, origin)
     hosts = public_hosts(origin)
     ep = HostedEndpoint(provider, seller, get, address=hostlimits.ADDRESS.get, public_hosts=hosts)
-    app = PublicPages(ep.app(), get, asks_window(seller, provider) if os.environ.get("ARD_SCENARIO") == "b" else None)
+    app = PublicPages(ep.app(), get, asks_window(seller, store) if os.environ.get("ARD_SCENARIO") == "b" else None)
     if evidence_http.enabled():  # default off (evidencebook-skills#1203): a seller without the switch serves none of its paths
         signer = evidence_http.Signer(root / "base" / seller / "deal" / "signing.seed")
         provider.reserve = evidence_http.reserve_for(seller)
