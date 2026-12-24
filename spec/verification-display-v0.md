@@ -148,7 +148,7 @@ The banner states exactly one verification state at a time, taken from the rende
 own result and never from the bundle. Its `data-verify` attribute names the state. Once the
 checks have finished, `data-verdict` names the strict verdict of
 `draft-mih-zhang-agent-disclosure-bundle` they reached, except for records not yet
-checkpointed (below). The state follows that verdict, so it
+checkpointed and for the other side's signatures (both below). The state follows that verdict, so it
 covers the bundle's own checks: records, signatures, graph closure, the checkpoint, interval
 coverage, per-record membership and disclosures. A countersignature is not one of them; its
 line appears in the lists of section 6.1 and never changes the state, so a countersignature
@@ -159,8 +159,11 @@ they are not the bundle's own checks either. A countersignature is someone's lat
 about the file, and adds no record. The other side's part is records, signed as the file's own
 are, that the page's presentation can draw as part of what happened, so the page does not state
 more trust than their signatures support: where one fails, or the part cannot be read, the state
-is failed; where one is not checked, a state that would be verified is incomplete. They never
-make the state better than the bundle's own checks give. A witness receipt is not one of
+is failed and `data-verdict` is `invalid`; where one is not checked, a state that is not failed
+is incomplete and `data-verdict` is `incomplete`, an unwitnessed `valid` included. They never
+make the state better than the bundle's own checks give. This rule does not cover a copy the
+page reads with capsulectl's report: that path checks the carried part itself and reports it
+beside the report, and the banner does not count it. A witness receipt is not one of
 the bundle's own checks either, with one exception: a receipt that fails still makes the strict verdict
 `invalid`, as the bundle draft says. A receipt that is absent, that this page could not check
 or that covers only part of the log leaves the strict verdict as it was and changes only how a
