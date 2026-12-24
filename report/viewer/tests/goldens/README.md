@@ -15,7 +15,7 @@ The last command redraws the files of `ts/test/deal-failure-goldens.test.ts`, `t
 
 ## Review pictures and the pixel goldens (#879)
 
-Every PNG in this folder, and the PNGs under `ts/test/goldens/receipt/`, `ts/test/goldens/evidence-graph/` and the other `ts/test/goldens/` folders except `visual/`, stays a review picture: drawn by the Chrome of whoever ran `UPDATE_GOLDENS=1`, checked for presence and width only, never compared pixel by pixel. The pages CI compares pixel by pixel are the nine page kinds under `ts/test/goldens/visual/`, drawn in one pinned Linux image; how to run, redraw and review them is in [docs/visual-goldens.md](../../docs/visual-goldens.md).
+Every PNG in this folder, and the PNGs under `ts/test/goldens/receipt/`, `ts/test/goldens/evidence-graph/` and the other `ts/test/goldens/` folders, stays a review picture: drawn by the Chrome of whoever ran `UPDATE_GOLDENS=1`, checked for presence and width only, never compared pixel by pixel. The pages CI compares pixel by pixel are not committed: each run draws the base and the head in one pinned Linux image; how to run and review that is in [docs/visual-goldens.md](../../docs/visual-goldens.md).
 
 ## The x-deal-v1 receipt
 

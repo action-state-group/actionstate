@@ -1,22 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The pixel goldens of the page kinds the viewer ships
- * (capsule-viewer#879, docs/visual-goldens.md): the five receipts, the owner
- * History page and a History card, the EU AI Act report, the Outcomes report,
- * a quickstart airline case-set week and the quickstart EU AI Act case-set
- * week (helpers/visual-pages.ts), each at
- * 393 and 1280 px and a report at 1440 px too (#942), dark where the page
- * really has a dark scheme. Each full-page screenshot is compared with
- * its golden in test/goldens/visual/ pixel by pixel; a size change or more
- * than MAX_DIFFERING pixels differing by more than CHANNEL_DELTA fails, and
- * the fresh image and a diff image are written to test/visual/out/ under
- * `<id>-<width>-<scheme>`, which the failure names and CI uploads.
+ * The screenshots of the page kinds the viewer ships (capsule-viewer#879,
+ * docs/visual-goldens.md): the five receipts, the owner History page and a
+ * History card, the EU AI Act report, the Outcomes report, a quickstart airline
+ * case-set week and the quickstart EU AI Act case-set week
+ * (helpers/visual-pages.ts), each at 393 and 1280 px and a report at 1440 px
+ * too (#942), dark where the page really has a dark scheme. Each full-page
+ * screenshot is written to test/visual/drawn/; nothing is committed.
+ * ci/visual/compare.mjs compares a change's drawing with its base's.
  *
  * It runs only in the pinned render environment (ci/visual/env, through
  * ci/visual/run.sh): the same image, architecture, Chromium build and fonts
  * locally and in CI, the clock, zone, locale and Math.random fixed inside the
- * page. Outside it the suite fails rather than skip. `UPDATE_GOLDENS=1
- * ci/visual/run.sh` is the only way to rewrite a golden.
+ * page. Outside it the suite fails rather than skip.
  */
 import {
   existsSync,
@@ -38,6 +34,7 @@ import {
 } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { compareImages, decodePng } from "../../../js-tests/pngPixels.js";
+import { CHANNEL_DELTA, MAX_DIFFERING } from "../../../ci/visual/tolerance.js";
 import { launchChromium } from "../helpers/hang-ceiling.js";
 import {
   gapMin,
@@ -88,20 +85,8 @@ function headlessShell(): string {
 }
 
 const ROOT = resolve(process.cwd(), "..");
-const GOLDENS = join(process.cwd(), "test", "goldens", "visual");
-const OUT = join(process.cwd(), "test", "visual", "out");
-const UPDATE = process.env["UPDATE_GOLDENS"] === "1";
-
-/**
- * The tolerance (docs/visual-goldens.md, Tolerance). Redrawn in the same
- * image, a few antialiased pixels at rounded card corners come out up to 2
- * levels apart between runs (measured: at most 40 pixels, largest channel
- * difference 2, over 5 local runs of all 32). A pixel counts as changed only
- * when a channel moves by more than twice that; no changed pixel may remain.
- * A 1 CSS px move changes edges by far more (the self-tests below).
- */
-export const CHANNEL_DELTA = 4;
-export const MAX_DIFFERING = 0;
+// Where this run draws; nothing here is committed (docs/visual-goldens.md).
+const DRAWN = join(process.cwd(), "test", "visual", "drawn");
 
 /** The page's clock: the runtime stamps "checked at" with `new Date()` (evidence-graph-view.ts). */
 const NOW = new Date("2026-11-27T12:00:00Z");
@@ -157,25 +142,9 @@ export function judge(
   };
 }
 
-/** Compare, and on a failure write the fresh and diff images and name them. */
-function check(key: string, actual: Buffer): void {
-  const golden = join(GOLDENS, `${key}.png`);
-  if (UPDATE) writeFileSync(golden, actual);
-  expect(
-    existsSync(golden),
-    `golden ${golden} is not committed; run UPDATE_GOLDENS=1 ci/visual/run.sh`,
-  ).toBe(true);
-  const verdict = judge(key, readFileSync(golden), actual);
-  if (!verdict.ok) {
-    mkdirSync(OUT, { recursive: true });
-    const fresh = join(OUT, `${key}.actual.png`);
-    const diff = join(OUT, `${key}.diff.png`);
-    writeFileSync(fresh, actual);
-    writeFileSync(diff, verdict.diff());
-    expect.fail(
-      `${verdict.message}; fresh image ${fresh}, diff image ${diff} (differing pixels red, area only one image covers magenta). If the change is meant, redraw with UPDATE_GOLDENS=1 ci/visual/run.sh and name the golden in the PR body for design review.`,
-    );
-  }
+/** Keep this drawing; compare.mjs judges it against the base commit's. */
+function keep(key: string, actual: Buffer): void {
+  writeFileSync(join(DRAWN, `${key}.png`), actual);
 }
 
 /** Runs in the page: a seeded Math.random, so nothing a page draws can vary by chance. */
@@ -260,7 +229,8 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       ],
     });
     dir = mkdtempSync(join(tmpdir(), "cv-879-"));
-    rmSync(OUT, { recursive: true, force: true });
+    rmSync(DRAWN, { recursive: true, force: true });
+    mkdirSync(DRAWN, { recursive: true });
   });
   afterAll(async () => {
     if (browser) await guard.close("browser teardown", () => browser.close());
@@ -474,41 +444,20 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
     ]);
   });
 
-  it("commits a golden for each page, width and scheme the page has, and no other", () => {
-    const want = pages
-      .flatMap((p) =>
-        p.widths.flatMap((w) =>
-          p.schemes.map((s) => `${name(p.id, w, s)}.png`),
-        ),
-      )
-      .concat(
-        FIRST_SCREEN.flatMap((id) =>
-          FIRST_SCREEN_WIDTHS.flatMap((w) =>
-            FIRST_SCREEN_SCHEMES.map(
-              (s) => `${name(`first-screen-${id}`, w, s)}.png`,
-            ),
-          ),
-        ),
-      )
-      .sort();
-    if (UPDATE) return;
-    expect(readdirSync(GOLDENS).sort()).toEqual(want);
-  });
-
   for (const page of pages)
     for (const width of page.widths)
       for (const scheme of page.schemes)
         drive(
-          `${page.id} at ${width} px, ${scheme}, has no touching blocks and matches its golden`,
+          `${page.id} at ${width} px, ${scheme}, has no touching blocks, and is drawn`,
           async () => {
             const tab = await open(page, width, scheme);
             try {
-              // The guard first, so a page with touching blocks says which two before its pixels differ.
+              // Kept before the guard, so a page that fails it can be looked at.
+              keep(name(page.id, width, scheme), await shot(tab));
               expect(
                 await gaps(tab, page, width, scheme),
                 `${page.id}: adjacent top-level blocks closer than their scale's minimum (layout-checks.ts, GAP_MIN)`,
               ).toEqual([]);
-              check(name(page.id, width, scheme), await shot(tab));
             } finally {
               await closeContext(tab.context());
             }
@@ -555,7 +504,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
                 caret: "hide",
               });
               guard.at("compare");
-              check(name(`first-screen-${id}`, width, scheme), image);
+              keep(name(`first-screen-${id}`, width, scheme), image);
             } finally {
               await closeContext(tab.context());
             }
@@ -563,15 +512,47 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
         );
   }
 
+  it("drew each page, width and scheme the page has, and no other", () => {
+    const want = pages
+      .flatMap((p) =>
+        p.widths.flatMap((w) =>
+          p.schemes.map((s) => `${name(p.id, w, s)}.png`),
+        ),
+      )
+      .concat(
+        FIRST_SCREEN.flatMap((id) =>
+          FIRST_SCREEN_WIDTHS.flatMap((w) =>
+            FIRST_SCREEN_SCHEMES.map(
+              (s) => `${name(`first-screen-${id}`, w, s)}.png`,
+            ),
+          ),
+        ),
+      )
+      .sort();
+    expect(readdirSync(DRAWN).sort()).toEqual(want);
+  });
+
   describe("the comparison fails on a real change", () => {
     const KEY = name("receipt-deal", 393, "light");
     const deal = (): VisualPage => pages.find((p) => p.id === "receipt-deal")!;
-    const golden = (): Buffer => readFileSync(join(GOLDENS, `${KEY}.png`));
+    // This run's own drawing of the page; drawn here when the case runs alone.
+    const golden = async (): Promise<Buffer> => {
+      const file = join(DRAWN, `${KEY}.png`);
+      if (!existsSync(file)) {
+        const tab = await open(deal(), 393, "light");
+        try {
+          keep(KEY, await shot(tab));
+        } finally {
+          await closeContext(tab.context());
+        }
+      }
+      return readFileSync(file);
+    };
 
     drive("the page drawn again passes", async () => {
       const tab = await open(deal(), 393, "light");
       try {
-        const verdict = judge(KEY, golden(), await shot(tab));
+        const verdict = judge(KEY, await golden(), await shot(tab));
         expect(verdict.ok, verdict.message).toBe(true);
       } finally {
         await closeContext(tab.context());

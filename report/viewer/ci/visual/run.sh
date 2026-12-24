@@ -17,7 +17,7 @@ repo="$(cd "$here/../.." && pwd)"
 if [ "${CV_VISUAL_INSIDE:-}" != 1 ]; then
   # Failure images are this run's only: an earlier run's are gone before
   # Docker starts, so a run that fails before drawing leaves none behind.
-  rm -rf "$repo/ts/test/visual/out"
+  rm -rf "$repo/ts/test/visual/out" "$repo/ts/test/visual/drawn"
   command -v docker >/dev/null || {
     echo "error: the pixel goldens run in the pinned image ($VISUAL_IMAGE) through Docker; install Docker Desktop or Colima (docs/visual-goldens.md)" >&2
     exit 1
@@ -51,7 +51,7 @@ if [ "${CV_VISUAL_INSIDE:-}" != 1 ]; then
     --ipc=host \
     -v "$repo:/work" -v /work/ts/node_modules -w /work/ts \
     -e HOST_OWNER="$(id -u):$(id -g)" \
-    -e CV_VISUAL_INSIDE=1 -e UPDATE_GOLDENS="${UPDATE_GOLDENS:-}" -e CI="${CI:-}" \
+    -e CV_VISUAL_INSIDE=1 -e CI="${CI:-}" \
     -e HOME=/tmp/home -e npm_config_cache=/tmp/npm-cache \
     "$VISUAL_IMAGE" bash /work/ci/visual/run.sh "$@"
 fi
@@ -69,7 +69,7 @@ esac
 give_back() {
   [ -n "${HOST_OWNER:-}" ] || return 0
   [ -e "$repo/ts/test/visual/out" ] && chown -R "$HOST_OWNER" "$repo/ts/test/visual/out"
-  [ "${UPDATE_GOLDENS:-}" = 1 ] && chown -R "$HOST_OWNER" "$repo/ts/test/goldens/visual"
+  [ -e "$repo/ts/test/visual/drawn" ] && chown -R "$HOST_OWNER" "$repo/ts/test/visual/drawn"
   return 0
 }
 trap give_back EXIT

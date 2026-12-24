@@ -9,7 +9,7 @@
 #   scripts/ci-local.sh
 #   scripts/ci-local.sh --full   # every suite and check, as before a pull request
 #                                # could be relied on; ts/ on Node 24 only; the
-#                                # pixel goldens need Docker (ci/visual/run.sh)
+#                                # page screenshots need Docker (ci/visual/run.sh)
 #   scripts/ci-local.sh --ack https://github.com/OWNER/REPO/pull/N
 #                                # also names a downstream pull request for
 #                                # the downstream wording check (repeatable;
@@ -67,8 +67,14 @@ cleanup() {
     cp "$tmp/pageruntime.go" go/pageruntime/pageruntime.go
     cp "$tmp/runtime-style-hashes.txt" go/emitter/runtime-style-hashes.txt
   fi
+  if [ -n "${visual:-}" ]; then
+    git worktree remove --force "$visual/tree" 2>/dev/null || true
+    rm -rf "$visual"
+  fi
   rm -rf "$tmp"
 }
+# Set only by the screenshot comparison below; never taken from the environment.
+visual=
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 aac=https://github.com/action-state-group/agent-action-capsule.git
@@ -401,8 +407,15 @@ fi
 
 # ci.yml: visual. Needs Docker; run --full under the machine gate with containers.
 if $full; then
-  phase "ci/visual/run.sh"
-  env -u UPDATE_GOLDENS ci/visual/run.sh # compare, never redraw
+  phase "ci/visual: draw the base and this checkout, compare"
+  mkdir -p "$HOME/.cache"
+  visual=$(mktemp -d "$HOME/.cache/cv-visual.XXXXXX") # under HOME: Colima mounts nothing else
+  base=$(git merge-base HEAD origin/main)
+  git worktree add -q --detach "$visual/tree" "$base"
+  ci/visual/draw.sh "$visual/tree/report/viewer" "$visual/base"
+  ci/visual/draw.sh "$PWD" "$visual/head"
+  # The pictures of a difference stay in the ignored ts/test/visual/out/.
+  node ci/visual/compare.mjs --since "$base" --base "$visual/base" --head "$visual/head" --out ts/test/visual/out
 fi
 
 phase "done"

@@ -2,7 +2,7 @@ name: viewer
 
 # The capsule-viewer, imported with its history into report/viewer/ (evidencebook#1629,
 # docs/design/viewer-import.md): the Python package and its tests, the JavaScript
-# tests, the npm package in ts/, the pixel goldens, the Go module in go/ and the
+# tests, the npm package in ts/, the page screenshots, the Go module in go/ and the
 # page runtime it ships. Each job runs in report/viewer. The jobs run on every
 # push to main and on a pull request that touches the viewer's paths, and
 # `viewer result` is the one check to require. The viewer is released by the
@@ -39,11 +39,28 @@ jobs:
       # Whether a pull request's changes can run a selection of the ts tests
       # (.github/scripts/viewer-ts-affected.sh); anything else runs them all.
       ts: ${{ steps.changes.outputs.ts }}
+      # The one commit the page screenshots are compared with: a pull request's
+      # base, the branch head before a push, main for a manual run.
+      visual_base: ${{ steps.visual.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # A pull request's merge commit and its first parent, the base.
           fetch-depth: 2
+      - name: Screenshot base
+        id: visual
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base=$(git rev-parse HEAD^1) ;;
+            push) base=$BEFORE ;;
+            *) base=$(git ls-remote origin refs/heads/main | cut -f1) ;;
+          esac
+          # A new branch has no head before the push.
+          [[ -n "$base" && ! "$base" =~ ^0+$ ]] || base=$(git rev-parse HEAD^1)
+          echo "base=$base" >> "$GITHUB_OUTPUT"
       - name: Changes
         id: changes
         env:
@@ -264,31 +281,76 @@ jobs:
       - if: matrix.shard == 3 && matrix.node == '24'
         run: ../scripts/tests/regen-goldens-test.sh
 
-  viewer-visual:
+  viewer-visual-draw:
+    # The page screenshots of the base commit and of this one, each drawn by
+    # that commit's own harness (docs/visual-goldens.md). Nothing is committed.
     needs: [changes]
     if: needs.changes.outputs.run == 'true'
-    defaults:
-      run:
-        working-directory: report/viewer
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
-        # The image's Node; one shard. Named so the artifact stays distinct if
-        # the matrix grows.
-        node: ["24"]
-        shard: [1]
-    name: viewer visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
+        side: [base, head]
+    name: viewer visual draw (${{ matrix.side }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # run.sh's Docker memory floor (#951), on a fake docker.
-      - run: scripts/tests/visual-run-memory-test.sh
-      - run: ci/visual/run.sh
-      - if: failure()
+      - if: matrix.side == 'head'
+        run: report/viewer/scripts/tests/visual-run-memory-test.sh
+      - name: Draw
+        env:
+          SIDE: ${{ matrix.side }}
+          BASE: ${{ needs.changes.outputs.visual_base }}
+        run: |
+          tree=$GITHUB_WORKSPACE
+          if [[ "$SIDE" == base ]]; then
+            git fetch --depth=1 origin "$BASE"
+            tree=$RUNNER_TEMP/base
+            git worktree add --detach "$tree" "$BASE"
+          fi
+          report/viewer/ci/visual/draw.sh "$tree/report/viewer" "$RUNNER_TEMP/drawn"
+      - if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: viewer-visual-goldens-node${{ matrix.node }}-shard${{ matrix.shard }}
-          path: report/viewer/ts/test/visual/out/
+          name: viewer-visual-drawn-${{ matrix.side }}
+          path: ${{ runner.temp }}/drawn/
+          if-no-files-found: ignore
+
+  viewer-visual:
+    # Skipped when a drawing failed; `viewer result` needs the draw job too, so
+    # that failure fails it.
+    name: viewer visual
+    needs: [changes, viewer-visual-draw]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: viewer-visual-drawn-base
+          path: ${{ runner.temp }}/base
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: viewer-visual-drawn-head
+          path: ${{ runner.temp }}/head
+      - name: Compare
+        env:
+          BASE: ${{ needs.changes.outputs.visual_base }}
+        run: |
+          git fetch --depth=1 origin "$BASE"
+          # Only a declaration this change adds counts.
+          node report/viewer/ci/visual/compare.mjs --since "$BASE" --base "$RUNNER_TEMP/base" \
+            --head "$RUNNER_TEMP/head" --out "$RUNNER_TEMP/diff"
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: viewer-visual-diff
+          path: ${{ runner.temp }}/diff/
           if-no-files-found: ignore
 
   viewer-go:
@@ -356,7 +418,7 @@ jobs:
     # no job failed or was cancelled (a job it skipped counts as passed).
     name: viewer result
     if: always()
-    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
+    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual-draw, viewer-visual, viewer-go, viewer-pageruntime]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -374,7 +436,7 @@ jobs:
     # one issue. A cancelled run is not reported.
     name: viewer red main run
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
+    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual-draw, viewer-visual, viewer-go, viewer-pageruntime]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

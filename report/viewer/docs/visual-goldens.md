@@ -1,10 +1,26 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-# Pixel goldens of the page kinds
+# Page screenshots
 
-CI compares screenshots of the twenty-one page kinds the viewer ships with checked-in
-goldens, pixel by pixel, so a layout drift from the designs fails a pull request
-(capsule-viewer#879). The other PNGs in the repository stay review pictures
-(tests/goldens/README.md).
+CI draws screenshots of the twenty-one page kinds the viewer ships at the base
+commit and at the head of a pull request and compares them pixel by pixel, so a
+layout change nobody declared fails (capsule-viewer#879, actionstate#3086). No
+screenshot is committed.
+
+## Declaring a change
+
+A pull request that means to change a page adds one file
+`ci/visual/changes/<issue-or-change-name>.txt` naming each changed page, one per
+line (`receipt-deal-393-dark`; `#` starts a comment). A new or removed page is a
+change too. Only files the pull request adds count. A changed page that is not
+named fails, and so does a named page that did not change.
+
+The `viewer visual` job uploads the `viewer-visual-diff` artifact: open its
+`index.html` for the before, after and difference picture of every changed page.
+The reviewer checks that page list against the declaration.
+
+The nightly compares its drawing with the previous nightly's: two pull requests
+that each passed can combine into a layout neither showed. A difference no pull
+request merged in between declared fails it.
 
 | Page | Fixture | Host page | Must have drawn | Schemes |
 |---|---|---|---|---|
@@ -28,8 +44,8 @@ goldens, pixel by pixel, so a layout drift from the designs fails a pull request
 | history-card-standalone-v6 | the same `/6` card in the sealed bundle `tests/testdata/standard-history/v6-counts-by-kind-shared.{bundle,verify}.json` (a real capsulectl cut) | the standalone `standard_history_card.js` module on a bare kit page, the host of `js-tests/standard_history_6_card.test.js` | `[data-level="L0"] .cv-sh` | light |
 
 Each is drawn at 393 and 1280 px, and a report at 1440 px too, the design
-target's wide screen (capsule-viewer#942), full page, every toggle closed: 99
-goldens in `ts/test/goldens/visual/<page>-<width>-<scheme>.png`. A page's
+target's wide screen (capsule-viewer#942), full page, every toggle closed, to
+`ts/test/visual/drawn/<page>-<width>-<scheme>.png`. A page's
 widths are one list (`widths` in `ts/test/helpers/visual-pages.ts`) for its
 goldens and its geometry rules alike. A receipt is dark only in
 a host that declares `color-scheme: light dark` (the Mesh saved page does), so
@@ -71,9 +87,10 @@ page is drawn in another face. In the page the clock is fixed
 Math.random is seeded.
 
 ```sh
-ci/visual/run.sh                     # compare
-UPDATE_GOLDENS=1 ci/visual/run.sh    # redraw every golden (the only writer)
+ci/visual/run.sh                     # draw every page into ts/test/visual/drawn/
 ci/visual/run.sh -t "receipt-deal"   # arguments go to vitest
+ci/visual/draw.sh <checkout>/report/viewer <out>   # a checkout's drawing, with its own harness
+node ci/visual/compare.mjs --base <dir> --head <dir> --out <dir> [ci/visual/changes/x.txt]
 ```
 
 `run.sh` starts the image with Docker and runs itself inside it; ts/'s
@@ -81,7 +98,8 @@ dependencies are installed into a container volume, so the host's
 `node_modules` never enter. The suite refuses to run outside the image
 (`CV_VISUAL_ENV` must name its digest), and refuses another architecture than
 arm64: it fails, never skips. CI runs it in the
-`visual` job of ci.yml (on `ubuntu-24.04-arm`), ts-full.yml and publish-ts.yml.
+viewer visual jobs of viewer.yml and viewer-nightly.yml (on `ubuntu-24.04-arm`) and
+in publish-ts.yml.
 
 ### On a Mac
 
@@ -100,27 +118,23 @@ the context must be a local VM that mounts this checkout at the same path, as
 Colima and Docker Desktop do for your home directory.
 An Intel Mac would need emulation and is refused by the architecture check.
 
-## When a golden differs
+## When a page differs
 
-The failure names the page, width and scheme, says whether the size changed
-(both sizes) or how many pixels differ, and names two files in
-`ts/test/visual/out/` (gitignored, cleared at each run):
+The compare step lists every changed page and fails on one that is not declared,
+or a declared one that did not change. Its artifact, `viewer-visual-diff`, holds
+`index.html` and, for each changed page:
 
-- `<page>-<width>-<scheme>.actual.png`, the fresh screenshot;
-- `<page>-<width>-<scheme>.diff.png`, the golden dimmed, each differing pixel
-  red, and where the sizes differ, the area only one image covers magenta.
+- `<page>-<width>-<scheme>.before.png` and `.after.png`,
+- `<page>-<width>-<scheme>.diff.png`, the base image dimmed, each differing pixel
+  red, and area only one of the two images covers magenta.
 
-CI uploads that folder on a failure as the artifact
-`visual-goldens-node<node>-shard<shard>` (`visual-goldens-nightly-...` from
-ts-full.yml, `visual-goldens-publish-...` from publish-ts.yml).
-
-If the change is intended, redraw with `UPDATE_GOLDENS=1 ci/visual/run.sh` and
-commit the new PNGs in the same pull request; the pull request template asks
-you to list them for design review.
+If the change is intended, declare the page (above). The drawings themselves are
+the `viewer-visual-drawn-base` and `-head` artifacts, uploaded when a drawing
+failed too (a block-gap violation, a page that did not draw).
 
 ## Tolerance
 
-A pixel counts as changed when any of its channels differs from the golden by
+A pixel counts as changed when any of its channels differs from the base drawing by
 more than 4 levels (`CHANNEL_DELTA`); one changed pixel fails, and so does any
 size change (`MAX_DIFFERING = 0`).
 

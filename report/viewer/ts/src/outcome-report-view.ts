@@ -1025,6 +1025,8 @@ function conversationBody(
       criterion.claim === undefined
         ? undefined
         : withheldMark(criterion.claim, w);
+    // Nothing opens from a row, so it has no opening triangle.
+    if (mark !== undefined) mark.dataset.row = "";
     if (mark !== undefined) verdictCell.append(mark);
     if (help !== undefined) verdictCell.append(el("small", "vhelp", help));
     tr.append(verdictCell);
