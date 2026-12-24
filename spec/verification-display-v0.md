@@ -152,8 +152,16 @@ checkpointed (below). The state follows that verdict, so it
 covers the bundle's own checks: records, signatures, graph closure, the checkpoint, interval
 coverage, per-record membership and disclosures. A countersignature is not one of them; its
 line appears in the lists of section 6.1 and never changes the state, so a countersignature
-anyone appends cannot turn a verified page into a failed one. A witness receipt is not one of
-them either, with one exception: a receipt that fails still makes the strict verdict
+anyone appends cannot turn a verified page into a failed one. The producer signatures on the
+other side's records, where a file carries them beside its own in an extension
+(`x-deal-v1-counterparty-half`, the other side's part of a two-party copy), do count, although
+they are not the bundle's own checks either. A countersignature is someone's later statement
+about the file, and adds no record. The other side's part is records, signed as the file's own
+are, that the page's presentation can draw as part of what happened, so the page does not state
+more trust than their signatures support: where one fails, or the part cannot be read, the state
+is failed; where one is not checked, a state that would be verified is incomplete. They never
+make the state better than the bundle's own checks give. A witness receipt is not one of
+the bundle's own checks either, with one exception: a receipt that fails still makes the strict verdict
 `invalid`, as the bundle draft says. A receipt that is absent, that this page could not check
 or that covers only part of the log leaves the strict verdict as it was and changes only how a
 `valid` verdict is drawn, as follows.
