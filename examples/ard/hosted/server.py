@@ -12,17 +12,25 @@ Environment: ``ARD_HOSTED_BUCKET`` (the bucket; with ``ARD_HOSTED_STORE_DIR`` a 
 ``ARD_HOSTED_BOOK`` (``fork`` or ``shared``), ``PORT``. No key, seed or file content is printed or logged: only names and sizes."""
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import datetime, timezone
 import os
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
+from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
+
+# Scenario B's hosted sellers count in US dollars, as the demo's main run does (payment simulated). party.CURRENCY is read when
+# the modules below load (evidencebook#1820).
+if os.environ.get("ARD_SCENARIO") == "b":
+    os.environ.setdefault("ARD_RAIL", "ucp")
 
 import books as bk  # noqa: E402
 import evidence_http  # noqa: E402
@@ -82,13 +90,68 @@ def _due_within(due, seconds: float) -> bool:
     return (at - datetime.now(timezone.utc)).total_seconds() < seconds
 
 
+#: The sellers a hosted service can be: scenario A's two, and scenario B's two (run with ``ARD_SCENARIO=b``).
+SELLER_NAMES = ("alder", "kestrel", "tallbrook", "sparrow")
+#: Standing terms only the hosted server loads: a hosted seller has no owner to ask (evidencebook#1820).
+HOSTED_TERMS = Path(__file__).resolve().parent / "terms"
+#: The names scenario B's two sellers are listed and shown under (listing/build.py PUBLIC; Sherlock on actionstate#3118).
+PUBLIC_NAMES = {"tallbrook": "Brackwillow Desk Supply", "sparrow": "Marlowick Refurb"}
+#: Said with every offer, so the buyer reads it before agreeing: the offer states returns and a warranty this seller refuses.
+RECORDED_ONLY = "In the guest run these terms are recorded only: the hosted seller takes no return or warranty claim."
+#: The adjudicator as an agreement names it (key id, rules), kept in the seller's folder. Public: a hosted seller never
+#: holds the adjudicator's private key.
+ADJUDICATOR_FILE = "adjudicator.json"
+
+
+def offer_terms_file(seller: str) -> Path:
+    """The offer-terms file a hosted scenario B seller negotiates under."""
+    import seller_b as sb
+
+    own = HOSTED_TERMS / f"{seller}.md"
+    return own if own.is_file() else sb.TERMS_DIR / f"{seller}.md"
+
+
+def seller_agent_class():
+    """``flow.SellerAgent`` whose scenario B negotiation needs no adjudicator key and no owner."""
+    import flow
+
+    class HostedSellerAgent(flow.SellerAgent):
+        def negotiation(self):
+            if flow.SCENARIO != "b":
+                return None
+            import offer_terms as ot
+            import seller_b as sb
+
+            named = json.loads((Path(self.home) / self.name / ADJUDICATOR_FILE).read_text())
+            b = sb.SellerB(self.home, self.party, ot.load(offer_terms_file(self.name)), named,
+                           flow.SELLERS[self.name]["terms_pack"])
+            import authorize as az
+
+            if az.sealed_digest(self.party, b.t) != b.t.digest:  # a file edited since the seed sealed it sells nothing
+                raise RuntimeError(f"{self.name}: the offer terms file is not the one sealed at seed: seed again")
+            b._price_code = lambda *_: None  # no hosted checkout takes a code; the buyer pays on the simulated rail
+            b.keeps_agreements = False  # as flow.SellerAgent: the buyer's agreement is its own step's
+            b.tell = self.event
+            answer = b._answer
+
+            def said(th, thread, doc):
+                if doc.get("kind") == "offer":
+                    why = doc.get("why") or {}
+                    doc = {**doc, "why": {**why, "rule": " ".join(filter(None, (why.get("rule"), RECORDED_ONLY)))}}
+                return answer(th, thread, doc)
+
+            b._answer = said
+            return b
+
+    return HostedSellerAgent
+
+
 class HostedAgent:
     refused = False  # set while a round runs when the witness refuses the chain (class default: a test builds the agent without __init__)
     """One book's seller agent, driven request by request: its loop body is one :meth:`round` (a request to
     ``flow.SellerAgent``'s steps, then the cadence-gated card publication). Built once per loaded book."""
 
     def __init__(self, home: Path, seller: str):
-        import flow
         import party as party_mod
 
         self.seller, self.last_card, self.card_now, self.last_stamp = seller, float("-inf"), False, float("-inf")
@@ -99,7 +162,7 @@ class HostedAgent:
         try:
             for n in saved:
                 setattr(party_mod.Party, n, self._watched(n, saved[n]))
-            self.agent = flow.SellerAgent(home, seller, start=False, hosted=True)
+            self.agent = seller_agent_class()(home, seller, start=False, hosted=True)
         finally:
             for n, f in saved.items():
                 setattr(party_mod.Party, n, f)
@@ -154,7 +217,9 @@ class HostedAgent:
 
     def round(self) -> None:
         a = self.agent
-        for what, step in (("taking the buyer's offer", a._offers), ("keeping the buyer's agreement", a._agreements),
+        negotiation = getattr(a, "b", None)  # scenario B: asks and counters, as flow.SellerAgent's own loop takes them
+        for what, step in (*((("answering the buyer's ask or counter", negotiation.step),) if negotiation else ()),
+                           ("taking the buyer's offer", a._offers), ("keeping the buyer's agreement", a._agreements),
                            ("taking the payment and delivering", a._payments),
                            ("keeping the buyer's statement", a._statements), ("keeping the dispute", a._disputes),
                            ("answering the adjudicator's request for your books", a._requests),
@@ -215,20 +280,38 @@ def base_pages(root: Path, seller: str, origin: str):
 class PublicPages:
     """ASGI: the unsigned public pages (and ``/health``); everything else goes to the signed MCP app."""
 
-    def __init__(self, app, get):
-        self.app, self.get = app, get
+    def __init__(self, app, get, asks=None):
+        self.app, self.get, self.asks = app, get, asks
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope["method"] == "GET":
             path = scope["path"]
             body = b"ok" if path == HEALTH else build_info() if path == BUILD else (
                 self.get(path) if path == "/.well-known/ard.json" or path.startswith("/commitments/") else None)
+            ctype = b"text/plain" if path == HEALTH else b"application/json"
+            if path == "/asks" and self.asks is not None:
+                body, ctype = await asyncio.to_thread(self.asks), b"text/html; charset=utf-8"
             if body is not None:
-                ctype = b"text/plain" if path == HEALTH else b"application/json"
                 await send({"type": "http.response.start", "status": 200, "headers": [
                     (b"content-type", ctype), (b"content-length", str(len(body)).encode()), (b"cache-control", b"no-store")]})
                 return await send({"type": "http.response.body", "body": body})
         await self.app(scope, receive, send)
+
+
+def asks_window(seller: str, store: state.ObjectStore) -> Callable[[], bytes]:
+    """``GET /asks`` (scenario B): the shared book's incoming asks, read from a copy of its stored snapshot: no round runs
+    and nothing is written."""
+    from endpoint import asks, asks_page
+
+    def page() -> bytes:
+        got = store.get(f"live/{seller}.tar")  # none until a guest has written
+        seen = []
+        if got is not None:
+            with tempfile.TemporaryDirectory() as tmp:
+                state.unpack(got[0], Path(tmp))
+                seen = asks(Path(tmp), seller)
+        return asks_page(PUBLIC_NAMES[seller], seen)
+    return page
 
 
 def public_hosts(origin: str) -> tuple[str, ...]:
@@ -259,7 +342,7 @@ def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mo
     get = base_pages(root, seller, origin)
     hosts = public_hosts(origin)
     ep = HostedEndpoint(provider, seller, get, address=hostlimits.ADDRESS.get, public_hosts=hosts)
-    app = PublicPages(ep.app(), get)
+    app = PublicPages(ep.app(), get, asks_window(seller, store) if os.environ.get("ARD_SCENARIO") == "b" else None)
     if evidence_http.enabled():  # default off (evidencebook-skills#1203): a seller without the switch serves none of its paths
         signer = evidence_http.Signer(root / "base" / seller / "deal" / "signing.seed")
         provider.reserve = evidence_http.reserve_for(seller)
@@ -284,6 +367,12 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
         raise SystemExit(f"{home} holds {seller}'s profile from a seed that did not finish: delete it, then run the seed again")
     named = adj.Adjudicator(home).create().named()
     s = pt.Party(home, seller).create("node", neutral=True, witness=False)
+    if flow.SCENARIO == "b":  # the negotiation's two inputs a restored book must hold: the public naming, the sealed terms
+        import authorize as az
+        import offer_terms as ot
+
+        (home / seller / ADJUDICATOR_FILE).write_text(json.dumps(named))
+        az.seal_terms(s, ot.load(offer_terms_file(seller)))
     b = pt.Party(home, sample_buyer(seller)).create("person", neutral=True, witness=False)
     window_end = int(time.time()) + sd.MAKE_S
     errors: list[str] = []
@@ -314,7 +403,7 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
         time.sleep(1)
     held_from = sd._floor_minute(window_end) + 60
     (home / HELD_FROM).write_text(str(held_from))
-    agent = flow.SellerAgent(home, seller, start=False, hosted=True)  # waits for the held-from minute, then cuts the card and commitment
+    agent = seller_agent_class()(home, seller, start=False, hosted=True)  # waits for the held-from minute, then cuts the card and commitment
     agent.stop()
     state.Book(store, seller, home).publish_base()
     say(f"{seller}: base published (sample history {SAMPLE_DEALS[seller]} deals)")
@@ -363,12 +452,12 @@ USAGE = ("usage: server.py serve|seed <alder|kestrel>\n"
 
 
 def main(argv: list[str]) -> None:
-    if len(argv) >= 3 and argv[1] == "publish" and set(argv[2:]) <= {"alder", "kestrel"}:
+    if len(argv) >= 3 and argv[1] == "publish" and set(argv[2:]) <= set(SELLER_NAMES):
         import publish
 
         publish.publish(store_from_env(), argv[2:])
         return
-    if len(argv) == 5 and argv[1] == "restore" and argv[2] in ("alder", "kestrel") and argv[4].isdigit():
+    if len(argv) == 5 and argv[1] == "restore" and argv[2] in SELLER_NAMES and argv[4].isdigit():
         import publish
 
         print(f"restored; base generation {publish.restore(store_from_env(), argv[2], argv[3], int(argv[4]))}")

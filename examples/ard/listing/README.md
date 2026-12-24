@@ -1,10 +1,11 @@
 # A static, read-only listing of the demo sellers
 
-`build.py` writes the files that let a public ARD registry find the two hosted demo sellers. It publishes nothing: putting
-the tree on a host, and telling a registry about it, are separate steps taken by the person who operates the listing.
+`build.py` writes the files that let a public ARD registry find the hosted demo sellers. It publishes nothing: putting the
+tree on a host, and telling a registry about it, are separate steps taken by the person who operates the listing.
 
-Both sellers are **fictional demo sellers** of conference badges. Their history is sample history and the payment rail is
-simulated: no goods exist and no money moves.
+All of them are **fictional demo sellers**: two of conference badges, listed by default, and two of scenario B (a dock
+seller, and a seller of refurbished docks and used laptops), added with `--source`. Their history is sample history and the
+payment rail is simulated: no goods exist and no money moves.
 
 ## Build
 
@@ -17,8 +18,19 @@ cd "$ARD_EVIDENCEBOOK/examples/ard/listing"
 python3 build.py --origin https://demo.example.ai --publisher demo.example.ai --out tree
 ```
 
-`--publisher` is the domain inside each identifier (`urn:air:<publisher>:print:<name>`): the origin's host or its parent.
+`--publisher` is the domain inside each identifier (`urn:air:<publisher>:<kind>:<name>`, kind being `print`, `docks` or `refurb`): the origin's host or its
+parent.
 Pick one you will keep, because the identifiers name it.
+
+The two scenario B sellers are added by naming where each is served:
+
+```bash
+python3 build.py --origin https://demo.example.ai --publisher demo.example.ai --out tree \
+  --source tallbrook=https://tallbrook.example.ai --source sparrow=https://sparrow.example.ai
+```
+
+They are listed as `brackwillow` (Brackwillow Desk Supply) and `marlowick` (Marlowick Refurb). Give `--check` the same
+`--source` arguments.
 
 The tree holds:
 

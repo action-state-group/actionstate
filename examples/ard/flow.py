@@ -230,7 +230,7 @@ class SellerAgent:
         """What this seller's delivery record says and states: the cast's story on the local run (Kestrel's short delivery and
         its dispute, RUNBOOK.md Run 6); in full, stating nothing of its own on the delivered row, for a hosted seller, whose
         guest cannot dispute (cast.FULL_SHIP). In scenario B, what the deal agreed to sell (cast.SHIPS_B_PRODUCT)."""
-        if self.hosted:
+        if self.hosted and SCENARIO != "b":  # scenario B ships what was agreed, hosted or not (#1820)
             return {"observed": FULL_SHIP[0], "shipped": FULL_SHIP[1], "states": {}}
         th = self.b.thread_of(deal_id) if deal_id and self.b is not None else None
         ships = SHIPS_B_PRODUCT.get((self.name, th.product)) if th is not None else None
