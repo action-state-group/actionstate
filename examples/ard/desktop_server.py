@@ -2354,8 +2354,6 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
     checkout, and the order is placed only at exactly that total. The person's dialog is the approval, as ``ard_ucp_buy``'s."""
     if not agreed.code:
         raise RuntimeError(f"{name} sent no code for the agreed price, so nothing was ordered. Ask {name} for its offer again.")
-    if any(d.deal_id == agreed.deal_id for d in s.deals):  # its code is spent: refuse before asking them to approve (#2448)
-        raise Said(f"{ucp_shopper.CODE_WORDS['discount_code_used'].format(seller=name)} {ucp_demo.NOTE}")
     if not _window_running({"id": key}, strict=True):
         raise Said(f"{name}'s window is not running, so nothing was ordered. Start it, then order. {ucp_demo.NOTE}")
     product = product or _b_product(key)  # read with the agreement (_pay_b): a later ask about another item must not change this deal's
