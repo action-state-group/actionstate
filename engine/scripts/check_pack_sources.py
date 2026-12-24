@@ -63,7 +63,7 @@ def check(source: Path, compiler: Path, out: Path) -> list[str]:
         check=False,
     )
     if result.returncode != 0:
-        return [f"{name}: pack_compile.py refused it: {result.stdout.strip() or result.stderr.strip()}"]
+        return [f"{name}: pack_compile.py refused it: {result.stderr.strip() or result.stdout.strip()}"]  # stderr has the traceback; a refusal says only stdout
     problems = []
     try:
         validate_evidence_contract(json.loads((out / "contract.json").read_text()))

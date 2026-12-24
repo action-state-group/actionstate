@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -8,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/action-state-group/actionstate/engine/go/guard/external"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // ownStep is a failure of the engine's own step (reading stdin, writing its
@@ -49,9 +51,26 @@ type failureObject struct {
 	ErrorClass       string     `json:"error_class"`
 }
 
-func writeFailure(stdout io.Writer, err error) {
-	o := failureObject{SpecVersion: "capsule-cli-result/v1", AvailableActions: []struct{}{},
+// refusedInput is the object for what a command was given.
+func refusedInput() failureObject {
+	return failureObject{SpecVersion: "capsule-cli-result/v1", AvailableActions: []struct{}{},
 		Requirement: "input", ErrorClass: "invalid_input", Reason: "Something in the request was not right."}
+}
+
+// refusalJSON is pack.ValidationJSON's refusal with the failure object's members
+// in the same object, as compiler/pack_compile.py prints it (actionstate#3181).
+func refusalJSON(issues []string) ([]byte, error) {
+	members, err := json.MarshalIndent(refusedInput(), "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	out := bytes.TrimSuffix(pack.ValidationJSON(issues), []byte("\n}\n"))
+	out = append(append(out, ','), members[1:]...)
+	return append(out, '\n'), nil
+}
+
+func writeFailure(stdout io.Writer, err error) {
+	o := refusedInput()
 	var own ownStep
 	if errors.As(err, &own) || errors.Is(err, external.ErrDefect) {
 		o.Requirement, o.ErrorClass = "other", "operation_failed"

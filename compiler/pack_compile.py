@@ -28,12 +28,16 @@ import argparse
 import datetime
 import functools
 import hashlib
-import importlib.util
 import json
 import pathlib
 import re
 import subprocess
 import sys
+
+import failure_exit
+
+if __name__ == "__main__":
+    failure_exit.guard()
 
 import yaml
 
@@ -1167,15 +1171,10 @@ def write_compiled(source, source_dir, out_abs, out_rel):
 
 
 def unreadable_source(cmd):
-    """The R1 failure object (python/evidencebook/failure.py, loaded by its path as examples/ard/r1.py loads it) beside
-    this script's own `valid` and `issues`, for a source it may not read."""
-    path = pathlib.Path(__file__).resolve().parents[1] / "python" / "evidencebook" / "failure.py"
-    spec = importlib.util.spec_from_file_location("compiler_evidencebook_failure", path)
-    helper = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(helper)
-    return helper.failure("other", retryable=True, actions=[f"pack_compile.py {cmd}"], valid=False,
-                          issues=["the pack source could not be read: permission denied",
-                                  "If it fails the same way again, stop and report it: the file's permissions need fixing."])
+    """The object for a source this script may not read, beside its own `valid` and `issues`."""
+    return failure_exit.failure("other", retryable=True, actions=[f"pack_compile.py {cmd}"], valid=False,
+                                issues=["the pack source could not be read: permission denied",
+                                        "If it fails the same way again, stop and report it: the file's permissions need fixing."])
 
 
 def main(argv):
@@ -1204,34 +1203,32 @@ def main(argv):
         issues = admission_pack.text_issues(text) + issues
 
     if args.cmd == "validate":
-        print(json.dumps({"valid": not issues, "issues": issues}, indent=2))
-        return 0 if not issues else 1
+        if issues:
+            return failure_exit.refused(issues)
+        print(json.dumps({"valid": True, "issues": []}, indent=2))
+        return 0
 
     if issues:
-        print(json.dumps({"valid": False, "issues": issues}, indent=2))
-        return 1
+        return failure_exit.refused(issues)
 
     if args.cmd == "project":
         if not live_pack.is_live(source):
-            print(json.dumps({"valid": False, "issues": ["project needs a pack source with scope.kind: live"]}, indent=2))
-            return 1
+            return failure_exit.refused(["project needs a pack source with scope.kind: live"], "refused")
         sys.stdout.buffer.write(live_pack.projection_bytes(source, args.source.parent))
         return 0
 
     try:
         out_abs, out_rel = resolve_out_dir(args.out)
     except ValueError as e:
-        print(json.dumps({"valid": False, "issues": [str(e)]}, indent=2))
-        return 1
+        return failure_exit.refused([str(e)])
 
     try:
         summary = write_compiled(source, args.source.parent, out_abs, out_rel)
     except (ValueError, wording_pack.PackError) as e:  # a pack the page refuses, or no capsulectl to ask
-        print(json.dumps({"valid": False, "issues": [str(e)]}, indent=2))
-        return 1
+        return failure_exit.refused([str(e)], "refused" if str(e) in (AFTER_THE_FACT, DEAL) else "input")
     print(json.dumps(summary, indent=2))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(failure_exit.run(main, sys.argv[1:]))
