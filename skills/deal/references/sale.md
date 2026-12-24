@@ -6,7 +6,8 @@ When the user knows which single item a sale is of, give it a reference:
 `deal offer --item-ref REF` on their offer, or `deal receive FILE --item-ref
 REF` on a buyer's offer to them.
 Once they have approved the commit check for one buyer, the commit check for
-another buyer with the same reference is refused. Give the same reference only
+another buyer with the same reference is refused: a selling rule, which the
+pin of [Setup](setup.md) names. Give the same reference only
 for the same single item (several of a kind get one each), and a new one when
 they relist. A deal's reference cannot be changed. It stays on their device.
 With no reference, the check can't tell whether two sales are of the same item:
