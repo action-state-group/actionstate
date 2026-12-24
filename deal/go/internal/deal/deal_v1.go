@@ -102,7 +102,7 @@ func v1Refusal(verb, dealID string) error {
 // errNotMigrated is what a v1 verb says on a deal store still in the old
 // layout, never the library's error (§3a, item 3).
 func errNotMigrated() error {
-	return fmt.Errorf("%w: %w", errNotMigratedSentinel, cli.InputError("This deal store is in an older layout, and x-deal-v1 deals (the default) need the new one. Nothing was changed. The person can move it, one-way: `deal set-version x-deal-v1 --migrate` (a backup is kept beside the store). Open deals keep their version and keep working."))
+	return fmt.Errorf("%w: %w", errNotMigratedSentinel, cli.InputError("This deal store is in an older layout, and x-deal-v1 deals (the default) need the new one. This move has not been made. The person can move it, one-way: `deal set-version x-deal-v1 --migrate` (a backup is kept beside the store). Open deals keep their version and keep working."))
 }
 
 // errNotMigratedSentinel marks errNotMigrated for errors.Is.
@@ -181,7 +181,7 @@ picks up where it stopped.`,
 					}
 					if !migrate {
 						return cli.InputError("x-deal-v1 deals need this deal store in a new layout. The move is one-way: afterwards older capsulectl builds, including one an app such as Muse or Goose bundles, will not open the store. A backup is written to " +
-							backup + " for the move itself; don't put it back afterwards. If the move stops part-way, the error says why; fix that and run the same command again. Your open deals keep working. Nothing was changed. If the person wants the move, run again with --migrate.")
+							backup + " for the move itself; don't put it back afterwards. If the move stops part-way, the error says why; fix that and run the same command again. Your open deals keep working. This move has not been made. If the person wants the move, run again with --migrate.")
 					}
 					// A v0 step stored without its checkpoint after a crash gets
 					// the checkpoint stamped with its own time before the
