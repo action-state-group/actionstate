@@ -839,7 +839,8 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		}
 		// A new payee the move's line does not name is said too (#3061), also one an earlier record
 		// already put on the deal, which given leaves out as copied.
-		if p := boundPayee(snap); newName(held, p) && (m.kind != "other" || !sameID("payee", p, cli.FirstNonEmpty(given.Payee, given.Name))) {
+		// "New" is what the rules compare: the leg's first payee, or its name where it has none.
+		if p := boundPayee(snap); p != "" && !sameID("payee", p, cli.FirstNonEmpty(held.Payee, held.Name)) && (m.kind != "other" || !sameID("payee", p, cli.FirstNonEmpty(given.Payee, given.Name))) {
 			m.otherPayee, m.newPayee = true, p
 		}
 		if m.kind != "other" {

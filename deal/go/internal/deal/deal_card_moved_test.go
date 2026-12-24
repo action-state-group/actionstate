@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -122,6 +123,42 @@ func TestANewPayeeBehindTheSameNameOnANewWebsiteIsSaid(t *testing.T) {
 		require.Len(t, card.Why, 2, "%q", card.Why)
 		assert.Equal(t, was, card.Why[1], "%q", card.Why)
 	}
+}
+
+// Whatever the order's shop is recorded as, a payee the rules find changed on a new website is
+// named on the card (evidencebook#3061).
+func TestEveryPayeeTheRulesFindChangedOnANewWebsiteIsNamed(t *testing.T) {
+	names := []string{"Lamp Shop", "Lamp Shop Ltd", "M. Torres"}
+	found := 0
+	for _, name := range names {
+		for _, payee := range append([]string{""}, names...) {
+			for _, now := range names {
+				for _, newName := range append([]string{""}, names...) {
+					for _, recorded := range []bool{false, true} {
+						first := dealWho{Name: name, Payee: payee, Domain: "lamps.example"}
+						state := dealState{who: first, legFirst: first}
+						if recorded {
+							state.who = dealWho{Name: name, Payee: now, Domain: "other.example"}
+						}
+						amount := int64(4320)
+						snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: newName, Payee: now, Domain: "other.example"}}
+						r := evaluateDeal(state, snap)
+						if !slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "payee_or_contact_changed" && d.Field == "payee" }) {
+							continue
+						}
+						found++
+						card := checkCard(cli.BuiltinWording(), state, snap, r, nil)
+						// The line about the site names the shop it claims to be, which the identity rules
+						// may read as the payee itself ("Lamp Shop" for "Lamp Shop Ltd").
+						text := strings.Join(card.Why, "\n")
+						named := strings.Contains(text, now) || newName != "" && sameID("payee", newName, now) && strings.Contains(text, newName)
+						assert.True(t, named, "%q %q -> %q %q recorded=%v: %q", name, payee, newName, now, recorded, text)
+					}
+				}
+			}
+		}
+	}
+	require.NotZero(t, found)
 }
 
 // The same site, or no site in the check, says nothing of a move.
