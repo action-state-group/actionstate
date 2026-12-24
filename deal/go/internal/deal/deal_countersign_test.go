@@ -154,6 +154,19 @@ func TestDealCountersignAttachesAndRendersTheSigner(t *testing.T) {
 	email, err := os.ReadFile(eml)
 	require.NoError(t, err)
 	assert.Contains(t, string(email), "Countersigned by Example Countersigner")
+	// Neither the page nor the mail carries where the directory file is (actionstate#3147).
+	page, err := os.ReadFile(html)
+	require.NoError(t, err)
+	assert.Contains(t, string(page), `"directory":"countersigners.json"`)
+	assert.NotContains(t, string(page), filepath.Dir(directory))
+	_, bodies, files := emailParts(t, email)
+	require.Contains(t, files, "receipt.html")
+	for ctype, body := range bodies {
+		assert.NotContains(t, body, filepath.Dir(directory), ctype)
+	}
+	for name, file := range files {
+		assert.NotContains(t, string(file), filepath.Dir(directory), name)
+	}
 
 	verified, err := invoke(t, "", "countersign", "verify", "--profile", "deal", "--directory", directory, bundlePath)
 	require.NoError(t, err, verified)
@@ -301,4 +314,21 @@ func TestDealSharedCopyIsNotCountersigned(t *testing.T) {
 	out := dealRun(t, "report", "--deal", dealID, "--html", html, "--share", "counterparty", "--to", "the shop")
 	assert.Equal(t, "not_countersigned", asView(t, out["countersign"]).Finding)
 	assert.Nil(t, pageCountersign(t, html), "the page's verify report checked no countersignature")
+}
+
+func TestShownDirectoryCarriesNoLocalPathOrSecret(t *testing.T) {
+	for source, want := range map[string]string{
+		"/Users/someone/deals/countersigners.json":            "countersigners.json",
+		"countersigners.json":                                 "countersigners.json",
+		"file:///Users/someone/countersigners.json":           "countersigners.json",
+		"https://example.test/dir/countersigners.json":        "https://example.test/dir/countersigners.json",
+		"https://u:secret@example.test/d.json?token=x#anchor": "https://example.test/d.json",
+		"file:///Users/someone/d.json?token=secret#a":         "d.json",
+		"other://u:secret@host?token=x":                       unnamedDirectory,
+		"https://u:se%zz@example.test/d.json":                 unnamedDirectory,
+		"file:///C:%5CUsers%5Csomeone%5Cd.json":               "d.json",
+		`C:\Users\someone\d.json`:                             "d.json",
+	} {
+		assert.Equal(t, want, shownDirectory(source), source)
+	}
 }
