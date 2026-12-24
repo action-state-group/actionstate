@@ -1,6 +1,6 @@
 module github.com/action-state-group/actionstate/report/go
 
-go 1.27.0
+go 1.27.5
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
@@ -51,7 +51,7 @@ require (
 	github.com/action-state-group/agent-action-capsule/go v0.33.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.25
 	github.com/action-state-group/capsule-evidence/go v0.12.0
-	github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b
+	github.com/action-state-group/checkpointed-local-log/go v0.11.0
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10

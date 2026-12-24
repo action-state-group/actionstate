@@ -1,0 +1,1 @@
+- The deal skill says what to tell the person when the `delivered` row of a report reads `not_met` (#2992).

@@ -108,6 +108,14 @@ func TestSendAndSettleAPayment(t *testing.T) {
 	assert.Contains(t, inputReason(t, err), "already sealed as leg")
 	_, err = buyer.store.SendPayment(ctx, dealID, SendIn{Check: check, PaymentRef: lnRef})
 	assert.Contains(t, inputReason(t, err), "is used: its payment was sealed as leg")
+
+	// With no send record (lost, or another machine's book), the book's own leg still refuses, with the same code.
+	_, err = buyer.store.cfg.DB.ExecContext(ctx, `DELETE FROM deal_v1_sends WHERE deal_id=? AND check_digest=?`, dealID, check)
+	require.NoError(t, err)
+	_, err = buyer.store.SendPayment(ctx, dealID, SendIn{Check: check, PaymentRef: lnRef})
+	require.ErrorAs(t, err, &ie)
+	assert.Equal(t, CodeCheckUsed, ie.Code)
+	assert.Contains(t, ie.Error(), "already has a payer leg")
 }
 
 func TestAFailedPaymentRewritesItsStep(t *testing.T) {

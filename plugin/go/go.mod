@@ -1,6 +1,6 @@
 module github.com/action-state-group/actionstate/plugin/go
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/action-state-group/actionstate/engine/go v0.44.1-0.20261223224446-6a3a59dfc466
@@ -14,7 +14,7 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b // indirect
+	github.com/action-state-group/checkpointed-local-log/go v0.11.0 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect

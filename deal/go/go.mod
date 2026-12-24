@@ -1,6 +1,6 @@
 module github.com/action-state-group/actionstate/deal/go
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/action-state-group/actionstate/engine/go v0.44.1-0.20261223224446-6a3a59dfc466
@@ -9,7 +9,7 @@ require (
 	github.com/action-state-group/agent-action-capsule/go v0.33.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.25
 	github.com/action-state-group/capsule-evidence/go v0.12.0
-	github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b
+	github.com/action-state-group/checkpointed-local-log/go v0.11.0
 	github.com/emersion/go-msgauth v0.7.0
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
