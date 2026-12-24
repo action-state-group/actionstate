@@ -356,9 +356,14 @@ const SLOT_CHECKS: ReadonlySet<string> = new Set([
 
 const BASE: Readonly<Record<string, string>> = PACK.entries;
 
-/** A word of the record pages' pack: a rung's name, what it proves, its command, a section heading. */
+/**
+ * A word of the record pages' pack: a rung's name, what it proves, its command, a section heading.
+ * History's own pack wins where it has the key: a History page holds no record bytes, so its rung 3
+ * names no algorithm (actionstate#3029).
+ */
 const recordWord = (key: string): string => {
-  const text = (RECORD_PACK.entries as Readonly<Record<string, string>>)[key];
+  const text =
+    BASE[key] ?? (RECORD_PACK.entries as Readonly<Record<string, string>>)[key];
   if (text === undefined) throw new Error(`history-view: no words for ${key}`);
   return text;
 };
@@ -368,7 +373,9 @@ const recordCheck = (n: number): { command?: string; note?: string } => {
   const entries = RECORD_PACK.entries as Readonly<Record<string, string>>;
   const command = entries[`record.rung.${n}.check`];
   if (command === undefined) return {};
-  const note = entries[`record.rung.${n}.check.note`];
+  const note =
+    BASE[`record.rung.${n}.check.note`] ??
+    entries[`record.rung.${n}.check.note`];
   return { command, ...(note === undefined ? {} : { note }) };
 };
 
