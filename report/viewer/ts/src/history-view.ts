@@ -1710,6 +1710,16 @@ interface CardKinds {
     readonly waiting: number;
   };
   readonly agreedForums?: Readonly<Record<AgreedForum, number>>;
+  /** /9: every count is self reported (SH 18.1). */
+  readonly selfReported?: boolean;
+  /** /9: the holder declared itself a business (SH 18.3). */
+  readonly business?: boolean;
+  /** /9, a business holder: its deals with a payment (SH 18.3). */
+  readonly outsidePayment?: {
+    readonly of: number;
+    readonly settled: number;
+    readonly none: number;
+  };
 }
 
 const AGREED_FORUMS = [
@@ -1754,7 +1764,19 @@ function readKinds(card: Record<string, Json>): CardKinds {
     );
   const u = t("unanswered");
   const f = t("agreed_forums");
+  const op = t("outside_payment");
   return {
+    ...(card["counts_label"] === "self_reported" ? { selfReported: true } : {}),
+    ...(card["holder_business"] === "declared"
+      ? {
+          business: true,
+          outsidePayment: {
+            of: n(op, "of"),
+            settled: n(op, "settled_outside"),
+            none: n(op, "no_outside_record"),
+          },
+        }
+      : {}),
     ...(isFinalitied(card["derivation"])
       ? {
           rulings: {
@@ -1763,7 +1785,8 @@ function readKinds(card: Record<string, Json>): CardKinds {
           },
         }
       : {}),
-    ...(card["derivation"] === "standard_history/8"
+    ...(card["derivation"] === "standard_history/8" ||
+    card["derivation"] === "standard_history/9"
       ? {
           unanswered: {
             of: n(u, "of"),
@@ -1832,6 +1855,9 @@ function kindRefs(cardP: string): Record<string, string> {
     rulAll: [...rulingPaths("final"), ...rulingPaths("provisional")]
       .map((path) => at("disputes", path))
       .join(" "),
+    opOf: at("outside_payment", "of"),
+    opSettled: at("outside_payment", "settled_outside"),
+    opNone: at("outside_payment", "no_outside_record"),
     unOf: at("unanswered", "of"),
     unCount: at("unanswered", "count"),
     unWaiting: at("unanswered", "waiting"),
@@ -2050,10 +2076,13 @@ const DISPUTE_FORUMS = ["auto", "network", "rail", "external"] as const;
 const isKinded = (d: unknown): boolean =>
   d === "standard_history/6" ||
   d === "standard_history/7" ||
-  d === "standard_history/8";
+  d === "standard_history/8" ||
+  d === "standard_history/9";
 /** The tokens whose card splits each ruled outcome into provisional and final (SH 16). */
 const isFinalitied = (d: unknown): boolean =>
-  d === "standard_history/7" || d === "standard_history/8";
+  d === "standard_history/7" ||
+  d === "standard_history/8" ||
+  d === "standard_history/9";
 
 /** The `by_outcome` members one outcome is counted under. */
 const outcomeParts = (k: string, derivation: unknown): readonly string[] =>
@@ -2206,7 +2235,7 @@ function readCardDoc(
     !/^standard_history\/[1-9][0-9]*$/u.test(derivation)
   )
     return bad("its card is not a standard_history card");
-  if (!/^standard_history\/[1-8]$/u.test(derivation))
+  if (!/^standard_history\/[1-9]$/u.test(derivation))
     // "No check has failed" is said only of a file that verified.
     return bad(
       verified
@@ -3754,7 +3783,24 @@ function drawCardParts(f: CardFrame): CardParts {
     const d = k.deliveries;
     const c = k.conditionClaims;
     const retOf = kindNum("retOf", r.of);
+    const op = k.outsidePayment;
     return [
+      // SH 18: said above the counts by kind; no outside record is never said as a failed payment.
+      ...(k.selfReported
+        ? [line("self-reported", "card.kind.self_reported", {}, false)]
+        : []),
+      ...(k.business
+        ? [line("holder-business", "card.kind.holder_business", {})]
+        : []),
+      ...(op === undefined
+        ? []
+        : [
+            line("outside-payment", "card.kind.outside_payment", {
+              settled: kindNum("opSettled", op.settled),
+              none: kindNum("opNone", op.none),
+              of: kindNum("opOf", op.of),
+            }),
+          ]),
       line("returns", "card.kind.returns", {
         of: retOf,
         both: kindNum("retBoth", r.both),

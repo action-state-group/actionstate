@@ -104,7 +104,7 @@ describe("the /5 card form", () => {
     expect(() => check(clone(good.card), deals)).toThrow(/entry does not have/);
   });
   it("a token the page does not know is not a standard card, and /5 is read under its own token only", () => {
-    expect(() => api.checkCard(clone(good.card), good.policy, good.as_of, good.deals, "standard_history/9")).toThrow(/not a standard_history token/);
+    expect(() => api.checkCard(clone(good.card), good.policy, good.as_of, good.deals, "standard_history/10")).toThrow(/not a standard_history token/);
     const asFour = { ...api.checkCard(clone(good.card), good.policy, good.as_of, good.deals, "standard_history/4") };
     expect(asFour.card_form).toBe("FAIL");
   });
@@ -185,8 +185,8 @@ describe("a /5 card in the page", () => {
     expect(m.state).toBe("refused");
     expect(m.fails).toContain("denominator");
   });
-  it("a /9 card is not drawn as a card", () => {
-    const m = modelOf(contextOf(first, { editCard: (c) => { c.derivation = "standard_history/9"; } }));
+  it("a /10 card is not drawn as a card", () => {
+    const m = modelOf(contextOf(first, { editCard: (c) => { c.derivation = "standard_history/10"; } }));
     expect(m.state).toBe("unknown_version");
   });
 });

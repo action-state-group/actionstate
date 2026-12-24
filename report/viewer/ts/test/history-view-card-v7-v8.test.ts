@@ -158,7 +158,7 @@ describe("a card of a version this page does not know", () => {
   it("is refused as unknown, not as a failed card", () => {
     const card = {
       ...vectorCard(8, "seller-tallies"),
-      derivation: "standard_history/9",
+      derivation: "standard_history/10",
     };
     const built = buildHistoryView(page(card).input);
     expect(built.ok ? [] : built.reasons).toEqual([
@@ -171,7 +171,7 @@ describe("the page for an unknown version", () => {
   it("says only the two sentences, with no field name or lead-in", () => {
     const card = {
       ...vectorCard(8, "seller-tallies"),
-      derivation: "standard_history/9",
+      derivation: "standard_history/10",
     };
     const div = document.createElement("div");
     expect(renderHistoryView(page(card).input, div)).toBe(false);
@@ -185,7 +185,7 @@ describe("an unknown version in a file that did not verify", () => {
   it("does not say that no check failed", () => {
     const card = {
       ...vectorCard(8, "seller-tallies"),
-      derivation: "standard_history/9",
+      derivation: "standard_history/10",
     };
     const { input } = page(card);
     input.machine.verify.verdict = "INVALID";
@@ -200,7 +200,7 @@ describe("an unknown version with a failed producer signature", () => {
   it("does not say that no check failed", () => {
     const card = {
       ...vectorCard(8, "seller-tallies"),
-      derivation: "standard_history/9",
+      derivation: "standard_history/10",
     };
     const { input } = page(card);
     (input.machine.verify.checks as Record<string, string>)[
