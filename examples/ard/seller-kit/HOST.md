@@ -13,8 +13,9 @@ This page lists everything the two demo sellers need from you.
 |---|---|---|
 | In | 443 | the buyer's signed requests, and each seller's public pages |
 | In | 80 | Caddy's certificate check (HTTP-01) and the redirect to 443 |
-| Out | 443 | the witness at `witness.agentactioncapsule.org`, run by Action State, which time-stamps each seller's checkpoints: it receives hashes and log sizes only, never what a deal says |
-| Out | 443 | Caddy's certificate authority (`letsencrypt.org`); while the image builds, GitHub, `mirror.gcr.io`, Debian and PyPI |
+| Out | 443 | the witness at `witness.agentactioncapsule.org`, run by Action State, which time-stamps each seller's checkpoints: it receives hashes, log sizes and times only, never what a deal says |
+| Out | 443 | Caddy's certificate authority (`letsencrypt.org`); while the image builds, GitHub, `mirror.gcr.io` and PyPI |
+| Out | 80 | Debian's package mirror, while the image builds |
 
 Nothing else. The sellers' own port (8080) stays inside Docker.
 
