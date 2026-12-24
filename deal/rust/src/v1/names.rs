@@ -29,6 +29,8 @@ pub const TYPE_RULING: &str = "ruling";
 pub const TYPE_ASK: &str = "ask";
 pub const TYPE_ANSWER: &str = "answer";
 pub const TYPE_ADMIT: &str = "admit";
+/// The adjudicator's decision on one challenge (PROFILE.md section 5).
+pub const TYPE_CHALLENGE_DECISION: &str = "challenge_decision";
 
 // The journal overlay (§3.2): sealed in the journal only, v0's bodies (check
 // adds payment_ref; check, verdict and approval add nonce).
@@ -66,6 +68,7 @@ const RECORD_TYPES: &[&str] = &[
     TYPE_ASK,
     TYPE_ANSWER,
     TYPE_ADMIT,
+    TYPE_CHALLENGE_DECISION,
     TYPE_INTENT,
     TYPE_CHECK,
     TYPE_VERDICT,

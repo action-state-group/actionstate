@@ -355,7 +355,7 @@ const ASK_TYPES: &[&str] = &[TYPE_ASK, TYPE_ANSWER];
 /// Where a record of this type and block is sealed (§3.2).
 pub fn placement_of(r: &Record) -> Placement {
     let t = r.block.record_type.as_str();
-    if t == TYPE_RULING {
+    if t == TYPE_RULING || t == TYPE_CHALLENGE_DECISION {
         return Placement::CaseBook;
     }
     if DEAL_BOOK_TYPES.contains(&t) {
@@ -389,7 +389,7 @@ fn check_record(r: &Record) -> Result<(), Error> {
             }
             if place == Placement::CaseBook {
                 if b.seen.is_present() || b.agreement_ref.is_some() {
-                    return Err(bad("a ruling carries no seen and no agreement_ref".into()));
+                    return Err(bad(format!("a {t} carries no seen and no agreement_ref")));
                 }
             } else {
                 if !b.seen.is_present() {

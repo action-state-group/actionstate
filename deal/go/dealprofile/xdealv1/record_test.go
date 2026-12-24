@@ -206,3 +206,40 @@ func TestReturnAnswersAndRowKind(t *testing.T) {
 	kinded.TermsRows.Rows[0].Kind = "not_stated"
 	require.Error(t, check(record(blk(TypePropose), kinded)), "not_stated is a card's reading, never an offer's value")
 }
+
+// A challenge_decision (PROFILE.md section 5) is a case-book record, names a
+// replacement exactly when its outcome is "replaced", and is named by a
+// statement as a ruling is.
+func TestCheckChallengeDecision(t *testing.T) {
+	ref := func(c string) Ref { return RefTo(strings.Repeat(c, 64)) }
+	with := func(outcome string, replacement *Ref, edit func(*Block)) error {
+		b := Block{Profile: Profile, Canonicalization: Canonicalization, DealID: "deal-0123456789abcdef",
+			RecordType: TypeChallengeDecision, At: "2026-09-02T00:00:00Z", Seq: 1}
+		if edit != nil {
+			edit(&b)
+		}
+		return Check(Record{Block: b, Body: &ChallengeDecisionBody{Ruling: ref("a"), Challenge: ref("b"),
+			Outcome: outcome, Replacement: replacement}})
+	}
+	repl := ref("c")
+	for _, ok := range []struct {
+		outcome     string
+		replacement *Ref
+	}{{OutcomeUpheld, nil}, {OutcomeNotTaken, nil}, {OutcomeReplaced, &repl}} {
+		if err := with(ok.outcome, ok.replacement, nil); err != nil {
+			t.Errorf("%s: %v", ok.outcome, err)
+		}
+	}
+	for name, err := range map[string]error{
+		"replaced with no replacement": with(OutcomeReplaced, nil, nil),
+		"upheld with a replacement":    with(OutcomeUpheld, &repl, nil),
+		"an unknown outcome":           with("reversed", nil, nil),
+		"an agreement_ref":             with(OutcomeUpheld, nil, func(b *Block) { r := ref("d"); b.AgreementRef = &r }),
+		"no deal_id":                   with(OutcomeUpheld, nil, func(b *Block) { b.DealID = "" }),
+		"no seq":                       with(OutcomeUpheld, nil, func(b *Block) { b.Seq = 0 }),
+	} {
+		if err := err; err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

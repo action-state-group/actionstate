@@ -347,6 +347,8 @@ type StatementNames struct {
 	// CancelRequest is the other side's cancel request this one answers,
 	// with Answer.
 	CancelRequest *Ref `json:"cancel_request,omitzero"`
+	// ChallengeDecision is the adjudicator's decision the holder received.
+	ChallengeDecision *Ref `json:"challenge_decision,omitzero"`
 }
 
 // StatementBody is a statement record's body (§3.3).
@@ -445,6 +447,16 @@ type RulingBody struct {
 	// ruling (PROFILE.md section 5, evidencebook#2006): RFC 3339 UTC to the
 	// second with Z, later than the ruling's at. Absent states none.
 	ChallengeBy string `json:"challenge_by,omitzero"`
+}
+
+// ChallengeDecisionBody is a challenge_decision record's body (PROFILE.md
+// section 5): the adjudicator's decision on one challenge of one of its
+// rulings. Replacement is present exactly when Outcome is "replaced".
+type ChallengeDecisionBody struct {
+	Ruling      Ref    `json:"ruling"`
+	Challenge   Ref    `json:"challenge"`
+	Outcome     string `json:"outcome"`
+	Replacement *Ref   `json:"replacement,omitzero"`
 }
 
 // AskBody is an ask record's body: an evidence request the library's

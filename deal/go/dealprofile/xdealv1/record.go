@@ -34,6 +34,9 @@ func (SentMessageBody) RecordType() string {
 	return TypeSentMessage
 }
 func (AdmitBody) RecordType() string { return TypeAdmit }
+func (ChallengeDecisionBody) RecordType() string {
+	return TypeChallengeDecision
+}
 func (CheckBody) RecordType() string { return TypeCheck }
 
 // newBody is the zero body of a v1 record type, nil for no v1 record type.
@@ -59,6 +62,8 @@ func newBody(recordType string) Body {
 		return &AnswerBody{}
 	case TypeAdmit:
 		return &AdmitBody{}
+	case TypeChallengeDecision:
+		return &ChallengeDecisionBody{}
 	case TypeCheck:
 		return &CheckBody{}
 	case TypeIntent:

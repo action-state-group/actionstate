@@ -413,6 +413,8 @@ pub struct StatementNames {
     /// The other side's cancel request this one answers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cancel_request: Option<Ref>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenge_decision: Option<Ref>,
 }
 
 /// A statement record's body (§3.3).
@@ -524,6 +526,19 @@ pub struct AnswerBody {
     pub request: Ref,
     pub outcome: String,
     pub answer: Ref,
+}
+
+/// A challenge_decision record's body: the adjudicator's decision on one
+/// challenge of one of its rulings (PROFILE.md section 5). `replacement` is
+/// present exactly when `outcome` is `replaced`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChallengeDecisionBody {
+    pub ruling: Ref,
+    pub challenge: Ref,
+    pub outcome: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replacement: Option<Ref>,
 }
 
 /// An admit record's body: an admission decision (§3.3), with its nonce

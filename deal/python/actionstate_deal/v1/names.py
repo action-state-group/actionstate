@@ -22,6 +22,8 @@ TYPE_RULING = "ruling"
 TYPE_ASK = "ask"
 TYPE_ANSWER = "answer"
 TYPE_ADMIT = "admit"
+# The adjudicator's decision on one challenge (PROFILE.md section 5).
+TYPE_CHALLENGE_DECISION = "challenge_decision"
 
 # The journal overlay (§3.2): sealed in the journal only and never sent.
 TYPE_INTENT = v0.TYPE_INTENT
@@ -47,7 +49,7 @@ TYPE_SENT_MESSAGE = "sent_message"
 
 _RECORD_TYPES = (
     TYPE_PROPOSE, TYPE_AGREE, TYPE_PERFORM, TYPE_SETTLE, TYPE_STATEMENT, TYPE_DISPUTE, TYPE_RULING, TYPE_ASK,
-    TYPE_ANSWER, TYPE_ADMIT,
+    TYPE_ANSWER, TYPE_ADMIT, TYPE_CHALLENGE_DECISION,
     TYPE_INTENT, TYPE_CHECK, TYPE_VERDICT, TYPE_APPROVAL, TYPE_RULES_VERDICT,
     TYPE_MESSAGE, TYPE_CLAIM, TYPE_EVIDENCE, TYPE_DETAIL_CHANGE, TYPE_AGENT_MOVE, TYPE_DISCLOSURE, TYPE_SALE,
     TYPE_THREAD, TYPE_THREAD_OPENED, TYPE_SALE_UNPOST, TYPE_COUNTERPARTY_PROFILE, TYPE_SENT_MESSAGE,
@@ -55,7 +57,7 @@ _RECORD_TYPES = (
 
 
 def record_types() -> list[str]:
-    """Every x-deal-v1 record type: the ten, the journal overlay,
+    """Every x-deal-v1 record type: the eleven, the journal overlay,
     rules_verdict and the journey overlay (a copy)."""
     return list(_RECORD_TYPES)
 

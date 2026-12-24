@@ -20,7 +20,7 @@ const (
 	FPAlg = dealprofile.FPAlg
 )
 
-// The ten record types (design §7; §3.2).
+// The eleven record types (design §7; §3.2; challenge_decision is PROFILE §5).
 const (
 	TypePropose   = "propose"
 	TypeAgree     = "agree"
@@ -32,6 +32,9 @@ const (
 	TypeAsk       = "ask"
 	TypeAnswer    = "answer"
 	TypeAdmit     = "admit"
+	// TypeChallengeDecision is the adjudicator's decision on one challenge
+	// (PROFILE.md section 5, evidencebook#2441).
+	TypeChallengeDecision = "challenge_decision"
 )
 
 // The journal overlay (§3.2): sealed in the journal only and never sent,
@@ -71,6 +74,7 @@ const TypeSentMessage = "sent_message"
 
 var recordTypes = []string{
 	TypePropose, TypeAgree, TypePerform, TypeSettle, TypeStatement, TypeDispute, TypeRuling, TypeAsk, TypeAnswer, TypeAdmit,
+	TypeChallengeDecision,
 	TypeIntent, TypeCheck, TypeVerdict, TypeApproval, TypeRulesVerdict,
 	TypeMessage, TypeClaim, TypeEvidence, TypeDetailChange, TypeAgentMove, TypeDisclosure, TypeSale, TypeThread,
 	TypeThreadOpened, TypeSaleUnpost, TypeCounterpartyProfile, TypeSentMessage,
@@ -81,6 +85,14 @@ const (
 	KindAgreement    = "agreement"
 	KindDecline      = "decline"
 	KindCancellation = "cancellation"
+)
+
+// Outcomes of a challenge_decision (PROFILE.md section 5): the ruling stands,
+// a new ruling takes its place, or the challenge is not heard.
+const (
+	OutcomeUpheld   = "upheld"
+	OutcomeReplaced = "replaced"
+	OutcomeNotTaken = "not_taken"
 )
 
 // Kinds of a dispute body (§3.3).

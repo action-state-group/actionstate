@@ -27,7 +27,8 @@ from .gotypes import ABSENT, GoTypeError
 from .names import (
     CANONICALIZATION, CHOICE_CONFIRM, DIGEST_ALG, KIND_AGREEMENT, KIND_DISPUTE, PROFILE, RECORD_REF,
     SIDE_ACCEPTOR, SIDE_OFFERER, TYPE_ADMIT, TYPE_AGENT_MOVE, TYPE_AGREE, TYPE_ANSWER, TYPE_APPROVAL, TYPE_ASK,
-    TYPE_SENT_MESSAGE, TYPE_CHECK, TYPE_CLAIM, TYPE_COUNTERPARTY_PROFILE, TYPE_DETAIL_CHANGE, TYPE_DISCLOSURE, TYPE_DISPUTE,
+    TYPE_CHALLENGE_DECISION, TYPE_SENT_MESSAGE, TYPE_CHECK, TYPE_CLAIM, TYPE_COUNTERPARTY_PROFILE, TYPE_DETAIL_CHANGE,
+    TYPE_DISCLOSURE, TYPE_DISPUTE,
     TYPE_EVIDENCE, TYPE_INTENT, TYPE_MESSAGE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_RULES_VERDICT, TYPE_RULING,
     TYPE_SALE, TYPE_SALE_UNPOST, TYPE_SETTLE, TYPE_STATEMENT, TYPE_THREAD, TYPE_THREAD_OPENED, TYPE_VERDICT,
 )
@@ -375,7 +376,7 @@ def placement_of(record: Any) -> str:
     record in the journal."""
     r = decode(record)
     t = r.record_type
-    if t == TYPE_RULING:
+    if t in (TYPE_RULING, TYPE_CHALLENGE_DECISION):
         return PLACEMENT_CASE_BOOK
     if t in _DEAL_BOOK_TYPES:
         return PLACEMENT_DEAL_BOOK
@@ -397,7 +398,7 @@ def _check_record(r: Record) -> None:
             raise _err(STAGE_RECORD, "a book record carries prev exactly when its seq is past 1")
         if place == PLACEMENT_CASE_BOOK:
             if seen_present or b["agreement_ref"] is not None:
-                raise _err(STAGE_RECORD, "a ruling carries no seen and no agreement_ref")
+                raise _err(STAGE_RECORD, f"a {t} carries no seen and no agreement_ref")
         else:
             if not seen_present:
                 raise _err(STAGE_RECORD,
