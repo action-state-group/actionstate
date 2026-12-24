@@ -13,6 +13,7 @@ bundles belong outside this repository.
 import os
 import pathlib
 import re
+import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -176,6 +177,24 @@ def declares(script, flag):
     return re.search(declared, script.read_text(), re.M) is not None
 
 
+def capsulectl_commands(text):
+    """(command words, flags) of each code span that runs ``capsulectl``: the words up to the first flag, path or
+    value. A span that names no subcommand is a mention."""
+    found = []
+    for span in re.findall(r"`([^`\n]+)`", text):
+        words = span.split()
+        if not words or words[0] != "capsulectl":
+            continue
+        command = []
+        for word in words[1:]:
+            if not re.fullmatch(r"[a-z][a-z-]*", word):
+                break
+            command.append(word)
+        if command:
+            found.append((command, [w.split("=")[0] for w in words[1:] if w.startswith("--")]))
+    return found
+
+
 class AirlineSkillCommands(unittest.TestCase):
     """The scripts and flags the two airline skills name exist: a command line that drifted from its script fails."""
 
@@ -204,6 +223,45 @@ class AirlineSkillCommands(unittest.TestCase):
     def test_a_flag_a_script_only_passes_on_is_not_one_it_takes(self):
         self.assertTrue(declares(ROOT / "examples" / "tau2-live" / "evaluate.py", "--judge"))
         self.assertFalse(declares(ROOT / "examples" / "tau2-live" / "evaluate.py", "--payloads"))
+
+    def test_a_capsulectl_command_line_splits_into_its_words_and_flags(self):
+        self.assertEqual(capsulectl_commands("run `capsulectl book pack compile --out d x.yaml`, `capsulectl deal`"),
+                         [(["book", "pack", "compile"], ["--out"]), (["deal"], [])])
+        self.assertEqual(capsulectl_commands("the `capsulectl` command, in `capsulectl-book`"), [])
+
+
+@unittest.skipUnless(os.environ.get("SKILL_COMMANDS_CAPSULECTL"),
+                     "SKILL_COMMANDS_CAPSULECTL names no capsulectl with the book and deal plugins (actionstate#3183)")
+class AirlineSkillCapsulectl(unittest.TestCase):
+    """The `capsulectl` commands and flags the two airline skills name are ones the built binary has."""
+
+    def problem(self, words, flags):
+        """Why ``capsulectl WORDS`` with ``flags`` is not a command of the binary, or None."""
+        run = subprocess.run([os.environ["SKILL_COMMANDS_CAPSULECTL"], *words, "--help"], capture_output=True,
+                             text=True, timeout=120, stdin=subprocess.DEVNULL)
+        if run.returncode != 0:
+            return f"`capsulectl {' '.join(words)} --help` exits {run.returncode}"
+        # A group answers an unknown subcommand with its own help and exit 0, so the Usage line has to name the words.
+        lines = run.stdout.splitlines()
+        usage = lines[lines.index("Usage:") + 1].split() if "Usage:" in lines else []
+        if usage[1:len(words) + 1] != words:
+            return f"`capsulectl {' '.join(words)}` is not a command: its help is for `{' '.join(usage)}`"
+        missing = [f for f in flags if not re.search(rf"(?<![\w-]){re.escape(f)}(?![\w-])", run.stdout)]
+        return f"`capsulectl {' '.join(words)}` takes no {', '.join(missing)}" if missing else None
+
+    def test_every_named_command_exists_and_takes_the_flags_named(self):
+        for skill in ("airline-support", "tau2-live"):
+            for name in ("SKILL.md", "AGENTS.md"):
+                found = capsulectl_commands((SKILLS / skill / name).read_text())
+                self.assertTrue(found, f"{skill}/{name}")
+                for words, flags in found:
+                    with self.subTest(skill=skill, file=name, command=words):
+                        self.assertIsNone(self.problem(words, flags))
+
+    def test_a_made_up_command_or_flag_is_caught(self):
+        self.assertIn("is not a command", self.problem(["book", "pack", "nonsense"], []))
+        self.assertIn("takes no --nonsense", self.problem(["book", "pack", "compile"], ["--nonsense"]))
+        self.assertIsNotNone(self.problem(["nonsense"], []))
 
 
 if __name__ == "__main__":

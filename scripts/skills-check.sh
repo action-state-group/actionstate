@@ -1036,6 +1036,10 @@ job_report_grades() {
   local cli ctl roots py
   read -r ctl roots cli < <(build_capsulectl)
   bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # the plugins that were capsule-cli's, as skills.yml's job installs them (#1218)
+  local eb_ref deal
+  eb_ref=$(main_sha evidencebook)
+  deal=$(gobuild "$(checkout evidencebook "$eb_ref")/deal/go" capsulectl-deal "$eb_ref" ./cmd/capsulectl-deal)
+  cp "$deal" "$roots/capsulectl-deal"  # the airline skills name its commands (actionstate#3183)
   py=$(venv report pyyaml rfc8785)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_report.sh
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_deals.sh
@@ -1043,8 +1047,8 @@ job_report_grades() {
   py=$(engine_venv "$(req_venv)" -r scripts/skills-requirements.txt)
   local engine
   engine=$(engine "$(main_sha capsule-engine)")
-  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" CAPSULE_ENGINE="$engine" PATH="$py/bin:$PATH" \
-    python judge/tests/run_no_skip.py test_result_v0.SealedByCapsulectl test_run_case_set_sealed.RegradesSealed \
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" CAPSULE_ENGINE="$engine" PATH="$py/bin:$PATH" SKILL_COMMANDS_CAPSULECTL="$ctl" \
+    python judge/tests/run_no_skip.py test_skill_tree.AirlineSkillCapsulectl test_result_v0.SealedByCapsulectl test_run_case_set_sealed.RegradesSealed \
     test_run_case_set_sealed.InformationalPackSealed test_run_case_set_sealed.InformationalPageStepB \
     test_skill_action.AgainstCapsulectl test_report_wording.RealCapsulectlWording \
     test_report_wording.CommittedSettlementPack.test_capsulectl_accepts_it \
