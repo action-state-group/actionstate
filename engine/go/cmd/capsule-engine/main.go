@@ -356,7 +356,7 @@ type packRef struct {
 func encode(d admission.Decision, refs *admission.AdmitRefs) ([]byte, error) {
 	jcs, err := canon.JCS(d.Block())
 	if err != nil {
-		return nil, err
+		return nil, failed(err)
 	}
 	sum := sha256.Sum256([]byte(jcs))
 	o := output{Verdict: d.Verdict, Source: d.Source, Rows: []row{}, Asks: []ask{},
@@ -394,13 +394,13 @@ func encode(d admission.Decision, refs *admission.AdmitRefs) ([]byte, error) {
 		default:
 			s, err := canon.JCS(body)
 			if err != nil {
-				return nil, err
+				return nil, failed(err)
 			}
 			o.Admit = json.RawMessage(s)
 		}
 	}
 	b, err := json.Marshal(o)
-	return append(b, '\n'), err
+	return append(b, '\n'), failed(err)
 }
 
 // admitFile is the --admit file: the members of the admit body only the

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"testing/iotest"
 
+	"github.com/action-state-group/actionstate/engine/go/admission"
 	"github.com/action-state-group/actionstate/engine/go/guard/external"
 )
 
@@ -129,6 +130,20 @@ func TestAClosedStdoutKeepsExit2(t *testing.T) {
 	var exit *exec.ExitError
 	if err := cmd.Run(); !errors.As(err, &exit) || exit.ExitCode() != exitUnusable || !strings.Contains(errs.String(), "usage") {
 		t.Errorf("%v, stderr %q", err, errs.String())
+	}
+}
+
+// A decision whose output cannot be built is the engine's own failure; refs
+// the caller got wrong are not.
+func TestEncodeMarksOnlyItsOwnFailures(t *testing.T) {
+	var own ownStep
+	huge := int64(1 << 60)
+	unbuildable := admission.Decision{Rows: []admission.RowResult{{Count: &huge}}}
+	if _, err := encode(unbuildable, nil); !errors.As(err, &own) {
+		t.Errorf("a value JCS refuses: %v", err)
+	}
+	if _, err := encode(admission.Decision{}, &admission.AdmitRefs{Asks: []string{"not a digest"}}); err == nil || errors.As(err, &own) {
+		t.Errorf("refused refs: %v", err)
 	}
 }
 
