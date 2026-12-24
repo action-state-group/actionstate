@@ -6,6 +6,7 @@ docs/design/2038-composition-check.md reports it by slot. A change that fails on
 from __future__ import annotations
 
 import hashlib
+import json
 
 import pytest
 from agent_action_capsule.canonical import compute_capsule_id, json_digest
@@ -45,6 +46,18 @@ def test_a_reference_holds_a_type_and_a_digest_and_no_identifier(purchase, kind)
     # The label is the type name, with no profile version; nothing names the record but its digest.
     _, deal, _, _ = purchase
     assert set(_ref(deal, kind)) == {"type", "digest_alg", "digest", "citation_purpose"}
+
+
+def test_the_labels_carry_no_version(purchase):
+    _, deal, _, _ = purchase
+    assert sorted(r["type"] for r in deal["references"]) == ["agent-action-capsule", "ap2.checkout_mandate", "ucp.checkout"]
+
+
+def test_no_signed_member_names_the_checkout_by_its_id(purchase):
+    # The whole signed body, not the reference alone: the draft reads the signed payload.
+    _, deal, completed, _ = purchase
+    body = {k: v for k, v in deal.items() if k not in ("signature", "key_id")}
+    assert completed["id"] not in json.dumps(body)
 
 
 def test_the_checkout_digest_is_of_its_jcs_form(purchase):
