@@ -128,6 +128,20 @@ type dealClaim struct {
 type dealRecourse struct {
 	Rail       string `json:"rail,omitempty"`
 	Refundable *bool  `json:"refundable,omitempty"`
+	// refundableOn is the rail Refundable was said of, when an overlay knows
+	// it. It is never sealed, and changes no value an overlay gives.
+	refundableOn string
+}
+
+// onItsRail is r without a refundability said of another rail: whether the
+// money comes back is a fact about the rail (actionstate#2875). Only what a new
+// check reads and shows uses it; a sealed record is recomputed as before.
+func (r dealRecourse) onItsRail() dealRecourse {
+	if r.refundableOn != "" && normRail(r.refundableOn) != normRail(r.Rail) {
+		r.Refundable = nil
+	}
+	r.refundableOn = ""
+	return r
 }
 
 // dealIntent is what the user asked for: their verbatim words plus the parts
@@ -1563,11 +1577,18 @@ func overlayTerms(base, top dealTerms) dealTerms {
 }
 
 func overlayRecourse(base, top dealRecourse) dealRecourse {
+	if base.Refundable != nil && base.refundableOn == "" {
+		base.refundableOn = base.Rail
+	}
 	if top.Rail != "" {
 		base.Rail = top.Rail
 	}
 	if top.Refundable != nil {
 		base.Refundable = top.Refundable
+		base.refundableOn = top.refundableOn
+		if base.refundableOn == "" {
+			base.refundableOn = base.Rail
+		}
 	}
 	return base
 }

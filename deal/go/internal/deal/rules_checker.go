@@ -1048,25 +1048,9 @@ func (s *dealSession) rulesInput(ctx context.Context, capsuleID string, events [
 	return raw, scope, err
 }
 
-// checkedRecourse is the way back one check reads (actionstate#2875): what the
-// check states, over what the deal already agreed. The agreed refundability is
-// taken only on the agreed rail; another rail's is not known.
-func checkedRecourse(agreed dealRecourse, stated *dealRecourse) dealRecourse {
-	if stated == nil {
-		return agreed
-	}
-	out := *stated
-	if out.Rail == "" {
-		out.Rail = agreed.Rail
-	}
-	if out.Refundable == nil && normRail(out.Rail) == normRail(agreed.Rail) {
-		out.Refundable = agreed.Refundable
-	}
-	return out
-}
-
-// withAgreedRecourse is events with the checked pay step's recourse read as
-// checkedRecourse, for the checker's input only: no record is sealed from it.
+// withAgreedRecourse is events with the checked pay step's recourse read over
+// what the deal already agreed (actionstate#2875), for the checker's input
+// only: no record is sealed from it.
 func withAgreedRecourse(capsuleID string, events []sealedEvent) ([]sealedEvent, error) {
 	for i, se := range events {
 		sn := se.Event.Snapshot
@@ -1077,7 +1061,11 @@ func withAgreedRecourse(capsuleID string, events []sealedEvent) ([]sealedEvent, 
 		if err != nil {
 			return nil, err
 		}
-		recourse := checkedRecourse(state.wayToPay(), sn.Recourse)
+		recourse := state.wayToPay()
+		if sn.Recourse != nil {
+			recourse = overlayRecourse(recourse, *sn.Recourse)
+		}
+		recourse = recourse.onItsRail()
 		snap := *sn
 		snap.Recourse = &recourse
 		out := slices.Clone(events)
