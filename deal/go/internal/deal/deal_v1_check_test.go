@@ -5,6 +5,7 @@ package deal
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -96,7 +97,12 @@ func TestOneCheckInputOnAV0AndAV1DealGivesTheSameCard(t *testing.T) {
 		return ai["body"]
 	}
 	require.NotNil(t, body(v0in), "the v0 checker input: %v", v0in)
-	assert.Equal(t, body(v0in), body(v1in), "the rules read the same body")
+	// One difference (actionstate#2875): a v1 check reads the agreed recourse
+	// it leaves out. A v0 record is sealed and its input digest is checked, so
+	// a v0 deal reads only what the check states.
+	withAgreed := maps.Clone(body(v0in).(map[string]any))
+	withAgreed["recourse"] = map[string]any{"rail": "card", "refundable": true}
+	assert.Equal(t, any(withAgreed), body(v1in), "the rules read the same body")
 }
 
 // payAct is a payer leg of the deal that cites check.

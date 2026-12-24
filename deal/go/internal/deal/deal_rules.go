@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"math/big"
@@ -128,6 +129,20 @@ type dealClaim struct {
 type dealRecourse struct {
 	Rail       string `json:"rail,omitempty"`
 	Refundable *bool  `json:"refundable,omitempty"`
+	// refundableOn is the rail Refundable was said of, when an overlay knows
+	// it. It is never sealed, and changes no value an overlay gives.
+	refundableOn string
+}
+
+// onItsRail is r without a refundability said of another rail: whether the
+// money comes back is a fact about the rail (actionstate#2875). Only what a new
+// check reads and shows uses it; a sealed record is recomputed as before.
+func (r dealRecourse) onItsRail() dealRecourse {
+	if r.refundableOn != "" && normRail(r.refundableOn) != normRail(r.Rail) {
+		r.Refundable = nil
+	}
+	r.refundableOn = ""
+	return r
 }
 
 // dealIntent is what the user asked for: their verbatim words plus the parts
@@ -1387,7 +1402,13 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			// (adoptsNamedTermsOnly).
 			if e.Approval.Proceed && e.Approval.Reason == "" && lastSnapshot != nil && lastSnapshot.Action != representAction {
 				if adoptsNamedTermsOnly(lastRuleInputs) {
+					before := s.agreedRecourse
+					_, _, proposed := s.proposal(lastSnapshot)
+					if c, ok := s.checked[e.Approval.Check]; ok {
+						proposed = c.recourse
+					}
 					s.adoptChecked(*e.Approval, lastSnapshot)
+					s.agreedRecourse.saidOn(before, proposed)
 					continue
 				}
 				if lastSnapshot.Terms != nil {
@@ -1562,12 +1583,32 @@ func overlayTerms(base, top dealTerms) dealTerms {
 	return base
 }
 
+// saidOn restores, after an approval adopted values field by field, which rail
+// r's refundability was said of: the proposal's when it took the proposal's,
+// else the earlier agreement's.
+func (r *dealRecourse) saidOn(before, proposed dealRecourse) {
+	switch {
+	case r.Refundable == nil:
+	case r.Refundable == proposed.Refundable:
+		r.refundableOn = cmp.Or(proposed.refundableOn, proposed.Rail)
+	default:
+		r.refundableOn = cmp.Or(before.refundableOn, before.Rail)
+	}
+}
+
 func overlayRecourse(base, top dealRecourse) dealRecourse {
+	if base.Refundable != nil && base.refundableOn == "" {
+		base.refundableOn = base.Rail
+	}
 	if top.Rail != "" {
 		base.Rail = top.Rail
 	}
 	if top.Refundable != nil {
 		base.Refundable = top.Refundable
+		base.refundableOn = top.refundableOn
+		if base.refundableOn == "" {
+			base.refundableOn = base.Rail
+		}
 	}
 	return base
 }

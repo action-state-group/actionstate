@@ -1369,6 +1369,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
 	}
+	recourse = recourse.onItsRail()
 	// A sealed rail "simulated" says so in plain words: no money moves
 	// (evidencebook#1686; u260, u321). x402 is named with what it is. A
 	// missing rail says nothing, so it never reads as a real rail.

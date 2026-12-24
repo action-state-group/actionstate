@@ -246,12 +246,16 @@ A retail checkout is almost always the second shape.
    wallet shows it (a hold larger than the total included), never just the
    total. `recourse.refundable` is what the checkout or the shop's terms say:
    look at both before you check, and when neither says, leave it out, never
-   `true` as a guess; the check then asks the person:
+   `true` as a guess. The rules check then reads what the deal agreed for the
+   same rail, and asks the person when it agreed nothing; an older x-deal-v0
+   deal reads only what the check states, and the retail rules still need the
+   checkout to show it:
 
    ```sh
    capsulectl --profile deal deal check --deal ID --input pay.json --summary
    # pay.json: {"action":"pay","amount_minor":6000,"authorized_max_minor":6000,
-   #            "terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"},"payment_ref":"..."}
+   #            "terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"},
+   #            "recourse":{"rail":"card","refundable":true},"payment_ref":"..."}
    ```
 
    **Under the retail rules**, the check evaluates the checkout again. A

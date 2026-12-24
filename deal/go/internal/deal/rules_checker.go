@@ -935,7 +935,10 @@ func (s *dealSession) rulesInput(ctx context.Context, capsuleID string, events [
 	if s.v1 {
 		// A v1 deal seals no v0 Capsule: the checker gets the v0-shaped
 		// record built from the local snapshot (xdealv1-write-path §12 item 6).
-		record, err = s.v1CapsuleWithInput(capsuleID, events)
+		var checked []sealedEvent
+		if checked, err = withAgreedRecourse(capsuleID, events); err == nil {
+			record, err = s.v1CapsuleWithInput(capsuleID, checked)
+		}
 	} else {
 		record, err = s.capsuleWithInput(ctx, capsuleID)
 	}
@@ -1043,6 +1046,33 @@ func (s *dealSession) rulesInput(ctx context.Context, capsuleID string, events [
 	}
 	raw, err := json.Marshal(input)
 	return raw, scope, err
+}
+
+// withAgreedRecourse is events with the checked pay step's recourse read over
+// what the deal already agreed (actionstate#2875), for the checker's input
+// only: no record is sealed from it.
+func withAgreedRecourse(capsuleID string, events []sealedEvent) ([]sealedEvent, error) {
+	for i, se := range events {
+		sn := se.Event.Snapshot
+		if se.CapsuleID != capsuleID || sn == nil || sn.Action != "pay" {
+			continue
+		}
+		state, err := foldDeal(events[:i])
+		if err != nil {
+			return nil, err
+		}
+		recourse := state.wayToPay()
+		if sn.Recourse != nil {
+			recourse = overlayRecourse(recourse, *sn.Recourse)
+		}
+		recourse = recourse.onItsRail()
+		snap := *sn
+		snap.Recourse = &recourse
+		out := slices.Clone(events)
+		out[i].Event.Snapshot = &snap
+		return out, nil
+	}
+	return events, nil
 }
 
 // v1OfferInput is the external-check input's `offer` on the check of an
