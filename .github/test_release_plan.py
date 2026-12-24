@@ -1459,7 +1459,7 @@ def test_engine_tag_refuses_a_version_the_company_release_holds(tmp_path):
 
 def test_engine_tag_refuses_an_annotated_tags_object(tmp_path):
     repo, green = engine_repo(tmp_path)
-    subprocess.run(["git", "tag", "-a", "-m", "x", "other"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "tag", "-a", "-m", "x", "other"], cwd=repo, check=True)
     obj = subprocess.run(["git", "rev-parse", "other"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
     assert obj != green and "not a commit" in engine_problems(repo, obj, [obj])[0]
 
