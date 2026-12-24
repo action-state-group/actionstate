@@ -1391,9 +1391,9 @@ it("says by each test's label how it was decided (#2995 B)", async () => {
 
 it("words a test no session decided by why: the judge, failed verification, or both (#2995 B)", () => {
   const judged = (n: number) =>
-    [{ tier: "judged", notEvaluable: n }] as unknown as Parameters<
-      typeof row
-    >[0]["byTier"];
+    [
+      { tier: "judged", notEvaluable: n },
+    ] as unknown as ObligationRowModel["byTier"];
   const text = (over: Parameters<typeof row>[0]) =>
     rowStatus(row(over), DEFAULT_WORDS.groups).text;
   expect(text({ notEvaluableCount: 2, byTier: judged(2) })).toBe(

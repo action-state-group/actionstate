@@ -308,6 +308,8 @@ it("every locked line is a default entry, and every default line that states wha
     "front.agg.bucket.not_checked",
     "front.agg.count.not_evaluable.one",
     "front.agg.count.not_evaluable.other",
+    "front.counts.not_run.one",
+    "front.counts.not_run.other",
     "generic.tier.recomputed",
     "generic.verdict.failed",
     "generic.verdict.not_evaluable",

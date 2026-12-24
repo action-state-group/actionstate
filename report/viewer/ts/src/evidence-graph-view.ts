@@ -3033,6 +3033,7 @@ async function renderVerificationPage(
   /** The check counts the first screen shows (#605). */
   readonly counts: ReturnType<typeof checkCounts>;
   /** The page's own checks the counts name, by id, so a row that answers the same check is not counted twice (hand run 0.36.0, F5). */
+  readonly onlyNotRun: boolean;
   readonly listed: {
     readonly notChecked: readonly string[];
     readonly failed: readonly string[];
@@ -3749,6 +3750,16 @@ async function renderVerificationPage(
       return { ...counts, notChecked: counts.notChecked + 1 };
     return counts;
   };
+  // Whether every check counted as not checked is one that did not run: not a
+  // rung that ran and could not decide, nor one that holds only against a
+  // checkpoint this page could not authenticate (#2995 B).
+  const onlyNotRun =
+    pageCounts === undefined
+      ? countChecks(counted).unanchored.length === 0
+      : !signaturesWithheld &&
+        section.querySelector(
+          "[data-technical-details] li[data-rung-status~=INCONCLUSIVE]",
+        ) === null;
   const countedLists = () => ({
     notChecked: counted.checkLists.notChecked,
     failed: counted.checkLists.failed,
@@ -3830,7 +3841,12 @@ async function renderVerificationPage(
   // who ran it; a number here would be a second count that the section does not show. The section's own line keeps the
   // full count.
   if (receipt?.countFreeBanner === true)
-    return { line: "", counts: shownCounts(), listed: countedLists() };
+    return {
+      line: "",
+      counts: shownCounts(),
+      listed: countedLists(),
+      onlyNotRun,
+    };
   return {
     // Where the withheld signature is counted, the banner says the same three
     // figures as the Checks line, never "10 of 10" beside "1 not checked".
@@ -3841,6 +3857,7 @@ async function renderVerificationPage(
         : line,
     counts: shownCounts(),
     listed: countedLists(),
+    onlyNotRun,
     ...(explain && passed
       ? {
           scope: reportScope(
@@ -9322,6 +9339,24 @@ async function drawVerifiedContext(
       },
     );
     annotateTrustRows(root, totals, strip!.words);
+    // Each not-checked rung and row says why itself; say so only where every
+    // one of them is a check that did not run (#2995 B).
+    const countsLine = countsNode.querySelector(".counts-line");
+    if (
+      checked.onlyNotRun &&
+      totals.notChecked > 0 &&
+      countsLine !== null &&
+      caseCount(strip!.result) > 0
+    ) {
+      const why = document.createElement("p");
+      why.className = "counts-why";
+      why.textContent = strip!.words.p(
+        "front.counts.not_run",
+        totals.notChecked,
+        { n: String(totals.notChecked) },
+      );
+      countsLine.after(why);
+    }
     // The compact evidence-status line (#2434) was drawn with the bar; the
     // strip's own numbers fill the two items that need them.
     if (bar.classList.contains("cv-status-line"))

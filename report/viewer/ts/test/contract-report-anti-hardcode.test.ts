@@ -1226,3 +1226,23 @@ it("names what each undecided count counts, on both case-set reports (#2995 A)",
   const outcomes = (await drawn(caseSet)).root;
   expect(outcomes.querySelectorAll(".ccounts").length).toBeGreaterThan(0);
 }, 120_000);
+
+it("says the checks not run each say why, and each one does (#2995 B)", async () => {
+  const { root } = await drawn(EU_WEEK);
+  const why = root.querySelector(".cv-counts .counts-why");
+  const n = Number(
+    root.querySelector('.cv-counts [data-count="notChecked"]')!.textContent,
+  );
+  expect(why?.textContent).toBe(
+    `${n} checks were not run on this page. Each says why.`,
+  );
+  const unrun = [
+    ...root.querySelectorAll<HTMLElement>(
+      // The rungs that are not checked outright: the two the line counts.
+      '[data-technical-details] li[data-rung-status="NOT_CHECKED"]',
+    ),
+  ];
+  expect(unrun).toHaveLength(n);
+  for (const rung of unrun)
+    expect(rung.textContent).toMatch(/does not run|not authenticated/u);
+}, 120_000);

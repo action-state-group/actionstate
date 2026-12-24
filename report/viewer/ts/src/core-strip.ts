@@ -69,6 +69,7 @@ export const CORE_STRIP_CSS =
 .cv-counts p{margin:0 0 6px}
 .cv-counts .counts-notmet{font-weight:600;margin:8px 0 4px;color:var(--bad,var(--aac-lit-bad-b3261e,#B3261E))}
 .cv-counts .counts-line b{font-variant-numeric:tabular-nums}
+.cv-counts .counts-why{margin:4px 0 0;font-size:13px;color:var(--rpt-muted,#5f6b7a)}
 .cv-counts .counts-notmet:empty{margin:0}
 .cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
 .cv-counts .counts-failed:empty{padding:0}
