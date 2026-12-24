@@ -195,13 +195,13 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 		if err != nil {
 			return placeappend.Try{}, err
 		}
-		// Held on the record as encoded: no caller's body or callback gets
-		// round it.
-		if err := s.refuseOrderRecord(ctx, d, payload); err != nil {
-			return placeappend.Try{}, err
-		}
 		entry, err := xdealv1.BookEntry(rec, prevID)
 		if err != nil {
+			return placeappend.Try{}, err
+		}
+		// Held on the very bytes appended: no caller's body or callback gets
+		// round it.
+		if err := s.refuseOrderRecord(ctx, d, entry.Payloads[0]); err != nil {
 			return placeappend.Try{}, err
 		}
 		entry.Members = in.Members
