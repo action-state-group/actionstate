@@ -261,11 +261,14 @@ func TestARequestUnderAnotherProfileIsRefusedByName(t *testing.T) {
 			if name == "none" && derivation != standardhistory.Derivation {
 				continue // a deal-shaped request, which names no profile
 			}
-			for coverage, reason := range map[string]string{`{"min_freshness":1}`: evidencebook.ReasonRequestMalformed, `{}`: evidencebook.ReasonCoverageUnsatisfiable} {
+			for coverage, reason := range map[string]string{`{"min_freshness":1}`: evidencebook.ReasonRequestMalformed, `{}`: evidencebook.ReasonCoverageUnsatisfiable, `null`: evidencebook.ReasonRequestMalformed} {
 				request := filepath.Join(t.TempDir(), "request.json")
 				require.NoError(t, os.WriteFile(request, []byte(`{`+member+`"coverage":`+coverage+profile+`,"subject":{"full_history":null}}`), 0o600))
 				reply := respondCard(t, request)
 				assert.Equal(t, reason, refusedWith(t, reply), "%s %s %s", derivation, name, coverage)
+				if coverage == "null" {
+					continue // malformed before its profile is read
+				}
 				assert.Contains(t, reply.Refusal.Detail, "profiles supported: "+evidencerequest.ProfileID, "%s %s %s", derivation, name, coverage)
 			}
 		}
