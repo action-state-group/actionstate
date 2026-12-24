@@ -74,20 +74,28 @@ func Arr(items []Value) Value { return Value{kind: kArray, items: items} }
 func Obj(members ...Member) Value { return Value{kind: kObject, members: members} }
 
 // FromYAML converts a decoded YAML node into the JSON value tree, refusing what
-// the engine's JCS refuses (floats, unsafe integers).
+// the engine's JCS refuses (floats, unsafe integers). A document
+// too large or recursive through its aliases is refused (CheckExpansion).
 func FromYAML(n *yaml.Node) (Value, error) {
+	if err := CheckExpansion(n); err != nil {
+		return Value{}, err
+	}
+	return fromYAML(n)
+}
+
+func fromYAML(n *yaml.Node) (Value, error) {
 	switch n.Kind {
 	case yaml.DocumentNode:
 		if len(n.Content) != 1 {
 			return Value{}, fmt.Errorf("line %d: expected one document", n.Line)
 		}
-		return FromYAML(n.Content[0])
+		return fromYAML(n.Content[0])
 	case yaml.AliasNode:
-		return FromYAML(n.Alias)
+		return fromYAML(n.Alias)
 	case yaml.SequenceNode:
 		items := make([]Value, 0, len(n.Content))
 		for _, c := range n.Content {
-			v, err := FromYAML(c)
+			v, err := fromYAML(c)
 			if err != nil {
 				return Value{}, err
 			}
@@ -101,7 +109,7 @@ func FromYAML(n *yaml.Node) (Value, error) {
 			if k.Kind != yaml.ScalarNode || k.ShortTag() != "!!str" {
 				return Value{}, fmt.Errorf("line %d: mapping key %q is not a string", k.Line, k.Value)
 			}
-			v, err := FromYAML(n.Content[i+1])
+			v, err := fromYAML(n.Content[i+1])
 			if err != nil {
 				return Value{}, err
 			}
