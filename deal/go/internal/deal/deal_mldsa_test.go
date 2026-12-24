@@ -8,7 +8,6 @@ import (
 	"crypto/mldsa"
 	"encoding/hex"
 	"encoding/json"
-	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -454,9 +453,11 @@ func TestDealInitMakesAnMLDSARecordKey(t *testing.T) {
 	old := dealNoticeOut
 	dealNoticeOut = &notice
 	t.Cleanup(func() { dealNoticeOut = old })
+	var printed bytes.Buffer
 	init := func(name, dir string, more ...string) error {
+		printed.Reset()
 		cmd := dealInitCommand()
-		cmd.SetOut(io.Discard)
+		cmd.SetOut(&printed)
 		cmd.Flags().String("profile", "", "")
 		cmd.SetArgs(append([]string{"--profile", name, "--dir", dir, "--no-witness"}, more...))
 		cmd.SetContext(t.Context())
@@ -473,6 +474,12 @@ func TestDealInitMakesAnMLDSARecordKey(t *testing.T) {
 		var doc recordkey.Doc
 		require.NoError(t, json.Unmarshal(data, &doc))
 		assert.Equal(t, []string{doc.COSEKey}, p.TrustedCOSEKeys)
+		// The printed key is the one an offer names (actionstate#3092).
+		var out struct {
+			PublicKey string `json:"public_key"`
+		}
+		require.NoError(t, json.Unmarshal(printed.Bytes(), &out), printed.String())
+		assert.Equal(t, doc.PublicKey, out.PublicKey)
 	}
 	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
 
