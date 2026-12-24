@@ -178,21 +178,48 @@ def declares(script, flag):
 
 
 def capsulectl_commands(text):
-    """(command words, flags) of each code span that runs ``capsulectl``: the words up to the first flag, path or
-    value. A span that names no subcommand is a mention."""
+    """(command words, flags) of each command line that runs ``capsulectl``, in a code span or a fenced block: the
+    words after the leading global flags up to the first flag, path or value. A line that names no subcommand is a
+    mention."""
+    fence = re.compile(r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", re.M | re.S)
+    lines = [line for block in fence.findall(text) for line in block.replace("\\\n", " ").splitlines()]
+    lines += re.findall(r"`([^`]+)`", fence.sub("", text))
     found = []
-    for span in re.findall(r"`([^`\n]+)`", text):
-        words = span.split()
-        if not words or words[0] != "capsulectl":
+    for line in lines:
+        words = line.split()
+        if "capsulectl" not in words:
             continue
+        rest = words[words.index("capsulectl") + 1:]
+        for end, word in enumerate(rest):
+            if word in ("|", "||", "&&", ";", ">", "2>", "<", "#"):
+                rest = rest[:end]
+                break
+        start = 0
+        while start < len(rest) and rest[start].startswith("-"):
+            start += 2 if rest[start] == "--profile" else 1
         command = []
-        for word in words[1:]:
-            if not re.fullmatch(r"[a-z][a-z-]*", word):
+        for word in rest[start:]:
+            if not re.fullmatch(r"[a-z][A-Za-z0-9_-]*", word):
                 break
             command.append(word)
         if command:
-            found.append((command, [w.split("=")[0] for w in words[1:] if w.startswith("--")]))
+            flags = [w.split("=")[0] for w in rest if re.match(r"--?[A-Za-z]", w)]
+            found.append((command, [f for f in flags if f != "--help"]))
     return found
+
+
+def declared_flags(help_text):
+    """The flags a command's help lists under ``Flags:`` and ``Global Flags:``, not the ones its prose mentions."""
+    flags, listed = set(), False
+    for line in help_text.splitlines():
+        if line in ("Flags:", "Global Flags:"):
+            listed = True
+        elif not line.strip():
+            listed = False
+        elif listed:
+            entry = re.match(r"\s+(?:(-\w), )?(--[\w-]+)", line)
+            flags.update(f for f in (entry.groups() if entry else ()) if f)
+    return flags
 
 
 class AirlineSkillCommands(unittest.TestCase):
@@ -228,6 +255,11 @@ class AirlineSkillCommands(unittest.TestCase):
         self.assertEqual(capsulectl_commands("run `capsulectl book pack compile --out d x.yaml`, `capsulectl deal`"),
                          [(["book", "pack", "compile"], ["--out"]), (["deal"], [])])
         self.assertEqual(capsulectl_commands("the `capsulectl` command, in `capsulectl-book`"), [])
+        self.assertEqual(capsulectl_commands("`capsulectl --profile P deal bad2 -Z`"), [(["deal", "bad2"], ["--profile", "-Z"])])
+        self.assertEqual(capsulectl_commands("```sh\n$ X=1 capsulectl deal verify \\\n  --bundle b.json | jq -r .x\n```\n"),
+                         [(["deal", "verify"], ["--bundle"])])
+        self.assertEqual(declared_flags("Says --raw.\n\nFlags:\n  -o, --out string   x\n      --in string   y\n\nMore --no.\n"),
+                         {"-o", "--out", "--in"})
 
 
 @unittest.skipUnless(os.environ.get("SKILL_COMMANDS_CAPSULECTL"),
@@ -246,7 +278,8 @@ class AirlineSkillCapsulectl(unittest.TestCase):
         usage = lines[lines.index("Usage:") + 1].split() if "Usage:" in lines else []
         if usage[1:len(words) + 1] != words:
             return f"`capsulectl {' '.join(words)}` is not a command: its help is for `{' '.join(usage)}`"
-        missing = [f for f in flags if not re.search(rf"(?<![\w-]){re.escape(f)}(?![\w-])", run.stdout)]
+        declared = declared_flags(run.stdout)
+        missing = [f for f in flags if f not in declared]
         return f"`capsulectl {' '.join(words)}` takes no {', '.join(missing)}" if missing else None
 
     def test_every_named_command_exists_and_takes_the_flags_named(self):
@@ -262,6 +295,9 @@ class AirlineSkillCapsulectl(unittest.TestCase):
         self.assertIn("is not a command", self.problem(["book", "pack", "nonsense"], []))
         self.assertIn("takes no --nonsense", self.problem(["book", "pack", "compile"], ["--nonsense"]))
         self.assertIsNotNone(self.problem(["nonsense"], []))
+        self.assertIn("is not a command", self.problem(["book", "pack", "validate2"], []))
+        # --raw is in deal verify's prose, not among its flags
+        self.assertIn("takes no --raw", self.problem(["deal", "verify"], ["--raw"]))
 
 
 if __name__ == "__main__":

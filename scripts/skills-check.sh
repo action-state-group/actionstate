@@ -199,6 +199,8 @@ light_select() {
       examples/ard/goose/open-windows.py | "$d/test_testbed.py") ard_tests[$d/test_testbed.py]=1 need_goose=1 ;;
       scripts/skills-requirements.txt) all_unit=1 report_touched=1 obligations_touched=1 outcomes_touched=1 guide_touched=1 ;;
       judge/tests/fresh_env_report.sh | judge/tests/fresh_env_deals.sh) report_touched=1 ;;
+      # the airline skills' capsulectl commands are checked there, against a built binary (actionstate#3183)
+      skills/airline-support/* | skills/tau2-live/* | judge/tests/test_skill_tree.py) report_touched=1 ;;
       judge/tests/fresh_env_obligations.sh | judge/tests/fresh_env.sh) obligations_touched=1 ;;
       judge/tests/fresh_env_outcomes.sh) outcomes_touched=1 ;;
       judge/tests/quickstart_guide.sh) guide_touched=1 ;;
