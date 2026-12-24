@@ -1094,6 +1094,20 @@ class NotEvaluableMember(unittest.TestCase):
                                   {"name": "none", "source": "orders", "op": "count", "where": "n > 100"}])
         self.assertEqual(self.member(spec, [("a", {"n": 1})]), [{"kind": "zero_divisor", "field": "none"}])
 
+    def test_a_value_read_through_a_nested_path_names_no_projection(self):
+        spec = self.spec([{"id": "total", "kind": "threshold", "metric": "total", "op": "<", "value": 5}],
+                         fields={"amount": "payment", "amount.msat": "alternate"},
+                         metrics=[{"name": "total", "source": "orders", "op": "sum", "field": "amount.msat"}])
+        self.assertEqual(self.member(spec, [("a", {"amount": {"msat": "x"}})]),
+                         [{"kind": "unusable_value", "field": "amount.msat", "record": self.rid("a")}])
+
+    def test_the_cause_scan_never_fails_a_report_the_metric_did_not(self):
+        claims = [{"id": "few", "kind": "threshold", "metric": "big", "op": "<", "value": 5}]
+        metrics = [{"name": "big", "source": "orders", "op": "count", "where": "n > 0 and 1 / 0"}]
+        rows = [("a", {}), ("b", {"n": 1})]
+        for extra in ({}, {"id": "tau2-airline-no-judge"}):
+            self.assertEqual(self.member(self.spec(claims, metrics=metrics, **extra), rows), [None])
+
     def test_a_legacy_spec_version_gets_no_member(self):
         spec = self.spec(self.CLAIM, id="tau2-airline-no-judge")
         rows = [("a", {"n": "y"}), ("b", {})]

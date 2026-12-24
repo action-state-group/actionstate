@@ -688,7 +688,9 @@ def _row_cause(e, row):
 def _metric_causes(metric, rows):
     """Every value cause among all of `metric`'s rows, not only the first one compute_metric() stops
     at, so the one reported never depends on row order. It changes no verdict: an unreadable row or a
-    missing field is no value cause."""
+    missing field is no value cause, and a row compute_metric() never reached cannot fail the report.
+    A value read through _row_value's nested path, not the row's own field, is marked `nested`: the
+    field's projection is not where it came from."""
     if any(UNREADABLE in r for r in rows):
         return []
     causes = []
@@ -699,6 +701,8 @@ def _metric_causes(metric, rows):
         except (MissingField, RecordValueError) as e:
             causes.append(_row_cause(e, r))
             continue
+        except ExprError:
+            continue
         field = metric.get("field")
         if metric["op"] not in ("sum", "count_distinct") or not field:
             continue
@@ -708,7 +712,10 @@ def _metric_causes(metric, rows):
         unusable = (not _in_range_number(v) if metric["op"] == "sum"
                     else not isinstance(v, (str, int, float)) or isinstance(v, bool))
         if unusable:
-            causes.append(_row_cause(RecordValueError("unusable metric operand", field, v), r))
+            cause = _row_cause(RecordValueError("unusable metric operand", field, v), r)
+            if field not in r:
+                cause["nested"] = True
+            causes.append(cause)
     return [c for c in causes if c is not None]
 
 
@@ -730,9 +737,10 @@ def _one_cause(spec, found, cited):
     members = []
     for source, cause in found:
         member = dict(cause)
+        nested = member.pop("nested", False)
         if member.get("record") not in cited:
             member.pop("record", None)
-        elif member["kind"] == "unusable_value":
+        elif member["kind"] == "unusable_value" and not nested:
             path = _payload_path(spec, source, member["field"])
             if path is not None:
                 member["path"] = path
@@ -895,6 +903,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
     found = {}  # claim id -> [(source name or None, value cause)]
     group_rows = {name: [r for r in rows if r.get(group_field) == group_key] for name, rows in rows_by_name.items()}
 
+    legacy = legacy_ungranted(f"{spec.get('id')}@{spec.get('version')}")
     metric_values, metric_cited, metric_unknown, metric_causes = {}, {}, {}, {}
     for m in spec.get("metrics", []):
         if m["source"] not in group_rows:
@@ -911,13 +920,13 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             metric_values[m["name"]] = None
             metric_unknown[m["name"]] = str(e)
             metric_cited[m["name"]] = _cited(group_rows[m["source"]])
-            metric_causes[m["name"]] = [(m["source"], c) for c in _metric_causes(m, group_rows[m["source"]])]
+            if not legacy:
+                metric_causes[m["name"]] = [(m["source"], c) for c in _metric_causes(m, group_rows[m["source"]])]
         except ExprError as e:
             raise ReportSpecError(f"metric {m['name']!r}: where {m.get('where')!r}: {e}") from e
 
     base_rows = group_rows.get(spec["sources"][0]["name"], [])
     verdicts, digests = {}, {}
-    legacy = legacy_ungranted(f"{spec.get('id')}@{spec.get('version')}")
 
     def zero_rows(claim, why, examined):
         # Readable sources, nothing to check: did not apply when the switch
