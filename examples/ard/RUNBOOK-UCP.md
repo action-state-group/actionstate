@@ -76,7 +76,7 @@ The order carries our evidence link (deal deal-...), and the signed record it li
 
 "Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed order record and compared what was bought, the total, the deal and the digests of the two mandates her agent signed (the checkout mandate and the payment mandate, which the seller's payment handler checked before it placed the order). If the record does not match, the line says so instead and names what differs.
 
-If the answer is `REFUSED: ... the History card was not built: the declaration or policy changed after the last checkpoint. The next checkpoint can be cut at <time>; run deal tick then and ask again`, the demo is still within the first minutes after the seed: wait until that time and ask for the purchase again. Nothing was ordered.
+If the answer is `REFUSED: ... the History card was not built: the declaration or policy changed after the last checkpoint. The next checkpoint is due in about <n> minutes: ask again then ...`, the demo is still within the first minutes after the seed: wait that long and ask for the purchase again. Nothing was ordered.
 
 **See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U4` (the checkout created (with the evidence link) and completed (with the AP2 mandate Maya's agent sent), the order read and the record fetch; the setup is in "See the UCP payloads" below).
 

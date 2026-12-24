@@ -292,7 +292,7 @@ func TestTheCardIsAsOfItsAnchor(t *testing.T) {
 	_, err := invoke(t, "", "--profile", "deal", "deal", "standard-history", "card", "--derivation", "standard_history/1", "--out", filepath.Join(t.TempDir(), "x.json"))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "deal tick")
-	assert.Equal(t, "the History card was not built: the declaration or policy changed after the last checkpoint: run `deal tick`, then ask again", cli.SafeError(err))
+	assert.Equal(t, "the History card was not built: the declaration or policy changed after the last checkpoint: ask again in a few minutes. If no cadence is scheduled on this computer, running `deal tick` first is your step", cli.SafeError(err))
 	assert.Equal(t, 4, cli.ExitCode(err))
 	assert.ErrorIs(t, err, errStaleAnchor)
 	assert.Equal(t, evidencebook.ReasonCoverageUnsatisfiable, refusedWith(t, respondCard(t, pinRequest(t, pin))))
