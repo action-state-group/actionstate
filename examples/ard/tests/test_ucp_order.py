@@ -13,28 +13,29 @@ from ucp import ap2, catalog, checkout, shopper, ucp_validate
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
 CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
         "uri": "https://buyer.example/evidence"}
-TERMS = {"type": "agent-action-capsule", "digest_alg": "SHA-256", "digest": "d" * 64,
-         "uri": "https://alder.example/commitments/alder.json", "document_uri": "https://alder.example/commitments/alder.json"}
+from test_ucp_checkout import COMMITMENT, TERMS
 ME, OTHER = "1" * 64, "2" * 64
 KEY, KID = ap2.new_key(), "alder-ap2"
 PLAT = shopper.Platform(ap2.new_key(), "buyer-platform")
 
 
 def _world(caller=ME, signing=True):
-    st = checkout.Store(catalog.catalogs()["alder"], TERMS, signing=(KEY, KID) if signing else None, require_mandate=signing)
+    st = checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(KEY, KID) if signing else None, require_mandate=signing)
     call = lambda tool, args: getattr(st, tool)(args, caller)  # noqa: E731
 
     def ard_get(path):
-        m = re.fullmatch(r"/records/(deal-[0-9a-f]{12})\.json", path)
+        if path == "/commitments/alder.json":
+            return COMMITMENT.decode()
+        m = re.fullmatch(r"/records/(terms-standing|deal-[0-9a-f]{12}(?:-evt_[0-9a-f]{12})?)\.json", path)
         text = st.record_text(m.group(1), caller) if m else None
         if text is None:
             raise RuntimeError("no such page")
         return text
     v = st.catalog.variant("badges-200")
     offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
-    keys = [st.merchant_jwk] if signing else []
-    p = shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], PLAT if signing else None, keys or None, approved=True) if signing else \
-        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"])
+    keys = [st.records.jwk(), *([st.merchant_jwk] if signing else [])]
+    p = shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], PLAT, keys, approved=True, read=ard_get) if signing else \
+        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=ard_get)
     return st, call, ard_get, offer, p, keys
 
 
@@ -48,7 +49,8 @@ def test_the_order_carries_the_deal_and_the_digest_of_the_record():
     st, call, ard_get, offer, p, keys = _world()
     o = call("get_order", {"meta": META, "id": p.order_id})
     link = o[checkout.CAP_EVIDENCE]
-    assert link["deal_id"] == p.deal_id and link["deal"]["uri"] == f"/records/{p.deal_id}.json"
+    assert link["deal_id"] == p.deal_id and link["deal"]["uri"] == f"https://demo-seller.invalid/records/{p.deal_id}.json"
+    assert "records" not in link  # nothing delivered yet
     assert o["id"] == p.order_id and o["checkout_id"] == p.checkout_id and o["totals"][-1]["amount"] == 48000
 
 
@@ -60,38 +62,47 @@ def test_an_unknown_order_and_another_keys_order_are_not_found():
     assert st2.record_text(p.deal_id, OTHER) is None
 
 
-def _swap(st, deal_id, change):
-    doc = json.loads(st._records[deal_id])
-    doc["record"].update(change)
-    st._records[deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+def _record_of(st, name):
+    return json.loads(st.record_text(name, ME))
 
 
-@pytest.mark.parametrize("change,word", [({"total": 1}, "total"), ({"order_id": "ord_other"}, "order_id"),
-                                         ({"deal_id": "deal-aaaaaaaaaaaa"}, "deal_id"), ({"terms_digest": "e" * 64}, "terms_digest"),
-                                         ({"buyer_card_digest": "e" * 64}, "buyer_card_digest")])
-def test_an_altered_record_is_reported_as_not_matching(change, word):
-    st, call, ard_get, offer, p, keys = _world()
-    _swap(st, p.deal_id, change)
+def _serve(st, name, value):
+    st._served[name] = (st._served[name][0], json.dumps(value))
+
+
+def _problems(st, call, ard_get, offer, p, keys):
     got = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
-    assert not got.ok
-    assert any(word in x for x in got.problems) and any("digest" in x for x in got.problems) and any("signed" in x for x in got.problems)
+    assert not got.ok and not got.unchecked
+    return " ".join(got.problems)
+
+
+def test_an_altered_record_is_reported_as_not_matching():
+    world = _world()
+    st, p = world[0], world[4]
+    _serve(st, p.deal_id, {**_record_of(st, p.deal_id), "operator": "someone"})
+    assert "not the one the reference names" in _problems(*world)
 
 
 def test_a_record_of_another_purchase_swapped_in_is_reported():
-    st, call, ard_get, offer, p, keys = _world()
-    other_st, ocall, oard, ooffer, op, okeys = _world()
-    st._records[p.deal_id] = other_st._records[op.deal_id]  # a genuine record the seller signed, of another deal
-    got = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
-    assert not got.ok and any("digest" in x for x in got.problems)
+    world = _world()
+    st, p = world[0], world[4]
+    other_st, _, _, _, op, _ = _world()
+    st._served[p.deal_id] = (p.deal_id, other_st._served[op.deal_id][1])  # a genuine record of another deal
+    assert "not the one the reference names" in _problems(*world)
 
 
-def test_an_unsigned_record_is_not_signed_by_the_published_key():
+@pytest.mark.parametrize("edit", [lambda r: {k: v for k, v in r.items() if k != "signature"},
+                                  lambda r: {**r, "key_id": "0" * 64}])
+def test_an_unsigned_record_is_not_signed_by_the_published_key(edit):
+    world = _world()
+    st, p = world[0], world[4]
+    _serve(st, p.deal_id, edit(_record_of(st, p.deal_id)))
+    assert "record key" in _problems(*world)
+
+
+def test_a_record_signed_by_a_key_the_profile_does_not_list_is_reported():
     st, call, ard_get, offer, p, keys = _world()
-    doc = json.loads(st._records[p.deal_id])
-    doc.pop("signature")
-    st._records[p.deal_id] = json.dumps(doc)
-    got = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
-    assert not got.ok and any("signed" in x for x in got.problems)
+    assert "record key" in _problems(st, call, ard_get, offer, p, [st.merchant_jwk])
 
 
 def test_an_order_that_differs_from_the_purchase_is_reported():
@@ -162,29 +173,26 @@ def test_an_order_that_is_not_the_purchase_or_not_an_order_is_reported(name, edi
     assert not got.ok, name
 
 
-def _resign(st, deal_id, edit):
-    """The seller re-signs an edited record and updates the digest: what a record the seller itself changed looks like."""
-    doc = json.loads(st._records[deal_id])
-    rec = edit(doc["record"])
-    doc = {"record": rec, "signature": ap2.merchant_authorize(rec, KEY, KID)["ap2"]["merchant_authorization"]}
-    st._records[deal_id] = json.dumps(doc, sort_keys=True, indent=2)
-    import hashlib
-    st._record_digests[deal_id] = hashlib.sha256(st._records[deal_id].encode()).hexdigest()
+def _reseal(st, p, effect=None, references=None):
+    """The seller seals another deal capsule with the same key and links the order to it."""
+    old = _record_of(st, p.deal_id)
+    new = st.records._seal(p.deal_id, {"type": "commerce.deal", "external_ref": p.deal_id,
+                                       "response_digest": old["effect"]["response_digest"], **(effect or {})},
+                           old["references"] if references is None else references)
+    _serve(st, p.deal_id, new)
+    st._deals[p.order_id] = (p.deal_id, new)
 
 
-@pytest.mark.parametrize("edit,word", [
-    (lambda r: {**r, "line_items": []}, "line_items"),
-    (lambda r: {**r, "line_items": [{"item": "badges-200", "quantity": 9, "unit_price": 24000}]}, "line_items"),
-    (lambda r: {**r, "type": "other"}, "type"),
-    (lambda r: {**r, "total": "48000"}, "total"),
-    (lambda r: {**r, "ap2": {"x": 1}}, "members"),
-    (lambda r: {**r, "extra": 1}, "members"),
+@pytest.mark.parametrize("change,word", [
+    ({"effect": {"external_ref": "deal-aaaaaaaaaaaa"}}, "another deal"),
+    ({"effect": {"response_digest": "e" * 64}}, "completed checkout"),
+    ({"effect": {"type": "ucp.deal"}}, "commerce.deal"),
+    ({"references": []}, "cite"),
 ])
-def test_a_record_the_seller_re_signed_with_other_content_is_reported(edit, word):
-    st, call, ard_get, offer, p, keys = _world()
-    _resign(st, p.deal_id, edit)
-    got = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
-    assert not got.ok and any(word in x for x in got.problems), got.problems
+def test_a_record_the_seller_re_signed_with_other_content_is_reported(change, word):
+    world = _world()
+    _reseal(world[0], world[4], **change)
+    assert word in _problems(*world)
 
 
 def test_a_page_that_cannot_be_fetched_is_no_answer_and_one_that_is_no_record_is_a_finding():
@@ -219,7 +227,7 @@ def test_the_order_and_record_are_read_over_the_signed_endpoint_by_the_buyers_ke
     import seller_mcp
     from ucp import client, profile
 
-    commitment = b'{"key_id": "k"}'
+    commitment = b'{"key_id": "k"}'  # the signed commitment as the seller serves it
     e = seller_mcp.SellerEndpoint(tmp_path, "alder", origin_get=lambda p: commitment if p == "/commitments/alder.json" else None,
                                   terms_origin="https://alder.example").start()
     try:
@@ -228,7 +236,7 @@ def test_the_order_and_record_are_read_over_the_signed_endpoint_by_the_buyers_ke
         prof = json.loads(ard_get(profile.WELL_KNOWN))
         offer = shopper.search("alder", call, "badges")[0]
         digest = hashlib.sha256(commitment).hexdigest()
-        p = shopper.buy(call, offer, 1, CARD, 24000, digest, PLAT, prof["keys"], approved=True)
+        p = shopper.buy(call, offer, 1, CARD, 24000, digest, PLAT, prof["keys"], approved=True, read=ard_get)
         assert shopper.check_order(call, ard_get, p, offer, 1, CARD, prof["keys"]).ok
         o_call, o_ard = client.signed_caller(e.url, other), client.signed_ard(e.url, other)
         assert o_call("get_order", {"meta": META, "id": p.order_id})["messages"][0]["code"] == "not_found"
@@ -304,11 +312,15 @@ def test_a_delivered_line_with_no_event_or_an_event_on_an_undelivered_line_is_re
 
 def test_a_delivery_noted_in_the_file_by_another_process_shows_on_the_order(tmp_path):
     path = checkout.deliveries_path(tmp_path, "alder")
-    st = checkout.Store(catalog.catalogs()["alder"], TERMS, signing=(KEY, KID), require_mandate=True, deliveries=path)
+    st = checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(KEY, KID), require_mandate=True, deliveries=path)
     call = lambda tool, args: getattr(st, tool)(args, ME)  # noqa: E731
     v = st.catalog.variant("badges-200")
     offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
-    p = shopper.buy(call, offer, 1, CARD, 24000, TERMS["digest"], PLAT, [st.merchant_jwk], approved=True)
+    def read(path):
+        name = path[len("/records/"):-len(".json")]
+        return COMMITMENT.decode() if path.startswith("/commitments/") else st.record_text(name, ME)
+    keys = [st.merchant_jwk, st.records.jwk()]
+    p = shopper.buy(call, offer, 1, CARD, 24000, TERMS["digest"], PLAT, keys, approved=True, read=read)
     assert call("get_order", {"meta": META, "id": p.order_id})["fulfillment"] == {}
     checkout.note_delivery(path, p.order_id, "2026-12-18T12:00:00Z")  # the seller's window, another process
     checkout.note_delivery(path, p.order_id, "2027-01-01T00:00:00Z")  # a second notice changes nothing
@@ -381,15 +393,35 @@ def test_a_timezone_offset_that_is_not_a_real_one_is_not_a_delivery_time():
     assert not shopper._real_time("2026-12-18T10:00:00+00:60") and not shopper._real_time("2026-12-18T10:00:00+24:00")
 
 
-def test_what_the_demo_writes_for_a_purchase_names_no_commerce_protocol_in_a_record_type():
-    """#2011 (e), agent-action-capsule#1000: the demo's own records of a UCP purchase (the order record the seller seals and
-    the order's evidence link) carry no `ucp.*` record type: the record is a "demo-order-record" and the link's capability is
-    the neutral `org.agentactioncapsule.shopping.evidence_link`. The AAC capsules named `commerce.terms`, `commerce.deal`
-    and `commerce.order_entry` are written by the deal flow, not here (see Store._seal_record), and read by the pinned
-    capsule-evidence adapter (adapter/ucp's pin test)."""
+def test_one_delivered_purchase_writes_the_three_capsules_under_protocol_neutral_names():
+    """actionstate#2175, #2011 (e): one purchase writes `commerce.terms`, `commerce.deal` and, once delivered,
+    `commerce.order_entry`; no record type names a commerce protocol, and the order links each."""
     st, call, ard_get, offer, p, keys = _world()
-    record = json.loads(st.record_text(p.deal_id, ME))["record"]
+    terms = json.loads(ard_get("/records/terms-standing.json"))
+    st.deliver(p.order_id)
     order = call("get_order", {"meta": META, "id": p.order_id})
-    assert record["type"] == "demo-order-record"
-    assert not re.search(r"\bucp\.(terms|deal|order_entry)\b", json.dumps([record, order]))
-    assert checkout.CAP_EVIDENCE == "org.agentactioncapsule.shopping.evidence_link"
+    link = order[checkout.CAP_EVIDENCE]
+    deal = json.loads(ard_get(f"/records/{p.deal_id}.json"))
+    (record,) = link["records"]
+    entry = json.loads(ard_get(record["record"]["uri"][len("https://demo-seller.invalid"):]))
+    assert [c["effect"]["type"] for c in (terms, deal, entry)] == ["commerce.terms", "commerce.deal", "commerce.order_entry"]
+    assert record["target"] == {"kind": "fulfillment_event", "id": order["fulfillment"]["events"][0]["id"]}
+    assert call("get_order", {"meta": META, "id": p.order_id})[checkout.CAP_EVIDENCE] == link  # sealed once
+    got = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
+    assert got.ok and got.delivered, got.problems
+
+
+@pytest.mark.parametrize("change", [{"effect": {"type": "commerce.order_entry", "status": "confirmed", "response_digest": "e" * 64}},
+                                    {"references": []}])
+def test_a_delivery_record_that_is_not_this_delivery_is_reported(change):
+    st, call, ard_get, offer, p, keys = _world()
+    st.deliver(p.order_id)
+    link = call("get_order", {"meta": META, "id": p.order_id})[checkout.CAP_EVIDENCE]
+    name = link["records"][0]["record"]["uri"].rsplit("/", 1)[1][:-5]
+    old = json.loads(st.record_text(name, ME))
+    new = st.records._seal(old["action_id"], {**old["effect"], **change.get("effect", {})},
+                           change.get("references", old["references"]))
+    _serve(st, name, new)
+    st._entries[p.order_id]["record"]["digest"] = new["capsule_id"]
+    got = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
+    assert not got.ok and any("delivery" in x for x in got.problems), got.problems

@@ -129,7 +129,8 @@ class Demo:
         keys = self._profile(seller)["keys"]
         card = self._card()  # read once: the checkout, the mandate and the order check all hold the same pointer
         try:
-            p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True, agreement=agreement)
+            p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True, agreement=agreement,
+                             read=ard_get)
         except shopper.OrderUnknown as exc:
             self._unknown.add(seller)  # an order may exist with this seller: a later question is answered with that, not "none"
             raise Refused(f"An order with {found.label} may have been placed, and it cannot be taken back here: {exc}. Check with "

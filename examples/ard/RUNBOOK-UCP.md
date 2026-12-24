@@ -74,7 +74,7 @@ Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $4
 The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase and names the checkout mandate and the payment mandate your agent signed after you approved. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (the seller's window tells its owner that the order was placed: U5). These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-"Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed order record and compared what was bought, the total, the deal and the digests of the two mandates her agent signed (the checkout mandate and the payment mandate, which the seller's payment handler checked before it placed the order). If the record does not match, the line says so instead and names what differs.
+"Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed capsules and compared what was bought, the total, the deal, the terms she read and the checkout mandate her agent signed (the seller's payment handler also checked the payment mandate before it placed the order). If the record does not match, the line says so instead and names what differs.
 
 If the answer is `REFUSED: ... the History card was not built: the declaration or policy changed after the last checkpoint. The next checkpoint is due in about <n> minutes: ask again then. ...`, the demo is still within the first minutes after the seed: wait that long and ask for the purchase again. Nothing was ordered.
 
@@ -82,7 +82,7 @@ If the answer is `REFUSED: ... the History card was not built: the declaration o
 
 ### See the UCP payloads (after U4, in a terminal)
 
-The evidence link here is a demo form. It points to the seller's signed terms and signed order record, not yet to Agent Action Capsules, so it doesn't validate against the published evidence link schema as capsule references: the link keeps the schema's `agent-action-capsule` label so that UCP's own checkout schema still accepts the response, but the digests it carries are those of the signed documents, not a `capsule_id`.
+The evidence link names Agent Action Capsules the seller signs with a record key its profile lists: its standing terms (`commerce.terms`), the deal (`commerce.deal`, committing to the completed checkout and the checkout mandate) and, once the order is delivered, the delivery (`commerce.order_entry`). Each link carries the capsule's `capsule_id` and an `https` address under the seller's public origin. The demo seller on this computer serves HTTP, so such an address only names a record: it is not a page to open, and Maya's agent reads it by its path through `ard_get`.
 
 For an audience that wants the JSON: these commands print the payloads the sellers' endpoints serve, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them in the terminal set up as at the top of this runbook (the `export` line of RUNBOOK.md step 2 pasted in, the demo up), from the demo's `examples/ard` with its Python, as RUNBOOK.md steps 3 to 5 do:
 
@@ -91,7 +91,7 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 ../../.venv/bin/python -m ucp.show profile kestrel                 # the seller's UCP business profile
 ../../.venv/bin/python -m ucp.show search kestrel badges           # a catalog search answer
 ../../.venv/bin/python -m ucp.show checkout kestrel deal-<id>      # the checkout, after U4
-../../.venv/bin/python -m ucp.show record kestrel deal-<id>        # the seller's signed order record
+../../.venv/bin/python -m ucp.show record kestrel deal-<id>        # the seller's signed deal record (a capsule)
 ../../.venv/bin/python -m ucp.show order kestrel deal-<id>         # the order
 ```
 
@@ -103,14 +103,14 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 
 - `profile`: under `capabilities`, `org.agentactioncapsule.shopping.evidence_link` (our evidence link) and `dev.ucp.common.payment.ap2_mandate` (the AP2 mandate capability the seller requires), beside the UCP shopping ones.
 - `checkout`: the `org.agentactioncapsule.shopping.evidence_link` object (the `deal_id`; `terms`, the digest of the seller's signed terms; `buyer_card`, the digest of Maya's `standard_history/6` card) and `ap2.merchant_authorization`, the seller's signature over the checkout as printed here (now `completed`, with the order in it). The line items and totals are in cents (`20000` is $200.00).
-- `record`: the seller-signed order record (`type` `demo-order-record`): the deal, order, checkout, total, `terms_digest` and `buyer_card_digest` match the checkout's, and `signature` is the seller's detached signature over it.
-- `order`: the UCP order. Its evidence link has the same `deal_id` and a `deal` reference to the record: its path and SHA-256 digest (`record ... | shasum -a 256` matches it: the command writes the record exactly as the seller holds it).
+- `record`: the deal capsule (`effect.type` `commerce.deal`): `external_ref` is the deal id, `response_digest` commits to the completed checkout, `references` cite the terms capsule, that checkout and Maya's checkout mandate, and `signature` is the seller's under its record key.
+- `order`: the UCP order. Its evidence link has the same `deal_id`, a `deal` link to that capsule (its `capsule_id` and address) and, once the order is delivered, `records` with the delivery's capsule.
 
 Maya's AP2 mandate appears only in `steps U4`, as the `checkout_mandate` in the `complete_checkout` request her agent sent. Her agent's platform key signs it only after she approves, it goes to the seller inside `complete_checkout` and is checked there, and the seller does not serve it back, so `checkout`, `record` and `order` do not show it. Besides that request, the audience sees the capability in `profile`, and an order this seller places only with a valid mandate. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
 
 ### U5. The seller side
 
-The order and its signed record live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrel's own window tells its owner that the order was placed, once per order (a buyer's retry adds no second line), but the line comes when the seller's agent is asked: it does not appear by itself in the chat. Its activity (`ard_seller_activity`, the window's first reply) lists it too. Type this into Kestrel's window:
+The order and its signed records live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrel's own window tells its owner that the order was placed, once per order (a buyer's retry adds no second line), but the line comes when the seller's agent is asked: it does not appear by itself in the chat. Its activity (`ard_seller_activity`, the window's first reply) lists it too. Type this into Kestrel's window:
 
 ```
 Call ard_seller_watch.

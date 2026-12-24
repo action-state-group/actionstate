@@ -10,21 +10,21 @@ import json
 import uuid
 
 import pytest
+from agent_action_capsule.canonical import json_digest
 
 from ucp import ap2, catalog, checkout, shopper
 
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
 CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
         "uri": "https://buyer.example/evidence"}
-TERMS = {"type": "agent-action-capsule", "digest_alg": "SHA-256", "digest": "d" * 64,
-         "uri": "https://alder.example/commitments/alder.json", "document_uri": "https://alder.example/commitments/alder.json"}
+from test_ucp_checkout import COMMITMENT, TERMS, _read
 ME = "1" * 64
 KEY, KID = ap2.new_key(), "alder-ap2"
 PLAT, PKID = ap2.new_key(), "platform-1"
 
 
 def _store(**kw):
-    return checkout.Store(catalog.catalogs()["alder"], TERMS, signing=(KEY, KID), require_mandate=True, **kw)
+    return checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(KEY, KID), require_mandate=True, **kw)
 
 
 def _meta(**more):
@@ -101,7 +101,7 @@ def test_a_float_is_not_canonicalised():
 def test_every_answer_carries_the_sellers_authorization_that_verifies_under_its_published_key():
     st = _store()
     c = _create(st)
-    keys = [st.merchant_jwk]
+    keys = [st.merchant_jwk, st.records.jwk()]
     ap2.verify_merchant_authorization(c, keys)
     ap2.verify_merchant_authorization(st.get_checkout({"meta": META, "id": c["id"]}, ME), keys)
     assert checkout.CAP_AP2 in c["ucp"]["capabilities"]
@@ -119,7 +119,7 @@ def test_with_a_mandate_over_the_presented_checkout_the_order_is_placed():
     c = _create(st)
     done = _complete(st, c, _paid(c))
     assert done["status"] == "completed" and len(st._orders) == 1
-    ap2.verify_merchant_authorization(done, [st.merchant_jwk])
+    ap2.verify_merchant_authorization(done, [st.merchant_jwk, st.records.jwk()])
 
 
 def test_a_mandate_that_does_not_verify_or_does_not_cover_this_checkout_is_refused():
@@ -179,7 +179,7 @@ def test_a_placed_order_is_answered_only_for_the_mandate_that_placed_it():
 
 def test_a_seller_that_requires_a_mandate_needs_its_signing_key():
     with pytest.raises(ValueError):
-        checkout.Store(catalog.catalogs()["alder"], TERMS, require_mandate=True)
+        checkout.Store(catalog.catalogs()["alder"], COMMITMENT, require_mandate=True)
 
 
 def test_a_platform_without_a_key_gets_agent_missing_key():
@@ -210,7 +210,7 @@ def test_a_jws_is_read_strictly():
 
 
 def test_a_seller_that_does_not_require_a_mandate_places_the_order_without_one():
-    st = checkout.Store(catalog.catalogs()["alder"], TERMS, signing=(KEY, KID), require_mandate=False)
+    st = checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(KEY, KID), require_mandate=False)
     assert _complete(st, _create(st), _pay())["status"] == "completed"
 
 
@@ -231,7 +231,7 @@ PLATFORM = shopper.Platform(PLAT, PKID)
 
 def test_the_buyer_signs_a_mandate_once_the_person_approved_and_the_order_is_placed():
     st = _store()
-    p = shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk], approved=True)
+    p = shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk, st.records.jwk()], approved=True, read=_read(st))
     assert p.order_id in st._orders
 
 
@@ -239,21 +239,21 @@ def test_the_buyer_signs_a_mandate_once_the_person_approved_and_the_order_is_pla
 def test_only_an_explicit_true_approves(approved):
     st = _store()
     with pytest.raises(shopper.NotApproved):
-        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk], approved=approved)
+        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk, st.records.jwk()], approved=approved, read=_read(st))
     assert not st._orders
 
 
 def test_no_approval_means_no_mandate_no_order_and_a_cancelled_checkout():
     st = _store()
     with pytest.raises(shopper.NotApproved):
-        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk], approved=False)
+        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk, st.records.jwk()], approved=False, read=_read(st))
     assert not st._orders and all(c["status"] == "canceled" for c in st._checkouts.values())
 
 
 def test_the_buyer_without_a_platform_cannot_buy_from_a_seller_that_requires_a_mandate():
     st = _store()
     with pytest.raises(shopper.CheckoutRefused):
-        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"])
+        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], read=_read(st))
     assert not st._orders
 
 
@@ -261,10 +261,10 @@ def test_the_buyer_refuses_a_checkout_the_published_key_did_not_authorise():
     st = _store()
     other = ap2.jwk(ap2.new_key().public_key(), KID)
     with pytest.raises(shopper.CheckoutRefused, match="authorisation"):
-        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [other], approved=True)
+        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [other, st.records.jwk()], approved=True, read=_read(st))
     assert not st._orders
     with pytest.raises(shopper.CheckoutRefused, match="published keys"):
-        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [], approved=True)
+        shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [], approved=True, read=_read(st))
 
 
 # -- UCP's own validator over a signed answer (skipped where it is not found) --------------------------------------------------------
@@ -322,17 +322,16 @@ def test_the_record_points_at_the_exact_mandates_the_order_was_placed_on():
     co = _paid(c, m)
     done = _complete(st, c, co)
     assert done["status"] == "completed"
-    rec = json.loads(st.record_text(done[checkout.CAP_EVIDENCE]["deal_id"], ME))["record"]
-    assert rec["checkout_mandate_digest"] == ap2.digest(m)
-    assert rec["payment_mandate_digest"] == ap2.digest(co["payment"]["instruments"][0]["credential"]["token"])
+    deal = json.loads(st.record_text(done[checkout.CAP_EVIDENCE]["deal_id"], ME))
+    assert [r["digest"] for r in deal["references"] if r["type"] == "ap2.checkout_mandate"] == [json_digest(m)]
 
 
 def test_a_buyer_that_signs_both_mandates_has_a_record_that_names_them_and_a_swapped_digest_is_reported():
     st = _store()
-    p = shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk], approved=True)
+    p = shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk, st.records.jwk()], approved=True, read=_read(st))
     assert p.mandates is not None and len(p.mandates) == 2
-    ok = shopper.check_order(_direct(st), lambda path: st.record_text(p.deal_id, ME), p, _offer(st), 1, CARD, [st.merchant_jwk])
+    ok = shopper.check_order(_direct(st), _read(st), p, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()])
     assert ok.ok, ok.problems
-    swapped = dataclasses.replace(p, mandates=("0" * 64, p.mandates[1]))
-    bad = shopper.check_order(_direct(st), lambda path: st.record_text(p.deal_id, ME), swapped, _offer(st), 1, CARD, [st.merchant_jwk])
-    assert not bad.ok and any("checkout_mandate_digest" in x for x in bad.problems)
+    swapped = dataclasses.replace(p, mandate_reference="0" * 64)
+    bad = shopper.check_order(_direct(st), _read(st), swapped, _offer(st), 1, CARD, [st.merchant_jwk, st.records.jwk()])
+    assert not bad.ok and any("mandate" in x for x in bad.problems)
