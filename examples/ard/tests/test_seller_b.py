@@ -178,7 +178,8 @@ def _limits_in(doc) -> list:
     if isinstance(doc, str):
         # a whole number inside a sentence ("8,000 msat", "90-day", "89%"); a digest or a key is one unspaced word
         words = {w.replace(",", "") for w in re.findall(r"\d[\d,]*", doc)} if " " in doc else {doc.rstrip("%")}
-        return [doc] if words & {str(b) for b in bounds} else []
+        said = {str(b) for b in bounds} | {f"{b / 100:,.2f}".replace(",", "") for b in bounds if b > 100}  # or in dollars
+        return [doc] if (words | set(re.findall(r"\d+\.\d\d", doc.replace(",", "")))) & said else []
     return [doc] if type(doc) is int and doc in bounds else []
 
 
@@ -197,14 +198,22 @@ def test_no_bound_reaches_the_buyer_who_asks_past_it(world, asked, yes):
         assert _limits_in(_answer(home, becket, c["deal_id"])) == []
 
 
-def test_tallbrooks_decline_past_a_bound_states_no_bound_beyond_its_listing(world):
+def _terms_in(doc) -> list:
+    """Every (term, value) ``doc`` states anywhere."""
+    if isinstance(doc, dict):
+        return [(k, v) for k, v in doc.items() if k in ot.TERMS] + [x for v in doc.values() for x in _terms_in(v)]
+    return [x for v in doc for x in _terms_in(v)] if isinstance(doc, list) else []
+
+
+@pytest.mark.parametrize("asked", [{"delivery_days": 1}, {"price_msat": 1}])
+def test_tallbrooks_decline_past_a_bound_states_only_its_listing(world, asked):
     home, becket, tallbrook, *_ = world
     opening = _ask(home, becket, tallbrook, "dock-usb4")
-    answer = _counter(home, becket, tallbrook, opening, {"delivery_days": 1})["answer"]
-    bounds = ot.load(sb.TERMS_DIR / "tallbrook.md").bounds["dock-usb4"].limits
-    assert answer["kind"] == "decline" and answer["stands"]["terms"] == opening["terms"]
-    assert answer["stands"]["terms"]["delivery_days"] != bounds["delivery_days"]
-    assert answer["why"]["reason"] == "delivery_days is beyond what the terms file allows"
+    answer = _counter(home, becket, tallbrook, opening, asked)["answer"]
+    [term] = asked
+    assert answer["kind"] == "decline" and answer["why"]["reason"] == f"{term} is beyond what the terms file allows"
+    said = _terms_in(answer)
+    assert said and all(v == opening["terms"][k] for k, v in said)
 
 
 def test_an_owner_yes_to_an_older_counter_never_takes_back_what_now_stands(world):
