@@ -159,6 +159,10 @@ class CompanyRelease(unittest.TestCase):
         return subprocess.run([BASH, str(INSTALL)], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                               timeout=60)
 
+    def downloads(self):
+        """The files the run downloaded (release probes are not logged), by name."""
+        return [l.rsplit("/", 1)[1] for l in (self.stub / "log").read_text().splitlines() if l.startswith("curl ")]
+
     def installed(self):
         d = self.home / ".local/lib/capsulectl/plugins"
         return sorted(p.name for p in d.glob("capsulectl-*")) if d.is_dir() else []
@@ -207,7 +211,7 @@ class CompanyRelease(unittest.TestCase):
         run = self.run_install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("already installed", run.stdout)
-        self.assertNotIn(f"-{CORE}-{P}", (self.stub / "log").read_text())
+        self.assertEqual(self.downloads(), ["pairing.json", "pairing.json.sigstore.json"])
         # a plugin of the same core and version but other bytes is not this release's
         judge = self.home / ".local/lib/capsulectl/plugins/capsulectl-judge"
         judge.write_text(judge.read_text() + "# another build\n")
@@ -319,9 +323,11 @@ class CompanyRelease(unittest.TestCase):
         self.assertEqual(self.run_install().returncode, 0)
         before = (self.home / ".local/bin/capsulectl").read_text()
         (self.stub / "offline").write_text("")
+        (self.stub / "log").write_text("")
         run = self.run_install()
         self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("could not ask GitHub", run.stderr)
+        self.assertEqual(self.downloads(), [])
         self.assertEqual((self.home / ".local/bin/capsulectl").read_text(), before)
 
     def test_no_output_is_piped_into_a_quiet_grep(self):

@@ -15,8 +15,8 @@ With Claude Code and a few minutes, [a short route](../../docs/skills/claude-cod
 conversations through both packs on your own Claude login.
 
 You need macOS on Apple silicon or Linux (amd64 or arm64), with `git`, `curl`, `jq`,
-`python3` 3.10 or later (with its `venv` module), `shasum`, `tar` and `gh` signed in to GitHub
-(`gh auth login`). On a Mac with [Homebrew](https://brew.sh), `brew install gh python@3.12 jq` installs the tools macOS does not
+`python3` 3.10 or later (with its `venv` module), `shasum` and `tar`. `gh` 2.68 or later is
+optional: with it, the set-up also checks the release's signature (no sign-in needed). On a Mac with [Homebrew](https://brew.sh), `brew install gh python@3.12 jq` installs the tools macOS does not
 ship (it may ask you to confirm with `y`, and upgrades `gh` if you have an older one); the `python3` macOS ships is often 3.9, too old, and step 1 then stops and says how to put the Homebrew Python first. Do the steps in order; each gives the commands to
 paste and what to expect. A command block holds only what you paste; output is
 shown apart from it, with the lines to check. A command may print a JSON summary before them, which the step names
@@ -44,9 +44,7 @@ Status: run by hand on 2026-12-10 on released capsulectl v0.1.10 (commit a070227
 ## 1. Set up, once
 
 Run the one block whose label fits you; Action State's own runs use the
-`--main` ones. Both modes need `gh` signed in; a fresh `HOME` starts signed
-out, so run `gh auth login` there first, or the set-up stops with
-`Set-up stopped: gh is not signed in to GitHub.` On a new machine:
+`--main` ones. On a new machine:
 
 Latest release (default):
 

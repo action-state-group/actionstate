@@ -1,9 +1,8 @@
-"""examples/quickstart/setup.sh and the re-run skip of examples/quickstart/install_capsulectl.sh (evidencebook-skills#837).
+"""examples/quickstart/setup.sh (evidencebook-skills#837).
 
 setup.sh runs against a local stand-in of this repository (a bare git repository whose install_capsulectl.sh only logs)
 with a temporary HOME and stand-in gh and python3, so each test sees what it clones, moves, installs or refuses.
-install_capsulectl.sh runs against a stand-in GitHub (git ls-remote, the SHA256SUMS probes and `gh release download`),
-whose downloaded capsulectl and plugin are scripts that answer --version and `plugin ls` as the released ones do.
+install_capsulectl.sh's re-run skip is tested in test_install_capsulectl_release.CompanyRelease.
 
     python3 -m unittest tests.test_quickstart_setup
 """
@@ -189,7 +188,7 @@ class SetUp(unittest.TestCase):
         self.assertIn(f"evidencebook: already at {self.second[:7]}", run.stdout)
         self.assertIn("already made", run.stdout)
         log = self.logged()
-        # install_capsulectl.sh is asked again: its own check decides whether a newer release is there (InstallSkip)
+        # install_capsulectl.sh is asked again: its own check decides whether a newer release is there (test_install_capsulectl_release.CompanyRelease)
         self.assertIn(f"install_capsulectl {self.second[:7]}", log)
         self.assertFalse([l for l in log if l.startswith(("venv ", "pip "))], log)
 
