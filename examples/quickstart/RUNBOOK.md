@@ -657,6 +657,20 @@ git status --short --untracked-files=no
 
 The second command prints nothing when the checkout is as it was.
 
+## 8c. Optional: a page where the holder withheld content
+
+One script takes the case set of step 8, discloses it with the records'
+payloads withheld, judges it with the `everyday-rules` pack and the mock judge
+(no key; its verdicts are placeholders) and builds the page. It prints each
+command before it runs it:
+
+```bash
+examples/quickstart/withheld_page.sh
+```
+
+It ends with `The page is at ./withheld-report/report.html.` Open it: the claims
+that rest on a withheld payload read **Withheld by the holder**.
+
 ## 9. The EU AI Act report, with a rater's re-grades
 
 Same shelf, same command, the shipped pack (an example pack, not a supported
