@@ -176,27 +176,36 @@ interface NestedCase {
 
 /**
  * The one report a claim rests on, when its case holds several for the rule
- * (the same book judged again): of those with the claim's verdict and judge
- * pin, the first by capsule id, which is the one the producer rolls up
- * (judge/rollup_day.py `_group`). A claim that states no pin does not say which
- * judgment it is, so one is read only when all of them give the same reason
- * (actionstate#3220).
+ * (the same book judged again; actionstate#3220). A lone report is read as it
+ * is: the page says where its pin differs from the claim's. Of several, a
+ * recomputed result rests on no judge's report; then those with the claim's
+ * verdict: the first by capsule id when the claim states its pin, which is the
+ * one the producer rolls up (judge/rollup_day.py `_group`), else only when
+ * they all give the same reason. More than one returned means the page cannot
+ * tell.
  */
 export function claimsReport(
   matches: readonly (readonly [string, Obj])[],
-  verdict: string,
+  claim: { readonly verdict: string; readonly tier: string },
   pinDigest: string | undefined,
 ): readonly (readonly [string, Obj])[] {
   if (matches.length < 2) return matches;
-  const own = matches
+  const its =
+    claim.tier === "recomputed"
+      ? matches.filter(
+          ([, report]) => str(report.judge_pin_digest) === undefined,
+        )
+      : matches;
+  if (its.length === 1) return its;
+  const own = its
     .filter(
       ([, report]) =>
-        report.verdict === verdict &&
+        report.verdict === claim.verdict &&
         (pinDigest === undefined || report.judge_pin_digest === pinDigest),
     )
     .sort(([a], [b]) => (a < b ? -1 : 1));
-  if (pinDigest !== undefined)
-    return own.length > 0 ? own.slice(0, 1) : matches;
+  if (own.length === 0) return matches;
+  if (pinDigest !== undefined) return own.slice(0, 1);
   return new Set(own.map(([, report]) => report.rationale)).size === 1
     ? own.slice(0, 1)
     : matches;
@@ -516,7 +525,7 @@ export async function withNestedCases(
                 contract === claim.contractRef)
             );
           }),
-      claim.verdict,
+      claim,
       pins.get(claim.id),
     );
     if (nested === undefined || matches.length !== 1) {

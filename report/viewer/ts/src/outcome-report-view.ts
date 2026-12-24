@@ -1099,7 +1099,8 @@ function conversationBody(
     spotCheckEmpty(spotInput) &&
     !anyWording &&
     !wordings.includes("mixed") &&
-    !hasNotes;
+    !hasNotes &&
+    !conversation.criteria.some((c) => reasonAmbiguous(c.claim));
   const gaps: string[] = [];
   // A recomputed rule has no judge wording or notes to be missing (#1353).
   const judgedCriteria = conversation.criteria.filter(

@@ -14,6 +14,7 @@ const report = (verdict: string, pin: string, rationale: string) => ({
   judge_pin_digest: pin,
   rationale,
 });
+const judged = { verdict: "not_met", tier: "judged" };
 const ids = (got: readonly (readonly [string, unknown])[]) =>
   got.map(([id]) => id);
 
@@ -22,7 +23,7 @@ it("reads the report under the claim's judge pin", () => {
     ["a", report("not_met", "old", "first judge")],
     ["b", report("not_met", "new", "second judge")],
   ] as const;
-  expect(ids(claimsReport(matches, "not_met", "new"))).toEqual(["b"]);
+  expect(ids(claimsReport(matches, judged, "new"))).toEqual(["b"]);
 });
 
 it("reads the report with the claim's verdict", () => {
@@ -30,7 +31,7 @@ it("reads the report with the claim's verdict", () => {
     ["a", report("met", "p", "kept")],
     ["b", report("not_met", "p", "broken")],
   ] as const;
-  expect(ids(claimsReport(matches, "not_met", "p"))).toEqual(["b"]);
+  expect(ids(claimsReport(matches, judged, "p"))).toEqual(["b"]);
 });
 
 it("reads the first by capsule id, as the producer rolls up", () => {
@@ -38,7 +39,7 @@ it("reads the first by capsule id, as the producer rolls up", () => {
     ["b", report("not_met", "p", "another")],
     ["a", report("not_met", "p", "one")],
   ] as const;
-  expect(ids(claimsReport(matches, "not_met", "p"))).toEqual(["a"]);
+  expect(ids(claimsReport(matches, judged, "p"))).toEqual(["a"]);
 });
 
 it("reads none when no pin says which judgment and the reasons differ", () => {
@@ -46,15 +47,31 @@ it("reads none when no pin says which judgment and the reasons differ", () => {
     ["a", report("not_met", "p", "one")],
     ["b", report("not_met", "q", "another")],
   ] as const;
-  expect(claimsReport(matches, "not_met", undefined)).toHaveLength(2);
+  expect(claimsReport(matches, judged, undefined)).toHaveLength(2);
 });
 
-it("reads none when no report is the claim's", () => {
+it("reads none when no report is the claim's verdict", () => {
   const matches = [
     ["a", report("met", "p", "one")],
     ["b", report("met", "p", "one")],
   ] as const;
-  expect(claimsReport(matches, "not_met", "p")).toHaveLength(2);
+  expect(claimsReport(matches, judged, "p")).toHaveLength(2);
+});
+
+it("never gives a recomputed result a judge's reason", () => {
+  const matches = [
+    ["a", report("not_met", "p", "a judge said")],
+    ["b", { verdict: "not_met", rationale: "the code check" }],
+  ] as const;
+  expect(
+    ids(
+      claimsReport(
+        matches,
+        { verdict: "not_met", tier: "recomputed" },
+        undefined,
+      ),
+    ),
+  ).toEqual(["b"]);
 });
 
 it("says the reason is withheld with the conversation, not that the judge left none", () => {
