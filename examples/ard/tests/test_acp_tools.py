@@ -55,7 +55,7 @@ def test_no_yes_completes_nothing(acp_desk, monkeypatch):
 
 def test_buy_before_find_names_the_step(acp_desk):
     out = acp_desk.ard_acp_buy("alder", 1)
-    assert out.startswith("REFUSED:") and "Search first with ard_acp_find" in out
+    assert out.startswith("REFUSED:") and "Search first" in out and "ard_acp_find" not in out
 
 
 def test_one_search_orders_an_offer_once(acp_desk, monkeypatch):
@@ -105,8 +105,8 @@ def test_a_closed_seller_is_left_out_of_the_search(acp_desk, monkeypatch):
     monkeypatch.setattr(acp_desk, "_window_running", lambda entry, strict=False: entry["id"] != "kestrel")
     out = acp_desk.ard_acp_find("badges")
     assert "Kestrel Print: the seller's window is not running, so it is left out" in out and "Alder" in out
-    out = acp_desk.ard_acp_buy("kestrel", 1)
-    assert out.startswith("REFUSED:") and "Search first" in out
+    out = acp_desk.ard_acp_buy("kestrel", 1)  # #2648: the closed window is what is said, not a tool to call
+    assert out.startswith("REFUSED:") and "window is not running" in out and "ard_" not in out
 
 
 def test_the_evidence_pages_are_served_through_ard_get_and_the_profile_only_at_its_exact_address(acp_desk):
