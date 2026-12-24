@@ -120,6 +120,10 @@ func (s *dealSession) disclosures(ctx context.Context, dealID, only string) (_ m
 	return map[string]any{"deal_id": dealID, "disclosures": list}, nil
 }
 
+// olderHistoryPayments stands where a row from before the disclosure record
+// would say whether the file carried payments (Sherlock's words).
+const olderHistoryPayments = "We can't tell whether this copy included payments."
+
 // writtenHistories lists the Histories for someone else that hold the deal and
 // have no disclosure record: each sealed pick on a History's own log
 // (historyBundle), as an earlier version wrote them. A row says when and for
@@ -195,7 +199,7 @@ func (s *dealSession) writtenHistory(ctx context.Context, logID, dealID string) 
 	for _, picked := range pick.Selection {
 		if picked.DealID == dealID {
 			return map[string]any{"kind": "history", "written_for": pick.Recipient, "selection_record": capsuleID,
-				"at": entries[0].AppendedAt.UTC().Format(time.RFC3339), "payments": "not recorded"}, nil
+				"at": entries[0].AppendedAt.UTC().Format(time.RFC3339), "payments": olderHistoryPayments}, nil
 		}
 	}
 	return nil, nil

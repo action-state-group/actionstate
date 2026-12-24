@@ -173,7 +173,7 @@ func TestDealDisclosuresListsHistories(t *testing.T) {
 	old := older[0].(map[string]any)
 	assert.Equal(t, "Quinlan", old["written_for"])
 	assert.Equal(t, row["record"].(map[string]any)["selection_record"], old["selection_record"])
-	assert.Equal(t, "not recorded", old["payments"])
+	assert.Equal(t, "We can't tell whether this copy included payments.", old["payments"])
 	assert.NotContains(t, old, "disclosure_record")
 }
 
