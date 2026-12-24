@@ -160,7 +160,7 @@ async function renderCaseBundles(
   return render(source);
 }
 
-// capsule-viewer#1549: a claim a rule computed from the records had no judge, so its note says "checked on", not "judged on".
+// capsule-viewer#1549: a claim a rule computed from the records had no judge, so its note speaks of the text in its records, not of text it was "judged on".
 const RULE_CASE_TEXT_NOTE =
   "The holder withheld the conversation text in this claim's records, so it is not in this copy.";
 
@@ -211,7 +211,7 @@ it("a claim citing one withheld and one carried case_bundle says the text is not
   expect(claimNote(root, "claim-3")).toBeNull();
 });
 
-it("a rule-computed claim whose case text is withheld says it was checked on that text, never judged on it (#1549)", async () => {
+it("a rule-computed claim whose case text is withheld speaks of the text in its records, never of judging it (#1549)", async () => {
   const root = await renderCaseBundles(
     { "day-1": "none", "day-2": "none" },
     "recomputed",

@@ -405,7 +405,7 @@ it("renderContractReport with no core strip says once that the sealed result cou
 });
 
 // capsule-viewer#1549: a claim a rule computed has no judge, so it was not "judged on" the withheld text.
-it("a rule-computed claim whose case text is withheld says it was checked on that text (#1549)", async () => {
+it("a rule-computed claim whose case text is withheld speaks of the text in its records (#1549)", async () => {
   const withheld = source();
   citeCaseBundle(withheld, "none");
   const notes = (await draw(withheld)).querySelectorAll(

@@ -194,9 +194,9 @@ writing viewer code.
 
 | Step | Where | State |
 |---|---|---|
-| Write the pack: one `pack-source.yaml` with checks, criteria and a tier per row | actionstate `compiler/schemas/pack-source.schema.json`, `packs/*`; evidencebook-skills `docs/quickstart.md` §3 | shipped |
+| Write the pack: one `pack-source.yaml` with checks, criteria and a tier per row | actionstate `examples/quickstart/RUNBOOK.md` §8a, `compiler/schemas/pack-source.schema.json`, `packs/*` | shipped |
 | Compile it: `pack_compile.py` gives `compiled.json` (the contract), `judge-prompt.md` and `presentation.json` (the report's words), byte-identical per source | actionstate `compiler/pack_compile.py` | shipped |
-| Seal a Result and render it: `judge/report.sh` (claims → `book result build` → bundle → `book report build`); in Go, `Book.EvaluatePack`, `Book.SealResult`, `report.Build` with an `aac.wording-pack/v0` layer and the compiled contract | quickstart §4, `OUTCOME-REPORT-QUICKSTART.md`; actionstate `docs/GUIDE.md` Paths 1–2 | shipped |
+| Seal a Result and render it: `judge/report.sh` (claims → `book result build` → bundle → `book report build`); in Go, `Book.EvaluatePack`, `Book.SealResult`, `report.Build` with an `aac.wording-pack/v0` layer and the compiled contract | actionstate `examples/quickstart/RUNBOOK.md` §8; actionstate `docs/GUIDE.md` Paths 1–2 | shipped |
 | Pack authoring verbs (`init`, `lint`, `test`, `publish`, `run`, `compare`) | evidencebook-skills#56 | **open** |
 | A deal terms pack (`coffee-beans-sale`, `sticker-sale`, `inference-deals`) to a receipt that names its rows in the pack's words | actionstate `plugin/go/CHANGELOG-deal.md` (#158) | shipped in code; **no guide** |
 | The view model JSON beside each report | `receipt-view-model.md` (receipt only) | **receipt only** |
