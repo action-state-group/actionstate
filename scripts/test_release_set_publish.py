@@ -22,16 +22,21 @@ case $1 in
   ls-remote) if [ -f "$STUB/asked" ] && [ -f "$STUB/refs-later" ]; then cat "$STUB/refs-later"; else cat "$STUB/refs"; fi; touch "$STUB/asked" ;;
 esac
 '''
-# gh: create keeps the uploaded file under its own name (or $STUB/asset-name); the draft is release 7, its asset 8
+# gh: the POST creates draft 7 and keeps the notes, the upload keeps the file under the asked name (or $STUB/asset-name) as asset 8
 GH = r'''
 echo "$*" >>"$STUB/log"
-case "$1 $2" in
-  "release create") mkdir -p "$STUB/draft"; cp "$4" "$STUB/draft/$(cat "$STUB/asset-name" 2>/dev/null || basename "$4")"
-                    [ ! -f "$STUB/altered" ] || echo ' ' >>"$STUB/draft/release-set.json" ;;
-  "release view") echo 7 ;;
-  "api repos/action-state-group/actionstate/releases/7") for f in "$STUB"/draft/*; do echo "8 ${f##*/}"; done ;;
-  "api repos/action-state-group/actionstate/releases/assets/8") cat "$STUB/draft/release-set.json" ;;
-  "api -X") [ ! -f "$STUB/draft-gone" ] || exit 1 ;;
+url=$4
+case "$2 $3" in
+  "-X POST") case $url in
+      repos/*/releases) echo 7 ;;
+      https://uploads.github.com/*/releases/7/assets*)
+        while [ $# -gt 0 ]; do [ "$1" != --input ] || in=$2; shift; done
+        mkdir -p "$STUB/draft"; name=${url##*name=}; cp "$in" "$STUB/draft/$(cat "$STUB/asset-name" 2>/dev/null || echo "$name")"
+        [ ! -f "$STUB/altered" ] || echo ' ' >>"$STUB/draft/release-set.json" ;;
+    esac ;;
+  "-X PATCH") [ ! -f "$STUB/draft-gone" ] || exit 1 ;;
+  "repos/action-state-group/actionstate/releases/7 --jq") for f in "$STUB"/draft/*; do echo "8 ${f##*/}"; done ;;
+  "repos/action-state-group/actionstate/releases/assets/8 -H") cat "$STUB/draft/release-set.json" ;;
 esac
 '''
 # python3: the drift script's `resolve` writes $STUB/resolved; everything else is the real interpreter
@@ -81,8 +86,10 @@ def _published(log):
 def test_it_publishes_the_draft_it_checked_by_its_id_and_never_as_latest(tmp_path):
     run, log = _run(tmp_path)
     assert run.returncode == 0, run.stdout + run.stderr
-    create = next(line for line in log if line.startswith("release create"))
-    assert "--draft" in create and "--latest=false" in create and "--verify-tag" in create
+    create = next(line for line in log if line.startswith("api -X POST repos/"))
+    assert "draft=true" in create and "make_latest=false" in create
+    # the release is never looked up by its tag: a draft that takes its place cannot be the one published
+    assert not [line for line in log if line.startswith("release ")]
     assert _published(log) == ["api -X PATCH repos/action-state-group/actionstate/releases/7 -F draft=false -f make_latest=false"]
 
 

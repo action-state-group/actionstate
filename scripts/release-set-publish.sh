@@ -38,11 +38,12 @@ tag_at_commit() {
 }
 tag_at_commit
 
-gh release create "$tag" "$work/want/release-set.json" -R "$REPO" --draft --verify-tag --latest=false --title "$tag" --notes-file "$notes" >/dev/null \
+# the draft's id comes from the call that creates it and every later call names it, so no other draft of the tag can take its place
+id=$(gh api -X POST "repos/$REPO/releases" -f tag_name="$tag" -f name="$tag" -F body=@"$notes" -F draft=true -f make_latest=false --jq .id) \
   || die "could not create the draft release $tag"
-# from here on the release is named by its id: what is checked is what is published
-id=$(gh release view "$tag" -R "$REPO" --json databaseId --jq .databaseId) || die "could not read the draft's id; not published"
-[[ "$id" =~ ^[0-9]+$ ]] || die "the draft $tag has no id; not published"
+[[ "$id" =~ ^[0-9]+$ ]] || die "the new draft $tag has no id; not published"
+gh api -X POST "https://uploads.github.com/repos/$REPO/releases/$id/assets?name=release-set.json" -H "Content-Type: application/json" \
+  --input "$work/want/release-set.json" >/dev/null || die "could not upload the manifest to the draft; not published"
 assets=$(gh api "repos/$REPO/releases/$id" --jq '.assets[] | "\(.id) \(.name)"') || die "could not read the draft's assets; not published"
 [[ "$assets" =~ ^([0-9]+)\ release-set\.json$ ]] || die "the draft $tag carries \"$assets\", not release-set.json alone; not published"
 gh api "repos/$REPO/releases/assets/${BASH_REMATCH[1]}" -H "Accept: application/octet-stream" >"$work/got/release-set.json" \
