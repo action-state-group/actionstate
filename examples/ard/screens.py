@@ -397,15 +397,17 @@ HOSTED_GUEST_DEAL_LIMIT = 100
 
 
 def others_zone(domain: str) -> bool:
-    """Whether the sellers were looked up in a zone other than ours. Only ours are known to be run by Action State; a seller
-    publishes no operator of its own, so another zone's is named by the zone (evidencebook#2001 batch, coordinator 110231)."""
+    """Whether the sellers were looked up at a domain other than exactly ours. Only our own are known to be run by Action
+    State; a seller publishes no operator of its own, so another domain's sellers are named by the domain."""
     return domain.strip().rstrip(".").lower() != dnsaid.DOMAIN
 
 
 def hosted_demo_note(seller: str) -> str:
-    who = (f"Seller run by whoever operates {dnsaid.domain()}, not by Action State, and Action State has not checked it."
-           if others_zone(dnsaid.domain()) else "Demo seller run by Action State, not an independent business.")
-    return (f"{who} Payment is simulated and no money moves; its first "
+    domain = dnsaid.domain()
+    if others_zone(domain):  # Sherlock's words (Buzz eb735ab4): nothing about sample deals or replacement
+        return (f"Seller found at {domain}, which is not one of Action State's demo sellers. Action State has not checked who "
+                "runs it. This is a demo purchase: payment is simulated and no money moves.")
+    return ("Demo seller run by Action State, not an independent business. Payment is simulated and no money moves; its first "
             f"{SAMPLE_DEALS.get(seller, 0)} deals are sample history made before the guest run. After "
             f"{HOSTED_GUEST_DEAL_LIMIT} guest deals it is replaced by a new demo seller with fresh records, so a deal made here may no longer be on its card.")
 
@@ -416,13 +418,22 @@ HOSTED_SELLER_BEHIND = ("Only Action State Group can update them, and there is n
                         "https://github.com/action-state-group/evidencebook/issues/new and try again once you are told it is done.")
 
 
+def hosted_seller_behind() -> str:
+    """Who can update a hosted seller that runs another build."""
+    domain = dnsaid.domain()
+    return f"Only whoever runs the sellers at {domain} can update them." if others_zone(domain) else HOSTED_SELLER_BEHIND
+
+
 def hosted_build_mismatch(mine: str, theirs: str) -> str:
     """Before anything starts on the hosted path: this computer's deal software is another build than the hosted sellers' (a set-up
     with --main, or a release the sellers are not on yet), so they would refuse its payment (evidencebook-skills#566)."""
-    return (f"The hosted demo sellers run the deal software built from evidencebook {theirs[:7]}, and this computer's is built from "
+    domain = dnsaid.domain()
+    sellers, them = ((f"The sellers at {domain}", f"the sellers at {domain}") if others_zone(domain)
+                     else ("The hosted demo sellers", "the demo sellers"))
+    return (f"{sellers} run the deal software built from evidencebook {theirs[:7]}, and this computer's is built from "
             f"{mine[:7]}, so they would refuse your payment. Nothing was started. The hosted path needs the release set-up: run the "
-            "set-up without --main, then this command again. If you already have the latest release, it is the demo sellers "
-            f"that need updating, and nothing you do here changes that. {HOSTED_SELLER_BEHIND}")
+            f"set-up without --main, then this command again. If you already have the latest release, it is {them} "
+            f"that need updating, and nothing you do here changes that. {hosted_seller_behind()}")
 
 
 #: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show (:mod:`wording`).
@@ -714,8 +725,8 @@ def discovery_lines(path: str, domain: str, asked: list[str], reasons: list[str]
     """Which way discovery went, in plain words, at the top of what Maya's agent says: the real DNS-AID lookup or the
     stand-in registry, and what is real and what is a stand-in."""
     if path == "dns-aid" and hosted:
-        who = (f"the sellers are run by whoever operates {domain}, not by Action State, and Action State has not checked them"
-               if others_zone(domain) else "the sellers are demo sellers run by Action State, not independent businesses")
+        who = (f"the sellers were found at {domain} and are not Action State's demo sellers, and Action State has not checked "
+               "who runs them" if others_zone(domain) else "the sellers are demo sellers run by Action State, not independent businesses")
         return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
                 f"What is real here: the DNS records on {domain}, the sellers' HTTPS endpoints that carry your deal files, each seller's "
                 "signed terms and History card, and the witness that time-stamps the records (Action State's public witness). What is "

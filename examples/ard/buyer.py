@@ -702,10 +702,13 @@ def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = ""
     if (differ := build_difference(origin)):
         mine, theirs = differ
         maya.log(f"{label(seller)}'s image was built from evidencebook {theirs}, this computer's capsulectl-deal from {mine}: payment not started")
-        return ("This demo seller and your copy of the deal software are not the same build, so a payment made by yours may be refused. "
+        ours = not screens.others_zone(dnsaid.domain())
+        seller_word, them_need = (("This demo seller", "the demo sellers need") if ours else
+                                  ("This seller", f"the sellers at {dnsaid.domain()} need"))
+        return (f"{seller_word} and your copy of the deal software are not the same build, so a payment made by yours may be refused. "
                 "Nothing was sent and nothing was paid. Either side may need updating: if you installed from main, install the release instead "
-                "(the set-up without --main); if you are on the release, check that it is the latest; if it is, the demo sellers need "
-                "updating, and nothing you do here changes that. " + screens.HOSTED_SELLER_BEHIND)
+                f"(the set-up without --main); if you are on the release, check that it is the latest; if it is, {them_need} "
+                "updating, and nothing you do here changes that. " + screens.hosted_seller_behind())
     answer = link.allowance(maya.name, seller)
     if isinstance(answer, dict):  # the seller's own count: exact
         if (refusal := answer.get("refusal")):

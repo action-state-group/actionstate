@@ -1,16 +1,24 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Who the screens say runs a hosted seller: Action State for our own zone only."""
+"""Who the screens say runs a hosted seller: Action State for exactly our own domain only (Sherlock, Buzz eb735ab4)."""
 import pytest
 
 import screens
 
 
-@pytest.mark.parametrize("zone,ours", [("yzhang.io", True), ("YZHANG.IO.", True), ("shops.example", False)])
-def test_only_our_own_zones_sellers_are_said_to_be_run_by_action_state(monkeypatch, zone, ours):
-    monkeypatch.setenv("ARD_DNSAID_DOMAIN", zone)
+@pytest.mark.parametrize("domain,ours", [("yzhang.io", True), ("YZHANG.IO.", True), ("shops.example", False),
+                                         ("yzhang.io.shops.example", False), ("xyzhang.io", False), ("a.yzhang.io", False)])
+def test_only_our_own_sellers_are_said_to_be_run_by_action_state(monkeypatch, domain, ours):
+    monkeypatch.setenv("ARD_DNSAID_DOMAIN", domain)
     note = screens.hosted_demo_note("kestrel")
-    intro = screens.discovery_lines("dns-aid", zone, ["_index"], [], "", "", True)[1]
-    for words in (note, intro):
-        assert ("run by Action State" in words) is ours, words
-        assert (f"run by whoever operates {zone}, not by Action State" in words) is not ours, words
-        assert "no money moves" in words or "money moves" in words
+    intro = screens.discovery_lines("dns-aid", domain, ["_index"], [], "", "", True)[1]
+    behind = screens.hosted_build_mismatch("a" * 40, "b" * 40)
+    assert ("run by Action State" in note and "run by Action State" in intro) is ours, (note, intro)
+    if ours:
+        assert behind.startswith("The hosted demo sellers") and behind.endswith(screens.HOSTED_SELLER_BEHIND)
+        return
+    assert note == (f"Seller found at {domain}, which is not one of Action State's demo sellers. Action State has not checked "
+                    "who runs it. This is a demo purchase: payment is simulated and no money moves.")
+    assert f"the sellers were found at {domain} and are not Action State's demo sellers" in intro
+    assert behind.startswith(f"The sellers at {domain}") and f"it is the sellers at {domain} that need" in behind
+    assert behind.endswith(f"Only whoever runs the sellers at {domain} can update them.")
+    assert "Action State Group" not in behind and "demo sellers that" not in behind
