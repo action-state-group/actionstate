@@ -4488,8 +4488,7 @@
         ? WW("verify.checks_all", { checks: VL(ran.map(named), ", "), outcome: said(ran[0]) }, verSrc(""))
         : WW("verify.check_one", { name: named(ran[0]), outcome: said(ran[0]) }, verSrc(""));
     } else {
-      // The lines carry commas of their own, so a semicolon ends each (#2909).
-      tested = VL(ran.map(line), "; ");
+      tested = VL(ran.map(line), ", ");
     }
     // The page's own verifier ran in this browser, so the line says so; an
     // outside verifier's report (capsulectl's), or a page whose check could
