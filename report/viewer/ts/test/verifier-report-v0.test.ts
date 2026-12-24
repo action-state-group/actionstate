@@ -189,7 +189,7 @@ describe("line 9 on an x-deal-v0 copy: the countersign rung capsulectl resolved"
       "Countersigned by Example Countersigners Ltd, a signer listed in the directory the verifier was given (countersigners.json): it signed this bundle's digest, which covers its records but not the countersignatures beside them, with its own results (chain consistency: established). It vouches only as far as you trust that directory. The verifier reported this; this page did not check it itself. It carries no log signature.",
     );
     expect(self).toBe(
-      "Not independent: the verifier reported a countersignature by the producer's own key. A self-countersignature is not a check by anyone else.",
+      "Not independent: the verifier reported a countersignature by a key that signs a record in this Bundle, or by one named as its producer's. A self-countersignature is not a check by anyone else.",
     );
     expect(unknown).toMatch(
       /^The verifier reported a countersignature by a key the directory it was given \(countersigners\.json\) does not list \([0-9a-f]{16}…\): its signer is unknown\./u,
