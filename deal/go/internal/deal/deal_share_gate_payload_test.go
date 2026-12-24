@@ -15,6 +15,9 @@ func TestTheShareGateReadsAPayloadWithANonPrintableByte(t *testing.T) {
 		return []byte(`{"extensions":{"evidencebook/payloads":{"p":"` + base64.RawURLEncoding.EncodeToString([]byte(payload)) + `"}}}`)
 	}
 	for name, payload := range map[string]string{
+		"escape before":  "{\"note\":\"meet\\nGrace\",\"raw\":\"\x7f\"}",
+		"escaped text":   "{\"note\":\"meet\\nGrace\"}",
+		"leading space":  " \n{\"note\":\"meet Grace\",\"raw\":\"\x7f\"}",
 		"DEL":            "{\"note\":\"meet Grace\\u007f\",\"raw\":\"\x7f\"}",
 		"U+0092":         "{\"note\":\"it\u0092s for Grace\"}",
 		"replacement":    "{\"note\":\"\ufffd Grace\"}",

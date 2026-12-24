@@ -807,7 +807,7 @@ func notShownReason(r string) bool {
 // the pin runs the adapter (never told from the reason codes, which any plugin
 // can reuse) and every reason is one a new card can show.
 func ourRulesHold(command, reasons []string) bool {
-	return len(command) > 1 && filepath.Base(command[0]) == "capsulectl-deal" && command[1] == checkAdapterName &&
+	return len(command) > 1 && strings.HasPrefix(filepath.Base(command[0]), "capsulectl-deal") && command[1] == checkAdapterName &&
 		len(reasons) > 0 && !slices.ContainsFunc(reasons, func(r string) bool { return !notShownReason(r) })
 }
 
@@ -846,7 +846,9 @@ func heldAfterAnAnswer(ctx context.Context, log cli.CheckLog, events []sealedEve
 				cards++
 			}
 			// The held check's own result is the first; a later card follows it.
-			if a := later.Event.Approval; a != nil && a.Proceed && cards > 1 {
+			// A check that passed is approved by the standing intent: no one
+			// was asked, so it is not their answer.
+			if a := later.Event.Approval; a != nil && a.Proceed && a.Approver != "standing_intent" && cards > 1 {
 				return true
 			}
 		}

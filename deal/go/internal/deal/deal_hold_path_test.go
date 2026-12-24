@@ -17,6 +17,7 @@ func TestOurRulesHoldIsToldByThePinsCommand(t *testing.T) {
 	ours := []string{"/p/capsulectl-deal", checkAdapterName, "--inner-pin", "/p/x"}
 	rules := []string{"rules_escalate: rules: escalate", "not_evaluable: rules: not_evaluable"}
 	assert.True(t, ourRulesHold(ours, rules))
+	assert.True(t, ourRulesHold([]string{"/p/capsulectl-deal-v0.1.8-linux-amd64", checkAdapterName}, rules), "a release file name")
 	assert.False(t, ourRulesHold([]string{"/p/other-check", checkAdapterName}, rules))
 	assert.False(t, ourRulesHold([]string{"/p/capsulectl-deal", "something"}, rules))
 	assert.False(t, ourRulesHold(ours, append(rules, "needs_manager: ask")))
@@ -79,4 +80,32 @@ func TestAHoldAfterAnAnswerTakesTheSignedPath(t *testing.T) {
 	assert.Contains(t, out, "signed with your own key, and a yes in chat doesn't count")
 	assert.Contains(t, out, "--approval")
 	noSideEffect(t, h, again)
+}
+
+// A check that passed on its own is approved by the standing intent: the
+// person was not asked, so a later hold is still answered in chat.
+func TestAnAutomaticApprovalIsNotThePersonsAnswer(t *testing.T) {
+	h, check, _ := contractChecked(t, checkerPrints("allow", passFinding), checkerPrints("escalate", newFinding), nil)
+	_, err := invoke(t, "", sentArgs(h, check)...)
+	require.ErrorIs(t, err, cli.ErrPaused)
+	// checkLogCapsules opens its own session, so it is read first.
+	var action string
+	for _, c := range checkLogCapsules(t) {
+		if name, ok := c.Payload["action_name"].(string); ok {
+			action = name
+		}
+	}
+	require.NotEmpty(t, action)
+	withSession(t, func(s *dealSession) {
+		events := []sealedEvent{
+			{Digest: check}, {Event: dealEvent{Check: &dealCheckResult{}}}, {Event: dealEvent{Check: &dealCheckResult{}}},
+			{Event: dealEvent{Approval: &dealApproval{Proceed: true, Approver: "standing_intent"}}},
+		}
+		s.contract = &checkContract{}
+		checker, err := s.checker(t.Context())
+		require.NoError(t, err)
+		assert.False(t, heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "another"))
+		events[3].Event.Approval.Approver = "user"
+		assert.True(t, heldAfterAnAnswer(t.Context(), checker.Log, events, h.dealID, action, "another"))
+	})
 }

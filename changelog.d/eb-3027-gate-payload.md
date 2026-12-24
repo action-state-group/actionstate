@@ -1,1 +1,0 @@
-- A shared deal copy is refused for a private word in a payload that also holds a non-printable byte (DEL, a C1 control, invalid UTF-8), which the check used to skip whole (actionstate#3027).

@@ -77,7 +77,10 @@ their own machine, never yours:
    it would check both sides against one set of rules. One of the selling
    rules refuses a second buyer for an item that has an item reference
    ([Selling](sale.md)). For a pin set before it named `roles`, run the three
-   commands again with the same key.
+   commands again with the same key, unless its `rules-check.json` was changed
+   from what the first command writes (its own `--limits`, say): then keep that
+   file, take `--pack` out of its command, add `definition_digest` and `roles`
+   as above, and run only the second and third commands.
 
    This check compares no spending cap. The limit you state for each order is
    checked separately: when the order is admitted, and again before each

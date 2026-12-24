@@ -1,1 +1,0 @@
-- `deal offer` refuses a `to` that is neither null nor a public key (the word "null" included, and a missing `to`), and seals nothing (actionstate#3094).
