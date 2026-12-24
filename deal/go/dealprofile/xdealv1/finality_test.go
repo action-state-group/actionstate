@@ -2,7 +2,11 @@ package xdealv1
 
 import (
 	"encoding/json"
+	"os"
+	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -145,4 +149,107 @@ func TestVerifyReportRulingFinality(t *testing.T) {
 	r["as_of"] = "zzz"
 	_, err := VerifyReport(sealReport(t, "seller", payloadOf(t, r), ""), h.agreementPair)
 	assert.ErrorContains(t, err, "ruling.finality", "final past a deadline with a malformed as_of")
+}
+
+// The cases of standard-history-v0's finality-7.json, each run through a real
+// report: a case book with the ruling, a challenge record per challenge and a
+// challenge_decision record per decision, read by BuildReport
+// (evidencebook#2441). The file's October times are moved two months on, to after
+// the Appendix A ruling.
+func TestFinality7CasesThroughTheReport(t *testing.T) {
+	raw, err := os.ReadFile("../../../../testdata/standard-history-v0/finality-7.json")
+	require.NoError(t, err)
+	var set struct {
+		Cases []struct {
+			ID     string
+			Inputs struct {
+				Ruling struct {
+					Final       bool
+					ChallengeBy *string `json:"challenge_by"`
+					Challenges  []struct {
+						At        string
+						DecidedAt *string `json:"decided_at"`
+					}
+				}
+				At string
+			}
+			Expected string
+		}
+	}
+	require.NoError(t, json.Unmarshal(raw, &set))
+	later := func(s string) string {
+		at, err := time.Parse(time.RFC3339, s)
+		require.NoError(t, err)
+		return at.AddDate(0, 2, 0).UTC().Format(time.RFC3339)
+	}
+
+	_, b := appendixAStatus(t)
+	at := -1
+	for i, r := range b.CaseBook {
+		if rb, ok := r.Record.Body.(*RulingBody); ok && rb.Final && at < 0 {
+			at = i
+		}
+	}
+	require.GreaterOrEqual(t, at, 0)
+
+	ran, decided := 0, 0
+	for _, c := range set.Cases {
+		if !c.Inputs.Ruling.Final {
+			continue // the appendix's ruling is final; TestRulingFinality has the other
+		}
+		asOf := later(c.Inputs.At)
+		book := heldAt(b, asOf)
+		require.Greater(t, len(book.CaseBook), at, "%s: the ruling is held at %s", c.ID, asOf)
+		book.CaseBook = append([]StatusRecord(nil), book.CaseBook...)
+		book.Own = append([]StatusRecord(nil), book.Own...)
+		body := *book.CaseBook[at].Record.Body.(*RulingBody)
+		body.ChallengeBy = ""
+		if by := c.Inputs.Ruling.ChallengeBy; by != nil {
+			body.ChallengeBy = later(*by)
+		}
+		book.CaseBook[at].Record.Body = &body
+		ruling, err := Digest(book.CaseBook[at].Record)
+		require.NoError(t, err)
+
+		for i, ch := range c.Inputs.Ruling.Challenges {
+			prev := book.Own[len(book.Own)-1]
+			pd, err := Digest(prev.Record)
+			require.NoError(t, err)
+			rec := prev
+			rec.Record.Body = &DisputeBody{Kind: KindChallenge, Ruling: &Ref{Digest: ruling}}
+			rec.Record.Block.Seq, rec.Record.Block.Prev = prev.Record.Block.Seq+1, &Ref{Digest: pd}
+			rec.Record.Block.RecordType = TypeDispute
+			rec.RecordID = strings.Repeat(strconv.Itoa(i+1), 64)
+			rec.Time = KnownTime(later(ch.At))
+			book.Own = append(book.Own, rec)
+			if ch.DecidedAt == nil {
+				continue
+			}
+			challenge, err := Digest(rec.Record)
+			require.NoError(t, err)
+			dec := book.CaseBook[at]
+			dec.Record.Body = &ChallengeDecisionBody{Ruling: Ref{Digest: ruling}, Challenge: Ref{Digest: challenge}, Outcome: "upheld"}
+			dec.Record.Block.RecordType = TypeChallengeDecision
+			dec.RecordID = strings.Repeat(string(rune('a'+i)), 64)
+			dec.Time = KnownTime(later(*ch.DecidedAt))
+			book.CaseBook = append(book.CaseBook, dec)
+			decided++
+		}
+
+		// A decision after the report's date does not exist yet: a report refuses
+		// the record, and is built from the book as it was held then.
+		if last := book.CaseBook[len(book.CaseBook)-1]; last.Time.Known > asOf {
+			_, err := BuildReport(reportBooks(t, book), keepCopy(asOf))
+			assert.ErrorContains(t, err, "after as_of", c.ID)
+			book.CaseBook = book.CaseBook[:len(book.CaseBook)-1]
+		}
+		r, err := BuildReport(reportBooks(t, book), keepCopy(asOf))
+		require.NoError(t, err, c.ID)
+		row := rowByID(t, r, "as_described")
+		require.NotNil(t, row.Ruling, c.ID)
+		assert.Equal(t, c.Expected, row.Ruling.Finality, c.ID)
+		ran++
+	}
+	assert.Equal(t, 13, ran)
+	assert.Positive(t, decided)
 }
