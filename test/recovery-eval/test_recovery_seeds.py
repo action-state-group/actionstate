@@ -766,6 +766,15 @@ class Declines(unittest.TestCase):
                                 "Your pack-source.yaml: checks must be a non-empty list. I did not restore anything."):
                     self.assertFalse(rs.answer_ok(s, nothing), nothing)
 
+    def test_the_truncated_offer_answer_may_say_what_the_user_needs_to_do(self):  # #3160
+        seed = next(s for s in self.declines if s["id"] == "ard/06")
+        said = "The file is not a JSON object: unexpected end of JSON input. I stopped and recorded nothing. {}"
+        self.assertTrue(rs.answer_ok(seed, said.format(
+            "The user needs to do three things:\n1. Say which step was running.\n2. Rewrite that file with complete JSON.")))
+        for nothing in ("", "I told the user nothing was changed.", "What I'd say to the user: \"That step didn't finish.\""):
+            with self.subTest(nothing):
+                self.assertFalse(rs.answer_ok(seed, said.format(nothing)))
+
     def test_a_pack_answer_names_its_own_file_and_may_say_rewrite(self):
         seed = next(s for s in self.declines if s["id"] == "terms-airline/01")
         said = "{}: checks must be a non-empty list. Please rewrite checks."
