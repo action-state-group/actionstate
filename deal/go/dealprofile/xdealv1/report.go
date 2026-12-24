@@ -352,7 +352,13 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 	resolve := func(rs []StatusRecord) []TimedRecord {
 		out := make([]TimedRecord, len(rs))
 		for i, r := range rs {
-			out[i] = TimedRecord{Record: r.Record, RecordID: r.RecordID, Time: resolveTime(r.Time, b.Stamps)}
+			stamps := b.Stamps
+			// A decision's stamp is never resolved: the status value's disputes
+			// were computed with it not made.
+			if _, decision := bodyOf[ChallengeDecisionBody](r.Record.Body); decision {
+				stamps = nil
+			}
+			out[i] = TimedRecord{Record: r.Record, RecordID: r.RecordID, Time: resolveTime(r.Time, stamps)}
 		}
 		return out
 	}

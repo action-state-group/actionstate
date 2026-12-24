@@ -137,6 +137,7 @@ struct CaseDecisions {
 #[derive(Default)]
 pub(crate) struct Replacements {
     pub(crate) applied: BTreeMap<String, String>,
+    pub(crate) decided: BTreeMap<String, usize>,
     pub(crate) replaced: BTreeMap<String, usize>,
     pub(crate) replaces: BTreeMap<String, usize>,
 }
@@ -157,7 +158,18 @@ pub(crate) fn replacements_of(
                     out.applied.insert(rb.row.clone(), digest.clone());
                 }
             }
-            Body::ChallengeDecision(d) if d.outcome == "replaced" => {
+            Body::ChallengeDecision(d) => {
+                if out.decided.contains_key(&d.challenge.digest)
+                    || challenged
+                        .get(&d.challenge.digest)
+                        .is_some_and(|named| *named != d.ruling.digest)
+                {
+                    continue;
+                }
+                if d.outcome != "replaced" {
+                    out.decided.insert(d.challenge.digest.clone(), i);
+                    continue;
+                }
                 let Some(new) = &d.replacement else {
                     continue;
                 };
@@ -168,16 +180,14 @@ pub(crate) fn replacements_of(
                     continue;
                 };
                 // A final ruling on the old one's row, with its terms.
-                let same_terms = next.r#final
+                let same_terms = old.r#final
+                    && next.r#final
                     && next.row == old.row
                     && next.keys == old.keys
                     && next.forum == old.forum
                     && next.rules_digest == old.rules_digest;
                 if d.ruling.digest == new.digest
                     || !same_terms
-                    || challenged
-                        .get(&d.challenge.digest)
-                        .is_some_and(|named| *named != d.ruling.digest)
                     || out.replaced.contains_key(&d.ruling.digest)
                     || out.replaced.contains_key(&new.digest)
                     || out
@@ -190,6 +200,7 @@ pub(crate) fn replacements_of(
                 out.replaced.insert(d.ruling.digest.clone(), i);
                 out.replaces.insert(new.digest.clone(), i);
                 out.applied.insert(old.row.clone(), new.digest.clone());
+                out.decided.insert(d.challenge.digest.clone(), i);
             }
             _ => {}
         }
@@ -203,21 +214,18 @@ fn decisions_of(
     books: [&[TimedRecord]; 2],
 ) -> Result<CaseDecisions, Error> {
     let mut out = CaseDecisions::default();
+    let mut entries = Vec::new();
+    let mut at = Vec::new();
+    let mut decisions = false;
     for (i, r) in case_book.iter().enumerate() {
-        let Body::ChallengeDecision(d) = &r.record.body else {
-            continue;
-        };
-        if r.record.block.deal_id != deal_id || out.by_challenge.contains_key(&d.challenge.digest) {
+        if r.record.block.deal_id != deal_id {
             continue;
         }
-        let rf = RecRef {
-            book: BookKind::Case,
-            i,
-        };
-        out.by_challenge
-            .insert(d.challenge.digest.clone(), (d.ruling.digest.clone(), rf));
+        entries.push((&r.record, record_digest(&r.record)?));
+        at.push(i);
+        decisions |= matches!(r.record.body, Body::ChallengeDecision(_));
     }
-    if out.by_challenge.is_empty() {
+    if !decisions {
         return Ok(out);
     }
     let mut challenged = BTreeMap::new();
@@ -228,19 +236,17 @@ fn decisions_of(
             }
         }
     }
-    let mut entries = Vec::new();
-    let mut at = Vec::new();
-    for (i, r) in case_book.iter().enumerate() {
-        if r.record.block.deal_id == deal_id {
-            entries.push((&r.record, record_digest(&r.record)?));
-            at.push(i);
-        }
-    }
     let reps = replacements_of(&entries, &challenged);
     let case = |i: usize| RecRef {
         book: BookKind::Case,
         i: at[i],
     };
+    for (challenge, i) in reps.decided {
+        if let Body::ChallengeDecision(d) = &entries[i].0.body {
+            out.by_challenge
+                .insert(challenge, (d.ruling.digest.clone(), case(i)));
+        }
+    }
     out.replaced = reps
         .replaced
         .into_iter()

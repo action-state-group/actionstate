@@ -342,22 +342,27 @@ func (d caseDecisions) of(challenge, ruling string) *recRef {
 	return nil
 }
 
-// decisionsOf reads them in case book order: the first decision on a
-// challenge counts, and a replacement as replacementsOf says.
+// decisionsOf reads them in case book order, as replacementsOf says which
+// count.
 func decisionsOf(caseBook []TimedRecord, dealID string, books map[string][]TimedRecord) (caseDecisions, error) {
 	out := caseDecisions{byChallenge: map[string]caseDecision{}, replaced: map[string]*recRef{}, replaces: map[string]*recRef{}}
+	var entries []caseEntry
+	var at []int // entries[i] is the case book's record at[i]
+	decisions := false
 	for i, r := range caseBook {
-		d, ok := bodyOf[ChallengeDecisionBody](r.Record.Body)
-		if !ok || r.Record.Block.DealID != dealID {
+		if r.Record.Block.DealID != dealID {
 			continue
 		}
-		ref := recRef{bookCase, i}
-		if _, seen := out.byChallenge[d.Challenge.Digest]; seen {
-			continue
+		digest, err := Digest(r.Record)
+		if err != nil {
+			return out, fmt.Errorf("xdealv1: row inputs: a case record's digest: %w", err)
 		}
-		out.byChallenge[d.Challenge.Digest] = caseDecision{ruling: d.Ruling.Digest, ref: ref}
+		entries, at = append(entries, caseEntry{rec: r.Record, digest: digest}), append(at, i)
+		if _, ok := bodyOf[ChallengeDecisionBody](r.Record.Body); ok {
+			decisions = true
+		}
 	}
-	if len(out.byChallenge) == 0 {
+	if !decisions {
 		return out, nil
 	}
 	challenged := map[string]string{}
@@ -372,19 +377,11 @@ func decisionsOf(caseBook []TimedRecord, dealID string, books map[string][]Timed
 			}
 		}
 	}
-	var entries []caseEntry
-	var at []int // entries[i] is the case book's record at[i]
-	for i, r := range caseBook {
-		if r.Record.Block.DealID != dealID {
-			continue
-		}
-		digest, err := Digest(r.Record)
-		if err != nil {
-			return out, fmt.Errorf("xdealv1: row inputs: a case record's digest: %w", err)
-		}
-		entries, at = append(entries, caseEntry{rec: r.Record, digest: digest}), append(at, i)
-	}
 	reps := replacementsOf(entries, challenged)
+	for challenge, i := range reps.decided {
+		d, _ := bodyOf[ChallengeDecisionBody](entries[i].rec.Body)
+		out.byChallenge[challenge] = caseDecision{ruling: d.Ruling.Digest, ref: recRef{bookCase, at[i]}}
+	}
 	for ruling, i := range reps.replaced {
 		out.replaced[ruling] = &recRef{bookCase, at[i]}
 	}

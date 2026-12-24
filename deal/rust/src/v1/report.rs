@@ -339,7 +339,12 @@ pub(crate) fn build_report_rows(
             .map(|r| TimedRecord {
                 record: r.record.clone(),
                 record_id: r.record_id.clone(),
-                time: resolve_time(&r.time, &stamps),
+                // A decision's stamp is never resolved: the status value's
+                // disputes were computed with it not made.
+                time: match r.record.body {
+                    Body::ChallengeDecision(_) => resolve_time(&r.time, &Default::default()),
+                    _ => resolve_time(&r.time, &stamps),
+                },
             })
             .collect()
     };

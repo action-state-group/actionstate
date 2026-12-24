@@ -222,15 +222,18 @@ class _Sources:
     remedy_for: list[list[int]] = field(default_factory=list)
 
 
-def _replacements_of(entries: list[tuple[Record, str]], challenged: dict[str, str]) -> tuple[dict, dict, dict]:
-    """Which of a case book's decisions of one deal replace a ruling (Go
+def _replacements_of(entries: list[tuple[Record, str]],
+                     challenged: dict[str, str]) -> tuple[dict, dict, dict, dict]:
+    """Which of a case book's decisions of one deal count (Go
     ``replacementsOf``), read in book order over (record, digest): the digest
-    of the ruling that applies per row, and by ruling digest the entry of the
-    decision that replaced it or put it in place. ``challenged`` is the ruling
-    each held challenge names."""
+    of the ruling that applies per row, by ruling digest the entry of the
+    decision that replaced it or put it in place, and by challenge digest the
+    entry of its decision. ``challenged`` is the ruling each held challenge
+    names."""
     applied: dict[str, str] = {}
     replaced: dict[str, int] = {}
     replaces: dict[str, int] = {}
+    decided: dict[str, int] = {}
     rulings: dict[str, dict] = {}
     for i, (record, digest) in enumerate(entries):
         body = record.body
@@ -239,21 +242,27 @@ def _replacements_of(entries: list[tuple[Record, str]], challenged: dict[str, st
             if body["final"] and body["row"] not in applied:
                 applied[body["row"]] = digest
             continue
-        if record.record_type != TYPE_CHALLENGE_DECISION or body["outcome"] != "replaced" \
-                or body.get("replacement") is None:
+        if record.record_type != TYPE_CHALLENGE_DECISION:
+            continue
+        challenge = body["challenge"]["digest"]
+        if challenge in decided or challenged.get(challenge, body["ruling"]["digest"]) != body["ruling"]["digest"]:
+            continue
+        if body["outcome"] != "replaced":
+            decided[challenge] = i
+            continue
+        if body.get("replacement") is None:
             continue
         old, new = body["ruling"]["digest"], body["replacement"]["digest"]
         was, nxt = rulings.get(old), rulings.get(new)
-        if was is None or nxt is None or old == new or not nxt["final"] \
+        if was is None or nxt is None or old == new or not was["final"] or not nxt["final"] \
                 or any(nxt.get(k) != was.get(k) for k in ("row", "keys", "forum", "rules_digest")):
-            continue
-        if challenged.get(body["challenge"]["digest"], old) != old:
             continue
         if old in replaced or new in replaced or applied.get(was["row"], old) not in (old, new):
             continue
         replaced[old] = replaces[new] = i
         applied[was["row"]] = new
-    return applied, replaced, replaces
+        decided[challenge] = i
+    return applied, replaced, replaces, decided
 
 
 def _challenged_of(books: list[list]) -> dict[str, str]:
@@ -271,17 +280,12 @@ def _decisions_of(case_book: list, deal_id: str, books: list[list]) -> tuple[dic
     """By challenge digest the (ruling digest, record) of the first decision on
     it, and by ruling digest the decision that replaced it and the one that put
     it in place (Go ``decisionsOf``)."""
-    by_challenge: dict[str, tuple[str, tuple[str, int]]] = {}
-    for i, r in enumerate(case_book):
-        if r.record.record_type != TYPE_CHALLENGE_DECISION or r.record.block["deal_id"] != deal_id:
-            continue
-        d = r.record.body
-        by_challenge.setdefault(d["challenge"]["digest"], (d["ruling"]["digest"], (_CASE, i)))
-    if not by_challenge:
-        return by_challenge, {}, {}
     at = [i for i, r in enumerate(case_book) if r.record.block["deal_id"] == deal_id]
+    if not any(case_book[i].record.record_type == TYPE_CHALLENGE_DECISION for i in at):
+        return {}, {}, {}
     entries = [(case_book[i].record, _record_digest(case_book[i].record)) for i in at]
-    _, replaced, replaces = _replacements_of(entries, _challenged_of(books))
+    _, replaced, replaces, decided = _replacements_of(entries, _challenged_of(books))
+    by_challenge = {c: (entries[i][0].body["ruling"]["digest"], (_CASE, at[i])) for c, i in decided.items()}
     return (by_challenge, {d: (_CASE, at[i]) for d, i in replaced.items()},
             {d: (_CASE, at[i]) for d, i in replaces.items()})
 
