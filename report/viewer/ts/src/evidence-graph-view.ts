@@ -16,6 +16,11 @@ import {
   rememberCandidateKeys,
   snapshotCandidateKeys,
 } from "./candidate-keys.js";
+import {
+  addReaderKeyControl,
+  otherSideSignatures,
+  withOtherSide,
+} from "./reader-keys.js";
 import { checkCounterpartyHalfLines } from "./counterparty-half.js";
 import {
   checkCountersignedCopy,
@@ -1053,10 +1058,15 @@ export function checkedSummaryLine(
      * holds only against an unauthenticated checkpoint is still said (#542); a failure keeps its count.
      */
     readonly omitCounts?: boolean;
+    /** The other side's signatures passed: one more check, passed (actionstate#2566). */
+    readonly otherSidePassed?: boolean;
   },
 ): string {
-  const { total, failed, passed, unanchored, notRun, pageFailed } =
-    countChecks(model);
+  const counts = countChecks(model);
+  const { failed, unanchored, notRun, pageFailed } = counts;
+  const extra = model.otherSidePassed === true ? 1 : 0;
+  const total = counts.total + extra;
+  const passed = counts.passed + extra;
   // A check that ran but holds only against a checkpoint the page could not
   // authenticate is not a pass (#542): counted apart and named.
   const unanchoredNote =
@@ -1265,6 +1275,7 @@ const SIGNATURE_CHECKS: ReadonlyMap<string, string> = new Map([
   ["producer-signatures", "producer signatures"],
   ["cited-signers", "cited signers' signatures"],
   ["countersignatures", "countersignatures"],
+  ["other-side-signatures", "the other side's signatures"],
 ]);
 
 /**
@@ -2745,7 +2756,8 @@ type PageReportFailure =
   | "verdict"
   | "deal"
   | "countersign"
-  | "unbound";
+  | "unbound"
+  | "other-side-signature";
 /** capsulectl's reading, not a check this page ran: never under "Failed on this page" (Sherlock2). */
 const REPORTED_BY_CAPSULECTL = "Reported by the verifier";
 const isCapsulectlReading = (f: PageReportFailure): boolean =>
@@ -2755,6 +2767,8 @@ const isCapsulectlReading = (f: PageReportFailure): boolean =>
   f === "deal" ||
   f === "countersign";
 const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
+  "other-side-signature":
+    "Didn't verify: a producer signature on the other side's records that this file carries did not pass this page's check.",
   verifier:
     "Didn't verify: capsulectl deal verify reported that the deal report carried outside the log did not pass.",
   // The copy's counterparty half, the other side's signed agreement, did not verify (#557): its own line, so the
@@ -2785,6 +2799,12 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
     "Didn't verify: the check report this page carries does not match this file.",
 };
 const STANDALONE_REPORT_CHECK = "deal-report-";
+/** The other side's signatures, checked or not (actionstate#2566). */
+// Not one of AAC's ids: the list words it itself.
+const OTHER_SIDE_SIGNATURES =
+  "other-side-signatures" as VerificationCheckLists["page"][number];
+const OTHER_SIDE_LINE =
+  "The producer signatures on the other side's records that this file carries.";
 const standaloneReportLine = (
   failure: PageReportFailure,
   verdict: string | undefined,
@@ -2873,13 +2893,15 @@ function renderCheckLists(
               id.slice(STANDALONE_REPORT_CHECK.length) as PageReportFailure,
               verdict,
             )
-          : verificationCheckWords(
-              id as VerificationCheckLists["page"][number],
-              which === "not-checked"
-                ? "notChecked"
-                : (which as "page" | "failed"),
-              lists,
-            ),
+          : id === OTHER_SIDE_SIGNATURES
+            ? OTHER_SIDE_LINE
+            : verificationCheckWords(
+                id as VerificationCheckLists["page"][number],
+                which === "not-checked"
+                  ? "notChecked"
+                  : (which as "page" | "failed"),
+                lists,
+              ),
       );
       item.dataset.check = id;
       if (which === "page" && unanchored.has(id))
@@ -3003,6 +3025,8 @@ async function renderVerificationPage(
   noticeNamesCommand = false,
   /** Which layout drew the page, stated under Technical details (design note section 4.5). */
   layoutPlan?: PagePlan,
+  /** The other side's signatures where the page counted them; a failed one is `reportFailed`'s. */
+  otherSide?: "passed" | "unchecked",
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -3072,12 +3096,24 @@ async function renderVerificationPage(
   });
   // At closure_depth 0 the closure walk follows no link: the page did not check it, so its lists say so too, beside the
   // ten checks' own row (evidencebook#2502).
-  const model = closureNotFollowed(bundle)
+  const closed = closureNotFollowed(bundle)
     ? {
         ...builtModel,
         checkLists: moveClosureToNotChecked(builtModel.checkLists),
       }
     : builtModel;
+  // The other side's line stands in the list that says what became of it.
+  const listed = otherSide === "passed" ? "page" : "notChecked";
+  const model =
+    otherSide === undefined
+      ? closed
+      : {
+          ...closed,
+          checkLists: {
+            ...closed.checkLists,
+            [listed]: [...closed.checkLists[listed], OTHER_SIDE_SIGNATURES],
+          },
+        };
 
   // AAC's page model carries no presentation refusals: this registry lays
   // its refusal rows over AAC's extension rows (the integrity words from
@@ -3704,16 +3740,28 @@ async function renderVerificationPage(
     rungs.notChecked === 0
       ? { ...rungs, notChecked: 1 }
       : rungs;
-  const shownCounts = () => pageCounts ?? checkCounts(counted);
+  // Neither count knows the other side's records: they are one more check,
+  // which `checkCounts` already has where the list says it was not run.
+  const shownCounts = () => {
+    const counts = pageCounts ?? checkCounts(counted);
+    if (otherSide === "passed") return { ...counts, passed: counts.passed + 1 };
+    if (otherSide === "unchecked" && pageCounts !== undefined)
+      return { ...counts, notChecked: counts.notChecked + 1 };
+    return counts;
+  };
   const countedLists = () => ({
     notChecked: counted.checkLists.notChecked,
     failed: counted.checkLists.failed,
   });
+  const summarized = {
+    ...counted,
+    otherSidePassed: otherSide === "passed",
+  };
   const line =
     pageCounts !== undefined
-      ? pageCountsLine(pageCounts)
+      ? pageCountsLine(shownCounts())
       : checkedSummaryLine(passed, {
-          ...counted,
+          ...summarized,
           ...(countFree ? { omitCounts: true } : {}),
         });
   const heading = element(inline ? "h4" : "summary");
@@ -3789,7 +3837,7 @@ async function renderVerificationPage(
     line: unlisted
       ? pageCountsLine(shownCounts())
       : styled && pageCounts === undefined
-        ? checkedSummaryLine(passed, { ...counted, omitRecords: true })
+        ? checkedSummaryLine(passed, { ...summarized, omitRecords: true })
         : line,
     counts: shownCounts(),
     listed: countedLists(),
@@ -5815,6 +5863,8 @@ export interface RenderEvidenceGraphOptions {
    * record's signature reads not checked, never failed (#1066).
    */
   readonly candidateKeys?: VerifiedBundleContextOptions["candidateKeys"];
+  /** Who supplied `candidateKeys`, when the page says so (actionstate#2566). */
+  readonly candidateKeysSource?: "page" | "reader";
   /** Resolves the presentation; the default registry when omitted. */
   readonly registry?: PresentationResolver;
   /** Resolves the section after the page; the built-in sections when omitted. */
@@ -6460,6 +6510,15 @@ export async function renderEvidenceGraph(
       root,
       options,
       guestRun === true,
+    ).then(() =>
+      offerReaderKey(
+        input,
+        root,
+        countersigners,
+        options,
+        guestRun === true,
+        false,
+      ),
     );
   }
   // Verify first. Until the verification result is in hand the page shows
@@ -6501,6 +6560,14 @@ export async function renderEvidenceGraph(
       { ...rest, trust: { ...options.trust, checkedAt } },
       guestRun === true,
     );
+    await offerReaderKey(
+      verifiedContext,
+      root,
+      countersigners,
+      options,
+      guestRun === true,
+      true,
+    );
   } catch (err) {
     if (checking.parentNode === root) {
       const other = [...active].find((node) => node !== checking);
@@ -6512,6 +6579,48 @@ export async function renderEvidenceGraph(
     active.delete(checking);
     if (active.size === 0) checkingRenders.delete(root);
   }
+}
+
+const rootsWithPageKeys = new WeakSet<HTMLElement>();
+
+/** The reader's own ML-DSA keys: the page is drawn again with them in place of the page's (actionstate#2566). */
+async function offerReaderKey(
+  context: VerifiedBundleContext,
+  root: HTMLElement,
+  countersigners: CountersignerSource | undefined,
+  options: RenderEvidenceGraphOptions,
+  guestRun: boolean,
+  /** The keys in `options` are the ones `context` was verified with. */
+  verifiedHere: boolean,
+): Promise<void> {
+  if (guestRun) return;
+  // A context the caller verified may have used other keys: say nothing of whose.
+  const source = verifiedHere ? options.candidateKeysSource : undefined;
+  if (source === "page") rootsWithPageKeys.add(root);
+  const pageHadKeys = rootsWithPageKeys.has(root);
+  const used = options.candidateKeys && [...options.candidateKeys];
+  await addReaderKeyControl(
+    context,
+    root,
+    source,
+    pageHadKeys,
+    used,
+    options.noScript === true
+      ? undefined
+      : async (keys) => {
+          const next: RenderEvidenceGraphOptions = {
+            ...options,
+            guestRun,
+            // A second load adds to the reader's keys: a deal has one per party.
+            candidateKeys: [
+              ...(source === "reader" ? (options.candidateKeys ?? []) : []),
+              ...keys,
+            ],
+            candidateKeysSource: "reader",
+          };
+          await renderEvidenceGraph(context.bundle, root, countersigners, next);
+        },
+  );
 }
 
 // The side margins are not in FRAME_LOOK: the shell centres the page root and
@@ -7909,8 +8018,20 @@ async function drawVerifiedContext(
   // fails this page's check is refused like one that did not verify: no
   // module, no fallback page, AAC's refused banner, and the failed
   // conditions in the checks (#412).
+  // A copy read with capsulectl's report has its own check of the carried half (#701,
+  // `checkCounterpartyHalfLines`); every other page counts its signatures here.
+  const otherSideSigned =
+    bundleDrawable(verification) && reading === null
+      ? await otherSideSignatures(
+          context,
+          options.candidateKeys && [...options.candidateKeys],
+        )
+      : undefined;
   const reportFailed: PageReportFailure[] = bundleDrawable(verification)
     ? [
+        ...(otherSideSigned === "failed"
+          ? (["other-side-signature"] as const)
+          : []),
         ...(reading?.kind === "fail"
           ? ([
               reading.why === "report"
@@ -8044,6 +8165,9 @@ async function drawVerifiedContext(
       detail: "",
     };
   }
+  // A failed one is already `reportFailed`'s.
+  if (otherSideSigned === "unchecked")
+    bannerModel = withOtherSide(bannerModel, otherSideSigned);
   const records = object(bundle).records;
   const coverage = {
     uncheckpointed: bannerModel.uncheckpointed,
@@ -9086,6 +9210,7 @@ async function drawVerifiedContext(
     plan?.frame ?? choice?.layout.frame ?? defaultLayout().frame,
     dealWithNoReport,
     plan,
+    otherSideSigned === "failed" ? undefined : otherSideSigned,
   );
   // The Result's id and judge pins, under Technical details (#1353).
   if (verified && identityNode !== undefined)
