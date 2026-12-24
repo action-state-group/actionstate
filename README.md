@@ -1,20 +1,50 @@
-# evidencebook
+# actionstate
 
-`evidencebook` is a Go implementation of the evidence layer: a local evidence
-store that records evidence and the typed links between records, commits
-payload digests while payload bytes are resolved separately, keeps three
-distinct classes of index, and answers requests for evidence with portable
-bundles that anyone can verify.
+Looking for the evidence store? It moved to [capsule-evidence](https://github.com/action-state-group/capsule-evidence).
 
-A book embeds a commitment substrate and never exposes it. The Checkpointed
-Local Log ([CLL Go](https://github.com/action-state-group/checkpointed-local-log/tree/main/go)) is the
-reference substrate; a SCITT receipt-holding binding shows the book does not
-depend on it. Every record is sealed as an
-[Agent Action Capsule](https://github.com/action-state-group/agent-action-capsule),
-so a bundle from a book on the CLL substrate verifies, interval and all, with
-the neutral Evidence Bundle verifier alone.
+`actionstate` is the company layer on top of that evidence, for people who run
+AI agents that act and pay on someone's behalf, and for the people who have to
+answer for what those agents did. Records are
+[Agent Action Capsules](https://github.com/action-state-group/agent-action-capsule)
+([agentactioncapsule.org](https://agentactioncapsule.org)). This repository adds:
+
+- **check:** rules run before an act ([`engine/`](engine/), [`packs/`](packs/));
+- **evaluate:** rows judged after the fact by a pinned judge ([`judge/`](judge/));
+- **deal:** terms and records between two parties ([`deal/`](deal/));
+- **report:** the pages a person reads ([`report/`](report/));
+- **packs:** the Terms Packs, their catalog and the compiler ([`packs/`](packs/),
+  [`compiler/`](compiler/)).
 
 ## Install
+
+On macOS (Apple silicon) or Linux (amd64 or arm64), with `git`, `curl`, `jq`,
+`python3` 3.10 or later (with `venv`), `shasum` and `tar`:
+
+```bash
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
+```
+
+It installs the latest [release](https://github.com/action-state-group/actionstate/releases)
+(`capsulectl`, `capsule-engine` and nine `capsulectl` plugins) and
+clones this repository into `~/outcome-report/evidencebook-skills`. With `gh`
+2.68 or later it also checks the release's signature. The deal plugin is not
+part of this set: see [Install a release](plugin/go/README.md#install-a-release).
+
+## Use
+
+[The quickstart runbook](examples/quickstart/RUNBOOK.md) goes from that install
+to a verified outcome report: compile a pack, book recorded conversations,
+judge them, and open a `report.html` that checks itself offline. With no judge
+account it uses a mock judge, and the page says so.
+
+To record your own agent's acts from Go and check them against a Terms Pack,
+or to build a report page from Go, start with [docs/GUIDE.md](docs/GUIDE.md).
+
+Want to contribute? Start with the [contributor jump-start](docs/contributing/jump-start.md): run the ARD demo, then pick up a `help wanted` issue.
+
+## The store from Go
+
+The store itself is [capsule-evidence](https://github.com/action-state-group/capsule-evidence)'s. This first program stays here until it has moved there.
 
 Requires Go 1.27 or newer. In a new directory:
 
@@ -22,18 +52,6 @@ Requires Go 1.27 or newer. In a new directory:
 go mod init example.com/demo
 go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0
 ```
-
-## Guide
-
-[docs/GUIDE.md](docs/GUIDE.md) starts with three calls that cover the common
-case (record an act, get the report, open a deal), then walks the SDK's paths: join the
-loop, seal a Result, build a Report, and serve a History. Each path has a runnable
-`Example` on a corpus vector. [VECTORS.md](VECTORS.md) lists the vector sets
-this repository holds and where each comes from.
-
-Want to contribute? Start with the [contributor jump-start](docs/contributing/jump-start.md): run the ARD demo, then pick up a `help wanted` issue.
-
-## Use
 
 Save this as `main.go` in that directory and run `go run .` (it ran as written
 against `capsule-evidence/go` v0.11.0):
@@ -137,9 +155,9 @@ gate decided under the uniform policy, set `RespondOptions.OnRefusal`, a
 local callback that is never sealed, replied or served. A declared requester
 id is never trusted and is not recorded. See the CHANGELOG for the upgrade note.
 
-## Testing evidencebook with your own verifier
+## Testing with your own verifier
 
-To check evidencebook's answers with a verifier you wrote yourself, from the
+To check the responder's answers with a verifier you wrote yourself, from the
 profile text and with keys you choose to trust, follow
 [docs/THIRD-PARTY-VERIFIER.md](docs/THIRD-PARTY-VERIFIER.md). It starts from a
 fresh machine. It names the pinned profile, request draft and conformance
@@ -149,24 +167,6 @@ send and the result the vectors specify, and it says what to report back. Its
 personal-evidence part reproduces the run the Personal-Agent History vectors
 were cut from (`go -C test/interop run ./personal-history`) and gives the result
 specified for each of their cases.
-
-## Checking foreign evidence
-
-Adapters check objects produced by other protocols under each protocol's own
-verification method and report every property with the method used. The first
-is x402 (the payer's signed transfer authorization, the settlement response,
-and an optional payee receipt):
-
-```bash
-go run github.com/action-state-group/capsule-evidence/go/cmd/capsule-adapt@v0.11.0 adapt x402 -policy trust-policy.json exchange.http
-```
-
-The ACP adapter (`adapt acp`) reads the Agentic Commerce Protocol's checkout
-session, order and delegated payment token. ACP signs none of them, so it
-reports possession of the exact octets and never a native `PASS`.
-
-See [docs/ADAPTERS.md](docs/ADAPTERS.md) for the interface, what each adapter
-checks and does not check, and how a failed check maps to a requirement.
 
 ## Development
 
@@ -197,6 +197,8 @@ corpus's own test. It does the same for a run that files each step under
 
 ## Other implementations and parity
 
+[VECTORS.md](VECTORS.md) lists the vector sets this repository holds.
+
 - The Rust and Python stores are capsule-evidence's
   ([`rust/capsule-emit-store`](https://github.com/action-state-group/capsule-evidence/tree/main/rust/capsule-emit-store)
   and [`python-store`](https://github.com/action-state-group/capsule-evidence/tree/main/python-store)),
@@ -211,21 +213,6 @@ corpus's own test. It does the same for a run that files each step under
   and the evidence request interaction on both sides of it: asking,
   receiving and responding, with the same records, checkpoints and reply
   octets as this module. It is on PyPI: `pip install capsule-evidencebook==0.1.0`.
-- **The engine:** [`engine/`](engine/) (Go, Python and Rust) evaluates a pack
-  against records, live as a guard and after the fact as admission. It was
-  capsule-engine, imported here with its history (evidencebook#1291); its
-  [README](engine/README.md) describes it, and its conformance vectors are in
-  [`vectors/engine/`](vectors/engine/). The `engine` workflow runs its suites
-  and `engine result` is the check to require.
-- **The skills tree:** [`compiler/`](compiler/) (pack sources and register drafting
-  into a compiled pack), [`judge/`](judge/) (judged rows, daily and weekly runs,
-  calibration, blind-expert grading), [`packs/`](packs/) (the pack catalog),
-  [`skills/`](skills/) (one skill per module), [`examples/`](examples/) (the
-  demos and runbooks) and [`vectors/skills/`](vectors/skills/) (their fixtures).
-  They were evidencebook-skills, imported here with its history
-  (evidencebook#1292); its [README](docs/skills/README.md) describes them. The
-  `skills` workflow runs their suites and `skills result` is the check to
-  require.
 - **Parity vectors** shared across implementations, all checked in CI:
   - `schemas/vendor/epistemic-types.json`: the epistemic type value set
     (`TestEpistemicTypeThreeWayParity`);
