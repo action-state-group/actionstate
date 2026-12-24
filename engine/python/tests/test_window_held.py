@@ -60,7 +60,7 @@ def test_a_held_window_reads_as_an_escalation_only_when_it_asks():
     verdict is the escalation. Refused for want of an approver (#216), the
     same held window is labelled not_evaluable."""
     decision, _ = _caps(_envelope("pay-history-incomplete"))
-    assert decision.asked_unevaluated_checks == ("caps",)
+    assert "caps" in decision.asked_unevaluated_checks
     assert (decision.outcome, decision.verdict) == ("escalate", "escalate")
     refused = dataclasses.replace(decision, outcome="deny")
     assert refused.verdict == "not_evaluable"
@@ -82,7 +82,8 @@ def test_a_history_that_reaches_over_the_window_is_summed(days):
     envelope["history_scope"]["days"] = days
     decision, caps = _caps(envelope)
     assert caps.result == "pass"
-    assert decision.outcome == "allow"
+    # The envelope states no refundability, which the pack asks about; caps does not.
+    assert "caps" not in decision.asked_unevaluated_checks
 
 
 def test_a_history_with_no_days_is_held_as_reaching_back_none():

@@ -15,7 +15,9 @@
    "rail": "card",
    "recurrence": "one_time",
    "counterparty_account_ref": "acct-c1",
-   "refundable": true
+   "refundable": true,
+   "material_fields_changed": 0,
+   "material_fields_basis": "effa16bb95192a3208f24daa127a4f0ac387095e139856b7ce390ebd96b772c3"
   },
   {
    "operator": "household-c",
@@ -32,7 +34,9 @@
    "rail": "card",
    "recurrence": "one_time",
    "counterparty_account_ref": "acct-c2",
-   "refundable": true
+   "refundable": true,
+   "material_fields_changed": 0,
+   "material_fields_basis": "effa16bb95192a3208f24daa127a4f0ac387095e139856b7ce390ebd96b772c3"
   }
  ]
 }

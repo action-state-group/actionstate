@@ -219,6 +219,7 @@ class GuardEngine:
         clock: Callable[[], str] | None = None,
         ask_gate_selectors: frozenset[str] = frozenset(),
         ask_wickets: frozenset[str] = frozenset(),
+        missing_fact_asks: Mapping[str, frozenset[str]] | None = None,
         evaluate_under_record_taxonomy: bool = False,
         required_fields: Mapping[str, tuple[str, ...]] | None = None,
     ) -> None:
@@ -288,6 +289,9 @@ class GuardEngine:
         if unconfigured:
             raise ValueError(f"ask_wickets names checks no configured wicket runs: {sorted(unconfigured)}")
         self._ask_wickets = ask_wickets
+        # The checks whose in-scope missing fact asks a person, each with the
+        # missing fields it only records (``packs/install.py`` ``missing_fact_asks``).
+        self._missing_fact_asks = dict(missing_fact_asks or {})
         escalatable |= ask_wickets
         self._escalatable = frozenset(escalatable)
         # The action_class_gate selectors whose obligations all declare
@@ -315,6 +319,14 @@ class GuardEngine:
         self._open: dict[str, _OpenDegradation] = {}
 
     # -- introspection (tests / recovery bookkeeping) -----------------------
+
+    def _missing_fact_asks_of(self, check: str, constraint: ConstraintOutcome) -> bool:
+        record_only = self._missing_fact_asks.get(check)
+        evidence = constraint.evidence
+        if record_only is None or not isinstance(evidence, Mapping) or not evidence.get("in_scope"):
+            return False
+        missing = evidence.get("missing_field")
+        return missing is not None and missing not in record_only
 
     @property
     def ask_wickets(self) -> frozenset[str]:
@@ -545,6 +557,8 @@ class GuardEngine:
                 # counterparty_seen_before/5.0.0 on a history that may be
                 # missing acts: asked about, as caps is below.
                 asked_configured.append(constraint.id)
+            elif mismatch is None and constraint.result == "n/a" and self._missing_fact_asks_of(wicket.check, constraint):
+                asked_configured.append(constraint.id)
             if wicket.check == _GATE:
                 gate_runs.append((wicket, constraint))
         # Not keyed on the class, so never held by a taxonomy mismatch.
@@ -569,7 +583,8 @@ class GuardEngine:
             # Its deal is unknown, and neither stated value is picked.
             outcome = DENY
         # A held caps result was never evaluated at all; the mismatch decides it.
-        asks = mismatch is None and caps_out.asks_when_unevaluated and caps_constraint.result == "n/a"
+        asks = mismatch is None and caps_constraint.result == "n/a" and (
+            caps_out.asks_when_unevaluated or self._missing_fact_asks_of("caps", caps_constraint))
         asked_unevaluated = (*(("caps",) if asks else ()), *asked_configured)
         if not_evaluated:
             # A check that fails closed could not be evaluated: refused,

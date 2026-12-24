@@ -27,6 +27,8 @@ from capsule_engine.guards import Action, GuardDecision, GuardEngine, LocalSigne
 from capsule_engine.guards.capsule import DENY, ESCALATE
 from capsule_engine.guards.checks import check_caps
 from capsule_engine.guards.checks.caps import LimitSource
+from capsule_engine.guards.checks import fields_basis
+from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.packs import build_engine, install_pack, load_pack_dir, record_pack_activation
 from capsule_engine.packs.contract_diff import diff_rulesets, ruleset_from_activation
@@ -50,7 +52,7 @@ OPERATOR = "household-limits-fixture"
 
 # The everyday pack (0.3.8) and its caps wicket as released: an operator
 # limit must not move either.
-EVERYDAY_PACK_DIGEST = "a2859695ce95af93d740d6da7e4445bf0a2aefb7f51f656a93b6c1baae59bc3b"
+EVERYDAY_PACK_DIGEST = "39a0951c4d519c140fb542339c849a4184e4fdef909967c243bc9db67f60db38"
 CAPS_V5_WICKET_DIGEST = "7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8"
 CAPS_V5_FILE_SHA256 = "0588eebe725ae317e89234def7adce0010441e476a1031325a396964cb8bb7fe"
 
@@ -69,6 +71,11 @@ def _profile(per_action: int | None = None, window: int | None = None) -> Policy
     return parse_profile({"format": PROFILE_FORMAT, "packs": [{"pack": "asg/everyday", "parameters": {"caps": caps}}]})
 
 
+_WICKET = (Path(__file__).resolve().parents[1] / "capsule_engine" / "guards" / "wickets" / "catalog_defs"
+           / "material_fields_changed.v1.1.yaml")
+MATERIAL_BASIS = fields_basis(load_definition_file(_WICKET).config["counted_fields"])
+
+
 def _purchase(name: str, amount_minor: int, timestamp: str) -> Action:
     return Action(
         verb="make_purchase",
@@ -80,6 +87,9 @@ def _purchase(name: str, amount_minor: int, timestamp: str) -> Action:
         target=f"shop/{name}",
         rail="card",
         recurrence="one_time",
+        refundable=True,
+        material_fields_changed=0,
+        material_fields_basis=MATERIAL_BASIS,
         action_id=f"make_purchase/limits-{name}",
         timestamp=timestamp,
     )

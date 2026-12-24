@@ -50,7 +50,7 @@ authored outside this repository; it is removed in capsule-engine Python
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -326,8 +326,11 @@ def _parse_obligations(
         re_derivability_grade, default_disposition = _obligation_grades(
             entry.get("re_derivability_grade"), entry.get("default_disposition"), obligation_id=obligation_id
         )
+        missing_fact, record_when_missing = _missing_fact(entry, obligation_id=obligation_id)
         obligations.append(
             Obligation(
+                missing_fact=missing_fact,
+                record_when_missing=record_when_missing,
                 id=obligation_id,
                 statement=statement,
                 check=check,
@@ -517,6 +520,25 @@ def _parse_judge_pin(raw: Any, *, what: str) -> JudgePin:
         model_hosting=model_hosting,
         model_digest=model_digest,
     )
+
+
+def _missing_fact(entry: Mapping, *, obligation_id: str) -> tuple[str | None, tuple[str, ...]]:
+    """The optional ``missing_fact`` (``ask`` or ``record``) and, with ``ask``, ``record_when_missing``."""
+    mode = entry.get("missing_fact")
+    fields = entry.get("record_when_missing")
+    if mode not in (None, "ask", "record"):
+        raise PackDefinitionError(
+            INVALID_DEFAULT_DISPOSITION,
+            f"obligations[{obligation_id!r}].missing_fact={mode!r} must be 'ask', 'record' or omitted",
+        )
+    if fields is None:
+        return mode, ()
+    if mode != "ask" or not isinstance(fields, list) or not all(isinstance(f, str) and f for f in fields):
+        raise PackDefinitionError(
+            INVALID_DEFAULT_DISPOSITION,
+            f"obligations[{obligation_id!r}].record_when_missing is a list of field names, with missing_fact: ask",
+        )
+    return mode, tuple(fields)
 
 
 def _obligation_grades(

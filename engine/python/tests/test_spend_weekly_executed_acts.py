@@ -35,6 +35,8 @@ import pytest
 from agent_action_capsule import json_digest
 
 import capsule_engine
+from capsule_engine.guards.checks import fields_basis
+from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.guards.capsule import ALLOW, ESCALATE
 from capsule_engine.guards.checks import RUNNABLE_CHECKS
 from capsule_engine.guards.checks.caps import WINDOW_UNREADABLE_REASON
@@ -161,6 +163,11 @@ def _bound(record: DealRecord | TypedRecord, at: str, operator: str) -> Bound:
     }
 
 
+_WICKET = (Path(__file__).resolve().parents[1] / "capsule_engine" / "guards" / "wickets" / "catalog_defs"
+           / "material_fields_changed.v1.1.yaml")
+MATERIAL_BASIS = fields_basis(load_definition_file(_WICKET).config["counted_fields"])
+
+
 def _act_body(action: str, amount: int | None, *, spend: int | None = None, direction: str | None = None,
               action_class: str = "money.purchase") -> ActBody:
     body: ActBody = {"action": action, "action_class": action_class, "taxonomy_version": TAXONOMY_VERSION,
@@ -186,7 +193,10 @@ def _deal_record(record_type: str, deal: str, body: Body, *, refs: list[Ref] | N
 
 def check(deal: str, amount: int, at: str, *, operator: str = OPERATOR, action: str = "pay",
           action_class: str = "money.purchase") -> Sealed:
-    record = _deal_record("check", deal, _act_body(action, amount, spend=amount, action_class=action_class), payee=PAYEE)
+    body = _act_body(action, amount, spend=amount, action_class=action_class)
+    # What every capsulectl check states, so no rule asks on a missing fact.
+    body.update(recourse={"rail": "card", "refundable": True}, material_fields_changed=0, material_fields_basis=MATERIAL_BASIS)
+    record = _deal_record("check", deal, body, payee=PAYEE)
     return _bound(record, at, operator), record
 
 

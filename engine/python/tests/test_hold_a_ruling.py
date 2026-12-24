@@ -57,7 +57,9 @@ def test_an_accepted_act_with_no_spend_counts_at_its_stated_amount(pack):
 def test_a_negative_stated_amount_with_no_spend_counts_as_0(pack):
     # Rule 1: -5000 stated never lowers the total, even under 1.0.0, which
     # has no reversal clause to keep a charge at 0 or more.
-    assert _weekly(pack, "no-spend-negative-transfer") == ("allow", 2000)
+    # The check input states no refundability, which the current pack asks about.
+    outcome = "escalate" if pack is CURRENT else "allow"
+    assert _weekly(pack, "no-spend-negative-transfer") == (outcome, 2000)
 
 
 def test_under_3_1_0_a_spend_above_the_stated_amount_counts():

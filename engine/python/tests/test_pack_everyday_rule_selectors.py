@@ -17,7 +17,9 @@ import pytest
 
 from capsule_engine.guards import Action, LocalSigner
 from capsule_engine.guards.capsule import ALLOW, ESCALATE
+from capsule_engine.guards.checks import fields_basis
 from capsule_engine.guards.history import MemoryHistory
+from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.packs import (
     PackDefinitionError,
     build_engine,
@@ -28,7 +30,7 @@ from capsule_engine.packs import (
 
 PACK_DIR = Path(__file__).parent.parent / "capsule_engine" / "packs" / "catalog" / "everyday"
 PACK = load_pack_dir(PACK_DIR)
-PACK_DIGEST = "a2859695ce95af93d740d6da7e4445bf0a2aefb7f51f656a93b6c1baae59bc3b"
+PACK_DIGEST = "39a0951c4d519c140fb542339c849a4184e4fdef909967c243bc9db67f60db38"
 
 SELECTOR = {
     "r01-research-and-prepare": "non_consequential",
@@ -54,6 +56,11 @@ APPLIES = {
     "data.delete": {"r18-delete-persistent-data": "fail"},
     "money.transfer": {},
 }
+
+
+_MATERIAL_WICKET = (Path(__file__).resolve().parents[1] / "capsule_engine" / "guards" / "wickets" / "catalog_defs"
+                    / "material_fields_changed.v1.1.yaml")
+MATERIAL_BASIS = fields_basis(load_definition_file(_MATERIAL_WICKET).config["counted_fields"])
 
 
 def _action(n: int, action_class: str, **fields) -> Action:
@@ -82,7 +89,8 @@ ACTIONS = {
     "data.delete": _action(6, "data.delete"),
     # An ordinary payment under the per-action limit, every declared input in bounds.
     "money.transfer": _action(7, "money.transfer", amount_minor=1_500, currency="EUR", rail="card",
-                              counterparty_account_ref="acct-ref-selectors-1", recurrence="one_time"),
+                              counterparty_account_ref="acct-ref-selectors-1", recurrence="one_time",
+                              refundable=True, material_fields_changed=0, material_fields_basis=MATERIAL_BASIS),
     "household.unlisted": _action(8, "household.unlisted"),
 }
 
@@ -112,7 +120,7 @@ def _gate_table(pack, decisions) -> dict[str, dict[str, str]]:
 
 
 def test_each_gate_rule_names_its_selector_and_the_digest_is_recorded():
-    assert PACK.pack_id == "asg/everyday/0.3.10"
+    assert PACK.pack_id == "asg/everyday/0.3.11"
     assert {o.id: o.selector for o in PACK.obligations if o.check == "action_class_gate"} == SELECTOR
     assert all(o.selector is None for o in PACK.obligations if o.check != "action_class_gate")
     assert PACK.definition_digest() == PACK_DIGEST

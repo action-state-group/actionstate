@@ -4,7 +4,7 @@
   {
    "case": "history-absent",
    "kind": "check-input",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "go/guard/testdata/item-ref-unread-vectors/history-absent.json",
    "input_sha256": "4f4fc014b3a6f12aac4bddc009746fd7436ba744db01d2d442a5fad2ea925e39",
    "expected": {
@@ -133,7 +133,7 @@
   {
    "case": "history-empty",
    "kind": "check-input",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "go/guard/testdata/item-ref-unread-vectors/history-empty.json",
    "input_sha256": "0ef7b3cccffb0b5df9351ddf8bd2b745b9f936f22880ef3d7418d631d6dcba6e",
    "expected": {
@@ -260,7 +260,7 @@
   {
    "case": "history-null",
    "kind": "check-input",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "go/guard/testdata/item-ref-unread-vectors/history-null.json",
    "input_sha256": "dd8fbd9f1ddcf6b6e1e12407d533ee7b9cf7a65c81485f9ae3c5cee2346e7cf8",
    "expected": {
@@ -389,7 +389,7 @@
   {
    "case": "item-ref-not-hex",
    "kind": "check-input",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "go/guard/testdata/item-ref-unread-vectors/item-ref-not-hex.json",
    "input_sha256": "11cdbb00d6009ba1cc4a9135b304ce53f8a2a83e9cd543258a9bf581347e2363",
    "expected": {
@@ -518,7 +518,7 @@
   {
    "case": "item-ref-null-days-short",
    "kind": "check-input",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "go/guard/testdata/item-ref-unread-vectors/item-ref-null-days-short.json",
    "input_sha256": "d4ae78be0a29d76e62d5d94fbe81617631c909facb728ceef6409307bd9cf658",
    "expected": {
@@ -647,7 +647,7 @@
   {
    "case": "item-ref-null-per-action-over",
    "kind": "check-input",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "go/guard/testdata/item-ref-unread-vectors/item-ref-null-per-action-over.json",
    "input_sha256": "e14920893e65285b6355bea227ba7facbeb487c02be54711e90769b3841fdc0b",
    "expected": {
@@ -774,7 +774,7 @@
   {
    "case": "item-ref-null",
    "kind": "check-input",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "go/guard/testdata/item-ref-unread-vectors/item-ref-null.json",
    "input_sha256": "e6933826d88510734347ca56890e2f6008fd5736d63e2eb28a49c35c9357f629",
    "expected": {
@@ -903,7 +903,7 @@
   {
    "case": "item-ref-readable",
    "kind": "check-input",
-   "pack": "everyday-0.3.10",
+   "pack": "everyday-0.3.11",
    "input": "go/guard/testdata/item-ref-unread-vectors/item-ref-readable.json",
    "input_sha256": "d6f8d2b29eb29a958c7760e3839e63cbc4d4c633730dcd93d6530cb863ff0943",
    "expected": {

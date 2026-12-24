@@ -30,9 +30,9 @@ import (
 // from beside it. It applies the pack's own limits, and a person's own when
 // the host passes --limits (see guardCheckUsage).
 
-// --pack names an embedded pack id (for example asg/everyday/0.3.10); without
+// --pack names an embedded pack id (for example asg/everyday/0.3.11); without
 // it the pack follows the input's rules_pin, else its party_role (buyer or
-// none asg/everyday/0.3.10, seller asg/seller/0.1.5).
+// none asg/everyday/0.3.11, seller asg/seller/0.1.5).
 //
 // --limits names a policy-profile/v0 file: the limits a person set, already
 // in force (the host applies any cooling-off before it writes the file). The

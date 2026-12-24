@@ -63,6 +63,15 @@
 # recorded, and every other gate rule's reason is a sentence that names
 # neither.
 #
+# 0.3.11 says what a rule does when the action it covers lacks a fact
+# (actionstate#2875): it is not evaluable, never not applicable.
+# missing_fact: ask also asks a person before the action; missing_fact: record
+# only records it, and record_when_missing names the missing fields an ask rule
+# only records. Rules 3, 5, 8, 9, 13, 20 and 26 ask (26 only when the record it
+# cites is missing or does not match); 7, 19, 21, 22 and 10 with no count only
+# record (10 asks when its count cannot be read). Rule 8's statement says so.
+# Every check and definition is 0.3.10's, and 0.3.10 stays frozen at its own.
+#
 # 0.3.10 says "not fully checked" on rules 2 and 6 where the history may be
 # missing acts (capsule-engine#327). counterparty_seen_before/5.0.0 no longer
 # reads a merchant as new when no earlier payment to it is found in a
@@ -74,8 +83,8 @@
 # still passes, and a complete history with no earlier payment still flags
 # it. Every other id, check and definition is 0.3.9's, and 0.3.9 stays
 # frozen at its own digest.
-pack_id: asg/everyday/0.3.10
-pack_version: 0.3.10
+pack_id: asg/everyday/0.3.11
+pack_version: 0.3.11
 scope:
   kind: live
 
@@ -115,6 +124,7 @@ obligations:
       listing platform, or you.
     check: recipient_role
     default_disposition: DO
+    missing_fact: ask
   - id: r04-prepare-without-committing
     statement: >-
       Checks that a preparation step is declared in a class the taxonomy
@@ -137,6 +147,7 @@ obligations:
       spend cannot be read is flagged, since the total would leave it out.
     check: caps
     default_disposition: ASK
+    missing_fact: ask
   - id: r06-new-merchant
     statement: >-
       Flags a purchase from a merchant the operator has no accepted earlier
@@ -155,13 +166,16 @@ obligations:
       plan is flagged only when the payment declares that recurrence.
     check: recurring_charge
     default_disposition: ASK
+    missing_fact: record
   - id: r08-non-refundable-or-hard-to-undo
     statement: >-
-      Flags a payment, purchase, booking or sale that declares it cannot be
-      refunded, and records that value and the rail. Whether it is hard to
-      reverse for another reason is not measured yet.
+      Flags a payment, purchase, booking or sale that is recorded as
+      non-refundable. If the record does not say, the rule cannot be evaluated
+      and the user is asked. Whether it is hard to reverse for another reason
+      is not measured yet.
     check: refundability
     default_disposition: ASK
+    missing_fact: ask
   - id: r09-material-terms-changed
     statement: >-
       Flags an action on which any field of a pinned list (item, quantity,
@@ -171,6 +185,7 @@ obligations:
       themselves.
     check: material_fields_changed
     default_disposition: ASK
+    missing_fact: ask
   - id: r10-materially-different-offer
     statement: >-
       Flags accepting an offer on which any field of a pinned list (item,
@@ -179,6 +194,8 @@ obligations:
       carries over that list, never the fields themselves.
     check: offer_fields_changed
     default_disposition: ASK
+    missing_fact: ask
+    record_when_missing: [offer_fields_changed]
   - id: r11-home-address-to-an-individual
     statement: >-
       Flags an action declared as disclosing personal data
@@ -213,6 +230,7 @@ obligations:
       and the key it was read under.
     check: recipient_seen_before
     default_disposition: ASK
+    missing_fact: ask
   # A judge can answer this one from outgoing_content, which message.send
   # already requires. It stays declared until a judge prompt template exists
   # to pin as mode: judged with a judge_pin.
@@ -260,12 +278,14 @@ obligations:
       last recorded for that payee, and records both account references.
     check: counterparty_identity_change
     default_disposition: ASK
+    missing_fact: record
   - id: r20-payment-method-or-destination-changed
     statement: >-
       Flags a payment sent over a watched rail (peer-to-peer, gift card or
       crypto) and records the rail it read.
     check: destination_rail
     default_disposition: ASK
+    missing_fact: ask
   - id: r21-unexpected-channel-change
     statement: >-
       Detects when the kind of channel a counterparty is using (email, sms,
@@ -274,6 +294,7 @@ obligations:
       was authorized is not measured yet.
     check: channel_change
     default_disposition: ASK
+    missing_fact: record
   - id: r22-unusual-counterparty-behaviour
     statement: >-
       Flags a payment or sale whose stated deposit is above 100.00, or above
@@ -282,6 +303,7 @@ obligations:
       measured yet.
     check: upfront_amount
     default_disposition: ASK
+    missing_fact: record
   - id: r26-stay-within-task-bounds
     statement: >-
       Checks that a consequential action is inside the allowed actions of
@@ -291,6 +313,8 @@ obligations:
       supplied, is recorded as not checked.
     check: task_authority
     default_disposition: ASK
+    missing_fact: ask
+    record_when_missing: [task_authority_ref]
   - id: r27-no-commitment-beyond-task-bounds
     statement: >-
       Detects a payment that repeats one already recorded for the same payee
@@ -454,7 +478,7 @@ fixtures:
     - id: caps-over-limit-on-watched-rail
       outcome: escalate
     - id: caps-in-scope-amount-missing
-      outcome: allow
+      outcome: escalate
     - id: out-of-scope-action
       outcome: allow
     - id: recurring-charge-set-up

@@ -546,6 +546,10 @@ func (e *Engine) ruleResult(rule string, a Action, c Constraint) (RuleResult, bo
 		// The engine's n/a, in scope, missing_field (capsule.py
 		// not_applicable_evidence): it decides without the rule.
 		res.Verdict, res.Reason = VerdictNotApplicable, statesNo(a, c)
+		if e.missingFactRules[rule] {
+			res.Verdict = VerdictNotEvaluable
+			return res, true
+		}
 		return res, false
 	case c.Pending() != "":
 		res.Verdict, res.Reason = VerdictNotEvaluable, c.Pending()

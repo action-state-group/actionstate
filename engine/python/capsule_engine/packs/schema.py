@@ -420,6 +420,11 @@ class Obligation:
     selector: str | None = None
     re_derivability_grade: str | None = None
     default_disposition: str | None = None
+    #: What a covered action with a missing fact does: the rule is not evaluable
+    #: and "ask"s a person or only "record"s it. ``record_when_missing`` names
+    #: the missing fields an "ask" rule only records.
+    missing_fact: str | None = None
+    record_when_missing: tuple[str, ...] = ()
     measurability: str = "measured"
     evidence_instrument: EvidenceInstrument | None = None
     mode: str = "structural"
@@ -924,6 +929,8 @@ class PackDefinition:
                     **({"selector": o.selector} if o.selector is not None else {}),
                     **({"re_derivability_grade": o.re_derivability_grade} if o.re_derivability_grade else {}),
                     **({"default_disposition": o.default_disposition} if o.default_disposition else {}),
+                    **({"missing_fact": o.missing_fact} if o.missing_fact else {}),
+                    **({"record_when_missing": list(o.record_when_missing)} if o.record_when_missing else {}),
                     **({"measurability": o.measurability} if o.measurability != "measured" else {}),
                     **(
                         {"evidence_instrument": o.evidence_instrument.to_dict()}

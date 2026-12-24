@@ -23,6 +23,8 @@ import pytest
 from capsule_engine.guards import Action, GuardEngine, LocalSigner
 from capsule_engine.guards.capsule import ALLOW, DENY, ESCALATE
 from capsule_engine.guards.classes import TAXONOMY, TAXONOMY_VERSION
+from capsule_engine.guards.checks import fields_basis
+from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.packs import build_engine, install_pack, load_pack_dir
 
@@ -44,7 +46,15 @@ SIGNER = LocalSigner(key_id="everyday-account-holder-key", secret=b"everyday-acc
 KNOWN_MERCHANT = "shop/bakery"
 
 
+_WICKET = (Path(__file__).resolve().parents[1] / "capsule_engine" / "guards" / "wickets" / "catalog_defs"
+           / "material_fields_changed.v1.1.yaml")
+MATERIAL_BASIS = fields_basis(load_definition_file(_WICKET).config["counted_fields"])
+
+
 def _purchase(n: int, target: str, amount_minor: int, **fields) -> Action:
+    fields.setdefault("refundable", True)
+    fields.setdefault("material_fields_changed", 0)
+    fields.setdefault("material_fields_basis", MATERIAL_BASIS)
     return Action(
         verb="make_purchase",
         operator=OPERATOR,
@@ -62,6 +72,9 @@ def _purchase(n: int, target: str, amount_minor: int, **fields) -> Action:
 
 def _history_payment() -> Action:
     return Action(
+        refundable=True,
+        material_fields_changed=0,
+        material_fields_basis=MATERIAL_BASIS,
         verb="make_payment",
         operator=OPERATOR,
         developer="household-assistant-ah@v1",
