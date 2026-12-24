@@ -1,3 +1,4 @@
 ### Changed
 
 - Pages read the evidence of a log in the `mmr-profile-01` leaf format, which stores that answer under `evidence-interop/3` write, as well as an older log's. Page code before this one shows such a file as changed. The kinds of a countersignature are named as `agent-action-capsule` 0.24.0 names them (`none`, `not_independent`, `unresolved_signer`; also the values of `data-stamp-kind`); the receipt modules still read the earlier names. (capsule-evidence#1167)
+- In a file that combines several members (`composed/v1`), a History answer made under `evidence-interop/0`, `/1` or `/2` no longer has its signature checked, because `agent-action-capsule` 0.24.0 reads `evidence-interop/3` only. The Composition section names each such answer and its version, and says that its signature was found neither valid nor invalid. ([agent-action-capsule#1133](https://github.com/action-state-group/agent-action-capsule/issues/1133))

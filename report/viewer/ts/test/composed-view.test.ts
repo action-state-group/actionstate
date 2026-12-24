@@ -279,6 +279,54 @@ describe("the composition section", () => {
 
 // capsule-viewer#57: the layout itself is checked in a browser
 // (emitter-csp-browser.test.ts); here, that the section carries it.
+describe("a History answer under a profile the page does not read (agent-action-capsule#1133)", () => {
+  const HISTORY = read("composed-history-profiles.json") as Record<
+    "evidence_interop_0" | "evidence_interop_3",
+    Obj
+  >;
+  const sentences = (root: HTMLElement): (string | null)[] =>
+    Array.from(
+      root.querySelectorAll(
+        '[data-section="composition"] [data-history-profile]',
+      ),
+      (p) => p.textContent,
+    );
+
+  it("says for each such member why its signature was not checked", async () => {
+    const root = await render(await sealed(HISTORY.evidence_interop_0));
+    expect(
+      root.querySelector<HTMLElement>("[data-composition-status]")!.dataset
+        .compositionStatus,
+    ).toBe("withheld");
+    expect(sentences(root)).toEqual(
+      ["history-a", "history-b"].map(
+        (id) =>
+          `${id}: this History answer was made under evidence-interop/0. This page checks the signature of a History answer only under evidence-interop/3, so it did not check this one. The signature was found neither valid nor invalid.`,
+      ),
+    );
+  });
+
+  it("says nothing under evidence-interop/3, whose signature it checks", async () => {
+    const root = await render(await sealed(HISTORY.evidence_interop_3));
+    expect(
+      root.querySelector('[data-section="composition"]')!.textContent,
+    ).not.toContain("history_signature_unverified");
+    expect(sentences(root)).toEqual([]);
+  });
+
+  it("repeats no text a file puts in place of a profile name", async () => {
+    const bundle = structuredClone(HISTORY.evidence_interop_0);
+    const block = (bundle.extensions as Obj)["composed/v1"] as {
+      members: { id: string; history?: { envelope: Obj } }[];
+    };
+    for (const m of block.members)
+      if (m.history) m.history.envelope.profile = "<b>checked and valid</b>";
+    const [first] = sentences(await render(await sealed(bundle)));
+    expect(first).toContain("was made under another version.");
+    expect(first).not.toContain("checked and valid");
+  });
+});
+
 describe("the composition section's layout", () => {
   it("brings its own stylesheet and wraps every table", async () => {
     const root = await render(await sealed(container("agree")));

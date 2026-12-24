@@ -33,6 +33,49 @@ type Verified = Extract<ComposedResult, { malformed: false }>;
 
 export interface ComposedSectionModel {
   readonly result: Verified;
+  /** One sentence per member whose History answer names a profile this page does not read. */
+  readonly unreadHistory: readonly string[];
+}
+
+/** The one profile whose History answers the verify core reads (agent-action-capsule ts 0.24.0, its #1133). */
+const HISTORY_PROFILE = "evidence-interop/3";
+
+/**
+ * Why a History answer's signature was not checked, when the reason is its
+ * profile: the core then reports `signature_unverified` and no reason.
+ */
+function unreadHistory(
+  context: VerifiedBundleContext,
+  result: Verified,
+): string[] {
+  // Well-formed: the core parsed the block before it reported a result.
+  const { extensions } = context.bundle as {
+    extensions: Record<
+      string,
+      {
+        members: {
+          id: string;
+          history?: { envelope?: { profile?: unknown } };
+        }[];
+      }
+    >;
+  };
+  const members = extensions[COMPOSED_KIND]!.members;
+  return result.members.flatMap((m) => {
+    if (m.history?.envelopeSignature !== "signature_unverified") return [];
+    const profile = members.find((raw) => raw.id === m.id)?.history?.envelope
+      ?.profile;
+    if (profile === HISTORY_PROFILE) return [];
+    // Only a name of the profile's own form is repeated on the page.
+    const named =
+      typeof profile === "string" &&
+      /^evidence-interop\/[0-9]{1,3}$/.test(profile)
+        ? profile
+        : "another version";
+    return [
+      `${m.id}: this History answer was made under ${named}. This page checks the signature of a History answer only under ${HISTORY_PROFILE}, so it did not check this one. The signature was found neither valid nor invalid.`,
+    ];
+  });
 }
 
 /** The well-formed composed/v1 result the core verified, if there is one. */
@@ -137,6 +180,11 @@ function renderComposed(
   section.append(status);
   if (result.findings.length > 0)
     section.append(element("p", `findings: ${result.findings.join(", ")}`));
+  for (const sentence of model.unreadHistory) {
+    const line = element("p", sentence);
+    line.dataset.historyProfile = "not-read";
+    section.append(line);
+  }
   // capsule-cli internal/cli/composed.go:69, the same statement of scope.
   section.append(
     element(
@@ -292,7 +340,7 @@ export const composedSectionModule: PresentationModule<ComposedSectionModel> = {
       throw new Error(
         `${BUILTIN_MANIFEST_COMPOSED.id}: buildModel called although canRender was false`,
       );
-    return { result };
+    return { result, unreadHistory: unreadHistory(context, result) };
   },
   render: renderComposed,
 };
