@@ -545,19 +545,20 @@ def _outside_payment(deals: Sequence[Mapping[str, Any]], window: Mapping[str, An
                      anchor_time: datetime) -> dict:
     """SH §18.2 and §18.3: one settlement supports one payment row, that of the deal agreed earliest (then the
     lowest deal reference), over every entry held; the tally is over the counted deals with a payment row."""
+    # A row is its entry's position and its own, so an entry given twice never holds a settlement twice.
     holds: dict = {}
-    for d in sorted(deals, key=lambda d: (d["agreed_at"], d["deal"])):
-        for i, row in enumerate(d["rows"]):
+    for n in sorted(range(len(deals)), key=lambda n: (deals[n]["agreed_at"], deals[n]["deal"])):
+        for i, row in enumerate(deals[n]["rows"]):
             if row["kind"] == "payment" and row["settlement"] is not None:
-                holds.setdefault(row["settlement"], (d["deal"], i))
+                holds.setdefault(row["settlement"], (n, i))
     t = _zero(OUTSIDE_PAYMENT_PARTS)
-    for d in deals:
+    for n, d in enumerate(deals):
         if not _in_window(_time(d["agreed_at"]), window, anchor_time):
             continue
         payments = [(i, r) for i, r in enumerate(d["rows"]) if r["kind"] == "payment"]
         if not payments:
             continue
-        settled = all(holds.get(r["settlement"]) == (d["deal"], i) for i, r in payments)
+        settled = all(holds.get(r["settlement"]) == (n, i) for i, r in payments)
         t["of"] += 1
         t["settled_outside" if settled else "no_outside_record"] += 1
     return t
@@ -840,6 +841,8 @@ def check_card(card: Any, *, policy: Mapping[str, Any] | None = None,
     names the settlements whose check reports were handed over with ``deals``; a business holder's card is
     recomputed only when every settlement an entry names is among them (SH §18.3).
     """
+    if isinstance(settlement_reports, str):
+        raise ValueError("settlement_reports is a list of settlements, not one string")
     if derivation not in DERIVATIONS:
         raise ValueError(f"not a standard_history token: {derivation!r}")
     parsed = not too_deep(card)

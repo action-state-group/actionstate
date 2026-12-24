@@ -960,18 +960,20 @@ impl Tally {
 fn outside_payment(deals: &[Value], window: Window, anchor: &Time) -> Value {
     let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
     let rows = |d: &Value| d["rows"].as_array().cloned().unwrap_or_default();
-    let mut order: Vec<&Value> = deals.iter().collect();
-    order.sort_by_key(|d| (text(&d["agreed_at"]), text(&d["deal"])));
-    let mut holds: BTreeMap<String, (String, usize)> = BTreeMap::new();
-    for d in order {
-        for (i, r) in rows(d).iter().enumerate() {
+    // A row is its entry's position and its own, so an entry given twice never
+    // holds a settlement twice.
+    let mut order: Vec<usize> = (0..deals.len()).collect();
+    order.sort_by_key(|&n| (text(&deals[n]["agreed_at"]), text(&deals[n]["deal"])));
+    let mut holds: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    for n in order {
+        for (i, r) in rows(&deals[n]).iter().enumerate() {
             if let Some(id) = r["settlement"].as_str().filter(|_| r["kind"] == "payment") {
-                holds.entry(id.to_string()).or_insert((text(&d["deal"]), i));
+                holds.entry(id.to_string()).or_insert((n, i));
             }
         }
     }
     let mut tally = Tally::new(&OUTSIDE_PAYMENT_PARTS);
-    for d in deals {
+    for (n, d) in deals.iter().enumerate() {
         if !in_window(d["agreed_at"].as_str().unwrap_or_default(), window, anchor) {
             continue;
         }
@@ -982,7 +984,7 @@ fn outside_payment(deals: &[Value], window: Window, anchor: &Time) -> Value {
                 paid = true;
                 settled &= r["settlement"]
                     .as_str()
-                    .is_some_and(|id| holds.get(id) == Some(&(text(&d["deal"]), i)));
+                    .is_some_and(|id| holds.get(id) == Some(&(n, i)));
             }
         }
         if paid {

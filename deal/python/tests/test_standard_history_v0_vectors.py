@@ -777,3 +777,20 @@ def test_v8_entry_without_forums_or_answer_refused() -> None:
     # /7 refuses the /8 member forums, as any member its entry does not have.
     with pytest.raises(ValueError):
         sh._check_entry(_deal_8(), sh.DERIVATION_7)
+
+
+def test_one_settlement_one_row_on_a_tie_and_on_a_repeated_entry():
+    c = CASES_9[0]["inputs"]
+    deal, row = next((d, r) for d in c["deals"] for r in d["rows"] if r["settlement"])
+    first = {**deal, "deal": "a", "rows": [row], "disputes": []}
+    second = {**first, "deal": "b", "rows": [row, {**row, "settlement": None}]}
+    for deals in ([second, first], [first, first]):
+        card = sh.derive_card(holder_kind="node", controller_class="node_declared", policy=c["policy"],
+                              deals=deals, derivation=sh.DERIVATION_9, business=True, **c["as_of"])
+        assert card["outside_payment"] == {"of": 2, "settled_outside": 1, "no_outside_record": 1}
+
+
+def test_one_string_is_not_a_list_of_settlement_reports():
+    c = CASES_9[0]["inputs"]
+    with pytest.raises(ValueError):
+        sh.check_card(c["card"], derivation=sh.DERIVATION_9, settlement_reports="x" * 64)

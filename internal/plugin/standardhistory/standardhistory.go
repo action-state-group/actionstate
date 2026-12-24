@@ -1260,24 +1260,25 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 // row, that of the deal agreed earliest (then the lowest deal reference), over
 // every entry held; the tally is over the counted deals with a payment row.
 func outsidePayment(deals []Deal, w Window, anchor time.Time) map[string]int {
-	type row struct {
-		deal string
-		i    int
+	// A row is its entry's position and its own, so an entry given twice never holds a settlement twice.
+	type row struct{ entry, i int }
+	order := make([]int, len(deals))
+	for n := range order {
+		order[n] = n
 	}
-	order := slices.Clone(deals)
-	slices.SortStableFunc(order, func(a, b Deal) int {
-		return cmp.Or(cmp.Compare(a.AgreedAt, b.AgreedAt), cmp.Compare(a.Deal, b.Deal))
+	slices.SortStableFunc(order, func(a, b int) int {
+		return cmp.Or(cmp.Compare(deals[a].AgreedAt, deals[b].AgreedAt), cmp.Compare(deals[a].Deal, deals[b].Deal))
 	})
 	holds := map[string]row{}
-	for _, d := range order {
-		for i, r := range d.Rows {
+	for _, n := range order {
+		for i, r := range deals[n].Rows {
 			if _, taken := holds[r.Settlement.ID]; r.Kind == "payment" && r.Settlement.ID != "" && !taken {
-				holds[r.Settlement.ID] = row{d.Deal, i}
+				holds[r.Settlement.ID] = row{n, i}
 			}
 		}
 	}
 	t := zero(outsidePaymentParts)
-	for _, d := range deals {
+	for n, d := range deals {
 		if at, _ := parseTime(d.AgreedAt); !inWindow(at, w, anchor) {
 			continue
 		}
@@ -1287,7 +1288,7 @@ func outsidePayment(deals []Deal, w Window, anchor time.Time) map[string]int {
 				continue
 			}
 			paid = true
-			settled = settled && r.Settlement.ID != "" && holds[r.Settlement.ID] == row{d.Deal, i}
+			settled = settled && r.Settlement.ID != "" && holds[r.Settlement.ID] == row{n, i}
 		}
 		if paid {
 			t["of"]++

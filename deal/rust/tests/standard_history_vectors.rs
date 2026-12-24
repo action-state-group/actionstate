@@ -850,3 +850,40 @@ fn a_malformed_v8_deal_entry_is_an_error() {
     c["inputs"]["derivation"] = json!(DERIVATION_7);
     assert!(derive(&c).is_err(), "a /7 entry with forums");
 }
+
+/// SH §18.2: at one `agreed_at` the lowest deal reference holds the settlement,
+/// whatever the order given, and an entry given twice holds it once.
+#[test]
+fn one_settlement_one_row_on_a_tie_and_on_a_repeated_entry() {
+    let mut c = cases("vectors-9.json")[0].clone();
+    let (mut first, row) = c["inputs"]["deals"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find_map(|d| {
+            let rows = d["rows"].as_array()?;
+            let row = rows.iter().find(|r| r["settlement"].is_string())?;
+            Some((d.clone(), row.clone()))
+        })
+        .expect("a settled row");
+    first["deal"] = "a".into();
+    first["rows"] = Value::Array(vec![row.clone()]);
+    first["disputes"] = Value::Array(Vec::new());
+    let mut unsettled = row.clone();
+    unsettled["settlement"] = Value::Null;
+    let mut second = first.clone();
+    second["deal"] = "b".into();
+    second["rows"] = Value::Array(vec![row, unsettled]);
+    c["inputs"]["card"]["holder_business"] = "declared".into();
+    for deals in [
+        vec![second, first.clone()],
+        vec![first.clone(), first.clone()],
+    ] {
+        c["inputs"]["deals"] = Value::Array(deals);
+        let card = derive_as(DERIVATION_9, &c).unwrap();
+        assert_eq!(
+            card["outside_payment"],
+            serde_json::json!({"of": 2, "settled_outside": 1, "no_outside_record": 1})
+        );
+    }
+}

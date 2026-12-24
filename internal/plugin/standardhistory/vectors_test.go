@@ -886,3 +886,37 @@ func TestDerivation9Refusals(t *testing.T) {
 		require.Error(t, derive(standardhistory.Derivation9, "node", deals), bad)
 	}
 }
+
+// SH §18.2: at one agreed_at the lowest deal reference holds the settlement,
+// whatever the order given, and an entry given twice holds it once.
+func TestOneSettlementOneRow(t *testing.T) {
+	c := loadFile(t, "vectors-9.json").Cases[0]
+	var paid standardhistory.Deal
+	for _, d := range c.Inputs.Deals {
+		for _, r := range d.Rows {
+			if r.Settlement.ID != "" && paid.Deal == "" {
+				paid = d
+				paid.Rows, paid.Disputes = []standardhistory.Row{r}, []standardhistory.Dispute{}
+			}
+		}
+	}
+	require.NotEmpty(t, paid.Deal)
+	first, second := paid, paid
+	first.Deal, second.Deal = "a", "b"
+	unsettled := paid.Rows[0]
+	unsettled.Settlement = standardhistory.Settlement{Stated: true}
+	second.Rows = []standardhistory.Row{paid.Rows[0], unsettled}
+	for name, deals := range map[string][]standardhistory.Deal{
+		"a tie, the lower reference given last": {second, first},
+		"one entry given twice":                 {first, first},
+	} {
+		octets, err := standardhistory.DeriveAs(standardhistory.Derivation9, "node", "node_declared", *c.Inputs.AsOf,
+			*c.Inputs.Policy, deals, standardhistory.DeclaredBusiness())
+		require.NoError(t, err, name)
+		var card struct {
+			Outside map[string]int `json:"outside_payment"`
+		}
+		require.NoError(t, json.Unmarshal(octets, &card), name)
+		assert.Equal(t, map[string]int{"of": 2, "settled_outside": 1, "no_outside_record": 1}, card.Outside, name)
+	}
+}
