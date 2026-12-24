@@ -70,4 +70,11 @@ func TestTheOrderStatementIsSealedInTheBuyersBook(t *testing.T) {
 	body := xdealv1.StatementBody{Statements: []xdealv1.StatementItem{}, Order: &xdealv1.StatementOrder{Protocol: "ucp", Commitment: first}}
 	_, err = seller.store.SealInBook(ctx, dealID, BookRecord{Body: body})
 	assert.ErrorContains(t, err, "not one you buy in")
+	// Nor does a body its caller fills in while it is being sealed.
+	late := &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "paid_as_agreed", Value: "met"}}}
+	_, err = seller.store.SealInBook(ctx, dealID, BookRecord{Body: late, Validate: func(xdealv1.Record) error {
+		late.Statements, late.Order = []xdealv1.StatementItem{}, body.Order
+		return nil
+	}})
+	assert.ErrorContains(t, err, "not one you buy in")
 }

@@ -101,12 +101,15 @@ func (s *Store) OrderCommitments(ctx context.Context, dealID string) (map[string
 	return out, nil
 }
 
-func commitsToOrder(body xdealv1.Body) bool {
-	switch b := body.(type) {
-	case xdealv1.StatementBody:
-		return b.Order != nil
-	case *xdealv1.StatementBody:
-		return b.Order != nil
+// refuseOrderRecord applies refuseOrder to an encoded record that commits to
+// an order.
+func (s *Store) refuseOrderRecord(ctx context.Context, d *Deal, payload []byte) error {
+	rec, err := xdealv1.Decode(payload)
+	if err != nil {
+		return err
 	}
-	return false
+	if b, ok := rec.Body.(*xdealv1.StatementBody); !ok || b.Order == nil {
+		return nil
+	}
+	return s.refuseOrder(ctx, d)
 }

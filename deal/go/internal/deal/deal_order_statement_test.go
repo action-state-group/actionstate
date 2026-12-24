@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"bytes"
 	"encoding/base64"
 	"path/filepath"
 	"regexp"
@@ -10,6 +11,8 @@ import (
 	"testing"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -109,4 +112,58 @@ func openedText(t *testing.T, path string) string {
 		}
 	}
 	return text
+}
+
+// noteAdjudicatedOrder agrees an adjudicated deal and notes the order on the buyer's side,
+// with no --out, returning what the note printed.
+func noteAdjudicatedOrder(t *testing.T) (*handshakeV1, map[string]any) {
+	t.Helper()
+	h, _ := adjudicatedDeal(t)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	note := dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--input",
+		writeJSON(t, `{"about":"the order as received","source":"ucp_order","detail":"sha256:`+strings.Repeat("3", 64)+`"}`))
+	return h, note
+}
+
+// Without --out, the note's send_file is what the seller receives, and the
+// dispute's standard output is the file to send alone, the opening on standard
+// error.
+func TestAnOrderStatementAndItsOpeningWithoutOut(t *testing.T) {
+	h, note := noteAdjudicatedOrder(t)
+	send, ok := note["send_file"].(map[string]any)
+	require.True(t, ok, "%v", note)
+
+	c := testCommand()
+	var stdout, stderr bytes.Buffer
+	c.SetOut(&stdout)
+	c.SetErr(&stderr)
+	c.SetArgs([]string{"--profile", "deal", "deal", "dispute", "--deal", h.dealID, "--row", "paid_as_agreed"})
+	require.NoError(t, c.ExecuteContext(t.Context()))
+	var push v1Push
+	require.NoError(t, cli.DecodeJSONAs("stdout", stdout.Bytes(), &push))
+	assert.NotContains(t, stdout.String(), "order_openings")
+	assert.Contains(t, stderr.String(), strings.Repeat("3", 64))
+
+	h.seller.act(t)
+	assert.Equal(t, "kept, and counted", dealRun(t, "receive", writeJSONFile(t, "statement.json", send))["record"])
+	assert.Equal(t, "kept, and counted", dealRun(t, "receive", writeJSON(t, stdout.String()))["record"])
+}
+
+// An opening that cannot be read is said, and holds back neither a dispute nor
+// its withdrawal.
+func TestAnUnreadableOpeningDoesNotHoldBackADispute(t *testing.T) {
+	h, _ := noteAdjudicatedOrder(t)
+	withSession(t, func(s *dealSession) {
+		book, err := s.shelf.Open(t.Context(), dealOrderLogID(h.dealID))
+		require.NoError(t, err)
+		_, err = book.Append(t.Context(), evidencebook.Entry{RecordType: orderOpeningRecordType, EpistemicType: evidencebook.ProducerClaim, Payloads: [][]byte{[]byte(`"not an opening"`)}})
+		require.NoError(t, err)
+	})
+	file := filepath.Join(t.TempDir(), "dispute.json")
+	out := dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", file)
+	assert.NotEmpty(t, out["order_openings_error"], "%v", out)
+	assert.FileExists(t, file)
+	back := dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--withdraw", "--out", filepath.Join(t.TempDir(), "w.json"))
+	assert.NotContains(t, back, "order_openings_error")
 }
