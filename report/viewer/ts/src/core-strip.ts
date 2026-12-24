@@ -909,6 +909,8 @@ export interface CoreStripModel {
    * private copy prints the reader's zone, named; a shared one UTC. Default private.
    */
   readonly copy: "private" | "shared";
+  /** What the headline and the tiles each count, on a case-set report. */
+  readonly unitsNote?: string | undefined;
   /**
    * That the sealed figures count informational rules the report's derived
    * figures leave out (#1044, #1163): the pack's sentence for the grouping,
@@ -974,6 +976,11 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
       judge === undefined ? undefined : model.words.t(`front.chip.${judge}`),
     ),
   );
+  if (model.unitsNote !== undefined) {
+    const note = el("p", "agg-note", model.unitsNote);
+    note.dataset.unitsNote = "";
+    strip.append(note);
+  }
   if (model.sealedNote !== undefined) {
     const note = el("p", "agg-note", model.sealedNote);
     note.dataset.sealedCounts = "informational";

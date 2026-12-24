@@ -996,7 +996,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.headline.other",
   "groups.headline.missed",
   "groups.headline.unverified",
-  "groups.headline.undecided",
+  "groups.headline.undecided.one",
+  "groups.headline.undecided.other",
   "groups.headline.nothing-applied",
   "groups.headline.none-counted",
   // The fold names requirements that were out of scope in every session
@@ -1812,9 +1813,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "2d02cc70471e86f967331a643f2fed19e992e4a3f9b59aaed37b5d0d80decff2",
-  groups: "f488179fd17478ea474bd6a9143de9b3594a0e16e1a5333b8ec6f691e07fc507",
-  generic: "6e1e99f9cabfa9672319c832fbfc77cd6821df6ac5ef09977526071af990e1d5",
+  lines: "e0cd84d4c327a898cd0b497f570365253a3ed2cfa109207aaef446314cdc1305",
+  groups: "a80f71b5574ffdc824a00acfabb7276e3acd522b3ad31b9f74251bb25caaf4a9",
+  generic: "86e5c7460db2ec87dc023ac999b62119ce8ecf46dffd7e8fcc839b0990dd7ba2",
 });
 
 export interface Words {

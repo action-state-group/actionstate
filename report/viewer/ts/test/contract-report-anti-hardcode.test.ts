@@ -1195,3 +1195,34 @@ it("the EU readiness line for a later calibration claim marks its count, and a w
     "later-calibration says 99, its sources give 1",
   );
 }, 60_000);
+
+it("names what each undecided count counts, on both case-set reports (#2995 A)", async () => {
+  const line =
+    "The headline counts conversations. The tiles count rule checks: one rule, checked on one conversation.";
+  const caseSet = CASE_SET_CASES.find(
+    (c) => c.name === "outcome-case-set-none",
+  )!;
+  for (const c of [caseSet, EU_WEEK]) {
+    const { root } = await drawn(c);
+    // Once, with the rule-check cards, and not beside the conversation tiles.
+    const notes = root.querySelectorAll("[data-units-note]");
+    expect(notes, c.name).toHaveLength(1);
+    expect(notes[0]!.textContent).toBe(line);
+    expect(notes[0]!.closest("[data-section=aggregate]")).not.toBeNull();
+    const headline = root.querySelector("[data-headline]")!.textContent!;
+    for (const [, n, word] of headline.matchAll(
+      /Could not decide: (\d+) (\w+)\./gu,
+    ))
+      expect(word).toBe(n === "1" ? "conversation" : "conversations");
+    for (const row of root.querySelectorAll<HTMLElement>(
+      ".ccounts[data-row-counts]",
+    )) {
+      const n = row.dataset.rowCounts!.split("/")[2];
+      expect(row.querySelector(".cc-undecided")!.textContent).toBe(
+        `${n} Could not decide (rule check${n === "1" ? "" : "s"})`,
+      );
+    }
+  }
+  const outcomes = (await drawn(caseSet)).root;
+  expect(outcomes.querySelectorAll(".ccounts").length).toBeGreaterThan(0);
+}, 120_000);

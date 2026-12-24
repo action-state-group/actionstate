@@ -845,7 +845,11 @@ function renderConversation(
   counts.append(
     tally("met", metCount, w.t("lines.tile.resolved")),
     tally("missed", misses.length, w.t("lines.tile.missed")),
-    tally("undecided", undecided.length, w.t("lines.tile.undecided")),
+    tally(
+      "undecided",
+      undecided.length,
+      w.p("lines.row.undecided", undecided.length),
+    ),
     tally("oos", outOfScope.length, w.t("front.agg.bucket.out_of_scope")),
   );
   if (caseSet) head.append(counts);
@@ -2381,7 +2385,7 @@ function renderHeadline(
     );
   if (judgedUndecided.length > 0)
     headlineParts.push(
-      w.t("lines.headline.undecided", {
+      w.p("lines.headline.undecided", judgedUndecided.length, {
         n: sc("undecided", judgedUndecided.length),
       }),
     );

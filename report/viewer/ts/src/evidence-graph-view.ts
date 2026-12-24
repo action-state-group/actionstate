@@ -8238,6 +8238,12 @@ async function drawVerifiedContext(
     // derived figures leave them out, so the card says so itself (#1044,
     // #1163). Only when a report is drawn, never the generic Result page.
     const drawn = plan?.drawn;
+    // The generic report's headline does not count conversations.
+    if (strip !== undefined && drawn && drawn.frame.words !== "generic")
+      strip = {
+        ...strip,
+        unitsNote: words!.t(`${drawn.frame.words}.units-note`),
+      };
     if (
       strip !== undefined &&
       drawn !== undefined &&
@@ -8442,7 +8448,7 @@ async function drawVerifiedContext(
           : renderCoreStrip(
               refusal === undefined
                 ? strip
-                : { ...strip, sealedNote: undefined },
+                : { ...strip, sealedNote: undefined, unitsNote: undefined },
             );
       countsNode = undefined;
       identityNode = undefined;

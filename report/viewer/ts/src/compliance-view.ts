@@ -464,8 +464,16 @@ export function headlineSentence(
     ["undecided", "groups.headline.undecided"],
     ["nothing-applied", "groups.headline.nothing-applied"],
     ["none-counted", "groups.headline.none-counted"],
-  ] as const)
-    if (by(status) > 0) parts.push(w.t(key, { n: byText(status) }));
+  ] as const) {
+    const count = by(status);
+    if (count === 0) continue;
+    const vars = { n: byText(status) };
+    parts.push(
+      key === "groups.headline.undecided"
+        ? w.p(key, count, vars)
+        : w.t(key, vars),
+    );
+  }
   return parts.join(" ");
 }
 

@@ -238,6 +238,8 @@
     "front.agg.bucket.not_checked": "Could not be checked",
     "front.agg.bucket.out_of_scope": "Out of scope (did not arise)",
     "front.agg.of": "of {n} rule checks",
+    "front.agg.count.not_evaluable.one": "Could not decide: {n} rule check",
+    "front.agg.count.not_evaluable.other": "Could not decide: {n} rule checks",
     "front.core.pack": "Pack {id} v{version}",
     "front.core.packs": "{n} packs",
     "front.core.generated": "generated {time}",
