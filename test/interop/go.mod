@@ -3,8 +3,8 @@ module github.com/action-state-group/actionstate/test/interop
 go 1.27.5
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.33.1-0.20261223161646-ceeb4412453b
-	github.com/action-state-group/capsule-evidence/go v0.12.1-0.20261224064532-fb8d4430e90a
+	github.com/action-state-group/agent-action-capsule/go v0.34.0
+	github.com/action-state-group/capsule-evidence/go v0.12.1-0.20261224070746-07c427d320c8
 	github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b
 	github.com/stretchr/testify v1.12.1
 )
