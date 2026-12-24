@@ -197,7 +197,8 @@ var cardReasons = []cardReason{
 // that apply, each said once, plus the repeat line when it applies, which
 // takes neither place (Sherlock, evidencebook#2726): a repeat never removes a
 // reason the card would show without it. A rules escalation only speaks when
-// nothing above it does.
+// nothing above it does. A reason that stops the payment (stopRules) is never
+// dropped, by the two places or by a later cut (evidencebook#2981).
 func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) []string {
 	rules, questions := map[string]bool{}, map[string]bool{}
 	for _, d := range r.Differences {
@@ -206,6 +207,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	var why []string
 	pickSaid, capSaid, ruleAdded := false, false, false
 	ruleSaid := false
+	var stops []string // the reasons of stopRules that why says
 	// A rule of the user's own that holds a payment is always named, with the
 	// first dealing beside it: another reason taking a place or ranking higher
 	// never drops it. A limit of theirs that failed already names it.
@@ -231,7 +233,8 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		})
 		limitSaidAlready := len(f.brokenLimit) > 0 && !unsaid ||
 			len(f.brokenLimit) == 0 && capSaid && (ruleLimitFailed(r) || firstPayeeFailed(r))
-		owed := held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
+		stop := slices.ContainsFunc(row.rules, func(rule string) bool { return stopRules[rule] })
+		owed := stop || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
 		if !applies || (skip && !owed) {
 			continue
 		}
@@ -330,6 +333,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			ruleSaid = ruleSaid || row.key == "card.why.rules_ask" || limitNamed
 			// A held payment's line about a limit is the rules' too: no later cut
 			// drops it.
+			if stop {
+				stops = append(stops, text)
+			}
 			if f.owed != nil && (owed || held && (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit"))) {
 				*f.owed = append(*f.owed, text)
 			}
@@ -345,13 +351,14 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			break
 		}
 	}
-	// On a rail with no way back, beside the user's rule that holds the payment,
-	// what the rail cannot do is said last and every other reason keeps its
-	// place, so nothing stands above a reason that stops the payment (Sherlock on
-	// evidencebook#2959). The rail line survives a later cut.
-	if rail := w.Line("card.why.no_protection", nil); ruleSaid && slices.Contains(why, rail) {
+	// On a rail with no way back, beside the user's rule that holds the payment
+	// or a reason that stops it, what the rail cannot do is said last and every
+	// other reason keeps its place, so nothing stands above a reason that stops
+	// the payment (Sherlock on evidencebook#2959, #2981). Beside the rule, the
+	// rail line survives a later cut.
+	if rail := w.Line("card.why.no_protection", nil); (ruleSaid || len(stops) > 0) && slices.Contains(why, rail) {
 		why = append(slices.DeleteFunc(why, func(s string) bool { return s == rail }), rail)
-		if f.owed != nil {
+		if ruleSaid && f.owed != nil {
 			*f.owed = append(*f.owed, rail)
 		}
 	}
@@ -360,7 +367,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 	if f.acceptanceRefused && hasRule(r, "rules_deny") {
 		refusal := w.Line("card.why.rules_deny.acceptance_too_old", cli.V{"days": strconv.Itoa(cli.RulesHistoryDays)})
 		if refusal != "" && !slices.Contains(why, refusal) {
-			if len(why) == 2 {
+			if len(why) == 2 && !slices.Contains(stops, why[1]) {
 				why = why[:1]
 			}
 			why = append(why, refusal)
@@ -1096,10 +1103,17 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 			rest := slices.DeleteFunc(slices.Clone(ask.Why), func(why string) bool { return why == changed })
 			if changed == "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return stopRules[d.Rule] && d.Rule != "payee_or_contact_changed" }) {
 				// The line above already says the shop differs: a scam warning comes before the
-				// plain line, which the two places would otherwise give it up for.
+				// plain line, which stays among the reasons that stop the payment.
 				plain := w.Line("card.why.payee_changed", nil)
 				if i := slices.Index(rest, plain); i >= 0 {
-					rest = append(slices.Delete(rest, i, i+1), plain)
+					rest = slices.Delete(rest, i, i+1)
+					after := len(rest) - 1
+					for j, why := range rest {
+						if why == w.Line("card.why.credentials_requested", nil) || why == w.Line("card.why.pay_before_seeing", nil) {
+							after = j
+						}
+					}
+					rest = slices.Insert(rest, after+1, plain)
 				}
 			}
 			ask.Why = append([]string{moved}, rest...)

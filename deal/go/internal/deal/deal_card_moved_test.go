@@ -59,6 +59,39 @@ func TestACheckoutOnAnotherSiteNeverShowsTheStoredShopBesideIt(t *testing.T) {
 	}
 }
 
+// A changed website never costs a reason that stops the payment its place; without the user's
+// rule the rail line gives way to the line about the site (evidencebook#2981).
+func TestAChangedWebsiteKeepsEveryStoppingReason(t *testing.T) {
+	state := dealState{who: dealWho{Name: "Lamp Shop", Domain: "lamps.example"}}
+	amount := int64(4320)
+	snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Who: &dealWho{Name: "Other Lamps", Domain: "other.example"}}
+	diff := func(rules ...string) []dealDifference {
+		var d []dealDifference
+		for _, rule := range rules {
+			d = append(d, dealDifference{Question: "safety", Rule: rule})
+		}
+		return d
+	}
+	w := cli.BuiltinWording()
+	for _, c := range []struct {
+		rules []string
+		want  []string
+	}{
+		{[]string{"payee_or_contact_changed", "credentials_requested", "pay_before_seeing"}, []string{"they asked for a login or a code", "you haven't seen the item yet"}},
+		{[]string{"pay_before_seeing", "irreversible_rail"}, []string{"you haven't seen the item yet"}},
+		{[]string{"payee_or_contact_changed", "credentials_requested", "irreversible_rail"}, []string{"they asked for a login or a code"}},
+	} {
+		card := checkCard(w, state, snap, dealCheckResult{Verdict: "pause", Differences: diff(c.rules...), Options: []dealOption{{ID: "hold"}}}, nil)
+		require.NotEmpty(t, card.Why)
+		got := card.Why[1:]
+		for i, want := range c.want {
+			require.Greater(t, len(got), i, "%v: %v", c.rules, card.Why)
+			assert.Contains(t, got[i], want, "%v: %v", c.rules, card.Why)
+		}
+		assert.Len(t, got, len(c.want), "%v: %v", c.rules, card.Why)
+	}
+}
+
 // The same site, or no site in the check, says nothing of a move.
 func TestACheckOnTheSameSiteSaysNothingOfAMove(t *testing.T) {
 	state := dealState{who: dealWho{Name: "Lamp Shop", Payee: "Lamp Shop Ltd", Domain: "lamps.example"}}

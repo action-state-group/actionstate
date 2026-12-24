@@ -44,9 +44,14 @@ func TestASameSiteWithAnotherNameAsksAboutThatName(t *testing.T) {
 
 	code := dealDifference{Question: "safety", Rule: "verification_code_request", Text: "x"}
 	c = card(dealWho{Name: "Pen Traders", Payee: "M. Torres"}, name, code)
-	require.Len(t, c.Why, 2)
+	require.Len(t, c.Why, 3, "both reasons that stop the payment are said (evidencebook#2981)")
 	assert.Equal(t, line, c.Why[0])
 	assert.NotEqual(t, plain, c.Why[1], "a code request is not pushed off the card")
+	assert.Equal(t, "the payee was pen Shop when you first talked, and is M. Torres now", c.Why[2])
+
+	c = card(dealWho{Name: "Pen Traders", Payee: "M. Torres"}, name, code, dealDifference{Rule: "rules_escalate"})
+	require.Len(t, c.Why, 4)
+	assert.Equal(t, "the payee was pen Shop when you first talked, and is M. Torres now", c.Why[2], "a stopping reason stands above the rules: %v", c.Why)
 
 	c = card(dealWho{Name: "Pen Traders", Payee: "M. Torres"}, name)
 	assert.Equal(t, []string{line, "the payee was pen Shop when you first talked, and is M. Torres now"}, c.Why, "a new name and a third payee are both said")
