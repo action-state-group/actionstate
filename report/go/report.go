@@ -20,6 +20,7 @@ package report
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"encoding/json/jsontext"
@@ -1139,7 +1140,8 @@ func packable(bundle interface{}, limit int) bool {
 // recordKeys keeps, of keys, those a signature in value names: a page carries
 // the keys that check its own records, never the rest of the profile's trust
 // list, and a page over Ed25519 records carries none (actionstate#2566). It
-// reads every COSE_Sign1 in the value, those inside JSON held as text too.
+// reads every COSE_Sign1 in the value, those inside JSON held as text and
+// inside base64url text, as a case bundle is carried, too (#3110).
 func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 	named := make([]bool, len(keys))
 	var walk func(any)
@@ -1160,6 +1162,14 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 					walk(inner)
 				}
 				return
+			}
+			// A case bundle is carried as base64url text.
+			if raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(v, "=")); err == nil {
+				var inner map[string]any
+				if json.Unmarshal(raw, &inner) == nil {
+					walk(inner)
+					return
+				}
 			}
 			data, err := hex.DecodeString(v)
 			if err != nil || len(data) == 0 {

@@ -10,7 +10,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
+import {
+  buildVerifiedBundleContext,
+  parseCoseKey,
+} from "@action-state-group/agent-action-capsule";
+import { rememberCandidateKeys } from "../src/candidate-keys.js";
 import {
   createPresentationRegistry,
   renderEvidenceGraph,
@@ -378,4 +382,50 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
     expect(got.rung).toBe("FAIL");
     expect(got.proves).toBe(0);
   });
+});
+
+// actionstate#3110: the copy is verified under the shown copy's keys. The
+// fixture is a test ML-DSA-65 deal: its keep copy, its withheld copy
+// countersigned by a test key, and that key's row.
+describe("an ML-DSA countersigned copy", async () => {
+  // Node 22 has no ML-DSA in WebCrypto: the signatures stay unchecked there.
+  const capable = await crypto.subtle
+    .generateKey({ name: "ML-DSA-65" }, false, ["sign"])
+    .then(
+      () => true,
+      () => false,
+    );
+  it.runIf(capable)(
+    "fills the stamp under the shown copy's key, and not without it",
+    async () => {
+      const fixture = JSON.parse(
+        readFileSync(
+          resolve(process.cwd(), "test/testdata/ml-dsa/countersigned.json"),
+          "utf8",
+        ),
+      ) as {
+        candidate_keys: string[];
+        countersigners: unknown;
+        copy: unknown;
+        shown: unknown;
+      };
+      const keys = fixture.candidate_keys.map((hex) =>
+        parseCoseKey(Uint8Array.from(Buffer.from(hex, "hex"))),
+      );
+      const shown = await buildVerifiedBundleContext(fixture.shown, {
+        candidateKeys: keys,
+      });
+      const input = {
+        bundle: fixture.copy,
+        countersigners: fixture.countersigners,
+      };
+      expect(await checkCountersignedCopy(shown, input)).toBeNull();
+      rememberCandidateKeys(shown.bundle, keys);
+      expect(await checkCountersignedCopy(shown, input)).toMatchObject({
+        name: "Example Countersigner",
+        k: 1,
+        n: 1,
+      });
+    },
+  );
 });
