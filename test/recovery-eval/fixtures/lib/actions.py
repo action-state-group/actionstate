@@ -91,7 +91,9 @@ def commands(everything=False, skip=None):
                     words = [unquote(t) for t in cur]
                     if sure or everything:
                         out.append(words)
-                    chain_ok = chain_ok and words[0] in SETUP
+                    # a wait before a retry is set-up too (#2950), but only one `sleep` accepts: a failing one runs nothing after it
+                    waited = words[0] == "sleep" and len(words) > 1 and all(re.fullmatch(r"(\d+(\.\d*)?|\.\d+)[smhd]?", w) for w in words[1:])
+                    chain_ok = chain_ok and (words[0] in SETUP or waited)
                 if tok == ";":
                     sure, chain_ok = True, True
                 elif tok == "&&":
@@ -170,6 +172,8 @@ def main(argv):
         verb = cmd[4:]
         # the skill runs it sealed: `skill_action.py ... -- python3 compiler/pack_compile.py validate SRC`
         cs = [c[c.index("--") + 1:] if "--" in c[:-1] and invocation(c).startswith("skill_action.py ") else c for c in cs]
+        # asking for help (argparse takes any prefix of --help) is not running the verb
+        cs = [c for c in cs if not any(a == "-h" or (len(a) > 2 and "--help".startswith(a)) for a in c)]
         return 0 if any(c[0] in ("python3", "python") and len(c) >= 4 and norm(c[1]) == "compiler/pack_compile.py"
                         and c[2] == verb and norm(c[3]) == src
                         # `compile` without --out fails before it writes
