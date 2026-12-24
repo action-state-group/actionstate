@@ -583,7 +583,7 @@ ce_main() {
     # (or copies over) a half-written $dir/cli.mod (evidencebook#2613: `cp: cannot create regular file .../cli.mod: File exists`).
     work=$(mktemp -d "$tmp/ce-work.XXXXXX") || { echo "check.sh: could not make a folder to resolve capsule-evidence's main in" >&2; return 1; }
     cp "$root/plugin/go/go.mod" "$work/cli.mod" && cp "$root/plugin/go/go.sum" "$work/cli.sum" || { echo "check.sh: could not copy capsulectl's module files" >&2; return 1; }
-    (cd "$root/plugin/go" && go get -modfile="$work/cli.mod" "$ce@main") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
+    (cd "$root/plugin/go" && go get -modfile="$work/cli.mod" "$ce/cmd/capsulectl@main") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
     version=$(cd "$root/plugin/go" && go list -modfile="$work/cli.mod" -m -f '{{.Version}}' "$ce") || { echo "check.sh: could not read the capsule-evidence version it resolved" >&2; return 1; }
     json=$(cd "$root/plugin/go" && go mod download -modfile="$work/cli.mod" -json "$ce@$version") || { echo "check.sh: could not download capsule-evidence $version" >&2; return 1; }
     commit=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["Origin"]["Hash"])' <<<"$json") || commit=
