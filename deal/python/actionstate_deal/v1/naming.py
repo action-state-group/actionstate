@@ -287,13 +287,14 @@ def _branch_to(held: dict, record_id: str) -> list | None:
     b = held.get(record_id)
     if b is None:
         return None
-    out = [None] * b.seq
+    # Appended, never sized from the sender's seq, which may be huge.
+    out = []
     for i in range(b.seq, 0, -1):
         if b is None or b.seq != i:
             return None
-        out[i - 1] = b
+        out.append(b)
         b = held.get(b.prev)
-    return out
+    return out[::-1]
 
 
 def counted_with(shelf: Any, held: list, sender: str, log_id: str) -> tuple[list[HeldBookRecord], Any]:
