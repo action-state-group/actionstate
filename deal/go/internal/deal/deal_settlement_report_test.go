@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// The x402 adapter's positive vector: a constructed Base Sepolia payment of
+// 10000 atomic units of its token, settled in a recorded transaction.
+const (
+	vectorTx    = "0x768ca5c170716362b0e854d1cad0135a3f881a9612f9d405f9ccfe23da91aba8"
+	vectorAsset = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+	vectorPayee = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8"
+	vectorNonce = "0x3f6a2671a3eb2be72a05ef3eb8e7659278ffc1957eaaea70fe531037d8a02797"
+)
+
+func vectorHeld(t *testing.T, edit func(*settlementCheckObject)) []byte {
+	t.Helper()
+	read := func(name string) []byte {
+		b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "adapters-x402", "cases", "positive", name))
+		require.NoError(t, err)
+		return b
+	}
+	object := settlementCheckObject{
+		PaymentPayload: base64.StdEncoding.EncodeToString(read("payment-payload.octets")),
+		SettleResponse: base64.StdEncoding.EncodeToString(read("settle-response.octets")),
+		Lookup:         read("lookup.json"),
+		Report:         json.RawMessage(`[]`),
+	}
+	if edit != nil {
+		edit(&object)
+	}
+	out, err := json.Marshal(object)
+	require.NoError(t, err)
+	return out
+}
+
+// vectorWant is a row of 1 cent in a currency whose accepted token has 10000
+// atomic units to the cent.
+func vectorWant() settlementWant {
+	return settlementWant{
+		Transaction: vectorTx, Network: "eip155:84532", Nonce: vectorNonce, AmountMinor: 1, Currency: "USD",
+		Payee:    func(a string) bool { return a == vectorPayee },
+		Accepted: []acceptedAsset{{Network: "eip155:84532", Asset: vectorAsset, Currency: "USD", AtomicPerMinor: 10000}},
+	}
+}
+
+func TestASettlementCountsOnlyAsTheDealRecordsIt(t *testing.T) {
+	id, err := settlementFromCheck(vectorHeld(t, nil), vectorWant())
+	require.NoError(t, err)
+	assert.Regexp(t, "^[0-9a-f]{64}$", id)
+
+	// A seller has no pay check: the one fitting transfer names the settlement.
+	seller := vectorWant()
+	seller.Nonce = ""
+	got, err := settlementFromCheck(vectorHeld(t, nil), seller)
+	require.NoError(t, err)
+	assert.Equal(t, id, got)
+
+	for name, change := range map[string]func(*settlementWant){
+		"no payment reference":       func(w *settlementWant) { w.Transaction = "" },
+		"another transaction":        func(w *settlementWant) { w.Transaction = "0x" + strings.Repeat("1", 64) },
+		"another network":            func(w *settlementWant) { w.Network = "eip155:8453" },
+		"another nonce":              func(w *settlementWant) { w.Nonce = "0x" + strings.Repeat("2", 64) },
+		"another payee":              func(w *settlementWant) { w.Payee = func(string) bool { return false } },
+		"no recorded payee":          func(w *settlementWant) { w.Payee = nil },
+		"another amount":             func(w *settlementWant) { w.AmountMinor = 2 },
+		"another currency":           func(w *settlementWant) { w.Currency = "EUR" },
+		"no accepted token":          func(w *settlementWant) { w.Accepted = nil },
+		"a token the host refuses":   func(w *settlementWant) { w.Accepted[0].Asset = "0x" + strings.Repeat("3", 40) },
+		"a network the host refuses": func(w *settlementWant) { w.Accepted[0].Network = "eip155:8453" },
+	} {
+		want := vectorWant()
+		change(&want)
+		_, err := settlementFromCheck(vectorHeld(t, nil), want)
+		assert.Error(t, err, name)
+	}
+}
+
+// The result comes from the sealed objects, never from the report: a changed
+// or missing object gets nothing whatever the report says.
+func TestAChangedHeldObjectCountsNothing(t *testing.T) {
+	passing := json.RawMessage(`[{"check":"settlement_onchain","status":"PASS"}]`)
+	for name, edit := range map[string]func(*settlementCheckObject){
+		"no payload":  func(o *settlementCheckObject) { o.PaymentPayload = "" },
+		"no response": func(o *settlementCheckObject) { o.SettleResponse = "" },
+		"no lookup":   func(o *settlementCheckObject) { o.Lookup = nil },
+		"another value in the payload": func(o *settlementCheckObject) {
+			b, err := base64.StdEncoding.DecodeString(o.PaymentPayload)
+			require.NoError(t, err)
+			o.PaymentPayload = base64.StdEncoding.EncodeToString([]byte(strings.ReplaceAll(string(b), `"value":"10000"`, `"value":"10001"`)))
+		},
+		"a failed transaction": func(o *settlementCheckObject) {
+			o.Lookup = json.RawMessage(strings.Replace(string(o.Lookup), `"status": "0x1"`, `"status": "0x0"`, 1))
+		},
+	} {
+		held := vectorHeld(t, func(o *settlementCheckObject) { edit(o); o.Report = passing })
+		_, err := settlementFromCheck(held, vectorWant())
+		assert.Error(t, err, name)
+	}
+}
