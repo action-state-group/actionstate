@@ -24,6 +24,7 @@ import datetime
 import hashlib
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -42,7 +43,7 @@ from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publi
                               run, seal_request, sha256_file, verify)
 from clause_report import is_clause_report  # noqa: E402
 from day_record import rfc3339  # noqa: E402
-from run_daily import DEFAULT_REFERENCE_FILES, _bundle_root, judge_reference_files  # noqa: E402
+from run_daily import DEFAULT_REFERENCE_FILES, _bundle_root, as_asked, judge_reference_files  # noqa: E402
 from case_shelf import REPORT_ACTION, bundle_of, read_shelf, seal_set, shelf_lock, source_day  # noqa: E402
 from skill_record import SKILL_ACTION, emit_skill_action, json_digest, skill_action_record  # noqa: E402
 
@@ -143,9 +144,14 @@ def refuse_suppression(spec):
             "a blind check needs the whole case and the rule, so this pack has no blind packets to write")
 
 
+def never_out_of_scope_clauses(spec):
+    """The clauses neither the judge nor a reviewer may answer out_of_scope (run_daily.as_asked)."""
+    return {c["id"] for c in spec.get("clauses") or [] if as_asked(c).get("never_out_of_scope")}
+
+
 def allowed_ratings(spec, clause_id):
     """The ratings a reviewer may give a packet of `clause_id`: the rule checked_ratings() applies."""
-    never = {c["id"] for c in spec.get("clauses") or [] if c.get("never_out_of_scope")}
+    never = never_out_of_scope_clauses(spec)
     oos = bool((spec.get("switches") or {}).get("out_of_scope_verdict")) and clause_id not in never
     return ["met", "not_met", "not_evaluable"] + (["out_of_scope"] if oos else [])
 
@@ -569,11 +575,19 @@ def delivered_packets(records, exported):
     bodies = {c: b for c, _, b, _ in records}
     out = {}
     for capsule_id, at in exported.items():
-        committed = rfc3339(at, f"the appended_at of blind-packets record {capsule_id}")
+        committed = committed_by(at, f"the appended_at of blind-packets record {capsule_id}")
         for entry in bodies[capsule_id].get("inputs") or []:
             if entry.get("role", "").startswith("packet-"):
                 out.setdefault(entry["role"][len("packet-"):], []).append((committed, entry.get("digest")))
     return {key: sorted(deliveries) for key, deliveries in out.items()}
+
+
+def committed_by(appended_at, what):
+    """`appended_at` to the microsecond, rounded up: it is written to the nanosecond, and a time cut short would
+    put a delivery before a rating made just ahead of it."""
+    parsed = rfc3339(appended_at, what)
+    finer = re.search(r"\.\d{6}(\d+)", appended_at)
+    return parsed + datetime.timedelta(microseconds=1) if finer and finer.group(1).strip("0") else parsed
 
 
 def delivery_rated(deliveries, at):
@@ -809,7 +823,7 @@ def main(argv):
         for capsule_id in exported:
             check(capsule_id)
         try:
-            never_oos_clauses = {c["id"] for c in spec.get("clauses", []) if c.get("never_out_of_scope")}
+            never_oos_clauses = never_out_of_scope_clauses(spec)
             never_oos = {k for k, (_, b) in by_packet.items() if b.get("clause_id") in never_oos_clauses}
             ratings = checked_ratings(json.loads(args.ratings.read_text()), set(by_packet),
                                       bool((spec.get("switches") or {}).get("out_of_scope_verdict")),

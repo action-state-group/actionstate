@@ -19,7 +19,7 @@ from judge_pin import template_of  # noqa: E402
 from judgment_names import judge_parameters, name_judgment  # noqa: E402
 from recompute import OUT_OF_SCOPE_PRECHECKS  # noqa: E402
 from run_daily import as_asked, valid_verdicts  # noqa: E402
-from run_weekly import delivery_rated  # noqa: E402
+from run_weekly import allowed_ratings, committed_by, delivery_rated  # noqa: E402
 from test_run_case_set import FAKE_JUDGE, ShelfFixture  # noqa: E402
 from test_run_weekly import JUDGE_FIXTURE, OCT, WeeklyRun  # noqa: E402
 
@@ -227,6 +227,17 @@ class Preimages(unittest.TestCase):
         self.assertEqual(delivery_rated(deliveries, 2), "first")
         self.assertEqual(delivery_rated(deliveries, 3), "second")
         self.assertIsNone(delivery_rated(deliveries, 0))
+
+    def test_a_reviewer_is_offered_what_the_judge_was(self):
+        spec = {"switches": {"out_of_scope_verdict": True},
+                "clauses": [{"id": "a", "recompute_precheck": sorted(OUT_OF_SCOPE_PRECHECKS)[0]}, {"id": "b"}]}
+        self.assertNotIn("out_of_scope", allowed_ratings(spec, "a"))
+        self.assertIn("out_of_scope", allowed_ratings(spec, "b"))
+
+    def test_a_delivery_a_fraction_of_a_microsecond_later_is_later(self):
+        rated = committed_by("2026-11-03T09:00:00.123456Z", "t")
+        self.assertGreater(committed_by("2026-11-03T09:00:00.123456900Z", "t"), rated)
+        self.assertEqual(committed_by("2026-11-03T09:00:00.123456000Z", "t"), rated)
 
     def test_the_vectors_member_is_what_the_producer_builds(self):
         vectors = json.loads((ROOT / "testdata" / "judgment" / "vectors.json").read_text())
