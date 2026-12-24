@@ -566,8 +566,6 @@ export async function withNestedCases(
     );
     if (nested === undefined || matches.length !== 1) {
       if (matches.length > 1) ambiguousClaims.add(claim);
-      if (matches.length === 1 && contradicts(matches[0]![1], claim))
-        contradictedClaims.add(claim);
       claims.push(claim);
       continue;
     }
@@ -608,6 +606,7 @@ export async function withNestedCases(
       ],
     };
     derived.set(next, claim.evidence);
+    if (contradicts(report, claim)) contradictedClaims.add(next);
     claims.push(next);
     changed = true;
   }
