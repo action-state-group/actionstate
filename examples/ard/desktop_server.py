@@ -78,6 +78,7 @@ import stage  # noqa: E402
 from acp import demo as acp_demo  # noqa: E402
 from ucp import checkout as ucp_checkout  # noqa: E402
 from ucp import demo as ucp_demo  # noqa: E402
+from ucp import shopper as ucp_shopper  # noqa: E402
 import wire  # noqa: E402
 import wording  # noqa: E402
 from cast import ADJUDICATOR, BUYER, HELD_FROM, SAMPLE_DEALS, SCENARIO, SELLERS, label  # noqa: E402
@@ -1046,6 +1047,12 @@ class Declined(Said):
     the agent's instruction text as any :class:`Said`."""
 
 
+def _not_opened(path) -> str:
+    """The words for a page that was written and not opened; with opening switched off, that nothing failed (#1890)."""
+    off = ", because opening pages is turned off here" if os.environ.get("ARD_OPEN_PAGES") == "0" else ""
+    return f"was written (not opened{off}): {path}"
+
+
 def _refusal(exc: BaseException) -> str:
     """A tool's refusal without raw output (evidencebook-skills#327). The demo's refusals and capsulectl's error words
     are written for a person and stay; a refusal that carries a verb's raw output (JSON, or a long dump), whatever
@@ -1054,6 +1061,10 @@ def _refusal(exc: BaseException) -> str:
     text = str(exc)
     if isinstance(exc, Said):
         return text
+    if isinstance(exc, LookupError):  # a bare Python error ("unknown encoding: ...", a missing key) says nothing to a person (#2448)
+        _log(f"a tool failed: {exc!r}")
+        return ("this step stopped on an unexpected error, so I can't say whether it finished. Check before you try it again "
+                "(the reason is in agent.log)")
     if "{" in text or len(text) > 400:  # whatever wrapped it (a tool that wraps capsulectl's refusal in a RuntimeError)
         _log(f"a tool refused: {exc!r}")
         return "this step was refused (the reason is in agent.log)"
@@ -1208,7 +1219,7 @@ def _proposed(per_order_msat: int | None, weekly_msat: int | None) -> dict[str, 
 #: What the search says when she has no spending limit and her ask named no amount, written to the person because the
 #: agent repeats a tool line word for word (#572; Sherlock2).
 NO_LIMIT_TO_SET = (" To set limits, name the most you'll pay on one order and the most over 7 days; you'll be asked to "
-                   "confirm each in a dialog, and it isn't your limit until you do.")
+                   "confirm each, and it isn't your limit until you do.")
 
 
 def no_limit_yet(s: Session) -> str:
@@ -1645,8 +1656,10 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
     with _ucp_lock:  # one purchase at a time, and none twice from one search
         mine = [f for f in _ucp_found if f.offer.seller == key]
         if not mine:
-            raise Said(f"Search first with ard_ucp_find, then name a seller it listed (or search again if you already ordered "
-                       f"this). Nothing was ordered. {ucp_demo.NOTE}")
+            if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out
+                raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
+            raise Said(f"Search first, then name a seller the search listed (or search again if you already ordered this). "
+                       f"Nothing new was ordered. {ucp_demo.NOTE}")
         if product.strip():
             mine = [f for f in mine if f.offer.product_id == product.strip()]
             if not mine:
@@ -1655,7 +1668,7 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
             raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
                        f"which one, then pass its id as product. Nothing was ordered. {ucp_demo.NOTE}")
         if not _window_running({"id": key}, strict=True):  # closed since the search: nothing is sent to its endpoint
-            raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
+            raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
         try:
             got = _ucp().buy(mine[0], quantity)
         except ucp_demo.Refused as exc:
@@ -1766,8 +1779,10 @@ def ard_acp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
     with _acp_lock:  # one purchase at a time, and none twice from one search
         mine = [f for f in _acp_found if f.offer.seller == key]
         if not mine:
-            raise Said(f"Search first with ard_acp_find, then name a seller it listed (or search again if you already ordered "
-                       f"this). Nothing was ordered. {acp_demo.NOTE}")
+            if key in SELLERS and not _window_running({"id": key}, strict=True):  # a later search leaves a closed seller out
+                raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {acp_demo.NOTE}")
+            raise Said(f"Search first, then name a seller the search listed (or search again if you already ordered this). "
+                       f"Nothing new was ordered. {acp_demo.NOTE}")
         if product.strip():
             mine = [f for f in mine if f.offer.product_id == product.strip()]
             if not mine:
@@ -1776,7 +1791,7 @@ def ard_acp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
             raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
                        f"which one, then pass its id as product. Nothing was ordered. {acp_demo.NOTE}")
         if not _window_running({"id": key}, strict=True):
-            raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {acp_demo.NOTE}")
+            raise Said(f"{label(key)}'s window is not running, so nothing new was ordered. Start it, search again, then order. {acp_demo.NOTE}")
         try:
             got = _acp().buy(mine[0], quantity)
         except acp_demo.Refused as exc:
@@ -2349,6 +2364,8 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
     checkout, and the order is placed only at exactly that total. The person's dialog is the approval, as ``ard_ucp_buy``'s."""
     if not agreed.code:
         raise RuntimeError(f"{name} sent no code for the agreed price, so nothing was ordered. Ask {name} for its offer again.")
+    if any(d.deal_id == agreed.deal_id for d in s.deals):  # its code is spent: refuse before asking them to approve (#2448)
+        raise Said(f"{ucp_shopper.CODE_WORDS['discount_code_used'].format(seller=name)} {ucp_demo.NOTE}")
     if not _window_running({"id": key}, strict=True):
         raise Said(f"{name}'s window is not running, so nothing was ordered. Start it, then order. {ucp_demo.NOTE}")
     product = product or _b_product(key)  # read with the agreement (_pay_b): a later ask about another item must not change this deal's
@@ -3062,7 +3079,7 @@ def _open_receipt_page(deal: str, seller: str = "", earlier: bool = False) -> No
         return
     opened = pages.open_page(path)
     head = f"{name}: your" if ROLE in SELLERS else "Your"  # Maya is spoken to, never named or called "its" (#659)
-    print(f"{head} receipt page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
+    print(f"{head} receipt page " + ("opened in the browser." if opened else _not_opened(path)))
 
 
 @_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)
@@ -3148,14 +3165,14 @@ def _open_card_page(seller: str) -> None:
         path = pages.received_card_page(s.maya, ev.read, key, agreed, got[0] if got else hosted, ev.listing,
                                         hosted=hosted is not None, on_drawn=drawn.append)
         opened = pages.open_page(path)
-        print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
+        print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else _not_opened(path)))
         if drawn and _predates_a_deal(s.home, drawn[0], [d for d in agreed if d.seller == key]):
             print(f"This page is from before your latest deal with {SELLERS[key]['label']}, so that deal may not be on it yet.")
         return
     p, name = _own()
     path = pages.card_page(p, name, rail=_rail_name(), seller=ROLE in SELLERS)
     opened = pages.open_page(path)
-    print("Your History card page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
+    print("Your History card page " + ("opened in the browser." if opened else _not_opened(path)))
 
 
 @_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)

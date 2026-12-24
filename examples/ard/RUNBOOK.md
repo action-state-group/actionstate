@@ -1,6 +1,6 @@
 # Reproducing the ARD Deal
 
-Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail. A path where Maya buys through a seller's UCP catalog is in [RUNBOOK-UCP.md](RUNBOOK-UCP.md). Another path, with hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records), is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md); a real-money path is under [Real rail](#real-rail). After step 1, bring the demo up by hand with steps 2 to 8, the default; use [The testbed](#the-testbed-every-role-in-one-step) instead when you also want to watch the roles that run no agent (the witness, which time-stamps each party's records; the payment rail, which carries the payment, here a pretend one; the catalog, the list of products the sellers' listings point to; and the countersigner, which adds its signature to a record shown to it): its one command does steps 3 to 6 and adds a tmux screen for each of those roles, and you carry on from step 7.
+Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail. A path where Maya buys through a seller's UCP catalog (a product list in UCP, a standard way for shopping agents to buy) is in [RUNBOOK-UCP.md](RUNBOOK-UCP.md). Another path, with hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records), is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md); a real-money path is under [Real rail](#real-rail). After step 1, bring the demo up by hand with steps 2 to 8, the default; use [The testbed](#the-testbed-every-role-in-one-step) instead when you also want to watch the roles that run no agent (the witness, which time-stamps each party's records; the payment rail, which carries the payment, here a pretend one; the catalog, the list of products the sellers' listings point to; and the countersigner, which adds its signature to a record shown to it): its one command does steps 3 to 6 and adds a text screen for each of those roles, using tmux (a program that runs several terminal screens in one window), and you carry on from step 7.
 
 You need a Mac on Apple silicon with an internet connection and its password, and a model for the agents (a Claude Code subscription, else a ChatGPT account, else an API key). Do the steps in order; each is one command or line to paste and what to expect. If a screen differs from an Expect line, stop at that step and note which one.
 
@@ -8,35 +8,35 @@ You need a Mac on Apple silicon with an internet connection and its password, an
 
 ### 1. Set up, once
 
-Run the one command below whose label fits you. It asks you once to choose a model: the first of these you have, a Claude Code subscription, a ChatGPT account or an API key. It then has you check that the model answers `hello`.
+Run the one command below. It sets up the demo and asks you once to choose the AI model that runs the four windows: the first of these you have, a Claude Code subscription, a ChatGPT account or an API key (a secret code from an AI company). It then has you check that the model answers `hello`.
 
 To run it: open the Terminal app (press Command-Space, type `Terminal` and press Return, or open it from Applications > Utilities), then paste the line into the Terminal window and press Return. If it asks for a password, type this Mac's password and press Return: nothing shows while you type, which is normal. If it then says `Press RETURN/ENTER to continue`, press Return.
-
-Anyone outside Action State:
 
 ```
 f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/ard/setup.sh -o "$f" && /bin/bash "$f"
 ```
 
-Action State's own runs, on a new Mac:
+Action State's own team uses [a different command](#action-states-own-set-up).
 
-```
-f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
-```
+It first downloads and installs what the demo needs. Then it asks for your one choice:
 
-Action State's own runs, on a Mac that already has `~/ard-demo/evidencebook-skills` (run this one instead of the two above):
+The screen shows `Type 1 or 2, then press Return:`.
 
-```
-~/ard-demo/evidencebook-skills/examples/ard/setup.sh --main
-```
+- With a Claude Code subscription, type **1**. If a browser page opens, sign in there. If the screen shows `Paste code here if prompted >`, paste the code the page gives.
+- With a ChatGPT account or an API key, type **2**.
 
-A checkout made before evidencebook-skills moved into evidencebook still points at the old repository, which holds no `examples/` folder: run one of the two download commands above once first. It moves the checkout's `origin` to `evidencebook` (the files and their history are carried over, with new commit ids; the folder keeps the name `evidencebook-skills` so existing checkouts and paths keep working) and updates it; the command here works after that.
+Then, either way, a small Goose window opens (the demo's own copy, never your settings):
 
-Action State's own runs add `--main` to resolve evidencebook at its current `origin/main` (with its viewer, the `report/viewer/` folder of that checkout, and capsule-engine, its `engine/go`), and capsulectl from capsule-evidence's `main` (the newest version of each, as it stands in its code repository, before it is released), build from them and record the commits in `~/ard-demo/resolved.txt`; a main that does not build stops the set-up and names the repository, and it never falls back to a release or an older main. `--main` also moves the `evidencebook-skills` checkout to `origin/main`, even if you checked out another ref by hand. To try a commit or a branch on `origin` before it merges, put `ARD_SKILLS_REF=<commit or branch>` directly before the command that runs `setup.sh` (before `/bin/bash "$f"` on a new Mac, before `~/ard-demo/evidencebook-skills/examples/ard/setup.sh` on the other). The set-up records that ref's commit, and the reset keeps that commit, even if the branch moves, until a set-up runs with another `ARD_SKILLS_REF` or without one. The plugins are built from a second checkout of evidencebook, at its main; to try an unmerged commit or branch there (a change to the book or deal plugins), put `ARD_EVIDENCEBOOK_REF=<commit or branch>` before the same command, with `--main`. It follows the same rules as `ARD_SKILLS_REF`, and a tester of a pull request sets both to its head.
+- Drag a bottom corner to make the window bigger.
+- Click Connect to a Provider. A list of AI services appears.
+- If you typed 1: type `claude` in the search box, pick Claude Code ACP, wait for "ACP adapter found", click Continue.
+- If you typed 2: pick ChatGPT Codex and sign in, or pick your AI company and paste your key.
+- A privacy screen appears. Untick "Share anonymous usage data" if you like, then click Get Started.
+- With ChatGPT only: open Settings, then Models, and pick `gpt-5.6-sol` (the AI model to use; the one Goose picks first does not work with a ChatGPT account).
+- Type `hello` in the chat. An answer means the model works.
+- Go back to where you pasted the command and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. Otherwise set-up goes on by itself.
 
-The script asks `Type 1 or 2, then press Return:`: **1** with a Claude Code subscription (if Claude Code is not signed in yet, a browser page opens: sign in there, and if the terminal shows `Paste code here if prompted >`, paste the code the page gives); **2** for a ChatGPT account or an API key. The demo's own Goose then opens (on its own settings, never yours): click Connect to a Provider, pick Claude Code ACP (search `claude`; wait for "ACP adapter found"), ChatGPT Codex (sign in) or your provider (paste the key), then Get Started (with ChatGPT Codex, then choose the model gpt-5.6-sol in Settings, Models: Goose presets gpt-5.5, which a ChatGPT account refuses), type `hello` in the chat, wait for an answer and press Return in the terminal. If it prints `Not yet: <reason>.`, do what it says and press Return again.
-
-**Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>` and end `provider <the one you chose>`, then `Next: "In every terminal" in the RUNBOOK.` The line names evidencebook twice because the set-up keeps two checkouts of it: `evidencebook-skills` holds this runbook and the demo's files (at main), and `evidencebook` is the commit the plugins are built from (the release set's, or main with `--main`), which can differ. If it stops with a message instead, fix what it says and run the same line again: it skips what is already done.
+**Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>` (a commit is the code's version number) and end `provider <the one you chose>`, then `Next: "In every terminal" in the RUNBOOK.` If it stops with a message instead, do what it says and run the same line again: it skips what is already done.
 
 ### 2. In every terminal: set the paths
 
@@ -54,7 +54,7 @@ export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 ```
 
-**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (the first time it may say nothing more), and after a set-up with `--main` the same command then prints about 30 lines as it re-checks which newer versions of the demo's building blocks it needs ("dependency re-resolution"; normal, nothing to do); if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
+**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (the first time it may say nothing more), and after a set-up with `--main` the same command then prints about 30 lines while it checks which newer versions of the demo's parts it needs (normal, nothing to do); if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
 
 ### 4. Make the sample history
 
@@ -82,7 +82,7 @@ Seed and open the windows with the same rail: with a history made in msat, the m
 
 The countersigner is a program that adds its own signature to a deal record someone shows it, to say it saw that record (Run 16 uses it).
 
-**Expect:** it says the demo's countersigner is listening and which four parties it admits, meaning whose records it will sign: Maya, Alder, Kestrel and the adjudicator; it keeps running until you reset (the first time on a new home it installs capsule-anchor, the small program that does the countersigning, about 30 s). It runs in the background, so the terminal comes back to its prompt: run step 6 in the same terminal, once the time step 4 printed has come.
+**Expect:** it says the demo's countersigner is listening and which four parties it admits, meaning whose records it will sign: Maya, Alder, Kestrel and the adjudicator; it keeps running until you reset (the first time on a new home it installs the small program that does the countersigning, about 30 s). It runs in the background, so the terminal comes back to its prompt: run step 6 in the same terminal, once the time step 4 printed has come.
 
 ### 6. Open the four windows
 
@@ -97,6 +97,8 @@ For the older run in msat, paste this instead. Use it only if you seeded with `-
 ```
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py --rail fake)
 ```
+
+Keep all four windows open for the whole run: a seller answers only while its window is open (only [the seller who goes dark](#variant-the-seller-who-goes-dark) closes one on purpose).
 
 **Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (or it prints "could not tile"; then use the line below). On a screen too short for two rows of Goose's smallest windows it prints "tiled the four windows in quarters as far as this screen allows" and says by how many points the top two windows overlap the bottom two: that is as tiled as the screen can be, so click a window to bring it forward. A window opens each card and receipt page in your browser when you ask for one. The first time, allow macOS's two prompts (System Events, Accessibility).
 
@@ -128,12 +130,10 @@ Runs 2 to 14 are written for the main run (the dollar run, no `--rail` in steps 
 
 - A question appears in that window's chat and you answer it by typing. Maya shows the question's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
 - If your Goose draws the question as a form instead (some other providers do), pick your answer in the form and send it with the form's button.
-- A form waits 5 minutes and a typed reply 10; after that the safe choice stands, and after a form Maya says nothing was paid: ask for the step again.
-- On a typed reply: if you don't answer within 10 minutes, nothing is paid. The chat doesn't say so until you type again.
-- Tester note: to check a timeout, do not wait it out: set `ARD_DIALOG_GIVE_UP_S=30` (seconds, any number above 0) in the shell that runs `open-windows.py` before opening the windows, and the typed reply waits 30 s and says the time it ends (the wait starts when the step runs, a few seconds before the question reaches the chat, so a person sees a little less than 30 s). A form is different: the server refuses an answer after 30 s (the step then runs nothing), but Goose keeps the form open for its own 5 minutes and Maya says nothing until Goose ends it, so a form's timeout cannot be checked in less than 5 minutes. Every other timeout check uses 30 s or less.
+- You have 10 minutes to type an answer (5 minutes if it is a form). After that, no answer counts as no (for a payment, nothing is paid): ask for the step again. A typed question does not tell you it timed out until you type again.
 - Only your own answer counts: the window's agent cannot answer the question for you. Run these steps yourself: an agent with screen control could type an answer itself.
 - Times: the chat and your own pages show this Mac's time zone. A page that is a copy made to send to someone else, such as a seller's card that you received, shows UTC, by the viewer's design, so the same moment can read two ways.
-- A receipt or card page opens in your browser. If Maya prints a file path instead ("written (not opened): <path>"), open that path in your browser.
+- A receipt or card page opens in your browser. If Maya prints a file path instead ("written (not opened): <path>", or "written (not opened, because opening pages is turned off here): <path>"), open that path in your browser.
 
 ### Run 1. Maya's window: the opening line
 
@@ -189,7 +189,7 @@ Pick Kestrel Print, the cheaper one.
 
 Type nothing: the question is already in her window (a form waits 5 minutes, a typed reply 10; only your answer releases the payment).
 
-**Expect:** a question about buying from Kestrel Print for $200.00 (a first payment, not refundable); answer Buy anyway, and Maya lists each reason the order was held ("No earlier payment to this seller from this profile", which a set-up with a capsulectl older than v0.1.11 words "this merchant", and "The payment is not refundable"), says your approval is saved in your own records of this deal (the question's closing line, above the saved card, says the same of your answer, and your own receipt page lists it as "you chose Buy anyway"), says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped, and that you can dispute if fewer arrived (a statement, not a question). If the question timed out, ask for the step again.
+**Expect:** Maya asks whether to buy from Kestrel Print for $200.00 (a first payment, not refundable); answer Buy anyway. She then lists why she had held the order (you have not paid this seller before, and the payment cannot be refunded), says your approval is saved in your records, says the pretend payment went through and that Kestrel's record shows 150 of 200 badges shipped, and says you can dispute if fewer arrived. If the question timed out, ask for the step again.
 
 ### Run 7. Maya's window: dispute
 
@@ -404,7 +404,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 4. **Maya finds only one seller.** A seller publishes its entry when its window starts: wait until both seller windows are open, then ask again.
 5. **A window says a step is "not done yet (the reason is in agent.log); trying again", or shows an error.** It keeps trying on its own. The error is in `~/.config/ard-commerce-demo/<maya|alder|kestrel|adjudicator>/agent.log` (under `$ARD_HOME` if you set it).
 6. **A window shows nothing new.** Bring it to the front (Cmd+`).
-7. **Quit Goose and come back without a reset.** Run the command of step 6 again: the windows open with their earlier history and nothing is paid twice. To run deal 1 again, reset (step 3) and seed (step 4) first.
+7. **Quit Goose and come back without a reset.** Run the command of step 6 again: the windows open with their earlier history and nothing is paid twice. Your limits are kept, but Maya forgets which sellers she found: before assessing or buying again, type `I need 200 conference badges by Friday. Find sellers for me.`, then do Runs 3 and 4. To run deal 1 again, reset (step 3) and seed (step 4) first.
 8. **Goose or the model misbehaves and you still need to show the deal.** Run both deals and the countersign upgrade in one terminal, without Goose (start the countersigner first, step 5; Enter moves on, each dialog is a yes or no at the prompt, Ctrl-C ends it):
 
    ```
@@ -512,6 +512,32 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
    ```
 
    **Expect:** it says it removed the demo's folder (and stopped the local witness, if you used one), and the tmux screens close. If Goose is still closing when you run it, it waits a few seconds; if Goose is then still running it asks "Goose Desktop is still running. Quit Goose now so the testbed can shut down?": answer `y`.
+
+## Action State's own set-up
+
+For Action State's own runs; anyone else uses the command in step 1. Choosing the model goes as in step 1.
+
+On a new Mac:
+
+```
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
+```
+
+On a Mac that already has `~/ard-demo/evidencebook-skills` (run this one instead):
+
+```
+~/ard-demo/evidencebook-skills/examples/ard/setup.sh --main
+```
+
+A checkout made before evidencebook-skills moved into evidencebook still points at the old repository, which holds no `examples/` folder: run the new-Mac command above once first. It moves the checkout's `origin` to `evidencebook` (the files and their history are carried over, with new commit ids; the folder keeps the name `evidencebook-skills` so existing checkouts and paths keep working) and updates it; the command here works after that.
+
+Action State's own runs add `--main` to resolve evidencebook at its current `origin/main` (the newest code in the shared repository, before release; with its viewer, the `report/viewer/` folder of that checkout, and capsule-engine, its `engine/go`), and capsulectl from capsule-evidence's `main` (the newest version of each, as it stands in its code repository, before it is released), build from them and record the commits in `~/ard-demo/resolved.txt`; a main that does not build stops the set-up and names the repository, and it never falls back to a release or an older main. `--main` also moves the `evidencebook-skills` checkout to `origin/main`, even if you checked out another ref by hand. To try a commit or a branch on `origin` before it merges, put `ARD_SKILLS_REF=<commit or branch>` directly before the command that runs `setup.sh` (before `/bin/bash "$f"` on a new Mac, before `~/ard-demo/evidencebook-skills/examples/ard/setup.sh` on the other). The set-up records that ref's commit, and the reset keeps that commit, even if the branch moves, until a set-up runs with another `ARD_SKILLS_REF` or without one. The plugins are built from a second checkout of evidencebook, at its main; to try an unmerged commit or branch there (a change to the book or deal plugins), put `ARD_EVIDENCEBOOK_REF=<commit or branch>` before the same command, with `--main`. It follows the same rules as `ARD_SKILLS_REF`, and a tester of a pull request sets both to its head.
+
+The set-up's `Set-up is done at` line names evidencebook twice because the set-up keeps two checkouts of it: `evidencebook-skills` holds this runbook and the demo's files (at main), and `evidencebook` is the commit the plugins are built from (the release set's, or main with `--main`), which can differ.
+
+## For testers
+
+To check a timeout, do not wait it out: set `ARD_DIALOG_GIVE_UP_S=30` (seconds, any number above 0) in the shell that runs `open-windows.py` before opening the windows, and the typed reply waits 30 s and says the time it ends (the wait starts when the step runs, a few seconds before the question reaches the chat, so a person sees a little less than 30 s). A form is different: the server refuses an answer after 30 s (the step then runs nothing), but Goose keeps the form open for its own 5 minutes and Maya says nothing until Goose ends it, so a form's timeout cannot be checked in less than 5 minutes. Every other timeout check uses 30 s or less.
 
 ## Versions
 
