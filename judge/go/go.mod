@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.34.1
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224204925-2b33e566272c
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.27
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 )

@@ -3,7 +3,7 @@ module github.com/action-state-group/capsule-cli
 go 1.27.5
 
 require (
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224204925-2b33e566272c
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.27
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/stretchr/testify v1.12.1
 	go.yaml.in/yaml/v3 v3.0.6

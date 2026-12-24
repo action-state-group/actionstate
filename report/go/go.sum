@@ -50,8 +50,8 @@ github.com/action-state-group/actionstate/report/viewer/go v0.45.1-0.20261224210
 github.com/action-state-group/actionstate/report/viewer/go v0.45.1-0.20261224210044-6e1e31028e5a/go.mod h1:wXOB0Y+UxiPZHRmzhnda6tX3rwKwANCoFqSiIHq88HE=
 github.com/action-state-group/agent-action-capsule/go v0.34.1 h1:kcqFOH0x49yyxgxqHHWvNO8ofDt2JjYhplVxVxlmiLc=
 github.com/action-state-group/agent-action-capsule/go v0.34.1/go.mod h1:t0zQo8miRbiSZCZyxtGX1+E5EYtV4Ne7yCrz/s55YGo=
-github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224204925-2b33e566272c h1:4IWqQMoeKu4Y434B1gqYLibGuIUw+9YqjJuSu6g1emA=
-github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224204925-2b33e566272c/go.mod h1:rZ2ZLqzlgzzASlO5E/fTmrYIXxsOhcgYmwq8uW89GbE=
+github.com/action-state-group/capsule-evidence/capsulectl v0.1.27 h1:X4aVQexhcWJPHnbe7g24jAvhjKmGQ17Fg1dMHTjcwCs=
+github.com/action-state-group/capsule-evidence/capsulectl v0.1.27/go.mod h1:rZ2ZLqzlgzzASlO5E/fTmrYIXxsOhcgYmwq8uW89GbE=
 github.com/action-state-group/capsule-evidence/go v0.13.0 h1:jfoqBeNuZvofQLXivY/PnqcuAqv1Zrs2sSoXcMfPaBQ=
 github.com/action-state-group/capsule-evidence/go v0.13.0/go.mod h1:sBPEId5c4oyEBPcpRllUQbEN5Dwf4UpSqre50I4MKqE=
 github.com/action-state-group/checkpointed-local-log/go v0.12.0 h1:L2P5+IXy6mYC2IdMLDorqaRRpcJYY+pLstNF3eclPaM=
