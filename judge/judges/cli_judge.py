@@ -241,13 +241,17 @@ def shared_basis(mode):
     }
 
 
+def instruction_template(mode="transcript"):
+    """The instruction template object this judge publishes: what it sends and how it starts the CLIs, besides the
+    clause wording and the evidence values."""
+    return dict(shared_basis(mode),
+                argv={"claude": claude_argv("{model}"), "codex": codex_argv("{model}", "{schema}", "{out}")},
+                dropped_env=list(DROPPED_ENV))
+
+
 def instruction_template_digest(mode="transcript"):
-    """SHA-256 over what this judge sends and how it starts the CLIs, besides the clause wording and
-    the evidence values."""
-    basis = dict(shared_basis(mode),
-                 argv={"claude": claude_argv("{model}"), "codex": codex_argv("{model}", "{schema}", "{out}")},
-                 dropped_env=list(DROPPED_ENV))
-    return hashlib.sha256(json.dumps(basis, sort_keys=True).encode()).hexdigest()
+    """SHA-256 over instruction_template(), as the judge pin names it."""
+    return hashlib.sha256(json.dumps(instruction_template(mode), sort_keys=True).encode()).hexdigest()
 
 
 def _child_env():
@@ -422,6 +426,7 @@ def main(argv):
             raise JudgeError(f"request on stdin is not valid JSON: {e}")
         if isinstance(request, dict) and request.get("describe") is True:
             result = {"instruction_template_digest": instruction_template_digest(request.get("mode", "transcript")),
+                      "instruction_template": instruction_template(request.get("mode", "transcript")),
                       "pinned_model": pinned_model(args.cli, args.model),
                       "pinned_model_name": f"{args.cli}-cli", "pinned_model_version": args.model}
         elif isinstance(request, dict) and "clauses" in request:

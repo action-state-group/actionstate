@@ -36,6 +36,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from calibration_summary import (URN as CALIBRATION_URN, EXCLUDED, calibration_summaries, checked_tally,  # noqa: E402
                                  clause_groups)
+from judgment_names import expert_parameters, name_judgment  # noqa: E402
 from human_rating import STATED_BY, checked_statement, human_rating_record, statements  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish,  # noqa: E402
                               run, seal_request, sha256_file, verify)
@@ -562,6 +563,18 @@ def exported_actions(records, manifest_id):
                        and {"role": "sample_manifest", "digest": manifest_id} in (b.get("inputs") or [])))
 
 
+def delivered_packets(records, exported):
+    """{packet id: JSON-DIGEST} of the packets the blind-packets records in `exported` sealed, the latest
+    delivery of a packet winning."""
+    bodies = {c: b for c, _, b, _ in records}
+    out = {}
+    for capsule_id, _ in sorted(exported.items(), key=lambda item: item[1]):
+        for entry in bodies[capsule_id].get("inputs") or []:
+            if entry.get("role", "").startswith("packet-"):
+                out[entry["role"][len("packet-"):]] = entry.get("digest")
+    return out
+
+
 def windowed(ctl, profile):
     """The window period of a profile whose own book is split by window (`book window list`), or None
     for one book with no window. On a split store `cll list` reads only the newest window, so a
@@ -766,7 +779,11 @@ def main(argv):
             written = {key: blind_packet(key, body, cases[rid], spec) for key, (rid, body) in by_packet.items()}
             write_packets(packets, written, materials, work)
             # What the reviewer is shown, every published file by digest: the disclosure itself is a skill action.
-            action("blind-packets", inputs=[("sample_manifest", manifest_id)],
+            # Each packet by its own JSON-DIGEST too: a rating takes its packet_digest from this record, so it
+            # works after the folder is removed (judge/judgment_names.py).
+            action("blind-packets", inputs=[("sample_manifest", manifest_id),
+                                            *((f"packet-{key}", json_digest(packet)) for key, packet in
+                                              written.items())],
                    output_digest=json_digest(directory_digest(written, materials)))
 
         if args.ratings is None:
@@ -799,6 +816,7 @@ def main(argv):
             earlier = sealed_ratings(records, {rid for rid, _ in by_packet.values()}, week_key)
             for capsule_id, *_ in earlier.values():
                 check(capsule_id)
+            delivered = delivered_packets(records, exported)
             first_export = min(rfc3339(at, f"the appended_at of blind-packets record {c}") for c, at in exported.items())
             new = []
             for r in ratings:
@@ -835,6 +853,14 @@ def main(argv):
                     raise ValueError(f"rating for packet {r['packet_id']!r} by {r['rater_ref']!r} states no role and "
                                      f"qualification: give its `rater` {{role, qualification, stated_by}}, or for "
                                      f"--rater-ref's ratings pass --rater-role, --rater-qualification and --stated-by")
+                if r["packet_id"] not in delivered:
+                    raise ValueError(f"no blind-packets record of this sample carries the digest of packet "
+                                     f"{r['packet_id']!r}: run the week without --ratings again, give the reviewer "
+                                     f"the packets it writes, and rate those")
+                on_disk = packets / f"{r['packet_id']}.json"
+                if on_disk.is_file() and json_digest(json.loads(on_disk.read_text())) != delivered[r["packet_id"]]:
+                    raise ValueError(f"the packet {on_disk} differs from the one the blind-packets record sealed; "
+                                     f"a rating is of the packet that was delivered")
                 new.append(r["packet_id"])
             summarized = sealed_summaries(records, spec["contract"], week_key,
                                           {b["judge_pin_digest"] for _, b in by_packet.values()})
@@ -889,9 +915,13 @@ def main(argv):
                 # Sealed at the time the rater rated, as given (its offset kept), not the week's end.
                 record = human_rating_record(body["case_id"], week_key, rid, r["rating"], r["rater_ref"], r["rated_at"],
                                              r["rater"])
-                publish(ctl, profile, seal_request(
-                    record["record_id"], operator,
-                    "evidencebook-skills/weekly-blind-expert", r["rated_at"], record), work, f"rating-{rid[:16]}")
+                request = seal_request(record["record_id"], operator, "evidencebook-skills/weekly-blind-expert",
+                                       r["rated_at"], record)
+                rubric = body.get("rubric")
+                name_judgment(request, r["rater"]["role"], r["rating"], "", body["source_capsule_id"], rubric,
+                              body["contract"], expert_parameters(delivered[r["packet_id"]]),
+                              publish_preimages=False)
+                publish(ctl, profile, request, work, f"rating-{rid[:16]}")
         records = calibration_summaries(selected, tallies, spec["contract"], week_key, stamp)
         sampled_bodies = dict(selected)
         log["calibration_summaries"] = []

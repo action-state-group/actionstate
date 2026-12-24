@@ -101,14 +101,15 @@ import wording_pack  # noqa: E402
 from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, parse_rfc3339, payload, payloads,  # noqa: E402
                               provenance_mode_of, run, seal_request)
-from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
+from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input, template_of  # noqa: E402
 from result_v0 import CASE_SEPARATOR, _digest_ref, report_title, resolve_contract_ref, TITLE_SEPARATOR  # noqa: E402
 from rollup import (RollupError, all_criteria_from_clauses, informational_from_clauses,  # noqa: E402
                     never_out_of_scope_from_clauses)
 from rollup_day import (clause_tiers, day_document, granted_out_of_scope, group_reports,  # noqa: E402
                         report_determinations, report_evidence_states, report_gate_records, report_pins, require_pin_for_judged_clauses)
 from clause_report import is_clause_report  # noqa: E402
-from run_daily import build_report, case_answers, effective_tier, judge_reference_files  # noqa: E402
+from judgment_names import judge_parameters, name_judgment, rubric_document  # noqa: E402
+from run_daily import build_report, case_answers, effective_tier, judge_reference_files, valid_verdicts  # noqa: E402
 # The shelf reader every script shares; its names stay importable from here.
 from case_shelf import (REPORT_ACTION, ShelfCase, _first_source_times, _utc_day, bundle_of,  # noqa: E402,F401
                         case_day, committed_days, judge_pin_digest, read_case, read_shelf, seal_set, shelf_lock)
@@ -185,10 +186,12 @@ def _request_name(conv_id, clause_id):
 
 
 def judge_case(ctl, profile, book_case, conv_id, conv, bodies, spec, switches, pin, pin_input, judge_cmd,
-               judge_model_id, day, operator, work, root, timeout, developer=DEVELOPER):
+               judge_model_id, day, operator, work, root, timeout, developer=DEVELOPER, template=None):
     """Judge the clauses of one case no current report covers and publish each into its case book.
     Returns [(capsule id, report body)] of the new reports. `developer` names the script that seals them
-    (judge/run_daily.py passes its skill's)."""
+    (judge/run_daily.py passes its skill's). A judged report is a judgment (judge/judgment_names.py): it cites
+    the conversation it judged and names the judge as developer, with x-judgment-v1 when the judge publishes its
+    instruction `template` object."""
     report_case_id = case_id_of(conv["case"])
     have = current_reports(bodies, spec["contract"], pin, spec.get("pack_source_digest"), report_case_id, conv_id)
     todo = [c for c in spec["clauses"] if c["id"] not in have]
@@ -208,10 +211,17 @@ def judge_case(ctl, profile, book_case, conv_id, conv, bodies, spec, switches, p
                               pin, day, contract_ref=spec.get("contract_ref"), judge_pin=pin_input,
                               pack_source_digest=spec.get("pack_source_digest"),
                               prechecked=clause["id"] in prechecked, reference_digests=digests)
-        capsule_id = publish_into_case(
-            ctl, profile, book_case,
-            seal_request(f"urn:evidencebook-skills:evaluation-report:{report_case_id}:{clause['id']}", operator,
-                         developer, stamp, report), work, f"report-{_request_name(conv_id, clause['id'])}")
+        request = seal_request(f"urn:evidencebook-skills:evaluation-report:{report_case_id}:{clause['id']}",
+                               operator, developer, stamp, report)
+        if report.get("epistemic_type") == "semantic_judgment":
+            rubric = rubric_document(spec["contract"], clause["id"], report["clause_claim"],
+                                     valid_verdicts(clause, allow_oos), digests.get("policy"))
+            parameters = judge_parameters(template, pin_input, bool(spec.get("judge_batch")))
+            name_judgment(request, judge_model_id, report["verdict"], report["rationale"], conv_id, rubric,
+                          spec["contract"], parameters, "hosted")
+            report = request["payload"]
+        capsule_id = publish_into_case(ctl, profile, book_case, request, work,
+                                       f"report-{_request_name(conv_id, clause['id'])}")
         new.append((capsule_id, report))
     return new
 
@@ -532,7 +542,8 @@ def collect(ctl, args, spec, work):
     report is refused, naming its day, instead of judged."""
     switches = spec.get("switches") or {}
     judge_model_id = effective_model_id(spec, args)
-    pin_input = build_pin_input(spec, REPO_ROOT, judge_model_id, describe_judge(args.judge_cmd, args.judge_timeout))
+    described = describe_judge(args.judge_cmd, args.judge_timeout)
+    pin_input = build_pin_input(spec, REPO_ROOT, judge_model_id, described)
     pin = judge_pin_digest(ctl, pin_input, work)
     require_pin_for_judged_clauses(spec, pin)
     operator = run(ctl, "profile", "show", args.profile)["Operator"]
@@ -560,10 +571,13 @@ def collect(ctl, args, spec, work):
 
     # Each report says the day its case belongs to (its first source row), never the run's --date, so the
     # daily run and this script seal the same report for a case (#833).
+    template = template_of(described)
+    named = {} if template is None else {"template": template}
+
     def judge(case):
         return judge_case(ctl, args.profile, case.book_case, case.conv_id, case.conv, case.bodies, spec, switches,
                           pin, pin_input, args.judge_cmd, judge_model_id, case.day, operator, work, REPO_ROOT,
-                          args.judge_timeout)
+                          args.judge_timeout, **named)
 
     # A case writes only into its own book, so --jobs cases are judged and sealed together (#1080, #817, #830: one
     # `capsulectl book case publish` process per clause report was most of the obligations-report job); the results
