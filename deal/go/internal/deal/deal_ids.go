@@ -87,13 +87,12 @@ func sealError(err error) error {
 var dealSealsCounterpartyProfile = true
 
 // counterpartyProfileStep is the counterparty_profile step for a check, or
-// nil when the check names no payee (or one that does not normalize). On a check of an x402
-// receiving address it keeps merchant, the shop's name, so a shop paid before stays that shop.
-func (s *dealSession) counterpartyProfileStep(snap dealSnapshot, merchant string) (*dealCounterpartyProfile, error) {
+// nil when the check names no payee (or one that does not normalize).
+func (s *dealSession) counterpartyProfileStep(snap dealSnapshot) (*dealCounterpartyProfile, error) {
 	if !dealSealsCounterpartyProfile || snap.Who == nil || snap.Who.Payee == "" {
 		return nil, nil
 	}
-	fp, err := dealprofile.Fingerprint(dealprofile.ProfileKey(s.secret), "payee", cli.FirstNonEmpty(merchant, snap.Who.Payee))
+	fp, err := dealprofile.Fingerprint(dealprofile.ProfileKey(s.secret), "payee", snap.Who.Payee)
 	if errors.Is(err, dealprofile.ErrNotNormalizable) {
 		return nil, nil
 	}

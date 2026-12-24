@@ -33,8 +33,6 @@ type dealCounterpartyMemory struct {
 	dealt []dealPartyDeal
 	// received are the addresses of x402 payments that went ahead, oldest first, across deals.
 	received []siteAddress
-	// shops are the payments that went ahead, oldest first, across deals.
-	shops []paidShop
 	// told lists every disclosure given with authority: the recipient's
 	// identities, the class and when.
 	told []dealPartyTold
@@ -173,31 +171,16 @@ type siteEvent struct{ site, deal, at string }
 // siteAddress is an x402 receiving address a payment on a website went to, and when.
 type siteAddress struct{ site, address, at string }
 
-// checkedPayment is what a pay check was about: the shop's name, its website and, on x402, the
-// receiving address.
+// checkedPayment is the x402 receiving address a pay check was about, and its website.
 type checkedPayment struct {
-	names                      []string
-	shop, payee, site, address string
+	names         []string
+	site, address string
 }
 
 // stepNames are what another step may cite this one by: its Capsule id or record digest, and on
 // an x-deal-v1 deal its local event id.
 func stepNames(st indexedStep) []string {
 	return []string{cli.FirstNonEmpty(st.CapsuleID, st.Digest), v1EventID(st.DealID, st.N)}
-}
-
-// paidShop is a shop's name and website on a payment that went ahead.
-type paidShop struct{ shop, site, at string }
-
-// firstPaidElsewhere reports whether the first payment to this shop name was on another website.
-// A payment with no recorded website counts as the same shop.
-func (m *dealCounterpartyMemory) firstPaidElsewhere(shop, site string) bool {
-	for _, p := range m.shops {
-		if sameID("payee", p.shop, shop) {
-			return p.site != "" && !sameSite(p.site, site)
-		}
-	}
-	return false
 }
 
 var receivingAddressForm = regexp.MustCompile(`^0x[0-9a-fA-F]{40}$`)
@@ -341,7 +324,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 				if snap.Who != nil {
 					who = overlayWho(who, *snap.Who)
 				}
-				p := checkedPayment{names: stepNames(st), shop: who.Name, site: who.Domain}
+				p := checkedPayment{names: stepNames(st), site: who.Domain}
 				to := ev.Check.Receiving
 				if to == nil && isReceivingAddress(boundPayee(*snap)) {
 					// A check sealed before the address was read apart: read it as the deal
@@ -353,10 +336,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 					to = receiving(then, *snap)
 				}
 				if to != nil {
-					p.shop, p.site, p.address = to.Shop, to.Site, to.Address
-				}
-				if snap.Who != nil && !isReceivingAddress(snap.Who.Payee) {
-					p.payee = snap.Who.Payee
+					p.site, p.address = to.Site, to.Address
 				}
 				asked = append(asked, p)
 			}
@@ -397,16 +377,10 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 		if at == "" {
 			continue
 		}
-		for _, shop := range []string{c.shop, c.payee} {
-			if shop != "" {
-				m.shops = append(m.shops, paidShop{shop: shop, site: c.site, at: at})
-			}
-		}
 		if c.address != "" {
 			m.received = append(m.received, siteAddress{site: c.site, address: c.address, at: at})
 		}
 	}
-	slices.SortStableFunc(m.shops, func(a, b paidShop) int { return strings.Compare(a.at, b.at) })
 	slices.SortStableFunc(m.received, func(a, b siteAddress) int { return strings.Compare(a.at, b.at) })
 	return m, nil
 }

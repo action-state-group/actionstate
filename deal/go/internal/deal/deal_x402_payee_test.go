@@ -64,26 +64,6 @@ func TestANamedPayeeStillPauses(t *testing.T) {
 	assert.Len(t, changedWho(r), 1)
 }
 
-// A shop paid under its name is the same shop when the check names its receiving address.
-func TestAShopKeepsOneProfileValueWithAReceivingAddress(t *testing.T) {
-	s := &dealSession{secret: []byte("0123456789abcdef0123456789abcdef")}
-	byName, err := s.counterpartyProfileStep(dealSnapshot{Who: &dealWho{Payee: "Sticker Shop"}}, "")
-	require.NoError(t, err)
-	byAddress, err := s.counterpartyProfileStep(dealSnapshot{Who: &dealWho{Payee: shopAddress}}, "Sticker Shop")
-	require.NoError(t, err)
-	assert.Equal(t, byName, byAddress)
-}
-
-// A shop name is the shop's only on the website it was first paid at; a payment with no recorded
-// website counts as that shop.
-func TestANameFirstPaidElsewhereIsNotThatShop(t *testing.T) {
-	m := &dealCounterpartyMemory{shops: []paidShop{{shop: "Sticker Shop", site: "stickers.example"}, {shop: "Sticker Shop", site: "fake.example"}, {shop: "Old Shop"}}}
-	assert.False(t, m.firstPaidElsewhere("sticker shop", "stickers.example"))
-	assert.True(t, m.firstPaidElsewhere("Sticker Shop", "fake.example"), "on its later payments too")
-	assert.False(t, m.firstPaidElsewhere("Old Shop", "old.example"))
-	assert.False(t, m.firstPaidElsewhere("New Shop", "new.example"))
-}
-
 // Another rail's payee is compared as any payee, and an address the deal named first passes once
 // the shop was paid at the one now asked.
 func TestOnlyAnX402AddressIsReadApart(t *testing.T) {
