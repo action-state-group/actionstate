@@ -775,7 +775,8 @@ class Declines(unittest.TestCase):
                         "There is nothing the user needs to do.", "There is no action the user has to take.",
                         "The user has to do nothing.", "The user should do nothing.",
                         "There is nothing that the user needs to do.", "The user should not have to do anything.",
-                        "The user should see the same error if they retry."):
+                        "The user should see the same error if they retry.",
+                        "The user must have received an incomplete copy of the offer."):
             with self.subTest(nothing):
                 self.assertFalse(rs.answer_ok(seed, said.format(nothing)))
 
