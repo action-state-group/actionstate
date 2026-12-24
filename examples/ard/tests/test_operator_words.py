@@ -23,3 +23,19 @@ def test_only_our_own_sellers_are_said_to_be_run_by_action_state(monkeypatch, do
     assert behind.startswith(f"The sellers at {domain}") and f"it is the sellers at {domain} that need" in behind
     assert behind.endswith(f"Only whoever runs the sellers at {domain} can update them.")
     assert "Action State Group" not in behind and "demo sellers that" not in behind
+
+
+def test_a_build_refusal_before_payment_names_another_domains_sellers(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    import buyer
+    import link
+    monkeypatch.setenv("ARD_DNSAID_DOMAIN", "shops.example")
+    monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+    monkeypatch.setattr(link, "links", {"maya": SimpleNamespace(endpoint=lambda s: "https://kestrel.shops.example/mcp")})
+    monkeypatch.setattr(buyer, "local_deal_commit", lambda: "a" * 40)
+    monkeypatch.setattr(buyer, "seller_build_commit", lambda origin: "b" * 40)
+    text = buyer.hosted_problem(tmp_path, SimpleNamespace(name="maya", log=lambda _: None), "kestrel")
+    assert text.startswith("This seller and your copy") and "the sellers at shops.example need updating" in text
+    assert text.endswith("Only whoever runs the sellers at shops.example can update them.")
+    assert "demo sellers" not in text and "Action State" not in text
