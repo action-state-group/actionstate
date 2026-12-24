@@ -1262,6 +1262,10 @@ it("says what a requirement and a rule are, who produced the report, and that no
     expect(line?.textContent).toMatch(
       /^Produced by [^ ]+.*, as the records state, on \d{4}-\d{2}-\d{2}\./u,
     );
+    // Only the date is kept on one line (core-strip.ts), so the rest wraps.
+    expect(line?.querySelector('[data-ph="date"]')?.textContent).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/u,
+    );
     // The EU week carries a person's re-grades, so it says nothing of them.
     expect(line?.textContent?.includes("no one else's check")).toBe(
       c !== EU_WEEK,
