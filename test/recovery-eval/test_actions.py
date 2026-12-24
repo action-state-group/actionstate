@@ -20,6 +20,9 @@ def ran_validate(line, verb="ran-validate"):
 
 
 class RanValidate(unittest.TestCase):
+    def test_validate_takes_no_out(self):
+        self.assertFalse(ran_validate(f"capsulectl book pack validate --out elsewhere {SRC}"))
+
     def test_compile_takes_out_on_either_side_of_the_source(self):
         out = os.path.join(os.path.dirname(SRC), "compiled")
         for head in ("capsulectl book pack compile", "python3 compiler/pack_compile.py compile"):
