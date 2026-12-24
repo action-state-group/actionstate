@@ -65,16 +65,14 @@ describe("an ML-DSA page", async () => {
     },
   );
 
-  it("says the page's writer supplied the key", async () => {
+  it.runIf(capable)("says the page's writer supplied the key", async () => {
     const root = await draw(vector.bundle, {
       candidateKeys: keys,
       candidateKeysSource: "page",
     });
-    if (capable)
-      expect(note(root).textContent).toContain("supplied by whoever made");
+    expect(note(root).textContent).toContain("supplied by whoever made");
     // the vector also holds Ed25519 records, which pass
-    if (capable)
-      expect(note(root).textContent).toContain("Ed25519 signatures match");
+    expect(note(root).textContent).toContain("Ed25519 signatures match");
   });
 
   it("with a swapped key reads not checked, never verified or failed", async () => {
