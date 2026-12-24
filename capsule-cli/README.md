@@ -1028,11 +1028,11 @@ permissions=$(capsulectl publish --profile example --request check-permissions.j
 # The report root cites each record twice: in capsule.References, so the bundle
 # carries the record, and in its row, so the page shows it.
 jq -n --arg config "$config" --arg permissions "$permissions" '
-  def cite($id): {type: "agent-action-capsule", digest_alg: "sha256", digest: $id, citation_purpose: "acted_on"};
+  def cite($id): {type: "agent-action-capsule", digest_alg: "SHA-256", digest: $id, citation_purpose: "acted_on"};
   {spec_version: "capsule-seal-request/v1",
    capsule: {ActionID: "report", ActionType: "fyi", Operator: "example-operator",
              Developer: "example-developer", Timestamp: "2026-10-07T00:01:00Z",
-             References: [$config, $permissions] | map({Type: "agent-action-capsule", DigestAlg: "sha256",
+             References: [$config, $permissions] | map({Type: "agent-action-capsule", DigestAlg: "SHA-256",
                                                         Digest: ., CitationPurpose: "acted_on"})},
    payload: {spec_version: "report/v1", title: "Example checks", rows: [
      {row_id: "config", label: "Config file", status: "same", reason: "unchanged since the last run",
