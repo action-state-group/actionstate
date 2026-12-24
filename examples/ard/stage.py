@@ -91,13 +91,16 @@ class Stage:
         try:
             import dnsaid
             # on the hosted path the sellers run elsewhere: no local seller endpoint is started (nor its port taken)
-            if wire.transport() == "mcp" and dnsaid.sellers() != "hosted":
+            hosted = dnsaid.sellers() == "hosted"
+            if wire.transport() == "mcp" and (not hosted or adj.public_url()):
                 from seller_mcp import AdjudicatorEndpoint, SellerEndpoint
-                # a dispute's files go by the adjudicator's own endpoint (evidencebook#1770); a hosted run has no disputes
-                e = AdjudicatorEndpoint(self.home, lambda: link.registered(self.home), adjudicator_port())
+                # a dispute's files go by the adjudicator's own endpoint (evidencebook#1770). A hosted run has disputes only
+                # with a public address, which a TLS front on this host passes to this port (evidencebook#1744)
+                e = AdjudicatorEndpoint(self.home, lambda: link.registered(self.home), adjudicator_port(),
+                                        public_hosts=(adj.public_host(),) if adj.public_url() else ())
                 self.endpoints.append(e)
                 e.start()
-                for n in SELLERS:
+                for n in () if hosted else SELLERS:
                     e = SellerEndpoint(self.home, n, MCP_PORTS[n],
                                        origin_get=lambda path, n=n: self.discovery.sellers[n].get(path),
                                        terms_origin=f"http://127.0.0.1:{SELLER_PORTS[n]}")  # where its signed terms are served (evidence link)

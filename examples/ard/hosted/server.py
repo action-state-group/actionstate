@@ -39,6 +39,8 @@ import state  # noqa: E402
 
 BUILD_FILE = Path(os.environ.get("ARD_HOSTED_BUILD_FILE", "/etc/ard-hosted-build"))
 HEALTH, BUILD = "/health", "/build.json"
+#: The most one request spends calling the adjudicator, all its calls together.
+ADJUDICATOR_ROUND_S = 30
 STEP_MARGIN_S = 15  # DESIGN.md 3 step 3
 STAMP_EVERY_S = 30  # a card read stamps at most this often (DESIGN.md 3d)
 
@@ -217,6 +219,11 @@ class HostedAgent:
 
     def round(self) -> None:
         a = self.agent
+        import link  # the adjudicator's link, when this seller has one: its calls share what is left of the request
+
+        if judge := link.adjudicators.get(getattr(a, "name", "")):
+            # short of the deadline by the margin a step needs: the round still ends and its snapshot is committed
+            judge.until = min(self.deadline - STEP_MARGIN_S, time.monotonic() + ADJUDICATOR_ROUND_S)
         negotiation = getattr(a, "b", None)  # scenario B: asks and counters, as flow.SellerAgent's own loop takes them
         for what, step in (*((("answering the buyer's ask or counter", negotiation.step),) if negotiation else ()),
                            ("taking the buyer's offer", a._offers), ("keeping the buyer's agreement", a._agreements),
@@ -331,6 +338,9 @@ def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mo
     from endpoint import HostedEndpoint
 
     root = Path(root)
+    import adjudicator as adj
+
+    adj.public_url()  # a malformed address stops the seller here, not at its first dispute
     base = state.Book(store, seller, root / "base")
     got = store.get(base.base)
     if got is None:
@@ -347,7 +357,33 @@ def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mo
         signer = evidence_http.Signer(root / "base" / seller / "deal" / "signing.seed")
         provider.reserve = evidence_http.reserve_for(seller)
         app = evidence_http.EvidenceRoutes(app, evidence_http.EvidenceHttp(provider, seller, origin, signer), hosts)
-    return hostlimits.IpLimits(app)
+    limited = hostlimits.IpLimits(app)
+    limited.provider = provider
+    return limited
+
+
+#: How often, and for how long after a dispute arrives, the seller runs a round with no request: until the adjudicator has
+#: ruled, the ruling is entered and its stamp is proved.
+DISPUTE_ROUND_S = 15
+
+
+def open_dispute(root: Path, now: float) -> bool:
+    """Whether a book here took a dispute recently enough that a ruling or its stamp may still be on the way."""
+    import adjudicator as adj
+
+    return any(adj.open_dispute(d, now) for d in root.glob("books/**/handled"))
+
+
+def dispute_timer(provider, root: Path, wait: Callable[[float], None] = time.sleep) -> None:
+    first = True  # one round at start restores the book, so a dispute open before a restart is found
+    while True:
+        wait(DISPUTE_ROUND_S)
+        try:  # one round under the book's own lock and snapshot, as a request runs it
+            if first or open_dispute(root, time.time()):
+                provider.serve("dispute-timer", False, lambda home: None)
+                first = False
+        except Exception as exc:  # noqa: BLE001 -- the next tick tries again
+            print(f"dispute round failed: {type(exc).__name__}", flush=True)
 
 
 def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> None:
@@ -479,13 +515,17 @@ def main(argv: list[str]) -> None:
     if cmd == "seed":
         seed_one(seller, root / "seedhome", store)
         return
+    import adjudicator as adj
     import uvicorn
 
     mode = os.environ.get("ARD_HOSTED_BOOK", "shared")
     if mode != "shared":
         raise SystemExit("ARD_HOSTED_BOOK is shared: books forked from one seller share one witness chain, and the witness refuses "
                          "all but the first fork to stamp (409), so only a shared book is served (DESIGN.md 3)")
+    adj.enable()
     app = build_app(seller, store, root, os.environ["ARD_HOSTED_ORIGIN"], mode)
+    if adj.public_url():  # a dispute's ruling arrives when no buyer is calling: rounds are run for it (evidencebook#1744)
+        threading.Thread(target=dispute_timer, args=(app.provider, root), daemon=True).start()
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), log_level="warning", proxy_headers=False)
 
 

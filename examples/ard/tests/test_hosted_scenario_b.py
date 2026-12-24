@@ -149,6 +149,7 @@ def test_a_hosted_seller_records_the_delivery_of_what_was_sold(monkeypatch, scen
     monkeypatch.setitem(flow.SHIPS_B_PRODUCT, ("sparrow", "laptop-x1-used"), ("delivered:laptop_1_of_1_battery_91", "1 used laptop, battery at 91%"))
     agent = flow.SellerAgent.__new__(flow.SellerAgent)
     agent.hosted, agent.name = True, "sparrow"
+    agent.party = type("P", (), {"dir": Path("/nonexistent")})()  # no deal here is marked disputable (#1744)
     agent.b = type("B", (), {"thread_of": staticmethod(lambda d: type("T", (), {"product": product_thread}))})() if product_thread else None
     assert agent.delivery("deal-1")["shipped"] == shipped
 

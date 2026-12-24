@@ -31,7 +31,9 @@ import subprocess
 import threading
 import time
 from dataclasses import dataclass
+from typing import Callable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import party as pt
 import link
@@ -109,8 +111,50 @@ def rules_digest() -> str:
     return hashlib.sha256(RULES_TEXT.encode()).hexdigest()
 
 
+#: The public address of the adjudicator's endpoint, ``https://<host>/mcp``, for a dispute with a seller on another host
+#: (evidencebook#1744). Unset (the default), the hosted path takes no dispute.
+ENV_URL = "ARD_ADJUDICATOR_URL"
+
+
+#: Set only by the two entry points that take a dispute across hosts (``demo.py run --hosted`` and the hosted seller's
+#: ``server.py serve``): the desktop window and the local demo never do, whatever the environment holds.
+ENABLED = False
+
+
+def enable() -> None:
+    global ENABLED
+    ENABLED = True
+
+
+def public_url() -> str | None:
+    """:data:`ENV_URL`, or None when it is not set or this process has not called :func:`enable`. Anything but ``https://<host>/mcp`` on the default port is refused:
+    the endpoint judges signatures against exactly that Host."""
+    url = os.environ.get(ENV_URL, "").strip() if ENABLED else ""
+    if not url:
+        return None
+    u = urlsplit(url)
+    if u.scheme != "https" or not u.hostname or u.netloc != u.hostname or u.path != "/mcp" or u.query or u.fragment:
+        raise ValueError(f"{ENV_URL}={url!r}: use https://<host>/mcp, with no port")
+    return url
+
+
+def public_host() -> str | None:
+    url = public_url()
+    return urlsplit(url).hostname if url else None
+
+
 def rules_url() -> str:
+    if host := public_host():
+        return f"https://{host}/adjudicator/rules"
     return f"http://127.0.0.1:{int(os.environ.get('ARD_STAGE_PORT', '47481'))}/adjudicator/rules"
+
+
+def agreed_here(named: object) -> str:
+    """The adjudicator's key id when ``named`` (an agreement's ``adjudicator`` member) is at this process's configured
+    address, else "". A deal that names another address is one this party sends nothing about."""
+    if not (host := public_host()) or not isinstance(named, dict):
+        return ""
+    return str(named.get("key_id") or "") if named.get("rules_url") == f"https://{host}/adjudicator/rules" else ""
 
 
 def request_for(deal_id: str) -> dict:
@@ -580,18 +624,77 @@ def send_dispute(home: Path, dispute_file: Path, deal_id: str, buyer: str, selle
     the endpoint has not taken both (they stay queued and go on a later sync)."""
     named = json.dumps({"buyer": buyer, "seller": seller}).encode()
     # one batch, in this order: the endpoint takes a dispute only of a named deal
-    if not link.batch_to_adjudicator(home, buyer, deal_id, [("parties", named), ("dispute", Path(dispute_file).read_bytes())]):
+    files = [("parties", named), ("dispute", Path(dispute_file).read_bytes())]
+    if public_url():  # the endpoint takes no parties over the network then: :func:`name_parties` wrote them
+        files = files[1:]
+    if not link.batch_to_adjudicator(home, buyer, deal_id, files):
         raise pt.Refused("the adjudicator's endpoint has not taken the dispute yet; it goes on the next sync")
 
 
-def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[str]:
+#: How long after a dispute arrives a hosted seller still asks the adjudicator for anything: the wait to rule, then the
+#: ruling's stamp and the proof of the entry.
+DISPUTE_OPEN_S = RULE_AFTER_S + LATER_S
+
+
+def open_dispute(handled: Path, now: float) -> bool:
+    """Whether a party's ``handled`` folder holds a dispute taken less than :data:`DISPUTE_OPEN_S` ago (the mark's text is
+    the time it was sealed)."""
+    for f in handled.glob("*.dispute"):
+        try:
+            if now - float(f.read_text()) < DISPUTE_OPEN_S:
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def mark_for(named: dict) -> str:
+    """A hosted seller's mark of a disputable deal: the adjudicator's key and the address the agreement names."""
+    return json.dumps([named.get("key_id"), named.get("rules_url")])
+
+
+def marked_key(mark: Path) -> str:
+    """The adjudicator's key of a marked deal, "" when there is no mark or the configured address has changed since."""
+    try:
+        key, url = json.loads(mark.read_text())
+    except (OSError, ValueError, TypeError):
+        return ""
+    return agreed_here({"key_id": key, "rules_url": url})
+
+
+def record_of(file: Path) -> tuple[str, str]:
+    """The record type and deal id a record file states, read before it is kept: ``deal receive`` then verifies that the
+    record is what it states. ("", "") when the file holds no record."""
+    try:
+        record = json.loads(Path(file).read_text())["record"]  # what one party hands another: the record under "record"
+        block = (record.get("payload") or record.get("agent_input"))["x-deal-v1"]
+        return str(block["record_type"]), str(block["deal_id"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return "", ""
+
+
+def name_parties(home: Path, deal_id: str, buyer: str, seller: str, buyer_key: str, seller_key: str) -> None:
+    """The buyer's own process names a deal's two parties and their keys to its adjudicator, from the agreement both
+    signed. The public endpoint judges every call about the deal against these keys."""
+    link.register(home, seller, seller_key)
+    wire.send_json(home, ADJUDICATOR, deal_id, "keys", {"buyer": buyer_key, "seller": seller_key})
+    wire.send_json(home, ADJUDICATOR, deal_id, "parties", {"buyer": buyer, "seller": seller})
+
+
+def answer_requests(home: Path, p: pt.Party, me: str, side: str, say,
+                    requester: Callable[[str], str] | None = None) -> list[str]:
     """Answer each request the adjudicator sent this party, in full (``deal respond``): its whole deal book and the copy it
     holds of the other side's. ``side`` is this party's side (``buyer`` or ``seller``). The requester is the adjudicator key
     the stage publishes; capsulectl answers only when that key is the adjudicator the deal's agreement names (the request
-    itself carries no signature). Returns the deals answered now."""
+    itself carries no signature). ``requester``: for a party with no stage of its own (a hosted seller), the adjudicator key of a
+    deal as that deal's agreement names it, "" to answer nothing about it; such a party answers only a request about the
+    deal it arrived for. Returns the deals answered now."""
     done = []
     link.from_adjudicator(me)
     for deal_id, f in wire.pending(home, me, "adjrequest"):
+        key = requester(deal_id) if requester else ""
+        if requester and not (key and _asks_about(f, deal_id)):
+            continue  # no deal of its adjudicator's, or a request naming another deal's books
         mark = p.dir / "handled" / f"{deal_id}.adjanswer"
         again = mark.parent / f"{deal_id}.adjanswer.again"  # answer_again: the book changed since an answer began (Codex on #1920)
         if mark.exists() and not again.exists():
@@ -620,7 +723,7 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
         # read before ``deal respond`` adds its records, while the checkpoint just taken still covers the book
         offer = _signed_offer(p, deal_id) if _asks_about(f, deal_id) else None
         try:
-            got = p.run("respond", "--request", str(f), "--requester", named_key(home), "--output", out)
+            got = p.run("respond", "--request", str(f), "--requester", key or named_key(home), "--output", out)
         except pt.Refused as exc:
             if "after its last checkpoint" not in str(exc):
                 raise

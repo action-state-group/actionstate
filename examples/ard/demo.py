@@ -6,6 +6,7 @@
     python demo.py seed --hosted   # the hosted-sellers path (RUNBOOK-DNS.md, release set-up only): Maya's profile only
     python demo.py run [--rail lightning]
     python demo.py run --hosted    # the hosted-sellers path in this terminal: one deal on the simulated rail, no dispute
+                                   # (with ARD_ADJUDICATOR_URL set here and on the sellers: a short delivery is disputed)
     python demo.py reset           # stop the demo's processes, forget the home, clear Goose's recipe trust
 
 Deal 1: Maya picks Kestrel Print, the cheaper seller; Kestrel's own delivery record says 150 of 200 badges; Maya
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import json
 import sys
 import time
 from pathlib import Path
@@ -49,7 +51,8 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--auto", action="store_true", help="no pauses; every question answered yes (simulated rail only)")
     ap.add_argument("--hosted", action="store_true", help="the hosted-sellers path (RUNBOOK-DNS.md). seed: make Maya's profile only "
                     "(the hosted sellers' sample history is their own). run: in this terminal, Maya finds "
-                    "the sellers through DNS-AID, buys one deal on the simulated rail and the run ends there (no dispute, no second deal)")
+                    "the sellers through DNS-AID, buys one deal on the simulated rail and the run ends there (no second deal; no dispute "
+                    "unless ARD_ADJUDICATOR_URL is set here and on the sellers)")
     return ap
 
 
@@ -80,6 +83,7 @@ import ard  # noqa: E402
 import buyer  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
+import link  # noqa: E402
 import hf_search  # noqa: E402
 import pack as packs  # noqa: E402
 import pages  # noqa: E402
@@ -250,10 +254,23 @@ class Script:
         deal, payment = made
         print(screens.paid_line(payment.invoice_msat, payment.fee_msat, payment.status, self.real))
         observed = buyer.await_delivery(self.home, self.maya, deal)
-        print(screens.delivered_line(name, buyer.shipped(observed)))
+        self.shipped = buyer.shipped(observed)
+        print(screens.delivered_line(name, self.shipped))
         return deal
 
-    def dispute(self, deal: buyer.Deal) -> None:
+    def nudge(self, seller: str) -> None:
+        """A hosted seller takes its steps in a round a request runs: ask it for what it has, which runs one."""
+        if self.hosted:
+            link.refresh(BUYER, [seller])
+
+    def card_counts(self, seller: str) -> tuple[int, float]:
+        """A hosted seller's card as it serves it now: disputes ruled against it, and the time it is as of."""
+        card, as_of, _ = flow.read_card(self.maya.write("card.json", json.loads(link.ard_get(BUYER, seller, f"/cards/{seller}.json"))))
+        return card["disputes"]["received"]["by_outcome"]["against"], adj.epoch(as_of["anchor_time"])
+
+    def dispute(self, deal: buyer.Deal) -> bool:
+        """False when a hosted dispute did not end with both parties' entries and a card that counts the ruling."""
+        before = self.card_counts(deal.seller)[0] if self.hosted else 0
         rule("Maya disputes the delivery")
         buyer.dispute(self.home, self.maya, deal)
         print(screens.DISPUTE_RAISED.format(seller=SELLERS[deal.seller]["label"]))
@@ -265,6 +282,7 @@ class Script:
         while True:
             raw = next(c for c in self.adjudicator.gather(5) if c["deal_id"] == deal.deal_id)
             adj.answer_requests(self.home, self.maya, BUYER, "buyer", print)
+            self.nudge(deal.seller)
             if len(raw["answers"]) == 2 or time.time() > stop:
                 break
         raw = next(c for c in self.adjudicator.cases() if c["deal_id"] == deal.deal_id)  # with an answer sent just now
@@ -279,6 +297,7 @@ class Script:
             adj.answer_requests(self.home, self.maya, BUYER, "buyer", print)
             self.adjudicator.rule_decided()
             self.adjudicator.resume()
+            self.nudge(deal.seller)
             raw = next(c for c in self.adjudicator.cases() if c["deal_id"] == deal.deal_id)
             if raw["ruling"] or adj.needs_person(raw["decision"], raw["answers"]) or time.time() > stop:
                 break
@@ -286,12 +305,14 @@ class Script:
         names = flow.case_names(raw)
         print("\n".join(flow.case_lines(flow.case_view(raw, names), names)))
         if not raw["ruling"]:
-            return
+            return False
         if pt.witnessed() and not adj.stamped(self.home, deal.deal_id):
             print(f"Not yet time-stamped: {pt.WITNESS_NAME} did not answer within 12 seconds. Both parties have the "
                   f"ruling without a stamp. This run keeps asking for {adj.LATER_S // 60} minutes and, once stamped, "
                   "sends the ruling to both parties again with its stamp.")
         print("Sent to both parties; each enters it.")
+        if self.hosted:
+            return hosted_entries(self, deal, before)
         agent = self.agents[deal.seller]
         stop = time.time() + 60
         while time.time() < stop and not (self.maya.notes(flow.RULING_ENTERED) and agent.party.notes(flow.RULING_ENTERED)):
@@ -304,6 +325,37 @@ class Script:
             if card["disputes"]["received"]["by_outcome"]["against"] and card["outcomes"]["did_not_hold"]:
                 break
             time.sleep(2)
+        return True
+
+
+def hosted_entries(script: "Script", deal: buyer.Deal, before: int) -> bool:
+    """Enter the ruling and wait until the adjudicator holds both parties' books with their entries. The seller is on
+    another host: it enters in the rounds these requests run."""
+    stop = time.time() + 120
+    while True:
+        flow.enter_rulings(script.home, script.maya, "buyer", deal.seller, print)
+        script.nudge(deal.seller)
+        script.adjudicator.gather(1)
+        case = next(c for c in script.adjudicator.cases() if c["deal_id"] == deal.deal_id)
+        entries = script.adjudicator.entries(case)
+        if len(entries) == 2 and all(e.get("state") == "entered" for e in entries):
+            print("Both parties entered the ruling.")
+            break
+        if time.time() > stop:
+            print("Not both parties' entries reached the adjudicator in time.")
+            return False
+        time.sleep(1)
+    # the seller's card is as of a whole minute: wait for one that counts the ruling, so the next read of it shows it
+    entered = time.time()  # a card as of an earlier time may count another guest's ruling, not this one
+    stop = entered + 150
+    while time.time() < stop:
+        script.nudge(deal.seller)
+        against, as_of = script.card_counts(deal.seller)
+        if against > before and as_of >= entered:
+            return True
+        time.sleep(5)
+    print("The seller's History card does not count the ruling yet.")
+    return False
 
 
 def cmd_seed(args) -> int:
@@ -342,6 +394,7 @@ def cmd_run(args) -> int:
     dns = None
     if args.hosted:
         os.environ["ARD_SELLERS"] = "hosted"  # the same internal choice open-windows.py --hosted makes (dnsaid.sellers)
+        adj.enable()  # ARD_ADJUDICATOR_URL counts only here: a dispute with a seller on another host
         try:
             dns = finder.decide()  # the run's one lookup: refused on before the stage starts (#992)
             # then, before the stage starts too, a build whose payment the sellers would refuse (#566)
@@ -372,6 +425,14 @@ def cmd_run(args) -> int:
         cheaper = min(made, key=lambda k: made[k].price_msat)
         deal = s.buy(made, cheaper)
         if args.hosted:  # the guest run ends at the completed deal (hosted sellers refuse disputes, and deal 2 follows from the dispute)
+            if deal is not None and adj.public_url() and s.shipped != FULL_SHIP[1]:
+                s.pause("Enter: Maya disputes the short delivery")
+                if not s.dispute(deal):
+                    print("The dispute did not finish in this run.")
+                    failed = "other"
+                    return 1
+                s.assess("After the ruling: History cards read again")
+                return 0
             if deal is not None:
                 print(buyer.after_delivery(deal.seller, FULL_SHIP[1], hosted=True))  # a hosted seller ships in full (cast.FULL_SHIP)
                 buyer.confirm_by_question(home, s.maya, deal, SELLERS[deal.seller]["label"], s.ask, print)

@@ -103,3 +103,4 @@ def test_a_forked_child_that_ends_leaves_its_parents_folders(work):
         os._exit(0)
     _, status = os.waitpid(pid, 0)
     assert status == 0 and trust_roots(mine) == [LOCAL]
+    assert os.access(os.environ["ARD_VIEWER_WORDS"], os.X_OK), "the child removed the words command of its parent (#3222)"

@@ -119,6 +119,34 @@ class SellerLink:
         wire.check_names("deal-00000000", name=me)
         self.home, self.me, self.endpoint, self.private = Path(home).expanduser(), me, endpoint, private
         self.dir = self.home / me
+        #: One call's time limit, None for the endpoint's own (:func:`_timeout_for`); ``until`` (``time.monotonic``) is when
+        #: a request's share of time for this endpoint ends, past which nothing more is called.
+        self.call_s: float | None = None
+        self.until: float | None = None
+
+    def _limit(self) -> float | None:
+        if self.until is None:
+            return self.call_s
+        left = self.until - time.monotonic()
+        return left if self.call_s is None else min(self.call_s, left)
+
+    def _bounded(self) -> dict:
+        """``_run``'s time limit, said only when this link has one of its own."""
+        limit = self._limit()
+        return {} if limit is None else {"timeout": limit}
+
+    def _spent(self) -> bool:
+        return self.until is not None and self.until <= time.monotonic()
+
+    def forget_other_address(self, seller: str, url: str) -> None:
+        """Drop what is queued for ``seller`` when it was queued under another address: a file goes only where its deal
+        named."""
+        kept = self.dir / "sendq" / f"{seller}.url"
+        if kept.is_file() and kept.read_text() != url:
+            for f in self._queue(seller).glob("*.json"):
+                f.unlink(missing_ok=True)
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        wire.write_atomic(kept, url.encode())
 
     # -- what Maya has queued and what reached the seller -------------------------------------------------------
 
@@ -211,7 +239,7 @@ class SellerLink:
             with self._flushing(s):
                 while True:
                     files = sorted(self._queue(s).glob("*.json"))
-                    if not files:
+                    if not files or self._spent():
                         break
                     f = files[0]
                     _seq, deal_id, kind, _ = f.name.split(".", 3)
@@ -220,7 +248,7 @@ class SellerLink:
                     except Refused:  # no endpoint known yet: the file waits
                         break
                     try:
-                        _run(_call, url, "deal_put", {"deal_id": deal_id, "kind": kind, "content": f.read_text()}, self.private)
+                        _run(_call, url, "deal_put", {"deal_id": deal_id, "kind": kind, "content": f.read_text()}, self.private, **self._bounded())
                     except Refused as exc:  # the endpoint answered and will never take this file: not retried
                         f.with_suffix(".rejected").write_text(str(exc))
                         f.unlink(missing_ok=True)
@@ -286,7 +314,9 @@ class SellerLink:
         self.flush(seller)
         url = self._url(seller)
         try:
-            listed = json.loads(_run(_call, url, "deal_list", {"buyer": self.me}, self.private))
+            if self._spent():
+                return 0
+            listed = json.loads(_run(_call, url, "deal_list", {"buyer": self.me}, self.private, **self._bounded()))
         except Exception:  # noqa: BLE001
             return 0
         got = 0
@@ -294,8 +324,11 @@ class SellerLink:
             dest = wire.path(self.home, self.me, item["deal_id"], item["kind"])
             if dest.is_file() and hashlib.sha256(dest.read_bytes()).hexdigest() == item.get("sha256"):
                 continue  # already here, as the seller has it (a replaced file has another digest and is fetched again)
+            if self._spent():
+                break
             try:
-                body = _run(_call, url, "deal_get", {"deal_id": item["deal_id"], "kind": item["kind"], "buyer": self.me}, self.private)
+                body = _run(_call, url, "deal_get", {"deal_id": item["deal_id"], "kind": item["kind"], "buyer": self.me}, self.private,
+                            **self._bounded())
             except Exception:  # noqa: BLE001
                 if seller == ADJUDICATOR:
                     break  # in order: a ruling never arrives without the basis listed before it
@@ -454,7 +487,14 @@ def registered(home: Path) -> dict[str, str]:
     return {f.name: f.read_text() for f in _registry(home).glob("*") if wire.NAME.fullmatch(f.name)}
 
 
-def use_adjudicator(home: Path, me: str, url: str | None, private=None) -> None:
+def register(home: Path, name: str, key_id: str) -> None:
+    """Name a party's key to the adjudicator's endpoint, replacing what that name held (a party on another host)."""
+    wire.check_names("deal-00000000", name=name)
+    (_registry(home) / name).parent.mkdir(parents=True, exist_ok=True)
+    wire.write_atomic(_registry(home) / name, key_id.encode())
+
+
+def use_adjudicator(home: Path, me: str, url: str | None, private=None, call_s: float | None = None) -> None:
     """Make ``me``'s code hand the adjudicator files by MCP, signed with ``private``, and name ``me``'s public key to
     the endpoint before the first request (the first name kept: a key does not change within a demo's home). Nothing on
     the ``wire`` transport, or with no ``url`` (a hosted run has no adjudicator endpoint and no disputes)."""
@@ -467,6 +507,9 @@ def use_adjudicator(home: Path, me: str, url: str | None, private=None) -> None:
         named.parent.mkdir(parents=True, exist_ok=True)
         wire.write_atomic(named, httpsig.key_id_of(private).encode())
     adjudicators[me] = SellerLink(home, me, lambda _name: url, private)
+    adjudicators[me].call_s = call_s
+    if call_s is not None:
+        adjudicators[me].forget_other_address(ADJUDICATOR, url)
 
 
 def _link_to_adjudicator(me: str) -> SellerLink | None:

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import ard
+import adjudicator as adj
 import dnsaid
 import link
 import screens
@@ -144,8 +145,9 @@ def _remembered(maya) -> dict[str, str]:
 
 
 def adjudicator_url() -> str | None:
-    """Where a dispute's files go; None on the hosted path, which starts no adjudicator endpoint and takes no disputes."""
-    return None if dnsaid.sellers() == "hosted" else stage.adjudicator_url()
+    """Where a dispute's files go; None on the hosted path with no public adjudicator address
+    (:data:`adjudicator.ENV_URL`), which starts no adjudicator endpoint and takes no disputes."""
+    return None if dnsaid.sellers() == "hosted" and not adj.public_url() else stage.adjudicator_url()
 
 
 def attach(home: Path, maya) -> None:

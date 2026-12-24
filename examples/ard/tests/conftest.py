@@ -31,7 +31,8 @@ _WORDS_JS = os.environ.get("ARD_TEST_VIEWER_WORDS") or str(Path(__file__).resolv
 _WORDS.write_text(f"#!/bin/sh\nexec node {shlex.quote(_WORDS_JS)} \"$@\"\n")
 _WORDS.chmod(0o755)
 os.environ["ARD_VIEWER_WORDS"] = str(_WORDS)
-atexit.register(shutil.rmtree, _WORDS.parent, True)
+# only the process that made the folder removes it: a test's forked child runs the exit hooks it inherited (#3222)
+atexit.register(lambda owner=os.getpid(): os.getpid() == owner and shutil.rmtree(_WORDS.parent, True))
 
 DEMO_HOMES = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR",
               "ARD_GOOSE_USERDATA")
