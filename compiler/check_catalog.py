@@ -49,7 +49,6 @@ if __name__ == "__main__":
 
 import yaml  # noqa: E402
 
-import admission_pack  # noqa: E402
 import live_pack  # noqa: E402
 import pack_compile  # noqa: E402
 import packs as packs_module  # noqa: E402
@@ -126,11 +125,9 @@ def _derive_from_source(root, directory, problems):
     source_path = directory / "pack-source.yaml"
     text = source_path.read_text()
     source = pack_compile.load_source(text)
-    in_go = live_pack.scope_kind(source) in ("after_the_fact", "conduct", "deal")  # what the Go compiler writes
+    in_go = live_pack.scope_kind(source) in ("after_the_fact", "conduct", "deal", "admission")  # written by Go
     if not in_go:
         issues = pack_compile.validate_source(source, directory)
-        if admission_pack.is_admission(source):
-            issues = admission_pack.text_issues(text) + issues  # what `pack_compile.py compile` also refuses
         if issues:
             problems.append(f"{_rel(source_path, root)} does not validate: {issues}")
             return None
