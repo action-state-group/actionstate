@@ -728,11 +728,15 @@ def discovery_lines(path: str, domain: str, asked: list[str], reasons: list[str]
     if path == "dns-aid" and hosted:
         who = (f"the sellers were found at {domain} and are not Action State's demo sellers, and Action State has not checked "
                "who runs them" if others_zone(domain) else "the sellers are demo sellers run by Action State, not independent businesses")
+        import adjudicator as adj  # here: it imports this module
+
         return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
                 f"What is real here: the DNS records on {domain}, the sellers' HTTPS endpoints that carry your deal files, each seller's "
                 "signed terms and History card, and the witness that time-stamps the records (Action State's public witness). What is "
                 f"not: {who}; the payment is simulated and no money "
-                "moves; the product catalog runs on this computer. There is no adjudicator in this run, and no disputes."]
+                "moves; the product catalog runs on this computer. "
+                + (f"The adjudicator runs on this computer, reached at {adj.public_host()}; only a short delivery can be disputed."
+                   if adj.public_url() else "There is no adjudicator in this run, and no disputes.")]
     if path == "dns-aid":
         return [f"found through DNS-AID: the dns-aid client read {', '.join(asked)}",
                 f"real: the records on {domain} and the MCP endpoints they name, which carry Maya's deal files to each "

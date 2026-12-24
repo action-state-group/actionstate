@@ -184,3 +184,14 @@ def test_the_timer_runs_a_round_only_while_a_dispute_is_recent(tmp_path):
         server.dispute_timer(Provider(), tmp_path, wait)
     assert served == [False]
     assert not server.open_dispute(tmp_path, os.path.getmtime(handled / f"{DEAL}.dispute") + 10_000)
+
+
+def test_the_first_screen_says_where_the_adjudicator_is(monkeypatch):
+    import screens
+
+    def text():
+        return " ".join(screens.discovery_lines("dns-aid", "kit.test", ["TXT _index._agents.kit.test"], [], "", "", hosted=["kestrel"]))
+
+    assert "There is no adjudicator in this run" in text()
+    monkeypatch.setenv(adj.ENV_URL, URL)
+    assert "reached at judge.example" in text() and "no adjudicator" not in text()
