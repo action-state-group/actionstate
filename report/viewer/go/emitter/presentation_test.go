@@ -429,3 +429,55 @@ func TestBuildOfflineHTMLCarriesCandidateKeys(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, plain, `"candidateKeys"`)
 }
+
+// #3208: the x-deal-v1 receipt page's options reach renderOptions under the
+// viewer's names, each alone too.
+func TestBuildOfflineHTMLCarriesTheReceiptPageOptions(t *testing.T) {
+	bundle := chartBundle(t)
+	build := func(o OfflineOptions) map[string]interface{} {
+		o.Audience = "*"
+		got, err := BuildOfflineHTML(bundle, []byte(marker), o)
+		require.NoError(t, err)
+		return bootstrapOptions(t, got)
+	}
+	for name, c := range map[string]struct {
+		o    OfflineOptions
+		want interface{}
+	}{
+		"countersignedCopy": {OfflineOptions{CountersignedCopy: `{"a":1}`}, map[string]interface{}{"a": float64(1)}},
+		"heldOrders":        {OfflineOptions{HeldOrders: `[{"a":"b"}]`}, []interface{}{map[string]interface{}{"a": "b"}}},
+		"judged":            {OfflineOptions{Judged: `{"rows":[]}`}, map[string]interface{}{"rows": []interface{}{}}},
+		"orderChecks":       {OfflineOptions{OrderChecks: `{"rows":[]}`}, map[string]interface{}{"rows": []interface{}{}}},
+		"youChose":          {OfflineOptions{YouChose: []string{}}, []interface{}{}},
+		"approvalNotes":     {OfflineOptions{ApprovalNotes: []string{"n"}}, []interface{}{"n"}},
+		"youSaidNo":         {OfflineOptions{YouSaidNo: true}, true},
+		"guestRun":          {OfflineOptions{GuestRun: true}, true},
+	} {
+		options := build(c.o)
+		assert.EqualValues(t, c.want, options[name], name)
+		for _, other := range []string{"countersignedCopy", "heldOrders", "judged", "orderChecks", "youChose", "approvalNotes", "youSaidNo", "guestRun"} {
+			if other != name {
+				assert.NotContains(t, options, other, name)
+			}
+		}
+	}
+}
+
+// A host's free text that spells one of the shell's placeholders is carried,
+// and a value the page could not read refuses the build.
+func TestBuildOfflineHTMLReceiptPageOptionValues(t *testing.T) {
+	bundle := chartBundle(t)
+	text := "see __TITLE_SLOT__ and __BUNDLE_SLOT__"
+	got, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ApprovalNotes: []string{text}})
+	require.NoError(t, err)
+	assert.Equal(t, []interface{}{text}, bootstrapOptions(t, got)["approvalNotes"])
+	assert.NotContains(t, got, text)
+
+	for name, bad := range map[string]string{
+		"not JSON": "{", "two values": "{} {}", "a fraction": `{"a":0.5}`, "a prototype": `{"__proto__":{}}`,
+	} {
+		_, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", Judged: bad})
+		assert.ErrorContains(t, err, "judged", name)
+		assert.True(t, err != nil && strings.Contains(err.Error(), "no page is written"), name)
+	}
+}
