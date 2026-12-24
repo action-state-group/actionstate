@@ -177,7 +177,8 @@ class Demo:
         if seller not in self._bought and lost:
             raise Refused(lost[0])
         if seller not in self._bought:
-            raise Refused(f"No order was placed with {seller} in this run. {NOTE}")
+            raise Refused(f"This window has no order with {seller} since it was opened. An order placed before a restart cannot "
+                          f"be read here. {NOTE}")
         opened, p, label = self._bought[seller]
         if not self._reachable(seller):
             return (*lost, self._unchecked(label, p.order_id, "its window is not running"))

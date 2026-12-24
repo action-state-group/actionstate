@@ -883,9 +883,9 @@ def rail_problem(home: Path, rail: str) -> str:
             "(RUNBOOK steps 3, 4 and 6).")
 
 
-def _failed(cause: str, code: int = 2) -> int:
+def _failed(cause: str, code: int = 2, person_has_it: bool = False) -> int:
     """The R1 object after the line that said why (evidencebook#2591), then the exit code."""
-    r1.say(cause)
+    r1.say(cause, person_has_it)
     return code
 
 
@@ -936,7 +936,7 @@ def main(argv: list[str] | None = None) -> int:
         return _failed("not_set_up")
     if not args.hosted and not args.show and (problem := rail_problem(home, args.rail)):  # before Goose starts: nothing is opened
         print(problem, file=sys.stderr)
-        return _failed("not_set_up")
+        return _failed("not_set_up", person_has_it=True)
     if args.hosted and not args.show and (problem := hosted_problem(home)):  # before Goose starts: nothing is opened (#566)
         print(problem, file=sys.stderr)
         return _failed("refused")

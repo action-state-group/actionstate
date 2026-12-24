@@ -40,10 +40,12 @@ def text(obj: dict[str, Any]) -> str:
     return json.dumps(obj, sort_keys=True)
 
 
-def say(cause: str) -> None:
+def say(cause: str, person_has_it: bool = False) -> None:
     """An operator command's failure (evidencebook#2591): the object as the last line of stdout, after the text a person
     reads. The text and the exit code stay as they were."""
     sys.stdout.flush()
+    if person_has_it and sys.stdout.isatty():  # the line above said it all, and a person at a terminal reads the object as a
+        return  # second failure (#3040)
     print(text(failure(cause)), flush=True)
 
 

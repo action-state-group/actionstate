@@ -93,7 +93,7 @@ def test_the_sellers_owner_is_told_of_an_acp_order_in_its_own_words_and_the_orde
 
 def test_order_status_before_a_purchase_says_none_and_a_closed_window_is_said(acp_desk, monkeypatch):
     monkeypatch.setenv("ARD_APPROVAL", "none")
-    assert "No order was placed with kestrel" in acp_desk.ard_acp_order("kestrel")
+    assert "This window has no order with kestrel" in acp_desk.ard_acp_order("kestrel")
     acp_desk.ard_acp_find("badges")
     acp_desk.ard_acp_buy("kestrel", 1)
     assert "has not marked order" in acp_desk.ard_acp_order("kestrel")

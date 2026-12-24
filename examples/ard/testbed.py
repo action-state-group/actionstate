@@ -67,9 +67,9 @@ CAPSULE_ANCHOR_REPO = "https://github.com/action-state-group/capsule-anchor"
 class Stop(SystemExit):
     """The testbed stopped: the message says why and what to do. ``cause`` names its R1 object (evidencebook#2591)."""
 
-    def __init__(self, message: str, cause: str = "refused") -> None:
+    def __init__(self, message: str, cause: str = "refused", person_has_it: bool = False) -> None:
         super().__init__(message)
-        self.cause = cause
+        self.cause, self.person_has_it = cause, person_has_it
 
 
 def config(path: Path = CONFIG) -> dict:
@@ -302,8 +302,13 @@ def _new_window(name: str, cmd: str, what: str, keep_failed: bool = False) -> No
         raise Stop(f"could not open {what} in tmux: {' '.join(run.stderr.split()) or run.returncode}")
 
 
+class Told(int):
+    """An exit code whose failure the command that gave it has already said, object included."""
+
+
 def open_windows(env: dict[str, str], rail: str) -> int:
-    return subprocess.run([_python(), str(HERE / "goose" / "open-windows.py"), "--rail", rail], env=env).returncode
+    rc = subprocess.run([_python(), str(HERE / "goose" / "open-windows.py"), "--rail", rail], env=env).returncode
+    return Told(rc) if rc == 2 else rc  # 2: open-windows' own refusals, each already said (#3040)
 
 
 # -- the agents as goose command line sessions (evidencebook-skills#447) ----------------------------------------------------
@@ -363,7 +368,7 @@ def open_agents_cli(env: dict[str, str], rail: str, refresh: bool, say=print) ->
     session. 0 once they all run after :data:`START_WAIT_S`, else 1 with the ones that ended (their windows go with them)."""
     ow = _open_windows_module()
     if problem := ow.rail_problem(home(), rail):  # as the Desktop windows: a history in the other currency reads as none
-        raise Stop(problem, "not_set_up")
+        raise Stop(problem, "not_set_up", person_has_it=True)
     try:
         commands = ow.cli_commands(rail, env, state_dir() / "agents", refresh=refresh)
     except ow.ConfigError as e:
@@ -600,12 +605,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         code = {"up": lambda: up(c, probe=not args.no_probe), "reopen": lambda: reopen(c),
                 "down": lambda: down(cli=c["agents"] == "cli")}[args.command]()
-        if code:  # interrupted, or an agent window did not open: after whatever the run printed while stopping
+        if code and not isinstance(code, Told):  # interrupted, or an agent window did not open: after what the run printed
             r1.say("other")
         return code
     except Stop as e:
         print(f"testbed: {e}", file=sys.stderr)
-        r1.say(e.cause)
+        r1.say(e.cause, e.person_has_it)
         return 2
 
 
