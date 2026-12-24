@@ -3,6 +3,7 @@ package deal
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 
@@ -98,8 +99,9 @@ The dispute names the adjudicator and the forum your agreement accepts:
 --forum picks one of the agreement's forums and may be left out when it names
 only one. An agreement with no adjudicator names no forum, so it allows no
 dispute. The dispute cites your own statements on the row that exist now. If you noted an order
-on this deal, the output lists order_openings: give the adjudicator each order
-file with its nonce, yourself; no file the dispute writes carries them.
+on this deal, order_openings lists what opens it (in the output with --out, on
+standard error without): give the adjudicator each order file with its nonce,
+yourself; no file the dispute writes carries them.
 
 --withdraw takes back your open dispute on the row, in the same file form.
 
@@ -152,14 +154,8 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 					return libErr(err)
 				}
 				result := map[string]any{"deal_id": dealID, "row": row}
-				// What opens a sealed order commitment goes to the adjudicator
-				// with the order file, from the person, never in a copy.
-				openings, err := s.orderOpeningsOf(ctx, dealID)
-				if err != nil {
-					return err
-				}
-				if len(openings) > 0 && !withdraw {
-					result["order_openings"] = openings
+				if !withdraw {
+					s.printOrderOpenings(ctx, c, dealID, out, result)
 				}
 				return writeDispute(c, res, out, result)
 			})
@@ -173,6 +169,29 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 	cmd.Flags().String("grounds", "", "With --challenge: a file of your grounds; it stays with you, and only its SHA-256 is sealed")
 	cmd.Flags().String("out", "", "Where to write the file to send (default: standard output)")
 	return cmd
+}
+
+// printOrderOpenings gives the buyer what opens each sealed order commitment,
+// for the adjudicator with the order file: never in the file to send. The
+// dispute is sealed by now, so a failure is said and does not hold it back.
+func (s *dealSession) printOrderOpenings(ctx context.Context, c *cobra.Command, dealID, out string, result map[string]any) {
+	openings, err := s.sealedOrderOpenings(ctx, dealID)
+	switch {
+	case err != nil:
+		result["order_openings_error"] = err.Error()
+		if out == "" {
+			fmt.Fprintln(c.ErrOrStderr(), "order_openings could not be read:", err)
+		}
+	case len(openings) == 0:
+	case out != "":
+		result["order_openings"] = openings
+	default:
+		// Standard output is the file to send.
+		data, err := json.Marshal(map[string]any{"order_openings": openings})
+		if err == nil {
+			fmt.Fprintln(c.ErrOrStderr(), string(data))
+		}
+	}
 }
 
 // writeDispute writes a dispute record package deal sealed, or found sealed,

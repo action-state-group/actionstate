@@ -14,13 +14,17 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 )
 
-var orderSHA256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+var orderHex64Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // OrderCommitment is the sha256-jcs-nonce256 commitment of an order file's
 // SHA-256 (lower-case hex), written as "sha256:<hex>".
 func OrderCommitment(nonceHex, sha256Hex string) (string, error) {
-	if !orderSHA256Pattern.MatchString(sha256Hex) {
+	if !orderHex64Pattern.MatchString(sha256Hex) {
 		return "", inputError("an order's SHA-256 is 64 lower-case hex characters")
+	}
+	// An empty or short nonce would let a reader test guesses of the file.
+	if !orderHex64Pattern.MatchString(nonceHex) {
+		return "", inputError("an order commitment's nonce is 64 lower-case hex characters")
 	}
 	return dealprofile.CommitText(nonceHex, "sha256:"+sha256Hex)
 }
@@ -37,9 +41,6 @@ func (s *Store) OrderStatement(ctx context.Context, dealID, protocol, commitment
 	a, err := s.loadActDeal(ctx, dealID)
 	if err != nil {
 		return Acted{}, false, err
-	}
-	if a.d.Role != xdealv1.RoleBuyer {
-		return Acted{}, false, inputError("deal " + dealID + " is not one you buy in: the order is the buyer's to commit to")
 	}
 	body := xdealv1.StatementBody{Statements: []xdealv1.StatementItem{}, Order: &xdealv1.StatementOrder{Protocol: protocol, Commitment: commitment}}
 	seq, err := sealedLike(a.book, xdealv1.TypeStatement, body, nil, nil)
@@ -67,4 +68,45 @@ func (s *Store) NamesAdjudicator(ctx context.Context, dealID string) (bool, erro
 	}
 	prop, ok := proposeOf(held.Record)
 	return ok && prop.Adjudicator.Present && !prop.Adjudicator.IsNull(), nil
+}
+
+// refuseOrder holds a statement that commits to an order to its two rules:
+// the buyer's book, in a deal that names an adjudicator.
+func (s *Store) refuseOrder(ctx context.Context, d *Deal) error {
+	if d.Role != xdealv1.RoleBuyer {
+		return inputError("deal " + d.DealID + " is not one you buy in: the order is the buyer's to commit to")
+	}
+	names, err := s.NamesAdjudicator(ctx, d.DealID)
+	if err != nil {
+		return err
+	}
+	if !names {
+		return inputError("deal " + d.DealID + " names no adjudicator: it holds no order commitment")
+	}
+	return nil
+}
+
+// OrderCommitments are the commitments sealed in the deal's own book.
+func (s *Store) OrderCommitments(ctx context.Context, dealID string) (map[string]bool, error) {
+	_, book, err := s.agreedDeal(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, r := range book {
+		if b, ok := r.Body.(*xdealv1.StatementBody); ok && b.Order != nil {
+			out[b.Order.Commitment] = true
+		}
+	}
+	return out, nil
+}
+
+func commitsToOrder(body xdealv1.Body) bool {
+	switch b := body.(type) {
+	case xdealv1.StatementBody:
+		return b.Order != nil
+	case *xdealv1.StatementBody:
+		return b.Order != nil
+	}
+	return false
 }

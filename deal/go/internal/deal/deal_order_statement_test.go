@@ -44,7 +44,8 @@ func TestAnOrderNoteCommitsToTheOrderForTheAdjudicator(t *testing.T) {
 	h.buyer.act(t)
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
 	sha := strings.Repeat("3", 64)
-	note := dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--input",
+	toSend := filepath.Join(t.TempDir(), "order-statement.json")
+	note := dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--out", toSend, "--input",
 		writeJSON(t, `{"about":"the order as received","source":"ucp_order","detail":"sha256:`+sha+`"}`))
 	require.Equal(t, "sealed", note["order_hash"], "%v", note)
 	var o orderOpening
@@ -57,8 +58,23 @@ func TestAnOrderNoteCommitsToTheOrderForTheAdjudicator(t *testing.T) {
 	commitment, err := dealapi.OrderCommitment(o.Nonce, sha)
 	require.NoError(t, err)
 
+	// An opening kept for a seal that failed opens nothing, so it is not listed.
+	withSession(t, func(s *dealSession) {
+		require.NoError(t, s.keepOrderOpening(t.Context(), h.dealID, orderOpening{Protocol: "ucp", SHA256: strings.Repeat("4", 64), Nonce: strings.Repeat("5", 64)}))
+	})
+
 	dispute := dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", filepath.Join(t.TempDir(), "d.json"))
-	assert.NotEmpty(t, dispute["order_openings"])
+	assert.Len(t, dispute["order_openings"], 1)
+	sent := openedText(t, toSend)
+	assert.Contains(t, sent, commitment)
+	assert.NotContains(t, sent, o.Nonce)
+	assert.NotContains(t, sent, sha)
+
+	// The seller counts the dispute only with the statement before it.
+	h.seller.act(t)
+	assert.Equal(t, "kept, and counted", dealRun(t, "receive", toSend)["record"])
+	assert.Equal(t, "kept, and counted", dealRun(t, "receive", dispute["file"].(string))["record"])
+	h.buyer.act(t)
 
 	text := openedText(t, adjudicatorCopy(t, h.buyer, h.dealID))
 	assert.Contains(t, text, commitment)

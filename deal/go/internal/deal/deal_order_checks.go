@@ -253,7 +253,7 @@ func orderDigestInText(hex string) *regexp.Regexp {
 // the commitment to the order the note records, and says so in out. A note on
 // any other deal, or of anything else, adds nothing. What cannot be sealed is
 // said, never an error: the note itself is kept (actionstate#3185).
-func (s *dealSession) commitOrder(ctx context.Context, dealID string, ev *dealEvidence, out map[string]any) {
+func (s *dealSession) commitOrder(ctx context.Context, dealID string, ev *dealEvidence, path string, out map[string]any) {
 	if ev == nil {
 		return
 	}
@@ -266,35 +266,56 @@ func (s *dealSession) commitOrder(ctx context.Context, dealID string, ev *dealEv
 	if protocol == "" {
 		return
 	}
-	sealed, err := s.sealOrderCommitment(ctx, dealID, protocol, ev.Detail)
+	pair, err := s.sealOrderCommitment(ctx, dealID, protocol, ev.Detail)
 	switch {
 	case err != nil:
 		out["order_hash"] = "The adjudicator's copy won't carry this order's hash yet: " + err.Error()
-	case sealed:
+	case pair != nil:
 		out["order_hash"] = "sealed"
+		sendOrderStatement(pair, path, out)
 	}
 }
 
-func (s *dealSession) sealOrderCommitment(ctx context.Context, dealID, protocol, detail string) (bool, error) {
+// sendOrderStatement gives the buyer the sealed statement to send: without it
+// the seller holds a gap at its place in the buyer's book and counts none of
+// the buyer's later records. It carries the commitment only.
+func sendOrderStatement(pair []byte, path string, out map[string]any) {
+	push := v1Push{Record: pair}
+	out["send"] = "send this to the other side, for their deal receive: they count none of your later records without it"
+	if path != "" {
+		data, err := json.Marshal(push)
+		if err == nil {
+			err = cli.AtomicFile(path, append(data, '\n'), false)
+		}
+		if err == nil {
+			out["file"] = path
+			return
+		}
+		out["file_error"] = err.Error()
+	}
+	out["record"] = push.Record
+}
+
+func (s *dealSession) sealOrderCommitment(ctx context.Context, dealID, protocol, detail string) ([]byte, error) {
 	st, err := s.v1Store(ctx)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	if names, err := st.NamesAdjudicator(ctx, dealID); err != nil || !names {
-		return false, err
+		return nil, err
 	}
 	// The commitment is the buyer's: a seller's order note seals nothing.
 	if d, err := st.Deal(ctx, dealID); err != nil || d == nil || d.Role != xdealv1.RoleBuyer {
-		return false, err
+		return nil, err
 	}
 	found := orderDigestInText(`[0-9a-f]{64}`).FindStringSubmatch(detail)
 	if found == nil {
-		return false, errors.New("the note records no sha256:<hex> of the order")
+		return nil, errors.New("the note records no sha256:<hex> of the order")
 	}
 	o := orderOpening{Protocol: protocol, SHA256: found[2]}
 	kept, err := s.orderOpeningsOf(ctx, dealID)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	// The same order again keeps its nonce, so it seals nothing new.
 	for _, k := range kept {
@@ -304,18 +325,21 @@ func (s *dealSession) sealOrderCommitment(ctx context.Context, dealID, protocol,
 	}
 	if o.Nonce == "" {
 		if o.Nonce, err = xdealv1.NewNonce(); err != nil {
-			return false, err
+			return nil, err
 		}
 		if err := s.keepOrderOpening(ctx, dealID, o); err != nil {
-			return false, err
+			return nil, err
 		}
 	}
 	commitment, err := dealapi.OrderCommitment(o.Nonce, o.SHA256)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	_, sealed, err := st.OrderStatement(ctx, dealID, protocol, commitment)
-	return sealed, err
+	res, sealed, err := st.OrderStatement(ctx, dealID, protocol, commitment)
+	if err != nil || !sealed {
+		return nil, err
+	}
+	return res.Pair, nil
 }
 
 // hasOrderChecks is whether the deal holds order checks, read without their
@@ -413,4 +437,32 @@ func dealOrderChecksCommand() *cobra.Command {
 	cmd.Flags().String("deal", "", "The deal id")
 	cmd.Flags().String("file", "", "The order checks file (JSON)")
 	return cmd
+}
+
+// sealedOrderOpenings are the openings whose commitment the deal book holds:
+// one kept for a seal that failed opens nothing an adjudicator can check.
+func (s *dealSession) sealedOrderOpenings(ctx context.Context, dealID string) ([]orderOpening, error) {
+	kept, err := s.orderOpeningsOf(ctx, dealID)
+	if err != nil || len(kept) == 0 {
+		return nil, err
+	}
+	st, err := s.v1Store(ctx)
+	if err != nil {
+		return nil, err
+	}
+	sealed, err := st.OrderCommitments(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
+	var out []orderOpening
+	for _, o := range kept {
+		c, err := dealapi.OrderCommitment(o.Nonce, o.SHA256)
+		if err != nil {
+			return nil, err
+		}
+		if sealed[c] {
+			out = append(out, o)
+		}
+	}
+	return out, nil
 }
