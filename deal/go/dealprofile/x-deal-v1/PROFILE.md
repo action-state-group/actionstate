@@ -978,6 +978,29 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   a receipt can make a time later, never earlier. The vectors are in
   `testdata/deal-v1/case-gather/`.
 
+### The order checks file (actionstate#3185)
+
+What the holder's own side checked on a UCP or ACP order is not part of the report or of any copy.
+`deal order-checks --deal ID --file F` seals it on the deal's private order book
+(`deal/<id>/order`, record type `order_checks`), and the holder's own report page shows the newest
+one. Any other copy made while the record exists carries, in the extension
+`x-deal-order-checks-withheld/v0`, only the sentence "The buyer's own checks of the merchant's
+order are not in this copy." The page does not verify the rows from its bundle: they are what the
+holder recorded. Examples: `testdata/deal-v1/order-checks/`.
+
+- `protocol`: `ucp` or `acp`. `order_id`. `order_sha256`: the SHA-256 of the order's bytes as
+  received, lower-case hex. An evidence note of the deal (source `ucp_order` or `acp_checkout`)
+  must have recorded `sha256:<order_sha256>`.
+- `adapter`: `name` and `version`. `checks` (at least one) and `own_checks` (the holder's own,
+  kept apart): each `property`, `method`, `status` (`PASS`, `FAIL`, `NOT_PRESENT`, `NOT_CHECKED`
+  or `INCONCLUSIVE`), and optionally `check` and `detail`.
+- `expectations`: each `requirement`, `verdict` (`met`, `not_met` or `not_evaluable`), optionally
+  `reason`, and `would_settle`, required when `not_evaluable`.
+- `delegation` (ACP only): `psp`, `url`, `sha256`, `max_amount`, `currency`, `reason`,
+  `expires_at`. Never the token or the card.
+
+A member not listed here is refused, so the file has no overall result.
+
 ## 11. Not defined here yet
 
 The member that carries the person's signature beside an approval (section 8) is defined in

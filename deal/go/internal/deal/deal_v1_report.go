@@ -335,6 +335,12 @@ func runV1Report(c *cobra.Command) (err error) {
 	youSaidNo := false
 	var heldOrders []v1HeldOrder
 	var codeChecks *v1CodeChecks
+	// The holder's order checks (actionstate#3185): their page shows them, and
+	// every other copy says they are not in it.
+	ownChecks, err := s.orderChecksOf(ctx, dealID)
+	if err != nil {
+		return err
+	}
 	if share == dealprofile.AudienceKeep {
 		events, err := s.v1StoredEventsReadable(ctx, dealID)
 		if err != nil {
@@ -430,6 +436,15 @@ func runV1Report(c *cobra.Command) (err error) {
 			if err != nil {
 				return err
 			}
+			var pageOrderChecks *orderChecks
+			if asPage && share == dealprofile.AudienceKeep {
+				pageOrderChecks = ownChecks
+			} else if ownChecks != nil {
+				w, _ := cli.ActiveWording(p)
+				if bundle, err = withOrderChecksWithheld(bundle, w.Line("report.order_checks_withheld", nil)); err != nil {
+					return err
+				}
+			}
 			file, kind = append(bundle, '\n'), "bundle"
 			if asPage {
 				proof, dirPath, cleanupWitness, err := s.v1PageWitness(ctx, c, d, bundle)
@@ -449,7 +464,7 @@ func runV1Report(c *cobra.Command) (err error) {
 				if err != nil {
 					return err
 				}
-				page, err := v1ReportPageJudged(withPageKeys(ctx, s.p.TrustedCOSEKeys), judged, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
+				page, err := v1ReportPageJudged(withPageKeys(ctx, s.p.TrustedCOSEKeys), judged, pageOrderChecks, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose, youSaidNo, approvalNotes)
 				if err != nil {
 					return err
 				}

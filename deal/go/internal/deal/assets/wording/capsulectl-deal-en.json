@@ -272,6 +272,7 @@
     "journey.user.switched.item": "Switched to {item}",
     "report.attach_failed": "I couldn't make the receipt page this time; the record itself is saved.",
     "report.both_halves_title": "Receipt: both halves",
+    "report.order_checks_withheld": "The buyer's own checks of the merchant's order are not in this copy.",
     "report.private": "PRIVATE: your own copy.",
     "report.private_half": "Your half (private)",
     "report.private_half_note": "This page is only for you. To share, send the composed bundle, not this page.",
