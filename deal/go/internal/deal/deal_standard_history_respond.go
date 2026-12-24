@@ -64,6 +64,12 @@ func (s *dealSession) respondStandardHistory(c *cobra.Command, check evidencereq
 	return err
 }
 
+// olderCadenceDetail is why a deal profile on an older store refuses a
+// History card request, and what its owner does about it.
+const olderCadenceDetail = "this deal profile cannot answer " + evidencerequest.ProfileID + ": its log uses the older log format. " +
+	"Its owner can start a new store under the same keys: `capsulectl profile retire NAME`, then `capsulectl deal init --profile NAME " +
+	"--dir NEW_DIR --signing-key-file OLD_DIR/signing.seed --checkpoint-key-file OLD_DIR/checkpoint.seed`. The old one stays readable"
+
 // answerStandardHistory is the reply's octets, the holder's answered record
 // and, when the reply is a card, the file that goes beside it
 // (cardAnchorFile), none yet sealed or written: `respond` writes them.
@@ -72,8 +78,8 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	digest := evidencerequest.Digest(raw)
 	now := cli.Clock().UTC()
 	answered := map[string]interface{}{"request_digest": digest, "requester": requester, "subject_kind": string(req.Subject.Kind)}
-	refuse := func(reason string) ([]byte, map[string]interface{}, []byte, error) {
-		refusal := evidencebook.Refusal{RequestDigest: digest, Reason: reason, IssuedAt: evidencerequest.ProfileTime(now), KeyID: evidencebook.KeyID(signer)}
+	refuseWith := func(reason, detail string) ([]byte, map[string]interface{}, []byte, error) {
+		refusal := evidencebook.Refusal{RequestDigest: digest, Reason: reason, IssuedAt: evidencerequest.ProfileTime(now), KeyID: evidencebook.KeyID(signer), Detail: detail}
 		refusal, err := refusal.Sign(ctx, signer)
 		if err != nil {
 			return nil, nil, nil, err
@@ -85,6 +91,7 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 		answered["outcome"], answered["reason"] = evidencebook.OutcomeRefusal, reason
 		return reply.Octets, answered, nil, nil
 	}
+	refuse := func(reason string) ([]byte, map[string]interface{}, []byte, error) { return refuseWith(reason, "") }
 	if check.Reason != "" {
 		// The request reader's own refusal (profile §6.1), in the interop
 		// reply every other answer here is.
@@ -118,6 +125,14 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	cadence, _, err := s.cadenceOf(ctx)
 	if err != nil {
 		return nil, nil, nil, err
+	}
+	// The anchor is a checkpoint of the cadence log, and the profile takes
+	// none of a log in the older format.
+	if older, err := cadence.OnOlderLog(ctx); err != nil {
+		return nil, nil, nil, err
+	} else if older {
+		answered["note"] = olderCadenceDetail
+		return refuseWith(evidencebook.ReasonRequestMalformed, olderCadenceDetail)
 	}
 	last, ok, err := cadence.Last(ctx)
 	if err != nil {

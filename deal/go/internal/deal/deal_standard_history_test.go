@@ -1,12 +1,14 @@
 package deal
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,6 +21,10 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
+	"github.com/action-state-group/checkpointed-local-log/go/cll"
+	"github.com/action-state-group/checkpointed-local-log/go/mmr"
+	cllsqlite "github.com/action-state-group/checkpointed-local-log/go/store/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -180,6 +186,60 @@ func refusedWith(t *testing.T, reply evidencerequest.Reply) string {
 }
 
 var fullHistory = evidencerequest.Subject{Kind: evidencerequest.SubjectFullHistory}
+
+// olderCadence starts the profile's cadence log in the older format, as
+// every release before evidence-interop/3 did.
+func olderCadence(t *testing.T) {
+	t.Helper()
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	log, err := cllsqlite.Open(p.Connection.Database, p.LogID)
+	require.NoError(t, err)
+	_, err = log.Append(t.Context(), cll.AppendInput{Value: bytes.Repeat([]byte{7}, 32), AppendedAt: cli.Clock()})
+	require.NoError(t, err)
+	key, err := cli.PrivateKey(p.Checkpoint.Signing)
+	require.NoError(t, err)
+	signer, err := checkpoint.NewEd25519Signer(key)
+	require.NoError(t, err)
+	cfg := checkpoint.DefaultRunnerConfig(p.LogID)
+	cfg.LeafFormat = mmr.LeafFormatCLL02
+	cfg.Cadence = checkpoint.Config{CadenceEntries: math.MaxUint64, CadenceAge: math.MaxInt64}
+	runner, err := checkpoint.NewRunner(cfg, log, signer)
+	require.NoError(t, err)
+	_, err = runner.RunOnce(t.Context(), cli.Clock())
+	require.NoError(t, err)
+	require.NoError(t, log.Close())
+}
+
+// A card anchored in an older cadence log is no answer under the profile: the
+// request is refused with why and what the owner does, and the steps named
+// give a profile that answers.
+func TestAnOlderCadenceLogAnswersNoCard(t *testing.T) {
+	dir := dealFixture(t)
+	now := clockAt(t, time.Date(2026, 10, 4, 18, 24, 0, 0, time.UTC))
+	olderCadence(t)
+	retailDeal(t)
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node", "--no-answer")
+	assert.Equal(t, evidencebook.ReasonPolicyDeclined, refusedWith(t, respondCard(t, cardRequest(t, fullHistory))), "a holder that declines does not say more")
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node", "--answer")
+	*now = now.Add(2 * time.Minute)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+
+	reply := respondCard(t, cardRequest(t, fullHistory))
+	assert.Equal(t, evidencebook.ReasonRequestMalformed, refusedWith(t, reply))
+	assert.Equal(t, olderCadenceDetail, reply.Refusal.Detail)
+
+	out, err := invoke(t, "", "profile", "retire", "deal")
+	require.NoError(t, err, out)
+	out, err = invoke(t, "", "deal", "init", "--profile", "deal", "--dir", filepath.Join(t.TempDir(), "new"), "--no-witness",
+		"--signing-key-file", filepath.Join(dir, "signing.seed"), "--checkpoint-key-file", filepath.Join(dir, "checkpoint.seed"))
+	require.NoError(t, err, out)
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	*now = now.Add(2 * time.Minute)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	reply = respondCard(t, cardRequest(t, fullHistory))
+	require.NotNil(t, reply.Envelope, "%+v", reply.Refusal)
+}
 
 // A node answers by default: the signed envelope's artifact is the card, its
 // anchor is the cadence checkpoint the bundle's as_of names, and the shared
