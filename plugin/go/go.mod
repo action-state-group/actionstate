@@ -7,7 +7,7 @@ require (
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5
 	github.com/action-state-group/agent-action-capsule/go v0.34.1
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.27
-	github.com/action-state-group/capsule-evidence/go v0.13.0
+	github.com/action-state-group/capsule-evidence/go v0.13.1-0.20261224231028-da2ad84d6e4d
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 )
