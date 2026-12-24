@@ -309,7 +309,13 @@ def test_the_release_notes_are_read_from_the_tagged_commit_and_hold_no_draft_mar
     assert "$VERSION" not in rendered and "$CORE_VERSION" not in rendered
     install = [p for p in paragraphs if p.startswith("Install the core capsulectl-v6.5.4-OS-ARCH")]
     assert len(install) == 1 and "set that pin again after this upgrade" in install[0]
-    assert any(p.startswith("**Known limit") for p in paragraphs)
+    # Every plugin file the install paragraph names is this release's.
+    assert "capsulectl-book-9.8.7-OS-ARCH" in install[0] and "capsulectl-deal-9.8.7-OS-ARCH" in install[0]
+    assert not re.search(r"capsulectl-(?:book|deal|actionstate)-v?(?!9\.8\.7)\d+\.\d+\.\d+", rendered)
+    # What changed for the reader comes before the install paragraph, and the known limits say something.
+    assert sum(len(p) for p in paragraphs[1:paragraphs.index(install[0])]) > 200
+    limits = rendered[rendered.index("**Known limit"):]
+    assert len(limits.partition(":**")[2].strip()) > 40
 
 
 def test_the_old_identity_check_names_a_release_built_under_the_old_name() -> None:
