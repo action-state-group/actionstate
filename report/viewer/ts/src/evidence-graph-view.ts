@@ -8311,12 +8311,11 @@ async function drawVerifiedContext(
     // derived figures leave them out, so the card says so itself (#1044,
     // #1163). Only when a report is drawn, never the generic Result page.
     const drawn = plan?.drawn;
-    // The generic report's headline does not count conversations.
-    if (strip !== undefined && drawn && drawn.frame.words !== "generic")
-      strip = {
-        ...strip,
-        unitsNote: words!.t(`${drawn.frame.words}.units-note`),
-      };
+    // Only the frames whose pack words the note have a headline that counts
+    // conversations.
+    const unitsKey = `${drawn?.frame.words}.units-note`;
+    if (strip !== undefined && words!.entries[unitsKey] !== undefined)
+      strip = { ...strip, unitsNote: words!.t(unitsKey) };
     if (
       strip !== undefined &&
       drawn !== undefined &&
@@ -9396,8 +9395,8 @@ async function drawVerifiedContext(
     );
     annotateTrustRows(root, totals, strip!.words);
     const frame = plan?.drawn?.frame.words;
-    if (frame !== undefined && frame !== "generic")
-      producedBy(root, bundle, strip!.result, strip!.words, frame);
+    if (strip!.words.entries[`${frame}.produced`] !== undefined)
+      producedBy(root, bundle, strip!.result, strip!.words, frame!);
     // Each not-checked rung and row says why itself; say so only where every
     // one of them is a check that did not run (#2995 B).
     const countsLine = countsNode.querySelector(".counts-line");
