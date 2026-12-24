@@ -84,8 +84,8 @@ func scopeIssues(source *pyMap) issueList {
 	return issues
 }
 
-// validateSource is every issue found. A source of another scope is one "not
-// supported" issue.
+// validateSource is every issue found. A `conduct` source (private: judged only for its owner) has the
+// after_the_fact form; any other scope is one "not supported" issue.
 func validateSource(v any, host Host) issueList {
 	source, ok := v.(*pyMap)
 	if !ok {
@@ -94,7 +94,7 @@ func validateSource(v any, host Host) issueList {
 	if issues := scopeIssues(source); len(issues) > 0 {
 		return issues
 	}
-	if kind := source.get("scope").(*pyMap).get("kind").(string); kind != "after_the_fact" {
+	if kind := source.get("scope").(*pyMap).get("kind").(string); kind != "after_the_fact" && kind != "conduct" {
 		return issueList{fmt.Sprintf("scope.kind %s is not supported by the Go compiler: use compiler/pack_compile.py", pyRepr(kind))}
 	}
 

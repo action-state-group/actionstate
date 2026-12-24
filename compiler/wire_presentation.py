@@ -98,7 +98,7 @@ def check_presentation(presentation):
     earlier = sorted(set(presentation) & set(EARLIER_BLOCKS))
     if earlier:
         raise WireError(f"presentation.json carries the earlier display block {earlier[0]}, which reports no "
-                        "longer write; recompile the pack (compiler/pack_compile.py compile)")
+                        "longer write; recompile the pack (capsulectl book pack compile)")
     unknown = sorted(set(presentation) - {CONTRACT_REPORT_KEY, CHART_VIEWS_KEY})
     if unknown:
         raise WireError(f"presentation.json carries block(s) this report does not know: {unknown!r}")

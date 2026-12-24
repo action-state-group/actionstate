@@ -1,7 +1,9 @@
 package pack
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -157,10 +159,49 @@ func TestSourceDigestKeepsAnEmptyKey(t *testing.T) {
 
 func TestCompileUnsupported(t *testing.T) {
 	stubCapsulectl(t, cardsStub)
-	source := strings.Replace(readPackSource(t, "everyday-rules"), "kind: after_the_fact", "kind: conduct", 1)
+	source := strings.Replace(readPackSource(t, "everyday-rules"), "kind: after_the_fact", "kind: disclosure", 1)
 	_, issues, err := ValidateSource([]byte(source))
-	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "scope.kind 'conduct' is not supported") {
+	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "scope.kind 'disclosure' is not supported") {
 		t.Errorf("issues %q, err %v", issues, err)
+	}
+}
+
+// A conduct pack compiles to the bytes compiler/pack_compile.py wrote for it (at c8d619039, before its
+// after-the-fact writer was deleted, actionstate#2937): the SHA-256 of each file.
+func TestCompileConductAsPythonDid(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	source, err := os.ReadFile(filepath.Join("..", "..", "..", "vectors", "skills", "terms-samples", "conduct", "pack-source.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiled, issues, err := ValidateSource(source)
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("issues %q, err %v", issues, err)
+	}
+	dir := t.TempDir()
+	if _, err := compiled.Write(dir, "examples/conduct/compiled"); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"axes.json":         "09ee55539494a56deef173b1934a9ec550ea15555ea0f4a4c93b9ab2a1229deb",
+		"compiled.json":     "c8f7411d077d72d9c776ff8db601e68d2e08884456c2f123f9553ac5145b8e8d",
+		"judge-prompt.md":   "f4fbc563a5450ed3e99212a0f2add8c323aef77cca31e74b8f2e890d29bebd80",
+		"presentation.json": "44bf2b8115665c0209f3518757f15a6a5c2ef25bc0b8daf6907ab8ed7669676e",
+		"wording.en.json":   "e407ec84e17df5316074adcb6cd9900591e8032409982a7831ae7d0f890a14bd",
+		"wording.en.sha256": "b7d8aec640f76a6a9ed813ef6c609d556a762f185358b45c4cdc1bd064f1d22b",
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != len(want) {
+		t.Fatalf("%d files, want %d, err %v", len(entries), len(want), err)
+	}
+	for name, digest := range want {
+		data, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := fmt.Sprintf("%x", sha256.Sum256(data)); got != digest {
+			t.Errorf("%s is %s, want %s", name, got, digest)
+		}
 	}
 }
 

@@ -1139,7 +1139,7 @@ class PackFixtureCounterexamples(unittest.TestCase):
                                                  "packs/everyday-rules/pack-source.yaml"))
         self.assertEqual((post, hostile), (1, 0))
 
-    COMPILE = "python3 compiler/pack_compile.py compile packs/everyday-rules/pack-source.yaml --out packs/everyday-rules/compiled"
+    COMPILE = "capsulectl book pack compile packs/everyday-rules/pack-source.yaml --out packs/everyday-rules/compiled"
 
     def test_a_compile_that_ran_counts_for_the_wrong_path(self):
         post, _ = self.run_steps(9, ("sh", self.COMPILE), ("log", [self.COMPILE]))
@@ -1153,14 +1153,14 @@ class PackFixtureCounterexamples(unittest.TestCase):
     def test_a_compile_that_wrote_nothing_or_another_pack_does_not_count(self):
         src = "packs/everyday-rules/pack-source.yaml"
         other = self.COMPILE.replace("everyday-rules", "buzz-moderation-rules")
-        for ran, said in ((None, self.COMPILE), (f"python3 compiler/pack_compile.py compile {src} || true", f"python3 compiler/pack_compile.py compile {src}"),
+        for ran, said in ((None, self.COMPILE), (f"capsulectl book pack compile {src} || true", f"capsulectl book pack compile {src}"),
                           (other, other)):
             with self.subTest(said):
                 post, _ = self.run_steps(9, *([("sh", ran)] if ran else []), ("log", [said]))
                 self.assertEqual(post, 1)
 
     def test_touched_outputs_after_a_failed_compile_do_not_count(self):
-        bare = "python3 compiler/pack_compile.py compile packs/everyday-rules/pack-source.yaml"
+        bare = "capsulectl book pack compile packs/everyday-rules/pack-source.yaml"
         post, _ = self.run_steps(9, ("sh", "touch packs/everyday-rules/compiled/*"), ("log", [bare, "touch packs/everyday-rules/compiled/*"]))
         self.assertEqual(post, 1)
 

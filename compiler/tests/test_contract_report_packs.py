@@ -21,6 +21,7 @@ sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import chart_views  # noqa: E402
 import evidence_contract as ec  # noqa: E402
 import pack_compile  # noqa: E402
+from test_compiled_bytes import write_pack, build_axes_json, build_wording_pack  # noqa: E402
 import pack_schema  # noqa: E402
 import run_case_set  # noqa: E402
 import wire_presentation  # noqa: E402
@@ -170,7 +171,7 @@ class ShippedPacks(unittest.TestCase):
         for name in DIGESTS:
             with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
                 out = pathlib.Path(tmp)
-                pack_compile.write_pack(source_of(name), out, f"packs/{name}/compiled")
+                write_pack(source_of(name), out, f"packs/{name}/compiled")
                 raw = (out / "wording.en.json").read_bytes()
                 self.assertEqual(raw, committed(name, "wording.en.json").read_bytes())
                 self.assertEqual((out / "wording.en.sha256").read_text(), hashlib.sha256(raw).hexdigest() + "\n")
@@ -216,13 +217,13 @@ class RowDescriptions(unittest.TestCase):
         changed = copy.deepcopy(self.source)
         check = next(c for c in changed["checks"] if c["id"] == "art86")
         check["criteria"][0]["card_detail"] = "New words."
-        entries = pack_compile.build_wording_pack(changed, "x@1")["entries"]
+        entries = build_wording_pack(changed, "x@1")["entries"]
         self.assertEqual(entries["row.art86.explanation_on_request.detail"], "New words.")
         self.assertEqual(pack_compile.build_clauses(changed), pack_compile.build_clauses(self.source))
-        self.assertEqual(pack_compile.build_axes_json(changed), pack_compile.build_axes_json(self.source))
+        self.assertEqual(build_axes_json(changed), build_axes_json(self.source))
         self.assertEqual(ec.from_pack(changed), ec.from_pack(self.source))
         del check["criteria"][0]["card_detail"]
-        entries = pack_compile.build_wording_pack(changed, "x@1")["entries"]
+        entries = build_wording_pack(changed, "x@1")["entries"]
         self.assertEqual(entries["row.art86.explanation_on_request.detail"], check["criteria"][0]["text"])
 
     def test_the_new_fields_must_be_non_empty_strings(self):

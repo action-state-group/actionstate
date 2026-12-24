@@ -117,7 +117,7 @@ def _derive_from_source(root, directory, problems):
     source_path = directory / "pack-source.yaml"
     text = source_path.read_text()
     source = pack_compile.load_source(text)
-    after_the_fact = live_pack.scope_kind(source) == "after_the_fact"
+    after_the_fact = live_pack.scope_kind(source) in ("after_the_fact", "conduct")  # what the Go compiler writes
     if not after_the_fact:
         issues = pack_compile.validate_source(source, directory)
         if admission_pack.is_admission(source):

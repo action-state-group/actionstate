@@ -14,6 +14,7 @@ sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 import evidence_contract  # noqa: E402
 import pack_compile  # noqa: E402
+from test_compiled_bytes import write_pack  # noqa: E402
 import pack_schema  # noqa: E402
 import rollup  # noqa: E402
 
@@ -45,7 +46,7 @@ class Reproduces(unittest.TestCase):
     def test_every_compiled_file_is_the_compiler_output_byte_for_byte(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp)
-            pack_compile.write_pack(SOURCE, out, "packs/buzz-moderation-rules/compiled")
+            write_pack(SOURCE, out, "packs/buzz-moderation-rules/compiled")
             fresh = {path.name: path.read_bytes() for path in out.iterdir()}
         committed = {path.name: path.read_bytes() for path in (PACK / "compiled").iterdir()}
         self.assertEqual(fresh, committed)

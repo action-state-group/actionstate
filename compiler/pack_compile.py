@@ -1,67 +1,27 @@
 #!/usr/bin/env python3
-"""Compile a pack source into a daily-judge-and-close spec plus a report
-presentation extension, so a person can change the criteria, recompile and rerun
-against the same data, and select the report template the results render through.
+"""Validate a pack source, and compile the ones that are not after the fact.
 
-Relationship to the skill: skills/outcome-pack-author/SKILL.md has an agent draft
-the pack source from a value proposition (step 1, the only LLM step) and runs this
-script on it (step 2). Report templates are a presentation concern kept outside
-the contract and judging layer, carried as a bundle `extensions` block.
+An after-the-fact pack (`scope: {kind: after_the_fact}`, or a private `conduct` one) is compiled by
+`capsulectl book pack compile SOURCE --out DIR` (engine/go/pack; actionstate#2937). This script still validates it,
+and holds what the other compilers and tools read from a source: loading, validation, the clauses and the source
+digest.
 
-This script does not compile an arbitrary contract's counterparty/join/
-weekly-blind-expert parts. It realizes the clause/tier rules (one clause per
-judged criterion decomposed into one axis; `tier: recomputed` rejected unless a
-fold answers it; disclosure/sample_policy passed through unchanged), scoped to one
-family of contract: an outcomes pack whose clauses are grouped into named
-"checks" (a presentational grouping) plus a selected, switchable report template.
+It compiles the rest:
+  - `scope: {kind: live}`, a capsule-engine live pack: compiler/live_pack.py validates it, and `compile` writes
+    contract.json (the Evidence Contract) and pack-definition.json (the engine's pack definition and its
+    definition_digest, also printed by `project`); a fold `file` it names is read relative to the source's
+    directory, as capsule-engine reads it.
+  - `scope: {kind: admission}` (docs/skills/admission-pack-profile-v0.md): compiler/admission_pack.py validates it,
+    and `compile` writes contract.json and pack-definition.json, the pinned artifact the evaluator reads.
+  - deal and disclosure packs: compiler/deal_pack.py and compiler/disclosure_pack.py.
 
-Input: a pack source (YAML; see packs/airline-support-outcomes/pack-source.yaml
-for the worked example and field-by-field comments). Output, under --out (a pack's
-compiled files live beside its source, `packs/<name>/compiled`; at least two path
-segments inside the repo):
-
-  - compiled.json      -- the specialised daily-judge-and-close spec, the shape
-                           judge/run_daily.py / rollup_day.py run.
-  - judge-prompt.md     -- generated judge instructions, one per compiled pack.
-  - axes.json           -- the outcome/checks/axes document judge-prompt.md and
-                           compiled.json both refer to.
-  - presentation.json   -- what goes on the bundle's extensions: the empty
-                           contract-report/v1 opt-in, plus chart-views/v1 for a
-                           pack that declares views. compiler/wire_presentation.py
-                           wires it.
-  - wording.en.json     -- the pack's words for the report page, an
-                           aac.wording-pack/v0 laid out as report.template says,
-                           with its SHA-256 in wording.en.sha256. The page
-                           gets them from the builder's --wording, never from
-                           the bundle.
-
-`validate` and `compile` of a pack with a report template ask capsulectl's own
-wording-pack check (`capsulectl book report check-wording`, v0.1.15 or later; through
-compiler/wording_pack.py), so a word the page would refuse is refused here, before
-anything is written. The capsulectl is $CAPSULECTL, else `capsulectl` on PATH; without
-one that has the verb the run stops and says so.
-
-Deterministic: the same pack source compiles to byte-identical output every time
-(no wall-clock, no randomness) -- see compiler/tests/test_pack_compile.py. Refuses an
-invalid pack source before writing anything, reporting every issue found, in the
-`{"valid": bool, "issues": [...]}` shape `capsulectl contract validate --json`
-uses.
-
-A pack source with `scope: {kind: conduct}` is a private pack (judged only for its
-owner, never sent to a counterparty) in the same form as an after-the-fact one.
-A pack source with `scope: {kind: live}` is a
-capsule-engine live pack; compiler/live_pack.py validates it, and `compile` writes
-contract.json (the Evidence Contract) and pack-definition.json (the engine's pack
-definition and its definition_digest, also printed by `project`) instead of the
-four documents above; a fold `file` it names is read relative to the source's
-directory, as capsule-engine reads it. A pack source with `scope: {kind: admission}` is an
-admission pack (docs/skills/admission-pack-profile-v0.md); compiler/admission_pack.py
-validates it, and `compile` writes contract.json and pack-definition.json, the
-pinned artifact the evaluator reads.
+Validation of a pack with a report template asks capsulectl's own wording-pack check (`capsulectl book report
+check-wording`, v0.1.15 or later; through compiler/wording_pack.py), so a word the page would refuse is refused
+here. The capsulectl is $CAPSULECTL, else `capsulectl` on PATH; without one that has the verb the run stops and
+says so. An invalid source is refused before anything is written, every issue listed, in the
+`{"valid": bool, "issues": [...]}` shape `capsulectl contract validate --json` uses.
 
     python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml
-    python3 compiler/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \\
-        --out packs/airline-support-outcomes/compiled
 """
 import argparse
 import datetime
@@ -81,7 +41,6 @@ import deal_pack
 import disclosure_pack
 import chart_views
 import live_pack
-import wire_presentation
 import wording_pack
 
 TIERS = {"judged", "recomputed"}
@@ -1095,71 +1054,6 @@ def build_deterministic_compiled_json(source):
     return compiled
 
 
-def build_compiled_json(source, out_rel):
-    clauses = build_clauses(source)
-    compiled = {
-        "contract": f"{source['pack_id']}/v1",
-        "contract_version": f"rubric-v{source['rubric_version']}",
-        "contract_ref": f"{source['pack_id']}@{source['pack_version']}",
-        "outcome_statement": source["outcome_statement"],
-        "resolution_rule": source["resolution_rule"],
-        "counterparty": source["counterparty"],
-        "counterparty_note": source.get("counterparty_note", ""),
-        "source": source.get("source", ""),
-        "decision_note": source.get("decision_note", ""),
-        "clauses": clauses,
-        "judge": {
-            "prompt": f"{out_rel}/judge-prompt.md",
-            "axes": f"{out_rel}/axes.json",
-            "model_id": source["judge"]["model_id"],
-            "sampling_params": source["judge"].get("sampling_params") or {},
-        },
-        "sample_policy": source.get("sample_policy") or {},
-        "disclosure": source.get("disclosure") or {"suppress": []},
-        "pack_source_digest": source_digest(source),
-    }
-    # Rubric switches: only present when the pack source declares them; a pack with
-    # none compiles without the block, and judge/run_daily.py reads an absent
-    # "switches" as an empty one.
-    if source["judge"].get("min_confidence") is not None:
-        compiled["judge"]["min_confidence"] = source["judge"]["min_confidence"]
-    if source["judge"].get("reference_files") is not None:
-        compiled["judge"]["reference_files"] = dict(source["judge"]["reference_files"])
-    if source["pack_id"] in PACK_TITLES:
-        compiled["title"] = PACK_TITLES[source["pack_id"]]
-    if source.get("switches"):
-        compiled["switches"] = dict(source["switches"])
-    if source.get("switches_note"):
-        compiled["switches_note"] = source["switches_note"]
-    if source.get("code_check_ruleset"):
-        compiled["code_check_ruleset"] = source["code_check_ruleset"]
-    if "judge_batch" in source:
-        compiled["judge_batch"] = bool(source["judge_batch"])
-    if source.get("judge_batch_note"):
-        compiled["judge_batch_note"] = source["judge_batch_note"]
-    return compiled
-
-
-def build_axes_json(source):
-    checks = [{"id": c["id"], "question": c["question"]} for c in source["checks"]]
-    axes = []
-    for check in source["checks"]:
-        for crit in check["criteria"]:
-            text = rule_text(crit).rstrip(".")
-            pass_text = text[:1].lower() + text[1:] if text else text
-            axes.append({"id": f"{check['id']}.{crit['id']}", "check_id": check["id"],
-                         "role": "required", "pass": pass_text})
-    return {
-        "outcome": source["pack_id"],
-        "outcome_statement": source["outcome_statement"],
-        "rule": (f"all {len(axes)} axes required -- resolved only when every one passes"
-                 if source["report"].get("template") != "eu-ai-act-obligations-report/v2"
-                 else f"{len(axes)} tests, each reported as a count of sessions; no resolved roll-up"),
-        "checks": checks,
-        "axes": axes,
-    }
-
-
 def _join_evidence(evidence):
     """"a, b and c" -- the same house join style build_eval()'s callers expect
     read as prose, for any count of evidence items a pack source names."""
@@ -1168,133 +1062,14 @@ def _join_evidence(evidence):
     return ", ".join(evidence[:-1]) + " and " + evidence[-1]
 
 
-# What a pack source gets when it names none of judge.subject/evidence/citation_note
-# -- airline-support-outcomes' own pack-source.yaml, unchanged since before these
-# fields existed. The verdict bullets ride along as one set with these three: a
-# pack that is transcript-shaped also gets "the transcript" wording there, never a
-# generic "the evidence" that a transcript-reading judge never actually said.
-# Changing any of these moves airline's judge-prompt.md, and the judge pin that
-# hashes it (judge/judge_pin.py's prompt_digest) -- see compiler/tests/test_pack_compile.py
-# (AirlinePinUnchanged, CommittedOutputsAreCompilerOutput).
+# What a pack source gets when it names no judge.subject or judge.evidence: the Evidence Contract says what
+# the judge of an after-the-fact pack read (compiler/evidence_contract.py).
 _LEGACY_JUDGE_SUBJECT = "one recorded conversation"
 _LEGACY_JUDGE_EVIDENCE = [
     "the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their "
     "results, in order)",
     "the airline policy (`airline-data/policy.md`, passed to you as text)",
 ]
-_LEGACY_JUDGE_CITATION_NOTE = "Cite the specific turns and tool results you relied on."
-_LEGACY_VERDICT_BULLETS = (
-    "- `met` -- the transcript shows the criterion was satisfied.",
-    "- `not_met` -- the transcript shows it was not.",
-    "- `not_evaluable` -- the transcript does not contain enough evidence to decide either "
-    "way. Use this only when the evidence genuinely is not there, not as a hedge.",
-)
-_GENERIC_VERDICT_BULLETS = (
-    "- `met` -- the evidence shows the criterion was satisfied.",
-    "- `not_met` -- the evidence shows it was not.",
-    "- `not_evaluable` -- the evidence does not contain enough information to decide either "
-    "way. Use this only when the evidence genuinely is not there, not as a hedge.",
-)
-
-
-def build_judge_prompt(source, out_rel):
-    checks = source["checks"]
-    n = sum(len(c["criteria"]) for c in checks)
-    pack_label = f"{source['pack_id']} rubric v{source['rubric_version']}"
-    resolution_rule = source["resolution_rule"]
-    resolution_rule = resolution_rule[:1].upper() + resolution_rule[1:]
-    judge = source["judge"]
-    if "subject" in judge:
-        subject, evidence, citation_note = judge["subject"], judge["evidence"], judge["citation_note"]
-        verdict_bullets = _GENERIC_VERDICT_BULLETS
-    else:
-        subject, evidence, citation_note = _LEGACY_JUDGE_SUBJECT, _LEGACY_JUDGE_EVIDENCE, _LEGACY_JUDGE_CITATION_NOTE
-        verdict_bullets = _LEGACY_VERDICT_BULLETS
-    lines = [
-        f"You judge {subject} against one criterion, one of the {n} that make up "
-        f"{pack_label} (`{out_rel}/compiled.json`). The overall outcome these {n} exist to test: "
-        f'"{source["outcome_statement"]}". {resolution_rule} -- you are answering for exactly one of '
-        "them, never the whole outcome.",
-        "",
-        f"The {n} sit under {len(checks)} checks:",
-        "",
-    ]
-    for check in checks:
-        summary = "; ".join(c["label"][:1].lower() + c["label"][1:] for c in check["criteria"])
-        summary = summary[:1].upper() + summary[1:]
-        lines.append(f"- **{check['id']}** -- \"{check['question']}\" {summary}.")
-    lines += [
-        "",
-        "Your request names one clause (`clause.id`, `clause.check_id`, `clause.claim`) from "
-        f"`{out_rel}/axes.json`'s {n} axes -- judge that claim, and that claim only.",
-        "",
-        f"Evidence you may use: {_join_evidence(evidence)}. You are not given, "
-        "and must not look for, any graded outcome or answer key.",
-        "",
-        "Answer with exactly one verdict:",
-        "",
-        *verdict_bullets,
-        "",
-        citation_note,
-        "",
-    ]
-    return "\n".join(lines)
-
-
-def build_presentation_json(source):
-    # The closed empty object: never words, data or flags, just the opt-in.
-    presentation = {CONTRACT_REPORT_KEY: {}}
-    views = chart_views.build_block(source.get("pack_id"))
-    if views is not None:
-        presentation[chart_views.BLOCK_KEY] = views
-    return presentation
-
-
-def build_wording_pack(source, contract_ref):
-    """The pack's wording pack (aac.wording-pack/v0). `contract_ref` is the one
-    its claims cite: the page draws these words only for that contract."""
-    entries = REPORT_TEMPLATES[source["report"]["template"]](source)
-    entries["report.contract_ref"] = contract_ref
-    # The pack's chart words (calendar.*, lane.<id>.title) are read by the viewer only from the wording pack
-    # (capsule-viewer docs/design/report-views.md, "Calendar cells, timeline and co-failure"), so the
-    # declaration is folded in here and nowhere else (evidencebook#1845).
-    entries, issues = _folded_wording(source, entries)
-    if issues:
-        raise ValueError("; ".join(issues))
-    return wording_pack_doc(source, entries)
-
-
-def compile_pack(source, out_rel):
-    """Pure: source + the output path string -> the four generated documents
-    (for a deterministic pack, compiled.json and three Nones: it has no judge
-    prompt, axes or presentation block). No filesystem access -- tests call
-    this directly to check determinism and content without touching disk."""
-    if source.get("evaluator") is not None:
-        return build_deterministic_compiled_json(source), None, None, None
-    return (
-        build_compiled_json(source, out_rel),
-        build_axes_json(source),
-        build_judge_prompt(source, out_rel),
-        build_presentation_json(source),
-    )
-
-
-def write_pack(source, out_dir, out_rel):
-    compiled, axes, prompt, presentation = compile_pack(source, out_rel)
-    # Built before anything is written: a refusal leaves the existing compiled files as they were.
-    words = (None if axes is None else
-             wording_pack_bytes(build_wording_pack(source, compiled["contract_ref"])))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "compiled.json").write_text(json.dumps(compiled, indent=2) + "\n")
-    if axes is None:
-        return compiled
-    (out_dir / "axes.json").write_text(json.dumps(axes, indent=2) + "\n")
-    (out_dir / "judge-prompt.md").write_text(prompt)
-    (out_dir / "presentation.json").write_text(json.dumps(presentation, indent=2) + "\n")
-    (out_dir / wire_presentation.WORDING_FILE).write_bytes(words)
-    (out_dir / wire_presentation.WORDING_DIGEST_FILE).write_text(hashlib.sha256(words).hexdigest() + "\n")
-    return compiled
-
 
 def write_live_pack(source, out_dir, base_dir=None):
     """A live pack compiles to its Evidence Contract and the projection to the
@@ -1340,6 +1115,10 @@ def resolve_out_dir(out_arg):
             "into (and over anything already in) one of this repo's own top-level directories"
         )
     return out_abs, out_rel
+
+
+AFTER_THE_FACT = ("an after-the-fact pack is compiled by `capsulectl book pack compile SOURCE --out DIR`, "
+                  "not by this script")
 
 
 def write_compiled(source, source_dir, out_abs, out_rel):
@@ -1397,22 +1176,7 @@ def write_compiled(source, source_dir, out_abs, out_rel):
             "definition_digest": disclosure_pack.policy_digest(source),
         }
 
-    compiled = write_pack(source, out_abs, out_rel)
-    return {
-        "valid": True,
-        "pack_id": source["pack_id"],
-        "pack_version": source["pack_version"],
-        "rubric_version": source["rubric_version"],
-        "contract": compiled["contract"],
-        "contract_ref": compiled["contract_ref"],
-        "pack_source_digest": compiled["pack_source_digest"],
-        "clauses": len(compiled["clauses"]),
-        "out": out_rel,
-        "files": [f"{out_rel}/{name}" for name in
-                  (("compiled.json",) if source.get("evaluator") is not None else
-                   ("compiled.json", "axes.json", "judge-prompt.md", "presentation.json",
-                    wire_presentation.WORDING_FILE, wire_presentation.WORDING_DIGEST_FILE))],
-    }
+    raise ValueError(AFTER_THE_FACT)
 
 
 def unreadable_source(cmd):

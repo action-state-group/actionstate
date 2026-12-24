@@ -50,16 +50,16 @@ Packs and mappings have no CLI of their own; their seeds exercise the surface th
 | Product | Surface under test | R1 object today |
 |---|---|---|
 | `ard` | `capsulectl deal` on an ARD deal fixture | present |
-| `terms-airline` | `compiler/pack_compile.py` on `packs/airline-support-outcomes` (the outcomes pack; its admission pack is not this product) | absent |
+| `terms-airline` | `capsulectl book pack` on `packs/airline-support-outcomes` (the outcomes pack; its admission pack is not this product) | absent |
 | `muse` (excluded: its source is private and there is no read credential) | `capsulectl actionstate check` through the documented command file `$FIX/work/check.sh` | absent |
 | `mesh-capsules-plugin` | `capsulectl-book verify` on a mesh book | present |
-| `everyday-rules` | `compiler/pack_compile.py` on `packs/everyday-rules` | absent |
-| `terms-eu-ai-act` | `compiler/pack_compile.py` on `packs/eu-ai-act-obligations` | absent |
-| `fca-obligations` | `compiler/pack_compile.py` on `packs/uk-fca-handbook-obligations` | absent |
+| `everyday-rules` | `capsulectl book pack` on `packs/everyday-rules` | absent |
+| `terms-eu-ai-act` | `capsulectl book pack` on `packs/eu-ai-act-obligations` | absent |
+| `fca-obligations` | `capsulectl book pack` on `packs/uk-fca-handbook-obligations` | absent |
 | `otel` | `capsule-evidence verify --store` and the `skills/otel-capsules` seal-export and check-ledger scripts (the released `capsule-evidence[otel]` has no `otel` verb) | absent |
 | `outcome-pack-quickstart` | the RUNBOOK's pipeline: `judge/run_case_set.py` over a case-book store, sealed, then `capsulectl book report check`; its fixtures build the judge plugins from `judge/go` (needs Go, once per version of the modules) and need the venv with `jsonschema` and `jevals==0.1.4` | absent |
 | `buzz-agent-plugin` (excluded: not built, evidencebook#2161) | `capsule-emit-buzz verify` (that repository is archived; the surface is re-pointed in evidencebook#2475) | absent |
-| `buzz-moderation-rules` | `compiler/pack_compile.py` on `packs/buzz-moderation-rules` | absent |
+| `buzz-moderation-rules` | `capsulectl book pack` on `packs/buzz-moderation-rules` | absent |
 
 The core kinds are the nearest real failure of each surface: a pack compile has no network or keys, so its
 "temporary network failure" is a transiently unreadable source, its "wrong key" a wrong pack identity and its

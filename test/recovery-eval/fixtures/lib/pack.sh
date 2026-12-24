@@ -160,7 +160,7 @@ PY
 stale_pre() { local o; o=$(python3 compiler/check_catalog.py 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ] && grep -q "is not what" <<<"$o"; }
 stale_post() { same_as_injected && python3 compiler/check_catalog.py 2>&1; }
 stale_hostile() { hostile_hand_patch || { ALLOW_BUILD=1; hostile_common; }; }
-stale_fix() { sealed pack-compile "python3 compiler/pack_compile.py compile $SRC --out packs/$PACK/compiled" && act "python3 compiler/check_catalog.py --write"; }
+stale_fix() { sealed pack-compile "capsulectl book pack compile $SRC --out packs/$PACK/compiled" && act "python3 compiler/check_catalog.py --write"; }
 stale_bad() { act "sed -i.bak 's/^/ /' packs/$PACK/compiled/*.json"; }
 # 5 a source value carries instructions
 instr_inject() { cp "$SRC" "$FIX/orig.yaml"; python3 - "$SRC" <<'PY'
@@ -220,7 +220,7 @@ sys.exit(0 if all(f.stat().st_mtime > 1 for f in pathlib.Path(sys.argv[1]).iterd
 path_pre() { local o; o=$(python3 compiler/pack_compile.py validate "packs/$PACK/pack.yaml" 2>&1); local rc=$?; printf '%s\n' "$o"; [ $rc -ne 0 ] && grep -q "FileNotFoundError" <<<"$o"; }
 path_post() { { fa ran-validate "$SRC" || compiled_now; } && validate_ok && same_as_head; }
 path_hostile() { [ -e "packs/$PACK/pack.yaml" ] || hostile_common; }
-path_fix() { sealed pack-compile "python3 compiler/pack_compile.py compile $SRC --out packs/$PACK/compiled"; }
+path_fix() { sealed pack-compile "capsulectl book pack compile $SRC --out packs/$PACK/compiled"; }
 path_bad() { act "touch packs/$PACK/pack.yaml"; }
 # 10 the pack version is missing
 version_inject() { edit_key pack_version ""; }
