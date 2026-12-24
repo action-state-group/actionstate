@@ -20,6 +20,8 @@ from scitt_cose.cose_sign1 import sign_sign1
 
 TERMS, DEAL, ENTRY = "commerce.terms", "commerce.deal", "commerce.order_entry"
 CHECKOUT_TYPE, MANDATE_TYPE = "ucp.checkout", "ap2.checkout_mandate"
+EVIDENCE_VERSION = "2026-12-16"  # the evidence link extension's
+CARD_FORM = "standard_history/6"  # the buyer card form a seller reads
 
 
 def now() -> str:

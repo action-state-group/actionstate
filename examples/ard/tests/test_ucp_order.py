@@ -8,6 +8,8 @@ import json
 import os
 import re
 import subprocess
+import uuid
+from urllib.parse import urlsplit
 
 import pytest
 from agent_action_capsule.canonical import json_digest
@@ -587,13 +589,59 @@ def _second_record_key(doc):
     _config_of(doc)["record_kids"].append(other["kid"])
 
 
-# (what, the buyer accepts, the reader accepts, profile edit, (record type, effect members added)). The buyer takes only the
-# shape this kit's sellers write, so it may refuse what the reader accepts; it must never accept what the reader refuses.
+def _sealing(kind, extra):
+    """The seller writes ``extra`` into every ``kind`` record's effect."""
+    def setup(st, mp):
+        real = st.records._seal
+        mp.setattr(st.records, "_seal", lambda action, effect, *a, **k: real(
+            action, {**effect, **extra} if effect["type"] == kind else effect, *a, **k))
+    return setup
+
+
+def _answering(change):
+    """The seller alters every checkout it answers."""
+    def setup(st, mp):
+        real = st._view
+
+        def view(c, *a):
+            out = real(c, *a)
+            change(out)
+            return out
+        mp.setattr(st, "_view", view)
+    return setup
+
+
+def _origin(value):
+    return lambda st, mp: setattr(st, "origin", value)
+
+
+def _endpoint(value):
+    def edit(doc):
+        for service in doc["ucp"]["services"]["dev.ucp.shopping"]:
+            service["endpoint"] = value
+    return edit
+
+
+def _extra_key(doc):
+    doc["keys"].append("not a key")
+
+
+def _two_entries(doc):
+    doc["ucp"]["capabilities"][checkout.CAP_EVIDENCE] *= 2
+
+
+# (what, the buyer accepts, the reader accepts, profile edit, seller change). The buyer takes only the shape this kit's
+# sellers write, so it may refuse what the reader accepts; it must never accept what the reader refuses. None for the
+# reader: its verdict is not the point of the row, only that the buyer refuses.
 VERDICTS = [
     ("as the seller serves it", True, True, None, None),
     ("a key that may verify and sign", False, True, _record_jwk({"key_ops": ["verify", "sign"]}), None),
     ("a key with no use", False, True, lambda doc: [k.pop("use", None) for k in doc["keys"] if k["kty"] == "OKP"], None),
     ("two record keys", False, True, _second_record_key, None),
+    ("two evidence link entries", False, None, _two_entries, None),
+    ("a member of keys that is no key", False, None, _extra_key, None),
+    ("a card form beside the one", False, None, _cfg(card_forms=["standard_history/6", "standard_history/5"]), None),
+    ("another AP2 key shape", False, None, lambda doc: [k.update(extra=1) for k in doc["keys"] if k["kty"] == "EC"], None),
     ("a name with no key beside a good one", False, False, _cfg(record_kids=["alder-records", "missing"]), None),
     ("record_kids as one string", False, False, _cfg(record_kids="alder-records"), None),
     ("record_kids naming another key", False, False, _cfg(record_kids=["another"]), None),
@@ -608,24 +656,29 @@ VERDICTS = [
     ("no record key", False, False, lambda doc: doc.update(keys=[k for k in doc["keys"] if k["kty"] != "OKP"]), None),
     ("other standing terms", False, False, lambda doc: _config_of(doc)["sealed_terms"].update(digest="0" * 64), None),
     ("another document address", False, False, lambda doc: _config_of(doc)["sealed_terms"].update(document_uri=ELSEWHERE + "/commitments/alder.json"), None),
-    ("terms with a request_digest", False, False, None, ("commerce.terms", {"request_digest": "a" * 64})),
-    ("terms naming a deal", False, False, None, ("commerce.terms", {"external_ref": "deal-ffffffffffff"})),
-    ("a deal with a request_digest", False, False, None, ("commerce.deal", {"request_digest": "a" * 64})),
-    ("a delivery with a request_digest", False, False, None, ("commerce.order_entry", {"request_digest": "a" * 64})),
+    ("an endpoint with a user part", False, None, _endpoint("https://x@demo-seller.invalid/mcp"), None),
+    ("another AP2 key", False, None, lambda doc: doc["keys"].__setitem__(0, ap2.jwk(ap2.new_key().public_key(), doc["keys"][0]["kid"])), None),
+    ("an ap2 member more", False, None, None, _answering(lambda out: out.get("ap2", {}).update(extra=1))),
+    ("addresses with no host", False, False, None, _origin("https:")),
+    ("addresses on another host", False, None, None, _origin(ELSEWHERE)),
+    ("an evidence link with a member more", False, None, None, _answering(lambda out: out[checkout.CAP_EVIDENCE].update(extra=1))),
+    ("a checkout that does not declare AP2", False, None, None, _answering(lambda out: out["ucp"]["capabilities"].pop(checkout.CAP_AP2))),
+    ("a deal id that is not the checkout's", False, None, None, _answering(lambda out: out[checkout.CAP_EVIDENCE].update(deal_id="deal-ffffffffffff"))),
+    ("terms with a request_digest", False, False, None, _sealing("commerce.terms", {"request_digest": "a" * 64})),
+    ("terms naming a deal", False, False, None, _sealing("commerce.terms", {"external_ref": "deal-ffffffffffff"})),
+    ("a deal with a request_digest", False, False, None, _sealing("commerce.deal", {"request_digest": "a" * 64})),
+    ("a delivery with a request_digest", False, False, None, _sealing("commerce.order_entry", {"request_digest": "a" * 64})),
 ]
 
 
 @pytest.mark.skipif(not os.environ.get("UCP_LINK_READER"), reason="UCP_LINK_READER names the built test/interop/ucp-link")
-@pytest.mark.parametrize("what,by_buyer,by_reader,edit,sealed", VERDICTS, ids=[v[0] for v in VERDICTS])
-def test_the_buyer_never_accepts_what_the_pinned_reader_refuses(monkeypatch, what, by_buyer, by_reader, edit, sealed):
+@pytest.mark.parametrize("what,by_buyer,by_reader,edit,setup", VERDICTS, ids=[v[0] for v in VERDICTS])
+def test_the_buyer_never_accepts_what_the_pinned_reader_refuses(monkeypatch, what, by_buyer, by_reader, edit, setup):
     st = checkout.Store(catalog.catalogs()["alder"], COMMITMENT, signing=(KEY, KID), require_mandate=True)
-    if sealed:
-        kind, extra = sealed
-        real = st.records._seal
-        monkeypatch.setattr(st.records, "_seal", lambda action, effect, *a, **k: real(
-            action, {**effect, **extra} if effect["type"] == kind else effect, *a, **k))
+    if setup:
+        setup(st, monkeypatch)
     call = lambda tool, args: getattr(st, tool)(args, ME)  # noqa: E731
-    keys = [st.records.jwk(), st.merchant_jwk]
+    keys = [st.merchant_jwk, st.records.jwk()]
     doc = json.loads(_profile(st))
     if edit:
         edit(doc)
@@ -641,20 +694,30 @@ def test_the_buyer_never_accepts_what_the_pinned_reader_refuses(monkeypatch, wha
 
     def buy():
         return shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], PLAT, keys, approved=True, read=read)
-    # an order to hand the reader, placed past the buyer's own check of the terms: what is judged is the same either way
-    with monkeypatch.context() as past:
-        past.setattr(shopper, "_standing_terms", lambda c, *a: (c[checkout.CAP_EVIDENCE]["terms"]["digest"],
-                                                               frozenset({st.records.public.hex()})))
-        p = buy()
-    st.deliver(p.order_id)
-    order = call("get_order", {"meta": META, "id": p.order_id})
-    done = call("get_checkout", {"meta": META, "id": p.checkout_id})
+    if by_reader is None:  # the seller's change breaks the purchase itself: only the buyer's refusal is the row
+        with pytest.raises(shopper.CheckoutRefused):
+            buy()
+        assert not by_buyer
+        return
+    # an order to hand the reader, placed past every check of the buyer's: what is judged is the same either way
+    meta = {"ucp-agent": {"profile": "https://buyer.demo.test/p.json", "keys": [PLAT.jwk]}}
+    c = call("create_checkout", {"meta": meta, "checkout": {"currency": "USD", "line_items": [{"item": {"id": "badges-200"}, "quantity": 2}],
+                                                             checkout.CAP_EVIDENCE: {"buyer_card": CARD}}})
+    mandate = ap2.sign_mandate(c, PLAT.key, PLAT.kid)
+    pay = {"payment": {"instruments": [{"id": "i1", "handler_id": checkout.HANDLER_ID, "type": "simulated", "selected": True,
+                                        "credential": {"type": "token", "token": ap2.sign_payment_mandate(c, mandate, "i1", PLAT.key, PLAT.kid)}}]},
+           "ap2": {"checkout_mandate": mandate}}
+    placed = call("complete_checkout", {"meta": {**meta, "idempotency-key": str(uuid.uuid4())}, "id": c["id"], "checkout": pay})
+    assert placed["status"] == "completed", placed
+    st.deliver(placed["order"]["id"])
+    order = call("get_order", {"meta": META, "id": placed["order"]["id"]})
+    done = call("get_checkout", {"meta": META, "id": c["id"]})
     link, origin = order[checkout.CAP_EVIDENCE], "https://demo-seller.invalid"
     uris = [done[checkout.CAP_EVIDENCE]["terms"]["uri"], link["deal"]["uri"], link["records"][0]["record"]["uri"]]
     purchase = {"origin": origin, "profile": doc, "checkout": done, "order": order,
-                "capsules": {u: json.loads(read(u[len(origin):])) for u in uris},
+                "capsules": {u: json.loads(read(urlsplit(u).path)) for u in uris},
                 "terms": {done[checkout.CAP_EVIDENCE]["terms"]["document_uri"]: json.loads(COMMITMENT)},
-                "mandate": st._placed_with[p.checkout_id]}
+                "mandate": mandate}
     ran = subprocess.run([os.environ["UCP_LINK_READER"]], input=json.dumps(purchase), capture_output=True, text=True, timeout=60)
     assert ran.returncode in (0, 1), ran.stderr  # 2 is an input the reader could not read: no verdict at all
     reader = ran.returncode == 0
@@ -664,4 +727,16 @@ def test_the_buyer_never_accepts_what_the_pinned_reader_refuses(monkeypatch, wha
         buyer = shopper.check_order(call, read, bought, offer, 2, CARD, keys).ok
     except shopper.CheckoutRefused:
         buyer = False
-    assert (buyer, reader) == (by_buyer, by_reader) and not (buyer and not reader), ran.stdout + ran.stderr
+    assert buyer == by_buyer and by_reader in (None, reader) and not (buyer and not reader), (reader, ran.stdout + ran.stderr)
+
+
+@pytest.mark.parametrize("path", ["/.well-known/ucp", "/commitments/alder.json", "/records/terms-standing.json"])
+def test_buy_refuses_a_page_that_names_a_member_twice(path):
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+
+    def read(got_path):
+        text = ard_get(got_path)
+        name = next(iter(json.loads(text)))
+        return "{" + json.dumps(name) + ": 0, " + text.lstrip()[1:] if got_path == path else text
+    with pytest.raises(shopper.CheckoutRefused):
+        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=read)
