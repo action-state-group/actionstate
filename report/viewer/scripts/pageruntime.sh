@@ -289,6 +289,15 @@ if [ "$mode" = write ]; then
   grep -q "^const Commit = \"$commit\"$" "$source_go"
   grep -q "^const TsTree = \"$tree\"$" "$source_go"
   echo "pageruntime: wrote the runtime built at $commit (ts/ tree $tree, sha256 $sum); commit go/pageruntime and go/emitter/runtime-style-hashes.txt"
+  # The notices are written by hand: name each row whose version is not the one just bundled.
+  python3 -I - "$dir/THIRD_PARTY_NOTICES.md" "$work/tree/${prefix}ts/package-lock.json" <<'PY'
+import json, re, sys
+packages = json.load(open(sys.argv[2]))["packages"]
+for name, stated in re.findall(r"^\| (@?[a-z0-9/-]+)(?: \([^|]*\))? \| ([0-9][^ |]*) \|", open(sys.argv[1]).read(), re.M):
+    bundled = packages.get("node_modules/" + name, {}).get("version", "none")
+    if bundled != stated:
+        print(f"pageruntime: THIRD_PARTY_NOTICES.md states {name} {stated}, the runtime bundles {bundled}: correct the row", file=sys.stderr)
+PY
   exit 0
 fi
 
