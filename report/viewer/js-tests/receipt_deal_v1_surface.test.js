@@ -1463,9 +1463,13 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     expect((await state([{ kind: "invalid", name: null, at: null }]))[0]).toBe(
       "failed",
     );
-    expect(
-      (await state([{ kind: "not-independent", name: null, at: null }]))[0],
-    ).toBe("not_checked");
+    const self = await state([
+      { kind: "not-independent", name: null, at: null },
+    ]);
+    expect(self).toEqual([
+      "not_checked",
+      "Not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's",
+    ]);
     // A signer no list names is a key, never another party (#1482).
     const unlisted = await state([
       { kind: "unresolved-signer", name: null, at: null },

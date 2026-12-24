@@ -2554,7 +2554,7 @@ it("each conversation offers a spot check: one three-column card per rule with a
   expect(card.textContent).not.toContain("blind judge");
 });
 
-it("draws the red withheld mark once, in the assurance cell of the one claim sealed WITHHELD, and on no other claim", async () => {
+it("draws the red withheld mark on the rule row and in the assurance cell of the one claim sealed WITHHELD, and on no other claim", async () => {
   const source = fixture("outcome-report-bundle.json");
   const resultDoc = ((source.disclosures as Obj).result as Obj)
     .agent_input as Obj;
@@ -2583,11 +2583,18 @@ it("draws the red withheld mark once, in the assurance cell of the one claim sea
   for (const conv of root.querySelectorAll<HTMLElement>("details.conv"))
     if (conv.dataset.conversation === first) proofs(open(conv));
   const marks = root.querySelectorAll<HTMLElement>('[data-mark="withheld"]');
-  expect(marks).toHaveLength(1);
-  expect(marks[0]!.closest("td")?.dataset.status).toBe("WITHHELD");
+  expect(marks).toHaveLength(2);
+  const [row, proof] = [...marks].sort((a) =>
+    a.closest("[data-claim-ref]") === null ? 1 : -1,
+  );
+  expect(row!.closest("[data-claim-ref]")?.getAttribute("data-claim-ref")).toBe(
+    claims[0]!.id,
+  );
+  expect(proof!.closest("td")?.dataset.status).toBe("WITHHELD");
   // The mark says only that; the digests it cites are listed in the trust
   // section, the one place a hash is printed.
-  expect(marks[0]!.textContent).toBe("Withheld by the holder");
+  for (const mark of marks)
+    expect(mark.textContent).toBe("Withheld by the holder");
   expect(
     root.querySelector('[data-section="trust"] .wh-cites li')!.textContent,
   ).toContain("Withheld by the holder · cites ");

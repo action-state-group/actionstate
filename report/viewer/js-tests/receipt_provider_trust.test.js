@@ -221,7 +221,7 @@ describe("the provider receipt's trust section (#832)", () => {
     const other = await draw({ countersignatures, countersigned: [{ kind: "resolved", name: "x" }] });
     expect(other.state("countersigned")).toBe("passed");
     const own = await draw({ countersignatures, countersigned: [{ kind: "not-independent" }] });
-    expect(own.note("countersigned")).toContain("This file carries a countersignature this page checked, but it was made with this node's own key, not anyone else's.");
+    expect(own.note("countersigned")).toContain("This file carries a countersignature this page checked, but it is not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's.");
   });
 
   // A key match can only downgrade a signer, so an unmatched one is never called independent or another party (#1482).
@@ -229,7 +229,7 @@ describe("the provider receipt's trust section (#832)", () => {
   it.each([
     ["resolved", "This file carries a countersignature this page checked. The key that made it is not tied to any record key in this file."],
     ["unresolved-signer", "This file carries a countersignature this page checked, from a key it cannot name and cannot tie to any record key in this file."],
-    ["not-independent", "This file carries a countersignature this page checked, but it was made with this node's own key, not anyone else's."],
+    ["not-independent", "This file carries a countersignature this page checked, but it is not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's."],
     ["invalid", "A countersignature in this file did not verify."],
     ["unverified", "This file carries a countersignature this page could not check."],
   ])("a %s countersigner's row is titled Countersignature and says what was found", async (kind, note) => {
@@ -239,6 +239,15 @@ describe("the provider receipt's trust section (#832)", () => {
     expect(p.note("countersigned").split(" | ")[0]).toBe(note);
     if (kind === "resolved" || kind === "unresolved-signer")
       expect(p.row("countersigned").textContent).not.toMatch(/independent|anyone else/i);
+  });
+
+  it("a book signed with more than one key: the same not-independent reason (#1936)", async () => {
+    const p = await draw({
+      countersignatures: [{ value: {}, status: "unverified" }],
+      countersigned: [{ kind: "not-independent" }],
+      edit: (b) => { b.records[0].key_id = "f".repeat(64); },
+    });
+    expect(p.note("countersigned")).toContain("This file carries a countersignature this page checked, but it is not independent: signed by a key that signs a record in this Bundle, or by one named as its producer's.");
   });
 
   it("records that name no key: said so, with no key and no claim of who made them", async () => {
