@@ -371,7 +371,7 @@ func TestTheMoveNeverOffersAWayBack(t *testing.T) {
 	assert.Contains(t, strings.Join(strings.Fields(help), " "), "Moving it is one-way. The backup, <store>.v1.bak, is there for the move itself: don't put it back. Going on from the older copy signs a second history, which the witness refuses and others can prove. If the move stops part-way, the error says why; fix that and run the same command again, which picks up where it stopped.")
 	_, err = invoke(t, "", "--profile", "deal", "deal", "set-version", "x-deal-v1")
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "x-deal-v1 deals need this deal store in a new layout. The move is one-way: afterwards older capsulectl builds, including one an app such as Muse or Goose bundles, will not open the store. A backup is written to "+p.Connection.Database+".v1.bak for the move itself; don't put it back afterwards. If the move stops part-way, the error says why; fix that and run the same command again. Your open deals keep working. Run again with --migrate to move it.")
+	assert.Contains(t, err.Error(), "x-deal-v1 deals need this deal store in a new layout. The move is one-way: afterwards older capsulectl builds, including one an app such as Muse or Goose bundles, will not open the store. A backup is written to "+p.Connection.Database+".v1.bak for the move itself; don't put it back afterwards. If the move stops part-way, the error says why; fix that and run the same command again. Your open deals keep working. Nothing was changed. If the person wants the move, run again with --migrate.")
 }
 
 type storedTickLeaves struct {

@@ -365,7 +365,7 @@ func dealHostCommands() *cobra.Command {
 		if raw, err := readSetting(seedPath); err != nil {
 			return err
 		} else if _, err := parseKeyFile(raw); err != nil {
-			return cli.InputError("the host's key " + seedPath + " is not a readable key: remove it and run `deal host init` again")
+			return cli.InputError("the host's key " + seedPath + " is not a readable key. The person can remove it and run `deal host init` again.")
 		}
 		suffix, err := randomHex(8)
 		if err != nil {
@@ -403,7 +403,7 @@ func dealHostCommands() *cobra.Command {
 			return err
 		}
 		if strings.TrimRight(accept, "/") != hs.Endpoint {
-			return cli.InputError("this host names " + hs.Endpoint + " as its witness. Joining accepts it: run again with --accept-witness " + hs.Endpoint + ". " + hostGives)
+			return cli.InputError("this host names " + hs.Endpoint + " as its witness, and joining accepts it. If the person accepts that witness, run again with --accept-witness " + hs.Endpoint + ". " + hostGives)
 		}
 		return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 			p, err := s.cadenceProfile()
@@ -446,7 +446,7 @@ func (s *dealSession) refuseUnjoinable(ctx context.Context, p cli.Profile) error
 	if migrated, err := c.Migrated(ctx); err != nil {
 		return err
 	} else if !migrated {
-		return cli.InputError("this profile's store is the legacy x-deal-v0 layout, whose proofs a host stamp does not carry: move it to x-deal-v1 first (`deal set-version x-deal-v1 --migrate`)")
+		return cli.InputError("this profile's store is the legacy x-deal-v0 layout, whose proofs a host stamp does not carry. The person can move it first, one-way: `deal set-version x-deal-v1 --migrate`.")
 	}
 	service, err := cli.ServiceID(p)
 	if err != nil || service == "" {

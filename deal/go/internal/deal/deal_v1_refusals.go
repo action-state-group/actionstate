@@ -64,7 +64,7 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 		return "deal " + a[0] + " has no deal book yet: it opens at your agreement (`deal agree`)"
 	}},
 	dealapi.CodeRecordRetry: {0, func([]string) string {
-		return "the deal book kept changing while the record was sealed; run the command again"
+		return "the deal book kept changing, so this record was not written; run the command again"
 	}},
 	dealapi.CodeNoAgreement: {1, func(a []string) string {
 		return "deal " + a[0] + " has no agreement of yours yet: `deal agree` opens your deal book"

@@ -181,7 +181,7 @@ func (s shSettings) sharesRulesVerdict() bool {
 
 // errNoHolderKind is the refusal of a card with no declaration.
 func errNoHolderKind() error {
-	return cli.InputError("no holder kind is declared, so there is no History card: run `deal standard-history declare --holder-kind person|node`")
+	return cli.InputError("no holder kind is declared, so there is no History card. The person says which they are: `deal standard-history declare --holder-kind person|node`.")
 }
 
 func shDir(p cli.Profile) (string, error) {
@@ -473,7 +473,7 @@ func shCardCommand() *cobra.Command {
 			if !c.Flags().Changed("derivation") && errors.Is(err, errNotMigratedForCard) {
 				// The default card counts x-deal-v1 deals, which this store's
 				// older layout cannot hold: say both ways on.
-				return cli.InputError("the History card counts x-deal-v1 deals by default (" + standardhistory.Derivation6 + "), and this deal store is in an older layout that holds none: give --derivation " + standardhistory.Derivation + " for a card of your x-deal-v0 deals, or move the store once with `deal set-version x-deal-v1 --migrate`")
+				return cli.InputError("the History card counts x-deal-v1 deals by default (" + standardhistory.Derivation6 + "), and this deal store is in an older layout that holds none: give --derivation " + standardhistory.Derivation + " for a card of your x-deal-v0 deals. The person can move the store once, one-way: `deal set-version x-deal-v1 --migrate`.")
 			}
 			return err
 		}
@@ -932,7 +932,7 @@ func checkSettingFile(path string) error {
 		return err
 	}
 	if !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 {
-		return cli.InputError(path + " is not an owner-protected regular file: run `chmod 600 " + path + "` (it must not be a link)")
+		return cli.InputError(path + " must be a regular file that only its owner can read or write. If it is a link, the person can replace it with the file itself; otherwise they can run `chmod 600 " + path + "`.")
 	}
 	return nil
 }

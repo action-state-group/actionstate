@@ -49,7 +49,7 @@ func refuseMLDSAPage(ctx context.Context, value map[string]interface{}) error {
 			return nil
 		}
 	}
-	return cli.Hint(cli.ErrInput, "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. If the signer's key is missing, add its cose_key value with `capsulectl profile update --profile NAME --trusted-cose-key KEY`, and repeat the flag for every key already listed, because it replaces the list. For your own store, the value is in record-key.json")
+	return cli.Hint(cli.ErrInput, "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.")
 }
 
 // recordKeys keeps, of keys, those a signature in value names: a page carries

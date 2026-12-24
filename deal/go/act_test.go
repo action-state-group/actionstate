@@ -529,6 +529,12 @@ func TestACallWhoseBookMovedIsMadeAgain(t *testing.T) {
 	got, err := seller.store.Perform(ctx, dealID, in)
 	require.NoError(t, err)
 	assert.Equal(t, uint64(3), got.Seq, "after the statement that took its place")
+	// The refusal says to make the same call again: made once more, it
+	// writes nothing twice.
+	twice, err := seller.store.Perform(ctx, dealID, in)
+	require.NoError(t, err)
+	assert.True(t, twice.Again)
+	assert.Equal(t, got.Seq, twice.Seq)
 
 	// Two of the same statement at once: the second is refused, and made
 	// again it finds the first.

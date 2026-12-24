@@ -149,7 +149,7 @@ func canaryRunCommand() *cobra.Command {
 		if v, err := dealVersionSetting(p); err != nil {
 			return err
 		} else if v != dealVersionV1 {
-			return cli.Hint(cli.ErrInput, "canary: this profile is set to the legacy x-deal-v0, which can no longer start a deal; nothing was sealed. Move it once: capsulectl --profile "+p.Name+" deal set-version x-deal-v1 --migrate (one-way; a backup is kept beside the store), then run the canary again")
+			return cli.Hint(cli.ErrInput, "canary: this profile is set to the legacy x-deal-v0, which can no longer start a deal; nothing was sealed. The person can move it, one-way: `capsulectl --profile "+p.Name+" deal set-version x-deal-v1 --migrate` (a backup is kept), then the canary runs.")
 		}
 		admission, err := canaryFreshAdmission()
 		if err != nil {

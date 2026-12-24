@@ -376,7 +376,7 @@ func (s *Store) gate(ctx context.Context, d *Deal, book []xdealv1.Record, act xd
 // superseded, an approval already used) is decided again by the same call
 // made again.
 func errBookMoved() error {
-	return codedConflict(CodeRecordRetry, "the deal book kept changing while the record was sealed; make the same call again")
+	return codedConflict(CodeRecordRetry, "the deal book kept changing, so this record was not written; make the same call again")
 }
 
 // sealAct seals an act through the deal-book writer: the first-act gate,

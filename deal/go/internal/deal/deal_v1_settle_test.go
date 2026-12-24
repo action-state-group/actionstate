@@ -268,6 +268,65 @@ func TestARefundOnBothSides(t *testing.T) {
 	assert.Contains(t, v1Err(t, append(base, "--status", "settled", "--out", filepath.Join(t.TempDir(), "r2.json"))...), "already refunded")
 }
 
+// The credit write fails after the refund leg is sealed: the same settle run
+// again credits the refund once (actionstate#3174).
+func TestARefundCreditSurvivesARerun(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	paid := dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+
+	h.seller.act(t)
+	received := dealRun(t, "settle", "--deal", h.dealID, "--payment-ref-type", "ln.payment_hash", "--payment-ref", v1LnHash,
+		"--received", "4500", "--receive-fee", "0", "--status", "settled", "--out", filepath.Join(t.TempDir(), "received.json"))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1Intent), "--opening", writeJSON(t, v1Opening))
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"cancel","amount_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
+	require.Equal(t, "pass", out["verdict"], "%v", out)
+	// The refund rests on the cancel check by the check_id deal check printed.
+	cancel := out["check_id"].(string)
+	refundRef := strings.Repeat("71", 32)
+	assert.Contains(t, v1Err(t, "settle", "--deal", h.dealID, "--check", cancel, "--sent", "--payment-ref-type", "ln.payment_hash", "--payment-ref", refundRef), "you do not owe",
+		"without --reverses the seller does not owe the row")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", cancel, "--reverses", received["digest"].(string), "--sent", "--payment-ref-type", "ln.payment_hash", "--payment-ref", refundRef)
+	refundFile := filepath.Join(t.TempDir(), "refund.json")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", cancel, "--reverses", received["digest"].(string), "--status", "settled", "--out", refundFile)
+	read, err := xdealv1.VerifyBook(readPush(t, refundFile).Record)
+	require.NoError(t, err)
+	body, _ := settleOf(read.Record)
+	assert.Equal(t, xdealv1.LegPayer, body.Leg, "the seller refunding is the payer")
+	acts := v1ActEvents(t, h.dealID)
+	require.Len(t, acts, 1)
+	assert.Equal(t, "cancel", acts[0].Event.Act.Action)
+	assert.Empty(t, acts[0].Event.Act.Direction, "a seller's refund counts toward no buyer cap")
+
+	h.buyer.act(t)
+	base := []string{"settle", "--deal", h.dealID, "--reverses", paid["digest"].(string), "--payment-ref-type", "ln.payment_hash", "--payment-ref", refundRef, "--received", "4500", "--receive-fee", "0"}
+	credits := func() int {
+		n := 0
+		for _, se := range v1ActEvents(t, h.dealID) {
+			if se.Event.Act.Direction == "in" {
+				n++
+			}
+		}
+		return n
+	}
+	p := dealProfile(t)
+	db, _, err := cli.SqliteConnection(p)
+	require.NoError(t, err)
+	defer db.Close()
+	// The step after the leg (the credit) fails.
+	_, err = db.Exec(`CREATE TRIGGER no_credit BEFORE INSERT ON deal_v1_events WHEN NEW.kind = 'act' BEGIN SELECT RAISE(ABORT, 'crash before the credit'); END`)
+	require.NoError(t, err)
+	args := append(base, "--status", "settled", "--out", filepath.Join(t.TempDir(), "rs.json"))
+	first := v1Err(t, args...)
+	require.Contains(t, first, "crash before the credit")
+	require.Equal(t, 0, credits())
+	_, err = db.Exec(`DROP TRIGGER no_credit`)
+	require.NoError(t, err)
+	out2, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
+	require.NoError(t, err, out2)
+	assert.Equal(t, 1, credits(), "the rerun credits the refund")
+}
+
 // buyerCheckedFor is buyerChecked on an offer of the deal's choosing, paying
 // amount under paymentRef with an intent that allows it.
 func buyerCheckedFor(t *testing.T, offer func(string) string, amount int, paymentRef string) (*handshakeV1, string) {
