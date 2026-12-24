@@ -87,7 +87,8 @@ def draw(listing: list, attempt: int, withheld: list) -> dict:
     compared = compare(listing, attempt, withheld)
 
     def not_supplied() -> dict:
-        return {"outcome": "not_checked", "reason": f"the {compared['missing'][0]} did not supply a listed record"}
+        return {"outcome": "not_checked", "reason": f"the {compared['missing'][0]} did not supply a listed record",
+                "one_sided": [{k: o[k] for k in ("reference", "listed_by")} for o in compared["members"]["one_sided"]]}
 
     def no_draw(reason: str) -> dict:
         if compared and compared["missing"]:
@@ -153,6 +154,7 @@ def cases() -> list:
     case("record-withheld-on-a-shared-deal", "Both list d1, only the buyer's list names its records, and they are "
          "not supplied: not checked", [commit(10, "buyer", BUYER), commit(20, "seller", SELLER, unheld=("d1",))],
          "not_checked", "the buyer did not supply a listed record", withheld=["d1"])
+    assert out[-1]["expected"]["one_sided"] == [{"reference": "d3", "listed_by": "buyer"}]
     case("nothing-backed", "No list carries records for any deal, one of them on both: no candidate",
          [commit(10, "buyer", ["x1", "z1"], unheld=("x1", "z1")), commit(20, "seller", ["y1", "z1"], unheld=("y1", "z1"))],
          "no_draw", "no_candidate")

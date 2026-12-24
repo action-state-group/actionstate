@@ -322,7 +322,13 @@
       },
       "expected": {
         "outcome": "not_checked",
-        "reason": "the buyer did not supply a listed record"
+        "reason": "the buyer did not supply a listed record",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
       }
     },
     {
@@ -385,7 +391,13 @@
       },
       "expected": {
         "outcome": "not_checked",
-        "reason": "the buyer did not supply a listed record"
+        "reason": "the buyer did not supply a listed record",
+        "one_sided": [
+          {
+            "reference": "d3",
+            "listed_by": "buyer"
+          }
+        ]
       }
     },
     {

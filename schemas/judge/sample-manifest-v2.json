@@ -319,6 +319,9 @@
                     }
                   }
                 }
+              },
+              "candidate_count": {
+                "minimum": 1
               }
             },
             "not": {

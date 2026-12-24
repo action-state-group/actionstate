@@ -252,7 +252,8 @@ sample-manifest:
 - **Whenever both lists are available**, whatever the outcome, the record names every one-sided
   deal and carries `candidate_count` and `unbacked_shared_count`. So a `no_draw` (different rules,
   a closed attempt) hides no difference between the lists. With one side uncommitted there is
-  nothing to compare.
+  nothing to compare. A `NOT_CHECKED` result over two available lists still shows every
+  one-sided deal, with no `backed` and no counts, which the missing records would decide.
 - **The cases** number the smaller of `sample_size` and `candidate_count`: the first of the
   candidates ascending by the hex of
   `SHA-256( u32be(len(utf8(seed))) || utf8(seed) || utf8(reference) )`, ties by reference. A side
