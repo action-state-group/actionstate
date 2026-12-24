@@ -2,6 +2,6 @@
 
 ## Golden images
 
-Pixel goldens changed (`ts/test/goldens/visual/`, docs/visual-goldens.md): list each changed file for design review, or write "none".
+Pages whose screenshots change (`ci/visual/changes/`, docs/visual-goldens.md): add the declaration file and ask the reviewer to open the `viewer-visual-diff` artifact, or write "none".
 
 ## Tests run

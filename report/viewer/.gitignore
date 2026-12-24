@@ -6,3 +6,4 @@ node_modules/
 .ruff_cache/
 dist/
 build/
+ts/test/visual/drawn/

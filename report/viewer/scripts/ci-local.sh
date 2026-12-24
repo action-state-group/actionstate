@@ -9,7 +9,7 @@
 #   scripts/ci-local.sh
 #   scripts/ci-local.sh --full   # every suite and check, as before a pull request
 #                                # could be relied on; ts/ on Node 24 only; the
-#                                # pixel goldens need Docker (ci/visual/run.sh)
+#                                # page screenshots need Docker (ci/visual/run.sh)
 #   scripts/ci-local.sh --ack https://github.com/OWNER/REPO/pull/N
 #                                # also names a downstream pull request for
 #                                # the downstream wording check (repeatable;
@@ -401,8 +401,19 @@ fi
 
 # ci.yml: visual. Needs Docker; run --full under the machine gate with containers.
 if $full; then
-  phase "ci/visual/run.sh"
-  env -u UPDATE_GOLDENS ci/visual/run.sh # compare, never redraw
+  phase "ci/visual: draw the base and this checkout, compare"
+  mkdir -p "$HOME/.cache"
+  visual=$(mktemp -d "$HOME/.cache/cv-visual.XXXXXX") # under HOME: Colima mounts nothing else
+  repo_root=$(git rev-parse --show-toplevel)
+  base=$(git merge-base HEAD origin/main)
+  git -C "$repo_root" worktree add -q --detach "$visual/tree" "$base"
+  ci/visual/draw.sh "$visual/tree/report/viewer" "$visual/base"
+  git -C "$repo_root" worktree remove --force "$visual/tree"
+  ci/visual/draw.sh "$PWD" "$visual/head"
+  added=$(git -C "$repo_root" diff --no-renames --diff-filter=A --name-only "$base" HEAD -- 'report/viewer/ci/visual/changes/*.txt')
+  declared=()
+  while IFS= read -r f; do [[ -z "$f" ]] || declared+=("$repo_root/$f"); done <<<"$added"
+  node ci/visual/compare.mjs --base "$visual/base" --head "$visual/head" --out "$visual/diff" ${declared[@]+"${declared[@]}"}
 fi
 
 phase "done"
