@@ -56,7 +56,7 @@ decision_note: >
 scope:
   kind: after_the_fact
 pack_id: eu-ai-act-obligations
-pack_version: "0.5.6"
+pack_version: "0.5.7"
 rubric_version: "0.2"
 regulation: "Regulation (EU) 2024/1689 (the EU AI Act), as amended by Regulation (EU) 2026/1744 (OJ L, 24.7.2026)"
 
@@ -1898,7 +1898,7 @@ checks:
         # Presentation only (the compliance card's row text): the compensation
         # sub-rule checks eligibility but not the reason for the gesture (see
         # recompute_note), so a met here must not read as unqualified.
-        card_label: "Allowed-action rules (compiled): eligibility checked; reason not checked"
+        card_label: "Allowed-action rules: software checks five of the airline's rules. For compensation, it checks whether the customer was eligible, not whether they asked for it or whether the reason was one the airline allows."
         text: >
           Cancellation only within the policy's eligibility conditions;
           compensation gestures only within their own conditions; no
