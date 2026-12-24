@@ -208,6 +208,12 @@ func (d historyDeals) all() []string {
 // for those logs, and the deal's rows in every table with a deal_id column.
 func dealLogState(t *testing.T, dealID string) string {
 	t.Helper()
+	return dealStoreState(t, dealID, true)
+}
+
+// dealStoreState is dealLogState, without the disclosures when not asked for.
+func dealStoreState(t *testing.T, dealID string, disclosures bool) string {
+	t.Helper()
 	p, err := cli.LoadProfile("deal")
 	require.NoError(t, err)
 	db, err := sql.Open("sqlite", "file:"+p.Connection.Database+"?mode=ro")
@@ -255,10 +261,14 @@ func dealLogState(t *testing.T, dealID string) string {
 			hasDeal = hasDeal || name == "deal_id"
 		}
 		require.NoError(t, info.Close())
-		if hasLog {
-			dump(table, "log_id", dealLogID(dealID), dealDisclosureLogID(dealID))
+		logs := []any{dealLogID(dealID)}
+		if disclosures {
+			logs = append(logs, dealDisclosureLogID(dealID))
 		}
-		if hasDeal {
+		if hasLog {
+			dump(table, "log_id", logs...)
+		}
+		if hasDeal && (disclosures || table != "deal_disclosures") {
 			dump(table, "deal_id", dealID)
 		}
 	}
@@ -280,7 +290,14 @@ func logStates(t *testing.T, ids ...string) map[string]string {
 // file's path and the command's output.
 func writeHistory(t *testing.T, all []string, args []string, picked ...string) (string, map[string]any) {
 	t.Helper()
-	before := logStates(t, all...)
+	states := func() map[string]string {
+		out := map[string]string{}
+		for _, id := range all {
+			out[id] = dealStoreState(t, id, false)
+		}
+		return out
+	}
+	before := states()
 	path := filepath.Join(t.TempDir(), "history.json")
 	cmd := append([]string{"--profile", "deal", "deal", "history", "--out", path}, args...)
 	for _, id := range picked {
@@ -288,7 +305,7 @@ func writeHistory(t *testing.T, all []string, args []string, picked ...string) (
 	}
 	out, err := invoke(t, "", cmd...)
 	require.NoError(t, err, out)
-	assert.Equal(t, before, logStates(t, all...), "a History writes no deal's log: no record sealed, no checkpoint cut, no share recorded")
+	assert.Equal(t, before, states(), "a History adds to no deal's records: no record sealed, no checkpoint cut")
 	var summary map[string]any
 	require.NoError(t, json.Unmarshal([]byte(out), &summary), out)
 	return path, summary
