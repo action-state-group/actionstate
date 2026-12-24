@@ -133,7 +133,7 @@ describe("a case-set Result's claims state the judge pin themselves", () => {
     expect(line).toContain("mock backend");
     expect(line).toContain("judge-model-1.2.3");
     // the recomputed claims carry no pin and are left unnamed, not counted as judged
-    expect(line).toContain("judge not stated for 150 of 450 results");
+    expect(line).toContain("150 of 450 results recomputed, not judged");
   });
 
   it("a recomputed claim that carries a pin is never read as judged by it", async () => {

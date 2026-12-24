@@ -1091,8 +1091,12 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
             if done.returncode != 0:
                 raise EvidenceUnavailable(f"could not wire {presentation} into the bundle: {done.stderr.strip()}")
             bundle = wired
+        # Only the sealing build names the profile: `report build` refuses to leave a case off that its book
+        # shows nobody could fetch, and a measuring build leaves cases off that the final page carries. The
+        # check below refuses the final page's own left-off cases.
+        sealing = ["--profile", args.profile] if seal else []
         try:
-            page = run(ctl, "book", "report", "build", "--profile", args.profile, "--bundle", str(bundle),
+            page = run(ctl, "book", "report", "build", *sealing, "--bundle", str(bundle),
                        "--card", card, "--presentation", str(title_file),
                        "--holder-checkpoint-key", args.holder_checkpoint_key, "--out", str(built), *wording,
                        *contract_args, *charts, *fetch, *(["--seal"] if seal else []))

@@ -99,6 +99,10 @@ export interface JudgeTally {
   readonly recomputedUnnamed: number;
   /** Disclosed reports naming neither a judge pin nor a checker, and not stating they were recomputed. */
   readonly unnamed: number;
+  /** Cited claims of the judged tier: what "judge not stated" is counted against. */
+  readonly judged: number;
+  /** Of `unnamed`, those of a claim that states no tier: the count is then against every cited result. */
+  readonly unnamedUntiered: number;
 }
 
 /**
@@ -320,6 +324,8 @@ export async function tallyJudges(
   let unread = 0;
   let unnamed = 0;
   let recomputedUnnamed = 0;
+  let judged = 0;
+  let unnamedUntiered = 0;
   const pins = new Map<
     string,
     {
@@ -356,6 +362,7 @@ export async function tallyJudges(
     if (claim.evidence[0]?.digest === undefined) continue;
     const state = reportState(records, claim);
     cited += 1;
+    if (claim.tier === "judged") judged += 1;
     const pin = claimJudgePin(records, claim);
     if (pin !== undefined) {
       addPin(pin.digest, pin.components, pin.producerStated);
@@ -384,13 +391,21 @@ export async function tallyJudges(
     }
     const payload = reportPayload(records, claim);
     if (asString(payload?.epistemic_type) === "recomputed_determination") {
+      // Recomputed, so no judged result to count an unstated judge against.
+      if (claim.tier === "judged") judged -= 1;
       const checker = asString(payload?.checker_ref);
       if (checker !== undefined)
         checkers.set(checker, (checkers.get(checker) ?? 0) + 1);
       else recomputedUnnamed += 1;
       continue;
     }
+    // A recomputed claim had no judge to name (actionstate#2801).
+    if (claim.tier === "recomputed") {
+      recomputedUnnamed += 1;
+      continue;
+    }
     unnamed += 1;
+    if (claim.tier !== "judged") unnamedUntiered += 1;
   }
   const counted: JudgePinCount[] = [];
   for (const [digest, entry] of pins) {
@@ -458,6 +473,8 @@ export async function tallyJudges(
       .sort((a, b) => b.count - a.count || (a.ref < b.ref ? -1 : 1)),
     recomputedUnnamed,
     unnamed,
+    judged,
+    unnamedUntiered,
   };
 }
 
@@ -701,35 +718,49 @@ export function judgeLine(
         count: t(`checker.${i}.count`, fmt(c.count)),
       }),
     );
-    if (tally.recomputedUnnamed > 0)
+    // With no checker named at all, the sentence stops at "not judged".
+    if (tally.recomputedUnnamed > 0 && by.length > 0)
       by.push(
         w.t("prov.judge.checker-not-stated", {
           count: t("recomputedUnnamed", fmt(tally.recomputedUnnamed)),
         }),
       );
     parts.push(
-      w.t("prov.judge.recomputed", {
-        of: of("recomputed", recomputed),
-        by: sourcedList(w, by, ", "),
-      }),
+      by.length === 0
+        ? w.t("prov.judge.recomputed-unnamed", {
+            of: of("recomputed", recomputed),
+          })
+        : w.t("prov.judge.recomputed", {
+            of: of("recomputed", recomputed),
+            by: sourcedList(w, by, ", "),
+          }),
     );
   }
   if (tally.unnamed > 0)
-    parts.push(w.t("prov.judge.unnamed", { of: of("unnamed", tally.unnamed) }));
-  const judged = tally.pins.length;
+    parts.push(
+      tally.unnamedUntiered > 0
+        ? w.t("prov.judge.unnamed", { of: of("unnamed", tally.unnamed) })
+        : w.t("prov.judge.unnamed-judged", {
+            of: w.t("prov.of", {
+              count: t("unnamed", fmt(tally.unnamed)),
+              total: t("judged", fmt(tally.judged)),
+            }),
+          }),
+    );
+  const pinned = tally.pins.length;
   // Withheld when every result that could have had a judge has its report
   // withheld; a recomputed one had none (actionstate#2908).
   const state: ProvenanceState =
     tally.withheld > 0 && tally.withheld === tally.cited - recomputed
       ? "withheld"
-      : judged > 1 ||
-          (judged === 1 &&
+      : pinned > 1 ||
+          (pinned === 1 &&
             (tally.withheld > 0 ||
               tally.notCarried > 0 ||
               tally.unread > 0 ||
               tally.unnamed > 0))
         ? "mixed"
-        : judged === 1
+        : pinned === 1
           ? "stated"
           : "not-stated";
   // No pin at all, and nothing else to say: the plain absence.
@@ -746,7 +777,7 @@ export function judgeLine(
     brief: judgedByMock(tally)
       ? ""
       : w.t(
-          state === "mixed" && judged === 1
+          state === "mixed" && pinned === 1
             ? "prov.brief.judge.partial"
             : `prov.brief.judge.${state}`,
         ),

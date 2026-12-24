@@ -162,6 +162,8 @@ class CarryExamples(unittest.TestCase):
         builds = [json.loads(line) for line in self.log.read_text().splitlines()]
         builds = [c for c in builds if c[:3] == ["book", "report", "build"]]
         self.assertEqual(["--seal" in b for b in builds], [False, False, False, True])
+        # A measuring build leaves every case off; it names no book, so `report build` does not size them.
+        self.assertEqual(["--profile" in b for b in builds], [False, False, False, True])
 
     def test_a_sealed_page_over_the_limit_is_not_handed_over(self):
         self.args.seal = True
