@@ -213,7 +213,13 @@ answers, as `seen` names a record).
 
 - **A return** is a `perform` on the deal it returns from, sealed after the agreement. Only the
   buyer seals a return, in its deal book: `act` `return_used` or `return_unused`, the condition
-  it states (`observed` keeps its meaning, how the act was observed). Only the seller seals a
+  it states (`observed` keeps its meaning, how the act was observed). A return or a receipt MAY
+  cite no `check` (section 8). A receipt then states what the seller found and needs nothing
+  more. A buyer's return with no `check` rests on the buyer's own words: a `message` record of
+  theirs (`from` `user`) in the deal's journal, sealed after the agreement and before the return,
+  whose words name the condition. The return carries that message's `content_commitment` as its
+  `detail_commitment`, and one message covers one return. The producer checks all of this
+  (`capsulectl deal perform`); the record checks do not. Only the seller seals a
   receipt, in its own: `act` `return_received_used` or `return_received_unused`, the condition it
   found (`capsulectl deal perform --act`). Neither changes the agreement or a row. Whichever
   side records second names, in `answers` (`--answers`), the record id of the other side's record
@@ -597,7 +603,8 @@ sender's word.
 ## 8. Authorization of acts
 
 An act is a deal-book `perform` or `settle` that cites, in `check`, the check in its author's
-journal that it rests on. A payer leg always cites one. x-deal-v0's authorization conditions
+journal that it rests on. A payer leg always cites one. A `perform` whose `act` is a return or a
+receipt (section 5, "A return") MAY cite none; every other `perform` a producer writes cites one. x-deal-v0's authorization conditions
 (x-deal-v0 §6, rules 5 and 6) hold unchanged, with that citation in place of v0's
 `authorized_by`: the check is of the act's action (`pay` for a payment leg, `cancel` for a leg
 that `reverses`, `commit` for a `perform`) and serves the act's deal; its verdict does not deny;

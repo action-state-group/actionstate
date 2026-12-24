@@ -124,25 +124,6 @@ STAMP_TRY_S = 6
 #: not from the previous one, and nobody is told to ask again.
 STAMP_WAIT_S = 30
 CARD_DERIVATION = "standard_history/6"
-#: What a return may still change, each difference by rule and field, with why. A return's check describes the deal it
-#: returns (:meth:`Party.deal_terms`: its price, rail and refundability), so only the return's own act is new:
-#: ``("not_asked", "action")``, "confirming a commitment": a return is sealed as a commit, which nobody asked for when
-#: the deal was opened. ``("not_asked", "item")`` on a seller's receiving only: the shop's record of the returned item
-#: names it its own way. ``agent_picked`` on ``conditions.*`` (the agent's own picks, put to the person at the payment),
-#: and on ``item`` when it is the deal's own item, as a sample purchase's is. ``rules_escalate`` for the rows of
-#: ``RETURN_ROWS``: the rules that paused the payment pause again. Anything else is the person's to answer.
-RETURN_CHANGES = frozenset({("not_asked", "action")})
-RETURN_ROWS = frozenset({"r02_ordinary_purchase", "r06_new_merchant", "r08_non_refundable_or_hard_to_undo"})
-
-
-def _a_returns_own(act: str, difference: dict, own_item: bool) -> bool:
-    """Whether ``difference`` is one the return ``act`` itself causes."""
-    rule, field = difference.get("rule"), difference.get("field") or ""
-    if rule == "rules_escalate":
-        return field in RETURN_ROWS
-    if rule == "agent_picked":
-        return field.startswith("conditions.") or (field == "item" and own_item)
-    return (rule, field) in RETURN_CHANGES or ((rule, field) == ("not_asked", "item") and act.startswith("return_received_"))
 #: The one forum the demo's agreements accept: the demo adjudicator, an outside party to the deal.
 FORUM = "external:ard-demo"
 #: The two rows of every demo deal (the Goose reference's own, ``goose_node.ROW`` and ``DELIVERED``).
@@ -604,7 +585,8 @@ class Party:
         try:
             done = self.run("note", "--deal", deal_id, "--kind", "intent", "--input", self.write("intent.json", said),
                             "--opening", self.write("opening.json", opening))["intent"]
-            self._record_terms(deal_id, rail=rail, refundable=refundable)
+            self._record_terms(deal_id, rail=rail, refundable=refundable,
+                               payee={k: v for k, v in (("domain", domain), ("profile_id", profile_id)) if v})
             return done
         except Refused as exc:
             if "already open" not in str(exc):
@@ -639,7 +621,8 @@ class Party:
         if remember:
             terms = {"item": item, "price": price_msat, "rail": rail, "refundable": refundable}
             if done.get("proceed"):
-                self._record_terms(deal_id, **terms)
+                self._record_terms(deal_id, payee={k: v for k, v in (("domain", domain), ("profile_id", profile_id)) if v},
+                                   **terms)
             else:  # a held check says nothing about the deal until the person approves it (approve)
                 self._record_terms(deal_id, held={done["check_id"]: terms})
         return done
@@ -731,32 +714,40 @@ class Party:
         self.run(*args, "--out", out)
         return out
 
-    def perform_return(self, deal_id: str, act: str, item: str, who: str, said: str, answers: str = "",
-                       payee: dict | None = None, price: int | None = None) -> tuple[str, str]:
-        """Seal a return act on the deal (``deal perform --act``: ``return_used`` or ``return_unused`` by the buyer,
-        ``return_received_used`` or ``return_received_unused`` by the seller; spec/standard-history-v0.md §15). A return
-        is an event on the deal's own id, so it needs a passing commit check like any act. That check carries the deal's
-        own price, rail and refundability (:meth:`deal_terms`) and still pauses on what a return may change
-        (:data:`RETURN_CHANGES`): that pause is sealed with ``said``; a pause for any other reason, a changed shop above
-        all (evidencebook#3066), is the person's to answer: refused, nothing sealed. The second side passes ``answers``,
-        the first record's id, which pairs the two on card. Returns (the record's file, its id)."""
-        terms = self.deal_terms(deal_id)
-        price = terms.get("price") if price is None else price  # the agreed price, where the caller holds it
+    def _refuse_changed_return(self, deal_id: str, item: str, who: str, said: str, payee: dict | None, terms: dict,
+                               price: int | None) -> None:
+        """A return of another item or to another shop: what changed is the check's to say, and no yes is taken."""
+        price = terms.get("price") if price is None else price
         if price is None or "rail" not in terms:
             raise Refused("Nothing was returned. This side has no record of the deal's price")
-        check = self.check(deal_id, "commit", item, price, who, rail=terms["rail"],
-                           refundable=terms["refundable"], remember=False, **(payee or {}))
-        if not check.get("proceed"):
-            differences = check.get("differences") or []
-            news = [d for d in differences if not _a_returns_own(act, d, item == terms.get("item"))]
-            offered = any(o.get("id") == "proceed" for o in check.get("options") or [])
-            if offered and (news or not differences):  # not offered: the approval below is capsulectl's to refuse
-                why = "; ".join(filter(None, ((d.get("text") or "").rstrip(".") for d in news)))
-                raise Refused("Nothing was returned. The check found a change that a return does not make, and this demo "
-                              "cannot take a yes for it" + (f". What changed: {why}" if why else ""))
-            self.approve(deal_id, check, "proceed", said)
+        check = self.check(deal_id, "commit", item, price, who, rail=terms["rail"], refundable=terms["refundable"],
+                           remember=False, **(payee or {}))
+        if not check.get("proceed") and not any(o["id"] == "proceed" for o in check.get("options") or []):
+            self.approve(deal_id, check, "proceed", said)  # the check offers only Hold: its refusal, in its words
+        what = "; ".join(d.get("text", "") for d in check.get("differences") or []) or "the item or the shop"
+        raise Refused("Nothing was returned. A return goes to the deal's own shop, for its own item, and this demo "
+                      "cannot take a yes for anything else. What changed: " + what.rstrip("."))
+
+    def perform_return(self, deal_id: str, act: str, item: str, who: str, said: str = "", answers: str = "",
+                       payee: dict | None = None, price: int | None = None) -> tuple[str, str]:
+        """Seal a return act on the deal (``deal perform --act``: ``return_used`` or ``return_unused`` by the buyer,
+        ``return_received_used`` or ``return_received_unused`` by the seller; spec/standard-history-v0.md §15). No
+        check is asked for (x-deal-v1 PROFILE §8): a buyer's return rests on ``said``, the person's own words naming
+        the condition, sealed here as their message first; a seller's receipt states what the shop found and rests on
+        nothing. A return that is not of the deal's own item, or not to the shop the deal was paid to
+        (evidencebook#3066), is refused and nothing is sealed. The second side passes ``answers``, the first record's
+        id, which pairs the two on card. Returns (the record's file, its id)."""
+        if not act.startswith("return_received_"):
+            if not said.strip():
+                raise Refused("Nothing was returned. A return needs the person's own words, saying used or unused")
+            terms = self.deal_terms(deal_id)
+            # no item recorded: the dollar order's checkout checked it, and the caller names the agreed product's title
+            if item != terms.get("item", item) or (payee or {}) != terms.get("payee", {}):
+                self._refuse_changed_return(deal_id, item, who, said, payee, terms, price)
+            self.run("note", "--deal", deal_id, "--kind", "message", "--input",
+                     self.write("return-words.json", {"from": "user", "text": said}))
         out = self.tmp("return.json")
-        args = ["perform", "--deal", deal_id, "--act", act, "--check", check["check_id"], "--observed", act, "--out", out]
+        args = ["perform", "--deal", deal_id, "--act", act, "--observed", act, "--out", out]
         if answers:
             args += ["--answers", answers]
         done = self.run(*args)

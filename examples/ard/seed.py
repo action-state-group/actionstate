@@ -39,6 +39,8 @@ STREAMS = 2
 MIN_LEFT_S = 20
 #: The sample buyer's answer to its own payment check: the demo operator's, for the sample buyer it runs.
 SAMPLE_APPROVAL = "Sample deal: the operator approves this payment for the sample buyer it runs. No money moves."
+#: What the sample buyer says to return a sample purchase: the demo operator's words, naming the condition.
+SAMPLE_RETURN = "Sample return: the operator returns this purchase, used, for the sample buyer it runs."
 
 
 def parties(home: Path) -> dict[str, pt.Party]:
@@ -115,9 +117,9 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
     buyer.receive(seller.statement(deal_id, met))
     seller.receive(buyer.statement(deal_id, met))
     if returned:
-        sent, record_id = buyer.perform_return(deal_id, "return_used", item, to, SAMPLE_APPROVAL)
+        sent, record_id = buyer.perform_return(deal_id, "return_used", item, to, SAMPLE_RETURN)
         seller.receive(sent)
-        got, _ = seller.perform_return(deal_id, "return_received_used", item, "the buyer", SAMPLE_APPROVAL, answers=record_id)
+        got, _ = seller.perform_return(deal_id, "return_received_used", item, "the buyer", answers=record_id)
         buyer.receive(got)
     return deal_id
 

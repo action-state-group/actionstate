@@ -9,6 +9,7 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
@@ -499,6 +500,11 @@ type PerformIn struct {
 	// other side's return or receipt this act answers, which pairs them
 	// (x-deal-v1 PROFILE "A return"); empty when it answers none.
 	Answers string
+	// Note is the record digest of the message record holding the person's own
+	// words, which a buyer's return with no Check rests on (PROFILE "A
+	// return"). The caller checks that the words name the condition: the
+	// record holds only their commitment.
+	Note string
 	// Before is the caller's own check of the act (nil: none).
 	Before BeforeSeal
 }
@@ -511,6 +517,9 @@ type PerformIn struct {
 // the counterparty's stamp proof covers its agreement (u610, u611); a
 // counterparty that runs no stamping gates nothing. Called again with the
 // same input, it seals nothing and returns the record already sealed.
+//
+// A return or receipt may cite no check (PROFILE §8). A receipt then needs
+// nothing more; a buyer's return rests on Note instead, the person's words.
 //
 // The result's Authorization says which of the person's signatures the act
 // still waits on (x-deal-v1 §8): no one should rely on the act until they
@@ -528,14 +537,17 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 	if err != nil {
 		return Acted{}, err
 	}
-	ref := xdealv1.RefTo(in.Check)
-	body := xdealv1.PerformBody{Act: in.Act, Observed: in.Observed, Statements: stmts, Check: &ref}
+	body := xdealv1.PerformBody{Act: in.Act, Observed: in.Observed, Statements: stmts}
+	isReturn, buyers, _ := xdealv1.ReturnAct(in.Act)
+	if in.Check != "" || !isReturn {
+		ref := xdealv1.RefTo(in.Check)
+		body.Check = &ref
+	}
 	if body.RemedyFor, err = a.remedyFor(in.RemedyRow); err != nil {
 		return Acted{}, err
 	}
 	// PROFILE "A return": only the buyer seals a return, only the seller a
 	// receipt, and only either carries answers.
-	isReturn, buyers, _ := xdealv1.ReturnAct(in.Act)
 	if isReturn && buyers != (a.d.Role == xdealv1.RoleBuyer) {
 		what := "a return (" + in.Act + "): only the buyer"
 		if !buyers {
@@ -548,6 +560,15 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 			return Acted{}, inputError("only a return or a receipt answers a record: act " + in.Act + " is neither")
 		}
 		body.Answers = in.Answers
+	}
+	if in.Note != "" && (body.Check != nil || !buyers) {
+		return Acted{}, inputError("only a buyer's return with no check rests on the person's words")
+	}
+	var note *xdealv1.Record
+	if body.Check == nil && buyers {
+		if note, body.DetailCommitment, err = s.returnNote(ctx, a, in.Note); err != nil {
+			return Acted{}, err
+		}
 	}
 	if seq, err := sealedLike(a.book, xdealv1.TypePerform, body, marks, nil); err != nil {
 		return Acted{}, err
@@ -567,6 +588,15 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 		out.Authorization = auth
 		return out, err
 	}
+	// One note covers one return: checked after the same call run again has
+	// found its own record.
+	if note != nil {
+		for _, r := range acts(a.book) {
+			if p, ok := performOf(r); ok && p.DetailCommitment == body.DetailCommitment {
+				return Acted{}, inputError("the person's words were already used by an earlier return: a new return needs them to say so again")
+			}
+		}
+	}
 	return s.sealAct(ctx, a, BookRecord{Body: body, Marks: marks}, nil, func(rec xdealv1.Record, auth *xdealv1.ActAuthorization) error {
 		if err := s.refuseAnsweredNo(ctx, dealID, auth); err != nil {
 			return err
@@ -576,6 +606,64 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 		}
 		return in.Before(rec, auth)
 	})
+}
+
+// returnNote is the message a return rests on in place of a check, and the
+// commitment to its words: a message of the person's in this deal's journal,
+// sealed after the agreement.
+func (s *Store) returnNote(ctx context.Context, a *actDeal, digest string) (*xdealv1.Record, string, error) {
+	if digest == "" {
+		return nil, "", inputError("a return with no check rests on the person's own words: seal what they said as their message first")
+	}
+	journal, err := s.DealJournal(ctx, a.d.DealID)
+	if err != nil {
+		return nil, "", err
+	}
+	var agreedAt string
+	for _, r := range a.book {
+		if r.Block.RecordType == xdealv1.TypeAgree {
+			agreedAt = r.Block.At
+		}
+	}
+	for i := range journal {
+		r := journal[i]
+		d, err := xdealv1.Digest(r)
+		if err != nil {
+			return nil, "", err
+		}
+		if d != digest {
+			continue
+		}
+		body, ok := messageOf(r)
+		switch {
+		case !ok || body.From != "user" || body.ContentCommitment == "":
+			return nil, "", inputError("that record is not a message of the person's: their own words are what a return rests on")
+		case agreedAt == "" || r.Block.At < agreedAt:
+			return nil, "", inputError("those words were said before the deal was agreed, so they ask for no return of it")
+		}
+		return &r, body.ContentCommitment, nil
+	}
+	return nil, "", inputError("those words are not about deal " + a.d.DealID)
+}
+
+func performOf(r xdealv1.Record) (*xdealv1.PerformBody, bool) {
+	switch b := r.Body.(type) {
+	case *xdealv1.PerformBody:
+		return b, b != nil
+	case xdealv1.PerformBody:
+		return &b, true
+	}
+	return nil, false
+}
+
+func messageOf(r xdealv1.Record) (*dealprofile.MessageBody, bool) {
+	switch b := r.Body.(type) {
+	case *dealprofile.MessageBody:
+		return b, b != nil
+	case dealprofile.MessageBody:
+		return &b, true
+	}
+	return nil, false
 }
 
 // StatementIn is a statement record's input: how one or more rows went.

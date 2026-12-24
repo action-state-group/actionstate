@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
@@ -90,6 +91,37 @@ func (s *dealSession) v1ActSession(ctx context.Context, dealID string) (*dealapi
 		return nil, nil, nil, err
 	}
 	return st, events, book, nil
+}
+
+// returnWords is the record digest of the person's latest message, which a
+// buyer's return with no check rests on: its words must name the condition
+// (used or unused) the return records.
+func returnWords(events []sealedEvent, condition string) (string, error) {
+	for i := len(events) - 1; i >= 0; i-- {
+		ev := events[i].Event
+		if ev.Message == nil || ev.Message.From != "user" {
+			continue
+		}
+		if !namesCondition(ev.Message.Text, condition) {
+			return "", cli.InputError("the person's latest words do not say the item is " + condition + ": ask them, and seal what they say with `deal note --kind message`, from user (a return may also rest on a passing --check)")
+		}
+		return events[i].Digest, nil
+	}
+	return "", cli.InputError("a return with no --check rests on the person's own words: seal what they said with `deal note --kind message`, from user, first")
+}
+
+var (
+	usedWord   = regexp.MustCompile(`(?i)\bused\b`)
+	unusedWord = regexp.MustCompile(`(?i)\bunused\b`)
+	notUsed    = regexp.MustCompile(`(?i)(\bnot|\bnever|n't)\s+(been\s+)?used\b`)
+)
+
+// namesCondition reports whether words say the condition as a whole word.
+func namesCondition(words, condition string) bool {
+	if condition == "unused" {
+		return unusedWord.MatchString(words)
+	}
+	return usedWord.MatchString(words) && !notUsed.MatchString(words)
 }
 
 // refuseExistingOut refuses an --out that is already there for a new record:
@@ -312,7 +344,12 @@ act a remedy for that row.
 
 A return is an act too: the buyer's --act return_used or return_unused, the
 seller's --act return_received_used or return_received_unused, the
-condition stated or found. Whichever side records second passes --answers
+condition stated or found. Neither side needs --check for it. A seller's
+receipt needs nothing more. A buyer's return with no --check rests on the
+person's own words: seal them first with deal note --kind message, from
+user, naming
+the condition (used or unused); one note covers one return. A return that
+changes the shop, the address or a fee still rests on a check. Whichever side records second passes --answers
 with the record_id the other side's perform printed for its return or
 receipt. The two pair when the named record is the other side's return or
 receipt on this deal and answers none itself, and no earlier record of this
@@ -344,7 +381,8 @@ func dealPerformCommand() *cobra.Command {
 			if !dealIDPattern.MatchString(dealID) {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters")
 			}
-			if !cli.Hex64.MatchString(check) {
+			isReturn, buyers, condition := xdealv1.ReturnAct(act)
+			if !(isReturn && check == "") && !cli.Hex64.MatchString(check) {
 				return cli.InputError("--check is required: your passing commit check, by the check_id `deal check` printed (or its record digest)")
 			}
 			if strings.TrimSpace(act) == "" || strings.TrimSpace(observed) == "" {
@@ -365,8 +403,17 @@ func dealPerformCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				// --check may be the check_id deal check printed.
-				if check, err = s.resolveV1Check(ctx, dealID, check); err != nil {
+				// A return with no check rests on the person's own words
+				// (buyer) or on nothing (a seller's receipt).
+				note := ""
+				if isReturn && check == "" {
+					if buyers {
+						if note, err = returnWords(events, condition); err != nil {
+							return err
+						}
+					}
+				} else if check, err = s.resolveV1Check(ctx, dealID, check); err != nil {
+					// --check may be the check_id deal check printed.
 					return err
 				}
 				stmts, err := parseStatementFlags(statements)
@@ -374,7 +421,7 @@ func dealPerformCommand() *cobra.Command {
 					return err
 				}
 				res, err := st.Perform(ctx, dealID, dealapi.PerformIn{
-					Check: check, Act: act, Observed: observed, Statements: stmts, Marks: marks, RemedyRow: remedyRow, Answers: answers,
+					Check: check, Act: act, Observed: observed, Statements: stmts, Marks: marks, RemedyRow: remedyRow, Answers: answers, Note: note,
 					Before: func(_ xdealv1.Record, auth *xdealv1.ActAuthorization) error {
 						// An old command run again must not seal a record
 						// only to fail on its file.
