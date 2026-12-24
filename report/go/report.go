@@ -1195,8 +1195,8 @@ func pageRecordKeys(keys []cosekey.Key, value any) []cosekey.Key {
 	return kept
 }
 
-// carriedCases is the case bundles the page opens, found as the page finds
-// them: a record's own disclosed case_bundle commits to a payload, the
+// carriedCases is the record signatures of the case bundles the page opens,
+// found as the page finds them: a record's own disclosed case_bundle commits to a payload, the
 // bundle's extensions carry it as base64url text, and its SHA-256 is that
 // commitment.
 func carriedCases(bundle any) []any {
@@ -1222,9 +1222,15 @@ func carriedCases(bundle any) []any {
 			continue
 		}
 		// Only its records' signatures are checked on the page.
-		var inner map[string]any
+		var inner struct {
+			Records []struct {
+				Signature string `json:"signature"`
+			} `json:"records"`
+		}
 		if json.Unmarshal(raw, &inner) == nil {
-			out = append(out, inner["records"])
+			for _, r := range inner.Records {
+				out = append(out, r.Signature)
+			}
 		}
 	}
 	return out
