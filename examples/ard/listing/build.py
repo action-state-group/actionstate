@@ -37,7 +37,7 @@ SOURCES = {"alder": "https://alder-svc.yzhang.io", "kestrel": "https://kestrel-s
 #: made up, because companies of the demo's own names exist or existed (evidencebook#1737).
 PUBLIC = {"alder": ("aldermoss", "Aldermoss Badge Works (fictional ARD demo seller)"),
           "kestrel": ("kestrelwick", "Kestrelwick Badge Works (fictional ARD demo seller)"),
-          "tallbrook": ("quillbrack", "Quillbrack Desk Supply (fictional ARD demo seller)"),
+          "tallbrook": ("brackwillow", "Brackwillow Desk Supply (fictional ARD demo seller)"),
           "sparrow": ("marlowick", "Marlowick Refurb (fictional ARD demo seller)")}
 DESCRIPTION = "Fictional demo seller of conference badges; nothing is for sale. Sample history, simulated payment"
 TAGS = ["evidence-request", "print", "badges"]
@@ -46,9 +46,12 @@ QUERIES = ["conference badges print", "200 conference badges delivered by Friday
 ABOUT = {
     "tallbrook": ("Fictional demo seller of laptop docks; nothing is for sale. Sample history, simulated payment",
                   ["evidence-request", "dock", "negotiation"], ["usb4 laptop dock", "laptop dock evidence request"]),
-    "sparrow": ("Fictional demo seller of used laptops; nothing is for sale. Sample history, simulated payment",
-                ["evidence-request", "used-laptop", "negotiation"], ["used business laptop", "refurbished laptop evidence request"]),
+    "sparrow": ("Fictional demo seller of refurbished USB4 docks and used laptops; nothing is for sale. Sample history, "
+                "simulated payment", ["evidence-request", "dock", "used-laptop", "negotiation"],
+                ["refurbished usb4 dock", "used business laptop", "refurbished laptop evidence request"]),
 }
+#: The identifier's middle segment, which stays for good: the two badge sellers keep the one already published.
+SEGMENT = {"tallbrook": "docks", "sparrow": "refurb"}
 CATALOG_FILES = (".well-known/ai-catalog.json", ".well-known/ard.json")
 POLICY_URI = re.compile(r"policies/[0-9a-f]{64}\.json")  # stage.POLICY_URI; importing stage starts half the demo
 _DOMAIN = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z][a-z0-9-]{0,61}[a-z0-9])+")
@@ -101,7 +104,7 @@ def public_entry(name: str, own: dict, octets: bytes, origin: str, publisher: st
     uri = f"{origin}/commitments/{public}.json"
     offer = own.get("x-demo-offer") or {}
     description, tags, queries = ABOUT.get(name, (DESCRIPTION, TAGS, QUERIES))
-    return {"identifier": f"urn:air:{publisher}:print:{public}",
+    return {"identifier": f"urn:air:{publisher}:{SEGMENT.get(name, 'print')}:{public}",
             "displayName": label, "type": ard.MEDIA, "url": uri,
             "description": description, "tags": tags, "representativeQueries": queries,
             "trustManifest": {"identity": publisher, "attestations": [{

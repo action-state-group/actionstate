@@ -14,11 +14,12 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hosted"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "listing"))
 
 import adjudicator as adj  # noqa: E402
 import authorize as az  # noqa: E402
 import books as bk  # noqa: E402
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "listing"))
+import build as listing  # noqa: E402
 import cast  # noqa: E402
 import endpoint as ep  # noqa: E402
 import state  # noqa: E402
@@ -135,8 +136,9 @@ def test_an_unanswered_ask_is_dropped_and_an_agreed_or_answered_deal_is_not(tmp_
 
 
 @pytest.mark.parametrize("kind", ["dispute", "claim", "return"])
-def test_what_needs_an_adjudicator_is_refused(kind):
-    with pytest.raises(ep.Refused):
+def test_what_needs_an_adjudicator_is_refused(monkeypatch, kind):
+    monkeypatch.setattr(cast, "SCENARIO", "b")
+    with pytest.raises(ep.Refused, match="does not include disputes, warranty claims or returns"):
         ep.HostedEndpoint.put(None, "deal-x", kind, "{}")
 
 
@@ -153,7 +155,6 @@ def test_a_hosted_seller_records_the_delivery_of_what_was_sold(monkeypatch, scen
 
 def test_the_asks_window_shows_times_and_fingerprints_and_nothing_asked(tmp_path, monkeypatch):
     import server
-    monkeypatch.setitem(cast.SELLERS, "sparrow", {"name": "Sparrow Refurb"})
     bind, _ = _book(tmp_path)
     bind("deal-secretid", "ask", key="key-one")
     bind("deal-offer1", key="key-one")
@@ -170,8 +171,43 @@ def test_the_asks_window_shows_times_and_fingerprints_and_nothing_asked(tmp_path
 
 def test_the_asks_window_of_a_seller_nobody_wrote_to_is_empty(tmp_path, monkeypatch):
     import server
-    monkeypatch.setitem(cast.SELLERS, "tallbrook", {"name": "Tallbrook"})
     assert b"No asks yet" in server.asks_window("tallbrook", state.LocalStore(tmp_path / "store"))()
+
+
+def test_the_asks_window_renders_for_both_shops_with_scenario_bs_real_entries(tmp_path):
+    hosted = Path(server.__file__).parent
+    code = ("import sys, server, state\n"
+            "for s in ('tallbrook', 'sparrow'):\n"
+            "    print(server.asks_window(s, state.LocalStore(__import__('pathlib').Path(sys.argv[1])))().decode())\n")
+    env = {**os.environ, "ARD_SCENARIO": "b", "PYTHONPATH": os.pathsep.join([str(hosted), str(hosted.parent)])}
+    done = subprocess.run([sys.executable, "-c", code, str(tmp_path)], env=env, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
+    assert "Brackwillow Desk Supply" in done.stdout and "Marlowick Refurb" in done.stdout
+    names = {s: listing.PUBLIC[s][1].removesuffix(" (fictional ARD demo seller)") for s in server.PUBLIC_NAMES}
+    assert names == server.PUBLIC_NAMES
+
+
+@needs_capsulectl
+def test_every_offer_of_a_hosted_seller_says_its_returns_and_warranty_are_recorded_only(tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    monkeypatch.setattr(flow, "SCENARIO", "b")
+    monkeypatch.setitem(flow.SELLERS, "sparrow", {**flow.SELLERS["alder"]})
+    said = []
+    monkeypatch.setattr(sb.SellerB, "_answer", lambda self, th, thread, doc: said.append(doc))
+    party = pt.Party(tmp_path, "sparrow").create("node", neutral=True, witness=False)
+    (tmp_path / "sparrow" / server.ADJUDICATOR_FILE).write_text(json.dumps(
+        {"key_id": "ab" * 32, "rules_digest": adj.rules_digest(), "rules_url": adj.rules_url()}))
+    az.seal_terms(party, ot.load(server.offer_terms_file("sparrow")))
+    agent_class = server.seller_agent_class()
+    agent = agent_class.__new__(agent_class)
+    agent.home, agent.name, agent.party, agent.event = tmp_path, "sparrow", party, lambda line: None
+    b = agent.negotiation()
+    for doc in ({"kind": "offer", "why": {"rows": "r"}}, {"kind": "offer", "why": {"rule": "Returns are free."}},
+                {"kind": "decline", "why": {"reason": "price"}}):
+        b._answer(None, "t", doc)
+    assert said[0]["why"] == {"rows": "r", "rule": server.RECORDED_ONLY}
+    assert said[1]["why"]["rule"] == "Returns are free. " + server.RECORDED_ONLY
+    assert said[2]["why"] == {"reason": "price"}
 
 
 def test_a_negotiation_id_takes_no_second_ask(tmp_path, monkeypatch):
@@ -257,7 +293,7 @@ def test_the_scenario_b_sellers_are_listed_under_their_public_names():
     import build
     own = {"x-demo-offer": {"item": "Used business laptop", "price_msat": 8490, "currency": "msat"}}
     e = build.public_entry("sparrow", own, b"{}", "https://demo.example.ai", "demo.example.ai")
-    assert e["identifier"] == "urn:air:demo.example.ai:print:marlowick" and "used laptops" in e["description"]
+    assert e["identifier"] == "urn:air:demo.example.ai:refurb:marlowick" and "used laptops" in e["description"]
     assert "sparrow" not in json.dumps(e).lower() and "badge" not in json.dumps(e).lower()
 
 

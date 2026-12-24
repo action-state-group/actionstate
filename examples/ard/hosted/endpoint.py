@@ -42,6 +42,8 @@ LIMIT_LINE = ("This demo seller has reached its limit of {n} guest deals. A new 
 KEY_LINE = ("This demo seller takes {n} deals in 24 hours from one buyer, so it will not take another from you until the oldest "
             "of your {n} is more than 24 hours old.")
 screens_HOSTED_NO_DISPUTE = "The guest run does not include disputes: this is a demo seller."  # screens.HOSTED_NO_DISPUTE (the buyer's)
+#: Scenario B's sellers refuse all three of these, so their refusal names all three (Sherlock on actionstate#3118).
+HOSTED_NO_AFTER_DEAL = "The guest run does not include disputes, warranty claims or returns: this is a demo seller."
 CARD = re.compile(r"/cards/([a-z0-9-]+)\.json")
 
 
@@ -249,7 +251,7 @@ class HostedEndpoint(SellerEndpoint):
         if kind in ("from", "offer") and cast.SCENARIO == "b":  # scenario B sells only by negotiation, under its sealed terms file
             raise Refused("This seller takes an ask for its offer, not an offer of yours.")
         if kind in ("dispute", "claim", "return"):  # the hosted adjudicator is not built: the guest run ends at the deal, whatever the buyer's code does
-            raise Refused(screens_HOSTED_NO_DISPUTE)
+            raise Refused(HOSTED_NO_AFTER_DEAL if cast.SCENARIO == "b" else screens_HOSTED_NO_DISPUTE)
         binding = kind in ("from", "offer", "ask")
 
         def work(inner: SellerEndpoint) -> str:

@@ -6,6 +6,8 @@ once, and its digest is sealed in the shop's records when the seller is seeded. 
 person asked and cites the digest. Outside it, the agent declines, and its offer stands. The run on your own computer
 keeps `scenario_b/terms/sparrow.md`, where the owner is asked.
 
+In the guest run these terms are recorded only: the hosted seller takes no return or warranty claim.
+
 It agrees for a buyer whose History card checks out and shows no dispute lost, a first-time buyer included.
 
 ```yaml

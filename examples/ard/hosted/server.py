@@ -94,6 +94,10 @@ def _due_within(due, seconds: float) -> bool:
 SELLER_NAMES = ("alder", "kestrel", "tallbrook", "sparrow")
 #: Standing terms only the hosted server loads: a hosted seller has no owner to ask (evidencebook#1820).
 HOSTED_TERMS = Path(__file__).resolve().parent / "terms"
+#: The names scenario B's two sellers are listed and shown under (listing/build.py PUBLIC; Sherlock on actionstate#3118).
+PUBLIC_NAMES = {"tallbrook": "Brackwillow Desk Supply", "sparrow": "Marlowick Refurb"}
+#: Said with every offer, so the buyer reads it before agreeing: the offer states returns and a warranty this seller refuses.
+RECORDED_ONLY = "In the guest run these terms are recorded only: the hosted seller takes no return or warranty claim."
 #: The adjudicator as an agreement names it (key id, rules), kept in the seller's folder. Public: a hosted seller never
 #: holds the adjudicator's private key.
 ADJUDICATOR_FILE = "adjudicator.json"
@@ -128,6 +132,15 @@ def seller_agent_class():
             b._price_code = lambda *_: None  # no hosted checkout takes a code; the buyer pays on the simulated rail
             b.keeps_agreements = False  # as flow.SellerAgent: the buyer's agreement is its own step's
             b.tell = self.event
+            answer = b._answer
+
+            def said(th, thread, doc):
+                if doc.get("kind") == "offer":
+                    why = doc.get("why") or {}
+                    doc = {**doc, "why": {**why, "rule": " ".join(filter(None, (why.get("rule"), RECORDED_ONLY)))}}
+                return answer(th, thread, doc)
+
+            b._answer = said
             return b
 
     return HostedSellerAgent
@@ -288,7 +301,6 @@ class PublicPages:
 def asks_window(seller: str, store: state.ObjectStore) -> Callable[[], bytes]:
     """``GET /asks`` (scenario B): the shared book's incoming asks, read from a copy of its stored snapshot: no round runs
     and nothing is written."""
-    from cast import SELLERS
     from endpoint import asks, asks_page
 
     def page() -> bytes:
@@ -298,7 +310,7 @@ def asks_window(seller: str, store: state.ObjectStore) -> Callable[[], bytes]:
             with tempfile.TemporaryDirectory() as tmp:
                 state.unpack(got[0], Path(tmp))
                 seen = asks(Path(tmp), seller)
-        return asks_page(SELLERS[seller]["name"], seen)
+        return asks_page(PUBLIC_NAMES[seller], seen)
     return page
 
 
