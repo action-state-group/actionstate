@@ -8209,10 +8209,11 @@ async function drawVerifiedContext(
   // fails this page's check is refused like one that did not verify: no
   // module, no fallback page, AAC's refused banner, and the failed
   // conditions in the checks (#412).
-  // A copy read with capsulectl's report has its own check of the carried half (#701,
-  // `checkCounterpartyHalfLines`); every other page counts its signatures here.
+  // The other side's producer signatures count on every page that draws, a copy read with capsulectl's report
+  // included (#3079); a report that failed has failed the page already. What the carried half says beside them is
+  // `checkCounterpartyHalfLines`' (#701).
   const otherSideSigned =
-    bundleDrawable(verification) && reading === null
+    bundleDrawable(verification) && reading?.kind !== "fail"
       ? await otherSideSignatures(
           context,
           options.candidateKeys && [...options.candidateKeys],

@@ -50,9 +50,16 @@ describe("the other side's signatures on a report-read page", () => {
     expect(root.textContent).toContain("This bundle did not verify.");
   });
 
-  it("is never verified with a record of the half the page did not check", async () => {
+  it("refuses the page on a record of the half that carries no signature", async () => {
     const root = await page((records) => {
       delete records[0]!["signature"];
+    });
+    expect(verdict(root)).toBe("invalid");
+  });
+
+  it("is never verified where the half holds no record to check", async () => {
+    const root = await page((records) => {
+      records.length = 0;
     });
     expect(verdict(root)).toBe("incomplete");
   });

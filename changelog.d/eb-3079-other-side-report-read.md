@@ -1,0 +1,1 @@
+- Viewer: a page over a deal copy read with capsulectl's report now counts the other side's producer signatures, as every other page does: a signature that fails refuses the page, and one it could not check leaves it incomplete ([#3079](https://github.com/action-state-group/actionstate/issues/3079)).

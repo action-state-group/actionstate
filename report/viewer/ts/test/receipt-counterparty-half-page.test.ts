@@ -108,7 +108,7 @@ describe("Both sides signed on the receipt page", () => {
     ).toContain("Not checked here:");
   });
 
-  it("a half whose signature was changed is failed, though capsulectl reported it verified", async () => {
+  it("a half whose signature was changed refuses the page, though capsulectl reported it verified", async () => {
     const { fixture, bundle } = await edited("kestrel-ruled", (b) => {
       const records = (
         (b["extensions"] as Obj)[HALF] as { bundle: { records: Obj[] } }
@@ -117,8 +117,10 @@ describe("Both sides signed on the receipt page", () => {
       records[0]!["signature"] = (sig[0] === "0" ? "1" : "0") + sig.slice(1);
     });
     const root = await drawPage(fixture, null, bundle);
-    expect(rowState(root)).toBe("failed");
-    expect(stampState(root)).toBe("failed");
-    expect(rung(root)).toMatch(/did not check out on this page/u);
+    expect(
+      root.querySelector<HTMLElement>("[data-verify]")!.dataset.verdict,
+    ).toBe("invalid");
+    expect(root.querySelector('[data-stamp="both_sides"]')).toBeNull();
+    expect(root.textContent).toContain("This bundle did not verify.");
   });
 });
