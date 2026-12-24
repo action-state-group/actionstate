@@ -1221,9 +1221,10 @@ func carriedCases(bundle any) []any {
 		if digest := sha256.Sum256(raw); err != nil || hex.EncodeToString(digest[:]) != commitment {
 			continue
 		}
-		var inner any
+		// Only its records' signatures are checked on the page.
+		var inner map[string]any
 		if json.Unmarshal(raw, &inner) == nil {
-			out = append(out, inner)
+			out = append(out, inner["records"])
 		}
 	}
 	return out

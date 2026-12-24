@@ -658,6 +658,10 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	// Padding and leading space are read as the viewer reads them.
 	spaced := append([]byte(" "), inner...)
 	assert.Equal(t, []cosekey.Key{signer}, pageRecordKeys(keys, bundleWith(spaced, base64.URLEncoding.EncodeToString(spaced))))
+	// A committed payload that is no case bundle names no key.
+	loose, err := json.Marshal(map[string]any{"note": firstSignature(t, raw)})
+	require.NoError(t, err)
+	assert.Empty(t, pageRecordKeys(keys, bundleWith(loose, base64.RawURLEncoding.EncodeToString(loose))))
 	// Text whose digest is not the commitment is not the committed case.
 	assert.Empty(t, pageRecordKeys(keys, bundleWith([]byte("{}"), encoded)))
 	// Neither metadata that looks like a case record nor payloads anywhere
