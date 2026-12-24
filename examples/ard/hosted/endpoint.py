@@ -7,9 +7,12 @@ commitment and the sample-history card), and a call that would change a deal it 
 over (a returned guest after the book expired). Per-key limits and the per-book caps are applied here, where the key is known."""
 from __future__ import annotations
 
+import hashlib
+import html
 import json
 import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -71,6 +74,25 @@ def _starts(home: Path, seller: str, live: dict[str, tuple[str, float]]) -> dict
         return live
     wire = home / "stage" / "wire" / seller
     return {d: v for d, v in live.items() if (wire / f"{d}.ask").is_file()}
+
+
+def asks(home: Path, seller: str) -> list[tuple[float, str]]:
+    """When each ask came in and the fingerprint of the key that signed it, newest first; nothing of what was asked."""
+    wire = home / "stage" / "wire" / seller
+    seen = [(t, hashlib.sha256(k.encode()).hexdigest()[:16]) for d, (k, t) in _bindings(home, seller).items()
+            if (wire / f"{d}.ask").is_file()]
+    return sorted(seen, reverse=True)
+
+
+def asks_page(label: str, seen: list[tuple[float, str]]) -> bytes:
+    """The seller's read-only window: the asks it has had."""
+    rows = "".join(f"<tr><td>{datetime.fromtimestamp(t, timezone.utc):%Y-%m-%d %H:%M:%S} UTC</td><td><code>{fp}</code></td></tr>"
+                   for t, fp in seen) or '<tr><td colspan="2">No asks yet.</td></tr>'
+    return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+            f"<title>{html.escape(label)}: incoming asks</title><h1>{html.escape(label)}: incoming asks</h1>"
+            "<p>A fictional demo seller: nothing is for sale and payment is simulated. Each row is a request for an offer: "
+            "when it arrived and a fingerprint of the key that signed it. What was asked is not shown.</p>"
+            f"<table><tr><th>Arrived</th><th>Key fingerprint</th></tr>{rows}</table>").encode()
 
 
 def _bindings(home: Path, seller: str) -> dict[str, tuple[str, float]]:

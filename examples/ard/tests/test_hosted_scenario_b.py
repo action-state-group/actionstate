@@ -3,6 +3,7 @@
 and Sparrow negotiates under standing approval only, with no owner to ask."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -14,6 +15,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hosted"))
 
 import adjudicator as adj  # noqa: E402
+import books as bk  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "listing"))
 import cast  # noqa: E402
 import endpoint as ep  # noqa: E402
 import flow  # noqa: E402
@@ -141,3 +144,38 @@ def test_a_hosted_seller_records_the_delivery_of_what_was_sold(monkeypatch, scen
     agent.hosted, agent.name = True, "sparrow"
     agent.b = type("B", (), {"thread_of": staticmethod(lambda d: type("T", (), {"product": product_thread}))})() if product_thread else None
     assert agent.delivery("deal-1")["shipped"] == shipped
+
+
+def test_the_asks_window_shows_times_and_fingerprints_and_nothing_asked(tmp_path, monkeypatch):
+    import server
+    monkeypatch.setitem(cast.SELLERS, "sparrow", {"name": "Sparrow Refurb"})
+    bind, _ = _book(tmp_path)
+    bind("deal-secretid", "ask", key="key-one")
+    bind("deal-offer1", key="key-one")
+    (tmp_path / "stage" / "wire" / "sparrow" / "deal-secretid.ask").write_text('{"product": "PRIVATE"}')
+
+    class Provider:
+        def serve(self, key, binding, work):
+            assert binding is False
+            return work(tmp_path)
+    page = server.asks_window("sparrow", Provider())().decode()
+    assert page.count("<td><code>") == 1 and hashlib.sha256(b"key-one").hexdigest()[:16] in page
+    assert "PRIVATE" not in page and "secretid" not in page and "key-one" not in page
+
+
+def test_the_asks_window_of_a_seller_nobody_wrote_to_is_empty(monkeypatch):
+    import server
+    monkeypatch.setitem(cast.SELLERS, "tallbrook", {"name": "Tallbrook"})
+
+    class Provider:
+        def serve(self, *a):
+            raise bk.NoBook("asks")
+    assert b"No asks yet" in server.asks_window("tallbrook", Provider())()
+
+
+def test_the_scenario_b_sellers_are_listed_under_their_public_names():
+    import build
+    own = {"x-demo-offer": {"item": "Used business laptop", "price_msat": 8490, "currency": "msat"}}
+    e = build.public_entry("sparrow", own, b"{}", "https://demo.example.ai", "demo.example.ai")
+    assert e["identifier"] == "urn:air:demo.example.ai:print:marlowick" and "used laptops" in e["description"]
+    assert "sparrow" not in json.dumps(e).lower() and "badge" not in json.dumps(e).lower()

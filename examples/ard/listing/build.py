@@ -36,10 +36,19 @@ SOURCES = {"alder": "https://alder-svc.yzhang.io", "kestrel": "https://kestrel-s
 #: Seller -> (public name, public label). The hosted keys and host names keep the seller's own name; the public names are
 #: made up, because companies of the demo's own names exist or existed (evidencebook#1737).
 PUBLIC = {"alder": ("aldermoss", "Aldermoss Badge Works (fictional ARD demo seller)"),
-          "kestrel": ("kestrelwick", "Kestrelwick Badge Works (fictional ARD demo seller)")}
+          "kestrel": ("kestrelwick", "Kestrelwick Badge Works (fictional ARD demo seller)"),
+          "tallbrook": ("quillbrack", "Quillbrack Desk Supply (fictional ARD demo seller)"),
+          "sparrow": ("marlowick", "Marlowick Refurb (fictional ARD demo seller)")}
 DESCRIPTION = "Fictional demo seller of conference badges; nothing is for sale. Sample history, simulated payment"
 TAGS = ["evidence-request", "print", "badges"]
 QUERIES = ["conference badges print", "200 conference badges delivered by Friday", "badge printing evidence request"]
+#: What a seller that is not a badge seller is listed as: scenario B's two (evidencebook#1820). Added with ``--source``.
+ABOUT = {
+    "tallbrook": ("Fictional demo seller of laptop docks; nothing is for sale. Sample history, simulated payment",
+                  ["evidence-request", "dock", "negotiation"], ["usb4 laptop dock", "laptop dock evidence request"]),
+    "sparrow": ("Fictional demo seller of used laptops; nothing is for sale. Sample history, simulated payment",
+                ["evidence-request", "used-laptop", "negotiation"], ["used business laptop", "refurbished laptop evidence request"]),
+}
 CATALOG_FILES = (".well-known/ai-catalog.json", ".well-known/ard.json")
 POLICY_URI = re.compile(r"policies/[0-9a-f]{64}\.json")  # stage.POLICY_URI; importing stage starts half the demo
 _DOMAIN = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z][a-z0-9-]{0,61}[a-z0-9])+")
@@ -91,8 +100,10 @@ def public_entry(name: str, own: dict, octets: bytes, origin: str, publisher: st
     public, label = PUBLIC[name]
     uri = f"{origin}/commitments/{public}.json"
     offer = own.get("x-demo-offer") or {}
-    return {"identifier": f"urn:air:{publisher}:print:{public}", "displayName": label, "type": ard.MEDIA, "url": uri,
-            "description": DESCRIPTION, "tags": TAGS, "representativeQueries": QUERIES,
+    description, tags, queries = ABOUT.get(name, (DESCRIPTION, TAGS, QUERIES))
+    return {"identifier": f"urn:air:{publisher}:print:{public}",
+            "displayName": label, "type": ard.MEDIA, "url": uri,
+            "description": description, "tags": tags, "representativeQueries": queries,
             "trustManifest": {"identity": publisher, "attestations": [{
                 "type": ard.PROFILE, "uri": uri, "mediaType": ard.MEDIA,
                 "digest": "sha256:" + hashlib.sha256(octets).hexdigest(), "description": ard.DESCRIPTION}]},
@@ -146,18 +157,26 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--origin", help="the public https:// address the tree will be served at")
     p.add_argument("--publisher", help="the domain in each identifier: the origin's host or its parent")
     p.add_argument("--out", type=Path, help="a new or empty directory to write the tree in")
+    p.add_argument("--source", action="append", default=[], metavar="SELLER=URL",
+                   help="list another seller too, read at URL (tallbrook or sparrow)")
     p.add_argument("--check", type=Path, metavar="TREE", help="compare a built tree with what the sellers serve")
     a = p.parse_args(argv)
     try:
+        sources = dict(SOURCES)
+        for s in a.source:
+            name, _, url = s.partition("=")
+            if name not in PUBLIC or not url:
+                p.error(f"--source takes SELLER=URL with a seller of {', '.join(PUBLIC)}, not {s!r}")
+            sources[name] = url
         if a.check:
-            differ = stale(a.check)
+            differ = stale(a.check, sources)
             for path in differ:
                 print(f"stale: {path}")
             print("rebuild the listing" if differ else "the listing matches the sellers")
             return 1 if differ else 0
         if not (a.origin and a.publisher and a.out):
             p.error("give --origin, --publisher and --out, or --check TREE")
-        write(build(a.origin, a.publisher), a.out)
+        write(build(a.origin, a.publisher, sources), a.out)
     except (ListingError, OSError, ValueError) as exc:
         print(f"listing: {exc}", file=sys.stderr)
         return 1

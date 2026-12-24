@@ -12,6 +12,7 @@ Environment: ``ARD_HOSTED_BUCKET`` (the bucket; with ``ARD_HOSTED_STORE_DIR`` a 
 ``ARD_HOSTED_BOOK`` (``fork`` or ``shared``), ``PORT``. No key, seed or file content is printed or logged: only names and sizes."""
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import datetime, timezone
 import os
@@ -19,6 +20,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -254,20 +256,36 @@ def base_pages(root: Path, seller: str, origin: str):
 class PublicPages:
     """ASGI: the unsigned public pages (and ``/health``); everything else goes to the signed MCP app."""
 
-    def __init__(self, app, get):
-        self.app, self.get = app, get
+    def __init__(self, app, get, asks=None):
+        self.app, self.get, self.asks = app, get, asks
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope["method"] == "GET":
             path = scope["path"]
             body = b"ok" if path == HEALTH else build_info() if path == BUILD else (
                 self.get(path) if path == "/.well-known/ard.json" or path.startswith("/commitments/") else None)
+            ctype = b"text/plain" if path == HEALTH else b"application/json"
+            if path == "/asks" and self.asks is not None:
+                body, ctype = await asyncio.to_thread(self.asks), b"text/html; charset=utf-8"
             if body is not None:
-                ctype = b"text/plain" if path == HEALTH else b"application/json"
                 await send({"type": "http.response.start", "status": 200, "headers": [
                     (b"content-type", ctype), (b"content-length", str(len(body)).encode()), (b"cache-control", b"no-store")]})
                 return await send({"type": "http.response.body", "body": body})
         await self.app(scope, receive, send)
+
+
+def asks_window(seller: str, provider) -> Callable[[], bytes]:
+    """``GET /asks`` (scenario B): the shared book's incoming asks, read with no effect on any deal."""
+    from cast import SELLERS
+    from endpoint import asks, asks_page
+
+    def page() -> bytes:
+        try:
+            seen = provider.serve("asks", False, lambda home: asks(home, seller))
+        except bk.NoBook:  # no guest has written yet
+            seen = []
+        return asks_page(SELLERS[seller]["name"], seen)
+    return page
 
 
 def public_hosts(origin: str) -> tuple[str, ...]:
@@ -298,7 +316,7 @@ def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mo
     get = base_pages(root, seller, origin)
     hosts = public_hosts(origin)
     ep = HostedEndpoint(provider, seller, get, address=hostlimits.ADDRESS.get, public_hosts=hosts)
-    app = PublicPages(ep.app(), get)
+    app = PublicPages(ep.app(), get, asks_window(seller, provider) if os.environ.get("ARD_SCENARIO") == "b" else None)
     if evidence_http.enabled():  # default off (evidencebook-skills#1203): a seller without the switch serves none of its paths
         signer = evidence_http.Signer(root / "base" / seller / "deal" / "signing.seed")
         provider.reserve = evidence_http.reserve_for(seller)

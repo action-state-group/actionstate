@@ -20,6 +20,16 @@ python3 build.py --origin https://demo.example.ai --publisher demo.example.ai --
 `--publisher` is the domain inside each identifier (`urn:air:<publisher>:print:<name>`): the origin's host or its parent.
 Pick one you will keep, because the identifiers name it.
 
+The two scenario B sellers (a dock seller and a used-laptop seller) are added by naming where each is served:
+
+```bash
+python3 build.py --origin https://demo.example.ai --publisher demo.example.ai --out tree \
+  --source tallbrook=https://tallbrook.example.ai --source sparrow=https://sparrow.example.ai
+```
+
+They are listed as `quillbrack` (Quillbrack Desk Supply) and `marlowick` (Marlowick Refurb). Give `--check` the same
+`--source` arguments.
+
 The tree holds:
 
 | Path | What it is |
