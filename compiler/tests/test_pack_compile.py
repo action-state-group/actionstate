@@ -634,7 +634,7 @@ class CommittedOutputsAreCompilerOutput(unittest.TestCase):
                         self.assertEqual((pathlib.Path(tmp) / name).read_bytes(),
                                          (REPO_ROOT / out_rel / name).read_bytes(),
                                          f"{out_rel}/{name} is not what {source_rel} compiles to; "
-                                         f"recompile: python3 compiler/pack_compile.py compile {source_rel} "
+                                         f"recompile: python3 capsulectl book pack compile {source_rel} "
                                          f"--out {out_rel}")
 
 
