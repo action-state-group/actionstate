@@ -197,17 +197,19 @@ export function claimsReport(
     report.verdict !== claim.verdict;
   if (matches.length < 2)
     return matches.filter(([, report]) => !another(report));
-  // `epistemic_type` alone says how a report was reached: a recomputed one may
-  // still carry a pin for traceability.
-  const its =
-    claim.tier === "recomputed"
-      ? matches.filter(([, report]) => {
-          const type = str(report.epistemic_type);
-          return type === undefined
-            ? str(report.judge_pin_digest) === undefined
-            : type === "recomputed_determination";
-        })
-      : matches;
+  // `epistemic_type` alone says how a report was reached (a recomputed one may
+  // still carry a pin for traceability): a recomputed result rests on a
+  // recomputed report, and a judged one never does.
+  const recomputed = (report: Obj): boolean => {
+    const type = str(report.epistemic_type);
+    return type === undefined
+      ? claim.tier === "recomputed" &&
+          str(report.judge_pin_digest) === undefined
+      : type === "recomputed_determination";
+  };
+  const its = matches.filter(
+    ([, report]) => recomputed(report) === (claim.tier === "recomputed"),
+  );
   const own = its
     .filter(
       ([, report]) =>

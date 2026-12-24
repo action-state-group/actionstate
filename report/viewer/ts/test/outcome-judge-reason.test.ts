@@ -122,6 +122,8 @@ it("of several reports, picks only one with the claim's verdict and, where state
           if (pin !== undefined) expect(picked.judge_pin_digest).toBe(pin);
           if (tier === "recomputed")
             expect(picked.epistemic_type).not.toBe("semantic_judgment");
+          else
+            expect(picked.epistemic_type).not.toBe("recomputed_determination");
         }
 });
 
