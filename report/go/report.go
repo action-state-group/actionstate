@@ -1221,15 +1221,17 @@ func carriedCases(bundle any) []any {
 		if digest := sha256.Sum256(raw); err != nil || hex.EncodeToString(digest[:]) != commitment {
 			continue
 		}
-		// Only its records' signatures are checked on the page.
-		var inner struct {
-			Records []struct {
-				Signature string `json:"signature"`
-			} `json:"records"`
+		// Only its records' signatures are checked on the page. Maps, not a
+		// struct: the page reads member names by case.
+		var inner map[string]any
+		if json.Unmarshal(raw, &inner) != nil {
+			continue
 		}
-		if json.Unmarshal(raw, &inner) == nil {
-			for _, r := range inner.Records {
-				out = append(out, r.Signature)
+		innerRecords, _ := inner["records"].([]any)
+		for _, item := range innerRecords {
+			innerRecord, _ := item.(map[string]any)
+			if signature, ok := innerRecord["signature"].(string); ok {
+				out = append(out, signature)
 			}
 		}
 	}

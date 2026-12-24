@@ -665,6 +665,9 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	notRecords, err := json.Marshal(map[string]any{"records": firstSignature(t, raw)})
 	require.NoError(t, err)
 	assert.Empty(t, pageRecordKeys(keys, bundleWith(notRecords, base64.RawURLEncoding.EncodeToString(notRecords))))
+	upper, err := json.Marshal(map[string]any{"RECORDS": []any{map[string]any{"SIGNATURE": firstSignature(t, raw)}}})
+	require.NoError(t, err)
+	assert.Empty(t, pageRecordKeys(keys, bundleWith(upper, base64.RawURLEncoding.EncodeToString(upper))))
 	// Text whose digest is not the commitment is not the committed case.
 	assert.Empty(t, pageRecordKeys(keys, bundleWith([]byte("{}"), encoded)))
 	// Neither metadata that looks like a case record nor payloads anywhere
