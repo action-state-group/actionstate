@@ -110,6 +110,11 @@ function table(
   const head = element("thead");
   head.append(row(columns, true));
   const body = element("tbody");
+  // Each cell names its column, for the stacked rows of a phone (#2802).
+  for (const tr of rows)
+    [...tr.children].forEach((td, i) =>
+      td.setAttribute("data-head", columns[i] ?? ""),
+    );
   body.append(...rows);
   node.append(head, body);
   const frame = element("div");

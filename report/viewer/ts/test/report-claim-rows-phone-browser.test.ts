@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { build } from "esbuild";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  emitEvidenceGraphHtml,
+  escapeJsonForHtmlScript,
+} from "../src/emitter.js";
+import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
+
+// A contract report on a phone, a deal's receipt open (#2802): each claim's
+// assurance line breaks between words, and the receipt's composition tables
+// are read without scrolling sideways. The harness is
+// report-receipts-browser.test.ts's.
+
+function browserPath(): string | undefined {
+  const candidates = [
+    process.env.AAC_CHROMIUM_PATH,
+    chromium.executablePath(),
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ];
+  return candidates.find(
+    (candidate) =>
+      candidate !== undefined && candidate !== "" && existsSync(candidate),
+  );
+}
+
+const executablePath = browserPath();
+const hex = (value: string): string =>
+  createHash("sha256").update(value, "utf8").digest("hex");
+type Obj = Record<string, unknown>;
+const data = (...parts: string[]): string =>
+  readFileSync(resolve(process.cwd(), "test", "testdata", ...parts), "utf8");
+
+// The deal view's stylesheet pin, from its manifest (style_sha256).
+const DEAL_VIEW_STYLE_SHA256 = (
+  JSON.parse(data("deal-receipt", "deal-view-composed.manifest.json")) as {
+    executable: { style_sha256: string[] };
+  }
+).executable.style_sha256[0]!;
+
+/** A Result whose claims are three deals' terms, `d1::req-1` .. `d3::req-3`, opted into contract-report/v1. */
+function dealsResult(): Obj {
+  const bundle = JSON.parse(data("result-root-bundle.json")) as Obj;
+  bundle.extensions = {
+    ...((bundle.extensions as Obj | undefined) ?? {}),
+    "contract-report/v1": {},
+  };
+  const doc = ((bundle.disclosures as Obj).result as Obj).agent_input as Obj;
+  const rename = (id: string): string =>
+    `d${id.slice("claim-".length)}::req-${id.slice("claim-".length)}`;
+  for (const claim of doc.claims as Obj[])
+    claim.id = rename(claim.id as string);
+  const buckets = (doc.aggregate as Obj).buckets as Record<string, string[]>;
+  for (const key of Object.keys(buckets))
+    buckets[key] = buckets[key]!.map(rename);
+  return bundle;
+}
+
+describe.skipIf(executablePath === undefined)(
+  "a report with an opened receipt on a phone",
+  () => {
+    let browser: Browser;
+    let runtime = "";
+    let directory = "";
+    let count = 0;
+
+    beforeAll(async () => {
+      directory = mkdtempSync(join(tmpdir(), "aac-receipts-"));
+      browser = await launchChromium({ executablePath: executablePath! });
+      const result = await build({
+        entryPoints: ["src/browser.ts"],
+        bundle: true,
+        format: "iife",
+        globalName: "EvidenceGraph",
+        footer: {
+          js: "globalThis.renderEvidenceGraph = EvidenceGraph.renderEvidenceGraph;",
+        },
+        write: false,
+      });
+      runtime = result.outputFiles[0]!.text;
+    });
+
+    afterAll(async () => {
+      await browser?.close();
+      if (directory !== "") rmSync(directory, { recursive: true, force: true });
+    });
+
+    /** The offline page for the deals Result with `receipts` and the deal-view module. */
+    async function open(
+      receipts: Record<string, string | { state: string }> | undefined,
+    ): Promise<{ page: Page; requests: string[]; violations: string[] }> {
+      const { bundle } = await sealEvidenceBundle(dealsResult());
+      const module = data("deal-receipt", "deal-view.js");
+      const options =
+        receipts === undefined
+          ? "{ depth: 'L2' }"
+          : "{ depth: 'L2', receipts: RECEIPTS }";
+      const html = emitEvidenceGraphHtml(bundle, runtime, {
+        coreRuntimeSha256: hex(runtime),
+        modules: [
+          {
+            code: module,
+            sha256: hex(module),
+            styleSha256: [DEAL_VIEW_STYLE_SHA256],
+          },
+        ],
+        bootstrap: `const RECEIPTS = ${escapeJsonForHtmlScript(JSON.stringify(receipts ?? {}))}; renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${options});`,
+      });
+      const page = await browser.newPage();
+      const requests: string[] = [];
+      page.on("request", (request) => {
+        if (!request.url().startsWith("file:")) requests.push(request.url());
+      });
+      await page.addInitScript(() => {
+        const seen: string[] = [];
+        (globalThis as unknown as { __violations: string[] }).__violations =
+          seen;
+        document.addEventListener("securitypolicyviolation", (event) =>
+          seen.push(
+            `${event.effectiveDirective} ${event.blockedURI} ${event.sample}`,
+          ),
+        );
+      });
+      const file = join(directory, `page-${count++}.html`);
+      writeFileSync(file, html);
+      await page.goto(`file://${file}`);
+      await page.waitForSelector('[data-claim-ref="d1::req-1"]');
+      // The page's own verification section is drawn last, after the module
+      // that drew the claims has settled (#425): wait for it too.
+      await page.waitForSelector("#cv-checked", { state: "attached" });
+      const violations = await page.evaluate(
+        () =>
+          (globalThis as unknown as { __violations: string[] }).__violations,
+      );
+      return { page, requests, violations };
+    }
+
+    const violationsOf = (page: Page): Promise<string[]> =>
+      page.evaluate(
+        () =>
+          (globalThis as unknown as { __violations: string[] }).__violations,
+      );
+
+    /**
+     * Opens the receipt under `claim` and waits until the page has finished
+     * opening it. The deal module draws its banner part way through the nested
+     * render; the receipt's verification section, which its banner link points
+     * at, is drawn after the module has settled, and the panel's
+     * `data-receipt-state` is set only once all of it is done (or the receipt
+     * was refused). Reading before that reads a half-drawn receipt (#425).
+     */
+    const openAt = async (
+      page: Page,
+      claim: string,
+    ): Promise<string | null> => {
+      await page.click(`${claim} button[data-receipt="open"]`);
+      const panel = await page.waitForSelector(
+        `${claim} .rcpt-panel[data-receipt-state]`,
+      );
+      return panel.getAttribute("data-receipt-state");
+    };
+
+    const receiptsOf = (): Record<string, string> => ({
+      d1: data("deal-receipt", "composition-artifact.json"),
+      d2: data("deal-receipt", "composition-absence.json"),
+      // d3 is not carried
+    });
+
+    it.each([320, 360, 393])(
+      "at %i px breaks words whole and cuts no composition table off",
+      async (width) => {
+        const { page } = await open(receiptsOf());
+        try {
+          await page.setViewportSize({ width, height: 900 });
+          await openAt(page, '[data-claim-ref^="d1::"]');
+          const measured = await page.evaluate(() => {
+            const split: string[] = [];
+            let words = 0;
+            for (const dd of document.querySelectorAll("dd[data-tier]")) {
+              const walk = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT);
+              for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+                for (const m of (n.textContent ?? "").matchAll(/[A-Za-z]+/g)) {
+                  const range = document.createRange();
+                  range.setStart(n, m.index);
+                  range.setEnd(n, m.index + m[0].length);
+                  const lines = [...range.getClientRects()].filter(
+                    (r) => r.width > 0.5,
+                  );
+                  if (lines.length === 0) continue;
+                  words++;
+                  if (new Set(lines.map((r) => Math.round(r.top))).size > 1)
+                    split.push(m[0]);
+                }
+              }
+            }
+            const frames = [
+              ...document.querySelectorAll<HTMLElement>(".cv-composed-table"),
+            ];
+            return {
+              words,
+              split,
+              tables: frames.length,
+              scrolls: frames.filter((f) => f.scrollWidth > f.clientWidth + 1)
+                .length,
+              // Each stacked value says which column it is.
+              unlabelled: frames.flatMap((f) =>
+                [...f.querySelectorAll("tbody td")].filter(
+                  (td) => getComputedStyle(td, "::before").content === "none",
+                ),
+              ).length,
+              page: document.documentElement.scrollWidth,
+            };
+          });
+          expect(measured.words).toBeGreaterThan(0);
+          expect(measured.split).toEqual([]);
+          expect(measured.tables).toBeGreaterThan(0);
+          expect(measured.scrolls).toBe(0);
+          expect(measured.unlabelled).toBe(0);
+          expect(measured.page).toBeLessThanOrEqual(width);
+        } finally {
+          await page.close();
+        }
+      },
+      120_000,
+    );
+  },
+);

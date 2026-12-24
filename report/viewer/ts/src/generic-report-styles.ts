@@ -48,6 +48,10 @@ export const GENERIC_REPORT_CSS =
 ` +
   levelCss("gr") +
   frontCss(".gr") +
+  // A claim's assurance is words: it breaks between them, not inside (#2802).
+  `
+.gr dl.pf dd[data-tier]{word-break:normal;overflow-wrap:anywhere}
+` +
   // On the report column (emitter-shell.html, #942) the shell sets the
   // width and the gutter; the frame adds none of its own, so its text
   // starts at the column's edge like every other block's.
