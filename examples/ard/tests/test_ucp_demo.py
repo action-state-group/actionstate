@@ -6,8 +6,6 @@ from __future__ import annotations
 import hashlib
 
 import pytest
-
-import feeds
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import seller_mcp
@@ -111,7 +109,7 @@ def test_a_seller_without_a_ucp_profile_is_left_out(world, tmp_path):
 
 
 def test_money_is_written_in_dollars_and_cents():
-    assert [feeds.dollars(c) for c in (5, 100, 24000, 123456)] == ["$0.05", "$1.00", "$240.00", "$1,234.56"]
+    assert [demo.usd(c) for c in (5, 100, 24000, 123456)] == ["$0.05", "$1.00", "$240.00", "$1,234.56"]
 
 
 def test_a_seller_with_a_profile_but_no_keys_or_no_ap2_is_left_out(world):
@@ -208,7 +206,7 @@ def test_the_approval_names_the_item_and_the_amount_that_are_then_ordered(world)
     got = d.buy(f, 2)
     done = next(c for c in eps["kestrel"].checkout._checkouts.values() if c["status"] == "completed")
     total = next(t["amount"] for t in done["totals"] if t["type"] == "total")
-    assert f.offer.title in asked[0] and feeds.dollars(total) in asked[0] and total == got.purchase.total_cents == 40000
+    assert f.offer.title in asked[0] and demo.usd(total) in asked[0] and total == got.purchase.total_cents == 40000
     assert done["line_items"][0]["item"]["title"] == f.offer.title
 
 
