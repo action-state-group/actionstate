@@ -71,7 +71,7 @@ Ask again (`Buy 2 from Kestrel Print's UCP catalog.`), then type exactly `Buy`.
 
 ```
 Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_...).
-The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase and names the checkout mandate your agent signed after you approved. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (the seller's window tells its owner that the order was placed: U5). Your History card has no public https address, so the order carries no pointer to it. These are demo sellers, and the payment is simulated: no money moves.
+The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase and names the checkout mandate your agent signed after you approved. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (the seller's window normally tells its owner that the order was placed: U5). Your History card has no public https address, so the order carries no pointer to it. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
 "Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed capsules and compared what was bought, the total, the deal, the terms she read and the checkout mandate her agent signed (the seller's payment handler also checked the payment mandate before it placed the order). If the record does not match, the line says so instead and names what differs.
@@ -110,7 +110,7 @@ Maya's AP2 mandate appears only in `steps U4`, as the `checkout_mandate` in the 
 
 ### U5. The seller side
 
-The order and its signed records live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrel's own window tells its owner that the order was placed, once per order (a buyer's retry adds no second line), but the line comes when the seller's agent is asked: it does not appear by itself in the chat. Its activity (`ard_seller_activity`, the window's first reply) lists it too. Type this into Kestrel's window:
+The order and its signed records live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrel's own window normally tells its owner that the order was placed, once per order (a buyer's retry adds no second line), but the line comes when the seller's agent is asked: it does not appear by itself in the chat. Its activity (`ard_seller_activity`, the window's first reply) lists it too. Type this into Kestrel's window:
 
 ```
 Call ard_seller_watch.
