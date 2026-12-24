@@ -5264,6 +5264,11 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
   }
   section.append(buckets);
 
+  // The claims stack on a phone (#3104). The stylesheet is one the page's CSP
+  // already lists; its other rules match nothing here.
+  const phone = element("style");
+  phone.textContent = REPORT_PAGE_CSS;
+  section.append(phone);
   const table = document.createElement("table");
   table.dataset.claims = "rows";
   const plainWords = wordsOf(DEFAULT_PACKS.generic);
