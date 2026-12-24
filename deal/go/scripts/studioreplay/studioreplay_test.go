@@ -172,20 +172,23 @@ type trade struct {
 	Trade                              int    `json:"trade"`
 	Deal                               string `json:"deal_id"`
 	OfferMinor, CommitMinor, PaidMinor int
+	// PayeePaused is whether the pay check said the payee changed.
+	PayeePaused bool
 }
 
 func (tr *trade) UnmarshalJSON(b []byte) error {
 	var raw struct {
-		Trade  int    `json:"trade"`
-		Deal   string `json:"deal_id"`
-		Offer  int    `json:"offer_minor"`
-		Commit int    `json:"commit_minor"`
-		Paid   int    `json:"paid_minor"`
+		PayeePaused bool   `json:"payee_paused"`
+		Trade       int    `json:"trade"`
+		Deal        string `json:"deal_id"`
+		Offer       int    `json:"offer_minor"`
+		Commit      int    `json:"commit_minor"`
+		Paid        int    `json:"paid_minor"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return err
 	}
-	*tr = trade{raw.Trade, raw.Deal, raw.Offer, raw.Commit, raw.Paid}
+	*tr = trade{raw.Trade, raw.Deal, raw.Offer, raw.Commit, raw.Paid, raw.PayeePaused}
 	return nil
 }
 
@@ -226,6 +229,7 @@ func TestTheStudioReplayOnXDealV1(t *testing.T) {
 	offers := []int{150, 150, 200, 150, 175, 150, 150, 150, 200, 150}
 	for i, tr := range trades {
 		require.Equal(t, i+1, tr.Trade)
+		assert.False(t, tr.PayeePaused, "trade %d: a receiving address is not another payee", tr.Trade)
 		assert.Equal(t, offers[i], tr.OfferMinor, "trade %d offer", tr.Trade)
 		assert.Equal(t, offers[i], tr.CommitMinor, "trade %d commit", tr.Trade)
 		if i == 6 {

@@ -454,10 +454,43 @@ type dealCheckResult struct {
 	// Recipient is what the counterparty memory says about them: absent on
 	// checks made before there was one.
 	Recipient *dealRecipient `json:"recipient,omitempty"`
+	// Receiving is where an x402 pay check sends the money.
+	Receiving *dealReceiving `json:"receiving,omitempty"`
 	// Materiality is which predicate decided the pauses on the agent's picks
 	// (digest "none": no predicate, every pick paused). Absent on checks
 	// sealed before it was recorded.
 	Materiality dealcheck.DealMateriality `json:"materiality,omitzero"`
+}
+
+// dealReceiving is the receiving address of an x402 pay check beside what the payments already
+// made to the shop went to.
+type dealReceiving struct {
+	Address string `json:"address"`
+	Shop    string `json:"shop"`
+	// Was is the address last paid, set when this one was never paid.
+	Was string `json:"was,omitempty"`
+	// FirstTime is set when no payment to this shop went to an address before.
+	FirstTime bool `json:"first_time,omitempty"`
+}
+
+// receiving reads the receiving address of a pay check, nil for any other check.
+func receiving(s dealState, snap dealSnapshot) *dealReceiving {
+	address, site := boundPayee(snap), shopDomain(s, snap)
+	if !isReceivingAddress(address) || site == "" {
+		return nil
+	}
+	out := &dealReceiving{Address: address, Shop: cli.FirstNonEmpty(snap.Who.Name, recordedName(s, site), site)}
+	if s.memory == nil {
+		return out
+	}
+	paid := s.memory.paidTo(site)
+	switch {
+	case len(paid) == 0:
+		out.FirstTime = true
+	case !slices.ContainsFunc(paid, func(a string) bool { return strings.EqualFold(a, address) }):
+		out.Was = paid[len(paid)-1]
+	}
+	return out
 }
 
 // attributeProvenance splits what is about to happen into what the user
@@ -1762,8 +1795,11 @@ const ruleSwitchedSite = "switched_website"
 // always (#2803). Another check's is name, unless that was recorded with another website: then the
 // website's recorded name.
 func answeredName(s dealState, snap dealSnapshot, name, domain string) string {
-	if p := boundPayee(snap); p != "" {
+	if p := boundPayee(snap); p != "" && !isReceivingAddress(p) {
 		return p
+	} else if p != "" && strings.EqualFold(name, p) {
+		// The shop's name, not where its money goes.
+		return cli.FirstNonEmpty(recordedName(s, domain), domain, name)
 	}
 	if namedRecipient(snap.DisclosingTo) || (snap.Who != nil && snap.Who.Name != "") ||
 		domain == "" || s.nameSite == "" || sameSite(s.nameSite, domain) {
@@ -1935,6 +1971,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 	}
 
+	r.Receiving = receiving(s, snap)
+	if to := r.Receiving; to != nil && to.Was != "" {
+		add("who", "payee_or_contact_changed", "payee", fmt.Sprintf("%s's receiving address changed: it was %s and is now %s. Before paying, check it with the shop using contact details you already had.", to.Shop, to.Was, to.Address))
+	}
+
 	// 2. Same who? Always against the leg's first contact, never against a
 	// later change: the user's switch starts a leg, the seller's change
 	// within it is compared.
@@ -1945,6 +1986,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	for i, f := range whoFields(first) {
 		now := whoFields(who)[i].value
 		if f.value == "" || now == "" || sameID(f.key, f.value, now) {
+			continue
+		}
+		// An x402 receiving address is not a shop's name: the name and the website are compared
+		// as ever, and the address with those already paid, below (#3176). An address the deal
+		// itself named first is compared as any payee.
+		if f.key == "payee" && r.Receiving != nil && (!isReceivingAddress(f.value) || strings.EqualFold(f.value, now)) {
 			continue
 		}
 		detail := f.value + " → " + now
@@ -1984,7 +2031,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		receiver, keys := checkRecipient(snap, who, s.open.Channel)
 		r.Recipient = &dealRecipient{Name: recipientName(receiver), FirstTime: s.memory.firstTime(keys)}
 		r.Recipient.Name = answeredName(s, snap, r.Recipient.Name, receiver.Domain)
-		if p := boundPayee(snap); p != "" && newName(s.legFirst, p) {
+		if p := boundPayee(snap); p != "" && r.Receiving == nil && newName(s.legFirst, p) {
 			// The shop's history says nothing about someone else it asks the user to pay, and a
 			// name alone says nothing about who was paid before: a needless "first time" at worst.
 			r.Recipient.FirstTime = true

@@ -848,7 +848,7 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		copied := slices.ContainsFunc([]string{held.Payee, held.Name, state.who.Payee, state.who.Name}, func(k string) bool {
 			return foldedName(k) == foldedName(snap.Who.Payee)
 		})
-		if snap.Who.Payee != "" && !copied {
+		if snap.Who.Payee != "" && !copied && !isReceivingAddress(snap.Who.Payee) {
 			given.Payee = snap.Who.Payee
 		}
 	}
@@ -873,7 +873,7 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		// A new payee the move's line does not name is said too (#3061), also one an earlier record
 		// already put on the deal, which given leaves out as copied.
 		// "New" is what the rules compare: the leg's first payee, or its name where it has none.
-		if p := boundPayee(snap); p != "" && !sameID("payee", p, cli.FirstNonEmpty(held.Payee, held.Name)) && (m.kind != "other" || !sameID("payee", p, cli.FirstNonEmpty(given.Payee, given.Name))) {
+		if p := boundPayee(snap); p != "" && !isReceivingAddress(p) && !sameID("payee", p, cli.FirstNonEmpty(held.Payee, held.Name)) && (m.kind != "other" || !sameID("payee", p, cli.FirstNonEmpty(given.Payee, given.Name))) {
 			m.otherPayee, m.newPayee = true, p
 		}
 		if m.kind != "other" {
@@ -901,6 +901,10 @@ func cardWho(state dealState, snap dealSnapshot) (payee, where string, moved *si
 		who = *snap.Recipient
 	}
 	payee = who.Payee
+	// An x402 receiving address has its own line; the card keeps the shop's name.
+	if isReceivingAddress(payee) {
+		payee, who.Payee = "", ""
+	}
 	if payee == "" {
 		payee = who.Name
 	}
@@ -928,7 +932,7 @@ func renamedShop(state dealState, snap dealSnapshot, r dealCheckResult) *siteMov
 		return nil
 	}
 	return &siteMove{kind: "renamed", oldName: cli.FirstNonEmpty(held.Name, held.Payee), name: n, newDomain: now.Domain,
-		otherPayee: newName(held, now.Payee) && !sameID("payee", now.Payee, n)}
+		otherPayee: !isReceivingAddress(now.Payee) && newName(held, now.Payee) && !sameID("payee", now.Payee, n)}
 }
 
 // nameFromElsewhere is the name difference a record of another website made: the card says which
@@ -1098,6 +1102,13 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	}
 	broken, _ := brokenLimit(r.Rules, money, overCap)
 	ask.Facts = cardFactsLine(w, state, snap, r, terms, money, limitMoney, sameCur, limit.mine, broken)
+	if to := r.Receiving; to != nil {
+		key := "card.facts.receiving_address"
+		if to.FirstTime {
+			key += ".first"
+		}
+		ask.Facts = strings.TrimPrefix(ask.Facts+"\n"+w.Line(key, cli.V{"address": to.Address}), "\n")
+	}
 	ask.Terms = cardTermsLine(w, state, snap, r)
 	askedOver := false
 	if total, field := limitBound(terms, snap); total != nil {
@@ -1228,7 +1239,12 @@ func sayWhatChanged(w cli.Wording, state dealState, r dealCheckResult, payee str
 	}
 	old := cli.FirstNonEmpty(state.legFirst.Payee, state.legFirst.Name)
 	var lines []string
-	if payeeSaid {
+	if to := r.Receiving; to != nil && to.Was != "" {
+		lines = append(lines, w.Line("card.why.receiving_address_changed", cli.V{"shop": to.Shop, "was": to.Was, "now": to.Address}))
+		if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Field == "name" && nameChanged(d) }) {
+			lines = append(lines, w.Line("card.why.payee_was", cli.V{"old": state.legFirst.Name, "new": payee}))
+		}
+	} else if payeeSaid {
 		// Only the contact details are left to say.
 	} else if old != "" && payee != "" && !sameID("payee", old, payee) && slices.ContainsFunc(r.Differences, nameChanged) {
 		lines = append(lines, w.Line("card.why.payee_was", cli.V{"old": old, "new": payee}))

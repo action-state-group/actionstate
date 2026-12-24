@@ -148,6 +148,8 @@ fi
 
 count=$(jq '.trades | length' "$fixture")
 disputable=""
+# The seller's x402 receiving address, one for the shop: digits written as letters, as below.
+shop_address=0x$(printf 'studio-shop' | shasum -a 256 | cut -c1-40 | tr 0-9 a-fa-d)
 for i in $(seq 0 $((count - 1))); do
   t=$(jq -c ".trades[$i]" "$fixture")
   n=$(jq -r .n <<<"$t")
@@ -198,11 +200,15 @@ for i in $(seq 0 $((count - 1))); do
   side "$buyer_home" agree "$offer_id" --admit "$b_admit" --out "$f/buyer-agreement.json" >/dev/null
   side "$seller_home" receive "$f/buyer-agreement.json" >/dev/null
 
+  # The payment's x402 nonce, which the check names; the transaction above comes after it.
+  nonce=0x$(printf 'studio-nonce-%s' "$n" | shasum -a 256 | cut -d' ' -f1 | tr 0-9 a-fa-d)
+
   # Buyer: checks the payment, settles in two calls, sends the payer leg; seller: the payee leg.
-  jq -n --argjson p "$paid" --arg item "$item" --arg cur "$currency" --arg ref "$ref" \
-    '{action:"pay",amount_minor:$p,authorized_max_minor:$p,terms:{item:$item,quantity:1,price_minor:$p,currency:$cur},payment_ref:$ref}' >"$f/pay-check.json"
+  jq -n --argjson p "$paid" --arg item "$item" --arg cur "$currency" --arg ref "$nonce" --arg to "$shop_address" \
+    '{action:"pay",who:{payee:$to},amount_minor:$p,authorized_max_minor:$p,terms:{item:$item,quantity:1,price_minor:$p,currency:$cur},payment_ref:$ref}' >"$f/pay-check.json"
   checked=$(side "$buyer_home" check --deal "$deal" --input "$f/pay-check.json")
   pay_check=$(jq -r .check_id <<<"$checked")
+  payee_paused=$(jq '[.differences[] | select(.rule == "payee_or_contact_changed")] | length > 0' <<<"$checked")
   if [ "$(jq -r .proceed <<<"$checked")" != true ]; then
     # The check paused (trade 7: the price is not the one agreed): the buyer sees the card and answers.
     jq -r .card <<<"$checked" >"$f/card.txt"
@@ -233,8 +239,8 @@ for i in $(seq 0 $((count - 1))); do
   side "$buyer_home" receive "$f/seller-statement.json" >/dev/null
 
   [ -n "$changed" ] && disputable=$deal
-  jq -nc --argjson n "$n" --arg deal "$deal" --argjson offer "$offer" --argjson commit "$commit" --argjson paid "$paid" \
-    '{trade:$n,deal_id:$deal,offer_minor:$offer,commit_minor:$commit,paid_minor:$paid}'
+  jq -nc --argjson n "$n" --arg deal "$deal" --argjson offer "$offer" --argjson commit "$commit" --argjson paid "$paid" --argjson payee_paused "$payee_paused" \
+    '{trade:$n,deal_id:$deal,offer_minor:$offer,commit_minor:$commit,paid_minor:$paid,payee_paused:$payee_paused}'
 done
 # A checkpoint over each book, so `deal report` and `deal list` read it at once.
 side "$buyer_home" tick --now >/dev/null

@@ -2556,6 +2556,8 @@ func dealCheckCommand() *cobra.Command {
 			} else if snap.DisclosingTo != "" || snap.Recipient != nil {
 				return cli.InputError(`disclosing_to and recipient go with a share check`)
 			}
+			// The shop a check naming an x402 receiving address pays.
+			merchant := ""
 			if checkNamesPayee(snap, dealRole(events)) {
 				// The check names the payee it is about, so an action can be
 				// held to the same payee, and a rule keyed on who was paid
@@ -2575,11 +2577,19 @@ func dealCheckCommand() *cobra.Command {
 					snap.Who = &dealWho{}
 				}
 				// A new shop name is who the yes is for, never the stored payee, repeated or not.
-				if n := renamedCheckout(state, snap.Who); n != "" {
+				// An x402 receiving address stays: it is where the money goes.
+				if n := renamedCheckout(state, snap.Who); n != "" && !isReceivingAddress(snap.Who.Payee) {
 					snap.Who.Payee = n
 				}
 				if snap.Who.Payee == "" {
 					snap.Who.Payee = payee
+				}
+				// The name the payee would have been without the address, for the profile's history.
+				if isReceivingAddress(snap.Who.Payee) {
+					merchant = cli.FirstNonEmpty(snap.Who.Name, payee, state.legFirst.Name)
+					if isReceivingAddress(merchant) {
+						merchant = state.legFirst.Name
+					}
 				}
 			}
 			// A floor in force goes to the rules checker opened, or the check
@@ -2614,7 +2624,7 @@ func dealCheckCommand() *cobra.Command {
 			events = append(events, snapped)
 			// The payee keyed per profile, sealed right after the check it
 			// is about, before any checker runs.
-			companion, err := s.counterpartyProfileStep(snap)
+			companion, err := s.counterpartyProfileStep(snap, merchant)
 			if err != nil {
 				return err
 			}
