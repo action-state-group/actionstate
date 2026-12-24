@@ -25,11 +25,10 @@ from agent_action_capsule.canonical import json_digest
 from capsule_engine.events import build_event_capsule
 from capsule_engine.guards import Action, GuardDecision, GuardEngine, LocalSigner
 from capsule_engine.guards.capsule import DENY, ESCALATE
-from capsule_engine.guards.checks import check_caps
+from capsule_engine.guards.checks import check_caps, fields_basis
 from capsule_engine.guards.checks.caps import LimitSource
-from capsule_engine.guards.checks import fields_basis
-from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.guards.history import MemoryHistory
+from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.packs import build_engine, install_pack, load_pack_dir, record_pack_activation
 from capsule_engine.packs.contract_diff import diff_rulesets, ruleset_from_activation
 from capsule_engine.policy import PROFILE_FORMAT, PolicyProfile, parse_profile

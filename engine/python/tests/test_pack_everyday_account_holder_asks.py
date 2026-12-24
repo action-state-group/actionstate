@@ -22,10 +22,10 @@ import pytest
 
 from capsule_engine.guards import Action, GuardEngine, LocalSigner
 from capsule_engine.guards.capsule import ALLOW, DENY, ESCALATE
-from capsule_engine.guards.classes import TAXONOMY, TAXONOMY_VERSION
 from capsule_engine.guards.checks import fields_basis
-from capsule_engine.guards.wickets import load_definition_file
+from capsule_engine.guards.classes import TAXONOMY, TAXONOMY_VERSION
 from capsule_engine.guards.history import MemoryHistory
+from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.packs import build_engine, install_pack, load_pack_dir
 
 PACK_DIR = Path(__file__).parent.parent / "capsule_engine" / "packs" / "catalog" / "everyday"

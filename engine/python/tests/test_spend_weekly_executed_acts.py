@@ -35,12 +35,11 @@ import pytest
 from agent_action_capsule import json_digest
 
 import capsule_engine
-from capsule_engine.guards.checks import fields_basis
-from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.guards.capsule import ALLOW, ESCALATE
-from capsule_engine.guards.checks import RUNNABLE_CHECKS
+from capsule_engine.guards.checks import RUNNABLE_CHECKS, fields_basis
 from capsule_engine.guards.checks.caps import WINDOW_UNREADABLE_REASON
 from capsule_engine.guards.classes import TAXONOMY_VERSION
+from capsule_engine.guards.wickets import load_definition_file
 from capsule_engine.packs import install_pack, load_pack_dir
 from capsule_engine.packs.schema import PackDefinition
 from capsule_engine.report.replay import ReplayResult, replay
