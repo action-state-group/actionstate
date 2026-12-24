@@ -211,7 +211,7 @@ type stampCandidate struct {
 // receiptCounter says how many of a shelf checkpoint's receipts rank its
 // stamp: `checkpoint proof` counts those from a witness the agreement names
 // (namedReceipts). The report page ranks by time instead
-// (earliestTimedStampProof).
+// (pageStampProof).
 type receiptCounter func(statement []byte, receipts []evidencebook.WitnessReceipt) int
 
 // earliestReceiptTime is the earliest registration time among the receipts
@@ -227,15 +227,16 @@ func earliestReceiptTime(statement []byte, receipts []evidencebook.WitnessReceip
 	return at, ok
 }
 
-// earliestTimedStampProof is the proof the report page draws the book's witness
-// time from: of the stamps that cover the checkpoint vb rests on, the one whose
+// pageStampProof is the proof the report page draws the book's witness time
+// from: of the stamps that cover the checkpoint vb rests on, the one whose
 // receipt under dir has the earliest time, so the time does not move as later
-// stamps of the unchanged book are cut (#2001). nil when none is timed.
+// stamps of the unchanged book are cut (#2001); with none timed, the newest one
+// holding any receipt, else the newest (#1680). nil when no stamp covers it.
 //
 // The book's size never shrinks from one stamp to the next, so the covering
 // stamps are one run, found by halving: a stamp proof searches back through the
 // cadence, and building one for every stamp would grow with their square.
-func earliestTimedStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, vb evidencebook.VerifiedBundle, dir witness.Directory) (*stampCandidate, error) {
+func pageStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, vb evidencebook.VerifiedBundle, dir witness.Directory) (*stampCandidate, error) {
 	last, ok, err := cad.Last(ctx)
 	if err != nil || !ok {
 		return nil, err
@@ -282,6 +283,9 @@ func earliestTimedStampProof(ctx context.Context, cad *evidencebook.Cadence, agr
 		winner   = -1
 		receipts []evidencebook.WitnessReceipt
 		earliest time.Time
+		// The fallback, used when no receipt is timed.
+		held         = -1
+		heldReceipts []evidencebook.WitnessReceipt
 	)
 	for i := lo; i < hi; i++ {
 		got, err := cad.Receipts(ctx, ticks[i].Checkpoint)
@@ -291,6 +295,15 @@ func earliestTimedStampProof(ctx context.Context, cad *evidencebook.Cadence, agr
 		if when, ok := earliestReceiptTime(ticks[i].Checkpoint, got, dir); ok && (winner < 0 || when.Before(earliest)) {
 			winner, receipts, earliest = i, got, when
 		}
+		if len(got) > 0 {
+			held, heldReceipts = i, got
+		}
+	}
+	if winner < 0 {
+		winner, receipts = held, heldReceipts
+	}
+	if winner < 0 && lo < hi {
+		winner = hi - 1
 	}
 	if winner < 0 {
 		return nil, nil

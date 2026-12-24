@@ -168,7 +168,7 @@ func (s *dealSession) v1PageWitness(ctx context.Context, c *cobra.Command, d *v1
 
 // v1PageProof is the stamp proof of the copy the page draws, with dirPath: the
 // covering stamp whose receipt under dir has the earliest time
-// (earliestTimedStampProof, #2001), else the newest stamp holding any receipt,
+// (pageStampProof, #2001), else the newest stamp holding any receipt,
 // else the newest (#1680).
 func (s *dealSession) v1PageProof(ctx context.Context, d *v1Deal, bundle []byte, dir witness.Directory, dirPath string) (*entryProof, string, error) {
 	cad, err := s.requireMigrated(ctx)
@@ -179,11 +179,7 @@ func (s *dealSession) v1PageProof(ctx context.Context, d *v1Deal, bundle []byte,
 	if err != nil {
 		return nil, "", err
 	}
-	best, err := earliestTimedStampProof(ctx, cad, d.OwnAgreementID, vb, dir)
-	if err == nil && best == nil {
-		// No timed receipt: nothing to count, so the fallbacks alone decide.
-		best, err = bestStampProof(ctx, cad, d.OwnAgreementID, vb, func([]byte, []evidencebook.WitnessReceipt) int { return 0 })
-	}
+	best, err := pageStampProof(ctx, cad, d.OwnAgreementID, vb, dir)
 	if err != nil || best == nil {
 		return nil, dirPath, err
 	}
