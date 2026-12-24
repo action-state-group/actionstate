@@ -145,7 +145,7 @@ func isHex64(s string) bool {
 // orderNoted is whether an evidence note of the deal recorded this order's digest.
 func orderNoted(events []sealedEvent, c orderChecks) bool {
 	// The whole token: a longer digest, or one under another label, is not it.
-	want := regexp.MustCompile(`(^|[\s,;(])sha256:` + c.OrderSHA256 + `($|[\s,;.)])`)
+	want := orderDigestInText(c.OrderSHA256)
 	return slices.ContainsFunc(events, func(se sealedEvent) bool {
 		ev := se.Event.Evidence
 		return se.Event.Kind == "evidence" && ev != nil && ev.Source == orderCheckNoteSources[c.Protocol] && want.MatchString(ev.Detail)
@@ -243,8 +243,11 @@ func (s *dealSession) orderOpeningsOf(ctx context.Context, dealID string) ([]ord
 	return out, nil
 }
 
-// orderDigestInNote finds the order's digest in an evidence note's detail.
-var orderDigestInNote = regexp.MustCompile(`(^|[\s,;(])sha256:([0-9a-f]{64})($|[\s,;.)])`)
+// orderDigestInText matches an order's digest, given as a pattern of its hex, in an
+// evidence note's detail.
+func orderDigestInText(hex string) *regexp.Regexp {
+	return regexp.MustCompile(`(^|[\s,;(])sha256:(` + hex + `)($|[\s,;.)])`)
+}
 
 // commitOrder seals, for an order note on a deal that names an adjudicator,
 // the commitment to the order the note records, and says so in out. A note on
@@ -280,7 +283,11 @@ func (s *dealSession) sealOrderCommitment(ctx context.Context, dealID, protocol,
 	if names, err := st.NamesAdjudicator(ctx, dealID); err != nil || !names {
 		return false, err
 	}
-	found := orderDigestInNote.FindStringSubmatch(detail)
+	// The commitment is the buyer's: a seller's order note seals nothing.
+	if d, err := st.Deal(ctx, dealID); err != nil || d == nil || d.Role != xdealv1.RoleBuyer {
+		return false, err
+	}
+	found := orderDigestInText(`[0-9a-f]{64}`).FindStringSubmatch(detail)
 	if found == nil {
 		return false, errors.New("the note records no sha256:<hex> of the order")
 	}
