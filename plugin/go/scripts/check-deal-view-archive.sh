@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# check-deal-view-archive.sh BINARY ARCHIVE -- the deal view archive holds
+# check-deal-view-archive.sh BINARY ARCHIVE -- a plugin's view archive
+# (deal-view, actionstate-view) holds
 # exactly the files the binary's handshake states, at the paths it states,
 # with the digests it states: what capsulectl checks when it loads the
 # module beside the launcher. Run by CI's release dry run and the release.
 set -euo pipefail
 
 BIN="${1:?plugin binary}"
-ARCHIVE="${2:?deal-view-VERSION.tar.gz}"
+ARCHIVE="${2:?NAME-view-VERSION.tar.gz}"
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 

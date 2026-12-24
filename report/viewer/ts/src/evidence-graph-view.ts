@@ -5914,6 +5914,12 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly approvalNotes?: readonly string[];
   /**
+   * The rows a model judged over this deal's bundle, as `deal report --html --judged` hands them over
+   * (`capsulectlDealPage.judged`, actionstate#2876): `{model, rows: [{label, verdict, answered_by, rationale}]}`.
+   * Drawn as text on the holder's own x-deal-v1 receipt only, labelled by who answered; unsigned, and it changes nothing.
+   */
+  readonly judged?: unknown;
+  /**
    * The deal terms pack the signed offer names, `{id, version, definition_digest}`, as evidencebook passes it through
    * `boot` (capsule-viewer#1647, Sherlock2's ruling in evidencebook#1727): present only when the offer names a pack.
    * An x-deal-v1 receipt says it on one line, on a shared copy too. Anything else (a missing or empty id or version, a
@@ -7122,6 +7128,79 @@ export function drawApprovalNotes(
     root.querySelector<HTMLElement>("[data-you-chose]") ??
     headline;
   anchor.after(box);
+}
+
+const JUDGED_VERDICTS: Record<string, string> = {
+  met: "Met",
+  not_met: "Not met",
+  not_evaluable: "Could not tell",
+  out_of_scope: "Does not apply",
+};
+
+/**
+ * The judged rows of the holder's own x-deal-v1 receipt (#2876), at the end of the page's first screen: one group per
+ * who answered. A row the model did not answer is never under its name. A failed first screen draws none.
+ */
+export function drawJudged(
+  root: HTMLElement,
+  receipt: ReceiptCore | undefined,
+  judged: unknown,
+): void {
+  // The holder's own page only, by what the receipt itself says of the copy, never the caller's word alone.
+  if (
+    receipt?.dealV1 !== true ||
+    receipt.ownPage !== true ||
+    receipt.shared ||
+    typeof judged !== "object" ||
+    judged === null
+  )
+    return;
+  const { model, rows } = judged as { model?: unknown; rows?: unknown };
+  const headline = root.querySelector<HTMLElement>("[data-headline]");
+  if (
+    !Array.isArray(rows) ||
+    headline === null ||
+    headline.dataset["topLine"] === "failed"
+  )
+    return;
+  const name = typeof model === "string" && model !== "" ? model : "a model";
+  const groups: [string, string][] = [
+    ["model", "The model's answers"],
+    ["code_check", "Answered by code checks"],
+    ["not_judged", "Not judged"],
+  ];
+  const box = element("section");
+  box.dataset["judged"] = "";
+  box.append(
+    element("h2", "How a model judged this deal"),
+    element(
+      "p",
+      `Judged by ${name} after the deal, because you asked. This is the model's opinion. It changes no result and no record.`,
+    ),
+  );
+  let drawn = 0;
+  for (const [by, heading] of groups) {
+    const list = element("ul");
+    for (const row of rows as unknown[]) {
+      if (typeof row !== "object" || row === null) continue;
+      const r = row as Record<string, unknown>;
+      const verdict = JUDGED_VERDICTS[String(r["verdict"])];
+      if (r["answered_by"] !== by || typeof r["label"] !== "string" || !verdict)
+        continue;
+      const why =
+        typeof r["rationale"] === "string" && r["rationale"] !== ""
+          ? ` ${r["rationale"]}`
+          : "";
+      // A row the model never read gets no verdict, only why (Sherlock, #2876).
+      const said = by === "not_judged" ? "." : `: ${verdict}.`;
+      const item = element("li", `${r["label"]}${said}${why}`);
+      item.dataset["judgedBy"] = by;
+      list.append(item);
+      drawn += 1;
+    }
+    if (list.childElementCount > 0) box.append(element("h3", heading), list);
+  }
+  if (drawn > 0) root.append(box);
 }
 
 /**
@@ -8919,6 +8998,7 @@ async function drawVerifiedContext(
   );
   drawTermsPack(root, receipt, options.termsPack);
   drawApprovalNotes(root, receipt, options.approvalNotes);
+  if (copyOf(options) !== "shared") drawJudged(root, receipt, options.judged);
   const coreSlot =
     receipt === undefined
       ? null

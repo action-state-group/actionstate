@@ -26,8 +26,8 @@ const itemRefInput = "item_ref"
 // (cited_mandate_capsule_id) AND is addressed to the counterparty that
 // accepted (target), or it is in the acceptance's own deal (deal_id equal,
 // both set; live, an act record seals no counterparty and a typed check
-// cites nothing). A commitment missing task_authority_ref is an in-scope
-// n/a naming it. One missing item_ref, or whose sale's acceptance the live
+// cites nothing). A commitment missing task_authority_ref and item_ref is
+// an in-scope n/a naming task_authority_ref. One missing item_ref, or whose sale's acceptance the live
 // history leaves unknown, is an in-scope n/a naming the missing input
 // (item_ref, history or disposition) that fails closed: refused, whatever
 // else would allow or ask (Decision.notEvaluated). A failure is an integrity
@@ -43,8 +43,10 @@ func checkSingleCommitment(a Action, h *historyReader, in checkInputs, c singleC
 	if !slices.Contains(c.CommitClasses, a.class()) {
 		return outOfScope(id, method)
 	}
+	// An item_ref alone identifies the sale (evidencebook#2716): only an
+	// action with neither names no sale at all.
 	rd = append(rd, "task_authority_ref")
-	if a.TaskAuthorityRef == nil {
+	if a.TaskAuthorityRef == nil && a.ItemRef == nil {
 		out = missingField(id, method, "task_authority_ref")
 		out.pending = "the action cites no task authority; the sale could not be identified"
 		return out

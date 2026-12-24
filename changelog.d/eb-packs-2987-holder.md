@@ -1,0 +1,1 @@
+- A judged Result made for another party reads "the holder's yes" instead of "your yes" (`judge_bundle.py --for-another-party`, #2987).

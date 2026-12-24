@@ -82,8 +82,8 @@ func TestSeller012S1ChecksAgreeWithTheEngine(t *testing.T) {
 	covered := map[string][]Result{"caps": {NotApplicable}, "offer_expiry": {Pass, Fail, NotApplicable},
 		"price_floor": {Pass, Fail, NotApplicable}, "single_commitment": {Pass, Fail, NotApplicable}}
 	diffs := runS1Vectors(t, e, p, filepath.Join(seller012Vectors, "s1"), seller012Commit, covered)
-	if !slices.Equal(diffs, s1Pre137Differences) {
-		t.Errorf("Go and the engine differ at\n%s\npinned\n%s", strings.Join(diffs, "\n"), strings.Join(s1Pre137Differences, "\n"))
+	if !slices.Equal(diffs, s1Pinned()) {
+		t.Errorf("Go and the engine differ at\n%s\npinned\n%s", strings.Join(diffs, "\n"), strings.Join(s1Pinned(), "\n"))
 	}
 }
 

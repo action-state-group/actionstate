@@ -177,8 +177,9 @@ The pins move in one pull request: the requirement of `capsule-evidence/capsulec
 modules agree on `$CORE`. The viewer's pin (the pages, `github.com/action-state-group/actionstate/report/viewer/go`)
 is in `deal/go/go.mod` and `report/go/go.mod` (this check does not read it) and also in `internal/plugin/go.mod` and
 `capsule-cli/go.mod`, at their own, older pseudo-versions. The History card module is the vendored copy in `report/go/internal/book/assets/standard-history`, which
-`release-build.sh` copies as it is, so when the viewer pin is bumped compare its
-`standard-history-module-vX.Y.Z.tar.gz` sha256 with `SOURCE.txt` there and refresh the files if it differs.
+`release-build.sh` copies as it is, so when the viewer pin is bumped rebuild the module from the pinned commit
+(`PYTHONPATH=src python3 -m capsule_viewer.standard_history.module_slot --bundle FILE` in `report/viewer`) and refresh
+the files, and `SOURCE.txt` there, if any of the six files in the bundle differs byte for byte from the vendored copy.
 
 A release's sealed deal records name it as their producer, `capsulectl-deal <version> (<commit>)`, and a shared copy
 keeps a producer only in a fixed shape, so the workflow refuses any other version: `v<n>.<n>.<n>` with at most four
@@ -198,7 +199,8 @@ quotes inside it and no backticks or double quotes.
 Besides the binaries: `standard-history-vX.Y.Z.tar.gz` (the History card module's files, capsule-viewer's release
 bundle vendored in `report/go`), unpacked beside the launcher so the core can read the files the handshake names;
 `deal-view-vX.Y.Z.tar.gz` (the presentation modules `capsulectl-deal` offers, written by `deal/go/scripts/dealviewfiles`),
-unpacked beside `capsulectl-deal`; `deal-skill-vX.Y.Z.tar.gz` (the `skills/deal` tree); `admission-packs-vX.Y.Z.tar.gz` (the
+unpacked beside `capsulectl-deal`; `actionstate-view-vX.Y.Z.tar.gz` (the page module `capsulectl-actionstate` offers,
+written by the launcher's own `presentation install`), unpacked beside `capsulectl-actionstate`; `deal-skill-vX.Y.Z.tar.gz` (the `skills/deal` tree); `admission-packs-vX.Y.Z.tar.gz` (the
 compiled `asg/` admission packs with their catalog entries, each labelled `example`; no `demo/` pack); `capsule-engine-vX.Y.Z-{os-arch}`
 (capsule-engine's command, built from the `capsule-engine/go` version `go.mod` pins; the name carries this release's
 version, and `go version -m FILE` prints the engine's); and `pairing.json` with `pairing.json.sigstore.json`. The

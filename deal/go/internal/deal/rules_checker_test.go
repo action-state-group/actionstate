@@ -301,7 +301,7 @@ func TestARulesCheckerThatCannotAnswerPauses(t *testing.T) {
 			assert.Equal(t, "pause", check["verdict"])
 			assert.Equal(t, "not_evaluated", check["rules"].(map[string]any)["status"])
 			assert.Contains(t, differenceTexts(check), "Your rules were not checked: "+tc.want)
-			assert.Contains(t, approvalText(check), "I couldn't check this against your rules")
+			assert.Contains(t, approvalText(check), "I couldn't check the rest of your rules, including any other spending limits")
 			assert.Contains(t, optionLabels(check), "Pay $4.54", "no rule found anything: not an override")
 			assert.NotContains(t, optionLabels(check), "Pay $4.54 anyway")
 		})

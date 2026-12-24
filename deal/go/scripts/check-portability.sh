@@ -23,7 +23,7 @@
 #
 #   scripts/check-portability.sh            # uses CAPSULECTL if set, else builds
 #
-# Needs bash, awk, jq, perl, shasum or sha256sum, and Chrome or Chromium
+# Needs bash, awk, jq, perl, python3, shasum or sha256sum, and Chrome or Chromium
 # (CHROME, or google-chrome, chromium, chromium-browser, or macOS's Google
 # Chrome). Touches nothing outside its own temp directory.
 set -euo pipefail
@@ -43,6 +43,33 @@ trap 'rm -rf "$work"' EXIT
 # shellcheck source=/dev/null
 source "$core/scripts/lib/page-checks.sh"
 find_chrome || { echo "check-portability: no Chrome or Chromium found (set CHROME)" >&2; exit 2; }
+# render PAGE, in place of page-checks.sh's: a packed page (evidencebook#2102) draws after it has loaded, so a
+# --dump-dom under a time budget can come before it is drawn. judge/tests/dump_dom.py waits for the page's own
+# ready state (#2988); the wrapper keeps the same flags, so the page still resolves no host name.
+dumper="$root/../../judge/tests"
+cat >"$work/dump.py" <<'PY'
+import sys
+
+sys.path.insert(0, sys.argv.pop(1))
+import dump_dom
+
+# A refused page draws no Technical details, so dump_dom alone waits 90 s for them: its failed pill is ready too.
+ready = "document.querySelectorAll('[data-technical-details] h3.td-h').length >= 3"
+assert ready in dump_dom.READ, "dump_dom.py's ready condition changed"
+dump_dom.READ = dump_dom.READ.replace(ready, ready + """ || document.querySelector('.cv-pill[data-verify="failed"]')""")
+print(dump_dom.dump(*sys.argv[1:4]))
+PY
+printf '#!/usr/bin/env bash\nexec %q --no-sandbox --no-first-run %q "$@"\n' "$chrome" '--host-resolver-rules=MAP * ~NOTFOUND' >"$work/chrome"
+chmod +x "$work/chrome"
+render() {
+  local page
+  page="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+  # shellcheck disable=SC2154 # hook is page-checks.sh's
+  awk -v hook="$hook" '!done && (i = index($0, "<head>")) {$0 = substr($0, 1, i + 5) hook substr($0, i + 6); done = 1} {print}' "$page" >"$page.probe.html"
+  python3 -B "$work/dump.py" "$dumper" "$work/chrome" "file://$page.probe.html" "$page.profile" >"$page.dom" 2>"$page.chrome.log" ||
+    tail -n 3 "$page.chrome.log" >&2
+  rm -rf "$page.profile"
+}
 if command -v sha256sum >/dev/null 2>&1; then sha256() { sha256sum | cut -c1-64; }; else sha256() { shasum -a 256 | cut -c1-64; }; fi
 
 mkdir -p "$work/bin"

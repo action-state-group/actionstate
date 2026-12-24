@@ -76,6 +76,19 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 		}
 		return line(w.Line("say.approval.not_applied."+key, nil))
 	}
+	// Any answer but proceed takes a yes back. What already went ahead on it
+	// is not said to have been stopped (actionstate#2969).
+	if a.Choice != "proceed" && a.Choice != "confirm_limits" {
+		switch {
+		case checkActedOn(events, a.Check), actedSince(events, a.Check):
+			if check, _, ok := checkedCard(events, a.Check); ok && check.Event.Check.Action == "pay" {
+				return line(w.Line("say.approval.no_after_paid", nil))
+			}
+			return line(w.Line("say.approval.no_after_done", nil))
+		case checkAllowed(events, a.Check):
+			return line(w.Line("say.approval.stopped", nil))
+		}
+	}
 	switch a.Choice {
 	case "confirm_limits":
 		// The limits are said in the currency each was in: the one before
@@ -102,6 +115,11 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 		}
 		if action == "pay" && amount == "" {
 			action = "other"
+		}
+		// A card whose rules were not evaluated is checked again before the
+		// money goes, and that run may hold it (evidencebook#2756).
+		if check, _, ok := checkedCard(events, a.Check); ok && action == "pay" && check.Event.Check.Rules != nil && check.Event.Check.Rules.Status == "not_evaluated" {
+			return line(w.Line("say.approval.proceed.pay.unchecked", cli.V{"amount": amount}))
 		}
 		if state.open.Intent.PartyRole == dealRoleSeller {
 			if text := w.Line("say.approval.proceed."+action+".seller", nil); text != "" {

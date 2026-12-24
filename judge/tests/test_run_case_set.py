@@ -831,6 +831,10 @@ class CalendarRows(unittest.TestCase):
                                "--payloads", "none"], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 2)
         self.assertIn("--carry examples needs --payloads selected", proc.stderr)
+        proc = subprocess.run(proc.args[:-4] + ["--fetch-endpoint", "https://cases.example"], capture_output=True,
+                              text=True)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("--fetch-endpoint needs --seal", proc.stderr)
 
     def test_a_period_needs_both_dates(self):
         proc = subprocess.run([sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "p", "--spec",

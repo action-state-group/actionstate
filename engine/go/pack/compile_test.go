@@ -110,7 +110,7 @@ func TestSourceDigest(t *testing.T) {
 }
 
 func TestParseSourceRefusesWhatItCannotReproduce(t *testing.T) {
-	for _, text := range []string{"a: !!str 1", "1: a", "a: 1\na: 2", "a: 012", "a: 1:30", "a: 2026-01-01 10:00:00",
+	for _, text := range []string{"a: !!str 1", "1: a", "a: 1\na: 2", "a: 2026-01-01 10:00:00",
 		"a: .inf", "a: 2026-02-30", "a: 0000-01-01", "a: 1\n---\n[", "a: &x [*x]", "<<: {a: 1}", "a: 1\n---\nb: 2"} {
 		if _, err := parseSource([]byte(text)); err == nil {
 			t.Errorf("%q was read", text)
@@ -157,20 +157,214 @@ func TestSourceDigestKeepsAnEmptyKey(t *testing.T) {
 
 func TestCompileUnsupported(t *testing.T) {
 	stubCapsulectl(t, cardsStub)
-	source := readPackSource(t, "everyday-rules")
-	for change, want := range map[[2]string]string{
-		{"kind: after_the_fact", "kind: conduct"}:                                    "scope.kind 'conduct' is not supported",
-		{"template: outcome-report/v1", "template: eu-ai-act-obligations-report/v2"}: "is not supported",
-		{"pack_id: asg/everyday-rules", "pack_id: eu-ai-act-obligations"}:            "has chart views",
-		{"  subject:", "  x_subject:"}:                                               "named together",
+	source := strings.Replace(readPackSource(t, "everyday-rules"), "kind: after_the_fact", "kind: conduct", 1)
+	_, issues, err := ValidateSource([]byte(source))
+	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "scope.kind 'conduct' is not supported") {
+		t.Errorf("issues %q, err %v", issues, err)
+	}
+}
+
+// What the Python compiler fails on without a refusal of its own.
+func TestCompileQualityProtocolNotAMapping(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	source := readPackSource(t, "eu-ai-act-obligations")
+	source = strings.Replace(source, "quality_protocol:\n", "quality_protocol: blind\nx_protocol:\n", 1)
+	_, issues, err := ValidateSource([]byte(source))
+	if err != nil || len(issues) != 1 || issues[0] != "quality_protocol must be a mapping" {
+		t.Errorf("issues %q, err %v", issues, err)
+	}
+}
+
+func TestParseSourceIntegersAsPyYAMLReadsThem(t *testing.T) {
+	v, err := parseSource([]byte("a: [012, -0b1_1, +0x1F, 1:30, 1_000, 0, 08, 2026-1-2]\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []any{int64(10), int64(-3), int64(31), int64(90), int64(1000), int64(0), "08", "2026-1-2"}
+	if got := v.(*pyMap).get("a").([]any); !slices.Equal(got, want) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestCompileOnCodeNotApplicable(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	const first = "        tier: judged\n"
+	source := everydayWithoutCodeChecks(t)
+	compile := func(member string) (Compiled, []string) {
+		c, issues, err := ValidateSource([]byte(strings.Replace(source, first, first+member, 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c, issues
+	}
+	source = strings.Replace(source, "        rule_half: true\n", "", -1)
+	for member, want := range map[string]string{
+		"        rule_half: true\n        on_code_not_applicable: never\n": "must be one of ['judge', 'rule_not_applicable'], got 'never'",
+		"        on_code_not_applicable: rule_not_applicable\n":            "is for a rule_half criterion",
 	} {
-		if !strings.Contains(source, change[0]) {
-			t.Fatalf("the source no longer holds %q", change[0])
+		if _, issues := compile(member); len(issues) != 1 || !strings.Contains(issues[0], want) {
+			t.Errorf("%q: issues %q", member, issues)
 		}
-		_, issues, err := ValidateSource([]byte(strings.Replace(source, change[0], change[1], 1)))
-		if err != nil || len(issues) != 1 || !strings.Contains(issues[0], want) {
-			t.Errorf("%v: issues %q, err %v", change, issues, err)
+	}
+	c, issues := compile("        rule_half: true\n        on_code_not_applicable: rule_not_applicable\n")
+	if len(issues) != 0 {
+		t.Fatalf("issues %q", issues)
+	}
+	clause := buildClauses(c.source)[0].(*pyMap)
+	if clause.get("on_code_not_applicable") != "rule_not_applicable" || clause.keys[slices.Index(clause.keys, "on_code_not_applicable")-1] != "rule_half" {
+		t.Errorf("clause keys %v", clause.keys)
+	}
+	c, _ = compile("")
+	if clause := buildClauses(c.source)[0].(*pyMap); clause.has("on_code_not_applicable") {
+		t.Errorf("an absent member was written: %v", clause.keys)
+	}
+}
+
+func TestCompileCodeCheckRuleset(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	source := strings.ReplaceAll(everydayWithoutCodeChecks(t), "        rule_half: true\n", "")
+	issuesOf := func(text string) (Compiled, []string) {
+		c, issues, err := ValidateSource([]byte(text))
+		if err != nil {
+			t.Fatal(err)
 		}
+		return c, issues
+	}
+	for _, member := range []string{"code_check_ruleset: ''\n", "code_check_ruleset: 1\n", "code_check_ruleset: asg/everyday\n"} {
+		_, issues := issuesOf(source + member)
+		if len(issues) != 1 || issues[0] != "code_check_ruleset must be a non-empty string ending in '/'" {
+			t.Errorf("%q: issues %q", member, issues)
+		}
+	}
+	const first = "        tier: judged\n"
+	half := strings.Replace(source, first, first+"        rule_half: true\n", 1)
+	_, issues := issuesOf(half + "code_check_ruleset: asg/everyday/\n")
+	if len(issues) != 1 || !strings.HasSuffix(issues[0], "is required on a rule_half criterion when the pack sets code_check_ruleset") {
+		t.Errorf("a rule_half row that says nothing: issues %q", issues)
+	}
+	c, issues := issuesOf(source + "code_check_ruleset: asg/everyday/\n")
+	if len(issues) != 0 {
+		t.Fatalf("issues %q", issues)
+	}
+	keys := c.judged("packs/x/compiled").keys
+	if i := slices.Index(keys, "code_check_ruleset"); i < 0 || keys[i+1] != "judge_batch" {
+		t.Errorf("compiled keys %v", keys)
+	}
+}
+
+func TestCompileAsksFirst(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	const first = "        tier: judged\n"
+	source := everydayWithoutCodeChecks(t)
+	var kept []string
+	for _, line := range strings.SplitAfter(source, "\n") {
+		if key, _, _ := strings.Cut(strings.TrimSpace(line), ":"); key != "asks_first" {
+			kept = append(kept, line)
+		}
+	}
+	source = strings.Join(kept, "")
+	clauseWith := func(member string) (*pyMap, []string) {
+		c, issues, err := ValidateSource([]byte(strings.Replace(source, first, first+member, 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(issues) > 0 {
+			return nil, issues
+		}
+		return buildClauses(c.source)[0].(*pyMap), nil
+	}
+	if _, issues := clauseWith("        asks_first: 1\n"); len(issues) != 1 || !strings.HasSuffix(issues[0], ".asks_first must be a boolean") {
+		t.Errorf("issues %q", issues)
+	}
+	if clause, issues := clauseWith("        asks_first: true\n"); len(issues) != 0 || clause.get("asks_first") != true {
+		t.Errorf("issues %q", issues)
+	}
+	for _, member := range []string{"        asks_first: false\n", ""} {
+		if clause, issues := clauseWith(member); len(issues) != 0 || clause.has("asks_first") {
+			t.Errorf("%q wrote the member: issues %q", member, issues)
+		}
+	}
+}
+
+func TestCompileAskedAboutAndOnCodeFail(t *testing.T) {
+	stubCapsulectl(t, cardsStub)
+	const first = "        tier: judged\n"
+	var kept []string
+	for _, line := range strings.SplitAfter(everydayWithoutCodeChecks(t), "\n") {
+		switch key, _, _ := strings.Cut(strings.TrimSpace(line), ":"); key {
+		case "asks_first", "asked_about", "on_code_fail", "rule_half":
+		default:
+			kept = append(kept, line)
+		}
+	}
+	source := strings.Join(kept, "")
+	clauseWith := func(member string) (*pyMap, []string) {
+		c, issues, err := ValidateSource([]byte(strings.Replace(source, first, first+member, 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(issues) > 0 {
+			return nil, issues
+		}
+		return buildClauses(c.source)[0].(*pyMap), nil
+	}
+	for member, want := range map[string]string{
+		"        asked_about: ''\n":     ".asked_about must be a non-empty string",
+		"        asked_about: 1\n":      ".asked_about must be a non-empty string",
+		"        on_code_fail: never\n": ".on_code_fail must be one of ['judge'], got 'never'",
+		"        on_code_fail: judge\n": ".on_code_fail is for a rule_half criterion",
+	} {
+		if _, issues := clauseWith(member); len(issues) != 1 || !strings.HasSuffix(issues[0], want) {
+			t.Errorf("%q: issues %q", member, issues)
+		}
+	}
+	clause, issues := clauseWith("        rule_half: true\n        asks_first: true\n        asked_about: a refund\n        on_code_fail: judge\n")
+	if len(issues) != 0 {
+		t.Fatalf("issues %q", issues)
+	}
+	i := slices.Index(clause.keys, "asks_first")
+	if i < 0 || !slices.Equal(clause.keys[i:i+3], []string{"asks_first", "asked_about", "on_code_fail"}) {
+		t.Errorf("clause keys %v", clause.keys)
+	}
+	clause, issues = clauseWith("")
+	if len(issues) != 0 || clause.has("on_code_fail") || clause.has("asked_about") {
+		t.Errorf("unset members: issues %q", issues)
+	}
+}
+
+// everydayWithoutCodeChecks is the everyday-rules source without the optional
+// members about code checks and asking, so a test states its own.
+func everydayWithoutCodeChecks(t *testing.T) string {
+	t.Helper()
+	var kept []string
+	dropped := -1 // the indent of a removed member whose value may go on below it
+	for _, line := range strings.SplitAfter(readPackSource(t, "everyday-rules"), "\n") {
+		indent := len(line) - len(strings.TrimLeft(line, " "))
+		if dropped >= 0 && indent > dropped && strings.TrimSpace(line) != "" {
+			continue
+		}
+		dropped = -1
+		key, _, _ := strings.Cut(strings.TrimSpace(line), ":")
+		switch key {
+		case "code_check_ruleset", "on_code_not_applicable", "on_code_fail", "asks_first", "asked_about":
+			dropped = indent
+		default:
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "")
+}
+
+// No source reaches this: the template writes none of the chart words' keys.
+func TestFoldWordingCollision(t *testing.T) {
+	entries := newMap("report.contract_ref", "a@1", "calendar.x", "same", "calendar.y", "one")
+	issues := foldWording(entries, newMap("report.contract_ref", "a@1", "calendar.x", "same", "calendar.y", "two", "calendar.z", "new"))
+	want := []string{
+		"the pack's chart wording 'report.contract_ref' collides with the report template's own entry",
+		"the pack's chart wording 'calendar.y' collides with the report template's own entry",
+	}
+	if !slices.Equal(issues, want) || entries.get("calendar.y") != "one" || entries.get("calendar.z") != "new" {
+		t.Errorf("issues %q, entries %v", issues, entries.keys)
 	}
 }
 

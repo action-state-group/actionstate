@@ -1,0 +1,1 @@
+- The engine's one-commitment-per-sale rule (`single_commitment`, Go and Python) runs on an action with an `item_ref` and no `task_authority_ref`: the item alone identifies the sale. An action with neither is unchanged (evidencebook#2716).

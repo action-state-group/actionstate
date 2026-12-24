@@ -1601,6 +1601,11 @@
           "minLength": 1,
           "pattern": "\\S"
         },
+        "code_check_ruleset": {
+          "description": "The ruleset whose code checks answer this pack's rules first, as an id prefix ending in /, such as asg/everyday/. Absent: the judge decides every judged rule.",
+          "type": "string",
+          "pattern": "\\S.*/$"
+        },
         "switches": {
           "type": "object",
           "additionalProperties": {
@@ -1793,6 +1798,23 @@
                     },
                     "rule_half": {
                       "type": "boolean"
+                    },
+                    "on_code_not_applicable": {
+                      "description": "What a code check's does-not-apply means for a rule with a code part and a judged part. rule_not_applicable: the whole rule does not apply, and nothing is judged. judge: the code part counts as met and the judge decides its part.",
+                      "enum": ["judge", "rule_not_applicable"]
+                    },
+                    "asks_first": {
+                      "description": "The rule asks the person before an action. A code check's fail then says asking was needed: met with their yes on record, not met without it, not evaluable when the record cannot say; a pass means no asking was needed and the rule does not apply.",
+                      "type": "boolean"
+                    },
+                    "asked_about": {
+                      "description": "What the rule asks about, as it reads in 'Your yes to {this} is on record.', such as this booking.",
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "on_code_fail": {
+                      "description": "For a rule with a code part and a judged part: what a code check's fail means. judge: it does not decide the rule, the judge does.",
+                      "enum": ["judge"]
                     },
                     "judge_input_refs": {
                       "type": "array",

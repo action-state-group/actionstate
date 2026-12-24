@@ -188,6 +188,12 @@ caller passes is drawn as text, never parsed as HTML.
   not counted) and `result`, one of `met`, `not_met`, `ruled_not_met`, `open`,
   `ruled_for_holder`, `not_evaluable`, the deal's state from this holder's side only (`ruled_for_holder`: an adjudicator ruled for the holder; the row says "Ruled for you", the deal is not counted "against you", and the seal does not frown). They are the
   one source of the owner page's headline, tiles and order (section 13).
+  A node page read by its owner (`reader` `owner`) also takes, on each row,
+  `counterparty` (who the exchange was with), `receipt` (a plain `.html` file
+  name, linked from the row) and `role`, `bought` or `provided`, shown as
+  "Bought" or "Sold" (actionstate#2914). A copy made to send refuses all three.
+  `sample`, `result`, `other_side` and `value_band` stay refused on a node page:
+  its plain list draws none of them.
 - `rows_shared` (node pages, optional, default `true`): `false` says the node
   did not show this reader its exchanges. A node gives anyone who asks nothing
   about any exchange, so a public summary has no rows by design and says "No

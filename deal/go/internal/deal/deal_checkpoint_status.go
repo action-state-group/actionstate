@@ -268,7 +268,9 @@ func (s *dealSession) checkpointStatus(ctx context.Context, dealID string) (map[
 	if err != nil {
 		return nil, err
 	}
-	out["witness"] = witnessStatus(cadence)
+	if out["witness"], err = s.refusalFirst(ctx, s.p, witnessStatus(cadence)); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -321,7 +323,11 @@ func (s *dealSession) v1CheckpointStatus(ctx context.Context, p cli.Profile, dea
 		"id": hex.EncodeToString(sum[:]), "at": record.Timestamp.UTC().Format(time.RFC3339),
 		"mmr_size": record.MMRSize, "entries": mmrLeafCount(record.MMRSize), "root": record.Root,
 	}
-	if out["witness"], err = s.v1WitnessStatus(ctx, agreementID.String, statement, read.Pending[logID.String] > 0); err != nil {
+	witness, err := s.v1WitnessStatus(ctx, agreementID.String, statement, read.Pending[logID.String] > 0)
+	if err != nil {
+		return nil, err
+	}
+	if out["witness"], err = s.refusalFirst(ctx, s.p, witness); err != nil {
 		return nil, err
 	}
 	return out, nil

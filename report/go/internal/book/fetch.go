@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"syscall"
@@ -220,6 +221,22 @@ func fetchURL(raw, what string, allowPrivate bool) (*url.URL, error) {
 		return nil, cli.InputError(what + " must be an https URL")
 	}
 	return u, nil
+}
+
+// pageOriginHost is the host of an endpoint a page prints inside a command.
+var pageOriginHost = regexp.MustCompile(`^[A-Za-z0-9.-]+(:[0-9]+)?$`)
+
+// checkPageEndpoint refuses an endpoint a page cannot name: the page prints it
+// inside a command a reader copies, so it is an https origin and nothing more.
+func checkPageEndpoint(raw string) error {
+	u, err := fetchURL(raw, "--fetch-endpoint", false)
+	if err != nil {
+		return err
+	}
+	if !strings.HasPrefix(raw, "https://") || !pageOriginHost.MatchString(u.Host) || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || strings.HasSuffix(raw, "#") {
+		return cli.InputError("--fetch-endpoint must be an origin (https://host), with no path or query")
+	}
+	return nil
 }
 
 // errTooLarge: a body over the read limit.

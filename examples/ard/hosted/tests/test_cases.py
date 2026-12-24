@@ -360,9 +360,11 @@ def fake_run(home):
 def test_seed_runs_the_runbook_and_publishes_create_only(tmp_path):
     store, home, said = state.LocalStore(tmp_path / "bucket"), tmp_path / "home", []
     run, seen = fake_run(home)
-    cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, say=said.append, now=Clock())
+    cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, capsulectl=fake_capsulectl(tmp_path, ""),
+               say=said.append, now=Clock())
     judge = next(c for c in seen if "run_case_set.py" in c[1])
     assert judge[judge.index("--fetch-endpoint") + 1] == "https://cases.example"
+    assert judge[judge.index("--carry") + 1] == "examples"  # the runner's default carries every case: nothing to fetch
     assert judge[judge.index("--holder-checkpoint-key") + 1] == "checkpoint-pub"
     assert "--judge-backend" not in judge  # the mock judge, the runner's default: no key, no model call
     assert not any("policy" in c for c in seen)  # no disclosure policy, so no store-side unsigned-ask limit
@@ -390,7 +392,8 @@ def test_a_seed_that_stopped_after_the_book_finishes_with_the_same_keys(tmp_path
     store, home = Stopping(tmp_path / "bucket"), tmp_path / "home"
     run, _ = fake_run(home)
     with pytest.raises(OSError):
-        cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, say=lambda s: None, now=Clock())
+        cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, capsulectl=fake_capsulectl(tmp_path, ""),
+               say=lambda s: None, now=Clock())
     run2, seen2 = fake_run(tmp_path / "home2")
     cases.seed(store, tmp_path / "home2", tmp_path / "repo", "https://cases.example", run=run2, say=lambda s: None)
     assert seen2 == []  # no new book, no new keys
@@ -398,18 +401,29 @@ def test_a_seed_that_stopped_after_the_book_finishes_with_the_same_keys(tmp_path
     assert keys["checkpoint_key"] == "checkpoint-pub" and store.get(cases.PUBLIC_PAGE)[0] == b"<html>page</html>"
 
 
+def test_a_page_that_leaves_no_case_out_is_never_published(tmp_path):
+    run, _ = fake_run(tmp_path / "home")
+    store = state.LocalStore(tmp_path / "bucket")
+    with pytest.raises(SystemExit, match="leaves no case out"):
+        cases.seed(store, tmp_path / "home", tmp_path / "repo", "https://cases.example",
+                   run=run, capsulectl=fake_capsulectl(tmp_path, "", all_carried=True), say=lambda s: None, now=Clock())
+    assert [store.get(o) for o in (cases.BOOK_OBJ, cases.PUBLIC_PAGE, cases.PUBLIC_KEYS)] == [None] * 3
+
+
 def test_a_public_object_that_is_not_the_books_stops_the_seed(tmp_path):
     store, home = state.LocalStore(tmp_path / "bucket"), tmp_path / "home"
     run, _ = fake_run(home)
     store.put(cases.PUBLIC_PAGE, b"another page", 0)
     with pytest.raises(SystemExit, match="is not what"):
-        cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, say=lambda s: None, now=Clock())
+        cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, capsulectl=fake_capsulectl(tmp_path, ""),
+               say=lambda s: None, now=Clock())
 
 
 def test_restore_puts_the_book_back(tmp_path):
     store, home = state.LocalStore(tmp_path / "bucket"), tmp_path / "home"
     run, _ = fake_run(home)
-    cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, say=lambda s: None, now=Clock())
+    cases.seed(store, home, tmp_path / "repo", "https://cases.example", run=run, capsulectl=fake_capsulectl(tmp_path, ""),
+               say=lambda s: None, now=Clock())
     there = tmp_path / "instance"
     cases.restore(store, there)
     assert (there / cases.PAGE).read_bytes() == b"<html>page</html>"
@@ -435,7 +449,7 @@ def page_server(tmp_path):
     srv.shutdown()
 
 
-def fake_capsulectl(tmp_path, online_line, detail="", page_endpoint="https://cases.example"):
+def fake_capsulectl(tmp_path, online_line, detail="", page_endpoint="https://cases.example", all_carried=False):
     """A capsulectl whose fetch reports two cases, one carried and one left out: offline the left-out one has no answer;
     against the endpoint it gets ``online_line``."""
     f = tmp_path / "capsulectl"
@@ -444,7 +458,8 @@ import json, sys
 a = sys.argv
 offline = "http://127.0.0.1:9" in a
 cases = [{{"case": "c1", "record": "r1", "line": "carried, checked here"}},
-         {{"case": "c2", "record": "r2", "line": "no answer" if offline else {online_line!r}, "detail": {detail!r}}}]
+         {{"case": "c2", "record": "r2", "line": "carried, checked here" if {all_carried!r} else "no answer" if offline else {online_line!r},
+          "detail": {detail!r}}}]
 if not offline:
     assert a[a.index("--page-case") + 1] == "r2" and a[a.index("--responder-key") + 1] == "rk", a
     assert a[a.index("--endpoint") + 1] == "https://cases.example", a
@@ -606,7 +621,8 @@ def test_a_resumed_publication_keeps_the_seeded_origin(tmp_path):
     store = Stopping(tmp_path / "bucket")
     run, _ = fake_run(tmp_path / "home")
     with pytest.raises(OSError):
-        cases.seed(store, tmp_path / "home", tmp_path / "repo", "https://cases.example", run=run, say=lambda s: None,
+        cases.seed(store, tmp_path / "home", tmp_path / "repo", "https://cases.example", run=run, capsulectl=fake_capsulectl(tmp_path, ""),
+               say=lambda s: None,
                    now=Clock())
     with pytest.raises(SystemExit, match="seeded for https://cases.example"):
         cases.seed(store, tmp_path / "home2", tmp_path / "repo", "https://other.example", run=fake_run(tmp_path / "home2")[0],
@@ -633,3 +649,42 @@ def test_a_charge_waiting_behind_a_slow_one_gives_up_at_its_deadline(tmp_path, m
     assert time.monotonic() - started < 1.0
     gate.set()
     first.join(5)
+
+
+def test_check_fails_a_page_that_leaves_no_case_out(tmp_path, page_server):
+    url, digest = page_server
+    said = []
+    capsulectl = fake_capsulectl(tmp_path, "fetched, checked", all_carried=True)
+    assert cases.check("https://cases.example", url, digest, "ck", "rk", capsulectl, say=said.append) == cases.CHECK_FAILED
+    assert "leaves no case out" in said[-1]
+
+
+def test_a_fetch_that_prints_no_result_is_reported_as_that_not_as_a_page_with_every_case(tmp_path, page_server):
+    broken = tmp_path / "broken"
+    broken.write_text("#!/bin/sh\necho 'plugin book not installed' >&2\nexit 1\n")
+    broken.chmod(0o755)
+    url, digest = page_server
+    said = []
+    assert cases.check("https://cases.example", url, digest, "ck", "rk", str(broken), say=said.append) == cases.CHECK_FAILED
+    assert "plugin book not installed" in said[-1] and "leaves no case out" not in said[-1]
+    store = state.LocalStore(tmp_path / "bucket")
+    run, _ = fake_run(tmp_path / "home")
+    with pytest.raises(cases.NoResult, match="plugin book not installed"):
+        cases.seed(store, tmp_path / "home", tmp_path / "repo", "https://cases.example", run=run, capsulectl=str(broken),
+                   say=lambda s: None, now=Clock())
+    assert store.get(cases.BOOK_OBJ) is None
+
+
+def test_the_check_runs_as_the_workflows_run_it(tmp_path, page_server):
+    """By itself, from another directory, with no path set: conftest.py's path must not be what makes it import."""
+    import os
+    import subprocess
+    import sys
+    url, digest = page_server
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    script = str(__import__("pathlib").Path(cases.__file__).resolve())
+    out = subprocess.run([sys.executable, script, "check", "--endpoint", "https://cases.example", "--page-url", url,
+                          "--page-sha256", digest, "--checkpoint-key", "ck", "--responder-key", "rk", "--capsulectl",
+                          fake_capsulectl(tmp_path, "fetched, checked")], capture_output=True, text=True, cwd=tmp_path, env=env)
+    assert out.returncode == cases.CHECK_OK, out.stderr
+    assert out.stdout.startswith("OK: ")

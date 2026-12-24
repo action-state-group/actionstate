@@ -212,3 +212,14 @@ describe("an unknown version with a failed producer signature", () => {
     );
   });
 });
+
+describe("the card page's plain words", () => {
+  it("shows no badge key beside a badge row", () => {
+    const div = document.createElement("div");
+    const { input } = page(vectorCard(8, "seller-tallies"));
+    expect(renderHistoryView(input, div)).toBe(true);
+    expect(div.textContent).not.toMatch(
+      /badge[ _](signed|witnessed|countersigned)/u,
+    );
+  });
+});

@@ -8,7 +8,7 @@ procedures for it to the end.
 
 No new x-deal-v0 deal or sale can be started: `deal open` and the whole
 `deal sale` group were removed (evidencebook#1279), on every profile,
-including one set to x-deal-v0 with `deal set-version`. A new errand is an
+including one an earlier release set to x-deal-v0. A new errand is an
 x-deal-v1 deal, started with `deal offer` (SKILL.md). Reading and verifying
 an x-deal-v0 book stays.
 

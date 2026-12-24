@@ -3,7 +3,7 @@ module github.com/action-state-group/actionstate/plugin/go
 go 1.27.0
 
 require (
-	github.com/action-state-group/actionstate/engine/go v0.0.0-20261223033127-babf124c58fc
+	github.com/action-state-group/actionstate/engine/go v0.44.1-0.20261223224446-6a3a59dfc466
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5
 	github.com/action-state-group/agent-action-capsule/go v0.33.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.25
@@ -14,7 +14,6 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/action-state-group/capsule-cli v0.1.21 // indirect
 	github.com/action-state-group/checkpointed-local-log/go v0.10.1-0.20261223055008-ec0dfcaff42b // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
@@ -59,5 +58,3 @@ require (
 )
 
 tool github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine
-
-tool github.com/action-state-group/capsule-cli/cmd/capsulectl

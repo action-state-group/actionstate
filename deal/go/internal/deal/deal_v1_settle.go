@@ -5,6 +5,7 @@ package deal
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -548,6 +549,10 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		err = s.replayedApproval(ctx, c, st, in, err)
 	}
 	err = s.finishGate(ctx, c, st, gate, in, err)
+	if errors.Is(err, dealapi.ErrAnsweredNo) {
+		// No record can yet say a payment went without a yes (actionstate#2969).
+		return cli.InputError(libErr(err).Error() + ". This send was not recorded. If the money has already gone out, the deal's record does not show it: check your payment account, and if it left, ask the seller for a refund.")
+	}
 	if err != nil {
 		return libErr(err)
 	}

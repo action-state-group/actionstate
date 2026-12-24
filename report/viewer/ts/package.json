@@ -35,6 +35,10 @@
       "types": "./dist/dealing-wording.d.ts",
       "import": "./dist/dealing-wording.js"
     },
+    "./panes": {
+      "types": "./dist/panes.d.ts",
+      "import": "./dist/panes.js"
+    },
     "./wording/dealing.en.json": "./dist/wording/dealing.en.json"
   },
   "engines": {

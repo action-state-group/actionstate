@@ -20,9 +20,9 @@ func TestTheRepeatLineTakesNeitherOfTheTwoPlaces(t *testing.T) {
 		want  []string
 	}{
 		{"a reason, the repeat and the pick", []string{"under_floor", "rules_escalate", ruleAgentPicked},
-			[]string{"it's below the lowest price you'll take, $5", repeat, "I picked 200 badges, which you didn't name"}},
+			[]string{"it's below the lowest price you'll take, $5", repeat, "I picked 200 badges, which you didn't name", "your rules ask for your OK on this"}},
 		{"two reasons above the repeat", []string{"payee_or_contact_changed", "under_floor", "rules_escalate"},
-			[]string{"the payee or contact changed since you first talked", "it's below the lowest price you'll take, $5", repeat}},
+			[]string{"the payee or contact changed since you first talked", "it's below the lowest price you'll take, $5", repeat, "your rules ask for your OK on this"}},
 		{"the rules' own reason stays", []string{"rules_escalate"}, []string{repeat, "your rules ask for your OK on this"}},
 		{"a refusal shows no repeat line", []string{"rules_deny", "rules_escalate"}, []string{"your rules don't allow this"}},
 	} {

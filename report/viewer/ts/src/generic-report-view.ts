@@ -121,8 +121,19 @@ function groupOf(requirementRef: string): string | undefined {
   return dot <= 0 ? undefined : requirementRef.slice(0, dot);
 }
 
-function verdictPill(verdict: string, w: Words): HTMLElement {
-  const word = w.enumWord("verdict", verdict);
+/** An undecided claim a code check made: the page could not check it, and nobody decided anything (#2910). */
+const isUnchecked = (claim: ResultClaim): boolean =>
+  shownVerdict(claim) === "not_evaluable" && claim.tier === "recomputed";
+
+function verdictPill(
+  verdict: string,
+  w: Words,
+  unchecked = false,
+): HTMLElement {
+  // The same words the tiles count such claims under (Sherlock, #2910).
+  const word = unchecked
+    ? w.t("front.agg.bucket.not_checked")
+    : w.enumWord("verdict", verdict);
   // `failed` and `unsupported` are this grouping's own verdicts (section 3
   // defines four), so they read through the grouping's key.
   const shown =
@@ -141,17 +152,19 @@ function verdictPill(verdict: string, w: Words): HTMLElement {
 function tally(row: Row, w: Words, later: boolean): HTMLElement {
   const counts = new Map<string, number>();
   for (const claim of row.claims) {
-    const verdict = shownVerdict(claim);
-    counts.set(verdict, (counts.get(verdict) ?? 0) + 1);
+    const key = isUnchecked(claim) ? "not_checked" : shownVerdict(claim);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const box = el("div", "tally");
-  for (const [verdict, n] of counts) {
+  for (const [key, n] of counts) {
+    const unchecked = key === "not_checked";
+    const verdict = unchecked ? "not_evaluable" : key;
     const part = el("span", "");
-    part.dataset.tally = verdict;
+    part.dataset.tally = key;
     // A later claim's verdict is readiness only (ER section 4.3): its
     // tally says so, so a later not_met never reads as a violation.
     if (later) part.append(w.t("generic.later.readiness"), " ");
-    part.append(verdictPill(verdict, w), " ");
+    part.append(verdictPill(verdict, w, unchecked), " ");
     part.append(
       w.t("generic.tally", {
         // Each count names the row's claims it counts (#533).
@@ -542,7 +555,7 @@ function claimItem(
     el("code", "cid", claimText(w, claim, "id", claim.id)),
     "producer",
   );
-  head.append(id, " ", verdictPill(shownVerdict(claim), w));
+  head.append(id, " ", verdictPill(shownVerdict(claim), w, isUnchecked(claim)));
   // The claim's proofs sit in the row's own body, not behind a second toggle
   // of their own: a row opens one level (#556, V2).
   const claimBox = el("div", "claim");

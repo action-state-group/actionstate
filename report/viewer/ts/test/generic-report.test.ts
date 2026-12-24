@@ -168,7 +168,7 @@ it("a host pack setting only report.title and report.summary leaves every row an
     root.querySelector(
       '[data-claim-ref="claim-3"] [data-verdict="not_evaluable"]',
     )!.textContent,
-  ).toBe("could not decide");
+  ).toBe("Could not be checked");
 });
 
 it("a requirement_ref's prefix groups its rows; a ref with no dot is in a final group with no title", async () => {
@@ -416,4 +416,26 @@ it("a rule-computed claim whose case text is withheld says it was checked on tha
     "The conversation text in this claim's records is not in this copy.",
   );
   expect(notes[0]!.textContent).not.toContain("judged on");
+});
+
+it("calls a code-checked undecided claim what the tiles call it, and keeps 'could not decide' for a judged one (#2910)", async () => {
+  for (const [tier, word] of [
+    ["recomputed", "Could not be checked"],
+    ["judged", "could not decide"],
+  ] as const) {
+    const root = await draw(
+      source((claims) => {
+        claims[2]!.tier = tier;
+      }),
+    );
+    expect(
+      root.querySelector(
+        '[data-claim-ref="claim-3"] [data-verdict="not_evaluable"]',
+      )!.textContent,
+    ).toBe(word);
+    expect(
+      rowOf(root, "req-3").querySelector("summary [data-tally]")!.textContent,
+    ).toContain(word);
+    document.body.replaceChildren();
+  }
 });

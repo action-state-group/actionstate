@@ -185,7 +185,10 @@ when any deal step matches it by the matching rule above. `--source` is `muse_st
 (`--from`, `--to` and `--window` as above, with the same defaults: give the
 period the audit that listed the row used). A `deal check` of the same payment at the same shop from longer before is named on the
 record, and the card says it may have been for this purchase. The same row
-again changes nothing; the same id with other content is refused. A
+again changes nothing. A row recorded as outcome not known or approval seen
+that the list now shows with another outcome is added again: a second record,
+at the same shop and in the same currency, and the card says when it changed.
+Any other change under the same id is refused. A
 `muse_stripe_link` row must be `observed: approval`, with `amount_kind:
 ceiling` when it has an amount. The record stays in the user's own store: no
 History, copy or export carries it. `list` gives every card and the line that

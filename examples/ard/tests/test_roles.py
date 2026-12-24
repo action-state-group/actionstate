@@ -269,6 +269,15 @@ def test_the_sellers_ruled_line_never_prints_a_row_id_it_cannot_read():  # #487
     assert not any("x_row" in line for line in lines)
 
 
+def test_the_receipts_row_lines_name_an_unknown_row_in_words_never_its_id():  # #487
+    rep = {"rows": [{"id": "delivered", "status": "agreed"}, {"id": "x_row", "status": "in_dispute"},
+                    {"id": "paid_as_agreed", "status": "agreed", "value": "met"}]}
+    lines = receipt.row_lines(rep)
+    assert lines == ["delivery: met, as both sides said", "another part of the deal: in dispute, before the adjudicator",
+                     "payment: met, as both sides said"]
+    assert not any("x_row" in line for line in lines)
+
+
 class Notes:
     def __init__(self, notes):
         self._notes = notes
@@ -327,6 +336,15 @@ def test_seller_activity_shows_each_ruling_line_and_one_report_failure_hides_not
     assert (f"ruling on deal fedcba98: The adjudicator ruled against you: delivery not met. It was time-stamped by Action "
             f"State's witness at {screens.local_time(STAMPED, date=True)}. No refund: this deal was agreed as not "
             "refundable.") in ds.ard_seller_activity()
+
+
+@pytest.mark.parametrize("value,said", [("met", "met"), ("not_met", "not met")])
+def test_a_waiting_row_says_what_the_one_side_said_never_a_bare_value(value, said):  # #467
+    rep = {"rows": [{"id": "paid_as_agreed", "status": "waiting", "value": value}]}
+    assert receipt.row_lines(rep) == [f"payment: one side has said it was {said}; waiting for the other"]
+    # a waiting row with no value keeps the plain status words
+    assert receipt.row_lines({"rows": [{"id": "paid_as_agreed", "status": "waiting"}]}) == [
+        "payment: one side has said; waiting for the other"]
 
 
 def test_with_no_witness_named_the_ruling_line_says_none_is_coming(monkeypatch):
