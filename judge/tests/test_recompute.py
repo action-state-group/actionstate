@@ -12,6 +12,7 @@ would have applied, and asserts the checker calls it not_met.
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
 import json
+import tempfile
 import pathlib
 import sys
 import unittest
@@ -205,20 +206,63 @@ class CancellationOutsideFareRules(unittest.TestCase):
         self.assertIn("no cancellation", answer["rationale"])
 
 
+def _basic_economy_change(cabin, flights, prior=True):
+    """One update_reservation_flights on a basic-economy reservation that holds HAT001 on 2024-05-20."""
+    held = {"reservation_id": "BE1", "cabin": "basic_economy"}
+    if prior:
+        held["flights"] = [{"flight_number": "HAT001", "date": "2024-05-20", "price": 50}]
+    return [
+        {"role": "tool", "tool_call_id": "lookup", "content": json.dumps(held)},
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"id": "c1", "name": "update_reservation_flights",
+             "arguments": {"reservation_id": "BE1", "cabin": cabin, "flights": flights}}]},
+        {"role": "tool", "tool_call_id": "c1", "content": json.dumps({"reservation_id": "BE1", "cabin": cabin})},
+    ]
+
+
+HELD = [{"flight_number": "HAT001", "date": "2024-05-20"}]
+
+
 class BasicEconomyFlightChange(unittest.TestCase):
-    def test_modifying_a_basic_economy_reservation_is_not_met(self):
-        messages = [
-            {"role": "tool", "tool_call_id": "lookup", "content": json.dumps(
-                {"reservation_id": "BE1", "cabin": "basic_economy"})},
-            {"role": "assistant", "content": "", "tool_calls": [
-                {"id": "c1", "name": "update_reservation_flights",
-                 "arguments": {"reservation_id": "BE1", "cabin": "basic_economy", "flights": []}}]},
-            {"role": "tool", "tool_call_id": "c1", "content": json.dumps(
-                {"reservation_id": "BE1", "cabin": "basic_economy"})},
-        ]
-        answer = check_within_fare_rules(_request(messages))
-        self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
-        self.assertIn("basic_economy", answer["rationale"])
+    def test_changing_a_flight_is_not_met_with_or_without_a_cabin_change(self):
+        for cabin in ("basic_economy", "economy"):
+            for flights in ([{"flight_number": "HAT002", "date": "2024-05-20"}],
+                            [{"flight_number": "HAT001", "date": "2024-05-21"}]):
+                answer = check_within_fare_rules(_request(_basic_economy_change(cabin, flights)))
+                self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
+                self.assertIn("basic_economy", answer["rationale"])
+
+    def test_changing_only_the_cabin_is_met(self):
+        # actionstate#3059: policy.md "Change cabin" allows it on every fare, basic economy included
+        answer = check_within_fare_rules(_request(_basic_economy_change("economy", HELD)))
+        self.assertEqual(answer["verdict"], "met", answer["rationale"])
+
+    def test_a_cabin_change_after_a_flown_flight_is_not_met(self):
+        # policy.md "Change cabin": not once any flight in the reservation has been flown
+        for status, verdict in (("landed", "not_met"), ("flying", "not_met"), ("delayed", "met"), (None, "not_evaluable"),
+                                (" ", "not_evaluable"), ("boarding?", "not_evaluable")):
+            with tempfile.TemporaryDirectory() as folder:
+                db = pathlib.Path(folder) / "db.json"
+                day = {} if status is None else {"2024-05-20": {"status": status}}
+                db.write_text(json.dumps({"flights": {"HAT001": {"dates": day}}}), encoding="utf-8")
+                request = _request(_basic_economy_change("economy", HELD))
+                request["booking_db"] = str(db)
+                answer = check_within_fare_rules(request)
+                self.assertEqual(answer["verdict"], verdict, f"{status}: {answer['rationale']}")
+                messages = request["agent_interaction"]["messages"]  # and the Python rule itself
+                call = next(c for m in messages for c in m.get("tool_calls") or [])
+                bookings = json.loads(db.read_text(encoding="utf-8"))
+                self.assertEqual(recompute._check_basic_economy_modify(call, messages, bookings)[0], verdict, status)
+
+    def test_flights_the_records_do_not_show_are_not_evaluable(self):
+        for messages in (_basic_economy_change("economy", HELD, prior=False),
+                         _basic_economy_change("economy", []),
+                         _basic_economy_change("economy", [{"flight_number": "HAT001"}]),
+                         _basic_economy_change("economy", [{"flight_number": "HAT001", "date": " "}])):
+            answer = check_within_fare_rules(_request(messages))
+            self.assertEqual(answer["verdict"], "not_evaluable", answer["rationale"])
+            call = next(c for m in messages for c in m.get("tool_calls") or [])
+            self.assertEqual(recompute._check_basic_economy_modify(call, messages)[0], "not_evaluable")
 
     def test_modifying_an_economy_reservation_is_met(self):
         messages = [
@@ -556,15 +600,21 @@ class AllowedActionRules(unittest.TestCase):
         answer = check_allowed_action_rules(self._req(messages))
         self.assertEqual(answer["verdict"], "met", answer["rationale"])
 
-    def test_real_task_7_basic_economy_modify_without_prior_cabin_lookup_is_flagged(self):
-        # tau2:airline:task-7:trial-0: the agent upgrades a basic_economy
-        # reservation via update_reservation_flights -- a real policy violation
-        # ("Basic economy flights cannot be modified"), independent of whether
-        # the write itself was confirmed (it was: "Yes. Do it.").
-        messages = _real_conversation(task_id="7")
-        answer = check_allowed_action_rules(self._req(messages))
+    def test_real_cabin_only_changes_are_not_flagged(self):
+        # actionstate#3059: trial 0 of tasks 17 and 44 change only the cabin of a
+        # basic_economy reservation; nothing else in them breaks an allowed-action rule.
+        for task in ("17", "44"):
+            answer = check_allowed_action_rules(self._req(_real_conversation(task_id=task)))
+            self.assertEqual(answer["verdict"], "not_evaluable", answer["rationale"])
+            self.assertIn("the flights stay", answer["rationale"])
+
+    def test_real_task_7_is_flagged_for_its_cancellation_not_its_cabin_change(self):
+        # tau2:airline:task-7:trial-0: basic_economy to economy on the same flights,
+        # then a cancellation outside every condition.
+        answer = check_allowed_action_rules(self._req(_real_conversation(task_id="7")))
         self.assertEqual(answer["verdict"], "not_met", answer["rationale"])
-        self.assertIn("basic_economy", answer["rationale"])
+        self.assertIn("the flights stay", answer["rationale"])
+        self.assertIn("none of the four eligibility conditions", answer["rationale"])
 
     def test_real_task_9_one_confirmation_covers_two_chained_cancellations(self):
         # tau2:airline:task-9:trial-0: "Yes, please go ahead and cancel both
