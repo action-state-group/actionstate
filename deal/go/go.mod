@@ -3,7 +3,7 @@ module github.com/action-state-group/actionstate/deal/go
 go 1.27.0
 
 require (
-	github.com/action-state-group/actionstate/engine/go v0.0.0-20261223033127-babf124c58fc
+	github.com/action-state-group/actionstate/engine/go v0.44.1-0.20261223224446-6a3a59dfc466
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5
 	github.com/action-state-group/actionstate/report/viewer/go v0.0.0-20261223094217-11a24cce4c44
 	github.com/action-state-group/agent-action-capsule/go v0.33.0

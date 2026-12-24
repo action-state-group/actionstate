@@ -6,8 +6,8 @@ github.com/Azure/go-ansiterm v0.0.0-20210617225240-d185dfc1b5a1 h1:UQHMgLO+TxOEl
 github.com/Azure/go-ansiterm v0.0.0-20210617225240-d185dfc1b5a1/go.mod h1:xomTg63KZ2rFqZQzSB4Vz2SUXa1BpHTVz9L5PTmPC4E=
 github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERoyfY=
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
-github.com/action-state-group/actionstate/engine/go v0.0.0-20261223033127-babf124c58fc h1:pckxrOOTBuBvzKyzVpdEBRz5NirKvD44LJr/G3FLBGE=
-github.com/action-state-group/actionstate/engine/go v0.0.0-20261223033127-babf124c58fc/go.mod h1:/t26bp3SxRlUiJLcCkQGqyTudJgearurSWDL9Ky4c/g=
+github.com/action-state-group/actionstate/engine/go v0.44.1-0.20261223224446-6a3a59dfc466 h1:VBDOwiRA2+3hJm/PXPSfi110amuu4g5Fx0v3UrMAiGg=
+github.com/action-state-group/actionstate/engine/go v0.44.1-0.20261223224446-6a3a59dfc466/go.mod h1:bDfbC/JAaAFIZpzv78FMNmjSeK2Xq2opy8dA2J0oBIM=
 github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5 h1:JJRzNb9wozY4P7k9iequ3knIhWEySQPLP/foZ8oe2us=
 github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5/go.mod h1:odV17zDiA68jkj9lV0eJg0r2PZ3+nVOovSga0vAI6zw=
 github.com/action-state-group/agent-action-capsule/go v0.33.0 h1:2zwEhsrjOZrnNYJHAAuoeEaDXfHCSu0VbBrXlCkRP8U=
