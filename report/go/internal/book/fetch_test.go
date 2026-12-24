@@ -319,7 +319,7 @@ func TestAFetchShowsWhyTheHolderRefuses(t *testing.T) {
 		require.NoError(t, err, name)
 		line := lineOf(t, got, caseA)
 		assert.Equal(t, fetchRefused, line.Line, name)
-		assert.Equal(t, evidencebook.ReasonRequestMalformed+c.shown, line.Detail, name)
+		assert.Equal(t, "this book can't answer this version, evidence-interop/3 (request_malformed)"+c.shown, line.Detail, name)
 	}
 }
 
