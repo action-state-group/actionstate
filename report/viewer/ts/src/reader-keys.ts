@@ -41,6 +41,8 @@ interface Counted {
   kids: (string | undefined)[];
   /** ML-DSA records left unchecked because the key they name was not given. */
   missing: number;
+  /** Entries with no signature to check: no `signature` and no `key_id`, or not a record at all. */
+  unsigned: number;
   /** Signatures, of any algorithm, that did not verify. */
   invalid: number;
   /** Other signed (Ed25519) records, and how many of those passed. */
@@ -58,6 +60,7 @@ function count(context: VerifiedBundleContext): Counted | undefined {
     passed: 0,
     kids: [],
     missing: 0,
+    unsigned: 0,
     invalid: 0,
     others: 0,
     othersPassed: 0,
@@ -72,8 +75,12 @@ function count(context: VerifiedBundleContext): Counted | undefined {
   );
   if (context.strict && records.length !== context.strict.records.length)
     return undefined;
+  counted.unsigned = listed.length - records.length;
   (context.strict?.records ?? []).forEach((record, index) => {
-    if (record.signature === "unclaimed") return;
+    if (record.signature === "unclaimed") {
+      counted.unsigned += 1;
+      return;
+    }
     const hex = (records[index] as { signature?: unknown } | undefined)
       ?.signature;
     const passed = record.signature === "authored" ? 1 : 0;
@@ -99,12 +106,15 @@ async function otherSide(
   context: VerifiedBundleContext,
   keys: ReaderKey[] | undefined,
 ): Promise<Counted | "unreadable" | undefined> {
-  const half = (
+  const part = (
     context.bundle as {
-      extensions?: Record<string, { bundle?: unknown } | undefined>;
+      extensions?: Record<string, { bundle?: unknown } | null | undefined>;
     }
-  ).extensions?.["x-deal-v1-counterparty-half"]?.bundle;
-  if (half === undefined) return undefined;
+  ).extensions?.["x-deal-v1-counterparty-half"];
+  if (part === undefined) return undefined;
+  // A part that names no bundle cannot be read.
+  const half = part?.bundle;
+  if (half === undefined) return "unreadable";
   try {
     return (
       count(
@@ -124,7 +134,9 @@ export type OtherSide = "passed" | "failed" | "unchecked";
 /**
  * What the other side's signatures add to the page's own checks: "failed" where
  * one does not verify (or the part cannot be read), "unchecked" where one was
- * not checked, "passed" where all were, undefined where there are none.
+ * not checked or a record carries none, or the part holds no record (it is
+ * under no checkpoint of this page's, so only a signature holds a record of it
+ * to what was sealed), "passed" where all were, undefined where there is no part.
  */
 export async function otherSideSignatures(
   context: VerifiedBundleContext,
@@ -133,9 +145,14 @@ export async function otherSideSignatures(
   const half = await otherSide(context, keys);
   if (half === undefined) return undefined;
   if (half === "unreadable" || half.invalid > 0) return "failed";
-  if (half.passed < half.total || half.othersPassed < half.others)
+  if (
+    half.unsigned > 0 ||
+    half.total + half.others === 0 ||
+    half.passed < half.total ||
+    half.othersPassed < half.others
+  )
     return "unchecked";
-  return half.total + half.others > 0 ? "passed" : undefined;
+  return "passed";
 }
 
 /**
@@ -278,7 +295,8 @@ export async function addReaderKeyControl(
     line.textContent = text;
     box.append(line);
   };
-  const records = theirs === undefined ? 0 : theirs.total + theirs.others;
+  const records =
+    theirs === undefined ? 0 : theirs.total + theirs.others + theirs.unsigned;
   const missing = theirs?.missing ?? 0;
   if (missing > 0) say("unchecked", otherSideLine(missing, records));
   // Not passed is not failed: a runtime without ML-DSA leaves a signature
@@ -302,7 +320,11 @@ export async function addReaderKeyControl(
       'li[data-not-shown="signature.unchecked"]',
     );
     if (bullet !== null) bullet.textContent = WORDS.notShownListed;
-    if (theirs.others === 0 && theirs.passed === theirs.total)
+    if (
+      theirs.unsigned === 0 &&
+      theirs.others === 0 &&
+      theirs.passed === theirs.total
+    )
       say(
         "matched",
         matchedLine("other-side", records, new Set(theirs.kids).size, reader),
@@ -315,7 +337,7 @@ export async function addReaderKeyControl(
     own.others === 0 &&
     own.passed === own.total &&
     half !== undefined &&
-    passed < total + (half === "unreadable" ? 1 : 0)
+    passed < total + (half === "unreadable" ? 1 : (theirs?.unsigned ?? 0))
   ) {
     const line = document.createElement("p");
     line.dataset.listed = "matched";

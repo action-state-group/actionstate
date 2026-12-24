@@ -1,0 +1,1 @@
+- viewer: a record on the other side's part that carries no signature leaves the page incomplete, like an unchecked one (#2566).
