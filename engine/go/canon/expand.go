@@ -33,7 +33,7 @@ func CheckExpansion(n *yaml.Node) error {
 		}
 		if open[n] {
 			recursive = true
-			return true
+			return false // a reader stops here too: nothing past it is expanded
 		}
 		nodes, size = nodes+1, size+len(n.Value)
 		if nodes > maxExpandedNodes || size > maxExpandedBytes {
@@ -48,11 +48,22 @@ func CheckExpansion(n *yaml.Node) error {
 		}
 		return true
 	}
-	if !walk(n) {
-		return ErrExpansion
-	}
-	if recursive {
+	switch {
+	case walk(n):
+		return nil
+	case recursive:
 		return ErrRecursiveAlias
 	}
-	return nil
+	return ErrExpansion
+}
+
+// CheckFile is CheckExpansion over a file's text, before it is decoded field by
+// field: the limits hold for the whole file, not for each field. Text that is
+// not YAML passes, for the decoder that reads it to report.
+func CheckFile(data []byte) error {
+	var doc yaml.Node
+	if yaml.Unmarshal(data, &doc) != nil {
+		return nil
+	}
+	return CheckExpansion(&doc)
 }

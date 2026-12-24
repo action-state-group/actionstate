@@ -306,6 +306,9 @@ type wicket struct {
 }
 
 func decodeStrict(data []byte, out *rawPack) error {
+	if err := canon.CheckFile(data); err != nil {
+		return fmt.Errorf("pack definition: %w", err)
+	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	if err := dec.Decode(out); err != nil {
@@ -330,6 +333,9 @@ func loadWickets(fsys fs.FS, dir string) (map[string]wicket, error) {
 		data, err := fs.ReadFile(fsys, path.Join(dir, e.Name()))
 		if err != nil {
 			return nil, err
+		}
+		if err := canon.CheckFile(data); err != nil {
+			return nil, fmt.Errorf("wicket %s: %w", e.Name(), err)
 		}
 		var w rawWicket
 		dec := yaml.NewDecoder(bytes.NewReader(data))

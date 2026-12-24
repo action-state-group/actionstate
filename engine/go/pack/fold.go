@@ -164,6 +164,9 @@ func loadFolds(fsys fs.FS, dir string) (map[string]Fold, error) {
 		if err != nil {
 			return nil, err
 		}
+		if err := canon.CheckFile(data); err != nil {
+			return nil, fmt.Errorf("fold %s: %w", e.Name(), err)
+		}
 		var raw rawFoldDef
 		dec := yaml.NewDecoder(bytes.NewReader(data))
 		dec.KnownFields(true)
