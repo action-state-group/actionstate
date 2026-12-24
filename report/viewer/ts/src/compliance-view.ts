@@ -244,7 +244,9 @@ function tierBadge(tier: TierReading, w: Words): HTMLElement {
   badge.title =
     tier === "judged" || tier === "recomputed"
       ? w.t(`groups.tier.${tier}.title`)
-      : "";
+      : tier === "mixed"
+        ? w.t("groups.tier.mixed.note")
+        : "";
   return badge;
 }
 
@@ -1495,6 +1497,9 @@ function drawSummaryRows(
       const head = el("div", "tnh");
       const testName = rowName(w, "b", "", test);
       head.append(testName, tierBadge(test.tier, w));
+      // A mixed label sends the reader to the rules, which each say (#2995 B).
+      if (test.tier === "mixed")
+        head.append(el("span", "small muted", w.t("groups.tier.mixed.note")));
       const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
       if (test.notMetCount > 0) {
         const failed = (test.sessionsByVerdict.get("not_met") ?? []).flatMap(

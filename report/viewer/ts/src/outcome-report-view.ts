@@ -3310,6 +3310,8 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
               }),
         ),
       );
+      if (tier === "mixed")
+        item.append(el("small", "wsrc", w.t("lines.tier.mixed.note")));
       if (wording.source !== "sealed")
         item.append(
           el(

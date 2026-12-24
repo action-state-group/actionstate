@@ -40,6 +40,7 @@
     "lines.tier.recomputed": "recomputed",
     "lines.tier.unknown": "tier unknown — no claims observed",
     "lines.tier.mixed": "tier differs across conversations",
+    "lines.tier.mixed.note": "Each rule says who decided it.",
     "lines.wording.unstated": "Wording not stated: no report in this bundle states it.",
     "lines.wording.mixed": "Wording not shown: the reports in this bundle state different wordings.",
     "lines.wording-note.sealed": "Rule wording as sealed in the judge's reports (the text the judge was given).",

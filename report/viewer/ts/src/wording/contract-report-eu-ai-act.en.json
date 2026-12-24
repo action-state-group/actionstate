@@ -77,6 +77,7 @@
     "groups.tier.judged": "judged",
     "groups.tier.recomputed": "recomputed",
     "groups.tier.mixed": "tier differs across reports",
+    "groups.tier.mixed.note": "Each rule says who decided it.",
     "groups.tier.unstated": "tier not stated",
     "groups.tier.judged.title": "Decided by a pinned model applying a frozen rubric",
     "groups.tier.recomputed.title": "A fixed check anyone can repeat from the records",
