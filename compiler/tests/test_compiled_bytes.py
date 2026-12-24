@@ -1,6 +1,7 @@
 """Every compiled pack in packs/ is what a compiler writes from its pack-source.yaml, byte for byte (actionstate#2877).
 
-The compiler is a command. After-the-fact and deal packs are compiled by the Go compiler, the others by the Python one:
+The compiler is a command. After-the-fact and deal packs are compiled by the Go compiler, the others by the Python one; admission packs by both until
+the Python writer is deleted (actionstate#3139), so the two are held to the same bytes and refusals:
 
     PACK_COMPILER="path/to/compiler" PACK_COMPILER_PACKS="inference-deals,everyday-rules" \\
         python3 -m unittest discover -s compiler/tests -p 'test_compiled_bytes.py'
@@ -12,7 +13,7 @@ PACK_COMPILER_PACKS limits the packs to the ones a compiler already claims; unse
 With CAPSULE_ENGINE set (CI builds it from engine/go), the same tests also run the Go compiler,
 `$CAPSULE_ENGINE pack`, over the after-the-fact and deal packs.
 
-engine/go/pack/testdata/compile/refusals.json and refusals_deal.json hold changes to a pack source (inference-deals when a case names no pack) and the issues
+engine/go/pack/testdata/compile/refusals.json, refusals_deal.json and refusals_admission.json hold changes to a pack source (inference-deals when a case names no pack) and the issues
 `validate` reports for each: a compiler claiming that pack has `validate` too. The Go tests read the same file, so both compilers refuse with the same text.
 """
 import hashlib
@@ -31,12 +32,15 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REFUSALS = ROOT / "engine" / "go" / "pack" / "testdata" / "compile" / "refusals.json"
 DEAL_REFUSALS = REFUSALS.with_name("refusals_deal.json")
-# Every after_the_fact and deal pack: what `capsule-engine pack` compiles.
+ADMISSION_REFUSALS = REFUSALS.with_name("refusals_admission.json")
+# Every after_the_fact, deal and admission pack: what `capsule-engine pack` compiles.
 AFTER_THE_FACT_PACKS = ["airline-support-outcomes", "buzz-moderation-rules", "claims-outcomes", "eu-ai-act-obligations",
                         "everyday-rules", "inference-deals",
                         "uk-fca-handbook-obligations"]
 DEAL_PACKS = ["ard-demo-deal-terms", "coffee-beans-sale", "sticker-sale"]
-GO_PACKS = sorted(AFTER_THE_FACT_PACKS + DEAL_PACKS)
+ADMISSION_PACKS = ["admission-baseline", "admission-muse-buyer", "admission-node-baseline", "admission-retail",
+                   "airline-support-admission", "ard-demo-buyer", "ard-demo-seller", "mesh-admission-base"]
+GO_PACKS = sorted(AFTER_THE_FACT_PACKS + DEAL_PACKS + ADMISSION_PACKS)
 # The chart views compiler/chart_views.py declares, as the Go compiler embeds them.
 CHART_VIEWS = ROOT / "engine" / "go" / "pack" / "chart_views.json"
 SOURCES = sorted(p.parent.name for p in (ROOT / "packs").glob("*/pack-source.yaml"))
@@ -114,7 +118,7 @@ class CompiledBytes(unittest.TestCase):
     def names(self):
         given = os.environ.get("PACK_COMPILER_PACKS")
         if not given:
-            return [n for n in SOURCES if n not in GO_PACKS]
+            return [n for n in SOURCES if n not in GO_PACKS or n in ADMISSION_PACKS]
         names = [n.strip() for n in given.split(",") if n.strip()]
         self.assertTrue(names, "PACK_COMPILER_PACKS names no pack")
         self.assertEqual([n for n in names if n not in SOURCES], [], "PACK_COMPILER_PACKS names no such pack")
@@ -128,7 +132,7 @@ class CompiledBytes(unittest.TestCase):
         path = self.tree / "refused" / "pack-source.yaml"
         path.parent.mkdir(exist_ok=True)
         stub = self.tree / "refused" / "capsulectl"
-        for case in json.loads(REFUSALS.read_text()) + json.loads(DEAL_REFUSALS.read_text()):
+        for case in [c for f in (REFUSALS, DEAL_REFUSALS, ADMISSION_REFUSALS) for c in json.loads(f.read_text())]:
             pack = case.get("pack", "inference-deals")
             if pack not in self.refused():
                 continue
@@ -160,6 +164,8 @@ class CompiledBytes(unittest.TestCase):
         self.assertEqual(after_the_fact, AFTER_THE_FACT_PACKS)
         self.assertEqual([n for n in SOURCES
                           if "\n  kind: deal\n" in (ROOT / "packs" / n / "pack-source.yaml").read_text()], DEAL_PACKS)
+        self.assertEqual([n for n in SOURCES
+                          if "\n  kind: admission\n" in (ROOT / "packs" / n / "pack-source.yaml").read_text()], ADMISSION_PACKS)
 
     def test_the_go_compiler_has_the_declared_chart_views(self):
         sys.path.insert(0, str(ROOT / "compiler"))

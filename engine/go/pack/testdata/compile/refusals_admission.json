@@ -1,0 +1,1467 @@
+[
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: budget.de",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n",
+    "  deadline_s: 10000000000             # placeholder: an unanswered ask is absence after a day\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: budget.deadline_s must be from 1 to 3153600000"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: budget.ma",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  max_asks: 3                   # placeholder\n",
+    "  max_asks: 1001                   # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: budget.max_asks must be from 0 to 1000"
+  ]
+ },
+ {
+  "name": "the pack does not compile to JCS: 9007199254740993 exceeds safe intege",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  max_asks: 3                   # placeholder\n",
+    "  max_asks: 9007199254740993                   # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "the pack does not compile to JCS: 9007199254740993 exceeds safe integer domain for JSON floats"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[19] ",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    on_fail: {cap: T1}\n",
+    "    on_fail: {cap: T2}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[19] (adjacent-domain): cap T2 must be a tier below from T2"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[7] (",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    on_fail: \"LIMIT\"\n",
+    "    on_fail: \"NO\"\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[7] (card-verified): a card row may not decide NO; only platform, own_history and operator rows do; rows[7] (card-verified): only a LIMIT row may carry an ask"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: tier T2: ",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    max_decade: {USD: 2}           # placeholder\n",
+    "    max_decade: {USD: 2, Sat: 9}           # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: tier T2: max_decade.Sat is not a band unit in accept"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: tier  2",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    max_decade: {USD: 2}           # placeholder\n",
+    "    max_decade: {USD: 99}           # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: tier T2: max_decade.USD 99 must be from -60 to 60"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: tier  3",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    max_decade: {sat: 4, USD: 0}   # placeholder\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n",
+    "    max_decade: {USD: 0}   # placeholder\n  - id: T2                      # standard\n    max_decade: {USD: 2, sat: 2}           # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: tier T2: max_decade.sat 2 does not rise above the tier below (3)"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 2",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    on_fail: {cap: T1}\n",
+    "    on_fail: \"NO\"\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[19] (adjacent-domain): a judged row's on_fail must be {cap: <tier>}"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: missing L",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "outcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n",
+    "outcomes: [\"GO\", \"ASK\", \"NO\"]\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: missing LIMIT is not in outcomes; rows[7] (card-verified): on_fail LIMIT is not in outcomes; rows[8] (card-fresh): on_fail LIMIT is not in outcomes; rows[9] (card-witnessed): on_fail LIMIT is not in outcomes; rows[10] (band-history): on_fail LIMIT is not in outcomes; rows[11] (controller-declared): on_fail LIMIT is not in outcomes; rows[12] (no-conflicting-deal): on_fail LIMIT is not in outcomes; rows[13] (disputes-against): on_fail LIMIT is not in outcomes; rows[15] (selection): on_fail LIMIT is not in outcomes; rows[16] (controller-trusted): on_fail LIMIT is not in outcomes; rows[17] (no-unanswered-dispute): on_fail LIMIT is not in outcomes; rows[19] (adjacent-domain): a judged row caps a tier, so LIMIT must be in outcomes"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 1001}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (ladder): params.max_adverse_permille 1001 must be from 0 to 1000"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 3",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"NO\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (ladder): a card row may not decide NO; only platform, own_history and operator rows do; rows[0] (ladder): only a LIMIT row may carry an ask"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 4",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 61, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (ladder): params.step_decades 61 must be from 0 to 60"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 5",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 0, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (ladder): params.k 0 must be from 1 to 9007199254740991"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[18] ",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    params: {min: 3}            # placeholder\n",
+    "    params: {min: -1}            # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[18] (independence): params.min -1 must be from 0 to 9007199254740991"
+  ]
+ },
+ {
+  "name": "accept: the currency 840 must be written as a string (quote it)",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  USDT: {band: USD, scale: 0}\n",
+    "  840: {band: USD, scale: 0}\n"
+   ]
+  ],
+  "issues": [
+   "accept: the currency 840 must be written as a string (quote it)"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: trust_roo",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n",
+    "  rails: [{id: x402, digest: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\n\"}]\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: trust_roots.rails[0]: digest must be 64 lowercase hex digits"
+  ]
+ },
+ {
+  "name": "trust_roots.rails[0] must be {id: <declaration id>, digest: <64 lowerc",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n",
+    "  rails: [x402]\n"
+   ]
+  ],
+  "issues": [
+   "trust_roots.rails[0] must be {id: <declaration id>, digest: <64 lowercase hex>}"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: trust 2",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n",
+    "  rails: [{id: x402, digest: abc}]\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: trust_roots.rails[0]: digest must be 64 lowercase hex digits"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: trust 3",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n",
+    "  rails: [{id: x402, digest: \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}]\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: trust_roots.rails[0]: digest must be 64 lowercase hex digits"
+  ]
+ },
+ {
+  "name": "trust_roots.rails[0] must be exactly {id: <declaration id>, digest: <6",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n",
+    "  rails: [{id: x402, digest: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", weight: 2}]\n"
+   ]
+  ],
+  "issues": [
+   "trust_roots.rails[0] must be exactly {id: <declaration id>, digest: <64 lowercase hex>}"
+  ]
+ },
+ {
+  "name": "trust_roots.rails[0].id must be a non-empty string",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n",
+    "  rails: [{id: \"\", digest: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]\n"
+   ]
+  ],
+  "issues": [
+   "trust_roots.rails[0].id must be a non-empty string"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: trust 4",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n",
+    "  rails: [{id: x402, digest: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, {id: x402, digest: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: trust_roots.rails[1]: x402 is listed twice"
+  ]
+ },
+ {
+  "name": "rows[5] ('own-settled').weight is not a row field (known: ['ask', 'che",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    check: own.settled\n    params: {min: 1}            # placeholder\n",
+    "    check: own.settled\n    weight: 2\n    params: {min: 1}            # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "rows[5] ('own-settled').weight is not a row field (known: ['ask', 'check', 'from', 'id', 'lift', 'on_fail', 'on_unread', 'params', 'source', 'statement'])"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: accept.ms",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  msat: {band: sat, scale: -3}\n",
+    "  msat: {band: sat, scale: -300}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: accept.msat: scale -300 must be from -30 to 30"
+  ]
+ },
+ {
+  "name": "score is not an admission pack field (known: ['accept', 'budget', 'mis",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nbudget:\n",
+    "\nscore: {weights: [1]}\nbudget:\n"
+   ]
+  ],
+  "issues": [
+   "score is not an admission pack field (known: ['accept', 'budget', 'missing', 'outcomes', 'pack_id', 'pack_version', 'rows', 'scope', 'source', 'tiers', 'trust_roots'])"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[20] ",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n",
+    "    check: stake.covers_deal\n    from: T2\n    on_fail: \"NO\"\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[20] (stake): a stake row may not decide NO; only platform, own_history and operator rows do"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[8] (",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    params: {max_age_s: 604800}  # placeholder\n",
+    "    params: {max_age_s: 99999999999}  # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[8] (card-fresh): params.max_age_s 99999999999 must be from 0 to 3153600000"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: accept: b",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n",
+    "  USD: {band: USD, scale: 0}\n  EUR: {band: EUR, scale: 0}\n  USDC: {band: USD, scale: 0}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: accept: band unit EUR is named by no tier's max_decade"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 6",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n",
+    "    params: {min: 3}\n    from: T2\n    on_fail: \"NO\"\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[18] (independence): a vouch row may not decide NO; only platform, own_history and operator rows do"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 7",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    params: {max_age_s: 604800}  # placeholder\n",
+    "    params: {max_age: 604800}  # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[8] (card-fresh): check card.fresh needs params.max_age_s; rows[8] (card-fresh): check card.fresh takes no params.max_age"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 8",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    on_fail: \"NO\"\n  - id: owner-signed\n",
+    "    on_fail: \"NO\"\n    ask: {derivation: history_card/1}\n  - id: owner-signed\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (attestation): only a LIMIT row may carry an ask"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 9",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "outcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n",
+    "outcomes: [\"GO\", \"LIMIT\", \"NO\"]\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[7] (card-verified): carries an ask, but ASK is not in outcomes; rows[8] (card-fresh): carries an ask, but ASK is not in outcomes; rows[10] (band-history): carries an ask, but ASK is not in outcomes; rows[15] (selection): carries an ask, but ASK is not in outcomes"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[5] (",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    check: own.settled\n",
+    "    check: own.reputation\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[5] (own-settled): check \"own.reputation\" is not an admission predicate"
+  ]
+ },
+ {
+  "name": "trust_roots must map some of ['controllers', 'witnesses', 'judges', 'a",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n",
+    "  rivers: [x402]\n"
+   ]
+  ],
+  "issues": [
+   "trust_roots must map some of ['controllers', 'witnesses', 'judges', 'adjudicators'] to lists of names, and may pin rails"
+  ]
+ },
+ {
+  "name": "line 98: quote 'NO': YAML readers do not all read it as the same strin",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    on_fail: \"NO\"\n",
+    "    on_fail: NO\n"
+   ]
+  ],
+  "issues": [
+   "line 98: quote 'NO': YAML readers do not all read it as the same string",
+   "rows[0] ('attestation').on_fail is the boolean False: write the outcome quoted (\"NO\"), since YAML 1.1 reads a plain NO as false"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: tier T1: ",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    max_decade: {sat: 4, USD: 0}   # placeholder\n",
+    "    max_decade: {sat: 3, USD: 0}   # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: tier T1: max_decade.sat 3 does not rise above the tier below (3)"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 10",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  - id: attestation\n",
+    "  - id: \"attestation\\n\"\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (attestation; ): id must be lowercase letters, digits, - or _"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0; : pack_id",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "pack_id: asg/admission_baseline/1.4.0\n",
+    "pack_id: \"asg/admission_baseline/1.4.0\\n\"\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0; : pack_id \"asg/admission_baseline/1.4.0\\n\" is not owner/name/version"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[3] (",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n",
+    "    from: T0\n    on_fail: \"LIMIT\"\n  - id: adverse-adjudication\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[3] (allow-list): a row from the lowest tier cannot LIMIT; it can decide NO or be recorded"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: missing m",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "missing: \"LIMIT\"\n",
+    "missing: \"GO\"\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: missing must not be GO: a missing input is never a silent GO"
+  ]
+ },
+ {
+  "name": "budget must be exactly {max_asks, deadline_s}",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n",
+    "  max_wait: 86400             # placeholder: an unanswered ask is absence after a day\n"
+   ]
+  ],
+  "issues": [
+   "budget must be exactly {max_asks, deadline_s}"
+  ]
+ },
+ {
+  "name": "source_was is not an admission pack field (known: ['accept', 'budget',",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "source: \"evidencebook-skills#51; Reference v3 §3A.2, §3A.14; admission design 2026-10-27 §4; evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n",
+    "source_was: \"x\"\nsource: {by: \"evidencebook-skills#51; Reference v3 §3A.2, §3A.14; admission design 2026-10-27 §4; evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"}\n"
+   ]
+  ],
+  "issues": [
+   "source_was is not an admission pack field (known: ['accept', 'budget', 'missing', 'outcomes', 'pack_id', 'pack_version', 'rows', 'scope', 'source', 'tiers', 'trust_roots'])",
+   "source must be provenance text (a string)"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack: json: cannot unmarshal array into Go s",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  - id: attestation\n",
+    "  - id: [attestation]\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack: json: cannot unmarshal array into Go struct field sourceFile.rows.0.id of type string"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack: json: cannot unmarshal array into  2",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    check: platform.owner_signed\n",
+    "    check: [platform.owner_signed]\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack: json: cannot unmarshal array into Go struct field sourceFile.rows.1.check of type string"
+  ]
+ },
+ {
+  "name": "trust_roots.adjudicators[0] must be a non-empty string",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n\n",
+    "  judges: [placeholder-judge]\n  adjudicators: [\" \"]\n\n"
+   ]
+  ],
+  "issues": [
+   "trust_roots.adjudicators[0] must be a non-empty string"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 11",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "rows:\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n",
+    "rows:\n  - id: disputes-against-test\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    on_unread: \"LIMIT\"\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (disputes-against-test): on_unread must be record or no_card, got \"LIMIT\""
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 12",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "rows:\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n",
+    "rows:\n  - id: disputes-against-test\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"record\"\n    on_unread: \"record\"\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (disputes-against-test): only a LIMIT row may carry on_unread"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 13",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "rows:\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n",
+    "rows:\n  - id: disputes-against-test\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    on_unread: \"record\"\n    ask: {derivation: standard_history/1}\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (disputes-against-test): a row with on_unread carries no ask"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 14",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "rows:\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n",
+    "rows:\n  - id: disputes-against-test\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {}\n    from: T1\n    on_fail: \"LIMIT\"\n    on_unread: \"record\"\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (disputes-against-test): check card.disputes_against needs params.max"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[9] (",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    on_fail: \"LIMIT\"\n  - id: band-history\n",
+    "    on_fail: \"LIMIT\"\n    on_unread: \"record\"\n  - id: band-history\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[9] (card-witnessed): only a card.disputes_against row may carry on_unread record"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 15",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: card-asked\n    statement: The card was asked for, not stapled to the holder's message.\n    source: card\n    check: card.not_stapled\n    params: {max: 1}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: history_card/1}\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (card-asked): check card.not_stapled takes no params.max"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 16",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: open-disputes-limit\n    statement: The card shows at most one open dispute raised about the counterparty.\n    source: card\n    check: card.open_disputes\n    params: {}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (open-disputes-limit): check card.open_disputes needs params.max"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 17",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: open-disputes-limit\n    statement: The card shows at most one open dispute raised about the counterparty.\n    source: card\n    check: card.open_disputes\n    params: {max: 1}\n    from: T1\n    on_fail: \"NO\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (open-disputes-limit): a card row may not decide NO; only platform, own_history and operator rows do"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 18",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: r-witness-label\n    statement: A card row.\n    source: card\n    check: card.witness_label\n    params: {max: 1}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (r-witness-label): check card.witness_label takes no params.max"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 19",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: r-witness-label\n    statement: A card row.\n    source: card\n    check: card.witness_label\n    from: T1\n    on_fail: \"NO\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (r-witness-label): a card row may not decide NO; only platform, own_history and operator rows do"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 20",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: r-log-key-accepted\n    statement: A card row.\n    source: card\n    check: card.log_key_accepted\n    params: {max: 1}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (r-log-key-accepted): check card.log_key_accepted takes no params.max"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 21",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: r-log-key-accepted\n    statement: A card row.\n    source: card\n    check: card.log_key_accepted\n    from: T1\n    on_fail: \"NO\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (r-log-key-accepted): a card row may not decide NO; only platform, own_history and operator rows do"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 22",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: r-not-behind-pin\n    statement: A card row.\n    source: card\n    check: card.not_behind_pin\n    params: {max: 1}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (r-not-behind-pin): check card.not_behind_pin takes no params.max"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 23",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: r-not-behind-pin\n    statement: A card row.\n    source: card\n    check: card.not_behind_pin\n    from: T1\n    on_fail: \"NO\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (r-not-behind-pin): a card row may not decide NO; only platform, own_history and operator rows do"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 24",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: r-no-dropped-stream\n    statement: A card row.\n    source: card\n    check: card.no_dropped_stream\n    params: {max: 1}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (r-no-dropped-stream): check card.no_dropped_stream takes no params.max"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 25",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: r-no-dropped-stream\n    statement: A card row.\n    source: card\n    check: card.no_dropped_stream\n    from: T1\n    on_fail: \"NO\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (r-no-dropped-stream): a card row may not decide NO; only platform, own_history and operator rows do"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 26",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: referee-verdicts\n    statement: The node's own counts show referee verdicts in at least 2 of the last 4 weeks.\n    source: card\n    check: card.referee_verdicts\n    params: {window: 1, min_periods: 2}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: witness-receipts\n    statement: The verifier counted at least one witness receipt.\n    source: card\n    check: card.witness_receipts\n    params: {min: 1}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (referee-verdicts): params.min_periods must be at most params.window"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 27",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: referee-verdicts\n    statement: The node's own counts show referee verdicts in at least 2 of the last 4 weeks.\n    source: card\n    check: card.referee_verdicts\n    params: {window: 4}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: witness-receipts\n    statement: The verifier counted at least one witness receipt.\n    source: card\n    check: card.witness_receipts\n    params: {min: 1}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (referee-verdicts): check card.referee_verdicts needs params.min_periods"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[1] (",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: referee-verdicts\n    statement: The node's own counts show referee verdicts in at least 2 of the last 4 weeks.\n    source: card\n    check: card.referee_verdicts\n    params: {window: 4, min_periods: 2}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: witness-receipts\n    statement: The verifier counted at least one witness receipt.\n    source: card\n    check: card.witness_receipts\n    params: {window: 4}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[1] (witness-receipts): check card.witness_receipts needs params.min; rows[1] (witness-receipts): check card.witness_receipts takes no params.window"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 28",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: served-periods\n    statement: The node's own counts show served exchanges in at least 3 of the last 4 weeks.\n    source: card\n    check: card.self_reported_served_periods\n    params: {window: 4}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (served-periods): check card.self_reported_served_periods needs params.min_periods"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 29",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: served-periods\n    statement: The node's own counts show served exchanges in at least 3 of the last 4 weeks.\n    source: card\n    check: card.self_reported_served_periods\n    params: {window: 4, min_periods: 5}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (served-periods): params.min_periods must be at most params.window"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 30",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: served-periods\n    statement: The node's own counts show served exchanges in at least 3 of the last 4 weeks.\n    source: card\n    check: card.self_reported_served_periods\n    params: {window: 0, min_periods: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (served-periods): params.min_periods 0 must be from 1 to 10000; rows[0] (served-periods): params.window 0 must be from 1 to 10000"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 31",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: served-periods\n    statement: The node's own counts show served exchanges in at least 3 of the last 4 weeks.\n    source: card\n    check: card.self_reported_served_periods\n    params: {window: 4, min_periods: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (served-periods): params.min_periods 0 must be from 1 to 10000"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 32",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: served-periods\n    statement: The node's own counts show served exchanges in at least 3 of the last 4 weeks.\n    source: card\n    check: card.self_reported_served_periods\n    params: {window: 10001, min_periods: 1}\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (served-periods): params.window 10001 must be from 1 to 10000"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 33",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: served-periods\n    statement: The node's own counts show served exchanges in at least 3 of the last 4 weeks.\n    source: card\n    check: card.self_reported_served_periods\n    params: {window: 4, min_periods: 3}\n    from: T1\n    on_fail: \"NO\"\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (served-periods): a card row may not decide NO; only platform, own_history and operator rows do"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 34",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: verdicts-corroborated\n    statement: The node published a corroborated verdict total in the last 4 weeks.\n    source: card\n    check: card.verdicts_corroborated\n    params: {window: 4, min_periods: 2}\n    from: T1\n    on_fail: record\n  - id: verdicts-contradicted\n    statement: The node published no contradicted verdict total in the last 4 weeks.\n    source: card\n    check: card.verdicts_contradicted\n    params: {window: 4}\n    from: T1\n    on_fail: record\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (verdicts-corroborated): check card.verdicts_corroborated takes no params.min_periods"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 35",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "\nrows:\n",
+    "  rails: [{id: x402-v0, digest: \"5555555555555555555555555555555555555555555555555555555555555555\"}]\n\nrows:\n  - id: verdicts-corroborated\n    statement: The node published a corroborated verdict total in the last 4 weeks.\n    source: card\n    check: card.verdicts_corroborated\n    params: {window: 4}\n    from: T1\n    on_fail: \"NO\"\n  - id: verdicts-contradicted\n    statement: The node published no contradicted verdict total in the last 4 weeks.\n    source: card\n    check: card.verdicts_contradicted\n    params: {window: 4}\n    from: T1\n    on_fail: record\n  - id: ladder\n    statement: The card earns this deal's band, or collateral on a pinned rail covers it.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 3, step_decades: 1, max_adverse_permille: 50}\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/3}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (verdicts-corroborated): a card row may not decide NO; only platform, own_history and operator rows do"
+  ]
+ },
+ {
+  "name": "zz is not an admission pack field (known: ['accept', 'budget', 'missin",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_baseline/1.4.0\n",
+    "# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\nzz: 1\npack_id: asg/admission_baseline/1.4.0\n"
+   ]
+  ],
+  "issues": [
+   "zz is not an admission pack field (known: ['accept', 'budget', 'missing', 'outcomes', 'pack_id', 'pack_version', 'rows', 'scope', 'source', 'tiers', 'trust_roots'])"
+  ]
+ },
+ {
+  "name": "missing is required",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "missing: \"LIMIT\"\n",
+    ""
+   ]
+  ],
+  "issues": [
+   "missing is required"
+  ]
+ },
+ {
+  "name": "line 55: quote 'NO': YAML readers do not all read it as the same strin",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "missing: \"LIMIT\"\n",
+    "missing: NO\n"
+   ]
+  ],
+  "issues": [
+   "line 55: quote 'NO': YAML readers do not all read it as the same string",
+   "missing is the boolean False: write the outcome quoted (\"NO\"), since YAML 1.1 reads a plain NO as false"
+  ]
+ },
+ {
+  "name": "x is not an admission pack field (known: ['accept', 'budget', 'missing",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "source: \"evidencebook-skills#51; Reference v3 §3A.2, §3A.14; admission design 2026-10-27 §4; evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n",
+    "source: 5\nx: \"evidencebook-skills#51; Reference v3 §3A.2, §3A.14; admission design 2026-10-27 §4; evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n"
+   ]
+  ],
+  "issues": [
+   "x is not an admission pack field (known: ['accept', 'budget', 'missing', 'outcomes', 'pack_id', 'pack_version', 'rows', 'scope', 'source', 'tiers', 'trust_roots'])",
+   "source must be provenance text (a string)"
+  ]
+ },
+ {
+  "name": "line 53: quote 'off': YAML readers do not all read it as the same stri",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "outcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n",
+    "outcomes: [off, \"ASK\", \"LIMIT\", \"NO\"]\n"
+   ]
+  ],
+  "issues": [
+   "line 53: quote 'off': YAML readers do not all read it as the same string",
+   "outcomes[0] is the boolean False: write the outcome quoted (\"NO\"), since YAML 1.1 reads a plain NO as false"
+  ]
+ },
+ {
+  "name": "old is not an admission pack field (known: ['accept', 'budget', 'missi",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "outcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n",
+    "outcomes: 5\nold: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n"
+   ]
+  ],
+  "issues": [
+   "old is not an admission pack field (known: ['accept', 'budget', 'missing', 'outcomes', 'pack_id', 'pack_version', 'rows', 'scope', 'source', 'tiers', 'trust_roots'])",
+   "outcomes must be a list"
+  ]
+ },
+ {
+  "name": "old is not an admission pack field (known: ['accept', 'budget', 'm 2",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "accept:\n",
+    "accept: 3\nold:\n"
+   ]
+  ],
+  "issues": [
+   "old is not an admission pack field (known: ['accept', 'budget', 'missing', 'outcomes', 'pack_id', 'pack_version', 'rows', 'scope', 'source', 'tiers', 'trust_roots'])",
+   "accept must map at least one currency to its band unit"
+  ]
+ },
+ {
+  "name": "accept.msat must be {band: <unit>, scale: <integer>}",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  msat: {band: sat, scale: -3}\n",
+    "  msat: 7\n"
+   ]
+  ],
+  "issues": [
+   "accept.msat must be {band: <unit>, scale: <integer>}"
+  ]
+ },
+ {
+  "name": "accept.msat must be exactly {band: <unit>, scale: <integer>}",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  msat: {band: sat, scale: -3}\n",
+    "  msat: {band: sat}\n"
+   ]
+  ],
+  "issues": [
+   "accept.msat must be exactly {band: <unit>, scale: <integer>}"
+  ]
+ },
+ {
+  "name": "tiers[0] must be {id, max_decade}",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "tiers:\n  - id: T0                      # micro\n",
+    "tiers:\n  - 5\n  - id: T0                      # micro\n"
+   ]
+  ],
+  "issues": [
+   "tiers[0] must be {id, max_decade}"
+  ]
+ },
+ {
+  "name": "tiers[0].max_decade must map band units to integer decades",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    max_decade: {sat: 3, USD: -1}  # placeholder\n",
+    "    max_decade: 3  # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "tiers[0].max_decade must map band units to integer decades"
+  ]
+ },
+ {
+  "name": "line 74: quote 'true': YAML readers do not all read it as the same str",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    max_decade: {sat: 3, USD: -1}  # placeholder\n",
+    "    max_decade: {5: 3, true: 1}  # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "line 74: quote 'true': YAML readers do not all read it as the same string",
+   "tier T0: the band unit 5 must be written as a string (quote it)",
+   "tier T0: the band unit True must be written as a string (quote it)"
+  ]
+ },
+ {
+  "name": "line 64: quote 'true': YAML readers do not all read it as the same str",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  USDT: {band: USD, scale: 0}\n",
+    "  true: {band: USD, scale: 0}\n"
+   ]
+  ],
+  "issues": [
+   "line 64: quote 'true': YAML readers do not all read it as the same string",
+   "accept: the currency True must be written as a string (quote it)"
+  ]
+ },
+ {
+  "name": "old is not an admission pack field (known: ['accept', 'budget', 'm 3",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "budget:\n",
+    "budget: 1\nold:\n"
+   ]
+  ],
+  "issues": [
+   "old is not an admission pack field (known: ['accept', 'budget', 'missing', 'outcomes', 'pack_id', 'pack_version', 'rows', 'scope', 'source', 'tiers', 'trust_roots'])",
+   "budget must be {max_asks, deadline_s}"
+  ]
+ },
+ {
+  "name": "old is not an admission pack field (known: ['accept', 'budget', 'm 4",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "trust_roots:\n  controllers: [placeholder-controller]\n",
+    "trust_roots:\nold:\n  controllers: [placeholder-controller]\n"
+   ]
+  ],
+  "issues": [
+   "old is not an admission pack field (known: ['accept', 'budget', 'missing', 'outcomes', 'pack_id', 'pack_version', 'rows', 'scope', 'source', 'tiers', 'trust_roots'])",
+   "trust_roots must map some of ['controllers', 'witnesses', 'judges', 'adjudicators'] to lists of names, and may pin rails"
+  ]
+ },
+ {
+  "name": "trust_roots must map some of ['controllers', 'witnesses', 'judges' 2",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n",
+    "  judges: placeholder-judge\n"
+   ]
+  ],
+  "issues": [
+   "trust_roots must map some of ['controllers', 'witnesses', 'judges', 'adjudicators'] to lists of names, and may pin rails"
+  ]
+ },
+ {
+  "name": "trust_roots.rails[0] must be {id: <declaration id>, digest: <64 lo 2",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  judges: [placeholder-judge]\n\n",
+    "  judges: [placeholder-judge]\n  rails: [x]\n\n"
+   ]
+  ],
+  "issues": [
+   "trust_roots.rails[0] must be {id: <declaration id>, digest: <64 lowercase hex>}"
+  ]
+ },
+ {
+  "name": "rows[0] must be a mapping",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "rows:\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n",
+    "rows:\n  - 1\n  # T0: platform facts, the operator's lists and our own adjudicated history.\n"
+   ]
+  ],
+  "issues": [
+   "rows[0] must be a mapping"
+  ]
+ },
+ {
+  "name": "rows[0] ('attestation').zz is not a row field (known: ['ask', 'check',",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  - id: attestation\n    statement: The platform does not report the counterparty's release attestation as invalid.\n",
+    "  - id: attestation\n    zz: 1\n    statement: The platform does not report the counterparty's release attestation as invalid.\n"
+   ]
+  ],
+  "issues": [
+   "rows[0] ('attestation').zz is not a row field (known: ['ask', 'check', 'from', 'id', 'lift', 'on_fail', 'on_unread', 'params', 'source', 'statement'])"
+  ]
+ },
+ {
+  "name": "line 97: quote 'no': YAML readers do not all read it as the same strin",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    from: T0\n    on_fail: \"NO\"\n",
+    "    on_fail: no\n"
+   ]
+  ],
+  "issues": [
+   "line 97: quote 'no': YAML readers do not all read it as the same string",
+   "rows[0] ('attestation').from is required",
+   "rows[0] ('attestation').on_fail is the boolean False: write the outcome quoted (\"NO\"), since YAML 1.1 reads a plain NO as false"
+  ]
+ },
+ {
+  "name": "rows[4] ('adverse-adjudication').params must map names to integers",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    params: {window_days: 180}  # placeholder\n",
+    "    params: 5  # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "rows[4] ('adverse-adjudication').params must map names to integers"
+  ]
+ },
+ {
+  "name": "rows[7] ('card-verified').ask must be exactly {derivation: <name>}",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    ask: {derivation: standard_history/6}\n",
+    "    ask: {d: x}\n"
+   ]
+  ],
+  "issues": [
+   "rows[7] ('card-verified').ask must be exactly {derivation: <name>}"
+  ]
+ },
+ {
+  "name": "rows['attestation'].lift must be {tier: <tier>, unless_fail: [<row id>",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    from: T0\n    on_fail: \"NO\"\n",
+    "    from: T0\n    lift: 3\n    on_fail: \"NO\"\n"
+   ]
+  ],
+  "issues": [
+   "rows['attestation'].lift must be {tier: <tier>, unless_fail: [<row id>]}"
+  ]
+ },
+ {
+  "name": "rows['attestation'].lift.unless_fail must be a list",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    from: T0\n    on_fail: \"NO\"\n",
+    "    from: T0\n    lift: {tier: T0, unless_fail: x}\n    on_fail: \"NO\"\n"
+   ]
+  ],
+  "issues": [
+   "rows['attestation'].lift.unless_fail must be a list"
+  ]
+ },
+ {
+  "name": "rows[0].source must be a non-empty string",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    source: platform\n",
+    "    source: ' '\n"
+   ]
+  ],
+  "issues": [
+   "rows[0].source must be a non-empty string"
+  ]
+ },
+ {
+  "name": "line 85: quote 'null': YAML readers do not all read it as the same str",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "trust_roots:\n",
+    "trust_roots: null\nold:\n"
+   ]
+  ],
+  "issues": [
+   "line 85: quote 'null': YAML readers do not all read it as the same string",
+   "old is not an admission pack field (known: ['accept', 'budget', 'missing', 'outcomes', 'pack_id', 'pack_version', 'rows', 'scope', 'source', 'tiers', 'trust_roots'])",
+   "trust_roots must map some of ['controllers', 'witnesses', 'judges', 'adjudicators'] to lists of names, and may pin rails"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack: json: cannot unmarshal string into Go ",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "  max_asks: 3                   # placeholder\n",
+    "  max_asks: '3'                   # placeholder\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack: json: cannot unmarshal string into Go struct field sourceFile.budget.max_asks of type int"
+  ]
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[ 36",
+  "pack": "admission-baseline",
+  "edits": [
+   [
+    "    check: platform.owner_signed\n",
+    "    check: platform.nope\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[1] (owner-signed): check \"platform.nope\" is not an admission predicate"
+  ]
+ },
+ {
+  "name": "line 59: quote 'false': YAML readers do not all read it as the same st",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "line 59: quote 'false': YAML readers do not all read it as the same string",
+   "rows[0] ('attestation').on_fail is the boolean False: write the outcome quoted (\"NO\"), since YAML 1.1 reads a plain NO as false"
+  ],
+  "source": "pack_id: asg/admission_baseline/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: 'evidencebook-skills#51; Reference v3 §3A.2, §3A.14; admission design 2026-10-27 §4; evidencebook-skills#280; evidencebook-skills#380, Steven''s ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven''s ruling 2026-11-26 (the T1 rows read the commerce card''s band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)'\noutcomes:\n- GO\n- ASK\n- LIMIT\n- 'NO'\nmissing: LIMIT\naccept:\n  msat:\n    band: sat\n    scale: -3\n  sat:\n    band: sat\n    scale: 0\n  USD:\n    band: USD\n    scale: 0\n  USDC:\n    band: USD\n    scale: 0\n  USDT:\n    band: USD\n    scale: 0\n  BTC:\n    band: sat\n    scale: 8\ntiers:\n- id: T0\n  max_decade:\n    sat: 3\n    USD: -1\n- id: T1\n  max_decade:\n    sat: 4\n    USD: 0\n- id: T2\n  max_decade:\n    USD: 2\nbudget:\n  max_asks: 3\n  deadline_s: 86400\ntrust_roots:\n  controllers:\n  - placeholder-controller\n  witnesses:\n  - placeholder-witness\n  judges:\n  - placeholder-judge\nrows:\n- id: attestation\n  statement: The platform does not report the counterparty's release attestation as invalid.\n  source: platform\n  check: platform.attestation_not_invalid\n  from: T0\n  on_fail: false\n- id: owner-signed\n  statement: The platform reports the counterparty's release as owner-signed.\n  source: platform\n  check: platform.owner_signed\n  from: T0\n  on_fail: record\n- id: deny-list\n  statement: The counterparty is not on the operator's deny list.\n  source: operator\n  check: operator.not_deny_listed\n  from: T0\n  on_fail: 'NO'\n- id: allow-list\n  statement: When the operator keeps an allow list, the counterparty is on it.\n  source: operator\n  check: operator.allow_listed\n  from: T0\n  on_fail: 'NO'\n- id: adverse-adjudication\n  statement: No adjudication this party holds went against the counterparty in the last 180 days.\n  source: own_history\n  check: own.no_adverse_adjudication\n  params:\n    window_days: 180\n  from: T0\n  on_fail: 'NO'\n- id: own-settled\n  statement: This party's own book holds a settled deal with the counterparty.\n  source: own_history\n  check: own.settled\n  params:\n    min: 1\n  from: T0\n  on_fail: record\n- id: own-corroboration\n  statement: This party holds the counterparty's half of an exchange.\n  source: own_history\n  check: own.held_halves\n  params:\n    min: 1\n  from: T0\n  on_fail: record\n- id: card-verified\n  statement: The counterparty's card verifies under the key that presents it.\n  source: card\n  check: card.verified\n  from: T1\n  on_fail: LIMIT\n  ask:\n    derivation: standard_history/6\n- id: card-fresh\n  statement: The card's latest checkpoint is at most 7 days old.\n  source: card\n  check: card.fresh\n  params:\n    max_age_s: 604800\n  from: T1\n  on_fail: LIMIT\n  ask:\n    derivation: standard_history/6\n- id: card-witnessed\n  statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n  source: card\n  check: card.witnessed\n  from: T1\n  on_fail: LIMIT\n- id: band-history\n  statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n  source: card\n  check: card.band_history_or_stake\n  params:\n    k: 10\n    step_decades: 0\n    max_adverse_permille: 100\n  from: T1\n  on_fail: LIMIT\n  ask:\n    derivation: standard_history/6\n- id: controller-declared\n  statement: The card's key declares the controller it is bound to.\n  source: card\n  check: card.controller_declared\n  from: T1\n  on_fail: LIMIT\n- id: no-conflicting-deal\n  statement: No deal with the counterparty is CONFLICTING in this party's own book.\n  source: own_history\n  check: own.no_conflicting\n  from: T1\n  on_fail: LIMIT\n- id: disputes-against\n  statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n  source: card\n  check: card.disputes_against\n  params:\n    max: 0\n  from: T1\n  on_fail: LIMIT\n- id: open-disputes\n  statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n  source: card\n  check: card.open_disputes\n  params:\n    max: 0\n  from: T1\n  on_fail: record\n- id: selection\n  statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n  source: bound\n  check: bound.selection_verified\n  from: T2\n  on_fail: LIMIT\n  ask:\n    derivation: selection\n- id: controller-trusted\n  statement: The controller the card declares is in this pack's trust roots.\n  source: card\n  check: card.controller_trusted\n  from: T2\n  on_fail: LIMIT\n- id: no-unanswered-dispute\n  statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n  source: bound\n  check: bound.no_unanswered_dispute\n  params:\n    window_days: 90\n  from: T2\n  on_fail: LIMIT\n- id: independence\n  statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n  source: vouch\n  check: vouch.distinct_controllers\n  params:\n    min: 3\n  from: T2\n  on_fail: record\n- id: adjacent-domain\n  statement: The disclosed history is from the same kind of work as the proposed deal.\n  source: judged\n  check: judged\n  from: T2\n  on_fail:\n    cap: T1\n- id: stake\n  statement: Collateral posted on this deal covers its amount in the deal's band unit.\n  source: stake\n  check: stake.covers_deal\n  from: T2\n  on_fail: record\n"
+ },
+ {
+  "name": "accept has a blank key; it must be a non-empty string",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "accept has a blank key; it must be a non-empty string"
+  ],
+  "source": "pack_id: asg/admission_baseline/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: 'evidencebook-skills#51; Reference v3 §3A.2, §3A.14; admission design 2026-10-27 §4; evidencebook-skills#280; evidencebook-skills#380, Steven''s ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven''s ruling 2026-11-26 (the T1 rows read the commerce card''s band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)'\noutcomes:\n- GO\n- ASK\n- LIMIT\n- 'NO'\nmissing: LIMIT\naccept:\n  msat:\n    band: sat\n    scale: -3\n  sat:\n    band: sat\n    scale: 0\n  USD:\n    band: USD\n    scale: 0\n  USDC:\n    band: USD\n    scale: 0\n  USDT:\n    band: USD\n    scale: 0\n  BTC:\n    band: sat\n    scale: 8\n  ? ''\n  : band: USD\n    scale: 0\ntiers:\n- id: T0\n  max_decade:\n    sat: 3\n    USD: -1\n- id: T1\n  max_decade:\n    sat: 4\n    USD: 0\n- id: T2\n  max_decade:\n    USD: 2\nbudget:\n  max_asks: 3\n  deadline_s: 86400\ntrust_roots:\n  controllers:\n  - placeholder-controller\n  witnesses:\n  - placeholder-witness\n  judges:\n  - placeholder-judge\nrows:\n- id: attestation\n  statement: The platform does not report the counterparty's release attestation as invalid.\n  source: platform\n  check: platform.attestation_not_invalid\n  from: T0\n  on_fail: 'NO'\n- id: owner-signed\n  statement: The platform reports the counterparty's release as owner-signed.\n  source: platform\n  check: platform.owner_signed\n  from: T0\n  on_fail: record\n- id: deny-list\n  statement: The counterparty is not on the operator's deny list.\n  source: operator\n  check: operator.not_deny_listed\n  from: T0\n  on_fail: 'NO'\n- id: allow-list\n  statement: When the operator keeps an allow list, the counterparty is on it.\n  source: operator\n  check: operator.allow_listed\n  from: T0\n  on_fail: 'NO'\n- id: adverse-adjudication\n  statement: No adjudication this party holds went against the counterparty in the last 180 days.\n  source: own_history\n  check: own.no_adverse_adjudication\n  params:\n    window_days: 180\n  from: T0\n  on_fail: 'NO'\n- id: own-settled\n  statement: This party's own book holds a settled deal with the counterparty.\n  source: own_history\n  check: own.settled\n  params:\n    min: 1\n  from: T0\n  on_fail: record\n- id: own-corroboration\n  statement: This party holds the counterparty's half of an exchange.\n  source: own_history\n  check: own.held_halves\n  params:\n    min: 1\n  from: T0\n  on_fail: record\n- id: card-verified\n  statement: The counterparty's card verifies under the key that presents it.\n  source: card\n  check: card.verified\n  from: T1\n  on_fail: LIMIT\n  ask:\n    derivation: standard_history/6\n- id: card-fresh\n  statement: The card's latest checkpoint is at most 7 days old.\n  source: card\n  check: card.fresh\n  params:\n    max_age_s: 604800\n  from: T1\n  on_fail: LIMIT\n  ask:\n    derivation: standard_history/6\n- id: card-witnessed\n  statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n  source: card\n  check: card.witnessed\n  from: T1\n  on_fail: LIMIT\n- id: band-history\n  statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n  source: card\n  check: card.band_history_or_stake\n  params:\n    k: 10\n    step_decades: 0\n    max_adverse_permille: 100\n  from: T1\n  on_fail: LIMIT\n  ask:\n    derivation: standard_history/6\n- id: controller-declared\n  statement: The card's key declares the controller it is bound to.\n  source: card\n  check: card.controller_declared\n  from: T1\n  on_fail: LIMIT\n- id: no-conflicting-deal\n  statement: No deal with the counterparty is CONFLICTING in this party's own book.\n  source: own_history\n  check: own.no_conflicting\n  from: T1\n  on_fail: LIMIT\n- id: disputes-against\n  statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n  source: card\n  check: card.disputes_against\n  params:\n    max: 0\n  from: T1\n  on_fail: LIMIT\n- id: open-disputes\n  statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n  source: card\n  check: card.open_disputes\n  params:\n    max: 0\n  from: T1\n  on_fail: record\n- id: selection\n  statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n  source: bound\n  check: bound.selection_verified\n  from: T2\n  on_fail: LIMIT\n  ask:\n    derivation: selection\n- id: controller-trusted\n  statement: The controller the card declares is in this pack's trust roots.\n  source: card\n  check: card.controller_trusted\n  from: T2\n  on_fail: LIMIT\n- id: no-unanswered-dispute\n  statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n  source: bound\n  check: bound.no_unanswered_dispute\n  params:\n    window_days: 90\n  from: T2\n  on_fail: LIMIT\n- id: independence\n  statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n  source: vouch\n  check: vouch.distinct_controllers\n  params:\n    min: 3\n  from: T2\n  on_fail: record\n- id: adjacent-domain\n  statement: The disclosed history is from the same kind of work as the proposed deal.\n  source: judged\n  check: judged\n  from: T2\n  on_fail:\n    cap: T1\n- id: stake\n  statement: Collateral posted on this deal covers its amount in the deal's band unit.\n  source: stake\n  check: stake.covers_deal\n  from: T2\n  on_fail: record\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/mesh_admission_example/0.1.0: rows[",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/mesh_admission_example/0.1.0: rows[1] (disputes): a row from the lowest tier cannot LIMIT; it can decide NO or be recorded; rows[1] (disputes): on_fail LIMIT is not in outcomes"
+  ],
+  "source": "\npack_id: asg/mesh_admission_example/0.1.0\npack_version: 0.1.0\nscope: {kind: admission}\noutcomes: [\"GO\", \"NO\"]\nmissing: \"NO\"\naccept:\n  msat: {band: sat, scale: -3}\ntiers:\n  - {id: T0, max_decade: {sat: 6}}\nbudget: {max_asks: 0, deadline_s: 86400}\nrows:\n  - {id: deny-list, statement: Not on the deny list., source: operator, check: operator.not_deny_listed, from: T0, on_fail: \"NO\"}\n  - {id: disputes, statement: No adverse adjudication in 30 days., source: own_history, check: own.no_adverse_adjudication, params: {window_days: 30}, from: T0, on_fail: \"LIMIT\"}\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/mesh_admission_example/0.1.0: r 2",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/mesh_admission_example/0.1.0: rows[1] (disputes): only a LIMIT row may carry an ask; rows[1] (disputes): carries an ask, but ASK is not in outcomes"
+  ],
+  "source": "\npack_id: asg/mesh_admission_example/0.1.0\npack_version: 0.1.0\nscope: {kind: admission}\noutcomes: [\"GO\", \"NO\"]\nmissing: \"NO\"\naccept:\n  msat: {band: sat, scale: -3}\ntiers:\n  - {id: T0, max_decade: {sat: 6}}\nbudget: {max_asks: 0, deadline_s: 86400}\nrows:\n  - {id: deny-list, statement: Not on the deny list., source: operator, check: operator.not_deny_listed, from: T0, on_fail: \"NO\"}\n  - {id: disputes, statement: No adverse adjudication in 30 days., source: own_history, check: own.no_adverse_adjudication, params: {window_days: 30}, from: T0, on_fail: \"record\", ask: {derivation: history_card/1}}\n"
+ },
+ {
+  "name": "rows['own-settled'].lift must be exactly {tier: <tier>, unless_fail: [",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "rows['own-settled'].lift must be exactly {tier: <tier>, unless_fail: [<row id>]}"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T1, also: [x], unless_fail: [adverse-adjudication, no-conflicting-deal]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row own",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row own-settled: a lift needs a card.verified row read from the lowest tier any card row is read from"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T1, unless_fail: [adverse-adjudication, no-conflicting-deal]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: rows[3]",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: rows[3] (own-settled): a row from the lowest tier cannot LIMIT; it can decide NO or be recorded; rows[3] (own-settled): a lifting row decides nothing itself, so its on_fail must be record"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, unless_fail: [adverse-adjudication, no-conflicting-deal]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: rows[4]",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: rows[4] (own-corroboration): only an own.settled row may lift; row own-corroboration: lift.unless_fail deny-list must be an own_history row"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T1, unless_fail: [adverse-adjudication, no-conflicting-deal]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    lift: {tier: T1, unless_fail: [deny-list]}\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row 2",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: rows[3] (own-settled): lift.tier \"T9\" is not a tier; row own-settled: lift.unless_fail no-conflicting-deal is read above the lift tier, so never where the lift applies"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T9, unless_fail: [adverse-adjudication, no-conflicting-deal]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row 3",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row own-settled: lift.unless_fail deny-list must be an own_history row"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T1, unless_fail: [deny-list]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row 4",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row own-settled: lift.unless_fail names \"nope\", which is no row"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T1, unless_fail: [nope]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row 5",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row own-settled: lift.unless_fail must be a non-empty list"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T1, unless_fail: []}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row 6",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row own-settled: lift.unless_fail names the lifting row itself"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T1, unless_fail: [own-settled]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row 7",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row own-settled: lift.unless_fail names \"late\", which is no row"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T1, unless_fail: [adverse-adjudication, no-conflicting-deal, late]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ },
+ {
+  "name": "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row 8",
+  "pack": "admission-baseline",
+  "edits": [],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_muse_buyer/1.4.0: row own-settled: lift.unless_fail late is read above the lift tier, so never where the lift applies"
+  ],
+  "source": "# admission-muse-buyer@1.4 -- the Muse buyer admission pack (evidencebook-skills#154),\n# in admission pack profile v0 (docs/admission-pack-profile-v0.md).\n#\n# A person's agent runs it in Muse before buying from a merchant. It is\n# admission-baseline@1.4 with two changes, and nothing else:\n#\n#   1. No platform rows. Muse is no release platform, so it holds no release\n#      attestation to read; the baseline's `attestation` row would read\n#      not_read and the missing default would LIMIT every offer, under $1 too\n#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.\n#   2. The own-settled lift (profile section 4.1), Steven's ruling of\n#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals\n#      lift a merchant that served no card to GO, for a deal in T1 only\n#      (under $10), when the book holds at least 3 settled deals, no deal with\n#      the merchant is CONFLICTING and no adjudication against it fell in the\n#      last 180 days. A card that was served and fails verification, or is\n#      stale, still limits; above T1 every row stands as in the baseline.\n#\n# The count of 3 and the 180-day window are Steven's; the other numbers are the\n# baseline's placeholders, except the sat ceilings below, which keep the lift under\n# $10 for a Lightning deal as for a USD one (Sherlock2, on #168).\n# A merchant that refuses to serve its card is read as serving none (its card\n# rows read not_read), so the lift applies to it as to one that never answered.\n#\n# 1.3.0: the History card these packs ask for is now standard_history/5. Shop\n# purchases paid up front now count toward the 10 decided deals, and toward the\n# share of them that did not hold. The thresholds are unchanged (actionstate#2734;\n# Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).\n#\n# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card\n# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still\n# read. The thresholds are unchanged (actionstate#2829).\n#\n# Outcomes are quoted: YAML 1.1 reads a plain NO as false.\npack_id: asg/admission_muse_buyer/1.4.0\npack_version: 1.4.0\nscope:\n  kind: admission\nsource: \"evidencebook-skills#154; evidencebook-skills#51; Steven's ruling 2026-11-17 (muse#314, What 1); evidencebook-skills#280; evidencebook-skills#380, Steven's ruling 2026-11-25 (Q6: the pack asks for no served summary); evidencebook-skills#385, Steven's ruling 2026-11-26 (the T1 rows read the commerce card's band track record and dispute tally); actionstate#2734 (1.3.0 asks for a standard_history/5 card)\"\n\noutcomes: [\"GO\", \"ASK\", \"LIMIT\", \"NO\"]\n# A missing input limits to T0; it is never a silent GO.\nmissing: \"LIMIT\"\n\n# The mapping table: what each accepted currency's band is counted in. No\n# conversion across units: a sat band and a USD band are never compared.\naccept:\n  msat: {band: sat, scale: -3}\n  sat: {band: sat, scale: 0}\n  USD: {band: USD, scale: 0}\n  USDC: {band: USD, scale: 0}\n  USDT: {band: USD, scale: 0}\n  BTC: {band: sat, scale: 8}     # a commerce card's bands are in the SR assetCode (profile §3.1)\n\n# A deal sits in the first tier whose ceiling for its band unit holds the\n# band's decade. Above the highest tier that names its unit nothing is\n# offered: a USD deal above T2, or a sat deal above T1, is LIMIT at that tier\n# with source above_tier, unless a NO row or a missing input decides first or\n# a row lowers the tier.\ntiers:\n  - id: T0                      # micro\n    max_decade: {sat: 2, USD: -1}  # placeholder; sat 2 is under 1,000 sat, about $1\n  - id: T1                      # small\n    max_decade: {sat: 3, USD: 0}   # placeholder; sat 3 is under 10,000 sat, about $10, the bound of Steven's lift\n  - id: T2                      # standard\n    max_decade: {USD: 2}           # placeholder\n\nbudget:\n  max_asks: 3                   # placeholder\n  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day\n\n# Whose word counts: placeholders until the operator names its own.\ntrust_roots:\n  controllers: [placeholder-controller]\n  witnesses: [placeholder-witness]\n  judges: [placeholder-judge]\n\nrows:\n  # T0: the operator's lists and our own adjudicated history. These are the\n  # only rows that decide NO. A micro deal needs no card. No platform rows:\n  # Muse is no release platform, so there is no release attestation to read.\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: allow-list\n    statement: When the operator keeps an allow list, the counterparty is on it.\n    source: operator\n    check: operator.allow_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: adverse-adjudication\n    statement: No adjudication this party holds went against the counterparty in the last 180 days.\n    source: own_history\n    check: own.no_adverse_adjudication\n    params: {window_days: 180}  # Steven's window (2026-11-17)\n    from: T0\n    on_fail: \"NO\"\n  # Our own book, recorded at every tier and gating none.\n  - id: own-settled\n    statement: This party's own book holds at least 3 settled deals with the counterparty, which lifts a counterparty that served no card to GO for a deal up to T1.\n    source: own_history\n    check: own.settled\n    params: {min: 3}            # Steven's count (2026-11-17)\n    from: T0\n    on_fail: \"record\"\n    lift: {tier: T1, unless_fail: [adverse-adjudication, no-conflicting-deal, late]}\n  - id: own-corroboration\n    statement: This party holds the counterparty's half of an exchange.\n    source: own_history\n    check: own.held_halves\n    params: {min: 1}            # placeholder\n    from: T0\n    on_fail: \"record\"\n\n  # T1: the commerce card (standard_history/6) is required, fresh and\n  # witnessed, with a track record in the deal's band or one above it and a\n  # controller\n  # declared. A missing or stale card is asked for (one ask answers every row\n  # that needs it); a refused or unanswered ask limits to T0, except for a\n  # merchant the own-settled lift covers (own-settled below): that one is not\n  # limited by these card rows. 1.2.0: the pack asks for no served summary\n  # (Steven, 2026-11-25, Q6; #380), and the band row replaces claims-held\n  # (Steven, 2026-11-26; #385).\n  - id: card-verified\n    statement: The counterparty's card verifies under the key that presents it.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-fresh\n    statement: The card's latest checkpoint is at most 7 days old.\n    source: card\n    check: card.fresh\n    params: {max_age_s: 604800}  # placeholder\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: card-witnessed\n    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.\n    source: card\n    check: card.witnessed\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: band-history\n    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.\n    source: card\n    check: card.band_history_or_stake\n    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385)\n    from: T1\n    on_fail: \"LIMIT\"\n    ask: {derivation: standard_history/6}\n  - id: controller-declared\n    statement: The card's key declares the controller it is bound to.\n    source: card\n    check: card.controller_declared\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: no-conflicting-deal\n    statement: No deal with the counterparty is CONFLICTING in this party's own book.\n    source: own_history\n    check: own.no_conflicting\n    from: T1\n    on_fail: \"LIMIT\"\n\n  # Disputes about the counterparty with anyone, as its card shows (#280,\n  # Steven's ruling; profile section 3.3). A dispute decided against it\n  # limits, and so does a verified card with no dispute tally: the commerce\n  # card read at T1 carries the tally, which ends #281's interim (#385).\n  # Open disputes are recorded only: anyone can open one.\n  - id: disputes-against\n    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.\n    source: card\n    check: card.disputes_against\n    params: {max: 0}              # placeholder; LIMIT on any loss is Sherlock2's default\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: open-disputes\n    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.\n    source: card\n    check: card.open_disputes\n    params: {max: 0}              # placeholder\n    from: T1\n    on_fail: \"record\"\n\n  # T2: a selection bound to our ask, with inclusion proofs; the controller in\n  # our trust roots; no dispute left unanswered with anyone in 90 days.\n  - id: late\n    statement: Late.\n    source: own_history\n    check: own.no_conflicting\n    from: T2\n    on_fail: \"record\"\n  - id: selection\n    statement: A selection the counterparty returned to this party's own ask verifies, inclusion proofs included.\n    source: bound\n    check: bound.selection_verified\n    from: T2\n    on_fail: \"LIMIT\"\n    ask: {derivation: selection}\n  - id: controller-trusted\n    statement: The controller the card declares is in this pack's trust roots.\n    source: card\n    check: card.controller_trusted\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: no-unanswered-dispute\n    statement: The selection shows no dispute with anyone left unanswered in the last 90 days.\n    source: bound\n    check: bound.no_unanswered_dispute\n    params: {window_days: 90}   # placeholder\n    from: T2\n    on_fail: \"LIMIT\"\n  - id: independence\n    statement: Vouches from distinct controllers, not the counterparty's own, are counted.\n    source: vouch\n    check: vouch.distinct_controllers\n    params: {min: 3}            # placeholder\n    from: T2\n    on_fail: \"record\"\n  - id: adjacent-domain\n    statement: The disclosed history is from the same kind of work as the proposed deal.\n    source: judged\n    check: judged\n    from: T2\n    on_fail: {cap: T1}\n  # Stake is a row source only: recorded, deciding nothing, with no bond terms.\n  - id: stake\n    statement: Collateral posted on this deal covers its amount in the deal's band unit.\n    source: stake\n    check: stake.covers_deal\n    from: T2\n    on_fail: \"record\"\n"
+ }
+]

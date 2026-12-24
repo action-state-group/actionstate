@@ -137,26 +137,70 @@ func pyYAMLInt(s string) (int64, bool) {
 
 // parseSource reads a pack source's YAML.
 func parseSource(text []byte) (any, error) {
+	v, _, err := readSource(text)
+	return v, err
+}
+
+// readSource is parseSource and, for an admission source, what the text rules
+// refuse in it (textIssues).
+func readSource(text []byte) (any, issueList, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(text))
 	var doc yaml.Node
 	if err := dec.Decode(&doc); err != nil {
 		if errors.Is(err, io.EOF) {
-			return nil, nil
+			return nil, nil, nil
 		}
-		return nil, err
+		return nil, nil, err
 	}
 	var more yaml.Node
 	switch err := dec.Decode(&more); {
 	case err == nil:
-		return nil, errors.New("a pack source is one YAML document")
+		return nil, nil, errors.New("a pack source is one YAML document")
 	case !errors.Is(err, io.EOF):
-		return nil, err
+		return nil, nil, err
 	}
 	// fromNode names a recursive alias itself, with its line.
 	if err := canon.CheckExpansion(&doc); errors.Is(err, canon.ErrExpansion) {
-		return nil, err
+		return nil, nil, err
 	}
-	return fromNode(&doc, map[*yaml.Node]bool{})
+	var lint issueList
+	if isAdmissionNode(&doc) {
+		lint = textIssues(&doc)
+		markKeys(&doc)
+	}
+	v, err := fromNode(&doc, map[*yaml.Node]bool{})
+	return v, lint, err
+}
+
+// isAdmissionNode says the document states scope.kind admission. It reads the
+// nodes, never decoding them: the decoder panics on some hostile mappings.
+func isAdmissionNode(doc *yaml.Node) bool {
+	if len(doc.Content) == 0 {
+		return false
+	}
+	kind := childNode(childNode(doc.Content[0], "scope"), "kind")
+	return kind != nil && kind.Kind == yaml.ScalarNode && kind.Value == "admission"
+}
+
+// childNode is the value of key in the mapping n, aliases resolved on both
+// sides; nil when there is none.
+func childNode(n *yaml.Node, key string) *yaml.Node {
+	resolve := func(n *yaml.Node) *yaml.Node {
+		if n != nil && n.Kind == yaml.AliasNode {
+			return n.Alias
+		}
+		return n
+	}
+	n = resolve(n)
+	if n == nil || n.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if resolve(n.Content[i]).Value == key {
+			return resolve(n.Content[i+1])
+		}
+	}
+	return nil
 }
 
 func fromNode(n *yaml.Node, open map[*yaml.Node]bool) (any, error) {

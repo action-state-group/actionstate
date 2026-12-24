@@ -85,7 +85,8 @@ func scopeIssues(source *pyMap) issueList {
 }
 
 // validateSource is every issue found. A `conduct` source (private: judged only for its owner) has the
-// after_the_fact form; a `deal` source its own (compile_deal.go); any other scope is one "not supported" issue.
+// after_the_fact form; a `deal` source its own (compile_deal.go), an `admission` one its own
+// (compile_admission.go); any other scope is one "not supported" issue.
 func validateSource(v any, host Host) issueList {
 	source, ok := v.(*pyMap)
 	if !ok {
@@ -95,8 +96,11 @@ func validateSource(v any, host Host) issueList {
 		return issues
 	}
 	kind := source.get("scope").(*pyMap).get("kind").(string)
-	if kind == "deal" {
+	switch kind {
+	case "deal":
 		return validateDeal(source)
+	case "admission":
+		return validateAdmission(source)
 	}
 	if kind != "after_the_fact" && kind != "conduct" {
 		return issueList{fmt.Sprintf("scope.kind %s is not supported by the Go compiler: use compiler/pack_compile.py", pyRepr(kind))}

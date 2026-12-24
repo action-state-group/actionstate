@@ -50,8 +50,11 @@ func ValidateSource(text []byte) (Compiled, []string, error) {
 
 // ValidateSourceWith is ValidateSource with host answering what it can.
 func ValidateSourceWith(text []byte, host Host) (Compiled, []string, error) {
-	v, err := parseSource(text)
+	v, lint, err := readSource(text)
 	if err != nil {
+		if len(lint) > 0 { // the text rules say more than the parser's refusal
+			return Compiled{}, lint, nil
+		}
 		return Compiled{}, nil, err
 	}
 	// Only a source that is after_the_fact as written is stripped: " live "
@@ -62,7 +65,7 @@ func ValidateSourceWith(text []byte, host Host) (Compiled, []string, error) {
 			v = stripStrings(v)
 		}
 	}
-	if issues := validateSource(v, host); len(issues) > 0 {
+	if issues := append(lint, validateSource(v, host)...); len(issues) > 0 {
 		return Compiled{}, issues, nil
 	}
 	return Compiled{v.(*pyMap)}, nil, nil
@@ -116,8 +119,11 @@ func realPath(path string) (string, error) {
 // rel. All of them are built before any is written.
 func (c Compiled) Write(dir, rel string) (CompileSummary, error) {
 	source := c.source
-	if scope, _ := source.get("scope").(*pyMap); scope.get("kind") == "deal" {
+	switch scope, _ := source.get("scope").(*pyMap); scope.get("kind") {
+	case "deal":
 		return c.writeDeal(dir, rel)
+	case "admission":
+		return c.writeAdmission(dir, rel)
 	}
 	var compiled *pyMap
 	type file struct {
