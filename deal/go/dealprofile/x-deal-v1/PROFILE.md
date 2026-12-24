@@ -213,14 +213,15 @@ answers, as `seen` names a record).
 
 - **A return** is a `perform` on the deal it returns from, sealed after the agreement. Only the
   buyer seals a return, in its deal book: `act` `return_used` or `return_unused`, the condition
-  it states (`observed` keeps its meaning, how the act was observed). A return or a receipt MAY
-  cite no `check` (section 8). A receipt then states what the seller found and needs nothing
-  more. A buyer's return with no `check` rests on the buyer's own words: a `message` record of
-  theirs (`from` `user`) in the deal's journal, sealed after the agreement and before the return,
-  whose words are plainly the condition: the producer takes a plain answer ("used", "I used it, return
-  it") and asks again for anything else, so free text is never read for its meaning. The return carries that message's `content_commitment` as its
-  `detail_commitment`, and one message covers one return. The producer checks all of this
-  (`capsulectl deal perform`); the record checks do not. Only the seller seals a
+  it states (`observed` keeps its meaning, how the act was observed). A return or a receipt MAY cite no `check`
+  (section 8), except that a buyer's return which changes the shop, the address or a fee cites one. A receipt
+  with no `check` states what the seller found and needs nothing more. A buyer's return with no `check` rests on
+  the buyer's own words: a `message` record of theirs (`from` `user`) in the deal's journal, sealed after the
+  agreement and before the return, that plainly states the condition ("used", "I used it, return it"). For
+  anything less plain, the producer asks again. The return carries that message's `content_commitment` as its
+  `detail_commitment`, and one message covers one return. The producer (`capsulectl deal perform`) checks the
+  message. It cannot see a changed shop, address or fee, so the buyer's agent must run the check for those. The
+  record checks test none of this. Only the seller seals a
   receipt, in its own: `act` `return_received_used` or `return_received_unused`, the condition it
   found (`capsulectl deal perform --act`). Neither changes the agreement or a row. Whichever
   side records second names, in `answers` (`--answers`), the record id of the other side's record
