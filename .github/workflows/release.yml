@@ -558,14 +558,14 @@ jobs:
           - A checkout on another website takes no yes: the card says how to switch, and after you switch, a fresh check asks again.
           - A held payment's card names your own rule that holds it. When the record of what you asked names no item, the card says \"Check the item\" and no longer says you did not name one.
           - Your own deal receipt lists the orders a check held, and can show how a model judged a settled deal. A US dollar size band reads \"\$10 to under \$100\". History card pages read \`standard_history/7\` and \`/8\` cards.
-          - Report pages are written packed (a bundle over 64 MiB stays unpacked), so large reports stay small. Anyone who checks a packed page with \`capsulectl verify --bundle\` needs capsulectl v0.1.25 or later. A page that leaves cases out can name where to fetch them (\`book report build --fetch-endpoint\`).
+          - Report pages are written packed (a bundle over 64 MiB stays unpacked), so large reports stay small. Anyone who checks a packed page with \`capsulectl verify --bundle\` should use capsulectl $CORE_VERSION or later. A page that leaves cases out can name where to fetch them (\`book report build --fetch-endpoint\`).
           - \`capsulectl deal found-later add\` records the later outcome of a row first recorded as not known. \`deal checkpoint status\` says \`refused\` when the witness refuses this store because its history no longer matches.
           - New: ML-DSA record keys for a deal store (\`deal init --record-key ml-dsa-65\`), \`capsule-engine pack validate\` and \`compile\`, and the compiled admission packs as \`admission-packs-$VERSION.tar.gz\`.
           - A witness receipt that does not say the log continues its earlier state now reads \`registered only\` in \`deal verify\`, checkpoint status and deal reports, and is not counted as witnessed. A checkpoint covered through a host, and any \`scrapi+https://\` witness, read that way too.
           - The airline basic-economy rule no longer reads an allowed cabin change as \"Not met\"; a change of flight still does.
           - \`capsulectl verify --history\` now checks \`standard_history/6\` answers, with \`capsulectl-book\` installed.
           - Removed: \`capsulectl deal set-version x-deal-v0\`. Stores that release v0.1.4 or earlier wrote still open, verify and finish their deals.
-          - **Security.** \`capsulectl http ask --origin\` in v0.1.25 and earlier could be made to use many seconds of CPU by a server that answers with a specially made address. This version is built with the fixed libraries (GO-2026-7051). If you ask servers you do not know, upgrade. \`capsulectl-judge\` also now builds with golang.org/x/net 0.65.0, which fixes the Go advisories GO-2026-7051 and GO-2026-6860.
+          - **Security.** In v0.1.25 and earlier, a server could make \`capsulectl http ask --origin\` or \`capsulectl commitment find\` use many seconds of CPU by answering with a specially made address. The capsulectl this release needs is built with the fixed libraries (GO-2026-7051). Upgrade if you use either command with servers you do not control. \`capsulectl-judge\` also now builds with golang.org/x/net 0.65.0, which fixes the Go advisories GO-2026-7051 and GO-2026-6860.
 
           **Known limits:**
 
