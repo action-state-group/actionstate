@@ -1,6 +1,8 @@
 package deal
 
 import (
+	"strings"
+
 	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
@@ -41,6 +43,10 @@ A check-plugin/v0 rules checker is pinned or cleared with the core's
 			if !isDealProfile(p) {
 				return cli.InputError("this is not a deal profile: deal pin changes the pins of a deal profile")
 			}
+			var replaced []string
+			if c.Flags().Changed("rules-checker") {
+				replaced = pinnedRules(p.RulesChecker)
+			}
 			if c.Flags().Changed("materiality") {
 				path, _ := c.Flags().GetString("materiality")
 				if err = dealcheck.PinMateriality(&p, path); err != nil {
@@ -61,12 +67,58 @@ A check-plugin/v0 rules checker is pinned or cleared with the core's
 			if err = cli.SaveProfile(p, true); err != nil {
 				return err
 			}
-			return cli.Output(c, map[string]any{"profile": p.Name, "materiality": p.Materiality.Predicate, "rules_checker": len(p.RulesChecker.Command) > 0})
+			out := map[string]any{"profile": p.Name, "materiality": p.Materiality.Predicate, "rules_checker": len(p.RulesChecker.Command) > 0}
+			// A profile holds one rules checker: say what this one took the
+			// place of, and which side has no rules of its own.
+			if len(replaced) > 0 {
+				out["replaced_rules"] = replaced
+			}
+			if c.Flags().Changed("rules-checker") && len(p.RulesChecker.Command) > 0 {
+				if shared := rolesWithoutOwnRules(p.RulesChecker); len(shared) > 0 {
+					out["roles_without_own_rules"] = shared
+				}
+			}
+			return cli.Output(c, out)
 		},
 	}
 	cmd.Flags().String("materiality", "", "A materiality predicate (a materiality-predicate/v0 JSON file, or builtin:neutral), pinned by its digest; empty to remove it (every agent pick then pauses)")
 	cmd.Flags().String("rules-checker", "", "A legacy deal rules checker pin: a JSON file {\"command\": [\"/absolute/path\", \"arg\", ...], \"timeout\": \"10s\", \"definition_digest\" or \"definition_digests\", \"kind\", \"roles\"}, its executable under a trusted plugin root and pinned by its SHA-256; empty to remove it")
 	return cmd
+}
+
+// pinnedRules names what a rules checker pin checks against: each pack it
+// names (in its command or per role), else its program.
+func pinnedRules(r cli.ProfileRulesChecker) []string {
+	if len(r.Command) == 0 {
+		return nil
+	}
+	var names []string
+	for i, arg := range r.Command {
+		if arg == "--pack" && i+1 < len(r.Command) {
+			names = append(names, r.Command[i+1])
+		}
+	}
+	for _, role := range []string{dealRoleBuyer, dealRoleSeller} {
+		if pin, ok := r.Roles[role]; ok && pin.Pack != "" {
+			names = append(names, role+": "+pin.Pack)
+		}
+	}
+	if len(names) == 0 {
+		names = []string{strings.Join(r.Command, " ")}
+	}
+	return names
+}
+
+// rolesWithoutOwnRules are the sides of a deal the pin names no rules for: it
+// checks them with whatever its command checks every side with.
+func rolesWithoutOwnRules(r cli.ProfileRulesChecker) []string {
+	var roles []string
+	for _, role := range []string{dealRoleBuyer, dealRoleSeller} {
+		if _, ok := r.Roles[role]; !ok {
+			roles = append(roles, role)
+		}
+	}
+	return roles
 }
 
 // dealDoctorCommand is the deal plugin's `doctor` (the core's doctor names it

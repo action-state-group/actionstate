@@ -81,7 +81,10 @@ type cardFacts struct {
 	// finding a fail, so a deny can be put down to it; a not_evaluable s13
 	// beside another rule's deny says nothing about why that rule denied.
 	acceptanceRefused bool
-	unnamed           string
+	// soldOnce is the one-commitment-per-sale rule failing; soldOnceAlone,
+	// that no other measured rule failed beside it.
+	soldOnce, soldOnceAlone bool
+	unnamed                 string
 	// owed, when set, receives the lines of the user's own rule that cardWhy said on a payment.
 	owed *[]string
 }
@@ -122,8 +125,13 @@ var cardReasons = []cardReason{
 	{key: "card.why.rules_deny.acceptance_too_old", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
 		return f.acceptanceRefused && hasRule(r, "rules_deny")
 	}},
+	// The one-buyer rule failed: it is said as what it means. A rule that
+	// could not be checked is never said this way (actionstate#3095).
+	{key: "card.why.sold_once", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
+		return f.soldOnce && hasRule(r, "rules_deny")
+	}},
 	{key: "card.why.rules_deny", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
-		return hasRule(r, "rules_deny") && !f.acceptanceRefused
+		return hasRule(r, "rules_deny") && !f.acceptanceRefused && !f.soldOnceAlone
 	}},
 	{key: "card.why.acceptance_too_old", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
 		return f.acceptanceOld && !hasRule(r, "rules_deny") && hasRule(r, "rules_not_evaluable")
@@ -1104,7 +1112,8 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	acceptanceOld := isShare(snap.Action) && snap.DisclosingTo == "counterparty" && slices.ContainsFunc(snap.Disclosing, func(c string) bool { return c != "pickup_area" }) &&
 		state.saleThread() && state.acceptanceOutsideHistory(state.historySince) && acceptanceRuleVerdict(r.Rules) != ""
 	var ruleLines []string
-	ask.Why = cardWhy(w, r, snap, cardFacts{owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
+	soldOnce, soldOnceAlone := oneBuyerVerdict(r.Rules)
+	ask.Why = cardWhy(w, r, snap, cardFacts{soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceOld && acceptanceRuleVerdict(r.Rules) == "fail"})
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")

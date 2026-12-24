@@ -614,6 +614,29 @@ func acceptanceRuleVerdict(r *dealRules) string {
 	return verdict
 }
 
+// oneCommitmentRule names a ruleset's one-commitment-per-sale rule.
+const oneCommitmentRule = "s11-one-commitment-per-sale"
+
+// oneBuyerVerdict says whether the one-commitment rule failed, and whether it
+// is the only measured rule that did.
+func oneBuyerVerdict(r *dealRules) (failed, alone bool) {
+	if r == nil || r.Status != "evaluated" {
+		return false, false
+	}
+	others := false
+	for _, f := range r.Findings {
+		if isDeclaredRule(f) || f.Verdict != "fail" {
+			continue
+		}
+		if strings.Contains(f.ID, oneCommitmentRule) {
+			failed = true
+		} else {
+			others = true
+		}
+	}
+	return failed, failed && !others
+}
+
 // declaredRules are the ids of the rules the ruleset declares and the checker
 // does not measure.
 func declaredRules(r *dealRules) []string {
@@ -702,7 +725,7 @@ func sellerCommitRefusal(w cli.Wording, action, role string, r *dealRules) (d *d
 		return say("card.deny.commit.unchecked_other", cli.V{"reason": strings.TrimSuffix(strings.TrimSuffix(strings.TrimSpace(strings.TrimSuffix(r.Reason, rePinHint)), "."), ";")}), r.Cause
 	case "evaluated":
 		for _, f := range r.Findings {
-			if f.Verdict == "not_evaluable" && strings.Contains(f.ID, "s11-one-commitment-per-sale") {
+			if f.Verdict == "not_evaluable" && strings.Contains(f.ID, oneCommitmentRule) {
 				return say("card.deny.commit.unchecked_rule", nil), "rule_not_evaluated"
 			}
 		}
