@@ -124,6 +124,12 @@ STAMP_TRY_S = 6
 #: not from the previous one, and nobody is told to ask again.
 STAMP_WAIT_S = 30
 CARD_DERIVATION = "standard_history/6"
+#: What a return's commit check always pauses on: its act is not the payment that was asked, at a price of 0, with no
+#: rail, no refund and no payee named, which the person's rules (the rows of ``RETURN_ROWS``) ask about too. Anything else
+#: in that pause is news to the person (:meth:`Party.perform_return`).
+RETURN_PAUSES = frozenset({"agent_picked", "not_asked", "recourse_changed", "terms_changed"})
+RETURN_ROWS = frozenset({"r02_ordinary_purchase", "r06_new_merchant", "r08_non_refundable_or_hard_to_undo",
+                         "r09_material_terms_changed"})
 #: The one forum the demo's agreements accept: the demo adjudicator, an outside party to the deal.
 FORUM = "external:ard-demo"
 #: The two rows of every demo deal (the Goose reference's own, ``goose_node.ROW`` and ``DELIVERED``).
@@ -684,11 +690,19 @@ class Party:
                        payee: dict | None = None) -> tuple[str, str]:
         """Seal a return act on the deal (``deal perform --act``: ``return_used`` or ``return_unused`` by the buyer,
         ``return_received_used`` or ``return_received_unused`` by the seller; spec/standard-history-v0.md §15). A return
-        is an event on the deal's own id, so it needs a passing commit check like any act; a person's paused check is
-        sealed with ``said``. The second side passes ``answers``, the first record's id, which pairs the two on the
+        is an event on the deal's own id, so it needs a passing commit check like any act. A return's check always
+        pauses (nothing is paid: :data:`RETURN_PAUSES`), and that pause is sealed with ``said``; a pause for any other
+        reason, a changed shop above all (evidencebook#3066), is the person's to answer: refused, nothing sealed. The second side passes ``answers``, the first record's id, which pairs the two on the
         card. Returns (the record's file, its id)."""
         check = self.check(deal_id, "commit", item, 0, who, **(payee or {}))
         if not check.get("proceed"):
+            differences = check.get("differences") or []
+            news = [d for d in differences if d.get("rule") not in RETURN_PAUSES
+                    and not (d.get("rule") == "rules_escalate" and d.get("field") in RETURN_ROWS)]
+            offered = any(o.get("id") == "proceed" for o in check.get("options") or [])
+            if offered and (news or not differences):  # not offered: the approval below is capsulectl's to refuse
+                raise Refused("Nothing was returned: the check found something a return does not change, so you decide.\n"
+                              + check.get("card", ""))
             self.approve(deal_id, check, "proceed", said)
         out = self.tmp("return.json")
         args = ["perform", "--deal", deal_id, "--act", act, "--check", check["check_id"], "--observed", act, "--out", out]
