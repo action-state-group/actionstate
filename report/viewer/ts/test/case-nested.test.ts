@@ -19,7 +19,7 @@ import { caseContactsOf, withNestedCases } from "../src/case-nested.js";
 type Obj = Record<string, unknown>;
 const fixture = JSON.parse(
   readFileSync(
-    resolve(process.cwd(), "test/testdata/ml-dsa-case-set.json"),
+    resolve(process.cwd(), "test/testdata/ml-dsa/case-set.json"),
     "utf8",
   ),
 ) as { candidate_keys: string[]; bundle: Obj };

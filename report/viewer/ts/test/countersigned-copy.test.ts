@@ -400,7 +400,7 @@ describe("an ML-DSA countersigned copy", async () => {
     async () => {
       const fixture = JSON.parse(
         readFileSync(
-          resolve(process.cwd(), "test/testdata/ml-dsa-countersigned.json"),
+          resolve(process.cwd(), "test/testdata/ml-dsa/countersigned.json"),
           "utf8",
         ),
       ) as {

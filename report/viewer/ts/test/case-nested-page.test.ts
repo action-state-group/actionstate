@@ -15,7 +15,7 @@ const read = (path: string) =>
     candidate_keys: string[];
     bundle: Obj;
   };
-const cases = read("test/testdata/ml-dsa-case-set.json");
+const cases = read("test/testdata/ml-dsa/case-set.json");
 const other = read("../tests/testdata/verifier/mldsa-record.json");
 const parse = (hex: string[]) =>
   hex.map((h) => parseCoseKey(Uint8Array.from(Buffer.from(h, "hex"))));

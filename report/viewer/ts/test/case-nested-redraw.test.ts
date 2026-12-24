@@ -18,7 +18,7 @@ vi.mock("@action-state-group/agent-action-capsule", async (original) => {
 
 const fixture = JSON.parse(
   readFileSync(
-    resolve(process.cwd(), "test/testdata/ml-dsa-case-set.json"),
+    resolve(process.cwd(), "test/testdata/ml-dsa/case-set.json"),
     "utf8",
   ),
 ) as { candidate_keys: string[]; bundle: unknown };
