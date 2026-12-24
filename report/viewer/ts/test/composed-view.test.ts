@@ -301,9 +301,21 @@ describe("a History answer under a profile the page does not read (agent-action-
     expect(sentences(root)).toEqual(
       ["history-a", "history-b"].map(
         (id) =>
-          `${id}: this History answer was made under evidence-interop/0. This page checks the signature of a History answer only under evidence-interop/3, so it did not check this one. The signature was found neither valid nor invalid.`,
+          `${id}: this History answer names evidence-interop/0. This page checks the signature of a History answer only under evidence-interop/3, so it did not check this one. The signature may be valid or not; this page can't say.`,
       ),
     );
+  });
+
+  it("carries no passed and no failed mark", async () => {
+    const root = await render(await sealed(HISTORY.evidence_interop_0));
+    const lines = root.querySelectorAll<HTMLElement>("[data-history-profile]");
+    expect(lines.length).toBe(2);
+    for (const line of lines) {
+      expect(line.textContent).not.toMatch(/[✓✗✔✘]|passed|failed/iu);
+      expect(line.className).toBe("");
+      expect(Object.keys(line.dataset)).toEqual(["historyProfile"]);
+      expect(line.children.length).toBe(0);
+    }
   });
 
   it("says nothing under evidence-interop/3, whose signature it checks", async () => {
@@ -333,7 +345,7 @@ describe("a History answer under a profile the page does not read (agent-action-
       }
       const [first] = sentences(await render(await sealed(bundle)));
       expect(first).toBe(
-        "history-a: this History answer does not name an evidence-interop version, so this page did not check its signature. The signature was found neither valid nor invalid.",
+        "history-a: this History answer does not name an evidence-interop version this page can read, so this page did not check its signature. The signature may be valid or not; this page can't say.",
       );
     }
   });

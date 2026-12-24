@@ -124,7 +124,7 @@ describe("the receipt export (#383)", () => {
     // The re-check block (#531), the provider's command on its proof file, sits in Technical details (#693).
     expect(l1.textContent).toBe("");
     expect(l2.querySelector('[data-surface="check"]')?.textContent).toMatch(
-      /^Check it yourselfOn the downloaded proof file:capsulectl verify --bundle [0-9a-f]{64}\.bundle\.jsonExpect: proof fingerprint \(bundle_digest\) [0-9a-f]{8}…[0-9a-f]{4}\.Download proof fileVerify independently at verify\.agentactioncapsule\.org.*$/u,
+      /^Check it yourselfOn the downloaded proof file:capsulectl verify --bundle [0-9a-f]{64}\.bundle\.jsonExpect: proof fingerprint \(bundle_digest\) [0-9a-f]{8}…[0-9a-f]{4}\.Download proof fileVerify at verify\.agentactioncapsule\.org \(a free community service run by Action State Group\) or independently with a full verifier.*$/u,
     );
     expect(l2.querySelector("[data-technical-details]")).not.toBeNull();
     const text = l0.textContent ?? "";
