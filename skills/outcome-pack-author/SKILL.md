@@ -140,8 +140,8 @@ pack: report it verbatim and do not edit the draft for it.
 
 ## Step 2: compile and judge
 
-Only a valid source goes on. The pack's compiled files sit at its `packs/NAME/compiled` (the compiler refuses
-an `--out` outside the repository or one segment deep):
+Only a valid source goes on. The pack's compiled files sit at its `packs/NAME/compiled` (run from the repository root: the
+compiler refuses an `--out` outside the current directory or one segment deep):
 
 ```sh
 capsulectl book pack compile packs/NAME/pack-source.yaml --out packs/NAME/compiled

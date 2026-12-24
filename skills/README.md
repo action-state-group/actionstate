@@ -6,7 +6,7 @@ directory here, with its `SKILL.md`, a byte-identical `AGENTS.md`, and any `asse
 holds that layout.
 
 `outcome-pack-author` is the one authoring path for an outcome pack: an agent drafts
-`pack-source.yaml`, the person edits it, and `compiler/pack_compile.py` and
+`pack-source.yaml`, the person edits it, and `capsulectl book pack compile` and
 `compiler/evidence_contract.py` compile it. It replaced `evaluation-compiler` and
 `evidence-contract-compile`. The two cron skills run what it compiles (see "Running the two cron skills").
 
@@ -14,7 +14,7 @@ holds that layout.
 
 | # | Skill | Here | Status |
 |---|---|---|---|
-| 0 | `outcome-pack-author` | [`outcome-pack-author/SKILL.md`](outcome-pack-author/SKILL.md) | runnable: draft `pack-source.yaml`, then `compiler/pack_compile.py`, `compiler/evidence_contract.py`, `judge/report.sh` |
+| 0 | `outcome-pack-author` | [`outcome-pack-author/SKILL.md`](outcome-pack-author/SKILL.md) | runnable: draft `pack-source.yaml`, then `capsulectl book pack compile`, `compiler/evidence_contract.py`, `judge/report.sh` |
 | 2 | `daily-judge-and-close` | [`daily-judge-and-close/SKILL.md`](daily-judge-and-close/SKILL.md) | runnable: `judge/run_daily.py` |
 | 3 | `weekly-blind-expert` | [`weekly-blind-expert/SKILL.md`](weekly-blind-expert/SKILL.md) | runnable: `judge/run_weekly.py` |
 | 5 | `evidencebook-report` | [`evidencebook-report/SKILL.md`](evidencebook-report/SKILL.md) | drafted: the three grades (narrated, sealed and checked, stamped) over `capsulectl book result build`, `report build --seal`, `report check`; `judge/report.sh --seal`, `compiler/packs.py`, `judge/narration_check.py` |
@@ -23,7 +23,7 @@ holds that layout.
 | 8 | `sell-with-evidence` | [`sell-with-evidence/SKILL.md`](sell-with-evidence/SKILL.md) | agent skill; demo host, step A: the ARD demo's seller process |
 | 9 | `adjudicate-deal` | [`adjudicate-deal/SKILL.md`](adjudicate-deal/SKILL.md) | agent skill; demo host, step A: the ARD demo's adjudicator window (its own capsulectl-deal profile) |
 | 10 | `otel-capsules` | [`otel-capsules/SKILL.md`](otel-capsules/SKILL.md) | agent skill; record and verify through capsule-emit's released Python library: add capsules to an app that already uses OpenTelemetry (capsule-emit#522) |
-| 11 | `everyday-rules` | [`everyday-rules/SKILL.md`](everyday-rules/SKILL.md) | pack-author skill: validate, recompile and run `packs/everyday-rules` (`compiler/pack_compile.py`, `judge/judge_bundle.py`) |
+| 11 | `everyday-rules` | [`everyday-rules/SKILL.md`](everyday-rules/SKILL.md) | pack-author skill: validate, recompile and run `packs/everyday-rules` (`capsulectl book pack`, `judge/judge_bundle.py`) |
 | 12 | `airline-support` | [`airline-support/SKILL.md`](airline-support/SKILL.md) | pack-author skill: the airline support outcomes pack and its demo-only admission pack |
 | 13 | `tau2-live` | [`tau2-live/SKILL.md`](tau2-live/SKILL.md) | pack-author skill: run and check `examples/tau2-live`, the live airline support demo |
 | 14 | `ard-operator` | [`ard-operator/SKILL.md`](ard-operator/SKILL.md) | operator skill: set up, seed, open and reset the ARD demo (`examples/ard/setup.sh`, `demo.py`, `countersigner.py`, `goose/open-windows.py`, `testbed.sh`), with each command's failure |

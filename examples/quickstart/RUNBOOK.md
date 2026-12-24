@@ -525,9 +525,9 @@ capsulectl book pack compile packs/my-airline-outcomes/pack-source.yaml \
   --out packs/my-airline-outcomes/compiled
 ```
 
-It prints `"valid": true` and the files it wrote. If it exits with an error instead,
-the error line lists the problems and nothing was written: fix the source and run
-it again.
+It prints `"valid": true` and the files it wrote. If the source has a problem, it exits with an error,
+lists the problems on the error line and writes nothing: fix the source and run it
+again.
 
 Then judge with it. The page lands in `./my-report`, so the airline page
 stays:
