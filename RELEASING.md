@@ -60,8 +60,8 @@ registry). The old names get a final pointer release each (see "Final releases o
 
    **Check what the launchers actually ship.** A pin PR can leave a module on an old viewer, and a new module with
    an old committed runtime draws nothing new. On the pin PR's head, with no `replace` and `GOWORK=off`:
-   `go list -m github.com/action-state-group/actionstate/report/viewer/go` in every module that ends in a launcher
-   names the new version; and a page each launcher builds from that head (`capsulectl deal report --html`,
+   `go list -m github.com/action-state-group/actionstate/report/viewer/go` in every launcher module that links the
+   viewer (`deal/go`, `report/go`, `internal/plugin`) names the new version; and a page each launcher builds from that head (`capsulectl deal report --html`,
    `capsulectl book report build`) shows something this release added. Put both outputs in the PR.
 4. **Dry run.** `release.yml` run by hand (Actions, Run workflow, `version` = `V`) on the release branch or
    commit runs phases 0 and 1 only, with a read-only token and no environment: the plan prints every
