@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -58,60 +59,100 @@ func everything(t *testing.T, page []byte) string {
 	return all
 }
 
-// disclosedMarker is a value that only a record payload of the fixture holds.
-func disclosedMarker(t *testing.T) string {
+// recordValues are the values only a record's payload holds: every string of
+// eight characters or more and every number of four digits or more, in any
+// disclosure but the Result's, that the bundle's records and checkpoint do not
+// state themselves. The Result is not excused: none of them belongs in it.
+func recordValues(t *testing.T) []string {
 	t.Helper()
-	page, err := Build(mustRead(t, settlementBundle), View{Card: "settlement", ContractReport: true, OwnerPage: true})
-	require.NoError(t, err)
 	bundle := decodedBundle(t, mustRead(t, settlementBundle))
 	root := bundle["root"].(string)
-	for id, members := range bundle["disclosures"].(map[string]interface{}) {
-		if id == root {
-			continue
-		}
-		for _, value := range members.(map[string]interface{}) {
-			m := regexp.MustCompile(`"[a-z_]+":"[^"\\]{12,40}"`).FindString(string(mustMarshal(t, value)))
-			if m != "" && !strings.Contains(string(mustMarshal(t, map[string]interface{}{"d": bundle["disclosures"].(map[string]interface{})[root], "r": bundle["records"]})), m) {
-				require.Contains(t, everything(t, page.HTML), m, "the owner's page holds the records")
-				return m
+	envelope := string(mustMarshal(t, []interface{}{bundle["records"], bundle["checkpoint"]}))
+	found := map[string]bool{}
+	var walk func(v interface{})
+	walk = func(v interface{}) {
+		switch v := v.(type) {
+		case map[string]interface{}:
+			for _, m := range v {
+				walk(m)
+			}
+		case []interface{}:
+			for _, m := range v {
+				walk(m)
+			}
+		case string:
+			if len(v) >= 8 && !strings.Contains(envelope, v) {
+				found[v] = true
+			}
+		case float64:
+			if s := string(mustMarshal(t, v)); len(s) >= 4 && !strings.Contains(envelope, s) {
+				found[s] = true
 			}
 		}
 	}
-	require.Fail(t, "the fixture discloses nothing a marker can be made of")
-	return ""
+	for id, members := range bundle["disclosures"].(map[string]interface{}) {
+		if id != root {
+			walk(members)
+		}
+	}
+	require.NotEmpty(t, found, "the fixture's records hold values of their own")
+	return slices.Sorted(maps.Keys(found))
 }
 
 // A settlement report embeds no record payload, whatever card draws it, with
-// or without receipts (actionstate#2908).
+// or without receipts (actionstate#2908): nothing only a record states is
+// anywhere in the file, but for what a carried receipt itself states.
 func TestASettlementReportEmbedsNoRecordPayload(t *testing.T) {
-	marker := disclosedMarker(t)
+	values := recordValues(t)
 	raw := mustRead(t, settlementBundle)
+	owners, err := Build(raw, View{Card: "settlement", ContractReport: true, OwnerPage: true})
+	require.NoError(t, err)
+	ownersText := everything(t, owners.HTML)
+	for _, value := range values {
+		assert.Contains(t, ownersText, value, "the owner's page holds the records")
+	}
 	for name, view := range map[string]View{
 		"settlement card": {Card: "settlement", ContractReport: true},
 		"with a receipt":  settlementView(t, carried(t)),
 	} {
-		page, err := Build(raw, view)
-		require.NoError(t, err, name)
+		page := mustBuild(t, raw, view)
 		assert.Equal(t, "VALID", page.Verdict, name)
 		all := everything(t, page.HTML)
-		// Structurally too, with or without receipts: the Result alone is
-		// disclosed and no extension carries a record.
-		embedded := packedPageBundle(t, page.HTML)
-		root := embedded["root"].(string)
-		assert.Equal(t, []string{root}, slices.Collect(maps.Keys(embedded["disclosures"].(map[string]interface{}))), name)
-		assert.Len(t, embedded["disclosures"].(map[string]interface{})[root], 1, name)
-		assert.NotContains(t, embedded["extensions"], payloadsExtension, name)
-		if name != "with a receipt" {
-			assert.NotContains(t, all, marker, name)
+		if view.Receipts == nil {
 			assert.Contains(t, string(page.HTML), "The deal records are not in this file.", name)
 			assert.NotContains(t, string(page.HTML), "Apart from the receipts", name)
 		} else {
 			assert.Contains(t, string(page.HTML), "Apart from the receipts included here, the deal records are not in this file.", name)
 		}
-		assert.NotContains(t, all, `"evidencebook/payloads":{`, name)
-		_, err = page.Permalink("")
+		receipt := ""
+		if view.Receipts != nil {
+			receipt = string(mustRead(t, settlementReceipt))
+		}
+		for _, value := range values {
+			if strings.Contains(receipt, value) {
+				continue
+			}
+			// A value the page's own code spells anyway says nothing about a record.
+			if !strings.Contains(string(pageruntime.IIFE), value) {
+				assert.NotContains(t, all, value, name)
+			}
+		}
+		// Structurally too: the Result alone is disclosed and no extension carries a record.
+		embedded := packedPageBundle(t, page.HTML)
+		root := embedded["root"].(string)
+		assert.Equal(t, []string{root}, slices.Collect(maps.Keys(embedded["disclosures"].(map[string]interface{}))), name)
+		assert.Len(t, embedded["disclosures"].(map[string]interface{})[root], 1, name)
+		assert.NotContains(t, embedded["extensions"], payloadsExtension, name)
+		_, err := page.Permalink("")
 		assert.ErrorContains(t, err, "permalink", name)
 	}
+}
+
+func mustBuild(t *testing.T, raw []byte, view View) *Page {
+	t.Helper()
+	page, err := Build(raw, view)
+	require.NoError(t, err)
+	return page
 }
 
 // The owner's page keeps the records, says so, and lists the exchanges it was

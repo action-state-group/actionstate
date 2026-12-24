@@ -1512,6 +1512,14 @@ def test_the_owners_page_line_names_the_exchange_and_the_result_never_does():
     again = [(c, {k: v for k, v in m.items() if k != "segment"}) for c, m in deal.observations]
     deal.observations = [(c, {**m, "segment": 0}) for c, m in deal.observations] + again
     assert deals.exchange_line("d6", deal).endswith("qwen3 · 300 msat paid")
+    # And one invoice recorded twice, once without its hash, is one payment, paid or not.
+    hashed = {"observed_by": "payer", "phase": "input_invoice_issued", "payment_hash": "h", "segment": 0, "amount_msat": 300}
+    bare = {k: v for k, v in hashed.items() if k != "payment_hash"}
+    wallet = {**hashed, "phase": "input_settlement_observed", "source": "wallet_reported"}
+    for observations, said in (([bare, hashed, wallet], "paid"), ([bare, hashed], "invoiced")):
+        twice = deals.Deal("x")
+        twice.first, twice.observations = deal.first, [("o", m) for m in observations]
+        assert deals.exchange_line("d6", twice).endswith(f"bought · 300 msat {said}")
     # A record whose members are not objects names nothing and stops nothing.
     odd = {"model_attestation": {"compute_attestation": {"invocation": "x"}}}
     deal.exchanges = [("c", odd, {"role": "requested", "serving_provenance": "x"})]

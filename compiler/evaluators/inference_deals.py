@@ -808,12 +808,13 @@ def exchange_line(case_id, deal):
                and m.get("source") == "wallet_reported"]
     paid = bool(invoices) and all(any(_join(i, s) for s in settled) for i in invoices)
     # A book can hold one payment observed more than once: each invoice counts once.
-    stated = {}
-    for i in invoices:
-        key = i.get("payment_hash") or ("segment", i.get("segment"))
-        found = [s for s in settled if _join(i, s)] if paid else [i]
-        stated.setdefault(str(key), set()).update(_amount(m) for m in found)
-    amounts = [v.pop() if len(v) == 1 else None for v in stated.values()]  # two amounts for one payment: left out
+    payments = []  # invoices of one payment (_join), those naming its hash first
+    for i in sorted(invoices, key=lambda m: not m.get("payment_hash")):
+        same = next((group for group in payments if any(_join(i, other) for other in group)), None)
+        same.append(i) if same else payments.append([i])
+    stated = [{_amount(m) for i in group for m in ([s for s in settled if _join(i, s)] if paid else [i])}
+              for group in payments]
+    amounts = [v.pop() if len(v) == 1 else None for v in stated]  # two amounts for one payment: left out
     if amounts and None not in amounts:
         parts.append(f"{sum(amounts)} msat {'paid' if paid else 'invoiced'}")
     return " · ".join(parts)
