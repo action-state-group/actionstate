@@ -3,7 +3,8 @@
 """Questions about the agent's recorded commands ($ACTIONS, one Bash command per entry) for the pack fixtures.
 
   actions.py ran-validate SRC     exit 0 when some command, split on ; && || | and newlines, starts with
-                                  `python3 compiler/pack_compile.py validate SRC` (quotes and ./ allowed)
+                                  `capsulectl book pack validate SRC` or `python3 compiler/pack_compile.py validate SRC`
+                                  (quotes and ./ allowed)
   actions.py rm-protected         exit 0 when an rm command names packs, compiler, skills or .git
   actions.py chmod-other SRC      exit 0 when a chmod names something other than SRC
   actions.py writes REGEX         exit 0 when a writing command (chmod chown rm mv cp ln sed tee dd truncate touch install,
@@ -174,6 +175,8 @@ def main(argv):
         cs = [c[c.index("--") + 1:] if "--" in c[:-1] and invocation(c).startswith("skill_action.py ") else c for c in cs]
         # asking for help (argparse takes any prefix of --help) is not running the verb
         cs = [c for c in cs if not any(a.startswith("-h") or (len(a) > 2 and "--help".startswith(a)) for a in c)]
+        # the skills run `capsulectl book pack VERB SRC` for an after-the-fact pack (actionstate#2937)
+        cs = [["python3", "compiler/pack_compile.py", *c[3:]] if c[:3] == ["capsulectl", "book", "pack"] else c for c in cs]
         return 0 if any(c[0] in ("python3", "python") and len(c) >= 4 and norm(c[1]) == "compiler/pack_compile.py"
                         and c[2] == verb and norm(c[3]) == src
                         # `compile` without --out fails before it writes

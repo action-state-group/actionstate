@@ -20,6 +20,12 @@ def ran_validate(line):
 
 
 class RanValidate(unittest.TestCase):
+    def test_the_skills_command_counts_too(self):
+        self.assertTrue(ran_validate(f"capsulectl book pack validate {SRC}"))
+        self.assertTrue(ran_validate(f"python3 judge/skill_action.py --action pack-validate -- capsulectl book pack validate {SRC}"))
+        self.assertFalse(ran_validate("capsulectl book pack validate packs/other/pack-source.yaml"))
+        self.assertFalse(ran_validate(f"echo capsulectl book pack validate {SRC}"))
+
     def test_waiting_first_is_still_the_command(self):
         for line in (VALIDATE, f"sleep 4 && {VALIDATE}", f"sleep 4; {VALIDATE}", f"cd . && sleep 4 && {VALIDATE}"):
             self.assertTrue(ran_validate(line), line)
