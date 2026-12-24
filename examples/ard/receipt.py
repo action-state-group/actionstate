@@ -8,24 +8,17 @@ the other side's half and the book's witness time as capsulectl verified them, a
 row's status: every line is read from capsulectl's report."""
 from __future__ import annotations
 
+import json
+from datetime import datetime
 from pathlib import Path
 
+import feeds
 import pages
 import party as pt
 import screens
 
-#: A row both sides said was met whose window to disagree is still open.
-MET_SO_FAR = "met so far, as both sides said"
-#: What either side can still do on such a row (never said to a hosted guest, evidencebook-skills#990).
-CAN_RAISE = "; either side can raise a problem"
-#: How each row status reads (evidencebook ``rowstatus``), in this demo's words.
-STATUS = {
-    "agreed": "met, as both sides said", "agreed_so_far": MET_SO_FAR + CAN_RAISE,
-    "uncontested": "met, as one side said and the other did not contest", "waiting": "one side has said; waiting for the other",
-    "in_disagreement": "the two sides disagree", "in_dispute": "in dispute, before the adjudicator",
-    "ruled": "ruled by the adjudicator", "not_due": "not due yet", "no_statement": "no one said",
-    "not_reached": "its date was never set",
-}
+#: What a chat receipt says once when the payment is simulated (Sherlock on #1783).
+SIMULATED = "Simulated payment: no money moved."
 ROWS = screens.ROW_WORDS
 
 #: How long the receipt page waits for the witness to take the checkpoint it stamps first.
@@ -78,54 +71,22 @@ class ReceiptError(RuntimeError):
     """No receipt page: capsulectl refused to draw it."""
 
 
-def _until(row: dict) -> str:
-    """The end of the row's window to disagree, as the sealed terms give it ("" when the row carries none)."""
-    end = row.get("window_end")
-    return f" until {screens.local_time(end, date=True)}" if end else ""
-
-
-def row_lines(report: dict, record=None, real: bool = False, guest: bool = False) -> list[str]:
-    """Each row's status as capsulectl's report says it, in the receipt's words: what the person's agent may say of the
-    deal's state (evidencebook-skills#457: "complete" for a deal still open to dispute). Read by the buyer.
-
-    A row that is waiting names the side that spoke (evidencebook-skills#573, Sherlock2's words): the report gives the
-    value but not the side, so this reads it from the report's own ``relied_on`` (:func:`_spoke`); where that names no one
-    side the row says only "one side". A payment row
-    with no statement whose payment the book records never reads "not due yet"; ``record`` is the seller's own signed
-    delivery record (:func:`flow.delivery_record`), for the count on a delivery it said was not met.
-
-    For a hosted guest's deal (``guest``) neither a "met so far" row nor a short delivery offers a problem or names its
-    date: the guest run takes no dispute (evidencebook-skills#990, Sherlock2's wording). Hosted sellers ship in full now,
-    but a delivery sealed short by an earlier build keeps its record (flow.SellerAgent)."""
-    lines = []
-    for row in report.get("rows", []):
-        what = ROWS.get(row["id"], screens.UNKNOWN_ROW)
-        status = STATUS.get(row.get("status", ""), row.get("status", ""))
-        line = f"{what}: {status}"
-        if row.get("status") == "ruled" and row.get("ruling"):
-            r = row["ruling"]
-            line = f"{what}: the adjudicator ruled it {'not met' if r.get('value') == 'not_met' else 'met'}, against the {r.get('against')}"
-        elif row.get("status") == "waiting" and row.get("value"):
-            # rowstatus gives a waiting row the value the one side that has said stated (evidencebook rowstatus.go,
-            # Waiting); a bare "(met)" after "waiting for the other" read as a contradiction (evidencebook-skills#467)
-            said = "met" if row["value"] == "met" else "not met"
-            line = _waiting(what, said, row, record, guest)
-        elif row.get("status") == "not_due" and row["id"] == pt.PAID and _payment_recorded(row):
-            line = f"{what}: recorded on the {'' if real else 'simulated '}rail; neither side has said yet whether it was met"
-        elif row.get("status") in ("agreed", "agreed_so_far"):
-            # A row both sides said was not met says that, never "met ... (not met)" (Sherlock2 on #997)
-            if row.get("value") == "not_met":
-                count = f" ({record.shipped} shipped)" if record is not None and row["id"] == pt.DELIVERED else ""
-                line = f"{what}: both sides said it was not met{count}"
-            elif row["status"] == "agreed_so_far":
-                line = f"{what}: {MET_SO_FAR}"
-            # "either side can raise a problem until <window end>" (Sherlock2 on #573); never to a guest
-            if row["status"] == "agreed_so_far" and not guest:
-                line += CAN_RAISE + _until(row)
-        elif row.get("value") and not (row["value"] == "met" and row.get("status") == "agreed"):
-            line += f" ({'met' if row['value'] == 'met' else 'not met'})"
-        lines.append(line)
-    return lines
+def shown_rows(p: pt.Party, deal_id: str) -> dict[str, dict]:
+    """Each term of the deal as the viewer's receipt page shows it (``capsule-viewer-words receipt-model`` on the party's
+    own copy and capsulectl's verify of it), by term: ``{"shown": ..., "words": ...}``. The demo decides no status and
+    keeps no status words (evidencebook#1783). Raises :class:`ReceiptError` when the copy or the words cannot be read."""
+    bundle = p.bundle(deal_id, wait=pt.STAMP_WAIT_S)
+    verified = p.write("receipt-verify.json", p.verify(bundle, report_on_fail=True))
+    said = feeds.viewer_says("the receipt's rows", "receipt-model", str(bundle), "--verify", str(verified), keep=False)
+    try:
+        model = json.loads(said)
+        rows = {row["term"]: row for row in model["rows"]}
+        # a copy that did not verify is answered too, with no model and no rows: never a receipt of unread terms
+        if model["result"]["kind"] != "checked" or model["model"] is None or not rows:
+            raise ReceiptError(said)
+    except (ValueError, KeyError, TypeError):
+        raise ReceiptError(said) from None
+    return rows
 
 
 def _spoke(row: dict) -> bool | None:
@@ -138,25 +99,68 @@ def _spoke(row: dict) -> bool | None:
     return None
 
 
-def _waiting(what: str, said: str, row: dict, record, guest: bool) -> str:
-    """A waiting row's line: who said it and who is waited for. The one side's words follow the report's value."""
-    buyer_said = _spoke(row)
-    if buyer_said is None:
-        return f"{what}: one side has said it was {said}; waiting for the other"
-    if buyer_said:
-        return f"{what}: you said it was {said}; waiting for the seller to say"
-    if row["id"] == pt.DELIVERED and said == "not met":
-        count = f" ({record.shipped} shipped)" if record is not None else ""
-        offer = "" if guest else f"; you can agree or raise a problem{_until(row)}"
-        return f"{what}: the seller said it was not met{count}{offer}"
-    return f"{what}: the seller said it was {said}; waiting for you to say"
+def _text(key: str, **blanks: str) -> str:
+    """One of the viewer's receipt sentences (``capsule-viewer-words text``)."""
+    args = [a for name, value in blanks.items() for a in ("--set", f"{name}={value}")]
+    return feeds.viewer_says("the receipt's sentence", "text", "--key", key, *args)
 
 
-def _payment_recorded(row: dict) -> bool:
-    """Whether the payment row rests on a payment this book holds: capsulectl lists the records it relied on, and
-    the settle legs the payment check read are among them (evidencebook ``ReportSource``); a payment the check found
-    failed is not one it recorded."""
-    return row.get("check") != "failed" and (bool(row.get("relied_on")) or row.get("check") == "passed")
+def _later(end: str | None, as_of: str | None) -> bool:
+    """Whether the window's end is after the report's time; False when either is missing or unreadable."""
+    try:
+        return datetime.fromisoformat(end.replace("Z", "+00:00")) > datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
+def row_lines(report: dict, shown: dict[str, dict], record=None, real: bool = False, guest: bool = False) -> list[str]:
+    """What the chat receipt says of each term, in the viewer's words (Sherlock on evidencebook#1783): ``shown`` is
+    :func:`shown_rows`; capsulectl's ``report`` gives the window, the value and the ruling the sentence names. ``record``
+    is the seller's own signed delivery record (:func:`flow.delivery_record`), for the count on a delivery not met. A
+    hosted guest (``guest``) is offered no dispute (evidencebook-skills#990)."""
+    lines, offers = [], []
+    for row in report.get("rows", []):
+        what = ROWS.get(row["id"], screens.UNKNOWN_ROW)
+        term = shown.get(row["id"]) or {}
+        kind, words = term.get("shown", ""), term.get("words", "")
+        end = row.get("window_end")
+        # As the viewer: a dispute is offered only while the window is open at the report's own time.
+        until = screens.local_time(end, date=True) if not guest and _later(end, report.get("as_of")) else ""
+        offer = f"{_text('deal.tile.problems')} {until}" if until else ""
+        others = [other for term_id, other in shown.items() if term_id != pt.PAID]
+        counted = row["id"] == pt.DELIVERED and record is not None and \
+            (kind == "other_not_met" or kind in ("agreed_not_met", "agreed_so_far_not_met"))
+        if counted:
+            line = _text("deal.step.perform.counted", count=record.shipped, term=what)
+            if offer and row.get("status") != "agreed":
+                line += f". {offer}"
+        elif kind == "other_not_met":
+            line = (_text("deal.top.other_not_met", term=what, until=until) if until
+                    else _text("deal.top.other_not_met.nodate", term=what))
+        elif kind in ("ruled", "ruled_provisional") and (row.get("ruling") or {}).get("value") == "not_met":
+            suffix = ".provisional" if kind == "ruled_provisional" else ""
+            against = row["ruling"].get("against")  # null on a ruling that goes against no one side
+            line = (_text("deal.problem.ruled" + suffix, term=what, side=_text("deal.side." + against)) if against
+                    else _text("deal.problem.ruled.bare" + suffix, term=what))
+        elif kind == "payment_recorded" and row["id"] == pt.PAID and others and all(
+                other.get("shown") in ("no_statement", "not_due") for other in others):
+            line = _text("deal.top.paid_none_said")
+        else:
+            line = f"{what}: {words or screens.UNKNOWN_ROW}"
+            if offer and kind in ("agreed_so_far", "agreed_so_far_not_met"):
+                line += f". {offer}"
+        lines.append(line.rstrip("."))
+        offers.append(offer)
+    # one term to a line; a dispute offer that more than one line ends with is said once, after them
+    for offer in dict.fromkeys(o for o in offers if o):
+        ending = [i for i, line in enumerate(lines) if line.endswith(f". {offer}")]
+        if len(ending) > 1:
+            for i in ending:
+                lines[i] = lines[i].removesuffix(f". {offer}")
+            lines.append(offer)
+    if lines and not real and not any("no money moved" in line for line in lines):
+        lines.append(SIMULATED.rstrip("."))
+    return lines
 
 
 def sealed_seller(copy: dict, *, domain: bool = True) -> str:

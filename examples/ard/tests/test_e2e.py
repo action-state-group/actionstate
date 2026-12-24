@@ -309,7 +309,8 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     def maya_text() -> str:
         buyer.seller_statements(w["home"], w["maya"])  # her window keeps what a seller sent on its own refresh (desktop_server)
         rep = receipt.read_report(w["maya"], deal.deal_id)
-        return "\n".join(receipt.row_lines(rep.get("report", rep), record=flow.delivery_record(w["maya"], deal.deal_id)))
+        return "\n".join(receipt.row_lines(rep.get("report", rep), receipt.shown_rows(w["maya"], deal.deal_id),
+                                          record=flow.delivery_record(w["maya"], deal.deal_id)))
     # #1074: Maya's own book has records after its last checkpoint here (nothing cuts hers before a dispute), so her report is
     # refused until the assessment takes one; the real report then says the seller alone stated the delivery not met
     def stated() -> bool:
@@ -317,10 +318,14 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         return buyer.own_history(w["maya"], w["keys"]["kestrel"]).stated_not_met == [deal.deal_id]
     assert _until(stated, 60, 2), "own_history never found the seller's own not-met statement"
     # the seller publishes its delivery, then its payment statement: wait for the statement to reach her book
-    _until(lambda: "payment: one side has said it was met" in maya_text(), 60, 2)
+    def payment_stated() -> bool:
+        rep = receipt.read_report(w["maya"], deal.deal_id)
+        buyer.seller_statements(w["home"], w["maya"])
+        return any(r["id"] == buyer.pt.PAID and r["status"] == "waiting" for r in rep.get("report", rep)["rows"])
+    assert _until(payment_stated, 60, 2), "the seller's payment statement never reached Maya's book"
     before = maya_text()
-    assert "delivery: the seller said it was not met (150 of 200 badges shipped); you can agree or raise a problem" in before, before
-    assert "not due yet" not in before, before
+    assert "Shipped 150 of 200 badges, said delivery was not met. Either side can dispute until " in before, before
+    assert "Not due" not in before and "Simulated payment: no money moved" in before, before
 
     # the dispute; the adjudicator asks both sides for their books; each answers in full; the ruling
     buyer.dispute(w["home"], w["maya"], deal)
@@ -403,8 +408,8 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     import receipt
     # #573: after the ruling Maya's payment row reads met (both sides said it), never "waiting" or "not due"
     after = maya_text()
-    assert "payment: met so far, as both sides said" in after and "not due yet" not in after, after
-    assert "delivery: the adjudicator ruled it not met, against the seller" in after, after
+    assert "payment: Both say the same so far" in after and "Not due" not in after, after
+    assert "delivery: provisionally ruled not met, against the seller" in after, after
     # evidencebook-skills#628 (evidencebook#1186): the operator runs Maya and the adjudicator, so the controller binding the
     # demo made (adjudicator.binding_record) and the ruling file make Maya's own report say the ruling's adjudicator is not
     # independent, on the ruled row of the sealed report her receipt page is built from. Without the binding, the same report

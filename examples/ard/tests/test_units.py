@@ -1172,13 +1172,15 @@ def test_times_are_the_viewers_words_in_this_macs_zone_asked_once(monkeypatch, t
     assert len(calls.read_text().splitlines()) == 1
 
 
-def test_a_bitcoin_amount_is_the_viewers_words_and_a_dollar_amount_is_not(monkeypatch, tmp_path):
+def test_a_bitcoin_amount_and_a_dollar_amount_are_the_viewers_words(monkeypatch, tmp_path):
     calls = _words_stand_in(monkeypatch, tmp_path, "1 sat")
     monkeypatch.setattr(screens.pt, "CURRENCY", "BTC")
     assert screens.msat(1000) == "1 sat" and screens.fee_note(1000, False) == " (fee 1 sat)"
     assert calls.read_text().splitlines() == ["amount --msat 1000"]
     monkeypatch.setattr(screens.pt, "CURRENCY", "USD")
-    assert screens.msat(20000) == "$200.00" and len(calls.read_text().splitlines()) == 1
+    monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
+    screens.msat(20000)  # the stand-in prints its one line, whatever it is asked
+    assert calls.read_text().splitlines()[-1] == "amount --value 20000 --code USD --scale 2"
 
 
 def test_a_missing_words_command_shows_in_place_of_a_time_and_an_amount(monkeypatch, tmp_path):
@@ -1942,3 +1944,22 @@ def test_the_held_order_questions_first_price_takes_the_figures_unit():
     assert "for 2,000 msat" in text and "This order: 2,000 msat" in text and "1,500 msat" in text and " sat" not in text
     _, text = screens.hold_question("badges", 2000, {"weekly": (1500, 2000)}, [], True, "Alder")
     assert "for 2,000 msat" in text and "With this order: 2,000 msat" in text and " sat" not in text
+
+
+@pytest.mark.parametrize("have,main,says", [("0.44.0", False, True), ("0.45.0", False, False), ("0.44.0", True, False)],
+                         ids=["older release", "new enough", "a build from a checkout"])
+def test_an_older_viewer_is_named_when_its_words_command_fails(monkeypatch, tmp_path, have, main, says):
+    """evidencebook#1783: the demo calls words 0.45.0 added, so an older install is told to run setup.sh again."""
+    package = tmp_path / "node_modules/@action-state-group/capsule-viewer"
+    command = tmp_path / "node_modules/.bin/capsule-viewer-words"
+    package.mkdir(parents=True)
+    command.parent.mkdir(parents=True)
+    (package / "package.json").write_text(json.dumps({"version": have}))
+    command.write_text("#!/bin/sh\necho 'unknown command' >&2\nexit 2\n")
+    command.chmod(0o755)
+    if main:
+        (tmp_path / "built-from").write_text("abc1234\n")
+    monkeypatch.setenv("ARD_VIEWER_WORDS", str(command))
+    said = feeds.viewer_says("the amount", "amount", "--value", str(tmp_path), keep=False)
+    assert ("needs capsule-viewer 0.45.0 or later and 0.44.0 is installed" in said) is says, said
+    assert "cannot be shown" in said
