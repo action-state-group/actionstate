@@ -45,3 +45,61 @@ func TestRulingsAt(t *testing.T) {
 		}
 	}
 }
+
+// A replacement is believed only when it is a final ruling with the old one's
+// row and terms, the decided challenge (where held) names the old one, and
+// neither ruling was replaced before.
+func TestReplacementsOf(t *testing.T) {
+	ruling := func(digest, row, forum string, final bool) caseEntry {
+		return caseEntry{digest: digest, rec: Record{Body: &RulingBody{Row: row, Forum: forum, Final: final}}}
+	}
+	decision := func(old, challenge, next string) caseEntry {
+		ref := RefTo(next)
+		return caseEntry{rec: Record{Body: &ChallengeDecisionBody{Ruling: RefTo(old), Challenge: RefTo(challenge), Outcome: OutcomeReplaced, Replacement: &ref}}}
+	}
+	a, b := ruling("a", "r", "f", true), ruling("b", "r", "f", true)
+	for _, c := range []struct {
+		name       string
+		entries    []caseEntry
+		challenged map[string]string
+		want       string
+	}{
+		{"replaced", []caseEntry{a, b, decision("a", "c", "b")}, map[string]string{"c": "a"}, "b"},
+		{"challenge not held", []caseEntry{a, b, decision("a", "c", "b")}, nil, "b"},
+		{"challenge names another ruling", []caseEntry{a, b, decision("a", "c", "b")}, map[string]string{"c": "z"}, "a"},
+		{"another row", []caseEntry{a, ruling("b", "s", "f", true), decision("a", "c", "b")}, nil, "a"},
+		{"another forum", []caseEntry{a, ruling("b", "r", "g", true), decision("a", "c", "b")}, nil, "a"},
+		{"not final", []caseEntry{a, ruling("b", "r", "f", false), decision("a", "c", "b")}, nil, "a"},
+		{"back to a replaced one", []caseEntry{a, b, decision("a", "c", "b"), decision("b", "d", "a")}, nil, "b"},
+	} {
+		assert.Equal(t, c.want, replacementsOf(c.entries, c.challenged).applied["r"], c.name)
+	}
+}
+
+// A remedy performed counts for the ruling standing at the time asked about,
+// and a replacement whose decision has only a stamp is not made: the value's
+// disputes were computed without it.
+func TestResolveRowRemediesAndStampedDecision(t *testing.T) {
+	early, late := "2026-11-02T00:00:00Z", "2026-11-05T00:00:00Z"
+	row := StatusRow{Input: StatusRowInput{
+		Rulings: []StatusRuling{
+			{Final: true, Value: ValueNotMet, Time: KnownTime(early), ReplacedAt: &StatusTime{Known: late}},
+			{Final: true, Value: ValueMet, Time: KnownTime(early), EffectiveFrom: &StatusTime{Known: late}},
+		},
+		Remedies: []StatusTimeOnly{{Time: KnownTime(early), Rulings: []int{0}}},
+	}}
+	before, err := ResolveRow(row, early, nil)
+	assert.NoError(t, err)
+	assert.Len(t, before.Remedies, 1)
+	after, err := ResolveRow(row, late, nil)
+	assert.NoError(t, err)
+	assert.Empty(t, after.Remedies)
+
+	stamped := StampTime(3)
+	row.Input.Rulings[0].ReplacedAt, row.Input.Rulings[1].EffectiveFrom = &stamped, &stamped
+	got, err := ResolveRow(row, late, map[uint64]string{3: early})
+	assert.NoError(t, err)
+	if assert.Len(t, got.Rulings, 1) {
+		assert.Equal(t, ValueNotMet, got.Rulings[0].Value)
+	}
+}

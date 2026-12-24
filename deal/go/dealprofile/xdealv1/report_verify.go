@@ -188,6 +188,8 @@ func reportNulls(r Report) error {
 		return fmt.Errorf("report is null")
 	case r.RulingsUnnamed < 0:
 		return fmt.Errorf("rulings_unnamed is negative")
+	case r.ChallengeDecisionsUnnamed < 0:
+		return fmt.Errorf("challenge_decisions_unnamed is negative")
 	}
 	for _, row := range r.Rows {
 		switch {

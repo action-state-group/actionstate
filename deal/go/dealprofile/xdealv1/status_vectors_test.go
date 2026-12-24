@@ -147,9 +147,10 @@ func TestStatusVectors(t *testing.T) {
 	}
 
 	// Challenge decisions (PROFILE.md section 5, status value version 4): the
-	// buyer's challenge is decided "replaced", so the replacement ruling takes
-	// the challenged one's place from the decision's time; the seller's timed
-	// challenge is decided "upheld" and the untimed one stays undecided.
+	// timed challenge of the final ruling is decided "replaced", so the
+	// replacement takes its place from the decision's time; the untimed one
+	// stays undecided, and the challenge of the other ruling is decided
+	// "upheld" at a time not yet known.
 	dec := chal
 	dec.CaseBook = append([]StatusRecord(nil), chal.CaseBook...)
 	var challenged []string
@@ -160,7 +161,7 @@ func TestStatusVectors(t *testing.T) {
 			challenged = append(challenged, d)
 		}
 	}
-	first := chal.CaseBook[0].Record
+	first := chal.CaseBook[1].Record
 	rb, _ := bodyOf[RulingBody](first.Body)
 	nb := *rb
 	nb.Final, nb.Value, nb.ChallengeBy = true, ValueMet, ""
@@ -182,10 +183,10 @@ func TestStatusVectors(t *testing.T) {
 	dec.CaseBook = append(dec.CaseBook,
 		StatusRecord{Record: replacement, RecordID: label("replacement ruling"), Time: KnownTime("2026-11-23T09:00:00Z")})
 	dec.CaseBook = append(dec.CaseBook,
-		StatusRecord{Record: decision("2026-11-23T09:00:00Z", challenged[0], digestOf(chal.Counterpart[len(base.Counterpart)].Record), OutcomeReplaced, &replRef),
+		StatusRecord{Record: decision("2026-11-23T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeReplaced, &replRef),
 			RecordID: label("decision replaced"), Time: KnownTime("2026-11-23T09:00:00Z")})
 	dec.CaseBook = append(dec.CaseBook,
-		StatusRecord{Record: decision("2026-11-24T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeUpheld, nil),
+		StatusRecord{Record: decision("2026-11-24T09:00:00Z", challenged[0], digestOf(chal.Counterpart[len(base.Counterpart)].Record), OutcomeUpheld, nil),
 			RecordID: label("decision upheld"), Time: StampTime(13)})
 	dec.ChallengeDecisionsUnnamed = 1
 	add("decisions", dec, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
@@ -196,8 +197,9 @@ func TestStatusVectors(t *testing.T) {
 			continue
 		}
 		require.Len(t, r.Input.Rulings, 3)
-		assert.Equal(t, &StatusTime{Known: "2026-11-23T09:00:00Z"}, r.Input.Rulings[0].ReplacedAt)
-		assert.Equal(t, []StatusTime{NoTime, StampTime(13)}, r.Input.Rulings[1].ChallengesDecided)
+		assert.Equal(t, []StatusTime{StampTime(13)}, r.Input.Rulings[0].ChallengesDecided)
+		assert.Equal(t, &StatusTime{Known: "2026-11-23T09:00:00Z"}, r.Input.Rulings[1].ReplacedAt)
+		assert.Equal(t, []StatusTime{NoTime, KnownTime("2026-11-23T09:00:00Z")}, r.Input.Rulings[1].ChallengesDecided)
 		assert.Equal(t, &StatusTime{Known: "2026-11-23T09:00:00Z"}, r.Input.Rulings[2].EffectiveFrom)
 		for at, want := range map[string]int{"2026-11-22T00:00:00Z": 2, "2026-11-26T12:00:00Z": 2} {
 			in, err := ResolveRow(r, at, map[uint64]string{13: "2026-11-24T09:00:00Z"})

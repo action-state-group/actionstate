@@ -288,6 +288,8 @@ def _nulls(doc: dict) -> None:
         raise _NotAReport("report is null")
     if doc.get("rulings_unnamed", 0) < 0:
         raise _NotAReport("rulings_unnamed is negative")
+    if doc.get("challenge_decisions_unnamed", 0) < 0:
+        raise _NotAReport("challenge_decisions_unnamed is negative")
     for row in doc["rows"]:
         if row["relied_on"] is None:
             raise _NotAReport(f"row {row['id']!r}: relied_on is null")

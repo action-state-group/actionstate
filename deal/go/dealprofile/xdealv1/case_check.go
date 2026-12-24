@@ -5,6 +5,7 @@ package xdealv1
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -421,19 +422,34 @@ type caseEntry struct {
 	seq    uint64
 }
 
-// appliedRulings is, per row, the digest of the ruling that applies among a
-// case book's records of one deal, in book order: the first final ruling,
-// moved on by each "replaced" decision of the ruling that then applies.
-// Times are the reader's: this is the book's state once every decision
-// counts.
-func appliedRulings(entries []caseEntry) map[string]string {
-	rows := map[string]string{} // ruling digest -> row
-	applied := map[string]string{}
-	for _, e := range entries {
+// replacements is which of a case book's decisions of one deal replace a
+// ruling, read in book order. A replacement counts only when both rulings are
+// sealed before it, the new one is final with the old one's row, keys, forum
+// and rules digest, the old one is the ruling that applies to the row (or none
+// does yet), neither has been replaced, and the decided challenge, where the
+// reader holds it, names the old one.
+type replacements struct {
+	applied  map[string]string // row -> digest of the ruling that applies
+	replaced map[string]int    // ruling digest -> its decision's entry
+	replaces map[string]int    // ruling digest -> the decision's entry that put it in place
+}
+
+// sameTerms says whether new may replace old: a final ruling on its row, with
+// its keys, forum and rules digest.
+func sameTerms(old, new *RulingBody) bool {
+	return new.Final && new.Row == old.Row && new.Keys == old.Keys && new.Forum == old.Forum && new.RulesDigest == old.RulesDigest
+}
+
+// replacementsOf reads entries. challenged is the ruling digest each held
+// challenge names, by the challenge's record digest.
+func replacementsOf(entries []caseEntry, challenged map[string]string) replacements {
+	out := replacements{applied: map[string]string{}, replaced: map[string]int{}, replaces: map[string]int{}}
+	rulings := map[string]*RulingBody{}
+	for i, e := range entries {
 		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok {
-			rows[e.digest] = rb.Row
-			if rb.Final && applied[rb.Row] == "" {
-				applied[rb.Row] = e.digest
+			rulings[e.digest] = rb
+			if rb.Final && out.applied[rb.Row] == "" {
+				out.applied[rb.Row] = e.digest
 			}
 			continue
 		}
@@ -441,12 +457,23 @@ func appliedRulings(entries []caseEntry) map[string]string {
 		if !ok || d.Outcome != OutcomeReplaced || d.Replacement == nil {
 			continue
 		}
-		row := rows[d.Ruling.Digest]
-		if row != "" && rows[d.Replacement.Digest] == row && (applied[row] == d.Ruling.Digest || applied[row] == "") {
-			applied[row] = d.Replacement.Digest
+		old, next := rulings[d.Ruling.Digest], rulings[d.Replacement.Digest]
+		if old == nil || next == nil || d.Ruling.Digest == d.Replacement.Digest || !sameTerms(old, next) {
+			continue
 		}
+		if named, held := challenged[d.Challenge.Digest]; held && named != d.Ruling.Digest {
+			continue
+		}
+		_, oldGone := out.replaced[d.Ruling.Digest]
+		_, newGone := out.replaced[d.Replacement.Digest]
+		if a := out.applied[old.Row]; oldGone || newGone || (a != "" && a != d.Ruling.Digest && a != d.Replacement.Digest) {
+			continue
+		}
+		out.replaced[d.Ruling.Digest] = i
+		out.replaces[d.Replacement.Digest] = i
+		out.applied[old.Row] = d.Replacement.Digest
 	}
-	return applied
+	return out
 }
 
 // SealDecision seals the adjudicator's decision on one challenge in the case
@@ -458,7 +485,12 @@ func appliedRulings(entries []caseEntry) map[string]string {
 // row, with its keys, forum and rules digest, and c's read and sources.
 func SealDecision(ctx context.Context, shelf *evidencebook.Shelf, c Case, d Decide, at time.Time) (SealedDecision, error) {
 	var out SealedDecision
-	if shelf.RecordKey().Alg != cosekey.AlgEdDSA {
+	key := shelf.RecordKey()
+	if key.Alg != cosekey.AlgEdDSA {
+		return out, ErrAdjudicatorKey
+	}
+	// Only the agreement's adjudicator decides: a reader believes no other.
+	if ag, ok := asAgree(c.Agreement.Body); !ok || ag.Adjudicator.V == nil || ag.Adjudicator.V.KeyID != hex.EncodeToString(key.Pub) {
 		return out, ErrAdjudicatorKey
 	}
 	switch {
@@ -508,6 +540,10 @@ func SealDecision(ctx context.Context, shelf *evidencebook.Shelf, c Case, d Deci
 		switch {
 		case !r.Final:
 			return out, caseErr("a replacement is a final ruling")
+		case !challenged.Final:
+			// A ruling not marked final has not decided the row: a later final
+			// one does, with no decision.
+			return out, caseErr("only a final ruling is replaced")
 		case r.Row != challenged.Row || r.Keys != challenged.Keys || r.Forum != challenged.Forum || r.RulesDigest != challenged.RulesDigest:
 			return out, caseErr("a replacement has the challenged ruling's row, keys, forum and rules digest")
 		case !sameRead(r.Read, c.Read) || !sameSources(r.Sources, c.Sources):
@@ -524,38 +560,44 @@ func SealDecision(ctx context.Context, shelf *evidencebook.Shelf, c Case, d Deci
 	// refuses what the book's earlier records rule out. replacement is the
 	// digest of the replacement ruling, "" while it is not sealed.
 	decided := func(entries []caseEntry) (existing *caseEntry, replacement string, err error) {
-		replaced := false
+		reps := replacementsOf(entries, map[string]string{challenge: db.Ruling.Digest})
+		same := map[string]bool{} // rulings whose body is the replacement asked for
 		for _, e := range entries {
 			if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && wantRuling != nil && e.digest != db.Ruling.Digest {
 				got, err := bodyBytes(*rb)
 				if err != nil {
 					return nil, "", err
 				}
-				if bytes.Equal(got, wantRuling) {
-					replacement = e.digest
-				}
-			}
-			x, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
-			if !ok {
-				continue
-			}
-			if x.Challenge.Digest == challenge {
-				same := x.Outcome == d.Outcome && (x.Replacement == nil || x.Replacement.Digest == replacement)
-				if !same {
-					return nil, "", ErrDecisionConflict
-				}
-				e := e
-				return &e, replacement, nil
-			}
-			if x.Ruling.Digest == db.Ruling.Digest && x.Outcome == OutcomeReplaced {
-				replaced = true
+				same[e.digest] = bytes.Equal(got, wantRuling)
 			}
 		}
+		for _, e := range entries {
+			x, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
+			if !ok || x.Challenge.Digest != challenge {
+				continue
+			}
+			if x.Outcome != d.Outcome || (x.Replacement != nil && !same[x.Replacement.Digest]) {
+				return nil, "", ErrDecisionConflict
+			}
+			if x.Replacement != nil {
+				replacement = x.Replacement.Digest
+			}
+			e := e
+			return &e, replacement, nil
+		}
+		// One sealed by a try that stopped before its decision: never one
+		// already replaced, which stays out.
+		for _, e := range entries {
+			if _, gone := reps.replaced[e.digest]; same[e.digest] && !gone {
+				replacement = e.digest
+			}
+		}
+		_, replaced := reps.replaced[db.Ruling.Digest]
 		switch {
 		case replaced && d.Outcome != OutcomeNotTaken:
 			return nil, "", ErrDecisionConflict
 		case d.Outcome == OutcomeReplaced:
-			if a := appliedRulings(entries)[challenged.Row]; a != "" && a != db.Ruling.Digest {
+			if a := reps.applied[challenged.Row]; a != "" && a != db.Ruling.Digest {
 				return nil, "", ErrDecisionConflict
 			}
 		}

@@ -322,8 +322,8 @@ func TestSealDecision(t *testing.T) {
 	require.NoError(t, err)
 	log := "deal/" + hex.EncodeToString(seed("challenge log")[:16])
 	h.seller.seal(log, readBack(t, mustOpen(t, h.buyer, caseBuyerLog), 1).Record)
-	challenge := func(grounds byte) []byte {
-		ref := RefTo(first.Digest)
+	challengeOf := func(ruling string, grounds byte) []byte {
+		ref := RefTo(ruling)
 		head, err := mustOpen(t, h.seller, log).Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: mustOpen(t, h.seller, log).Size()})
 		require.NoError(t, err)
 		prev := RefTo(head[len(head)-1].Header.PayloadCommitments[0])
@@ -336,7 +336,13 @@ func TestSealDecision(t *testing.T) {
 			Body: &DisputeBody{Kind: KindChallenge, Ruling: &ref, GroundsCommitment: hx(grounds)}})
 		return pair
 	}
-	one, two := challenge('1'), challenge('2')
+	one, two := challengeOf(first.Digest, '1'), challengeOf(first.Digest, '2')
+
+	// Another key that sealed a ruling in a book of its own for the same case
+	// is not the agreement's adjudicator and decides nothing.
+	stranger := newParty(t, "stranger judge")
+	_, err = SealDecision(ctx, stranger.shelf, c, Decide{Challenge: one, Outcome: OutcomeUpheld}, at)
+	assert.ErrorIs(t, err, ErrAdjudicatorKey)
 
 	other := c.RulingOf(ValueMet, NullOf[string](), nil, true, "")
 	nonFinal := other
@@ -366,4 +372,16 @@ func TestSealDecision(t *testing.T) {
 	assert.ErrorIs(t, err, ErrDecisionConflict, "after a replacement only not_taken")
 	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: two, Outcome: OutcomeNotTaken}, at)
 	assert.NoError(t, err)
+
+	// The replacement replaced in turn by a ruling worded as the first one:
+	// a new record, never the replaced one again.
+	three := challengeOf(got.Replacement.Digest, '3')
+	wordedAsFirst := c.RulingOf(ValueNotMet, Some(RoleSeller), nil, true, "")
+	back, err := SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: three, Outcome: OutcomeReplaced, Replacement: &wordedAsFirst}, at)
+	require.NoError(t, err)
+	assert.False(t, back.Replacement.Existing)
+	assert.NotEqual(t, first.Digest, back.Replacement.Digest)
+	entries, err := caseEntries(ctx, mustOpen(t, adjudicator, c.LogID), c.DealID)
+	require.NoError(t, err)
+	assert.Equal(t, back.Replacement.Digest, replacementsOf(entries, nil).applied[c.Row])
 }
