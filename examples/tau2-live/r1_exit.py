@@ -2,17 +2,25 @@
 stdout; its own message stays on stderr and its exit status is unchanged."""
 from __future__ import annotations
 
+import importlib.util
 import json
+import pathlib
 import sys
 import traceback
 
-from evidencebook.failure import failure
+# Loaded by its path (as compiler/pack_compile.py does): range_report.py and the range check run on a Python that
+# has not installed this checkout's evidencebook.
+_SPEC = importlib.util.spec_from_file_location(
+    "tau2_live_evidencebook_failure",
+    pathlib.Path(__file__).resolve().parents[2] / "python" / "evidencebook" / "failure.py")
+_FAILURE = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_FAILURE)
 
 _USAGE = 2  # argparse's exit status
 
 
 def _say(cause: str) -> None:
-    print(json.dumps(failure(cause), sort_keys=True), flush=True)
+    print(json.dumps(_FAILURE.failure(cause), sort_keys=True), flush=True)
 
 
 def run(main) -> None:

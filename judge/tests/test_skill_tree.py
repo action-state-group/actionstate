@@ -169,6 +169,13 @@ class BrokenLinkCheckBites(unittest.TestCase):
         self.assertEqual(skill_name("---\nname: real\ndescription: x\n---\nname: impostor\n"), "real")
 
 
+def declares(script, flag):
+    """True when `script` itself takes `flag`: an argparse declaration, or a shell `case` label."""
+    declared = (rf"""add_argument\(\s*(?:["']-\w["'],\s*)?["']{flag}["']""" if script.suffix == ".py"
+                else rf"^\s*(?:-\w\s*\|\s*)?{flag}[)|]")
+    return re.search(declared, script.read_text(), re.M) is not None
+
+
 class AirlineSkillCommands(unittest.TestCase):
     """The scripts and flags the two airline skills name exist: a command line that drifted from its script fails."""
 
@@ -191,10 +198,12 @@ class AirlineSkillCommands(unittest.TestCase):
             for script, flags in found:
                 paths = [ROOT / home / script for home in self.HOMES if (ROOT / home / script).is_file()]
                 self.assertTrue(paths, f"{skill} names {script}, which is not a script of this repository")
-                source = paths[0].read_text()
-                for flag in flags:
-                    self.assertRegex(source, rf"""["']{flag}["']|^\s*{flag}[)|]""" if script.endswith(".py")
-                                     else re.escape(flag), f"{skill}: {script} takes no {flag}")
+                for flag in (f for f in flags if f != "--help"):  # every script answers it with its usage
+                    self.assertTrue(declares(paths[0], flag), f"{skill}: {script} takes no {flag}")
+
+    def test_a_flag_a_script_only_passes_on_is_not_one_it_takes(self):
+        self.assertTrue(declares(ROOT / "examples" / "tau2-live" / "evaluate.py", "--judge"))
+        self.assertFalse(declares(ROOT / "examples" / "tau2-live" / "evaluate.py", "--payloads"))
 
 
 if __name__ == "__main__":

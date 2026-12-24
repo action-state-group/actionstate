@@ -53,6 +53,14 @@ def test_a_work_folder_that_is_not_empty_is_refused(tmp_path):
     assert (code, said["error_class"]) == (1, "refused"), stderr
 
 
+def test_the_range_check_fails_the_same_way_on_a_python_without_the_demos_dependencies(tmp_path):
+    (tmp_path / "a-file").write_text("x")
+    proc = subprocess.run([sys.executable, "-I", "-S", str(DEMO / "tests" / "e2e_range.py"), str(tmp_path / "a-file")],
+                          capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
+    (line,) = [printed for printed in proc.stdout.splitlines() if "capsule-cli-result/v1" in printed]
+    assert proc.returncode == 1 and json.loads(line)["spec_version"] == "capsule-cli-result/v1", proc.stderr
+
+
 def test_an_unknown_task_is_refused():
     code, said, stderr = failed("roleplay.py", "--task", "no-such-task", "--state", "/nonexistent/state")
     assert code == 1, stderr
