@@ -456,14 +456,25 @@ export function judgedCounted(result: ResultRoot): ResultClaim[] {
 }
 
 /**
- * The judge pins of a Result that name a mock, or say no model read the case
- * (#2995 B), so a rule's own line can say its verdict is a placeholder.
+ * The claims whose judge pin names a mock, or says no model read the case
+ * (#2995 B), so a rule's own line can say its verdict is a placeholder. The pin
+ * is the one the page reads for the claim: its report's, else the producer's
+ * `x-judge-pin` where the report is withheld or not carried.
  */
-export async function placeholderPins(
+export async function placeholderClaims(
   result: ResultRoot,
 ): Promise<ReadonlySet<string>> {
   const { pins } = await tallyJudges(result.records, result.claims);
-  return new Set(pins.filter((p) => p.mock || p.noModel).map((p) => p.digest));
+  const mock = new Set(
+    pins.filter((p) => p.mock || p.noModel).map((p) => p.digest),
+  );
+  return new Set(
+    result.claims
+      .filter((claim) =>
+        mock.has(claimJudgePin(result.records, claim)?.digest ?? ""),
+      )
+      .map((claim) => claim.id),
+  );
 }
 
 type PlaceholderKind = "mock" | "standin" | "both";

@@ -900,6 +900,8 @@ function producedBy(
   root: HTMLElement,
   bundle: unknown,
   result: ResultRoot,
+  /** The Result's own document states a person's re-grades. */
+  regraded: boolean,
   w: Words,
   prefix: string,
 ): void {
@@ -933,10 +935,7 @@ function producedBy(
     }),
   ];
   // Said only where the checks list shows there is no countersignature.
-  if (
-    rungStates(root, "11").includes("NOT_PRESENT") &&
-    !JSON.stringify(bundle).includes("x-human-regrades")
-  )
+  if (rungStates(root, "11").includes("NOT_PRESENT") && !regraded)
     lines.push(words.t(`${prefix}.unchecked-by-others`));
   const note = document.createElement("p");
   note.className = "produced-by";
@@ -8311,10 +8310,15 @@ async function drawVerifiedContext(
     // derived figures leave them out, so the card says so itself (#1044,
     // #1163). Only when a report is drawn, never the generic Result page.
     const drawn = plan?.drawn;
-    // Only the frames whose pack words the note have a headline that counts
-    // conversations.
-    const unitsKey = `${drawn?.frame.words}.units-note`;
-    if (strip !== undefined && words!.entries[unitsKey] !== undefined)
+    // Only the frames whose default pack words the note have a headline that
+    // counts conversations; a host's own key of that name is not one.
+    const frameWords = drawn?.frame.words;
+    const unitsKey = `${frameWords}.units-note`;
+    if (
+      strip !== undefined &&
+      frameWords !== undefined &&
+      DEFAULT_PACKS[frameWords].entries[unitsKey] !== undefined
+    )
       strip = { ...strip, unitsNote: words!.t(unitsKey) };
     if (
       strip !== undefined &&
@@ -9395,8 +9399,19 @@ async function drawVerifiedContext(
     );
     annotateTrustRows(root, totals, strip!.words);
     const frame = plan?.drawn?.frame.words;
-    if (strip!.words.entries[`${frame}.produced`] !== undefined)
-      producedBy(root, bundle, strip!.result, strip!.words, frame!);
+    if (
+      frame !== undefined &&
+      DEFAULT_PACKS[frame].entries[`${frame}.produced`] !== undefined
+    )
+      producedBy(
+        root,
+        bundle,
+        strip!.result,
+        resultDocument(context, strip!.result)?.["x-human-regrades"] !==
+          undefined,
+        strip!.words,
+        frame,
+      );
     // Each not-checked rung and row says why itself; say so only where every
     // one of them is a check that did not run (#2995 B).
     const countsLine = countsNode.querySelector(".counts-line");

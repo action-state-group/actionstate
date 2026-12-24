@@ -511,8 +511,8 @@ export function judgedOf(
   return judgePinDigest === undefined ? "no" : "yes";
 }
 
-/** Each drawn model's placeholder judge pins (`placeholderPins`), for `ruleHelp`. */
-export const PLACEHOLDER_PINS = new WeakMap<object, ReadonlySet<string>>();
+/** Each drawn model's placeholder claims (`placeholderClaims`), for `ruleHelp`. */
+export const PLACEHOLDER_CLAIMS = new WeakMap<object, ReadonlySet<string>>();
 
 /**
  * The sentence that says what a rule's result label means, by the claim's own
@@ -526,16 +526,18 @@ export function ruleHelp(
     readonly reportState: ReportState | undefined;
     /** The claim's judge pin names a mock, or says no model read the case. */
     readonly placeholder: boolean;
+    /** The conversation's own date is before the rule's first day. */
+    readonly beforeInForce?: boolean;
   },
   w: Words,
 ): string | undefined {
   const help = (key: string): string => w.t(`${w.grouping}.help.${key}`);
-  if (
-    verdict === "no_claim" ||
-    verdict === "out_of_scope" ||
-    verdict === "not_yet_in_force"
-  )
+  if (verdict === "no_claim" || verdict === "out_of_scope")
     return help(verdict);
+  // "Not yet in force" is judged against the report's own date, so the
+  // sentence about the conversation is said only where its date shows it.
+  if (verdict === "not_yet_in_force")
+    return claim.beforeInForce === true ? help(verdict) : undefined;
   if (verdict !== "met" && verdict !== "not_met" && verdict !== "not_evaluable")
     return undefined;
   if (claim.tier === "recomputed")

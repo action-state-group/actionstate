@@ -67,7 +67,7 @@ import {
 } from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import {
-  PLACEHOLDER_PINS,
+  PLACEHOLDER_CLAIMS,
   ruleHelp,
   caseHref,
   byCaseNumber,
@@ -98,7 +98,7 @@ import { renderLegend } from "./report-legend.js";
 import { isCaseSet } from "./case-day.js";
 import { stripMarks } from "./history-marks.js";
 import {
-  placeholderPins,
+  placeholderClaims,
   headlinePlaceholder,
   provenanceLines,
   registerStatedJudgePins,
@@ -771,27 +771,36 @@ function noneDecidedWords(
   row: ObligationRowModel,
   w: Words,
 ): { text: string; saidUnverified: boolean } {
-  const of = (tier: string): number =>
-    row.byTier.reduce(
-      (sum, t) => (t.tier === tier ? sum + t.notEvaluable : sum),
-      0,
-    );
-  const judged = of("judged");
+  const tiers = row.byTier.filter((t) => t.notEvaluable > 0);
+  const ofJudged = tiers.filter((t) => t.tier === "judged");
+  const others = tiers.filter((t) => t.tier !== "judged");
+  const judged = ofJudged.reduce((sum, t) => sum + t.notEvaluable, 0);
   // A claim that states no tier keeps the old words, as a code check's does.
   const unchecked = row.notEvaluableCount - judged;
   const unverified = row.unverifiedCount;
-  const parts = (
-    [
-      ["groups.row.part.undecided", judged],
-      ["groups.row.part.unverified", unverified],
-      ["groups.row.part.unchecked", unchecked],
-    ] as const
-  ).filter(([, n]) => n > 0);
+  // Each count of a mix names where it is read from (#533).
+  const summed = (list: typeof tiers, n: number): string =>
+    modelDerived(
+      w,
+      "sum",
+      list.map((t) => [t, "notEvaluable"] as const),
+      fmt(n),
+    );
+  const parts = [
+    judged > 0
+      ? w.t("groups.row.part.undecided", { n: summed(ofJudged, judged) })
+      : undefined,
+    unverified > 0
+      ? w.t("groups.row.part.unverified", {
+          n: modelText(w, row, "unverifiedCount", fmt(unverified), "number"),
+        })
+      : undefined,
+    unchecked > 0
+      ? w.t("groups.row.part.unchecked", { n: summed(others, unchecked) })
+      : undefined,
+  ].filter((p): p is string => p !== undefined);
   if (parts.length > 1)
-    return {
-      text: parts.map(([key, n]) => w.t(key, { n: fmt(n) })).join(" · "),
-      saidUnverified: unverified > 0,
-    };
+    return { text: parts.join(" · "), saidUnverified: unverified > 0 };
   if (judged > 0)
     return {
       text: w.t("groups.row.none-decided.judged"),
@@ -2097,11 +2106,16 @@ function sessionBody(
     const help = ruleHelp(
       test.verdict,
       {
-        tier: test.claim?.tier,
+        // The tier the badge beside the label shows.
+        tier: test.tier,
         judged: judgedOf(test.reportState, test.judgePinDigest, test.tier),
         reportState: test.reportState,
         placeholder:
-          PLACEHOLDER_PINS.get(model)?.has(test.judgePinDigest ?? "") ?? false,
+          PLACEHOLDER_CLAIMS.get(model)?.has(test.claim?.id ?? "") ?? false,
+        beforeInForce:
+          session.dated.basis !== "judged" &&
+          test.claim?.appliesFrom !== undefined &&
+          session.day < test.claim.appliesFrom.slice(0, 10),
       },
       w,
     );
@@ -4227,7 +4241,7 @@ export async function drawGroups(
   );
   // Each model object's place, so a value the card reads from one names its source (#533).
   registerModel(model);
-  PLACEHOLDER_PINS.set(model, await placeholderPins(result));
+  PLACEHOLDER_CLAIMS.set(model, await placeholderClaims(result));
   const caseSet = isCaseSet(result);
   const draw: GroupsDraw = {
     levels,

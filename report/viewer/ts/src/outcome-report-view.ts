@@ -52,7 +52,7 @@ import {
 } from "@action-state-group/agent-action-capsule";
 import { OUTCOME_REPORT_CSS } from "./outcome-report-styles.js";
 import {
-  PLACEHOLDER_PINS,
+  PLACEHOLDER_CLAIMS,
   ruleHelp,
   judgedOf,
   caseCard,
@@ -81,7 +81,7 @@ import type {
 import { renderLegend, tagSource } from "./report-legend.js";
 import { idText } from "./case-nested.js";
 import {
-  placeholderPins,
+  placeholderClaims,
   headlinePlaceholder,
   provenanceLines,
   statedJudgePin,
@@ -1015,7 +1015,7 @@ function conversationBody(
         ),
         reportState: criterion.reportState,
         placeholder:
-          PLACEHOLDER_PINS.get(model)?.has(criterion.judgePinDigest ?? "") ??
+          PLACEHOLDER_CLAIMS.get(model)?.has(criterion.claim?.id ?? "") ??
           false,
       },
       w,
@@ -4005,7 +4005,7 @@ export async function drawLines(
             ? { singleTier: true as const }
             : {}),
         };
-  PLACEHOLDER_PINS.set(model, await placeholderPins(result));
+  PLACEHOLDER_CLAIMS.set(model, await placeholderClaims(result));
   // Each model object's place, so a value the card reads from one names its source (#533).
   registerModel(model);
   const runInfo = await verifyJudgePin(model.runInfo);

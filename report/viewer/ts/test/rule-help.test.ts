@@ -21,7 +21,7 @@ it("says what a result label means by the claim's own method (#2995 B)", () => {
       "lines.help.placeholder",
     );
   }
-  for (const v of ["out_of_scope", "not_yet_in_force", "no_claim"] as const)
+  for (const v of ["out_of_scope", "no_claim"] as const)
     expect(ruleHelp(v, claim({ tier: undefined }), w)).toBe(`lines.help.${v}`);
 });
 
@@ -38,6 +38,11 @@ it("says nothing where the page cannot say how the rule was decided", () => {
     ),
   ).toBeUndefined();
   expect(ruleHelp("met", claim({ tier: undefined }), w)).toBeUndefined();
+  // Not yet in force: said of the conversation only where its date shows it.
+  expect(ruleHelp("not_yet_in_force", claim({}), w)).toBeUndefined();
+  expect(ruleHelp("not_yet_in_force", claim({ beforeInForce: true }), w)).toBe(
+    "lines.help.not_yet_in_force",
+  );
   expect(ruleHelp("failed", claim({}), w)).toBeUndefined();
   expect(ruleHelp("unsupported", claim({}), w)).toBeUndefined();
 });
