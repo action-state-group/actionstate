@@ -24,8 +24,38 @@ class Refusal(SystemExit):
     at it: exits as SystemExit does, and its object says `refused`."""
 
 
+class Relayed(SystemExit):
+    """Exit 1 on a capsulectl command that failed: the object is that command's own, read from `output`."""
+
+    def __init__(self, output: str):
+        super().__init__(1)
+        self.output = output
+
+
 def _say(cause: str) -> None:
     print(json.dumps(_FAILURE.failure(cause), sort_keys=True), flush=True)
+
+
+def _relay(output: str) -> None:
+    """The failed capsulectl command's own classification, else a failed operation: never one made up here."""
+    for line in output.splitlines():
+        try:
+            said = _FAILURE.from_cli(json.loads(line))
+        except ValueError:
+            continue
+        if said is not None:
+            print(json.dumps(said, sort_keys=True), flush=True)
+            return
+    _say("other")
+
+
+def _given(path: object) -> bool:
+    """True when `path` is, or is inside, something the person named on the command line: a missing case or file of
+    theirs is wrong input; a missing tool is not."""
+    if path is None:
+        return False
+    missing = pathlib.Path(str(path)).resolve()
+    return any(missing.is_relative_to(pathlib.Path(a).resolve()) for a in sys.argv[1:] if not a.startswith("-"))
 
 
 def run(main) -> None:
@@ -33,17 +63,25 @@ def run(main) -> None:
     failure."""
     try:
         main()
+    except Relayed as e:
+        _relay(e.output)
+        raise
     except SystemExit as e:
         if e.code in (None, 0, 130):
             raise
         # A bare status 2 is argparse's usage error; anything a script did not mark as a refusal is a failure.
         _say("refused" if isinstance(e, Refusal) else "input" if e.code == _USAGE else "other")
         raise
-    except (FileNotFoundError, NotADirectoryError, IsADirectoryError, ValueError):
+    except (FileNotFoundError, NotADirectoryError, IsADirectoryError) as e:
+        traceback.print_exc()
+        _say("input" if _given(e.filename) else "other")
+        sys.exit(1)
+    except ValueError:
         traceback.print_exc()
         _say("input")
         sys.exit(1)
-    except Exception:
+    except Exception as e:
         traceback.print_exc()
-        _say("other")
+        output = getattr(e, "output", None)  # records' and range_report's CapsulectlError
+        _relay(output if isinstance(output, str) else "")
         sys.exit(1)

@@ -59,6 +59,29 @@ def test_a_missing_tool_or_a_crashed_judge_is_a_failed_operation_not_a_refusal(c
     assert json.loads(capsys.readouterr().out)["error_class"] == "operation_failed"
 
 
+def test_a_missing_capsulectl_is_a_failed_operation_not_wrong_input(tmp_path):
+    proc = subprocess.run([sys.executable, str(DEMO / "range_report.py"), str(tmp_path / "work")], env={"PATH": ""},
+                          capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
+    (line,) = [printed for printed in proc.stdout.splitlines() if "capsule-cli-result/v1" in printed]
+    assert (proc.returncode, json.loads(line)["error_class"]) == (1, "operation_failed"), proc.stderr
+
+
+@pytest.mark.parametrize(("output", "error_class"), [
+    ('{"spec_version":"capsule-cli-result/v1","error_class":"conflict","requirement":"conflict","reason":"r",'
+     '"retryable":false,"available_actions":[]}\n capsulectl-book: said why', "conflict"),
+    ("capsulectl-book: no space left on device", "operation_failed")])
+def test_a_failed_capsulectl_command_keeps_its_own_classification(output, error_class, capsys):
+    sys.path.insert(0, str(DEMO))
+    import r1_exit
+
+    def stopped():
+        raise r1_exit.Relayed(output)
+
+    with pytest.raises(SystemExit) as exit_:
+        r1_exit.run(stopped)
+    assert (exit_.value.code, json.loads(capsys.readouterr().out)["error_class"]) == (1, error_class)
+
+
 def test_a_work_folder_that_is_not_empty_is_refused(tmp_path):
     (tmp_path / "kept").write_text("x")
     code, said, stderr = failed("range_report.py", tmp_path)

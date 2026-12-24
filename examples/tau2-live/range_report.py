@@ -200,7 +200,7 @@ def main() -> None:
     print(f"chain: {len(out['chain']['windows'])} windows, {out['chain']['from']} to {out['chain']['to']}")
     if out["bundle"] is None:
         print("derive refused (no bundle written):", out["derive_refusal"].strip().splitlines()[-1])
-        raise r1_exit.Refusal(1)
+        raise r1_exit.Relayed(out["derive_refusal"])
     cov = out["coverage"]
     print("covered:", cov["covered"])
     for line in cov["deals"]:
