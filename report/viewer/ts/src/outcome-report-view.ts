@@ -52,6 +52,8 @@ import {
 } from "@action-state-group/agent-action-capsule";
 import { OUTCOME_REPORT_CSS } from "./outcome-report-styles.js";
 import {
+  PLACEHOLDER_PINS,
+  ruleHelp,
   judgedOf,
   caseCard,
   foldCase,
@@ -79,6 +81,7 @@ import type {
 import { renderLegend, tagSource } from "./report-legend.js";
 import { idText } from "./case-nested.js";
 import {
+  placeholderPins,
   headlinePlaceholder,
   provenanceLines,
   statedJudgePin,
@@ -1001,6 +1004,23 @@ function conversationBody(
     verdictCell.append(
       wordPill(criterionWord(criterion, w), criterion.verdict),
     );
+    const help = ruleHelp(
+      criterion.verdict,
+      {
+        tier: criterion.claim?.tier,
+        judged: judgedOf(
+          criterion.reportState,
+          criterion.judgePinDigest,
+          criterion.claim?.tier,
+        ),
+        reportState: criterion.reportState,
+        placeholder:
+          PLACEHOLDER_PINS.get(model)?.has(criterion.judgePinDigest ?? "") ??
+          false,
+      },
+      w,
+    );
+    if (help !== undefined) verdictCell.append(el("small", "vhelp", help));
     tr.append(verdictCell);
     if (!hasNotes) {
       tbody.append(tr);
@@ -3981,6 +4001,7 @@ export async function drawLines(
             ? { singleTier: true as const }
             : {}),
         };
+  PLACEHOLDER_PINS.set(model, await placeholderPins(result));
   // Each model object's place, so a value the card reads from one names its source (#533).
   registerModel(model);
   const runInfo = await verifyJudgePin(model.runInfo);

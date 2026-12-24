@@ -687,6 +687,28 @@ const earlierWords = (key: string, text: string): boolean =>
   EARLIER_LOCKED_WORDS[key] === text;
 
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
+  // What a result label means, by how the rule was decided (#2995 B): the
+  // page's own account of its records, which a pack cannot reword.
+  "lines.help.judged.met",
+  "lines.help.judged.not_met",
+  "lines.help.judged.not_evaluable",
+  "lines.help.code.met",
+  "lines.help.code.not_met",
+  "lines.help.code.not_evaluable",
+  "lines.help.placeholder",
+  "lines.help.out_of_scope",
+  "lines.help.not_yet_in_force",
+  "lines.help.no_claim",
+  "groups.help.judged.met",
+  "groups.help.judged.not_met",
+  "groups.help.judged.not_evaluable",
+  "groups.help.code.met",
+  "groups.help.code.not_met",
+  "groups.help.code.not_evaluable",
+  "groups.help.placeholder",
+  "groups.help.out_of_scope",
+  "groups.help.not_yet_in_force",
+  "groups.help.no_claim",
   // What the page says about which layout drew it and what was set aside
   // (capsule-viewer#1231): a pack cannot reword it.
   "technical.about.layout",
@@ -1813,8 +1835,8 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "e0cd84d4c327a898cd0b497f570365253a3ed2cfa109207aaef446314cdc1305",
-  groups: "a80f71b5574ffdc824a00acfabb7276e3acd522b3ad31b9f74251bb25caaf4a9",
+  lines: "4b57e5b88e793ccf107626d0f174a2c422b049d7681208a9a6a36e10df5ace79",
+  groups: "c5ad45e2b5e91a1a9d834de8e94db0b1a44914f8a7d5868a99f4971f22cf3a52",
   generic: "86e5c7460db2ec87dc023ac999b62119ce8ecf46dffd7e8fcc839b0990dd7ba2",
 });
 

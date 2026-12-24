@@ -455,6 +455,17 @@ export function judgedCounted(result: ResultRoot): ResultClaim[] {
     .filter((c) => c.tier === "judged");
 }
 
+/**
+ * The judge pins of a Result that name a mock, or say no model read the case
+ * (#2995 B), so a rule's own line can say its verdict is a placeholder.
+ */
+export async function placeholderPins(
+  result: ResultRoot,
+): Promise<ReadonlySet<string>> {
+  const { pins } = await tallyJudges(result.records, result.claims);
+  return new Set(pins.filter((p) => p.mock || p.noModel).map((p) => p.digest));
+}
+
 type PlaceholderKind = "mock" | "standin" | "both";
 
 /** The kind of placeholder judge a tally's checked pins name (#1150). */

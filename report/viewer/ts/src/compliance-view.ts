@@ -67,6 +67,8 @@ import {
 } from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import {
+  PLACEHOLDER_PINS,
+  ruleHelp,
   caseHref,
   byCaseNumber,
   ruleAddress,
@@ -96,6 +98,7 @@ import { renderLegend } from "./report-legend.js";
 import { isCaseSet } from "./case-day.js";
 import { stripMarks } from "./history-marks.js";
 import {
+  placeholderPins,
   headlinePlaceholder,
   provenanceLines,
   registerStatedJudgePins,
@@ -2040,7 +2043,23 @@ function sessionBody(
       h.append(el("span", "applic", w.t("groups.unverified-note")));
     if (test.verdict === "not_yet_in_force")
       h.append(laterNote(test, w, "span"));
+    const help = ruleHelp(
+      test.verdict,
+      {
+        tier: test.claim?.tier,
+        judged: judgedOf(test.reportState, test.judgePinDigest, test.tier),
+        reportState: test.reportState,
+        placeholder:
+          PLACEHOLDER_PINS.get(model)?.has(test.judgePinDigest ?? "") ?? false,
+      },
+      w,
+    );
     box.append(h);
+    if (help !== undefined) {
+      const line = el("p", "small muted", help);
+      line.dataset.ruleHelp = "";
+      box.append(line);
+    }
     if (test.rationale !== undefined)
       box.append(
         el(
@@ -4157,6 +4176,7 @@ export async function drawGroups(
   );
   // Each model object's place, so a value the card reads from one names its source (#533).
   registerModel(model);
+  PLACEHOLDER_PINS.set(model, await placeholderPins(result));
   const caseSet = isCaseSet(result);
   const draw: GroupsDraw = {
     levels,

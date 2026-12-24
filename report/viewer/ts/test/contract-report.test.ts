@@ -2341,7 +2341,9 @@ it("no pack words the not-applicable status as 'did not apply' (#1494, #1497)", 
   );
   for (const [name, entries] of packs)
     for (const [key, value] of Object.entries(entries))
-      expect(value, `${name} ${key}`).not.toMatch(/did not apply/iu);
+      // The not-yet-in-force help is another status (#2995 B, ruled words).
+      if (!key.endsWith(".help.not_yet_in_force"))
+        expect(value, `${name} ${key}`).not.toMatch(/did not apply/iu);
   for (const name of ["generic", "outcomes", "eu-ai-act"])
     expect(packs.get(name)?.["front.agg.excluded"]).toBe(
       "{excluded} not applicable, no verdict",

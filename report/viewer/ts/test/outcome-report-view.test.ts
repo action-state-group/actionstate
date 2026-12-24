@@ -2770,3 +2770,21 @@ it("numbers the technical details sections in order, with none skipped (#1454 D3
   expect(numbers.length).toBeGreaterThan(1);
   expect(numbers).toEqual(numbers.map((_, i) => i + 1));
 });
+
+it("says by each rule's label how it was decided (#2995 B)", async () => {
+  const { bundle } = await sealedOutcomeReportBundle();
+  const root = await render(bundle);
+  const convs = [...root.querySelectorAll<HTMLElement>(".conv[data-case]")];
+  expect(convs.length).toBeGreaterThan(0);
+  for (const conv of convs.slice(0, 5)) {
+    open(conv);
+    for (const row of conv.querySelectorAll<HTMLElement>("tbody tr")) {
+      const help = row.querySelector(".vhelp")?.textContent;
+      if (help !== undefined)
+        expect(help).toMatch(
+          /^(The judge (found|could)|A code check found|The records did not settle|A placeholder verdict|The rule did not|This report holds no result)/u,
+        );
+    }
+  }
+  expect(root.querySelectorAll(".vhelp").length).toBeGreaterThan(0);
+});

@@ -1368,3 +1368,16 @@ it("with one rule's wording sealed and others withheld, each rule says its own, 
   ]);
   expect(block.textContent!.split(line).length - 1).toBe(4);
 });
+
+it("says by each test's label how it was decided (#2995 B)", async () => {
+  const { bundle } = await sealedComplianceBundle();
+  const root = expand(await render(bundle));
+  const said = [...root.querySelectorAll("[data-rule-help]")].map(
+    (e) => e.textContent ?? "",
+  );
+  expect(said.length).toBeGreaterThan(0);
+  for (const text of said)
+    expect(text).toMatch(
+      /^(The judge (found|could)|A code check found|The records did not settle|A placeholder verdict|The rule did not|This report holds no result)/u,
+    );
+});
