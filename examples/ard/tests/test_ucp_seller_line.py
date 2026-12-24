@@ -201,7 +201,8 @@ def test_the_window_ships_each_order_once_and_the_endpoint_then_shows_the_delive
 
 
 def test_an_order_not_placed_in_this_run_is_not_read(desk):
-    assert "This window has no order" in desk.ard_ucp_order("alder")
+    said = desk.ard_ucp_order("alder")
+    assert "This window has no order with alder since it was opened" in said and "before a restart cannot be read here" in said
 
 
 def test_a_closed_window_is_not_a_mismatch_the_check_could_not_be_made(desk, monkeypatch):

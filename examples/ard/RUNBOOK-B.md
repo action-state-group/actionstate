@@ -227,6 +227,8 @@ Type nothing until the question shows: it comes in Sparrow's window on its own.
 
 > Becket says the battery now reads 70%. You shipped it at 91% and agreed it would stay at 88% or above for 90 days. Accept the claim? If you say yes, you sign that the warranty was not met, and the adjudicator can rule against you on that.
 
+On `--rail ucp` the question has no "You shipped it at 91%": an order there creates no delivery record, so it reads "You agreed it would stay at 88% or above for 90 days."
+
 Type **Accept**. The window says "You accepted Becket's warranty claim: your shop signed that the warranty was not met, and the adjudicator can rule against you on that."
 
 ### Run 15. The adjudicator's window: the case

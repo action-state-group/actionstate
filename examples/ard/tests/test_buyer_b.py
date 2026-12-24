@@ -509,13 +509,15 @@ def test_on_the_dollar_run_a_counter_above_the_listing_is_declined_before_the_ow
     assert a.kind == "decline"
 
 
-@pytest.mark.parametrize("record,figure", [(None, None), ({"act": "delivered", "observed": "delivered:laptop_1_of_1_battery_91"}, 91),
-                                           ({"act": "delivered", "observed": "delivered:dock_1_of_1"}, None)])
-def test_a_claim_names_a_shipped_figure_only_from_this_deals_delivery_record(world, record, figure):
+@pytest.mark.parametrize("observed,figure", [(None, None), ("delivered:laptop_1_of_1_battery_91", 91),
+                                             ("delivered:dock_1_of_1", None), ("listed:laptop_battery_91", None)])
+def test_a_claim_names_a_shipped_figure_only_from_this_deals_delivery_record(world, observed, figure):
     home, becket, sellers = world
     seller = sellers["sparrow"]
-    if record:
-        f = wire.path(home, "sparrow", "deal-1", "act")
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(record))
+    if observed:
+        record = home / "record.json"
+        record.write_text(json.dumps({"act": "delivered", "observed": observed}))
+        (seller.p.dir / "handled").mkdir(parents=True, exist_ok=True)
+        (seller.p.dir / "handled" / "deal-1.act").write_text(str(record))
     assert seller._shipped_battery("deal-1") == figure
+    assert seller._shipped_battery("deal-2") is None  # another deal's record names nothing here

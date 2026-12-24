@@ -527,15 +527,13 @@ class SellerB:
     # -- a warranty claim ----------------------------------------------------------------------------------
 
     def _shipped_battery(self, deal_id: str) -> int | None:
-        """The battery figure this deal's own delivery record states (the file the seller's act mark names, or the copy on
-        the wire), or None: with no record, nothing is said to have been shipped at any figure (actionstate#3078)."""
-        act = self.p.dir / "handled" / f"{deal_id}.act"
-        files = [Path(act.read_text())] if act.is_file() else []
-        for f in [*files, wire.path(self.home, self.p.name, deal_id, "act")]:
-            found = re.search(r"battery_(\d+)", flow._record_body(f).get("observed", "")) if f.is_file() else None
-            if found:
-                return int(found.group(1))
-        return None
+        """The battery figure this deal's own delivery record states (the record this seller's act mark for the deal
+        names), or None: with no such record, nothing is said to have been shipped at any figure (actionstate#3078)."""
+        mark = self.p.dir / "handled" / f"{deal_id}.act"
+        record = Path(mark.read_text()) if mark.is_file() else None
+        observed = flow._record_body(record).get("observed", "") if record and record.is_file() else ""
+        found = re.search(r"^delivered:\w*?battery_(\d+)", observed)
+        return int(found.group(1)) if found else None
 
     def _claim(self, deal_id: str, doc: dict) -> None:
         """A buyer's warranty claim on an agreed deal: held for the owner, with the agreed floor and days, what the shop
