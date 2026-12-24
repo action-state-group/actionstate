@@ -7743,7 +7743,7 @@
     if (model.proof_file === null) return null;
     var d = this.d;
     var mode = this.mode(model);
-    var sub = mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
+    var sub = mode === "audit" ? "deal.action.sub.audit" : mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
     if (this.noDispute(model) && own(WORDS, sub + ".nodispute")) sub += ".nodispute";
     return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary", "deal.surface.save"), this.note(w(sub))]);
   };

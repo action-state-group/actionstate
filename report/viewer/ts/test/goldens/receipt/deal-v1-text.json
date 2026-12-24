@@ -1588,7 +1588,7 @@
    },
    {
     "at": ".cv-muted data-expect=77ef060bf6f65be976ca09d27fb8664c0cf169d61459f91e25edd0154a9ba371",
-    "text": "Expect: VALID, proof fingerprint 77ef060b…a371 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 77ef060b…a371 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-a34da1fe7277a53b.bundle.json",
@@ -2155,7 +2155,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -3731,7 +3731,7 @@
    },
    {
     "at": ".cv-muted data-expect=77ef060bf6f65be976ca09d27fb8664c0cf169d61459f91e25edd0154a9ba371",
-    "text": "Expect: VALID, proof fingerprint 77ef060b…a371 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 77ef060b…a371 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-a34da1fe7277a53b.bundle.json",
@@ -4254,7 +4254,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -5834,7 +5834,7 @@
    },
    {
     "at": ".cv-muted data-expect=77ef060bf6f65be976ca09d27fb8664c0cf169d61459f91e25edd0154a9ba371",
-    "text": "Expect: VALID, proof fingerprint 77ef060b…a371 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 77ef060b…a371 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-a34da1fe7277a53b.bundle.json",
@@ -6357,7 +6357,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7537,7 +7537,7 @@
    },
    {
     "at": ".cv-muted data-expect=575884768ea178f78944282492f07ee9344075b7ffaf175d699c5ceff0f242de",
-    "text": "Expect: VALID, proof fingerprint 57588476…42de (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 57588476…42de (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-276cde18caee7fe4.bundle.json",
@@ -7735,7 +7735,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8741,7 +8741,7 @@
    },
    {
     "at": ".cv-muted data-expect=575884768ea178f78944282492f07ee9344075b7ffaf175d699c5ceff0f242de",
-    "text": "Expect: VALID, proof fingerprint 57588476…42de (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 57588476…42de (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-276cde18caee7fe4.bundle.json",
@@ -8931,7 +8931,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9945,7 +9945,7 @@
    },
    {
     "at": ".cv-muted data-expect=575884768ea178f78944282492f07ee9344075b7ffaf175d699c5ceff0f242de",
-    "text": "Expect: VALID, proof fingerprint 57588476…42de (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 57588476…42de (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-276cde18caee7fe4.bundle.json",
@@ -10135,7 +10135,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11417,7 +11417,7 @@
    },
    {
     "at": ".cv-muted data-expect=0768a46621b80fd9938cdf71fc92e72c16e082eda4aa13c82bc1e30d7faebbcc",
-    "text": "Expect: VALID, proof fingerprint 0768a466…bbcc (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 0768a466…bbcc (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
@@ -11870,7 +11870,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13156,7 +13156,7 @@
    },
    {
     "at": ".cv-muted data-expect=0768a46621b80fd9938cdf71fc92e72c16e082eda4aa13c82bc1e30d7faebbcc",
-    "text": "Expect: VALID, proof fingerprint 0768a466…bbcc (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 0768a466…bbcc (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
@@ -13609,7 +13609,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14895,7 +14895,7 @@
    },
    {
     "at": ".cv-muted data-expect=0768a46621b80fd9938cdf71fc92e72c16e082eda4aa13c82bc1e30d7faebbcc",
-    "text": "Expect: VALID, proof fingerprint 0768a466…bbcc (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 0768a466…bbcc (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
@@ -15348,7 +15348,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16565,7 +16565,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -16802,7 +16802,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18003,7 +18003,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -18224,7 +18224,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19429,7 +19429,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -19650,7 +19650,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20960,7 +20960,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -21197,7 +21197,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22398,7 +22398,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -22619,7 +22619,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23824,7 +23824,7 @@
    },
    {
     "at": ".cv-muted data-expect=d41c64ad12f4eef3c6d83fabf8f6552771480e383d66e4d5e07c48eb85f49083",
-    "text": "Expect: VALID, proof fingerprint d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) d41c64ad…9083 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-c676526ac47e3688.bundle.json",
@@ -24045,7 +24045,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25335,7 +25335,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -25572,7 +25572,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26773,7 +26773,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -26994,7 +26994,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28199,7 +28199,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -28420,7 +28420,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29776,7 +29776,7 @@
    },
    {
     "at": ".cv-muted data-expect=f860ab9f67a1be25a5be39767effee70a88e3ec72b7c9b430d82ecb3f1d70981",
-    "text": "Expect: VALID, proof fingerprint f860ab9f…0981 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) f860ab9f…0981 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -30064,7 +30064,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31335,7 +31335,7 @@
    },
    {
     "at": ".cv-muted data-expect=f860ab9f67a1be25a5be39767effee70a88e3ec72b7c9b430d82ecb3f1d70981",
-    "text": "Expect: VALID, proof fingerprint f860ab9f…0981 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) f860ab9f…0981 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -31603,7 +31603,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32878,7 +32878,7 @@
    },
    {
     "at": ".cv-muted data-expect=f860ab9f67a1be25a5be39767effee70a88e3ec72b7c9b430d82ecb3f1d70981",
-    "text": "Expect: VALID, proof fingerprint f860ab9f…0981 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) f860ab9f…0981 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -33146,7 +33146,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34628,7 +34628,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -35026,7 +35026,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36426,7 +36426,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -36800,7 +36800,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38204,7 +38204,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -38578,7 +38578,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -39769,7 +39769,7 @@
    },
    {
     "at": ".cv-muted data-expect=b8430a55fe0c9cc0dc35ef4054b7e75d2fb7c80bc75e523bf76e41e9521b0f35",
-    "text": "Expect: VALID, proof fingerprint b8430a55…0f35 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b8430a55…0f35 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -39947,7 +39947,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41065,7 +41065,7 @@
    },
    {
     "at": ".cv-muted data-expect=b8430a55fe0c9cc0dc35ef4054b7e75d2fb7c80bc75e523bf76e41e9521b0f35",
-    "text": "Expect: VALID, proof fingerprint b8430a55…0f35 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b8430a55…0f35 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -41243,7 +41243,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42361,7 +42361,7 @@
    },
    {
     "at": ".cv-muted data-expect=b8430a55fe0c9cc0dc35ef4054b7e75d2fb7c80bc75e523bf76e41e9521b0f35",
-    "text": "Expect: VALID, proof fingerprint b8430a55…0f35 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b8430a55…0f35 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -42539,7 +42539,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43708,7 +43708,7 @@
    },
    {
     "at": ".cv-muted data-expect=f7a3cd5fe96f7c95e6c80b3845e88cf491d6d1eeae392eed0f066f949f06b43b",
-    "text": "Expect: VALID, proof fingerprint f7a3cd5f…b43b (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) f7a3cd5f…b43b (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -43929,7 +43929,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45094,7 +45094,7 @@
    },
    {
     "at": ".cv-muted data-expect=f7a3cd5fe96f7c95e6c80b3845e88cf491d6d1eeae392eed0f066f949f06b43b",
-    "text": "Expect: VALID, proof fingerprint f7a3cd5f…b43b (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) f7a3cd5f…b43b (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -45315,7 +45315,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46480,7 +46480,7 @@
    },
    {
     "at": ".cv-muted data-expect=f7a3cd5fe96f7c95e6c80b3845e88cf491d6d1eeae392eed0f066f949f06b43b",
-    "text": "Expect: VALID, proof fingerprint f7a3cd5f…b43b (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) f7a3cd5f…b43b (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -46701,7 +46701,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48098,7 +48098,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -48496,7 +48496,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49888,7 +49888,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -50262,7 +50262,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51658,7 +51658,7 @@
    },
    {
     "at": ".cv-muted data-expect=b0a83616cf4865685ae31d05e4942b082e25f06c5fa6287ffcf14a9df7f8923e",
-    "text": "Expect: VALID, proof fingerprint b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b0a83616…923e (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-38f50466043ee5f5.bundle.json",
@@ -52032,7 +52032,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53506,7 +53506,7 @@
    },
    {
     "at": ".cv-muted data-expect=e723b827287ec18cf40fd35899af502a0bd7edfaf5cb5c2a0d2d14f716f407c1",
-    "text": "Expect: VALID, proof fingerprint e723b827…07c1 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) e723b827…07c1 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
@@ -53904,7 +53904,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55296,7 +55296,7 @@
    },
    {
     "at": ".cv-muted data-expect=e723b827287ec18cf40fd35899af502a0bd7edfaf5cb5c2a0d2d14f716f407c1",
-    "text": "Expect: VALID, proof fingerprint e723b827…07c1 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) e723b827…07c1 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
@@ -55670,7 +55670,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57066,7 +57066,7 @@
    },
    {
     "at": ".cv-muted data-expect=e723b827287ec18cf40fd35899af502a0bd7edfaf5cb5c2a0d2d14f716f407c1",
-    "text": "Expect: VALID, proof fingerprint e723b827…07c1 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) e723b827…07c1 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
@@ -57440,7 +57440,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58914,7 +58914,7 @@
    },
    {
     "at": ".cv-muted data-expect=b4a4193683b7a5029ec6a089ead759b8ed04d22dacbcace7b394596d2f5eb3d6",
-    "text": "Expect: VALID, proof fingerprint b4a41936…b3d6 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b4a41936…b3d6 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-cb773b356939712d.bundle.json",
@@ -59312,7 +59312,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60704,7 +60704,7 @@
    },
    {
     "at": ".cv-muted data-expect=b4a4193683b7a5029ec6a089ead759b8ed04d22dacbcace7b394596d2f5eb3d6",
-    "text": "Expect: VALID, proof fingerprint b4a41936…b3d6 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b4a41936…b3d6 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-cb773b356939712d.bundle.json",
@@ -61078,7 +61078,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62474,7 +62474,7 @@
    },
    {
     "at": ".cv-muted data-expect=b4a4193683b7a5029ec6a089ead759b8ed04d22dacbcace7b394596d2f5eb3d6",
-    "text": "Expect: VALID, proof fingerprint b4a41936…b3d6 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) b4a41936…b3d6 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-cb773b356939712d.bundle.json",
@@ -62848,7 +62848,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64370,7 +64370,7 @@
    },
    {
     "at": ".cv-muted data-expect=1f7738167fd959a8c700c6f8ee37994df2c3c031162f17e1f610f06c28cf6a03",
-    "text": "Expect: VALID, proof fingerprint 1f773816…6a03 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 1f773816…6a03 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -64756,7 +64756,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66177,7 +66177,7 @@
    },
    {
     "at": ".cv-muted data-expect=1f7738167fd959a8c700c6f8ee37994df2c3c031162f17e1f610f06c28cf6a03",
-    "text": "Expect: VALID, proof fingerprint 1f773816…6a03 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 1f773816…6a03 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -66539,7 +66539,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -67964,7 +67964,7 @@
    },
    {
     "at": ".cv-muted data-expect=1f7738167fd959a8c700c6f8ee37994df2c3c031162f17e1f610f06c28cf6a03",
-    "text": "Expect: VALID, proof fingerprint 1f773816…6a03 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 1f773816…6a03 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-dceebd17786b9274.bundle.json",
@@ -68326,7 +68326,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -69848,7 +69848,7 @@
    },
    {
     "at": ".cv-muted data-expect=26565cfdf50e9c60e38614ef4fea98f08a34f4de8e2a1a190c898c1ff5557c55",
-    "text": "Expect: VALID, proof fingerprint 26565cfd…7c55 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 26565cfd…7c55 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-8133aed50e2e9515.bundle.json",
@@ -70234,7 +70234,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -71655,7 +71655,7 @@
    },
    {
     "at": ".cv-muted data-expect=26565cfdf50e9c60e38614ef4fea98f08a34f4de8e2a1a190c898c1ff5557c55",
-    "text": "Expect: VALID, proof fingerprint 26565cfd…7c55 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 26565cfd…7c55 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-8133aed50e2e9515.bundle.json",
@@ -72017,7 +72017,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73442,7 +73442,7 @@
    },
    {
     "at": ".cv-muted data-expect=26565cfdf50e9c60e38614ef4fea98f08a34f4de8e2a1a190c898c1ff5557c55",
-    "text": "Expect: VALID, proof fingerprint 26565cfd…7c55 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 26565cfd…7c55 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-8133aed50e2e9515.bundle.json",
@@ -73804,7 +73804,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75286,7 +75286,7 @@
    },
    {
     "at": ".cv-muted data-expect=561d764370aced9cf99f677720be74982103214bdc399cac9adafc77fd9c84ba",
-    "text": "Expect: VALID, proof fingerprint 561d7643…84ba (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 561d7643…84ba (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
@@ -75688,7 +75688,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77080,7 +77080,7 @@
    },
    {
     "at": ".cv-muted data-expect=561d764370aced9cf99f677720be74982103214bdc399cac9adafc77fd9c84ba",
-    "text": "Expect: VALID, proof fingerprint 561d7643…84ba (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 561d7643…84ba (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
@@ -77458,7 +77458,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78854,7 +78854,7 @@
    },
    {
     "at": ".cv-muted data-expect=561d764370aced9cf99f677720be74982103214bdc399cac9adafc77fd9c84ba",
-    "text": "Expect: VALID, proof fingerprint 561d7643…84ba (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 561d7643…84ba (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
@@ -79232,7 +79232,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80174,7 +80174,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -80529,7 +80529,7 @@
    },
    {
     "at": ".cv-muted data-expect=33066a3b0a803aea0edf1dca09f452a2db977e3183b9686126037f3d66c3a8ea",
-    "text": "Expect: VALID, proof fingerprint 33066a3b…a8ea (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 33066a3b…a8ea (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-1e6c6305febe932d.bundle.json",
@@ -80821,7 +80821,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -81702,7 +81702,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -82057,7 +82057,7 @@
    },
    {
     "at": ".cv-muted data-expect=33066a3b0a803aea0edf1dca09f452a2db977e3183b9686126037f3d66c3a8ea",
-    "text": "Expect: VALID, proof fingerprint 33066a3b…a8ea (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 33066a3b…a8ea (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-1e6c6305febe932d.bundle.json",
@@ -82349,7 +82349,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83230,7 +83230,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -83585,7 +83585,7 @@
    },
    {
     "at": ".cv-muted data-expect=33066a3b0a803aea0edf1dca09f452a2db977e3183b9686126037f3d66c3a8ea",
-    "text": "Expect: VALID, proof fingerprint 33066a3b…a8ea (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 33066a3b…a8ea (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-1e6c6305febe932d.bundle.json",
@@ -83877,7 +83877,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84742,7 +84742,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -85097,7 +85097,7 @@
    },
    {
     "at": ".cv-muted data-expect=66a5751634319bb14555881e59655eb6e3d91e37329f26897a72c1cd0d5f47ca",
-    "text": "Expect: VALID, proof fingerprint 66a57516…47ca (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 66a57516…47ca (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-338fed3cf52747a9.bundle.json",
@@ -85389,7 +85389,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86254,7 +86254,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -86609,7 +86609,7 @@
    },
    {
     "at": ".cv-muted data-expect=66a5751634319bb14555881e59655eb6e3d91e37329f26897a72c1cd0d5f47ca",
-    "text": "Expect: VALID, proof fingerprint 66a57516…47ca (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 66a57516…47ca (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-338fed3cf52747a9.bundle.json",
@@ -86901,7 +86901,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87766,7 +87766,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -88121,7 +88121,7 @@
    },
    {
     "at": ".cv-muted data-expect=66a5751634319bb14555881e59655eb6e3d91e37329f26897a72c1cd0d5f47ca",
-    "text": "Expect: VALID, proof fingerprint 66a57516…47ca (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 66a57516…47ca (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-338fed3cf52747a9.bundle.json",
@@ -88413,7 +88413,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89389,7 +89389,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -89744,7 +89744,7 @@
    },
    {
     "at": ".cv-muted data-expect=30e8e1c4c3196c2befe758046e35b48771689ede97c9eec9b23a19b491b85720",
-    "text": "Expect: VALID, proof fingerprint 30e8e1c4…5720 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 30e8e1c4…5720 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-ede291028edfc51c.bundle.json",
@@ -90075,7 +90075,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91055,7 +91055,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -91410,7 +91410,7 @@
    },
    {
     "at": ".cv-muted data-expect=30e8e1c4c3196c2befe758046e35b48771689ede97c9eec9b23a19b491b85720",
-    "text": "Expect: VALID, proof fingerprint 30e8e1c4…5720 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 30e8e1c4…5720 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-ede291028edfc51c.bundle.json",
@@ -91741,7 +91741,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92721,7 +92721,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -93076,7 +93076,7 @@
    },
    {
     "at": ".cv-muted data-expect=30e8e1c4c3196c2befe758046e35b48771689ede97c9eec9b23a19b491b85720",
-    "text": "Expect: VALID, proof fingerprint 30e8e1c4…5720 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 30e8e1c4…5720 (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-ede291028edfc51c.bundle.json",
@@ -93407,7 +93407,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94627,7 +94627,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -94986,7 +94986,7 @@
    },
    {
     "at": ".cv-muted data-expect=a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f",
-    "text": "Expect: VALID, proof fingerprint a0ea9af1…1b0f (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) a0ea9af1…1b0f (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-caf9ab2698387685.bundle.json",
@@ -95533,7 +95533,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96749,7 +96749,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -97108,7 +97108,7 @@
    },
    {
     "at": ".cv-muted data-expect=a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f",
-    "text": "Expect: VALID, proof fingerprint a0ea9af1…1b0f (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) a0ea9af1…1b0f (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-caf9ab2698387685.bundle.json",
@@ -97655,7 +97655,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -98871,7 +98871,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "For your bank, support or a challenge."
+    "text": "For an outside review."
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
@@ -99230,7 +99230,7 @@
    },
    {
     "at": ".cv-muted data-expect=a0ea9af1982798391f65ffceb6114086d084c0f0575f0baa075f191f2fa91b0f",
-    "text": "Expect: VALID, proof fingerprint a0ea9af1…1b0f (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) a0ea9af1…1b0f (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-caf9ab2698387685.bundle.json",
@@ -99777,7 +99777,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101061,7 +101061,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -101298,7 +101298,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -102550,7 +102550,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -102771,7 +102771,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104027,7 +104027,7 @@
    },
    {
     "at": ".cv-muted data-expect=724697a1066de013d9c29caa0fb8fab4f742b6f8fd1c8198699bd77b46c457af",
-    "text": "Expect: VALID, proof fingerprint 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
+    "text": "Expect: VALID, proof fingerprint (bundle_digest) 724697a1…57af (a new report of the same deal is a new file with a new code; adding a countersignature does not change it)."
    },
    {
     "at": ".cv-rcpt-button data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
@@ -104248,7 +104248,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 402b9697… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 ac852391… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
