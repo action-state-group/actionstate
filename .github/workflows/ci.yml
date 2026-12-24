@@ -385,6 +385,12 @@ jobs:
             python evidencebook/test/interop/python-aac/verify_bundle.py "$interop_dir/bundle.record-changed.json"
           expect_reject "Python cll, a changed body digest" "interval range proof" \
             python evidencebook/test/interop/python-cll/verify_bundle.py "$interop_dir/bundle.digest-changed.json"
+          # The certificate states the log's leaf format: another one, or a null, is not read as the old format.
+          for leaf in '"cll-02"' null; do
+            jq -c --argjson leaf "$leaf" '.completeness_certificate.leaf = $leaf' "$interop_dir/bundle.json" > "$interop_dir/bundle.leaf-changed.json"
+            expect_reject "Python cll, leaf format $leaf" "interval range proof\|is not a string" \
+              python evidencebook/test/interop/python-cll/verify_bundle.py "$interop_dir/bundle.leaf-changed.json"
+          done
       - name: Verify a Python-produced bundle with this module (and refuse a tampered one)
         shell: bash
         run: |

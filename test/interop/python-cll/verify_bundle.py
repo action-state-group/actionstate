@@ -44,7 +44,9 @@ if decoded.mmr_size != checkpoint["mmr_size"] or decoded.root != checkpoint["roo
 
 root = bytes.fromhex(decoded.root)
 rp = certificate["range_proof"]
-leaf_format = certificate.get("leaf")  # the log's leaf format; absent in a certificate from before it was stated
+leaf_format = certificate.get("leaf")  # absent in a certificate from before the log's leaf format was stated
+if "leaf" in certificate and not isinstance(leaf_format, str):
+    fail(f"leaf format {leaf_format!r} is not a string")
 range_proof = RangeProof(v=1, kind="range", size=rp["size"], from_index=rp["from_index"], to_index=rp["to_index"], witness=tuple(rp["witness"]))
 if rp["size"] != decoded.mmr_size or not verify_range(root, rp["size"], rp["from_index"], rp["to_index"], [bytes.fromhex(d) for d in certificate["body_digests"]], range_proof, leaf_format=leaf_format):
     fail("interval range proof")
