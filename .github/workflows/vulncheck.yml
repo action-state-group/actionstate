@@ -49,10 +49,11 @@ jobs:
         id: list
         run: |
           set -euo pipefail
-          files=$(git ls-files 'go.mod' '*/go.mod')
-          test -n "$files"
+          files=()
+          while IFS= read -r -d '' f; do files+=("$f"); done < <(git ls-files -z 'go.mod' '*/go.mod')
+          test "${#files[@]}" -gt 0
           versions=""
-          for f in $files; do
+          for f in "${files[@]}"; do
             version=$(sed -n 's/^toolchain go//p' "$f")
             [ -n "$version" ] || version=$(sed -n 's/^go //p' "$f")
             echo "$f: ${version:-none}"
@@ -62,7 +63,7 @@ jobs:
             echo "::error::the go.mod files above name different Go versions"
             exit 1
           fi
-          echo "list=$(printf '%s\n' "$files" | jq -Rcn '[inputs | sub("/?go\\.mod$"; "") | if . == "" then "." else . end]')" >> "$GITHUB_OUTPUT"
+          echo "list=$(printf '%s\0' "${files[@]}" | jq -Rsc 'split("\u0000") | map(select(length > 0) | sub("/?go\\.mod$"; "") | if . == "" then "." else . end)')" >> "$GITHUB_OUTPUT"
 
   scan:
     name: scan ${{ matrix.module }}

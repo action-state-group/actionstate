@@ -20,6 +20,11 @@ export GOTOOLCHAIN=$want
 have=$(go env GOVERSION)
 test "$have" = "$want" || { echo "go.mod names $want; running $have" >&2; exit 1; }
 
+# `./...` leaves out the packages of go.mod's tool lines. A release builds some of
+# them (capsule-engine, at the engine version plugin/go requires), so they are
+# scanned at the versions this module requires.
+tools=$(go list tool)
+
 bin=$(mktemp -d)
 trap 'rm -rf -- "$bin"' EXIT
 # Built for this machine, then run once per target. Its version is fixed here and
@@ -27,5 +32,5 @@ trap 'rm -rf -- "$bin"' EXIT
 GOBIN="$bin" go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
 for target in "${TARGETS[@]}"; do
   echo "== $target"
-  GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0 "$bin/govulncheck" ./...
+  GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0 "$bin/govulncheck" ./... $tools
 done
