@@ -830,6 +830,9 @@ body.cv-kit { margin: 0; }
 /* The provider's file name is its record's 64-character id: its command scrolls rather than splitting the name (#1170). */
 [data-receipt-module="capsuleviewer.receipt.provider/v0"] [data-technical-details] .cv-rcpt-check { grid-template-columns: minmax(0,1fr); }
 [data-receipt-module="capsuleviewer.receipt.provider/v0"] [data-technical-details] .cv-rcpt-command, [data-receipt-module="capsuleviewer.receipt.provider/v0"] [data-technical-details] .cv-rcpt-command code { justify-self: stretch; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+/* The provider's tiles end where the boxes below end (actionstate#3001): the kit's auto-fill keeps empty columns. Narrow
+   containers keep the kit's one column. */
+@container (min-width: 24.0625rem) { [data-receipt-module="capsuleviewer.receipt.provider/v0"] .cv-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); } }
 [data-receipt-module] .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) 18px; gap: 0 8px; align-items: center; }
 [data-receipt-module] .td-head { font-size: 12px; color: var(--cv-color-text-muted); margin: 0; }
 [data-receipt-module] .td-recs.td-deal [data-records=coverage]>li>details>[data-td-cell=body] { padding: 0 0 10px; }
