@@ -61,9 +61,12 @@ software must match the sellers': both take it from the same release set.
 
 - **No dispute.** The sellers refuse a dispute, and a buyer on this path starts no adjudicator.
 - **No inbox.** Every file goes by a direct call, so both sides must be online.
-- **Your domain is not the sellers' name.** Each seller's entry still identifies it as `alder.test` or `kestrel.test`,
-  because the demo buyer accepts only that name. So you cannot yet list these sellers in a public registry under your own
-  domain.
+- **The sellers keep test names.** Each seller's own entry identifies it as `alder.test` or `kestrel.test`, because the
+  demo buyer accepts only that name, and the kit has no setting for it. A public listing under your own domain is a
+  separate static tree that you build and host yourself: [`../listing/build.py`](../listing/README.md) with
+  `--publisher <your domain>`, `--source alder=https://alder-svc.<your zone>` and
+  `--source kestrel=https://kestrel-svc.<your zone>`. It lists them under its own made-up names (Aldermoss and
+  Kestrelwick Badge Works).
 - **The buyer's screens say the sellers are run by Action State.** They say so for every seller on this path, yours too.
 - **Both sellers, under one zone.** You cannot host one of them alone.
 
