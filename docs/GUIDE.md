@@ -12,12 +12,14 @@ it. The API reference is the package documentation on pkg.go.dev:
 Every Example below renders there with its output, from v0.9.0 for the root
 module and `report/v0.3.0` for the report module. Path 4's Example renders
 from v0.13.0, Path 5's from the first release after v0.13.3, and package `agentact`'s
-from the first release after v0.26.0. To run them from a
+from the first release after v0.26.0. `Example (Staple)` is
+the exception: its package holds only test files, so read it on GitHub. To run them from a
 checkout:
 
 ```bash
 # in a capsule-evidence checkout:
 go -C go test -run 'Example_joinTheLoop|ExampleBook_SealResult|ExampleBook_Respond' -v ./store
+# in an actionstate checkout:
 go -C deal/go test -run 'ExampleEvaluatePack|Example_staple|Example_admitAPeer' -v ./agentact ./agentactexample
 ```
 
