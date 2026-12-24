@@ -90,11 +90,14 @@ and `ARD_ADJUDICATOR_URL=https://<their name>/mcp` set, behind a TLS proxy that 
 port (`ARD_STAGE_PORT` + 22, 47503 by default) with the Host header unchanged, and `/adjudicator/rules` to `ARD_STAGE_PORT`. To take disputes:
 
 1. Put the same `ARD_ADJUDICATOR_URL` in `.env` and run `docker compose up -d`.
-2. For a deal whose agreement names the adjudicator at that address, Kestrel then records a delivery of 150 of 200 (the
-   demo's short delivery) and takes the dispute. Every other deal ships in full and takes none.
+2. On a deal whose agreement names the adjudicator at that address, both sellers take a dispute. Kestrel records a
+   delivery of 150 of 200 (the demo's short delivery); Alder ships in full. On every other deal, both ship in full and
+   take none.
 
-When a deal is disputed, the seller sends that adjudicator the deal's full books. The adjudicator's private key stays on
-the buyer's host.
+When a deal is disputed, the seller sends that adjudicator its full records of that deal, including its copy of the
+buyer's. The buyer runs this adjudicator, so it is not independent of them: set this only for a buyer you trust. A ruling
+against a seller counts on the History card it shows every buyer. The adjudicator's private key stays on the buyer's
+host.
 
 ## Keeping it
 

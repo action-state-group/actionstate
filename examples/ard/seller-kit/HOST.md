@@ -17,7 +17,7 @@ This page lists everything the two demo sellers need from you.
 | Out | 443 | the witness at `witness.agentactioncapsule.org`, run by Action State, which time-stamps each seller's checkpoints: it receives hashes, log sizes and times only, never what a deal says |
 | Out | 443 | Caddy's certificate authority (`letsencrypt.org`); while the image builds, GitHub, `mirror.gcr.io` and PyPI |
 | Out | 80 | Debian's package mirror, while the image builds |
-| Out | 443 | only with `ARD_ADJUDICATOR_URL` set: the adjudicator at that address, which receives a disputed deal's full books |
+| Out | 443 | only with `ARD_ADJUDICATOR_URL` set: the adjudicator at that address, which the buyer runs and which receives the seller's full records of a disputed deal |
 
 Nothing else. The sellers' own port (8080) stays inside Docker.
 
