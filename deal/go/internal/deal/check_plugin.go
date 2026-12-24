@@ -97,13 +97,22 @@ func adoptContractPin(p *cli.Profile) *checkContract {
 // adapterPinFile is the file `check-adapter --inner-pin` names: today's
 // rules checker pin file, with the executable's SHA-256 written in it.
 type adapterPinFile struct {
-	Command           []string                        `json:"command"`
-	SHA256            string                          `json:"sha256"`
-	Timeout           string                          `json:"timeout,omitempty"`
-	Kind              string                          `json:"kind,omitempty"`
-	DefinitionDigest  string                          `json:"definition_digest,omitempty"`
-	DefinitionDigests []string                        `json:"definition_digests,omitempty"`
-	Roles             map[string]cli.ProfileRulesRole `json:"roles,omitempty"`
+	Command           []string                  `json:"command"`
+	SHA256            string                    `json:"sha256"`
+	Timeout           string                    `json:"timeout,omitempty"`
+	Kind              string                    `json:"kind,omitempty"`
+	DefinitionDigest  string                    `json:"definition_digest,omitempty"`
+	DefinitionDigests []string                  `json:"definition_digests,omitempty"`
+	Roles             map[string]adapterPinRole `json:"roles,omitempty"`
+}
+
+// adapterPinRole is one side's entry of a pin file's roles, by the names the
+// file uses: the core's type names them for its YAML profile alone, so a JSON
+// decode of it takes none of the digest members.
+type adapterPinRole struct {
+	Pack              string   `json:"pack,omitempty"`
+	DefinitionDigest  string   `json:"definition_digest,omitempty"`
+	DefinitionDigests []string `json:"definition_digests,omitempty"`
 }
 
 // adapterArgs reads `check-adapter --inner-pin FILE --inner-pin-sha256 HEX`
@@ -153,7 +162,13 @@ func adapterInnerPin(command []string) (cli.ProfileRulesChecker, error) {
 	if _, err = cli.RulesTimeout(f.Timeout); err != nil {
 		return cli.ProfileRulesChecker{}, err
 	}
-	pin := cli.ProfileRulesChecker{Command: f.Command, SHA256: f.SHA256, Timeout: f.Timeout, Kind: f.Kind, Roles: f.Roles}
+	pin := cli.ProfileRulesChecker{Command: f.Command, SHA256: f.SHA256, Timeout: f.Timeout, Kind: f.Kind}
+	for role, r := range f.Roles {
+		if pin.Roles == nil {
+			pin.Roles = map[string]cli.ProfileRulesRole{}
+		}
+		pin.Roles[role] = cli.ProfileRulesRole(r)
+	}
 	if len(f.DefinitionDigests) > 0 {
 		pin.DefinitionDigests = f.DefinitionDigests
 	} else {
@@ -571,7 +586,7 @@ func (s *dealSession) contractGate(ctx context.Context, c *cobra.Command, dealID
 		return nil, err
 	}
 	g := &sendGate{checker: checker, actionDigest: actionDigest, record: map[string]any{
-		"action_name": name, "deal_id": dealID, "check_id": in.check, "payload_digest": payloadDigest, "action_digest": actionDigest, "argv_digest": "sha256:" + gateSHA256Hex(argvJSON)}}
+		"action_name": name, "deal_id": dealID, "check_id": in.check, "journal_events": len(events), "payload_digest": payloadDigest, "action_digest": actionDigest, "argv_digest": "sha256:" + gateSHA256Hex(argvJSON)}}
 
 	// seal writes the not-run record, and prints what the person or agent
 	// needs: the answer's id and, for a hold, the answer's own record.
@@ -590,12 +605,24 @@ func (s *dealSession) contractGate(ctx context.Context, c *cobra.Command, dealID
 			out["next"] = "the check asked a person: have them run `capsulectl record answer --check FILE --allow|--refuse --reason TEXT --out APPROVAL` on their own profile, with the check_answer above saved as FILE, then run this command again with --approval APPROVAL"
 		}
 		var result any = out
-		if decision == cli.DecisionAskHuman && slices.ContainsFunc(reasons, notShownReason) {
+		if decision == cli.DecisionAskHuman {
 			// The person hears that nothing was paid and why, never the
-			// finding count (evidencebook#2756).
-			out["next"] = fmt.Sprintf("run `deal check` again now and show the person its card with this sentence. %v", out["next"])
+			// finding count (evidencebook#2756). Our adapter's own hold is
+			// answered in chat: a new card and their yes, which the adapter
+			// then allows. Any other check's, and ours when it still asks
+			// after that, takes their signed answer (actionstate#3037).
+			say := "say.settle.held_not_shown"
+			if ourRulesHold(s.contract.pin.Command, reasons) && !heldAfterAnAnswer(ctx, checker.Log, events, dealID, name, in.check) {
+				out["next"] = "run `deal check` again now and show the person its card with this sentence; after their yes, run this command again with that check's id"
+			} else {
+				say = "say.settle.needs_signature"
+				if len(s.contract.pin.ApproverKeys) == 0 {
+					say = "say.settle.needs_key"
+				}
+				out["next"] = "tell the person only the sentence. If they want to go ahead, save the check_answer above to a file, tell them where it is, and walk them through \"A held payment that needs a signature\" in the deal skill's references/setup.md: they sign it on their own profile, never you. Then run this command again with --approval APPROVAL"
+			}
 			result = cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
-				return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line("say.settle.held_not_shown", nil)}
+				return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line(say, nil)}
 			})
 		}
 		if oerr := cli.Output(c, result); oerr != nil {
@@ -774,4 +801,79 @@ func (s *dealSession) replayedApproval(ctx context.Context, c *cobra.Command, st
 // not show (mapRulesAnswer), as the gate words it: the code, then its text.
 func notShownReason(r string) bool {
 	return strings.HasPrefix(r, "rules_escalate: ") || strings.HasPrefix(r, "not_evaluable: ")
+}
+
+// adapterSelf is this program: our check-adapter is the pin's command being
+// this very file, whatever it is named.
+var adapterSelf = os.Executable
+
+func isThisProgram(path string) bool {
+	self, err := adapterSelf()
+	if err != nil {
+		return false
+	}
+	a, aerr := os.Stat(self)
+	b, berr := os.Stat(path)
+	return aerr == nil && berr == nil && os.SameFile(a, b)
+}
+
+// ourRulesHold says whether a hold is our check-adapter's over the rules alone:
+// the pin runs the adapter (never told from the reason codes, which any plugin
+// can reuse) and every reason is one a new card can show.
+func ourRulesHold(command, reasons []string) bool {
+	return len(command) > 1 && isThisProgram(command[0]) && command[1] == checkAdapterName &&
+		len(reasons) > 0 && !slices.ContainsFunc(reasons, func(r string) bool { return !notShownReason(r) })
+}
+
+// heldAfterAnAnswer says whether the card this send runs under (check) was made
+// after an earlier hold of this action and the person said yes to it: they have
+// answered in chat once, and are not asked to again. Each hold's record says how
+// long the deal's journal was then (journal_events); one without it counts from
+// the start, and a log that cannot be read counts as answered, so the stricter
+// path is taken.
+func heldAfterAnAnswer(ctx context.Context, log cli.CheckLog, events []sealedEvent, dealID, action, check string) bool {
+	heldAt := -1 // the journal's length at the first such hold
+	err := log.Entries(ctx, func(_ string, rec emitartifact.Record) bool {
+		for _, a := range rec.Artifacts {
+			var p struct {
+				Kind     string `json:"kind"`
+				Deal     string `json:"deal_id"`
+				Action   string `json:"action_name"`
+				Check    string `json:"check_id"`
+				Decision string `json:"decision"`
+				Events   int    `json:"journal_events"`
+			}
+			if a.Name == "payload" && json.Unmarshal(a.Content, &p) == nil && p.Kind == "check-action-record/v0" &&
+				p.Deal == dealID && p.Action == action && p.Decision == cli.DecisionAskHuman && p.Check != check &&
+				(heldAt < 0 || p.Events < heldAt) {
+				heldAt = p.Events
+			}
+		}
+		return false
+	})
+	if err != nil {
+		return true
+	}
+	if heldAt < 0 {
+		return false
+	}
+	current, card := false, ""
+	for i, se := range events {
+		switch {
+		case se.Digest == check:
+			current = true
+		case current && card == "" && se.Event.Check != nil:
+			if i < heldAt {
+				return false // the card was made before anything was held
+			}
+			card = se.CapsuleID
+		case card != "":
+			// A check that passed is approved by the standing intent: no one
+			// was asked, so it is not their answer.
+			if a := se.Event.Approval; a != nil && a.Check == card && a.Proceed && a.Approver != "standing_intent" {
+				return true
+			}
+		}
+	}
+	return false
 }

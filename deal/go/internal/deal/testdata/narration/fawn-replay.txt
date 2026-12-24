@@ -7,7 +7,7 @@ Why I'm asking: first time they get your details.
 Next: I'll ask you again before paying.
 <Hold> <Share>
 [approval: line]
-Got it, you OK'd sharing your contact details. Going ahead now.
+Got it, you OK'd sharing your contact details. I'll share them next.
 [disclosure: silent]
 [check pay: ask]
 PAUSED FOR YOU
@@ -16,7 +16,7 @@ $1.75 + $0.15 tax and fees · on the card rail · refundable · within your $2 p
 Why I'm asking: I said I'd check with you before paying.
 <Hold> <Pay $1.90>
 [approval: line]
-Got it, you OK'd paying $1.90. Paying now.
+Got it, you OK'd paying $1.90. I'll make the payment next.
 [act: report]
 Done: Fawn Sticker, $1.90, within your $2 per-order limit.
 You OK'd 2 things on the way: sharing your details and paying $1.90.

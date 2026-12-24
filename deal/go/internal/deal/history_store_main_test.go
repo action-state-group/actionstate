@@ -31,6 +31,7 @@ func TestMain(m *testing.M) {
 	systemProbe = func(string) ([]net.IP, error) { return nil, nil }
 	InstallDealHooks()
 	selfVerifyBinary = builtPluginVerify
+	adapterSelf = builtPluginVerify
 	nameProcessAsDealPlugin()
 	os.Exit(testtmp.Run(m))
 }

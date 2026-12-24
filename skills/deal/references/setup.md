@@ -67,10 +67,22 @@ their own machine, never yours:
    upgraded the program it runs: then use the new file's hash.
 
    ```sh
-   P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"command":["%s/capsulectl-actionstate","check","--emit","external-check-result/v0","--pack","asg/everyday/0.3.8","--unchecked-caps","per_action,window"],"sha256":"%s"}\n' "$P" "$( (sha256sum "$P/capsulectl-actionstate" 2>/dev/null || shasum -a 256 "$P/capsulectl-actionstate") | cut -c1-64)" > "$D/rules-check.json"
+   P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"command":["%s/capsulectl-actionstate","check","--emit","external-check-result/v0","--unchecked-caps","per_action,window"],"sha256":"%s","definition_digest":"ac7697061fd1c50177000648e2458f6236068679fc67ae924870ee8fb1cd8488","roles":{"buyer":{"pack":"asg/everyday/0.3.8","definition_digest":"ac7697061fd1c50177000648e2458f6236068679fc67ae924870ee8fb1cd8488"},"seller":{"pack":"asg/seller/0.1.6","definition_digest":"5e112a7f5136e2193adb177605dfad10b7b0753a2de93ed72e446695b7acc56a"}}}\n' "$P" "$( (sha256sum "$P/capsulectl-actionstate" 2>/dev/null || shasum -a 256 "$P/capsulectl-actionstate") | cut -c1-64)" > "$D/rules-check.json"
    P=~/.local/lib/capsulectl/plugins; D=~/.local/share/capsule-deal; printf '{"protocol":"check-plugin/v0","command":["%s/capsulectl-deal","check-adapter","--inner-pin","%s/rules-check.json","--inner-pin-sha256","%s"],"send_payload":true,"approver_keys":["%s"]}\n' "$P" "$D" "$( (sha256sum "$D/rules-check.json" 2>/dev/null || shasum -a 256 "$D/rules-check.json") | cut -c1-64)" PERSON_PUBLIC_KEY > "$D/check-pin.json"
    D=~/.local/share/capsule-deal; capsulectl --profile deal profile update --rules-checker "$D/check-pin.json"
    ```
+
+   The pin names the rules of each side: the everyday rules when the user
+   buys, the selling rules when they sell. Keep `--pack` out of the command:
+   it would check both sides against one set of rules. One of the selling
+   rules refuses a second buyer for an item that has an item reference
+   ([Selling](sale.md)). For a pin set before it named `roles`, run the three
+   commands again with the same key, unless its `rules-check.json` was changed
+   from what the first command writes (its own `--limits`, say): then keep that
+   file, take `--pack` out of its command, add `definition_digest` and `roles`
+   as above, and run only the second and third commands. If it named another
+   buying pack than the first command does, keep that one: the buyer role and
+   the top `definition_digest` take that pack and its digest.
 
    This check compares no spending cap. The limit you state for each order is
    checked separately: when the order is admitted, and again before each
@@ -81,6 +93,22 @@ their own machine, never yours:
    elsewhere, change `P` or `D` in each command. `approver_keys` holds the
    person's key only, never the agent's. Keep both files where they are; the
    pin reads the first one at every payment.
+
+**A held payment that needs a signature.** When a held send says it needs the
+person's signed approval, a yes in chat doesn't count. Only if they want to go
+ahead:
+
+1. Save the output's `check_answer` to a file, `answer.json`, and tell the
+   person where it is.
+2. They answer on their own profile, with their own key, never you:
+   `capsulectl record answer --profile person --check answer.json --allow
+   --reason "WHY" --out approval.json` (or `--refuse`).
+3. Run the held `deal settle --sent` command again with `--approval
+   approval.json`. The approval counts once, for that payment only.
+
+If no key of theirs is set up, they first do steps 1 and 2 above and add its
+public key to the pin (step 3), and you run the held command again for a new
+`check_answer`.
 
 **After an upgrade.** The pin holds the hash of each plugin, so a new version
 of either no longer matches it, and payments are refused until the person

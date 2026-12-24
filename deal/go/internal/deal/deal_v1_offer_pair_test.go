@@ -52,7 +52,7 @@ func TestTheOfferVerbSealsTheTermsLegOfAPaymentRow(t *testing.T) {
 func TestAnOfferWithSeveralPaymentRowsCarriesNoTermsLeg(t *testing.T) {
 	v1Fixture(t)
 	dealRun(t, "set-version", "x-deal-v1", "--migrate")
-	two := strings.Replace(paymentOffer("k"), `"rows": [`, `"rows": [
+	two := strings.Replace(paymentOffer(strings.Repeat("ab", 32)), `"rows": [`, `"rows": [
       {"id": "second", "owed_by": "buyer", "recomputed": true, "owed": {"amount_minor": 100, "currency": "USD"},
        "due": {"at": "2026-11-01T23:59:59Z"}, "window_end": {"at": "2026-11-04T23:59:59Z"}},`, 1)
 	out := filepath.Join(t.TempDir(), "o.json")

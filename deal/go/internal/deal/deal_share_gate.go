@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"net/mail"
 	"net/url"
 	"regexp"
@@ -531,6 +532,16 @@ func gateDecode(run string) (string, bool) {
 			tries = append(tries, b)
 		}
 	}
+	// A JSON object or list is a payload whatever bytes its strings hold: a
+	// DEL, a C1 control or mojibake pasted with the words must not leave the
+	// whole of it unread, and an escape ("\n") must not glue its letter to
+	// the next word, so its keys and values are read parsed as well
+	// (actionstate#3027).
+	for _, b := range tries {
+		if text, ok := gatePayload(b); ok {
+			return text, true
+		}
+	}
 	for _, b := range tries {
 		if len(b) < 4 || !utf8.Valid(b) {
 			continue
@@ -550,6 +561,54 @@ func gateDecode(run string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// gatePayload reads b as a JSON object or list: its text as written, then
+// each key and value parsed out of it.
+func gatePayload(b []byte) (string, bool) {
+	body := bytes.TrimLeft(b, " \t\r\n")
+	if len(body) < 4 || body[0] != '{' && body[0] != '[' {
+		return "", false
+	}
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber()
+	var value any
+	if !json.Valid(body) || decoder.Decode(&value) != nil {
+		return "", false
+	}
+	var out strings.Builder
+	readable := func(s string) {
+		out.WriteString(strings.Map(func(r rune) rune {
+			if r == utf8.RuneError || unicode.Is(unicode.Cc, r) && !unicode.IsSpace(r) {
+				return ' '
+			}
+			return r
+		}, strings.ToValidUTF8(s, " ")))
+		// Ends a number, a word and an email address; the NUL keeps the
+		// digits of two values from reading as one number.
+		out.WriteString(" ;\x00; ")
+	}
+	readable(string(body))
+	var walk func(any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			for _, k := range slices.Sorted(maps.Keys(x)) {
+				readable(k)
+				walk(x[k])
+			}
+		case []any:
+			for _, child := range x {
+				walk(child)
+			}
+		case string:
+			readable(x)
+		case json.Number:
+			readable(x.String())
+		}
+	}
+	walk(value)
+	return out.String(), true
 }
 
 // gateStreetWords are address words too common to be needles on their own.

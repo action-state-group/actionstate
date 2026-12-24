@@ -62,7 +62,7 @@ func TestASellersCardWordsOnTheOtherLines(t *testing.T) {
 	w := cli.BuiltinWording()
 	assert.Equal(t, "Accept", w.Line("card.button.commit.seller", nil))
 	assert.Equal(t, "Accept anyway", w.Line("card.button.commit.anyway.seller", nil))
-	assert.Equal(t, "Got it, you OK'd accepting the order. Accepting it now.", w.Line("say.approval.proceed.commit.seller", nil))
+	assert.Equal(t, "Got it, you OK'd accepting the order. I'll accept it next.", w.Line("say.approval.proceed.commit.seller", nil))
 	assert.Equal(t, "first time dealing with this buyer", w.Line("card.why.first_dealing.seller", nil))
 	assert.Equal(t, "first time dealing with this seller", w.Line("card.why.first_dealing", nil), "the buyer's reason is unchanged")
 	assert.Equal(t, "Confirm", w.Line("card.button.commit", nil), "the buyer's button is unchanged")
