@@ -10,23 +10,28 @@ pack=packs/everyday-rules/compiled
 [ ! -e "$out" ] || { echo "$out already exists: move it, or give another folder as the second argument." >&2; exit 1; }
 mkdir -p "$out"
 
-run() { { printf '+'; printf ' %q' "$@"; echo; } >&2; "$@"; }
+show() { { printf '+'; printf ' %q' "$@"; echo; } >&2; }
+run() { show "$@"; "$@"; }
+
+# The case set disclosed with its payloads stays out of the folder you may share.
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
 
 set_record=$(jq -r .case_set "$report/run.json")
-run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected --out "$out/all.json" >/dev/null
+run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected --out "$scratch/all.json" >/dev/null
 
 # Withhold every record's payload. capsulectl refuses, naming them, the ids that are not in this root's closure.
-ids=$(jq -r '.records[].capsule_id' "$out/all.json")
+ids=$(jq -r '.records[].capsule_id' "$scratch/all.json")
 withhold=()
 for id in $ids; do withhold+=(--withhold-payload "$id"); done
-if ! refusal=$(capsulectl disclose --profile tau2 --root "$set_record" --payloads selected "${withhold[@]}" \
-    --out "$out/probe.json" 2>&1); then
+probe=(capsulectl disclose --profile tau2 --root "$set_record" --payloads selected "${withhold[@]}" --out "$scratch/probe.json")
+show "${probe[@]}"
+if ! refusal=$("${probe[@]}" 2>&1); then
   outside=$(printf '%s\n' "$refusal" | sed -n "s/.*names no record of this bundle's closure: \([0-9a-f, ]*\).*/\1/p" | head -1 | tr -d ,)
   [ -n "$outside" ] || { printf '%s\n' "$refusal" >&2; exit 1; }
   withhold=()
   for id in $ids; do case " $outside " in *" $id "*) ;; *) withhold+=(--withhold-payload "$id") ;; esac; done
 fi
-rm -f "$out/probe.json"
 run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected "${withhold[@]}" --out "$out/withheld.json" >/dev/null
 
 echo "+ JEV_JUDGE_BACKEND=mock (the mock judge: its verdicts are placeholders)" >&2
