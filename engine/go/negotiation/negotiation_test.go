@@ -205,14 +205,28 @@ func TestLoadRefusesWhatItCannotHoldTo(t *testing.T) {
 }
 
 func TestParseInput(t *testing.T) {
-	if _, err := ParseInput([]byte(`{"kind":"counter","card":{"state":"verified","deals":0,"bought":0,"disputes_lost":0},"mandate_ok":true}`)); err != nil {
+	p := load(t, sparrow)
+	if _, err := p.ParseInput([]byte(`{"kind":"counter","card":{"state":"verified","deals":0,"bought":0,"disputes_lost":0},"mandate_ok":true}`)); err != nil {
 		t.Fatal(err)
 	}
 	for _, bad := range []string{``, `{"kind":"offer","card":{"state":"verified","deals":1,"bought":5,"disputes_lost":null}}`,
 		`{"kind":"offer","card":{"state":"verified","deals":1,"bought":5}}`, `{"kind":"offer","card":{"state":"verified","deals":1,"deals":2,"bought":1,"disputes_lost":0}}`, `{"kind":"haggle","card":{"state":"verified"}}`, `{"kind":"offer","card":{"state":"seen"}}`,
 		`{"kind":"counter","asked":{"price_msat":-1},"card":{"state":"verified"}}`, `{"kind":"counter","asked":{"price_msat":1.5},"card":{"state":"verified"}}`} {
-		if _, err := ParseInput([]byte(bad)); err == nil {
+		if _, err := p.ParseInput([]byte(bad)); err == nil {
 			t.Error(bad, "was read")
 		}
+	}
+}
+
+func TestAUsedReturnsRuleNeedsItsCounts(t *testing.T) {
+	p := load(t, tallbrook)
+	for _, bad := range []string{`"months":12`, `"used_returns":0`} {
+		src := `{"kind":"offer","card":{"state":"verified","deals":1,"bought":5,"disputes_lost":0,` + bad + `},"mandate_ok":true}`
+		if _, err := p.ParseInput([]byte(src)); err == nil {
+			t.Error(src, "was read")
+		}
+	}
+	if _, err := p.ParseInput([]byte(`{"kind":"offer","card":{"state":"verified","deals":1,"bought":5,"disputes_lost":0,"used_returns":2,"months":12},"mandate_ok":true}`)); err != nil {
+		t.Fatal(err)
 	}
 }

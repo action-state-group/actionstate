@@ -68,7 +68,7 @@ func negotiationCommand(verb string, args []string, stdin io.Reader, stdout io.W
 	if err != nil {
 		return err
 	}
-	in, err := negotiation.ParseInput(raw)
+	in, err := pack.ParseInput(raw)
 	if err != nil {
 		return err
 	}

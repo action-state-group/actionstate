@@ -355,7 +355,7 @@ type Input struct {
 // ParseInput reads an Input, refusing a member it does not name or names twice,
 // a null, a number below zero and a verified card that lacks a count: a count
 // left out is not read as none.
-func ParseInput(src []byte) (Input, error) {
+func (p *Pack) ParseInput(src []byte) (Input, error) {
 	var in Input
 	if _, err := canon.FromJSON(src); err != nil { // one value, no member twice
 		return Input{}, fmt.Errorf("negotiation input: %w", err)
@@ -370,7 +370,11 @@ func ParseInput(src []byte) (Input, error) {
 		if err := json.Unmarshal(src, &raw); err != nil {
 			return Input{}, fmt.Errorf("negotiation input: %w", err)
 		}
-		for _, k := range []string{"deals", "bought", "disputes_lost"} {
+		counts := []string{"deals", "bought", "disputes_lost"}
+		if p.f.UsedReturnsRule != nil { // the rule reads these two, so one left out is not read as none
+			counts = append(counts, "used_returns", "months")
+		}
+		for _, k := range counts {
 			if _, ok := raw.Card[k]; !ok {
 				return Input{}, fmt.Errorf("negotiation input: a verified card states %s", k)
 			}

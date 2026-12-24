@@ -16,9 +16,11 @@ per_buyer:
   any_dispute_lost: {return_days: 14, restocking_fee_pct: 10}
 bounds:
   laptop-x1-used: {price_msat: 8000, warranty_days: 90, battery_min_pct: 89}
+# What Sparrow offers when a buyer asks past the limit. Always short of the limit, so the limit stays private.
 counter_at:
   laptop-x1-used: {battery_min_pct: 88}
 max_rounds: 3
 confirm_with_owner: "always"
+# Counters only on terms listed in counter_at. Past any other limit, such as price, it declines.
 beyond_bounds: counter
 never_changes: [currency, rail, adjudicator]
