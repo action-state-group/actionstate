@@ -7314,15 +7314,24 @@
     breakLongWord(this.d, node);
     return node;
   };
-  // Under its circle the fact reads at the size of the captions beside it (#1361, Sherlock2), and its long word may take a
-  // second line, between "counter" and "signature", only where a third of the window is too narrow for it whole (under 300 px,
-  // receipt.css lets this <wbr> count; wider it is display:none). Wider, it is never broken: at 393 px "No counter / signature"
-  // was a defect (release set 7 hand run, #2576). The text is unchanged.
+  // Under its circle the fact reads at the size of the captions beside it (#1361, Sherlock2). Its long word is one inline
+  // block (receipt.css): it moves to its own line whole, and takes a second line, between "counter" and "signature", only
+  // where the circle is too narrow for it alone (#2576, #2802: how narrow that is depends on the reader's fonts). The text
+  // is unchanged.
   function breakLongWord(d, node) {
     Array.prototype.slice.call(node.childNodes).forEach(function (child) {
       if (child.nodeType !== 3) return breakLongWord(d, child);
       var at = child.data.indexOf("countersignature");
-      if (at >= 0) node.insertBefore(d.el("wbr"), child.splitText(at + "counter".length));
+      if (at < 0) return;
+      var word = child.splitText(at);
+      word.splitText("countersignature".length);
+      var block = d.el("span");
+      block.setAttribute("class", "cv-word");
+      node.insertBefore(block, word);
+      block.appendChild(word);
+      var rest = word.splitText("counter".length);
+      block.appendChild(d.el("wbr"));
+      block.appendChild(rest);
     });
   }
   P.badges = function (list, verdict) {

@@ -354,6 +354,45 @@ describe.skipIf(executablePath === undefined)(
             if (i === 0) await page.click("button[data-claim-id]");
             await openEverything(page);
             expect(await splitWords(page)).toEqual([]);
+            // The two-copy receipt (the last page): from 900 px its composition
+            // tables take no line-break points, so the script's page lays them
+            // out as the Python page does.
+            if (i === 2) {
+              const marks = await page.evaluate(() =>
+                [...document.querySelectorAll("[data-composition] wbr")].map(
+                  (w) => getComputedStyle(w).display !== "none",
+                ),
+              );
+              expect(marks.length).toBeGreaterThan(0);
+              expect(marks.some(Boolean)).toBe(width < 900);
+              // From 900 px no table there is cut off at the right, and no short
+              // heading or value takes a second line.
+              if (width >= 900) {
+                const cells = await page.evaluate(() => {
+                  const cut = [
+                    ...document.querySelectorAll(
+                      "[data-composition] .cv-table-wrap",
+                    ),
+                  ].filter((w) => w.scrollWidth > w.clientWidth).length;
+                  const split: string[] = [];
+                  for (const cell of document.querySelectorAll(
+                    "[data-composition] :is(th, td)",
+                  )) {
+                    const text = cell.textContent!.trim();
+                    if (!/^[A-Za-z_-]{1,15}$/.test(text)) continue;
+                    const range = document.createRange();
+                    range.selectNodeContents(cell);
+                    const tops = [...range.getClientRects()].map((r) =>
+                      Math.round(r.top),
+                    );
+                    if (Math.max(...tops) - Math.min(...tops) > 8)
+                      split.push(text);
+                  }
+                  return { cut, split };
+                });
+                expect(cells).toEqual({ cut: 0, split: [] });
+              }
+            }
           } finally {
             await page.close();
           }

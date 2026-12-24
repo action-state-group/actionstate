@@ -332,8 +332,11 @@ export function check<I = Inputs>(
     wbr.remove();
     parent.normalize();
   }
-  // A .cv-flag only keeps a command's flag with its dashes (#2802): it adds no text, so its words rejoin the run.
-  for (const flag of Array.from(region.querySelectorAll("span.cv-flag"))) {
+  // A .cv-flag (a command's flag with its dashes) and a .cv-word (a long word that wraps whole, #2802) add no text, so
+  // their words rejoin the run.
+  for (const flag of Array.from(
+    region.querySelectorAll("span.cv-flag, span.cv-word"),
+  )) {
     const parent = flag.parentNode!;
     flag.replaceWith(...flag.childNodes);
     parent.normalize();
