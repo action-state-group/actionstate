@@ -2791,15 +2791,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       domain: sourced(domain, { checked: "seller_opening", path: "/domain" }),
     };
   }
-  // The holder's role: what the agreement in the holder's own book states. The other side's agreement states that
-  // side's role, so where a copy opens only that one the holder's is its opposite (#3210).
+  // The holder's role, from the agreement in the holder's own book only. Another side's agreement states that side's
+  // role, and where the copy does not open the holder's own, the role is not known (#3243).
   function roleOf(steps) {
-    var stated = function (book) {
-      var agree = steps.find(function (s) { return vof(s.kind) === "agree" && vof(s.book) === book && (vof(s.role) === "buyer" || vof(s.role) === "seller"); });
-      return agree ? vof(agree.role) : null;
-    };
-    var holder = stated("holder"), other = stated("other");
-    return holder !== null ? holder : other === "buyer" ? "seller" : other === "seller" ? "buyer" : null;
+    var agree = steps.find(function (s) { return vof(s.kind) === "agree" && vof(s.book) === "holder"; });
+    var role = agree ? vof(agree.role) : null;
+    return role === "buyer" || role === "seller" ? role : null;
   }
   // The deal's two parties by role and key, as the sealed agreement states them (the holder's role is the agreement's
   // own `role`; the other side's is the opposite, said as derived). Null when the copy does not open the agreement,

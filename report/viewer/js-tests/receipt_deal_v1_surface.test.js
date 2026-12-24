@@ -1054,17 +1054,26 @@ describe("what an act's step says, in words only (#3210)", () => {
   });
 });
 
-describe("the holder's role where the copy opens only the other side's agreement (#3210)", () => {
-  const agree = (book, role) => ({ kind: { value: "agree" }, book: { value: book }, role: role === null ? null : { value: role } });
+describe("the holder's role comes only from the holder's own agreement (#3243)", () => {
+  const FULL = JSON.parse(readFileSync(join(DATA, "view-model", "full-adjudicator-copy.bundle.json"), "utf8"));
+  const agree = (book, role) => ({ kind: { value: "agree" }, book: book === null ? null : { value: book }, role: { value: role } });
+
   it.each([
-    [[agree("holder", "buyer"), agree("other", "seller")], "buyer"],
     [[agree("other", "seller"), agree("holder", "buyer")], "buyer"],
-    [[agree("other", "seller")], "buyer"],
-    [[agree("other", "buyer")], "seller"],
-    [[agree("holder", null), agree("other", "buyer")], "seller"],
+    [[agree("other", "seller")], null],
+    [[agree(null, "seller")], null],
     [[], null],
-  ])("is the holder's own statement, else the other's opposite (%#)", (steps, role) => {
+  ])("is never read from another side's (%#)", (steps, role) => {
     expect(loadScript("deal").api.roleOf(steps)).toBe(role);
+  });
+
+  it("is read from a full adjudicator copy's own agreement, which also carries the other side's", async () => {
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", envOf({ counterparty_half: "verified" }));
+    const ctx = { bundle: FULL, records: FULL.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    const model = await module.buildModel(ctx);
+    expect(model.role).toBe("buyer");
+    expect(model.sealed_steps.filter((s) => s.kind.value === "agree").map((s) => s.book.value)).toEqual(["holder", "other"]);
   });
 });
 

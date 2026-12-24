@@ -2795,15 +2795,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       domain: sourced(domain, { checked: "seller_opening", path: "/domain" }),
     };
   }
-  // The holder's role: what the agreement in the holder's own book states. The other side's agreement states that
-  // side's role, so where a copy opens only that one the holder's is its opposite (#3210).
+  // The holder's role, from the agreement in the holder's own book only. Another side's agreement states that side's
+  // role, and where the copy does not open the holder's own, the role is not known (#3243).
   function roleOf(steps) {
-    var stated = function (book) {
-      var agree = steps.find(function (s) { return vof(s.kind) === "agree" && vof(s.book) === book && (vof(s.role) === "buyer" || vof(s.role) === "seller"); });
-      return agree ? vof(agree.role) : null;
-    };
-    var holder = stated("holder"), other = stated("other");
-    return holder !== null ? holder : other === "buyer" ? "seller" : other === "seller" ? "buyer" : null;
+    var agree = steps.find(function (s) { return vof(s.kind) === "agree" && vof(s.book) === "holder"; });
+    var role = agree ? vof(agree.role) : null;
+    return role === "buyer" || role === "seller" ? role : null;
   }
   // The deal's two parties by role and key, as the sealed agreement states them (the holder's role is the agreement's
   // own `role`; the other side's is the opposite, said as derived). Null when the copy does not open the agreement,
@@ -9031,7 +9028,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "99ffdca72ed15e94c23538a4a71f9b61eb01deeb0959cbcd105a1d2ed3668eba",
+      "script_sha256": "3fe6ac4ecc9d0cf3e8cd8789dd72c8c28cd704bdadd775f914daaa46c6abe921",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9078,7 +9075,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0b606e8fa68e93c9f4ec8b079ac42eda5a0844543e62764f848bdc90fe54dbbf",
+      "script_sha256": "feefef35d9cb9d26c85549eb0c181ccb18f45ed0d949aaef0ff2925ae346565f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9124,7 +9121,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6630a66cd9573b1f0c373be6955de2c567846c8aa15c2b8a121247c84ec948a0",
+      "script_sha256": "be96b00f12ff3aac6db4dfea3ffc7218fad75db1101ab5d445e83d5bec052bae",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9172,7 +9169,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d75b7bf2d1c222fd1215a59f226f8d6f3e2dc1fa9ee65e247594e5509ca4d522",
+      "script_sha256": "aaa537d3e7f2ca7a6885536274e215ed192eba79ecd05f18a1a8a3c78e49cddb",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9214,7 +9211,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a888eb4057de3a459801574956baf6c5b0660fea44ff2ab9385f2a387e58c6b1",
+      "script_sha256": "4cd0a3378b010dd56407ae0a5489ff5cbc7bbf5022062f794aa7a18ddba43a77",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
