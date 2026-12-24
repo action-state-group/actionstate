@@ -41,7 +41,7 @@ DEAL_PACKS = ["ard-demo-deal-terms", "coffee-beans-sale", "dispute-readiness", "
 ADMISSION_PACKS = ["admission-baseline", "admission-muse-buyer", "admission-node-baseline", "admission-retail",
                    "airline-support-admission", "ard-demo-buyer", "ard-demo-seller", "mesh-admission-base"]
 # Compiled by the Go compiler only (actionstate#2167): no Python writer ever existed for them.
-NEGOTIATION_PACKS = ["ard-demo-negotiation-sparrow", "ard-demo-negotiation-tallbrook"]
+NEGOTIATION_PACKS = ["ard-demo-negotiation-sparrow", "ard-demo-negotiation-sparrow-hosted", "ard-demo-negotiation-tallbrook"]
 GO_PACKS = sorted(AFTER_THE_FACT_PACKS + DEAL_PACKS + ADMISSION_PACKS + NEGOTIATION_PACKS)
 # The chart views compiler/chart_views.py declares, as the Go compiler embeds them.
 CHART_VIEWS = ROOT / "engine" / "go" / "pack" / "chart_views.json"
