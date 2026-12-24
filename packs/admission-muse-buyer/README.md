@@ -6,7 +6,8 @@ deals with a merchant that served no card (profile §4.1) does not depend on the
 pack, put your own names in it.
 
 A release from 0.45.0 on ships the compiled pack (`admission-packs-<version>.tar.gz`), with placeholder names in it.
-To put yours in without a checkout, copy the compiled pack under an id of your own with your names, as
+To put yours in without a checkout, take `admission-packs/admission-muse-buyer/pack-definition.json` from that file and copy it
+under an id of your own with your names, as
 [`engine/go/README.md`](../../engine/go/README.md) shows:
 `capsule-engine admission pack --from pack-definition.json --id you/rules/1.0.0 --witness NAME --controller NAME --judge NAME --out pack.json`.
 To change anything else and recompile, you need a checkout of this repository, because no release ships the pack source

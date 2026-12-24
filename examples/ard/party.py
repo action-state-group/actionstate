@@ -712,8 +712,9 @@ class Party:
             news = [d for d in differences if not _a_returns_own(act, d)]
             offered = any(o.get("id") == "proceed" for o in check.get("options") or [])
             if offered and (news or not differences):  # not offered: the approval below is capsulectl's to refuse
-                raise Refused("Nothing was returned: the check found something a return does not change, so you decide.\n"
-                              + check.get("card", ""))
+                why = "; ".join(filter(None, ((d.get("text") or "").rstrip(".") for d in news)))
+                raise Refused("Nothing was returned. The check found a change that a return does not make, and this demo "
+                              "cannot take a yes for it" + (f". What changed: {why}" if why else ""))
             self.approve(deal_id, check, "proceed", said)
         out = self.tmp("return.json")
         args = ["perform", "--deal", deal_id, "--act", act, "--check", check["check_id"], "--observed", act, "--out", out]
