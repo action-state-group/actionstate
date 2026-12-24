@@ -26,8 +26,8 @@
     "51b893d146a947670acd2cf1a08dfbb2f5c3df2292c16c2ff73bfe779e74229b",
     "a0f735f22e1da6d61950e242dfc06c0e32e82d957dd2c1593f29e2ebca349aa3",
     "a3b2cb290725bf09ada6a8d1d2aaa97834ad9a24745a7c096d62ba7242c62ef6",
+    "ac852391974351202035b0953e05499c8044d2eaf297ea2bcd150af5de8899ec",
     "b9fe9c2c55817b165602542d25a17fd3a498868a9d81b07adac297835d7013f1",
-    "cc6e2fe769d69983d683dcb56c1115aed622c375630a45092821422043ead715",
     "dc195aaac9aabda686682bfb6d4f2a84c1544e48698721ede16d25d88c51d9e8"
   ],
   "text": [
@@ -425,7 +425,7 @@
     "Each rung assumes the one below: an envelope is over an id, an id is over the JSON, inclusion is of an id, a checkpoint is over inclusions, a witness is of a checkpoint, a judgment is over verified records.",
     "What a status means here.",
     "PASS the check ran and held · FAIL it ran and did not · NOT_PRESENT the material is not in the bundle · NOT_CHECKED the page did not run it (offline, no key, no adapter) · INCONCLUSIVE it ran and could not decide.",
-    "Who else checks this.",
+    "Other software that can check this file.",
     "Four implementations, in Go, Rust, Python and TypeScript, pass one vector corpus.",
     "capsulectl deal verify --bundle receipt.html",
     "None of these checks says who produced the records, or that this file is the most recent copy.",
@@ -433,7 +433,7 @@
     "On the downloaded proof file:",
     "capsulectl deal verify --bundle",
     "deal-134fae85882ad8bf.bundle.json",
-    "Expect: proof fingerprint 01dc5045…3b7b.",
+    "Expect: proof fingerprint (bundle_digest) 01dc5045…3b7b.",
     "Download proof file",
     "Verify independently at verify.agentactioncapsule.org or with a full verifier",
     "2",
@@ -490,7 +490,7 @@
     "Witness",
     "This page did not check whether a witness vouched for this log",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.44.0 at 9a571d89becf, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.45.0 at ef1d46b302d4, verifier @action-state-group/agent-action-capsule 0.21.0 with cll 0.9.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -499,7 +499,7 @@
     "This page's words: wording pack",
     "capsuleviewer.receipt.wording.en/v1",
     ", sha256",
-    "cc6e2fe769d69983d683dcb56c1115aed622c375630a45092821422043ead715",
+    "ac852391974351202035b0953e05499c8044d2eaf297ea2bcd150af5de8899ec",
     "."
   ]
 }

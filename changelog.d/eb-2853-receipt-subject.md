@@ -1,1 +1,0 @@
-- A `report build --receipts` refusal names a deal as the page does (`deal d3 (claims[0])`) when its claim id gives that form, else by the position of its first claim (`the deal named by claims[0]`), never by the `subject_id` the bundle's records carry or any other text of a claim id (evidencebook#2853).

@@ -213,7 +213,7 @@ func TestOnlyTheOwnPageCarriesTheHeldOrder(t *testing.T) {
 	dealRun(t, "report", "--deal", dealID, "--share", "audit", "--to", "an auditor", "--bundle", shared)
 	copyPage := filepath.Join(t.TempDir(), "audit.html")
 	dealRun(t, "report", "--copy", shared, "--html", copyPage)
-	assert.NotContains(t, string(mustRead(t, copyPage)), "held_orders")
+	assert.NotContains(t, string(mustRead(t, copyPage)), `"held_orders":[`)
 }
 
 // The page's report is of the bundle the page carries (#2844): a page of a

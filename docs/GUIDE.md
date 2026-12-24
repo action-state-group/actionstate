@@ -10,14 +10,16 @@ it. The API reference is the package documentation on pkg.go.dev:
 - [`github.com/action-state-group/actionstate/deal/go/agentact`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentact), the `deal/go` module's package that records your agent's acts and evaluates a capsule-engine rules pack over them; the examples that run capsule-engine live there, so the root package imports no engine
 
 Every Example below renders there with its output, from v0.9.0 for the root
-module and `report/v0.3.0` for the report module. Path 4's Example renders
-from v0.13.0, Path 5's from the first release after v0.13.3, and package `agentact`'s
-from the first release after v0.26.0. To run them from a
+module and `report/v0.3.0` for the report module. Path 5's Example renders
+from the first release after v0.13.3, and package `agentact`'s
+from the first release after v0.26.0. `Example (Staple)` is
+the exception: its package holds only test files, so read it on GitHub. To run them from a
 checkout:
 
 ```bash
 # in a capsule-evidence checkout:
 go -C go test -run 'Example_joinTheLoop|ExampleBook_SealResult|ExampleBook_Respond' -v ./store
+# in an actionstate checkout:
 go -C deal/go test -run 'ExampleEvaluatePack|Example_staple|Example_admitAPeer' -v ./agentact ./agentactexample
 ```
 
@@ -34,7 +36,7 @@ the same files.
 
 ## Install
 
-Requires Go 1.27 or newer. In an existing Go module, or a new one (`go mod init example.com/demo`):
+Requires Go 1.27.5 or newer. In an existing Go module, or a new one (`go mod init example.com/demo`):
 
 ```bash
 go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0
@@ -44,7 +46,7 @@ The report builder is its own module, so the store module does not depend on
 capsule-cli or the viewer. Add it only for path 2:
 
 ```bash
-go get github.com/action-state-group/actionstate/report/go@v0.44.0
+go get github.com/action-state-group/actionstate/report/go@v0.45.0
 ```
 
 ## Start here: three calls
@@ -55,7 +57,7 @@ deal. This section only points to them; each is described where it lives.
 `agentact.RecordAct` and `agentact.EvaluatePack` are in the `deal/go` module. To install the package:
 
 ```bash
-go get github.com/action-state-group/actionstate/deal/go/agentact@v0.44.0
+go get github.com/action-state-group/actionstate/deal/go/agentact@v0.45.0
 ```
 
 | Call | What it does | Where |
@@ -254,7 +256,7 @@ joining them on the deal id. Design note
 | each party's half | `Book.Bundle` gives an Evidence Bundle rooted at the party's record of the deal |
 | the staple | agent-action-capsule's `bundle.ComposedDigest` and `bundle.VerifyComposed` build and verify a `composed/v1` block (Evidence Bundle -02, "The composed/v1 Extension") whose members are the parties' Bundles |
 
-Example: [`Example (Staple)`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentactexample#example-package-Staple)
+Example: [`Example (Staple)`](https://github.com/action-state-group/actionstate/blob/main/deal/go/agentactexample/example_staple_test.go)
 (`deal/go/agentactexample/example_staple_test.go`). A Goose agent buys inference from a Mesh node.
 
 - **The Goose agent** keeps a book for the deal, a node book and the

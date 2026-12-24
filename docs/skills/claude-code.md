@@ -15,8 +15,8 @@ Three packs run this way: the airline support outcomes pack, the EU AI Act oblig
 
 - macOS on Apple silicon, or Linux (amd64 or arm64).
 - Claude Code, installed and signed in (`claude auth status`).
-- `git`, `curl`, `jq`, `shasum`, `tar`, Python 3.10 or later with its `venv` module, and `gh` signed in
-  (`gh auth login`).
+- `git`, `curl`, `jq`, `shasum`, `tar` and Python 3.10 or later with its `venv` module.
+- Optional: `gh` 2.68 or later, no sign-in needed. With it, the install also checks who published the release.
 - About nine Claude calls on your plan: one per conversation for each pack.
 
 ## Set up, once
@@ -39,7 +39,7 @@ export PATH="$VIRTUAL_ENV/bin:$HOME/.local/bin:$PATH"
 Run these once. They create a profile named `tau2` and write `producer.json`, `checkpoint.json` and `store/`
 beside it. Running them again can truncate both JSON files and stop the report commands below from working, so to
 run this page again from the top, start with a new `HOME` and set up again from the first step. In a new `HOME`,
-sign in to `gh` and Claude Code again first.
+sign in to Claude Code again first.
 
 ```bash
 capsulectl key generate --output producer.seed > producer.json

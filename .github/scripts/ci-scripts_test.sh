@@ -297,7 +297,7 @@ prepush_plan "pre-push: a change to deal/go/cmd alone runs it once, with no extr
 prepush_plan "pre-push: a deal or book change also runs each cmd's plain tests (evidencebook#1677)" \
   "$dc|$bc|report tests|deal cmd tests|report cmd tests|internal/deal 1/1|deal browser tests" report/go/internal/book/book.go deal/go/internal/deal/deal.go
 prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's aac-vectors job (evidencebook#1290), and the TS tests of company-specs (the ci.yml-only selector gap)" \
-  "AAC vectors|AAC Result vectors|TS tests|CI scripts tests" .github/workflows/ci.yml
+  "AAC vectors|AAC Result vectors|TS tests|.github helper tests|CI scripts tests" .github/workflows/ci.yml
 prepush_plan "pre-push: the Result producer check alone runs only that step and the CI scripts tests (evidencebook#1295)" \
   "AAC Result vectors|CI scripts tests" scripts/check_aac_result_vectors.py
 prepush_plan "pre-push: the referee's judge Results run the engine check and the Result producer check" \
@@ -885,6 +885,9 @@ helpers() { # description, want, paths...
 helpers "helpers: a company module's go.mod alone runs them" true deal/go/go.mod
 helpers "helpers: a nested module's go.mod runs them" true report/viewer/go/go.mod
 helpers "helpers: company-packages.json alone runs them" true .github/company-packages.json
+helpers "helpers: the release workflow alone runs them" true .github/workflows/release.yml
+helpers "helpers: the release build script alone runs them" true plugin/go/scripts/release-build.sh
+helpers "helpers: the npm package manifest alone runs them" true report/viewer/ts/package.json
 helpers "helpers: a helper's Python file runs them" true .github/release_plan.py
 helpers "helpers: go.sum alone and Go sources do not" false deal/go/go.sum deal/go/agentact/agentact.go
 helpers "helpers: a file named like go.mod does not" false deal/go/ago.mod

@@ -1,1 +1,0 @@
-- The release workflow's last job checks the old repository name's attestations on `capsulectl/v0.1.19`, the last release built under it, instead of the newest capsulectl release, which stopped actionstate/v0.44.0, and checks the newest earlier release under the current name.

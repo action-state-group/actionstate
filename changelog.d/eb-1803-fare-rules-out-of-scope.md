@@ -1,1 +1,0 @@
-- `capsule-engine outcomes check` reads `out_of_scope`, not `met`, on the airline fare rules row when a conversation has no cancellation, flight change or certificate call; rebuild `capsule-engine` from `engine/go` (#1803).

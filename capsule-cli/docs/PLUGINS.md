@@ -464,8 +464,8 @@ profiles.)
 
 One exception to the rule below: `capsulectl verify --history` on a served
 `standard_history/1`, `/3`, `/4`, `/5` or `/6` answer hands the card to a checker a
-plugin declares, so the donated core names no company property and holds no
-company acceptance rule. The core keeps its own signature, binding, derivation
+plugin declares, so the core names no vendor's property and holds no
+vendor's acceptance rule. The core keeps its own signature, binding, derivation
 and anchor checks; the checker decides only whether the card is acceptable.
 
 - **Declaring.** The handshake's `history_checkers` lists `{"token": ...}`

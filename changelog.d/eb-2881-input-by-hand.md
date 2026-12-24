@@ -1,1 +1,0 @@
-- The deal skill says that no released command writes the admission step's `INPUT`: it is made by hand, from the amount, what was verified about the other side and the own history with it ([#2881](https://github.com/action-state-group/actionstate/issues/2881)).

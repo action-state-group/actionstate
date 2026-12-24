@@ -1,1 +1,0 @@
-- History card: a size band in dollars, euros or pounds reads "$10 to under $100", which covers every amount in it; "$10 – $99" left out an amount like $99.50 (#1783).

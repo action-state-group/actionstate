@@ -1,1 +1,0 @@
-- A deal card no longer says you did not name an item when the record of what you asked holds none: it says "Check the item: …." and still pauses (#2837).

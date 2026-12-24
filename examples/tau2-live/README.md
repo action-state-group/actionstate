@@ -56,7 +56,7 @@ disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills
 
 ## What you need
 
-- macOS or Linux, [uv](https://docs.astral.sh/uv/), Go 1.27+ (to build the judge plugin).
+- macOS or Linux, [uv](https://docs.astral.sh/uv/), Go 1.27.5+ (to build the judge plugin).
 - [Goose](https://block.github.io/goose/) 1.59 or later, with a working provider. The demo was
   run with the `claude-acp` provider (`goose configure`), which needs the `claude-agent-acp` command
   on `PATH` (`npm install -g @agentclientprotocol/claude-agent-acp`). The `goose` command must be on

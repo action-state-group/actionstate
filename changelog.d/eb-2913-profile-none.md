@@ -1,1 +1,0 @@
-- The `outcome-pack-author` skill and `judge/skill_action.py` say which profile publishes the action record and what to do when none can (#2913).

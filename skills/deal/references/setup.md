@@ -21,7 +21,7 @@ prints `public_key`: the other side names it in an offer's `to`, so give it
 to them when they make the offer. Raw names, numbers, addresses and message
 text stay in this local store: each sealed step is an x-deal-v1 record (see
 EvidenceBook's
-[`dealprofile/x-deal-v1/PROFILE.md`](https://github.com/action-state-group/evidencebook/tree/main/dealprofile/x-deal-v1/PROFILE.md)).
+[`dealprofile/x-deal-v1/PROFILE.md`](https://github.com/action-state-group/actionstate/blob/main/deal/go/dealprofile/x-deal-v1/PROFILE.md)).
 Your journal stays on this device, and only what the deal needs (the offer,
 your agreement, your acts and statements) goes to the other side, as files
 the user sends.

@@ -339,7 +339,7 @@ EXPERIMENTAL. A window answers the adjudicator's request on its own background l
 
 ## Variant: an evidence request over HTTPS to a hosted seller (off by default)
 
-A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence request over HTTPS when it runs with `ARD_HOSTED_EVIDENCE_HTTP=1`. The live sellers do not: turning it on is a separate deploy ([hosted/DEPLOY.md](hosted/DEPLOY.md)), and nothing above depends on it. The ask is capsule-cli's own `capsulectl http ask` ([Evidence Request -04](https://github.com/action-state-group/agent-action-capsule/blob/91c6df7f63366d028ccf6f6db38c694b509477e7/spec/draft-mih-agent-evidence-request-04.md), "HTTP API"); the seller answers only a request signed under a key you hold. `http ask` and `http poll` are in capsule-cli's `main` (commit `035853c4`) and in no release yet, so build `capsulectl` from capsule-cli's `main` for these steps (`go build -o "$HOME/capsulectl-http" ./cmd/capsulectl` in a checkout) and run every `capsulectl` below as `"$HOME/capsulectl-http"` (or put its folder first on `PATH`) until a release carries them. The steps below use Alder's origin; any hosted seller with the switch on takes the same.
+A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence request over HTTPS when it runs with `ARD_HOSTED_EVIDENCE_HTTP=1`. The live sellers do not: turning it on is a separate deploy ([hosted/DEPLOY.md](hosted/DEPLOY.md)), and nothing above depends on it. The ask is capsule-cli's own `capsulectl http ask` ([Evidence Request -04](https://github.com/action-state-group/agent-action-capsule/blob/91c6df7f63366d028ccf6f6db38c694b509477e7/spec/draft-mih-agent-evidence-request-04.md), "HTTP API"); the seller answers only a request signed under a key you hold. `http ask` and `http poll` are in capsulectl v0.1.26 and later. Step 4 also needs the `capsulectl-book` plugin, which the release install installs: without it the card is not checked and the verdict is `NOT_ACCEPTED` (exit 3). The steps below use Alder's origin; any hosted seller with the switch on takes the same.
 
 1. Read the manifest (the same bytes for everyone) and the seller's key id (the `key_id` of its signed commitment, which you check against the key you trust):
 
@@ -355,7 +355,7 @@ A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence req
    ```
    cd "$(mktemp -d)"
    capsulectl key generate -o ask.seed
-   printf '{"coverage":{"min_freshness":1},"derivation":"standard_history/5","nonce":"%s","profile":"evidence-interop/1","subject":{"full_history":null}}' "$(openssl rand -hex 8)" > request.json
+   printf '{"coverage":{"min_freshness":1},"derivation":"standard_history/6","nonce":"%s","profile":"evidence-interop/1","subject":{"full_history":null}}' "$(openssl rand -hex 8)" > request.json
    ```
 
 3. Ask. The reply is written to `reply.json`:
@@ -369,7 +369,7 @@ A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence req
 4. Verify the reply offline, from two files and the seller's key, with no network and no profile. Replace `SELLER_KEY_ID` with the key id of step 1:
 
    ```
-   python3 -c 'import json,sys; w=lambda f:{"media_type":"application/json","octets_text":open(f).read()}; print(json.dumps({"history":"standard_history/5","request":w("request.json"),"reply":w("reply.json")}))' > staple.json
+   python3 -c 'import json,sys; w=lambda f:{"media_type":"application/json","octets_text":open(f).read()}; print(json.dumps({"history":"standard_history/6","request":w("request.json"),"reply":w("reply.json")}))' > staple.json
    capsulectl verify --history staple.json --holder-key SELLER_KEY_ID
    ```
 
