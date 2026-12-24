@@ -271,6 +271,10 @@ def test_the_runbook_s_ruling_step_has_the_ruling_tool_answer_at_once():
     assert 'When I ask to see the ruling ("Show the ruling."), call ard_ruling only, writing nothing before it.' in prompt
     assert "calls the ruling tool" in run10 and "no line before it" in run10
     assert "Reading the case" not in run10 and "case tool" not in run10
+    # with a slow witness the tool prints a line of its own after the sent line, and the reply copies it too
+    import desktop_server as ds
+    start = ds.SLOW_STAMP_LINE.split(".")[0]
+    assert f'the line that begins "{start}" when the tool printed it' in prompt
 
 
 # -- scenario B (evidencebook#1818): Tallbrook, the adjudicator, Becket and Sparrow Refurb, Sherlock2's drafts (#1819) --
