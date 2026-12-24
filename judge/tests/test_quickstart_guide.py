@@ -170,7 +170,8 @@ class GuideAndScript(unittest.TestCase):
 
     def test_the_guide_asks_for_no_github_sign_in(self):
         """The set-up installs from a public company release (#3038): gh is optional, and only checks the signature."""
-        words = " ".join(GUIDE.split())
+        # a "Status" line records what a hand run used; it is not an instruction
+        words = " ".join(" ".join(l for l in GUIDE.splitlines() if not l.startswith("Status")).split())
         self.assertNotIn("gh auth login", words)
         self.assertIn("`gh` 2.68 or later is optional: with it, the set-up also checks the release's signature (no sign-in needed)", words)
 
