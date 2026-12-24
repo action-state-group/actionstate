@@ -22,8 +22,8 @@ EXPECTED = {
     "deal-reconcile-v0": 14,
     "evidence-dataset": 32,
     "viewer-core-text": 24,
-    "history-frame-v0": 20,
-    "standard-history-v0": 162,
+    "history-frame-v0": 21,
+    "standard-history-v0": 182,
     "standard-history-reader": 30,
     "card-registration-v0": 49,
     "personal-history-outcome-v0": 29,
@@ -35,7 +35,7 @@ EXPECTED = {
     "inference-service-history-v2": 28,
     "inference-service-history-v2-base": 28,
     "inference-service-history-v3": 19,
-    "judge": 25,
+    "judge": 29,
 }
 
 
