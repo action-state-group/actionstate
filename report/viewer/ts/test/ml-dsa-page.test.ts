@@ -297,9 +297,12 @@ describe("an ML-DSA page", async () => {
         expect(root.querySelector("[data-verify]")!.textContent).toContain(
           "some were not run",
         );
-        expect(
-          root.querySelector('[data-check="other-side-signatures"]'),
-        ).not.toBeNull();
+        const line = root.querySelector(
+          '[data-checks="not-checked"] [data-check="other-side-signatures"]',
+        );
+        expect(line?.textContent).toBe(
+          "The producer signatures on the other side's records that this file carries.",
+        );
       },
     );
 
@@ -310,9 +313,12 @@ describe("an ML-DSA page", async () => {
         expect(verify(root)).toBe("failed");
         expect(root.textContent).toContain("1 check on this page failed");
         expect(root.querySelector("[data-refusal]")).not.toBeNull();
-        expect(
-          root.querySelector('[data-check="deal-report-other-side-signature"]'),
-        ).not.toBeNull();
+        const line = root.querySelector(
+          '[data-checks="failed"] [data-check="deal-report-other-side-signature"]',
+        );
+        expect(line?.textContent).toBe(
+          "Didn't verify: a producer signature on the other side's records that this file carries did not pass this page's check.",
+        );
       },
     );
   });
