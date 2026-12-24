@@ -208,7 +208,6 @@ export function claimsReport(
             : type === "recomputed_determination";
         })
       : matches;
-  if (its.length === 1) return its;
   const own = its
     .filter(
       ([, report]) =>

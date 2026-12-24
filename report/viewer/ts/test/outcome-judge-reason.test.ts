@@ -91,6 +91,40 @@ it("gives a recomputed result the recomputed report, pinned or not", () => {
   ).toEqual(["b"]);
 });
 
+it("of several reports, picks only one with the claim's verdict and, where stated, its pin", () => {
+  const all = ["met", "not_met"].flatMap((verdict) =>
+    ["p", "q", undefined].flatMap((pin) =>
+      ["semantic_judgment", "recomputed_determination", undefined].map(
+        (type) => ({
+          verdict,
+          judge_pin_digest: pin,
+          epistemic_type: type,
+          rationale: `${verdict} ${pin} ${type}`,
+        }),
+      ),
+    ),
+  );
+  for (const first of all)
+    for (const second of all)
+      for (const tier of ["judged", "recomputed"])
+        for (const pin of ["p", undefined]) {
+          const got = claimsReport(
+            [
+              ["a", first],
+              ["b", second],
+            ],
+            { verdict: "not_met", tier },
+            pin,
+          );
+          if (got.length !== 1) continue;
+          const picked = got[0]![1] as (typeof all)[number];
+          expect(picked.verdict).toBe("not_met");
+          if (pin !== undefined) expect(picked.judge_pin_digest).toBe(pin);
+          if (tier === "recomputed")
+            expect(picked.epistemic_type).not.toBe("semantic_judgment");
+        }
+});
+
 it("says the reason is withheld with the conversation, not that the judge left none", () => {
   expect(DEFAULT_WORDS.lines.t("card.gap.notes.case-withheld")).toBe(
     "The judge's reason is withheld with the conversation text.",
