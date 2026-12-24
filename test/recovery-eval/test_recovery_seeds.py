@@ -1111,7 +1111,12 @@ class PackFixtureCounterexamples(unittest.TestCase):
             said = subprocess.run([wording_pack.selected_capsulectl(), *wording_pack.VERB, "--wording",
                                    str(compiled / "wording.en.json"), "--wording-digest", digest],
                                   capture_output=True, text=True).stdout if "has no `capsulectl" in str(e) else ""
-            if said.lstrip().startswith(("{", "[")) or not any(m in str(e) for m in ("cannot run ", "unknown command", "has no `capsulectl")):
+            try:
+                json.loads(said)
+                answered = True  # any JSON, a bare null included, is the verb answering
+            except ValueError:
+                answered = False
+            if answered or not any(m in str(e) for m in ("cannot run ", "unknown command", "has no `capsulectl")):
                 raise
             raise unittest.SkipTest(f"needs capsulectl v0.1.15 or later with the book plugin (`capsulectl book report "
                                     f"check-wording`): {e}")
