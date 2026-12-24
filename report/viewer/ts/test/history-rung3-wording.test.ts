@@ -27,4 +27,14 @@ describe("History's rung 3 words", () => {
       expect(text).not.toContain("Make PEM from this record's key_id.");
     },
   );
+
+  // A record may name its key only by thumbprint: both notes say where to get it.
+  it.each(["record.rung.3.check.note", "card.record.rung.3.check.note"])(
+    "%s says what to do where key_id is only a thumbprint",
+    (key) => {
+      expect((PACK.entries as Readonly<Record<string, string>>)[key]).toContain(
+        "where key_id is only the key's thumbprint, get the key from its owner",
+      );
+    },
+  );
 });
