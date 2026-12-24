@@ -9,7 +9,6 @@ package deal
 // x402 adapter's checks again, never from the report's words.
 
 import (
-	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -69,7 +68,7 @@ func settlementFromCheck(held []byte, want settlementWant) (string, error) {
 	if err != nil || len(response) == 0 {
 		return "", errors.New("the held object has no settlement response")
 	}
-	if r := bytes.TrimSpace(object["report"]); len(r) == 0 || (r[0] != '[' && r[0] != '{') {
+	if !readableReport(object["report"]) {
 		return "", errors.New("the held object has no check report")
 	}
 	policy := adapter.TrustPolicy{Recorded: map[string]json.RawMessage{x402.RecordedLookup: object["lookup"]}}
@@ -181,6 +180,21 @@ func authorizationsBy(lookup x402.Lookup, asset, payer string) int {
 		}
 	}
 	return n
+}
+
+// readableReport reports whether data is a check report: a non-empty list of
+// property results, each naming its property and status.
+func readableReport(data []byte) bool {
+	var results []map[string]json.RawMessage
+	if json.Unmarshal(data, &results) != nil || len(results) == 0 {
+		return false
+	}
+	for _, r := range results {
+		if textMember(r, "property") == "" || textMember(r, "status") == "" {
+			return false
+		}
+	}
+	return true
 }
 
 // exactObject is a JSON object's members under their exact names.
