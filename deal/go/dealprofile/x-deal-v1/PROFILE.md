@@ -639,12 +639,15 @@ amount in a currency with no known minor units is refused. The record digests th
   over the approval's record digest, as for their own approval, whatever the verdict's `result`
   says (u503; evidencebook#982). The rules did not allow the act on their own when their `status` is
   `not_evaluated`; when it is `evaluated` and the checker's own `verdict` is not `allow`; or when,
-  whatever their `status`, a measured finding is `not_evaluable`. A finding names its `check`
-  unless it is `not_evaluable` and asks for nothing. That is so in two cases only: the ruleset
-  declares the rule and no check measures it, or the check found a fact missing that the ruleset
-  says is only recorded when missing. Neither moves the verdict. That reading is the sealer's
-  claim, like every other `rules` member, since a sealed finding carries no reason. A sealer that
-  drops `check` from any other finding misstates it.
+  whatever their `status`, a measured finding is `not_evaluable`. A finding for a rule of the
+  ruleset names its `check` unless it is `not_evaluable` and asks for nothing. That is so in two
+  cases only: the ruleset declares the rule and no check measures it, or the check found a fact
+  missing that the ruleset says is only recorded when missing. Neither moves the verdict. The
+  engine's `deal_id_conflict` row, for a record that names two different deals, is not a rule and
+  names no `check`; it holds the act through the checker's own `verdict`, which is then never
+  `allow`. That reading is the sealer's claim, like every other `rules` member, since a sealed
+  finding carries no reason. A sealer that drops `check` from any finding but these misstates
+  it.
 
 An act MUST NOT be relied on until the person's signature over each listed digest, from the
 person's own key, is held. The signature travels beside the approval record, never inside it, so
