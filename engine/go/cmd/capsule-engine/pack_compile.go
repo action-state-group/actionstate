@@ -63,6 +63,10 @@ func packCommand(verb string, args []string, stdout io.Writer) error {
 		return refuse([]string{err.Error()})
 	}
 	summary, err := compiled.Write(dir, rel)
+	var refusal pack.Refusal
+	if errors.As(err, &refusal) {
+		return refuse([]string{refusal.Error()})
+	}
 	if err != nil {
 		return err
 	}

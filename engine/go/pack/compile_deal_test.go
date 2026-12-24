@@ -2,6 +2,7 @@ package pack
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -74,6 +75,26 @@ func TestJudgedDealPackCompilesAsPythonDid(t *testing.T) {
 		if got := digestHex(data); got != want {
 			t.Errorf("%s: %s, want %s", name, got, want)
 		}
+	}
+}
+
+func TestDealPackWithAnIntegerNoDigestHoldsIsRefused(t *testing.T) {
+	text, err := os.ReadFile("testdata/compile/deal_judged.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiled, issues, err := ValidateSource(bytes.Replace(text, []byte("sales: 3"), []byte("sales: 9007199254740992"), 1))
+	if err != nil || len(issues) > 0 {
+		t.Fatal(err, issues)
+	}
+	dir := filepath.Join(t.TempDir(), "c")
+	_, err = compiled.Write(dir, "o/c")
+	var refusal Refusal
+	if !errors.As(err, &refusal) || refusal != "9007199254740992 exceeds safe integer domain for JSON floats" {
+		t.Errorf("got %v", err)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Error("a refused pack wrote files")
 	}
 }
 

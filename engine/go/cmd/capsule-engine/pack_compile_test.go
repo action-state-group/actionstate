@@ -56,3 +56,19 @@ func TestPackCommands(t *testing.T) {
 		t.Error("compiled.json differs from packs/inference-deals/compiled/compiled.json")
 	}
 }
+
+func TestPackCompileReportsARefusalAsAnIssue(t *testing.T) {
+	text, err := os.ReadFile("../../pack/testdata/compile/deal_judged.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("big.yaml", bytes.Replace(text, []byte("sales: 3"), []byte("sales: 9007199254740992"), 1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	exit := run([]string{"pack", "compile", "big.yaml", "--out", "a/b"}, strings.NewReader(""), &stdout, &stderr)
+	if exit != 1 || !strings.Contains(stdout.String(), `"9007199254740992 exceeds safe integer domain for JSON floats"`) {
+		t.Errorf("exit %d, stdout %q, stderr %q", exit, stdout.String(), stderr.String())
+	}
+}

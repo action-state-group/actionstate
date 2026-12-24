@@ -160,9 +160,15 @@ func dealRowIssues(i int, v any, seen map[string]bool) issueList {
 	if !ok || len(proves) == 0 || slices.ContainsFunc(proves, func(p any) bool { return !oneOfValue(p, dealFields) }) {
 		issues.add("%s.proves must list fields from %s", where, pyRepr(dealFields))
 	} else if hasCheck && parsed {
-		statement, ok := row.get("statement").(string)
-		if !ok {
-			statement = pyRepr(row.get("statement"))
+		// str(statement): a date prints as its ISO form, not as its repr.
+		var statement string
+		switch x := row.get("statement").(type) {
+		case string:
+			statement = x
+		case pyDate:
+			statement = string(x)
+		default:
+			statement = pyRepr(x)
 		}
 		if arg != "" && !saysNumber(statement, arg) {
 			issues.add("%s.statement must say %s, the number in its check %s", where, arg, pyRepr(row.get("check")))
@@ -347,6 +353,12 @@ func jcsDigest(v any) (string, error) {
 	return digestHex([]byte(b.String())), nil
 }
 
+// Refusal is a source that validates and cannot be compiled: `compile` reports
+// it as an issue, in the Python compiler's words.
+type Refusal string
+
+func (r Refusal) Error() string { return string(r) }
+
 // writeDealJCS is RFC 8785 over a source's values. canon holds no floats, and
 // judge.min_confidence may be one, so it is written here.
 func writeDealJCS(b *strings.Builder, v any) error {
@@ -358,7 +370,7 @@ func writeDealJCS(b *strings.Builder, v any) error {
 		b.WriteString(strconv.FormatBool(x))
 	case int64:
 		if x > safe || x < -safe {
-			return fmt.Errorf("the integer %d cannot be written in a digest", x)
+			return Refusal(fmt.Sprintf("%d exceeds safe integer domain for JSON floats", x))
 		}
 		b.WriteString(strconv.FormatInt(x, 10))
 	case float64:

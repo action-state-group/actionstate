@@ -490,5 +490,19 @@
   "issues": [
    "rows[2].statement is 'price_as_offered', a word the history frame's counting table carries; say it in other words"
   ]
+ },
+ {
+  "name": "a date as a statement",
+  "pack": "sticker-sale",
+  "edits": [
+   [
+    "statement: By the seller's own report, the sticker was delivered within 1 day of payment.",
+    "statement: 2026-01-01"
+   ]
+  ],
+  "issues": [
+   "rows[1] ('delivered_within_days').statement must be the term in words",
+   "rows[1] ('delivered_within_days').statement must say 1, the number in its check 'delivered_within_days(1)'"
+  ]
  }
 ]
