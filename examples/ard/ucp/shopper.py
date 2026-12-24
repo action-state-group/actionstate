@@ -148,20 +148,22 @@ class Purchase:
     record_keys: frozenset = frozenset()
 
 
-def _config(read: Callable[[str], str]) -> dict:
-    """The evidence link's ``config`` in the seller's UCP profile: which keys sign its records, and its standing terms."""
-    entry = json.loads(read(prof.WELL_KNOWN))["ucp"]["capabilities"][EVIDENCE][0]
-    return entry["config"]
+def _config(read: Callable[[str], str]) -> tuple[dict, list]:
+    """The evidence link's ``config`` (which keys sign its records, and its standing terms) and the ``keys`` it names, from
+    one read of the seller's UCP profile: a key rotated since an earlier read is never mixed with this one."""
+    doc = json.loads(read(prof.WELL_KNOWN))
+    return doc["ucp"]["capabilities"][EVIDENCE][0]["config"], doc["keys"]
 
 
-def _record_keys(kids, merchant_keys: list[dict] | None) -> frozenset:
+def _record_keys(kids, keys: list) -> frozenset:
     """The Ed25519 keys that may sign the seller's records, in hex: those ``kids`` (``config.record_kids``) names among the
-    seller's published keys, each one that may verify a signature."""
+    profile's ``keys``, each one that may verify a signature."""
     if not (isinstance(kids, list) and all(isinstance(k, str) and k for k in kids)):
         raise ValueError("record_kids is not a list of key names")
-    return frozenset(b64u_decode(k["x"]).hex() for k in merchant_keys or []
+    return frozenset(b64u_decode(k["x"]).hex() for k in keys
                      if isinstance(k, dict) and k.get("kid") in kids and k.get("kty") == "OKP" and k.get("crv") == "Ed25519"
-                     and k.get("use", "sig") == "sig" and "verify" in k.get("key_ops", ["verify"]))
+                     and k.get("use", "sig") == "sig"
+                     and isinstance(k.get("key_ops", ["verify"]), list) and "verify" in k.get("key_ops", ["verify"]))
 
 
 def _record(read: Callable[[str], str], ref: dict, kind: str, record_keys: frozenset) -> dict:
@@ -190,7 +192,7 @@ def _is_link(ref, name: str) -> bool:
     return url.scheme == "https" and bool(url.netloc) and url.path == f"/records/{name}.json"
 
 
-def _standing_terms(c, terms_digest: str, merchant_keys: list[dict] | None, read: Callable[[str], str]) -> tuple[str, frozenset]:
+def _standing_terms(c, terms_digest: str, read: Callable[[str], str]) -> tuple[str, frozenset]:
     """The id of the terms capsule the checkout ``c`` links, once it is the one the seller's profile names as its standing
     terms and it commits to the signed commitment the buyer read (``terms_digest``, the SHA-256 of its octets);
     :class:`CheckoutRefused` otherwise. With it, the record keys the profile names now: the purchase's records are held to
@@ -203,11 +205,11 @@ def _standing_terms(c, terms_digest: str, merchant_keys: list[dict] | None, read
         octets = read(urlsplit(terms["document_uri"]).path)
         if hashlib.sha256(octets.encode()).hexdigest() != terms_digest:
             raise CheckoutRefused("the terms the checkout links are not the signed terms the buyer read")
-        config = _config(read)
+        config, published = _config(read)
         sealed = config["sealed_terms"]
         if sealed != terms:
             raise CheckoutRefused("the terms the checkout links are not the standing terms the seller's profile names")
-        keys = _record_keys(config["record_kids"], merchant_keys)
+        keys = _record_keys(config["record_kids"], published)
         capsule = _record(read, terms, "commerce.terms", keys)
         if "external_ref" in capsule["effect"] or "references" in capsule:
             raise CheckoutRefused("the standing terms capsule names a deal or another record")
@@ -379,7 +381,7 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict | None, agreed_total
     try:
         if not isinstance(cid, str) or c.get("status") != "ready_for_complete":
             raise CheckoutRefused(f"{offer.seller} did not open a checkout ready to complete")
-        terms_id, record_keys = _standing_terms(c, terms_digest, merchant_keys, read)
+        terms_id, record_keys = _standing_terms(c, terms_digest, read)
         total, link = _verify(c, offer, quantity, card, agreed_total_cents, terms_id, agreement)
         pay = {"payment": {"instruments": [{"id": "instr_1", "handler_id": HANDLER_ID, "type": "simulated", "selected": True}]}}
         mandates = None
@@ -579,12 +581,10 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         if not isinstance(link, dict) or set(link) != ({"deal_id", "deal", "records"} if shown else {"deal_id", "deal"}) \
                 or link["deal_id"] != deal_id:
             return OrderCheck(purchase.order_id, (*found, "the order links no record of this deal and delivery"))
-        held = purchase.record_keys & frozenset(b64u_decode(k["x"]).hex() for k in merchant_keys or []
-                                                if isinstance(k, dict) and k.get("kty") == "OKP" and "x" in k)
         if not _is_link(link["deal"], deal_id):
             return OrderCheck(purchase.order_id, (*found, "the order's deal reference is not a capsule link to this deal's record"))
         try:
-            deal = _record(lambda path: reach(ard_get, path), link["deal"], "commerce.deal", held)
+            deal = _record(lambda path: reach(ard_get, path), link["deal"], "commerce.deal", purchase.record_keys)
             refs = [("agent-action-capsule", purchase.terms_digest), ("ucp.checkout", purchase.completed_digest)]
             if purchase.mandate_reference is not None:
                 refs.append(("ap2.checkout_mandate", purchase.mandate_reference))
@@ -601,7 +601,7 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
                         and records[0]["target"] == {"kind": "fulfillment_event", "id": event["id"]}
                         and _is_link(records[0]["record"], name)):
                     raise ValueError("the order does not link one record of its delivery")
-                entry = _record(lambda path: reach(ard_get, path), records[0]["record"], "commerce.order_entry", held)
+                entry = _record(lambda path: reach(ard_get, path), records[0]["record"], "commerce.order_entry", purchase.record_keys)
                 if entry["effect"].get("external_ref") != deal_id or entry["effect"].get("response_digest") != json_digest(event) \
                         or entry.get("references") != [cite(deal)]:
                     raise ValueError("the delivery record is not this order's delivery")

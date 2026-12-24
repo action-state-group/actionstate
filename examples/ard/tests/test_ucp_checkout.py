@@ -277,8 +277,9 @@ def test_the_validator_refuses_a_checkout_whose_total_is_not_a_number(store):
 
 def _profile(store):
     """The seller's UCP profile as served: the capabilities and the evidence link's config."""
-    return json.dumps(profile.business_profile("https://demo-seller.invalid/mcp",
-                                               checkout.capabilities(config=store.profile_config())))
+    keys = [*([store.merchant_jwk] if store.signing else []), store.records.jwk()]
+    return json.dumps({**profile.business_profile("https://demo-seller.invalid/mcp",
+                                                  checkout.capabilities(config=store.profile_config())), "keys": keys})
 
 
 def _read(store, caller=ME):

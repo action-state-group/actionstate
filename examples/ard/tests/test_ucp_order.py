@@ -3,6 +3,7 @@
 order names, and reports a record that is not this purchase's (swapped, altered, unsigned, another deal's) as not matching."""
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
@@ -11,7 +12,7 @@ import subprocess
 import pytest
 from agent_action_capsule.canonical import json_digest
 
-from ucp import ap2, catalog, checkout, profile, shopper, ucp_validate
+from ucp import ap2, capsules, catalog, checkout, profile, shopper, ucp_validate
 
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
 CARD = {"form": "standard_history/6", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
@@ -107,7 +108,7 @@ def test_an_unsigned_record_is_not_signed_by_the_published_key(edit):
 
 def test_a_record_signed_by_a_key_the_profile_does_not_list_is_reported():
     st, call, ard_get, offer, p, keys = _world()
-    assert "record key" in _problems(st, call, ard_get, offer, p, [st.merchant_jwk])
+    assert "record key" in _problems(st, call, ard_get, offer, dataclasses.replace(p, record_keys=frozenset()), keys)
 
 
 def test_an_order_that_differs_from_the_purchase_is_reported():
@@ -515,11 +516,39 @@ def test_buy_holds_record_kids_to_a_list_and_the_standing_terms_to_the_whole_ref
         shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys, read=read)
 
 
-@pytest.mark.parametrize("change", [{"use": "enc"}, {"kty": "EC"}, {"key_ops": ["sign"]}])
+def _with_keys(ard_get, change):
+    """``ard_get`` whose profile lists the record key altered by ``change``."""
+    def read(path):
+        got = ard_get(path)
+        if path != profile.WELL_KNOWN:
+            return got
+        doc = json.loads(got)
+        doc["keys"] = [change(k) if k["kty"] == "OKP" else k for k in doc["keys"]]
+        return json.dumps(doc)
+    return read
+
+
+@pytest.mark.parametrize("change", [{"use": "enc"}, {"kty": "EC"}, {"key_ops": ["sign"]}, {"key_ops": "never-verify"}])
 def test_buy_refuses_a_record_key_that_may_not_verify(change):
     st, call, ard_get, offer, p, keys = _world(signing=False)
     with pytest.raises(shopper.CheckoutRefused):
-        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=[{**keys[0], **change}], read=ard_get)
+        shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=keys,
+                    read=_with_keys(ard_get, lambda k: {**k, **change}))
+
+
+def test_the_record_keys_are_the_profiles_at_checkout_not_the_ones_read_at_search():
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+    stale = [capsules.Signer("alder", st.records.kid).jwk()]  # the same name, the key the seller had at search
+    again = shopper.buy(call, offer, 2, CARD, 48000, TERMS["digest"], merchant_keys=stale, read=ard_get)
+    assert again.record_keys == p.record_keys
+
+
+def test_a_capability_list_that_is_not_a_list_of_names_is_refused():
+    st, call, ard_get, offer, p, keys = _world(signing=False)
+    with pytest.raises(checkout.CheckoutError, match="capabilities"):
+        call("create_checkout", {"meta": {"ucp-agent": {"profile": "https://buyer.demo.test/p.json",
+                                                        "capabilities": checkout.CAP_EVIDENCE + ".other"}},
+                                 "checkout": {"currency": "USD", "line_items": [{"item": {"id": "badges-200"}, "quantity": 1}]}})
 
 
 def test_a_later_change_of_the_profile_does_not_change_what_a_placed_order_is_held_to():

@@ -383,7 +383,10 @@ class Store:
             raise CheckoutError("checkout.discounts is {codes: [one code]}")
         # a platform with no card sends no member (an empty one is not a request the extension allows); it asks for the
         # records by naming the capability in its ``meta``, the demo's stand-in for its profile's own list
-        if link is not None or CAP_EVIDENCE in (arguments["meta"]["ucp-agent"].get("capabilities") or []):
+        named = arguments["meta"]["ucp-agent"].get("capabilities", [])
+        if not (isinstance(named, list) and all(isinstance(n, str) for n in named)):
+            raise CheckoutError("meta.ucp-agent.capabilities is a list of names")
+        if link is not None or CAP_EVIDENCE in named:
             card = None if link is None else _buyer_card(link)
             terms = self._terms_link()
             if not terms:
