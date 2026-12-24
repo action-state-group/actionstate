@@ -148,7 +148,7 @@ type Card struct {
 	// and empty when it carries them and every band is empty. A
 	// standard_history/1, /3, /5, /6, /7 or /8 card carries them
 	// (StandardHistoryCounts, StandardHistory3Counts, StandardHistory5Counts,
-	// StandardHistory6Counts, StandardHistory7Counts, StandardHistory8Counts).
+	// StandardHistory6Counts, StandardHistory7Counts, StandardHistory8Counts, StandardHistory9Counts).
 	Bands []BandCount
 	// Disputes are the card's received disputes, open out of all; nil when
 	// the card carries no dispute tally. The standard_history readers fill
