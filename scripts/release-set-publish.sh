@@ -53,9 +53,13 @@ cmp -s "$work/want/release-set.json" "$work/got/release-set.json" \
 tag_at_commit
 
 gh api -X PATCH "repos/$REPO/releases/$id" -F draft=false -f make_latest=false >/dev/null || die "could not publish $tag"
-"$PY" "$ROOT/scripts/release_set_drift.py" resolve --release --repo "$REPO" "$work/resolved.json" >/dev/null \
-  || die "$tag is published, but resolve --release fails: tell the coordinator at once"
-"$PY" -I - "$ROOT" "$work/want/release-set.json" "$work/resolved.json" "$tag" "$commit" <<'PY' || die "$tag is published, but resolve --release does not return it: tell the coordinator at once"
+# GitHub's release list can lag the publish by some seconds, so a resolve that fails or returns an earlier set is asked again,
+# ten times in all. This set at another commit or with another digest is wrong at once.
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  rc=4
+  if "$PY" "$ROOT/scripts/release_set_drift.py" resolve --release --repo "$REPO" "$work/resolved.json" >/dev/null; then
+    rc=0
+    "$PY" -I - "$ROOT" "$work/want/release-set.json" "$work/resolved.json" "$tag" "$commit" <<'PY' || rc=$?
 import json, sys
 root, want, got, tag, commit = sys.argv[1:6]
 sys.path.insert(0, root + "/scripts")
@@ -64,6 +68,14 @@ r = json.load(open(got))["resolved"]
 expected = {"from": tag, "commit": commit, "manifest_sha256": rsd.manifest_digest(json.load(open(want)))}
 wrong = {k: r.get(k) for k, v in expected.items() if r.get(k) != v}
 if wrong:
-    sys.exit(f"resolved {wrong}, expected {expected}")
+    print(f"resolved {wrong}, expected {expected}", file=sys.stderr)
+    sys.exit(3 if int(r["from"].rsplit("/v", 1)[1]) < int(tag.rsplit("/v", 1)[1]) else 1)
 PY
+  fi
+  case $rc in
+    0) break ;;
+    3 | 4) [ "$attempt" = 10 ] || { sleep "${RELEASE_SET_RETRY_SECONDS:-6}"; continue; } ;;
+  esac
+  die "$tag is published, but resolve --release does not return it: tell the coordinator at once"
+done
 echo "published $tag at $commit; resolve --release returns it"
