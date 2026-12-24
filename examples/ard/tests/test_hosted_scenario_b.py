@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -179,3 +180,12 @@ def test_the_scenario_b_sellers_are_listed_under_their_public_names():
     e = build.public_entry("sparrow", own, b"{}", "https://demo.example.ai", "demo.example.ai")
     assert e["identifier"] == "urn:air:demo.example.ai:print:marlowick" and "used laptops" in e["description"]
     assert "sparrow" not in json.dumps(e).lower() and "badge" not in json.dumps(e).lower()
+
+
+@pytest.mark.parametrize("scenario,currency", [("b", "USD"), ("a", "BTC")])
+def test_the_hosted_scenario_b_sellers_count_in_dollars(scenario, currency):
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"} | {"ARD_SCENARIO": scenario}
+    root = Path(__file__).resolve().parents[1]
+    out = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'hosted'); import server, party; print(party.CURRENCY)"],
+                         cwd=root, env=env, capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == currency

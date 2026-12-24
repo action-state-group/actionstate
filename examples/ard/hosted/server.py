@@ -26,6 +26,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
+# Scenario B's hosted sellers count in US dollars, as the demo's main run does (payment simulated). party.CURRENCY is read when
+# the modules below load (evidencebook#1820).
+if os.environ.get("ARD_SCENARIO") == "b":
+    os.environ.setdefault("ARD_RAIL", "ucp")
+
 import books as bk  # noqa: E402
 import evidence_http  # noqa: E402
 import hostlimits  # noqa: E402
