@@ -8,6 +8,7 @@ package pack
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,6 +45,22 @@ func validateNegotiation(source *pyMap) issueList {
 	return nil
 }
 
+// writePrivate puts data at path readable by its owner alone, never readable by
+// another on the way: a temporary file, which os.CreateTemp makes 0600, renamed
+// over it. The rules are the seller's own.
+func writePrivate(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".pack-*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(f.Name()) }() // gone once renamed
+	_, err = f.Write(data)
+	if err := errors.Join(err, f.Close()); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
+
 func (c Compiled) writeNegotiation(dir, rel string) (CompileSummary, error) {
 	s := c.source
 	pinned, err := negotiationBytes(s)
@@ -53,12 +70,7 @@ func (c Compiled) writeNegotiation(dir, rel string) (CompileSummary, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return CompileSummary{}, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "pack-definition.json"), pinned, 0o600); err != nil {
-		return CompileSummary{}, err
-	}
-	// The rules are the seller's own: a file already there keeps its mode on a
-	// write, so it is set.
-	if err := os.Chmod(filepath.Join(dir, "pack-definition.json"), 0o600); err != nil {
+	if err := writePrivate(filepath.Join(dir, "pack-definition.json"), pinned); err != nil {
 		return CompileSummary{}, err
 	}
 	sum := sha256.Sum256(pinned)

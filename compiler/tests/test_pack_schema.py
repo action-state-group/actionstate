@@ -239,6 +239,7 @@ class BreakingTheSchema(unittest.TestCase):
         source = SAMPLES["negotiation"].read_text() + "max_rounds: 1\n"
         with self.assertRaisesRegex(yaml.YAMLError, "max_rounds is named twice"):
             pack_compile.load_source(source)
+        pack_compile.load_source("scope: {kind: negotiation}\ncounter_at: &x {a: *x}\n")  # a recursive alias ends
 
     def test_not_a_mapping(self):
         self.assertEqual(pack_schema.schema_issues(["a"]), ["pack source must be a mapping"])

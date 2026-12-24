@@ -119,14 +119,18 @@ def _strip_strings(obj):
     return obj
 
 
-def _refuse_duplicates(node):
+def _refuse_duplicates(node, seen=None):
+    seen = set() if seen is None else seen
+    if id(node) in seen:  # an alias: its node is checked once, and a recursive one ends
+        return
+    seen.add(id(node))
     if isinstance(node, yaml.MappingNode):
         keys = [k.value for k, _ in node.value if isinstance(k, yaml.ScalarNode)]
         for key in keys:
             if keys.count(key) > 1:
                 raise yaml.constructor.ConstructorError(None, None, f"{key} is named twice", node.start_mark)
         for _, value in node.value:
-            _refuse_duplicates(value)
+            _refuse_duplicates(value, seen)
 
 
 def load_source(text):
