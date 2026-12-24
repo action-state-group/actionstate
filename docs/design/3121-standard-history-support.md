@@ -61,30 +61,41 @@ dispute ruling is never also a verdict, and a member name a reader cannot take f
 
 ## 4. The draw rule
 
-- The witness is named before the period, neither party operates it, and it signs with a
-  deterministic signature scheme (not hedged ML-DSA), once per checkpoint.
-- Each side's first commitment for the period is the one that counts, and both are registered with
-  that witness.
-- The seed is the digest of the witness's signature over the **first checkpoint that includes both
-  commitments**. That witness numbers its checkpoints consecutively, and each signed body names
-  the digest of the one before. A verifier shows it is the first: inclusion of both in it, and
-  the checkpoint numbered one less, named by it, lacking one. A consistency proof alone does not
-  show that two checkpoints are adjacent. A witness that gives no such numbering cannot be named.
-- No such checkpoint, a missing commitment or an empty candidate set: `no_draw` with that reason.
+- The witness, its operator and its receipt key id are named in the sample record's rule before
+  the period. Neither party operates it.
+- Each side registers its commitment with that witness under a subject that names the deal or
+  holder, the period and the side. The earliest statement under that subject is the one that
+  counts, so a second commitment changes nothing.
+- **The seed** is the SHA-256 of the signature of the Ed25519 Receipt the witness issued when the
+  later of the two commitments was registered. In that Receipt `leaf_index` is `tree_size - 1`,
+  so it is the first tree holding both, and a verifier needs no checkpoint numbering. The other
+  commitment's Receipt shows it at a smaller index.
+- **Which signature counts:** that one Receipt, under the named key. A Receipt re-issued under
+  another algorithm or key never counts. Two different signatures seen for it: `no_draw`, with
+  that reason.
+- No such Receipt, a missing commitment or an empty candidate set: `no_draw` with that reason.
   No substitute seed is chosen afterwards.
-- **What this prevents.** A party cannot steer or predict the seed: it cannot compute the
-  witness's signature, even though it may control the last leaf.
-- **What it does not.** It trusts the witness. A witness colluding with a party can sign twice and
-  publish the signature it prefers, or publish nothing; neither Ed25519 nor ML-DSA lets a verifier
-  prove there is only one signature. A source whose output is verifiably unique for a fixed key
-  and input (a threshold randomness beacon, or a VRF, RFC 9381) would remove the choice among
-  signatures, not the risk that it publishes nothing or that the input is chosen. It is a change
-  from the accepted rule, so it is left as an open choice for Sherlock.
+- **What a page says:** "drawn using witness X". Never "random" or "independent".
+- **What it does not do.** It trusts the named witness, which can sign twice and publish one, or
+  publish nothing. The later side also sees the seed first, though it can change nothing.
 
-The record is `sample-manifest/v2`, with `outcome` (`drawn` or `no_draw`), `draw_rule`, and, when
-drawn, `seed` and at least one case. The weekly judge already writes `seed`, `rule` and
-`selected` under `sample-manifest/v1` (`judge/run_weekly.py`); that path and its policy seed do
-not change.
+**The witness today.** `witness.agentactioncapsule.org` (capsule-anchor at `65a7d4f`) meets this
+without a change: a registration appends and signs under one writer section, so the Receipt's
+tree ends at the new leaf; the Receipt is stored and returned again on a repeat; Ed25519 signs
+the same input the same way. Its tree heads cannot be used: they carry no number or predecessor,
+and a later signing of the same tree has a new time and so another valid signature. The Receipt
+does sign its registration time. A seed with no time in it would need the witness to add one
+signature over `{root_hash, tree_size}` alone; the rule above is the smaller change and is
+recommended. A unique source (a randomness beacon, or a VRF, RFC 9381) would remove the choice
+among signatures, not silence or a chosen input, and is not proposed.
+
+**Mesh trial.** We operate that witness. A trial on our own nodes tests the mechanism only; a
+trial that shows the rule between parties uses others' nodes or another operator's witness.
+
+The record is `sample-manifest/v2`, with `outcome` (`drawn` or `no_draw`), `draw_rule` (the
+witness, operator and key id among it), and, when drawn, `seed` and at least one case. The weekly
+judge already writes `seed`, `rule` and `selected` under `sample-manifest/v1`
+(`judge/run_weekly.py`); that path and its policy seed do not change.
 
 ## 5. Business holders
 
@@ -92,8 +103,12 @@ SH §4 allows `holder_kind` `person` or `node`, a profile sets it once, and `/1`
 with those two values. A third value would leave a business holder unable to answer an older
 request. So `holder_kind` does not change, and `/9` adds `holder_business`, present only with the
 value `"declared"`: the holder's own declaration (the host's holder setting), not a verified
-identity, and a page says so. A holder that already declared `node` can add it. A `node` holder is
-not a business by default.
+identity, and a page says so.
+
+`holder_business` goes only with `holder_kind` `node`; a `person` card that carries it fails
+`card_form`. A `node` holder is not a business by default. A business whose profile is already set
+to `person` cannot change it: it sets up a new holder profile as `node`, and its History starts
+there; the person profile's deals are not carried over.
 
 `outside_payment` is on a card with `holder_business` only. Any other `/9` card has `/8`'s members
 and `counts_label`.
