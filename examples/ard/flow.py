@@ -12,6 +12,7 @@ import base64
 import contextlib
 import json
 import os
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -150,6 +151,9 @@ def fetch_card(home: Path, reader: pt.Party, seller: str, key_id: str,
 
 #: The wire kinds of the request before buying: hers to the seller, and its reply.
 CARD_REQUEST, CARD_ANSWER = "cardrequest", "cardanswer"
+#: How far ahead of the seller's clock a request's ask time may be, and how long after it a request still waits for a
+#: stamp: past either it is dropped, so a file on the wire is never read every round for good.
+CARD_ASK_SKEW_S, CARD_REQUEST_TTL_S = 60, 600
 #: The buyer's own book of evidence requests (``deal node request``): what she asked, and each answer or refusal.
 ASK_BOOK = "maya/asks"
 
@@ -176,7 +180,9 @@ def read_card_request(sent: str) -> dict:
             and doc["subject"] == {"full_history": None} and set(doc["coverage"]) == {"min_freshness"}
             and json.dumps(doc, sort_keys=True, separators=(",", ":")) == sent):
         raise ValueError("not a History card request")
-    datetime.fromisoformat(doc["coverage"]["min_freshness"])
+    asked, nonce = doc["coverage"]["min_freshness"], doc["nonce"]
+    if _utc(datetime.fromisoformat(asked)) != asked or not (isinstance(nonce, str) and re.fullmatch("[0-9a-f]{32}", nonce)):
+        raise ValueError("not a History card request")
     return doc
 
 
@@ -184,7 +190,9 @@ def card_ready(bundle: Path, request: dict) -> bool:
     """Whether the seller's published card already meets the request's floor: until it does, ``deal respond`` would
     refuse (``coverage_unsatisfiable``) and record that, so the seller answers only once its scheduled stamp is there."""
     floor = datetime.fromisoformat(request["coverage"]["min_freshness"])
-    return datetime.fromisoformat(read_card(bundle)[1]["anchor_time"]) >= floor
+    # strictly later: the floor is cut to the second and the card's time to the minute, so an equal pair may be a
+    # stamp taken just before she asked
+    return datetime.fromisoformat(read_card(bundle)[1]["anchor_time"]) > floor
 
 
 def ask_for_card(maya: pt.Party, seller: str, asked_at: datetime) -> tuple[Path, str]:
@@ -200,6 +208,10 @@ def ask_for_card(maya: pt.Party, seller: str, asked_at: datetime) -> tuple[Path,
 def card_answer(maya: pt.Party, seller: str, record_id: str, reply: Path, key_id: str) -> dict:
     """The card in the seller's reply, once capsulectl verified the reply and its anchor under ``key_id`` (the key the
     seller's commitment names). A refusal, or a reply that does not verify, stops the purchase with its reason."""
+    # a file from the wire can be replaced at any time: what is verified and what is read are one private copy
+    reply_copy = Path(maya.tmp(f"{seller}-card-reply.json"))
+    reply_copy.write_bytes(Path(reply).read_bytes())
+    reply = reply_copy
     try:
         got = maya.run("node", "request", "--book", ASK_BOOK, "--response", str(reply), "--for", record_id,
                        "--responder-key", key_id, "--responder-checkpoint-key", key_id)
@@ -492,15 +504,23 @@ class SellerAgent:
                 buyer, key, sent = doc["buyer"], doc["key_id"], doc["request"]
                 wire.check_names(deal_id, name=buyer)
                 asked = read_card_request(sent)
+                age = (datetime.now(timezone.utc) - datetime.fromisoformat(asked["coverage"]["min_freshness"])).total_seconds()
+                if age < -CARD_ASK_SKEW_S:
+                    raise ValueError("asked in the future")
                 published = stage_dir(self.home) / "cards" / f"{self.name}.json"
                 if not published.is_file() or not card_ready(published, asked):
+                    if age > CARD_REQUEST_TTL_S:
+                        self._mark(deal_id, CARD_REQUEST, "expired")
+                    else:  # a buyer waiting for a stamp is a deal step: routine stamps that had stopped start again
+                        self.active = time.monotonic()
                     continue
                 request, reply = Path(self.party.tmp("card-request.json")), Path(self.party.tmp("card-reply.json"))
                 request.write_text(sent)
-                self.party.run("respond", "--request", str(request), "--requester", key, "--output", str(reply))
-                link.send(self.home, self.name, buyer, deal_id, CARD_ANSWER, reply)
+                got = self.party.run("respond", "--request", str(request), "--requester", key, "--output", str(reply))
+                wire.hand_to_buyer(self.home, self.name, buyer, deal_id, CARD_ANSWER, reply)
                 self._mark(deal_id, CARD_REQUEST)
-                self.say("sent the buyer your History card, stamped after they asked")
+                self.say("sent the buyer your History card, stamped after they asked" if got.get("outcome") == "artifact"
+                         else "refused the buyer's request for your History card")
 
     def _agreed_line(self, deal_id: str) -> str:
         # said at the time the buyer's agreement arrived, as every line of this log is, while the card keeps the time the
@@ -539,7 +559,8 @@ class SellerAgent:
     def _mark(self, deal_id: str, kind: str, value: str = "") -> None:
         # whole or not at all: a reader never sees a "rejected" mark while it is still empty (Codex on PR 831)
         wire.write_atomic(self.party.dir / "handled" / f"{deal_id}.{kind}", value.encode())
-        self.active = time.monotonic()  # a deal step: the routine ticks go on (routine_ticks)
+        if kind != CARD_REQUEST:  # a deal step: the routine ticks go on (routine_ticks); a card request says so itself
+            self.active = time.monotonic()
 
     def _step(self, deal_id: str, kind: str, make: Callable[[], str]) -> str:
         """One step of a deal, once: the file it wrote, made now or by an earlier round. A step is marked only after it

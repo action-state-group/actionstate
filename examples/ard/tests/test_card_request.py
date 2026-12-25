@@ -91,3 +91,74 @@ def test_a_request_with_a_repeated_member_is_not_answered():
     twice = good.replace('"derivation":', '"derivation":"deal_adjudicator_copy/1","derivation":', 1)
     with pytest.raises(ValueError):
         flow.read_card_request(twice)
+
+
+@pytest.mark.parametrize("change", [{"nonce": "x"}, {"coverage": {"min_freshness": "2020-01-01T00:00:00+00:00"}},
+                                    {"coverage": {"min_freshness": "yesterday"}}])
+def test_a_request_the_builder_would_not_write_is_not_answered(change):
+    doc = {**flow.card_request(datetime.now(timezone.utc)), **change}
+    with pytest.raises(ValueError):
+        flow.read_card_request(json.dumps(doc, sort_keys=True, separators=(",", ":")))
+
+
+@pytest.mark.parametrize("asked, ready", [("2026-12-25T12:33:59Z", True), ("2026-12-25T12:34:00Z", False),
+                                          ("2026-12-25T12:34:01Z", False)])
+def test_only_a_stamp_of_a_later_minute_is_after_she_asked(monkeypatch, asked, ready):
+    monkeypatch.setattr(flow, "read_card", lambda b: ({}, {"anchor_time": "2026-12-25T12:34:00Z"}, ""))
+    assert flow.card_ready(Path("x"), {"coverage": {"min_freshness": asked}}) is ready
+
+
+def test_the_card_read_is_the_one_verified_even_if_the_wire_file_is_replaced(pair, monkeypatch):
+    maya, seller = pair
+    request, record = flow.ask_for_card(maya, "alder", datetime.now(timezone.utc) - timedelta(minutes=5))
+    reply = respond(seller, maya, request)
+    real = maya.run
+
+    def run_then_replace(*args):
+        got = real(*args)
+        reply.write_text('{"artifact": "e30"}')
+        return got
+
+    monkeypatch.setattr(maya, "run", run_then_replace)
+    assert flow.card_answer(maya, "alder", record, reply, seller.key_id)["derivation"] == pt.CARD_DERIVATION
+
+
+@pytest.mark.parametrize("ago, mark", [(timedelta(hours=1), "expired"), (-timedelta(hours=1), "rejected")])
+def test_a_request_is_not_kept_waiting_for_good_and_wakes_no_stamps(tmp_path, monkeypatch, ago, mark):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
+    pt.Party(tmp_path, "alder").create("node", neutral=True, witness=False)
+    agent = flow.SellerAgent(tmp_path, "alder", start=False)
+    monkeypatch.setattr(flow, "card_ready", lambda *a: False)
+    sent = json.dumps(flow.card_request(datetime.now(timezone.utc) - ago), sort_keys=True, separators=(",", ":"))
+    wire.send_json(tmp_path, "alder", "deal-0000000000000001", flow.CARD_REQUEST,
+                   {"buyer": "maya", "key_id": "0" * 64, "request": sent})
+    agent.active = 0
+    agent._card_requests()
+    assert (agent.party.dir / "handled" / "deal-0000000000000001.cardrequest").read_text() == mark
+    assert agent.active == 0
+
+
+def test_over_mcp_the_reply_goes_into_the_sellers_outbox(tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    pt.Party(tmp_path, "alder").create("node", neutral=True, witness=False)
+    maya = pt.Party(tmp_path, "maya").create("node", neutral=True, witness=False)
+    monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
+    agent = flow.SellerAgent(tmp_path, "alder", start=False)
+    agent.party.stamp()
+    agent.republish()
+    request, _ = flow.ask_for_card(maya, "alder", datetime.now(timezone.utc) - timedelta(minutes=5))
+    wire.send_json(tmp_path, "alder", "deal-0000000000000001", flow.CARD_REQUEST,
+                   {"buyer": "maya", "key_id": maya.key_id, "request": request.read_text()})
+    monkeypatch.setenv(wire.TRANSPORT_ENV, "mcp")
+    agent._card_requests()
+    assert wire.outbox_path(tmp_path, "alder", "maya", "deal-0000000000000001", flow.CARD_ANSWER).is_file()
+
+
+def test_a_hosted_seller_takes_no_card_request_on_this_wire_kind(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "hosted"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "listing"))
+    import endpoint as ep
+
+    with pytest.raises(ep.Refused, match="does not take a card request"):
+        ep.HostedEndpoint.put(None, "deal-0000000000000001", flow.CARD_REQUEST, "{}")
