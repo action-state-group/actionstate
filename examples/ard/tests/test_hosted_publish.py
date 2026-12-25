@@ -20,7 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hosted"))
 import publish  # noqa: E402
 import state  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal")
+pytestmark = [pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal"),
+              pytest.mark.usefixtures("schedule_due")]
 
 OLD_POLICY = {"stranger_safe": ["history_card/2"], "share_deal_file": "counterparty"}
 

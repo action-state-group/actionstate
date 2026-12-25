@@ -26,6 +26,9 @@ from discovery import Discovery
 sys.path.insert(0, str(cast.PACKS_DIR.parent / "compiler"))
 import disclosure_pack  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("schedule_due")
+
+
 needs_ctl = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal")
 
 
