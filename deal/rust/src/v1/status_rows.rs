@@ -157,6 +157,7 @@ pub(crate) fn replacements_of(
     let mut out = Replacements::default();
     let mut rulings: BTreeMap<&str, (&RulingBody, usize)> = BTreeMap::new();
     let mut held = BTreeSet::new(); // challenges that have their decision
+    let mut taken = BTreeSet::new(); // rulings a "replaced" decision holds for
     for (i, (record, digest)) in entries.iter().enumerate() {
         match &record.body {
             Body::Ruling(rb) => {
@@ -198,12 +199,15 @@ pub(crate) fn replacements_of(
                     && next.rules_digest == old.rules_digest;
                 if new_at <= old_at
                     || !same_terms
-                    // SealDecision's rule: only the ruling that applies is replaced.
+                    // SealDecision's rules: only the ruling that applies is
+                    // replaced, and once; an untimed decision takes that place.
                     || out.applied.get(&old.row) != Some(&d.ruling.digest)
+                    || taken.contains(&d.ruling.digest)
                 {
                     continue;
                 }
                 held.insert(d.challenge.digest.clone());
+                taken.insert(d.ruling.digest.clone());
                 if untimed.contains(&i) {
                     out.pending.insert(new.digest.clone());
                     continue;

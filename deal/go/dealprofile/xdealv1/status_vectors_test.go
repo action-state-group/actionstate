@@ -311,6 +311,15 @@ func TestStatusVectors(t *testing.T) {
 			{"duplicate", []StatusRecord{replace(64, at2, xd, c1, bd)}, ValueMet, at1},
 			{"not-made", []StatusRecord{decide(66, at2, StampTime(21), ad, c2, OutcomeReplaced, bd)}, ValueMet, at1},
 			{"without-a-time", []StatusRecord{decide(67, at2, NoTime, ad, c2, OutcomeReplaced, bd)}, ValueMet, at1},
+			{"a-to-x", []StatusRecord{replace(68, at2, ad, c2, xd)}, ValueMet, at1},
+		}},
+		// A to B decided with no time yet: it already takes A's one
+		// replacement, so no later one moves the row before B does (the
+		// b-applies cells are the same book once it has its time).
+		{"a-held", []StatusRecord{chal.CaseBook[0], chal.CaseBook[1], ruled(x, "table ruling x"), ruled(bee, "table ruling b"), decide(80, at1, NoTime, ad, c1, OutcomeReplaced, bd)}, []cell{
+			{"a-to-x", []StatusRecord{replace(81, at2, ad, c2, xd)}, ValueNotMet, ""},
+			{"a-to-b", []StatusRecord{replace(82, at2, ad, c2, bd)}, ValueNotMet, ""},
+			{"x-to-b", []StatusRecord{replace(83, at2, xd, c2, bd)}, ValueNotMet, ""},
 		}},
 		{"x-applies", []StatusRecord{chal.CaseBook[0], chal.CaseBook[1], ruled(x, "table ruling x"), ruled(bee, "table ruling b"), replace(70, at1, ad, c1, xd)}, []cell{
 			{"x-to-b", []StatusRecord{replace(71, at2, xd, c2, bd)}, ValueMet, at2},
@@ -347,6 +356,12 @@ func TestStatusVectors(t *testing.T) {
 					assert.Equal(t, c.stands, effective.Value, name)
 				}
 			}
+		}
+	}
+	// A and X both say not_met; their times tell them apart.
+	for _, c := range cases {
+		if c.Name == "table-a-held-a-to-x" {
+			assert.Equal(t, "not_met@2026-11-21T10:00:00Z", c.Stands["as_described"])
 		}
 	}
 	for _, c := range cases {
