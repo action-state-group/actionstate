@@ -10,10 +10,6 @@
   A deal copy with the holder's witnessed chain is checked in the format the chain names. Logs these plugins start are
   in the older format, so older versions still read files from them (action-state-group/capsule-evidence#1167).
 
-### Known limit: `capsulectl verify --history` does not check a `standard_history/6` History answer
-
-- With capsulectl v0.1.22, the core this release carries, it says `not_evaluable` ("unknown History instance") and does not accept it. The answer has not been verified (#1628).
-
 ### Changed: capsulectl requires evidencebook v0.27.0 and capsule-cli v0.1.13
 
 - `capsulectl-deal` takes the root module's journal gap view (#1582): an act is refused with "the act is not authorized: could not check: ..." when a step of the deal's own that can change its authorization is missing, withheld or out of order, and a pick by place is refused when a record the journal lacks stands between the pick and the last options list the journal holds before it (or the journal's start, when it holds none), so the list it names may be a newer one. It also keeps two identical steps of one deal apart (#1597).
@@ -1445,8 +1441,8 @@ card is still refused.
   without its originals (action-state-group/capsule-evidence#1210). A deal copy still carries the originals of the
   deal's own steps and reports that its reader may see.
 
-- `examples/release-set.pin` names release set 10 (`actionstate/v0.44.0`), in the `actionstate` repository (#1297).
-- `release-set.pin` names release set 10 too (was 5).
+- `examples/release-set.pin` names release set 11 (it named 10, `actionstate/v0.44.0`, first), in the `actionstate` repository (#1297).
+- `release-set.pin` names release set 10 (was 5).
 - The hosted sellers version check reads a company release's tag (`actionstate/vX.Y.Z`); it exited 2 on such a set (#1297).
 
 - ARD demo (`examples/ard`): "Show the ruling." in the adjudicator's window is answered by the ruling tool at once, with
@@ -1516,7 +1512,7 @@ The hosted sellers count in US dollars (payment simulated).
 
 - A report claim that is `not_evaluable` because a record holds a value its rule cannot use, or because a
   rule divides by zero, now says so in the Result (`x-not-evaluable`: the kind, the field name, and where known
-  the record and payload path; never the value). The report page does not show it yet (#2110).
+  the record and payload path; never the value) (#2110).
 
 - The viewer's Evidence result page and generic report now say why a claim could not be checked when a value caused
   it (`x-not-evaluable`, #2110): an unusable value or a division by zero, naming the field. The value itself is
@@ -1577,7 +1573,7 @@ ARD demo: a seller's own History line says the buyer's page counts the operator'
 ### Removed
 
 - `compiler/pack_compile.py compile` no longer compiles after-the-fact or `conduct` pack sources: use
-  `capsulectl book pack compile`. It still validates them, and still compiles live, admission, deal and disclosure
+  `capsulectl book pack compile`. It still validates them, and still compiles live, admission and disclosure
   packs (actionstate#2937).
 - The Go compiler accepts `scope: {kind: conduct}` sources. `capsulectl book pack` does once a capsulectl release
   after actionstate/v0.45.0 carries this engine; until then compile a `conduct` pack with `capsule-engine pack
@@ -1642,7 +1638,8 @@ ARD demo: a seller's own History line says the buyer's page counts the operator'
 - The History card page and the History view read `standard_history/9` cards (#3121): they say that every count is self reported and, on a business holder's card, that the holder declares itself a business and how many of its deals with a payment an outside record shows settled.
 
 - Spec: `standard_history/9` (every count self reported, a business holder's declaration, payments settled
-  outside) and `sample-manifest/v2` (a draw neither party chose), with their vectors. No implementation yet (#3121).
+  outside) and `sample-manifest/v2` (a draw neither party chose), with their vectors. The `/9` cards are implemented
+  (above); nothing implements `sample-manifest/v2` yet (#3121).
 
 - `compiler/check_catalog.py` compiles admission packs with the Go command, `capsule-engine pack compile`, as it
   already does after_the_fact and deal packs.
@@ -1769,6 +1766,11 @@ pass in Runs 9 and 10, and explains "recipe", "extension" and "tool block" where
 - **A default disclosure pack for Muse** (`packs/muse-default-disclosure`): a stranger is given the History card
   on the person's offer (`history_card/2`) and nothing else, and the person's further private classes are listed.
   A disclosure pack source may now name such classes in `private_extra`, which only adds to the baseline's (#3195).
+
+ARD demo: Becket's own History page says how many of the purchases it counts are sample history, backfilled by the demo operator (actionstate#2539). A shared copy of his card is drawn with the same sample count, so it is labelled as including sample data (actionstate#3292).
+
+- The x-deal-v1 receipt page is built with the viewer's `BuildOfflineHTML` and passes its data as render options;
+  the page's own bootstrap script is gone (#3208).
 
 ## v0.27.0 (2026-12-12)
 
