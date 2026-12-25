@@ -69,7 +69,7 @@ TIMESTAMP_EVIDENCE = "2026-10-01T09:00:00Z"
 TIMESTAMP_EXPERT = "2026-10-01T10:00:00Z"
 TIMESTAMP_JUDGE = "2026-10-01T11:00:00Z"
 STATUS = ("ratified: the rubric_digest and judge_parameters_digest rules are final for x-judgment-v1; "
-          "the judged_from and calibrated_against citation purposes are not yet registered.")
+          "the judged_from citation purpose is registered; calibrated_against is not yet registered.")
 
 # ---------------------------------------------------------------------------
 # Encodings
