@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Every failing exit of the operator's commands ends with the R1 failure object (asg R1, evidencebook#1799)."""
+import importlib.util
 import json
 import os
 import re
@@ -147,3 +148,11 @@ def test_a_testbed_without_its_python_keeps_the_shells_exit_and_message(tmp_path
                                "ARD_TESTBED_SET_UP_DONE": "1"})
     assert done.returncode != 0 and ".venv/bin/python: No such file" in done.stderr  # bash's own words
     assert json.loads(done.stdout.splitlines()[-1]) == r1.failure("not_set_up")
+
+
+def test_the_tiling_hint_names_both_permission_panes():
+    """A refused Automation permission is not asked for again, so the hint names that pane too (actionstate#3372)."""
+    spec = importlib.util.spec_from_file_location("open_windows_hint", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py")
+    ow = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ow)
+    assert "Accessibility" in ow.GRANT and "Automation (System Events)" in ow.GRANT
