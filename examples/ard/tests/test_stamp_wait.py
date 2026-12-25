@@ -164,3 +164,11 @@ def test_a_party_whose_window_is_closing_waits_no_longer(monkeypatch):
     p.tick = lambda: pytest.fail("polled after the stop")
     with pytest.raises(pt.Refused, match="closing"):
         p.wait_checkpoint(30)
+
+
+def test_a_bound_already_passed_polls_and_pauses_no_more(monkeypatch):
+    p, clock = _clocked(monkeypatch)
+    p.tick = lambda deadline=None: pytest.fail("polled past the bound")
+    with pytest.raises(pt.WitnessWaiting, match="no time was left"):
+        p.wait_checkpoint(30, until=0.0)
+    assert clock[0] == 0.0
