@@ -25,8 +25,9 @@ import (
 // `verify` is the core's command, which WithDealVerify extends in place, so it
 // keeps the core's Verify.
 var dealHelpGroup = map[string]string{
-	"admit": "check",
-	"check": "check",
+	"admit":  "check",
+	"sample": "check",
+	"check":  "check",
 
 	"offer":              "record", // offer cancel, offer decline: both record
 	"note":               "record",

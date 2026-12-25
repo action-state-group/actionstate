@@ -1,0 +1,1 @@
+{"format":"policy-profile/v0","packs":[{"pack":"asg/everyday","parameters":{"caps":{"per_action_minor":{"money.purchase":5000},"caps_minor":{"money.purchase":50000}}}}]}

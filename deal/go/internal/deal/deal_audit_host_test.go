@@ -390,7 +390,7 @@ func TestDealReconcileIsADeprecatedAliasOfAuditHost(t *testing.T) {
 // the hidden `reconcile` alias is in neither (evidencebook#1606).
 func TestDealMetadataListsEveryVisibleDealSubcommand(t *testing.T) {
 	var names []string
-	for _, c := range dealCommands().Commands() {
+	for _, c := range withSample(dealCommands()).Commands() {
 		if !c.Hidden && c.Name() != "help" {
 			names = append(names, c.Name())
 		}
