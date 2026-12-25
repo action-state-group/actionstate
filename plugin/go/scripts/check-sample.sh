@@ -13,7 +13,7 @@ home="$(mktemp -d)"
 trap 'rm -rf "$home"' EXIT
 for sample in pay over-limit; do
   want=PASSED
-  [ "$sample" = pay ] || want="PAUSED FOR YOU"
+  [ "$sample" = pay ] || want="NEEDS APPROVAL"
   out="$(env -i PATH="$PATH" HOME="$home" "$bin" sample "$sample")"
   printf '== deal sample %s\n%s\n' "$sample" "$out"
   grep -qF "$want" <<<"$out" || { echo "check-sample: $sample did not show $want" >&2; exit 1; }

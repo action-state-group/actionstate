@@ -5,7 +5,9 @@ package deal
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/engine/go/guard/external"
@@ -38,6 +41,8 @@ const (
 	samplePay     = 3000
 	sampleOver    = 6000
 )
+
+const samplePerOrderRule = "r05-spending-limits#per_purchase"
 
 //go:embed assets/sample/limits.json
 var sampleLimits []byte
@@ -102,10 +107,19 @@ func sampleCommand(use, short string, amount int) *cobra.Command {
 }
 
 // sampleInstalled is whether the reader's `deal` profile pins a check, as the
-// install leaves it (skills/deal/references/setup.md).
+// install leaves it (skills/deal/references/setup.md), and that program is
+// still the pinned one: a missing or changed one checks nothing.
 func sampleInstalled() bool {
 	p, err := cli.LoadProfile("deal")
-	return err == nil && len(p.RulesChecker.Command) > 0
+	if err != nil || len(p.RulesChecker.Command) == 0 {
+		return false
+	}
+	data, err := os.ReadFile(p.RulesChecker.Command[0])
+	if err != nil {
+		return false
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:]) == p.RulesChecker.SHA256
 }
 
 // sampleClosing says what the sample does not do on this computer (the
@@ -309,25 +323,27 @@ var sampleMet = map[string]string{
 	"r27-no-commitment-beyond-task-bounds": "not a repeat of an earlier purchase",
 }
 
-// sampleText is what the reader sees: the verdict or the card, the pack that
-// decided, one line per rule that applied, and what this was not.
+// sampleText is what the reader sees: the result, the pack that decided, one
+// line per rule that applied, and what this was not. It describes the sample
+// and never prints the check's own card, which asks its reader to pay.
 func sampleText(amount int, checked sampleChecked, closing string) (string, error) {
 	want := "pass"
 	if amount > sampleLimit {
 		want = "pause"
 	}
 	r := checked.Rules
-	if checked.Verdict != want || r.Status != "evaluated" || (want == "pause" && checked.Card == "") {
+	overLimit := slices.ContainsFunc(r.Findings, func(f dealRulesFinding) bool { return f.ID == samplePerOrderRule && f.Verdict == "fail" })
+	if checked.Verdict != want || r.Status != "evaluated" || r.RulesetID != samplePack || overLimit != (want == "pause") {
 		return "", cli.Hint(cli.ErrPartial, fmt.Sprintf("the sample did not come out as scripted (verdict %q, rules %q), so it is not shown", checked.Verdict, r.Status))
+	}
+	result := "PASSED"
+	if want == "pause" {
+		result = "NEEDS APPROVAL"
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "DEMO SAMPLE: no payment is made. Checked by the Terms Pack %s.\n\n", r.RulesetID)
-	if want == "pass" {
-		fmt.Fprintf(&b, "PASSED\nPay $%d to Lamp Shop (lamp.example): desk lamp\n", amount/100)
-	} else {
-		fmt.Fprintf(&b, "%s\n\nThe limits on this card are the sample's, not yours: $70 for this purchase and $%d per order.\n", strings.TrimRight(checked.Card, "\n"), sampleLimit/100)
-	}
-	b.WriteString("\n")
+	fmt.Fprintf(&b, "%s\nThe sample asked to check $%d at Lamp Shop (lamp.example) for a desk lamp, under the sample's limit of $%d per order. That limit is the sample's, not yours.\n\n",
+		result, amount/100, sampleLimit/100)
 	for _, f := range r.Findings {
 		switch f.Verdict {
 		case "pass":
@@ -338,7 +354,7 @@ func sampleText(amount int, checked sampleChecked, closing string) (string, erro
 			fmt.Fprintf(&b, "  met   %s: %s\n", f.ID, why)
 		case "fail":
 			reason := f.Reason
-			if f.ID == "r05-spending-limits#per_purchase" {
+			if f.ID == samplePerOrderRule {
 				// The pack's words say "the limit you set"; this one is the sample's.
 				reason = fmt.Sprintf("over the sample's $%d per-order limit", sampleLimit/100)
 			}
@@ -346,7 +362,7 @@ func sampleText(amount int, checked sampleChecked, closing string) (string, erro
 		}
 	}
 	if want == "pass" {
-		fmt.Fprintf(&b, "\nThe shop did not make the check ask, because the sample history already paid it once. A first payment to a shop you have not paid before also asks.\nThe sample's limit is $%d per order, not yours.\n", sampleLimit/100)
+		b.WriteString("\nThe shop did not make the check ask, because the sample history already paid it once. A first payment to a shop you have not paid before also asks.\n")
 	}
 	if closing != "" {
 		fmt.Fprintf(&b, "\n%s\n", closing)

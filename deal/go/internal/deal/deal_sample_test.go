@@ -4,6 +4,7 @@ package deal
 
 import (
 	"crypto/sha256"
+	"encoding/hex"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -55,8 +57,8 @@ func TestDealSample(t *testing.T) {
 		name  string
 		wants []string
 	}{
-		{"pay", []string{"PASSED", "met   r02-ordinary-purchase", "already paid it once", "a shop you have not paid before also asks", "The sample's limit is $50 per order, not yours."}},
-		{"over-limit", []string{"PAUSED FOR YOU", "over your $50 per-order limit", "the sample's, not yours", "asks  r05-spending-limits#per_purchase: over the sample's $50 per-order limit"}},
+		{"pay", []string{"PASSED", "met   r02-ordinary-purchase", "already paid it once", "a shop you have not paid before also asks", "That limit is the sample's, not yours."}},
+		{"over-limit", []string{"NEEDS APPROVAL", "That limit is the sample's, not yours.", "asks  r05-spending-limits#per_purchase: over the sample's $50 per-order limit"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			out, err := invoke(t, "", "deal", "sample", c.name)
@@ -67,6 +69,10 @@ func TestDealSample(t *testing.T) {
 			assert.Contains(t, out, "Checked by the Terms Pack asg/everyday/0.3.8.")
 			assert.True(t, strings.HasSuffix(out, "This was a sample. Nothing was bought or recorded.\n"), out)
 			assert.NotContains(t, out, "Could not tell")
+			// Nothing reads as the reader's own payment or limit.
+			for _, words := range []string{"Pay $", "PAUSED FOR YOU", "you set", "you gave"} {
+				assert.NotContains(t, out, words)
+			}
 		})
 	}
 	assert.Equal(t, before, tree(t, home), "the reader's own files are unchanged")
@@ -82,12 +88,41 @@ func TestDealSampleClosing(t *testing.T) {
 }
 
 func TestDealSampleNotShownWhenNotAsScripted(t *testing.T) {
-	for _, c := range []sampleChecked{
-		{Verdict: "pause", Card: "x", Rules: dealRules{Status: "evaluated"}},
-		{Verdict: "pass", Rules: dealRules{Status: "not_evaluated"}},
+	overLimit := []dealRulesFinding{{ID: samplePerOrderRule, Verdict: "fail"}}
+	for name, c := range map[string]struct {
+		amount  int
+		checked sampleChecked
+	}{
+		"a pass that paused": {samplePay, sampleChecked{Verdict: "pause", Rules: dealRules{Status: "evaluated", RulesetID: samplePack}}},
+		"rules not run":      {samplePay, sampleChecked{Verdict: "pass", Rules: dealRules{Status: "not_evaluated"}}},
+		"another pack":       {sampleOver, sampleChecked{Verdict: "pause", Rules: dealRules{Status: "evaluated", RulesetID: "asg/everyday/0.3.7", Findings: overLimit}}},
+		"asks for another reason": {sampleOver, sampleChecked{Verdict: "pause", Rules: dealRules{Status: "evaluated", RulesetID: samplePack,
+			Findings: []dealRulesFinding{{ID: "r06-new-merchant", Verdict: "fail"}}}}},
 	} {
-		text, err := sampleText(samplePay, c, "")
-		assert.Error(t, err)
-		assert.Empty(t, text)
+		text, err := sampleText(c.amount, c.checked, "")
+		assert.Error(t, err, name)
+		assert.Empty(t, text, name)
 	}
+}
+
+// The install is in place only while the program the profile pins is there,
+// unchanged.
+func TestDealSampleInstalled(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
+	assert.False(t, sampleInstalled(), "no profile")
+	program := filepath.Join(home, "checker")
+	require.NoError(t, os.WriteFile(program, []byte("one"), 0o700))
+	p, _ := profileFixture(t)
+	p.Name = "deal"
+	p.RulesChecker.Command = []string{program}
+	sum := sha256.Sum256([]byte("one"))
+	p.RulesChecker.SHA256 = hex.EncodeToString(sum[:])
+	require.NoError(t, cli.SaveProfile(p, false))
+	assert.True(t, sampleInstalled())
+	require.NoError(t, os.WriteFile(program, []byte("two"), 0o700))
+	assert.False(t, sampleInstalled(), "changed")
+	require.NoError(t, os.Remove(program))
+	assert.False(t, sampleInstalled(), "missing")
 }
