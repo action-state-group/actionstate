@@ -162,3 +162,23 @@ def test_a_hosted_seller_takes_no_card_request_on_this_wire_kind(monkeypatch):
 
     with pytest.raises(ep.Refused, match="does not take a card request"):
         ep.HostedEndpoint.put(None, "deal-0000000000000001", flow.CARD_REQUEST, "{}")
+
+
+@pytest.mark.parametrize("envelope", [{"buyer": None}, {"key_id": "nobody"}, {"request": "[" * 100000},
+                                      {"request": "overflow"}])
+def test_a_malformed_file_is_dropped_once_and_wakes_no_stamps(tmp_path, monkeypatch, envelope):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
+    pt.Party(tmp_path, "alder").create("node", neutral=True, witness=False)
+    agent = flow.SellerAgent(tmp_path, "alder", start=False)
+    doc = flow.card_request(datetime.now(timezone.utc))
+    if envelope.get("request") == "overflow":
+        doc["coverage"]["min_freshness"] = "9999-12-31T23:59:59-01:00"
+        envelope = {}
+    sent = json.dumps(doc, sort_keys=True, separators=(",", ":"))
+    wire.send_json(tmp_path, "alder", "deal-0000000000000001", flow.CARD_REQUEST,
+                   {"buyer": "maya", "key_id": "0" * 64, "request": sent, **envelope})
+    agent.active = 0
+    agent._card_requests()
+    assert (agent.party.dir / "handled" / "deal-0000000000000001.cardrequest").read_text() == "rejected"
+    assert agent.active == 0

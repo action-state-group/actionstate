@@ -174,14 +174,21 @@ def read_card_request(sent: str) -> dict:
     """The request a buyer handed the seller, only when it is exactly the one :func:`card_request` asks, in the
     canonical bytes ``deal node request`` writes. ``deal respond`` answers other requests too (a deal's records, the
     adjudicator's copy) and this wire kind asks for none of them, so anything else is a ValueError."""
-    doc = json.loads(sent)
+    try:
+        doc = json.loads(sent)
+    except RecursionError:
+        raise ValueError("not a History card request") from None
     if not (isinstance(doc, dict) and set(doc) == {"profile", "derivation", "subject", "coverage", "nonce"}
             and doc["profile"] == "evidence-interop/0" and doc["derivation"] == pt.CARD_DERIVATION
             and doc["subject"] == {"full_history": None} and set(doc["coverage"]) == {"min_freshness"}
             and json.dumps(doc, sort_keys=True, separators=(",", ":")) == sent):
         raise ValueError("not a History card request")
     asked, nonce = doc["coverage"]["min_freshness"], doc["nonce"]
-    if _utc(datetime.fromisoformat(asked)) != asked or not (isinstance(nonce, str) and re.fullmatch("[0-9a-f]{32}", nonce)):
+    try:
+        written = _utc(datetime.fromisoformat(asked))
+    except OverflowError:  # a time whose UTC form is past the calendar
+        written = None
+    if written != asked or not (isinstance(nonce, str) and re.fullmatch("[0-9a-f]{32}", nonce)):
         raise ValueError("not a History card request")
     return doc
 
@@ -502,6 +509,9 @@ class SellerAgent:
             with self._guard("answering a History card request", deal_id, CARD_REQUEST):
                 doc = json.loads(f.read_text())
                 buyer, key, sent = doc["buyer"], doc["key_id"], doc["request"]
+                # the local wire checked nothing: a party name and a key, before this counts as a buyer waiting
+                if not (isinstance(buyer, str) and isinstance(key, str) and re.fullmatch("[0-9a-f]{64}", key)):
+                    raise ValueError("no buyer name or key")
                 wire.check_names(deal_id, name=buyer)
                 asked = read_card_request(sent)
                 age = (datetime.now(timezone.utc) - datetime.fromisoformat(asked["coverage"]["min_freshness"])).total_seconds()
