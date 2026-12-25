@@ -18,6 +18,8 @@ import (
 	"slices"
 	"strings"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
@@ -143,7 +145,7 @@ func isHex64(s string) bool {
 // orderNoted is whether an evidence note of the deal recorded this order's digest.
 func orderNoted(events []sealedEvent, c orderChecks) bool {
 	// The whole token: a longer digest, or one under another label, is not it.
-	want := regexp.MustCompile(`(^|[\s,;(])sha256:` + c.OrderSHA256 + `($|[\s,;.)])`)
+	want := orderDigestInText(c.OrderSHA256)
 	return slices.ContainsFunc(events, func(se sealedEvent) bool {
 		ev := se.Event.Evidence
 		return se.Event.Kind == "evidence" && ev != nil && ev.Source == orderCheckNoteSources[c.Protocol] && want.MatchString(ev.Detail)
@@ -180,6 +182,165 @@ func (s *dealSession) sealOrderChecks(ctx context.Context, dealID string, c orde
 		return evidencebook.Record{}, err
 	}
 	return book.Append(ctx, evidencebook.Entry{RecordType: orderChecksRecordType, EpistemicType: evidencebook.ProducerClaim, Payloads: [][]byte{payload}})
+}
+
+// orderOpening is what opens a sealed order commitment (actionstate#3185).
+// The buyer hands it to the adjudicator with the order file; no copy carries
+// it, so it is kept on the deal's private order book.
+type orderOpening struct {
+	Protocol string `json:"protocol"`
+	SHA256   string `json:"sha256"`
+	Nonce    string `json:"nonce"`
+}
+
+const orderOpeningRecordType = "order_opening"
+
+// keepOrderOpening keeps o on the deal's order book, before its commitment is
+// sealed anywhere a copy reads.
+func (s *dealSession) keepOrderOpening(ctx context.Context, dealID string, o orderOpening) error {
+	payload, err := json.Marshal(o)
+	if err != nil {
+		return err
+	}
+	book, err := s.shelf.Open(ctx, dealOrderLogID(dealID))
+	if err != nil {
+		return err
+	}
+	_, err = book.Append(ctx, evidencebook.Entry{RecordType: orderOpeningRecordType, EpistemicType: evidencebook.ProducerClaim, Payloads: [][]byte{payload}})
+	return err
+}
+
+// orderOpeningsOf is every opening the deal keeps, oldest first: a second
+// order note adds one and never replaces the first.
+func (s *dealSession) orderOpeningsOf(ctx context.Context, dealID string) ([]orderOpening, error) {
+	books, err := s.shelf.Books(ctx)
+	if err != nil || !slices.Contains(books, dealOrderLogID(dealID)) {
+		return nil, err
+	}
+	book, err := s.shelf.Open(ctx, dealOrderLogID(dealID))
+	if err != nil {
+		return nil, err
+	}
+	records, err := book.QueryCommitted(ctx, evidencebook.Filter{RecordType: orderOpeningRecordType})
+	if err != nil {
+		return nil, err
+	}
+	var out []orderOpening
+	for _, r := range records {
+		if len(r.Header.PayloadCommitments) != 1 {
+			return nil, fmt.Errorf("%w: deal %s's order opening holds no payload", cli.ErrConflict, dealID)
+		}
+		payload, err := book.ResolvePayload(ctx, r.RecordID, r.Header.PayloadCommitments[0])
+		if err != nil {
+			return nil, err
+		}
+		var o orderOpening
+		if err := json.Unmarshal(payload, &o); err != nil {
+			return nil, fmt.Errorf("%w: deal %s's order opening is not readable: %v", cli.ErrConflict, dealID, err)
+		}
+		out = append(out, o)
+	}
+	return out, nil
+}
+
+// orderDigestInText matches an order's digest, given as a pattern of its hex, in an
+// evidence note's detail.
+func orderDigestInText(hex string) *regexp.Regexp {
+	return regexp.MustCompile(`(^|[\s,;(])sha256:(` + hex + `)($|[\s,;.)])`)
+}
+
+// commitOrder seals, for an order note on a deal that names an adjudicator,
+// the commitment to the order the note records, and says so in out. A note on
+// any other deal, or of anything else, adds nothing. What cannot be sealed is
+// said, never an error: the note itself is kept (actionstate#3185).
+func (s *dealSession) commitOrder(ctx context.Context, dealID string, ev *dealEvidence, path string, out map[string]any) {
+	if ev == nil {
+		return
+	}
+	protocol := ""
+	for p, source := range orderCheckNoteSources {
+		if ev.Source == source {
+			protocol = p
+		}
+	}
+	if protocol == "" {
+		return
+	}
+	pair, err := s.sealOrderCommitment(ctx, dealID, protocol, ev.Detail)
+	switch {
+	case err != nil:
+		out["order_hash"] = "The adjudicator's copy won't carry this order's hash yet: " + err.Error()
+	case pair != nil:
+		out["order_hash"] = "sealed"
+		sendOrderStatement(pair, path, out)
+	}
+}
+
+// sendOrderStatement gives the buyer the sealed statement to send: without it
+// the seller holds a gap at its place in the buyer's book and counts none of
+// the buyer's later records. It carries the commitment only.
+func sendOrderStatement(pair []byte, path string, out map[string]any) {
+	push := v1Push{Record: pair}
+	out["send"] = "send the other side the file, for their deal receive: they count none of your later records without it"
+	if path != "" {
+		data, err := json.Marshal(push)
+		if err == nil {
+			err = cli.AtomicFile(path, append(data, '\n'), false)
+		}
+		if err == nil {
+			out["file"] = path
+			return
+		}
+		out["file_error"] = err.Error()
+	}
+	out["send"] = "save send_file alone as a file and send that to the other side, for their deal receive: they count none of your later records without it"
+	out["send_file"] = push
+}
+
+func (s *dealSession) sealOrderCommitment(ctx context.Context, dealID, protocol, detail string) ([]byte, error) {
+	st, err := s.v1Store(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if names, err := st.NamesAdjudicator(ctx, dealID); err != nil || !names {
+		return nil, err
+	}
+	// The commitment is the buyer's: a seller's order note seals nothing.
+	if d, err := st.Deal(ctx, dealID); err != nil || d == nil || d.Role != xdealv1.RoleBuyer {
+		return nil, err
+	}
+	found := orderDigestInText(`[0-9a-f]{64}`).FindStringSubmatch(detail)
+	if found == nil {
+		return nil, errors.New("the note records no sha256:<hex> of the order")
+	}
+	o := orderOpening{Protocol: protocol, SHA256: found[2]}
+	kept, err := s.orderOpeningsOf(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
+	// The same order again keeps its nonce, so it seals nothing new.
+	for _, k := range kept {
+		if k.Protocol == o.Protocol && k.SHA256 == o.SHA256 {
+			o.Nonce = k.Nonce
+		}
+	}
+	if o.Nonce == "" {
+		if o.Nonce, err = xdealv1.NewNonce(); err != nil {
+			return nil, err
+		}
+		if err := s.keepOrderOpening(ctx, dealID, o); err != nil {
+			return nil, err
+		}
+	}
+	commitment, err := dealapi.OrderCommitment(o.Nonce, o.SHA256)
+	if err != nil {
+		return nil, err
+	}
+	res, sealed, err := st.OrderStatement(ctx, dealID, protocol, commitment)
+	if err != nil || !sealed {
+		return nil, err
+	}
+	return res.Pair, nil
 }
 
 // hasOrderChecks is whether the deal holds order checks, read without their
@@ -277,4 +438,32 @@ func dealOrderChecksCommand() *cobra.Command {
 	cmd.Flags().String("deal", "", "The deal id")
 	cmd.Flags().String("file", "", "The order checks file (JSON)")
 	return cmd
+}
+
+// sealedOrderOpenings are the openings whose commitment the deal book holds:
+// one kept for a seal that failed opens nothing an adjudicator can check.
+func (s *dealSession) sealedOrderOpenings(ctx context.Context, dealID string) ([]orderOpening, error) {
+	kept, err := s.orderOpeningsOf(ctx, dealID)
+	if err != nil || len(kept) == 0 {
+		return nil, err
+	}
+	st, err := s.v1Store(ctx)
+	if err != nil {
+		return nil, err
+	}
+	sealed, err := st.OrderCommitments(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
+	var out []orderOpening
+	for _, o := range kept {
+		c, err := dealapi.OrderCommitment(o.Nonce, o.SHA256)
+		if err != nil {
+			return nil, err
+		}
+		if sealed[c] {
+			out = append(out, o)
+		}
+	}
+	return out, nil
 }
