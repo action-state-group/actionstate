@@ -200,6 +200,14 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			if rb == nil || rb.Row != row.ID {
 				continue
 			}
+			// A challenge names its ruling by the record's digest (SH §16.1).
+			rd, err := Digest(r.Record)
+			if err != nil {
+				return nil, nil, fmt.Errorf("xdealv1: row inputs: the ruling's digest: %w", err)
+			}
+			if decisions.pending[rd] {
+				continue
+			}
 			ru := rowstatus.Ruling{Final: rb.Final, Value: rb.Value, Time: r.Time}
 			if rb.Remedy != nil {
 				due := rb.Remedy.Due
@@ -208,11 +216,6 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			in.Rulings = append(in.Rulings, ru)
 			bodies = append(bodies, rb)
 			src.rulings = append(src.rulings, recRef{bookCase, rulingAt[k]})
-			// A challenge names its ruling by the record's digest (SH §16.1).
-			rd, err := Digest(r.Record)
-			if err != nil {
-				return nil, nil, fmt.Errorf("xdealv1: row inputs: the ruling's digest: %w", err)
-			}
 			src.rulingChallengeBy = append(src.rulingChallengeBy, rb.ChallengeBy)
 			challenges := challengesTo(rd, books, bookOf)
 			src.rulingChallenges = append(src.rulingChallenges, challenges)
@@ -326,6 +329,7 @@ type caseDecisions struct {
 	byChallenge map[string]caseDecision
 	replaced    map[string]*recRef
 	replaces    map[string]*recRef
+	pending     map[string]bool // rulings only a decision not made names
 }
 
 type caseDecision struct {
@@ -357,7 +361,7 @@ func decisionsOf(caseBook []TimedRecord, dealID string, books map[string][]Timed
 		if err != nil {
 			return out, fmt.Errorf("xdealv1: row inputs: a case record's digest: %w", err)
 		}
-		entries, at = append(entries, caseEntry{rec: r.Record, digest: digest}), append(at, i)
+		entries, at = append(entries, caseEntry{rec: r.Record, digest: digest, untimed: r.Time == nil}), append(at, i)
 		if _, ok := bodyOf[ChallengeDecisionBody](r.Record.Body); ok {
 			decisions = true
 		}
@@ -378,6 +382,7 @@ func decisionsOf(caseBook []TimedRecord, dealID string, books map[string][]Timed
 		}
 	}
 	reps := replacementsOf(entries, challenged)
+	out.pending = reps.pending
 	for challenge, i := range reps.decided {
 		d, _ := bodyOf[ChallengeDecisionBody](entries[i].rec.Body)
 		out.byChallenge[challenge] = caseDecision{ruling: d.Ruling.Digest, ref: recRef{bookCase, at[i]}}

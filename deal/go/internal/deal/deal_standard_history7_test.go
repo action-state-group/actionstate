@@ -207,18 +207,18 @@ func TestStatusVersionsAgainstEveryCard(t *testing.T) {
 // challenge is decided and challenge_by has passed.
 func TestTheV7CardCountsChallengeDecisions(t *testing.T) {
 	made := xdealv1.KnownTime("2026-11-14T00:00:00Z")
-	known := xdealv1.KnownTime
+	known := func(s string) *string { return &s }
 	after := "2026-11-25T00:00:00Z"
 	for name, c := range map[string]struct {
-		decided []xdealv1.StatusTime
+		decided []*string
 		at      string
 		want    string
 	}{
-		"decided":                 {[]xdealv1.StatusTime{known("2026-11-16T00:00:00Z")}, after, "final"},
-		"decided, window open":    {[]xdealv1.StatusTime{known("2026-11-16T00:00:00Z")}, "2026-11-17T00:00:00Z", "provisional"},
-		"decision after the card": {[]xdealv1.StatusTime{known("2026-11-27T00:00:00Z")}, after, "provisional"},
-		"one of two decided":      {[]xdealv1.StatusTime{known("2026-11-16T00:00:00Z"), xdealv1.NoTime}, after, "provisional"},
-		"both decided":            {[]xdealv1.StatusTime{known("2026-11-16T00:00:00Z"), known("2026-11-17T00:00:00Z")}, after, "final"},
+		"decided":                 {[]*string{known("2026-11-16T00:00:00Z")}, after, "final"},
+		"decided, window open":    {[]*string{known("2026-11-16T00:00:00Z")}, "2026-11-17T00:00:00Z", "provisional"},
+		"decision after the card": {[]*string{known("2026-11-27T00:00:00Z")}, after, "provisional"},
+		"one of two decided":      {[]*string{known("2026-11-16T00:00:00Z"), nil}, after, "provisional"},
+		"both decided":            {[]*string{known("2026-11-16T00:00:00Z"), known("2026-11-17T00:00:00Z")}, after, "final"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := f7Final(f7By)
@@ -231,26 +231,17 @@ func TestTheV7CardCountsChallengeDecisions(t *testing.T) {
 	}
 }
 
-// A decision with only a stamp is not made for a /7 card, even when the
-// report has the stamp's time; a replacement with one leaves the first ruling
-// standing.
-func TestTheV7CardDoesNotResolveADecisionsStamp(t *testing.T) {
-	stamps := map[uint64]string{3: "2026-11-16T00:00:00Z"}
-	r := f7Final(f7By, xdealv1.KnownTime("2026-11-14T00:00:00Z"))
-	r.ChallengesDecided = []xdealv1.StatusTime{xdealv1.StampTime(3)}
-	assert.Equal(t, "provisional", f7At(t, f7Deal(r), "2026-11-25T00:00:00Z", stamps).Finality)
-
-	stamped := xdealv1.StampTime(3)
+// A replacement decided after the time asked about leaves the ruling it
+// replaces standing.
+func TestStandingRulingsAsOf(t *testing.T) {
 	old := f7Final(f7By)
-	old.ReplacedAt = &stamped
 	next := f7Final("")
-	next.Value, next.EffectiveFrom = "met", &stamped
-	got := standingRulings([]xdealv1.StatusRuling{old, next}, "2026-11-25T00:00:00Z")
-	require.Len(t, got, 1)
-	assert.Equal(t, "not_met", got[0].Value)
-	known := xdealv1.KnownTime("2026-11-16T00:00:00Z")
-	old.ReplacedAt, next.EffectiveFrom = &known, &known
-	got = standingRulings([]xdealv1.StatusRuling{old, next}, "2026-11-25T00:00:00Z")
-	require.Len(t, got, 1)
-	assert.Equal(t, "met", got[0].Value)
+	next.Value = "met"
+	decided := "2026-11-16T00:00:00Z"
+	old.ReplacedAt, next.EffectiveFrom = &decided, &decided
+	for at, want := range map[string]string{"2026-11-15T00:00:00Z": "not_met", "2026-11-25T00:00:00Z": "met"} {
+		got := standingRulings([]xdealv1.StatusRuling{old, next}, at)
+		require.Len(t, got, 1, at)
+		assert.Equal(t, want, got[0].Value, at)
+	}
 }

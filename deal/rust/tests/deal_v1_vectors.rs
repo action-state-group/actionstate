@@ -74,7 +74,10 @@ fn status_vectors() {
             Some(s) => serde_json::from_value(s.clone()).unwrap(),
             None => BTreeMap::new(),
         };
-        for row in &got.rows {
+        // The same rows from the value as built and as read from its wire form.
+        let read: v1::StatusValue =
+            serde_json::from_value(c["status"].clone()).unwrap_or_else(|e| panic!("{name}: {e}"));
+        for row in got.rows.iter().chain(&read.rows) {
             let input = v1::resolve_row(row, at, &stamps).unwrap_or_else(|e| panic!("{name}: {e}"));
             let res = actionstate_deal::row_status::compute(&input)
                 .unwrap_or_else(|e| panic!("{name}: {e}"));

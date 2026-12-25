@@ -5,3 +5,4 @@
 ### Changed
 
 - The status value is version 4: when each challenge was decided, when a ruling was replaced or took effect, and `challenge_decisions_unnamed`; `standard_history/7` counts each decision in a dispute's finality. (#2441).
+- A decision with no known time is not made and is not in the status value, so `replaced_at`, `effective_from` and `challenges_decided` are times, never stamps; a replacement holds only when it is sealed after the ruling it replaces (#2441).

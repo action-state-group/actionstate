@@ -5,7 +5,7 @@
 //! (`status_value.go`, `status_select.go`). It holds inputs, never a
 //! computed status, and no shared identifier.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -250,16 +250,17 @@ pub struct StatusRuling {
     pub challenge_by: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub challenges: Vec<StatusTime>,
-    /// In the order of `challenges`, the time of the decision on each (none
-    /// for an undecided one), omitted when none is decided; the time of the
+    /// In the order of `challenges`, the time of the decision made on each
+    /// (none for no decision made), omitted when none is made; the time of the
     /// decision that replaced the ruling and of the one that put it in place.
-    /// Times only. Version 4 and later.
+    /// A decision with no known time is not made and is not carried, so each
+    /// is a time, never a stamp. Version 4 and later.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub challenges_decided: Vec<StatusTime>,
+    pub challenges_decided: Vec<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub replaced_at: Option<StatusTime>,
+    pub replaced_at: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub effective_from: Option<StatusTime>,
+    pub effective_from: Option<String>,
 }
 
 /// The status value's version. Version 2 adds each ruling's challenge_by and
@@ -509,6 +510,11 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
             BookKind::Case => b.case_book[r.i].time.clone(),
         }
     };
+    // A made decision's time is known.
+    let made_at = |r: RecRef| match time_of(r) {
+        StatusTime::Known(t) => Some(t),
+        _ => None,
+    };
     let rb = RowBooks {
         offer: b.offer.clone(),
         own: timed(&b.own),
@@ -657,15 +663,12 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
                     .map(|c| time_of(*c))
                     .collect(),
                 challenges_decided: if src.decided[i].iter().any(Option::is_some) {
-                    src.decided[i]
-                        .iter()
-                        .map(|d| d.map_or(StatusTime::None, time_of))
-                        .collect()
+                    src.decided[i].iter().map(|d| d.and_then(made_at)).collect()
                 } else {
                     Vec::new()
                 },
-                replaced_at: src.replaced[i].map(time_of),
-                effective_from: src.replaces[i].map(time_of),
+                replaced_at: src.replaced[i].and_then(made_at),
+                effective_from: src.replaces[i].and_then(made_at),
             });
         }
         for (i, rf) in src.remedies.iter().take(input.remedies.len()).enumerate() {
@@ -800,7 +803,7 @@ pub(crate) fn effective_ruling<'a>(
         }
     }
     let mut entries: Vec<(&Record, String)> = Vec::new();
-    let mut timed = Vec::new();
+    let mut untimed = BTreeSet::new();
     let mut rulings: Vec<(&'a RulingBody, String)> = Vec::new();
     for r in &b.case_book {
         if r.record.block.deal_id != b.offer.block.deal_id {
@@ -814,10 +817,13 @@ pub(crate) fn effective_ruling<'a>(
                 rulings.push((rb, digest.clone()));
             }
         }
+        if !matches!(r.time, StatusTime::Known(_)) {
+            untimed.insert(entries.len());
+        }
         entries.push((&r.record, digest));
-        timed.push(matches!(r.time, StatusTime::Known(_)));
     }
-    let reps = crate::v1::status_rows::replacements_of(&entries, &challenged);
+    let reps = crate::v1::status_rows::replacements_of(&entries, &challenged, &untimed);
+    rulings.retain(|(_, d)| !reps.pending.contains(d));
     // A row with a replaced ruling leaves out every later final ruling that
     // no decision put in place (Go `dropStray`).
     let replaced_row = rulings.iter().any(|(_, d)| reps.replaced.contains_key(d));
@@ -825,11 +831,8 @@ pub(crate) fn effective_ruling<'a>(
         .iter()
         .enumerate()
         .find(|(k, (_, d))| {
-            let put = reps.replaces.get(d);
-            let stray = replaced_row && *k > 0 && put.is_none();
-            !stray
-                && put.is_none_or(|&i| timed[i])
-                && !reps.replaced.get(d).is_some_and(|&i| timed[i])
+            let stray = replaced_row && *k > 0 && !reps.replaces.contains_key(d);
+            !stray && !reps.replaced.contains_key(d)
         })
         .map(|(_, (rb, _))| *rb)
 }
@@ -1118,11 +1121,8 @@ pub fn resolve_row(
             time: r(&w.time),
         });
     }
-    // A replacement counts once its decision's time is known and not after at.
-    // A stamp is not resolved here: the value's disputes and ruling_against
-    // were computed with that decision not made.
-    let made =
-        |st: &Option<StatusTime>| matches!(st, Some(StatusTime::Known(t)) if t.as_str() <= at);
+    // A replacement counts once its decision's time is not after at.
+    let made = |t: &Option<String>| t.as_deref().is_some_and(|t| t <= at);
     let mut standing_by = None;
     for (k, ru) in input.rulings.iter().enumerate() {
         if made(&ru.replaced_at) || (ru.effective_from.is_some() && !made(&ru.effective_from)) {

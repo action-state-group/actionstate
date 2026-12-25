@@ -86,6 +86,12 @@ func TestStatusVectors(t *testing.T) {
 			want, err := rowstatus.Compute(ins[i])
 			require.NoError(t, err, name)
 			got, err := rowstatus.Compute(resolve(t, row, at, stamps))
+			// The same from the value's wire form.
+			wire, err := json.Marshal(row)
+			require.NoError(t, err, name)
+			var read StatusRow
+			require.NoError(t, json.Unmarshal(wire, &read), name)
+			assert.Equal(t, resolve(t, row, at, stamps), resolve(t, read, at, stamps), name)
 			require.NoError(t, err, name)
 			require.Equal(t, want, got, "%s, row %s: the fact's input resolves to the full books' result", name, row.ID)
 			rows[row.ID] = got.Status
@@ -207,16 +213,37 @@ func TestStatusVectors(t *testing.T) {
 			RecordID: label("decision upheld first"), Time: StampTime(14)})
 	early.CaseBook = append(early.CaseBook, dec.CaseBook[at:]...)
 	add("decision-first-only-stamped", early, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
+	// The same with no time at all.
+	untimed := dec
+	untimed.CaseBook = append([]StatusRecord(nil), dec.CaseBook...)
+	untimed.CaseBook[at].Time = NoTime
+	add("decision-replaced-without-time", untimed, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
+	// A stamped decision that would replace the replacement (B) with the
+	// ruling sealed before it (A): the ruling that applies stays.
+	reverse := dec
+	reverse.CaseBook = append([]StatusRecord(nil), dec.CaseBook[:at]...)
+	aRef := RefTo(challenged[1])
+	reverse.CaseBook = append(reverse.CaseBook,
+		StatusRecord{Record: decision("2026-11-23T09:00:00Z", repl, repl, OutcomeReplaced, &aRef),
+			RecordID: label("decision reverse"), Time: StampTime(14)})
+	add("decision-reverse-only-stamped", reverse, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
+	// A replacement sealed before the ruling it would replace holds nothing:
+	// the first final ruling stays.
+	before := dec
+	before.CaseBook = append([]StatusRecord{dec.CaseBook[0], dec.CaseBook[at-1]}, dec.CaseBook[1:at-1]...)
+	before.CaseBook = append(before.CaseBook, dec.CaseBook[at])
+	add("decision-replacement-sealed-first", before, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
 	assert.Equal(t, 1, decStatus.ChallengeDecisionsUnnamed)
 	for _, r := range decStatus.Rows {
 		if r.ID != "as_described" {
 			continue
 		}
 		require.Len(t, r.Input.Rulings, 3)
-		assert.Equal(t, []StatusTime{StampTime(13)}, r.Input.Rulings[0].ChallengesDecided)
-		assert.Equal(t, &StatusTime{Known: "2026-11-23T09:00:00Z"}, r.Input.Rulings[1].ReplacedAt)
-		assert.Equal(t, []StatusTime{NoTime, KnownTime("2026-11-23T09:00:00Z")}, r.Input.Rulings[1].ChallengesDecided)
-		assert.Equal(t, &StatusTime{Known: "2026-11-23T09:00:00Z"}, r.Input.Rulings[2].EffectiveFrom)
+		decided := "2026-11-23T09:00:00Z"
+		assert.Nil(t, r.Input.Rulings[0].ChallengesDecided, "a stamped decision is not made")
+		assert.Equal(t, &decided, r.Input.Rulings[1].ReplacedAt)
+		assert.Equal(t, []*string{nil, &decided}, r.Input.Rulings[1].ChallengesDecided)
+		assert.Equal(t, &decided, r.Input.Rulings[2].EffectiveFrom)
 		for at, want := range map[string]int{"2026-11-22T00:00:00Z": 2, "2026-11-26T12:00:00Z": 2} {
 			in, err := ResolveRow(r, at, map[uint64]string{13: "2026-11-24T09:00:00Z"})
 			require.NoError(t, err)
