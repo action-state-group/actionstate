@@ -472,6 +472,8 @@ export const VIEWSET_CSS = `
 .vs-pick label:has(input:checked){border-color:var(--rpt-brand,var(--aac-lit-navy-1f3a5f,#1f3a5f));font-weight:700}
 .vs-pick input{margin:0}
 .vs-pane[hidden]{display:none}
+.vs-claim,.vs-pick label{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.vs-claim code{overflow-wrap:anywhere;word-break:break-word}
 details.vs-view{margin:8px 0}
 details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
 .vs-choice .vs-pick{margin:8px 0}
@@ -532,7 +534,7 @@ export const DEPTH_CONTROL_CSS = `
 .cv-depth button:focus-visible{outline:2px solid #1F5C99;outline-offset:2px}
 @supports (color:light-dark(#000,#fff)){.cv-depth button[aria-pressed="true"]{background:light-dark(#1F5C99,#a9c4d8);border-color:light-dark(#1F5C99,#a9c4d8);color:light-dark(#fff,#121212)}.cv-depth button:focus-visible{outline-color:light-dark(#1F5C99,#a9c4d8)}}
 @media(max-width:520px){.cv-depth{margin-bottom:6px;gap:4px 6px}.cv-depth .cv-depth-label{flex-basis:100%}.cv-depth[data-depth-receipt] .cv-depth-label{display:none}.cv-depth button{padding:3px 12px;min-height:26px}.cv-depth[data-depth-receipt] .cv-depth-hint[data-depth-hint]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}}
-.cv-depth[data-depth-receipt]{box-sizing:border-box;width:100%;max-width:var(--cv-rcpt-card-width,37.5rem);margin-inline:auto}
+.cv-depth[data-depth-receipt][data-depth-card]{box-sizing:border-box;width:100%;max-width:var(--cv-rcpt-card-width,37.5rem);margin-inline:auto}
 @media print{.cv-depth{display:none}}
 `;
 
@@ -562,6 +564,8 @@ export interface DepthControlInput {
   /** The view an address that names none restores to; Audit when absent. */
   readonly fallback?: DepthView;
   /** A receipt page's control: in its card column, with the receipt's own hints. */
+  /** The receipt is the one narrow centred card (x-deal-v1): the control takes its width. */
+  readonly card?: boolean;
   readonly receipt?: boolean;
   /** The window whose address carries `?depth=`; undefined where the page does not own it (an embedded copy). */
   readonly address?: Window;
@@ -642,6 +646,7 @@ export function installDepthControl(input: DepthControlInput): void {
   group.dataset.depthControl = "";
   const hints = input.receipt === true ? RECEIPT_DEPTH_HINTS : DEPTH_HINTS;
   if (input.receipt === true) group.dataset.depthReceipt = "";
+  if (input.card === true) group.dataset.depthCard = "";
   const label = doc.createElement("span");
   label.className = "cv-depth-label";
   label.textContent = DEPTH_WORDS.group;

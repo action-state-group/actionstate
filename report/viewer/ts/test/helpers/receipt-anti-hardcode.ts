@@ -609,9 +609,18 @@ export function check<I = Inputs>(
   };
 
   const checkValue = (el: Element, lower: boolean): void => {
-    if (Array.from(el.childNodes).some((c) => c.nodeType !== 3))
+    // The sealed "may change" line draws a backtick run as code; the value
+    // still says its source, backticks and all.
+    const sealed = el.closest('[data-sealed-text="may-change"]') !== null;
+    const isCode = (c: Node): boolean =>
+      sealed &&
+      c.nodeName === "CODE" &&
+      Array.from(c.childNodes).every((n) => n.nodeType === 3);
+    if (Array.from(el.childNodes).some((c) => c.nodeType !== 3 && !isCode(c)))
       return fail("a value node holds more than text", el);
-    const text = el.textContent ?? "";
+    const text = Array.from(el.childNodes, (c) =>
+      isCode(c) ? `\`${c.textContent}\`` : (c.textContent ?? ""),
+    ).join("");
     const refs = (el.getAttribute("data-ptr") ?? "").split(" ").filter(Boolean);
     if (!refs.length) return fail("a value node with no source", el);
     const values = refs.map((r) => resolve(r, inputs));

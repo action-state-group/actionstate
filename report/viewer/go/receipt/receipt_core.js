@@ -6825,7 +6825,7 @@
         ? w(mine.length === 1 ? "deal.happened.chip.mine.one" : "deal.happened.chip.mine", { n: count, key: keyNode })
         : model.rests_on.counterparty !== null && model.rests_on.counterparty.counted !== null
           ? w(mine.length === 1 ? "deal.happened.chip.other.one" : "deal.happened.chip.other", { n: count, total: self.val(model.rests_on.counterparty.counted, model.sources.counted), key: keyNode })
-          : w("deal.happened.chip.other.nototal", { n: count, key: keyNode })]);
+          : w(mine.length === 1 ? "deal.happened.chip.other.nototal.one" : "deal.happened.chip.other.nototal", { n: count, key: keyNode })]);
       var log = book === "holder" ? [model.log_id !== null ? d.el("span", { class: "cv-mono" }, [self.val(model.log_id, S.log_id)]) : w("deal.inventory.not_recorded")] : [];
       return [nameWords, log.length ? self.joined(log.concat([said]), "dot") : said, null, book, mine.length];
     };
@@ -7279,9 +7279,9 @@
     var countOf = function (n, srcs) { return derivedNode(self.d, "count", n, srcs); };
     var nRecs = recs.length ? countOf(recs.length, recSrc) : null;
     var extras = {
-      checkpoint: nRecs !== null ? { detail: w(keep ? "deal.row.checkpoint.detail.keep" : "deal.row.checkpoint.detail", { n: nRecs }), more: ["deal.row.checkpoint.more", "deal.row.checkpoint.doesnt"], cmd: "deal.row.checkpoint.cmd" } : null,
+      checkpoint: nRecs !== null ? { detail: w((keep ? "deal.row.checkpoint.detail.keep" : "deal.row.checkpoint.detail") + (recs.length === 1 ? ".one" : ""), { n: nRecs }), more: ["deal.row.checkpoint.more", "deal.row.checkpoint.doesnt"], cmd: "deal.row.checkpoint.cmd" } : null,
       producer_signatures: { detail: w("deal.row.producer_signatures.detail"), more: ["deal.row.producer_signatures.more", "deal.row.producer_signatures.doesnt"], cmd: "deal.row.producer_signatures.cmd" },
-      interval_coverage: nRecs !== null ? { detail: w("deal.row.interval_coverage.detail", { n: nRecs }), more: ["deal.row.interval_coverage.more"], cmd: null } : null,
+      interval_coverage: nRecs !== null ? { detail: w("deal.row.interval_coverage.detail" + (recs.length === 1 ? ".one" : ""), { n: nRecs }), more: ["deal.row.interval_coverage.more"], cmd: null } : null,
       graph_closure: { detail: w("deal.row.graph_closure.detail"), more: ["deal.row.graph_closure.more"], cmd: null },
       per_record_membership: { detail: w("deal.row.per_record_membership.detail"), more: ["deal.row.per_record_membership.more", "deal.row.per_record_membership.doesnt"], cmd: "deal.row.per_record_membership.cmd" },
       counterparty_half: { detail: null, more: ["deal.row.counterparty_half.more"], cmd: null },
@@ -8544,8 +8544,26 @@
   function moduleId(kind) { return "capsuleviewer.receipt." + kind + (kind === "deal" ? "/v1" : "/v0"); }
 
   // The x-deal-v0 and provider drawers draw with their sources marked (drawMarked); the x-deal-v1 drawer marks as it draws.
-  function marked(draw) { return function (doc, depth, model) { return drawMarked(doc, function () { return draw(doc, depth, model); }); }; }
+  function marked(draw) { return function (doc, depth, model) { return codeSealed(drawMarked(doc, function () { return draw(doc, depth, model); })); }; }
   var DRAW = { unilateral: marked(drawUnilateral), seller: marked(drawSeller), bilateral: marked(drawBilateral), deal: drawDeal, provider: marked(drawProvider) };
+
+  // Each backtick run of a sealed line's text as code, after the drawing, so
+  // the values drawn with their sources are split only here.
+  function codeSealed(levels) {
+    levels.forEach(function (level) {
+      level.querySelectorAll('[data-sealed-text="may-change"]').forEach(function (line) {
+        var d = new Drawing(line.ownerDocument), texts = [], walk = line.ownerDocument.createTreeWalker(line, 4), n;
+        while ((n = walk.nextNode())) if (/`[^`]+`/.test(n.nodeValue)) texts.push(n);
+        texts.forEach(function (t) {
+          // One fragment, not one argument per run: a long sealed line must not overflow the stack.
+          var parts = d.doc.createDocumentFragment();
+          withCode(d, t.nodeValue).forEach(function (p) { parts.appendChild(typeof p === "string" ? d.doc.createTextNode(p) : p); });
+          t.replaceWith(parts);
+        });
+      });
+    });
+    return levels;
+  }
 
   // A wording line's runs: the text between each pair of backticks as a
   // <code> element, the rest as text. The npm export's page lines drop the
