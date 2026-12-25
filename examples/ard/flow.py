@@ -507,7 +507,10 @@ class SellerAgent:
             if self._done(deal_id, CARD_REQUEST):
                 continue
             with self._guard("answering a History card request", deal_id, CARD_REQUEST):
-                doc = json.loads(f.read_text())
+                try:
+                    doc = json.loads(f.read_text())
+                except RecursionError:
+                    raise ValueError("nested too deeply") from None
                 buyer, key, sent = doc["buyer"], doc["key_id"], doc["request"]
                 # the local wire checked nothing: a party name and a key, before this counts as a buyer waiting
                 if not (isinstance(buyer, str) and isinstance(key, str) and re.fullmatch("[0-9a-f]{64}", key)):
