@@ -760,15 +760,20 @@ def _samples_may_remain(card, as_of: dict, n: int) -> bool:
     return _window_holds_samples(card, as_of) is not False
 
 
-def _hosted_samples_may_remain(doc: dict, n: int) -> bool:
-    """:func:`_samples_may_remain` on a bundle that may be malformed (a hosted card is read even when it does not check
-    out): whatever cannot be read says the samples may remain."""
+def _bundle_holds_samples(doc: dict) -> bool | None:
+    """:func:`_window_holds_samples` on a bundle that may be malformed: None for whatever cannot be read."""
     try:
         rec = doc["records"][0]
         card = ((doc.get("disclosures") or {}).get(rec.get("capsule_id")) or {}).get("agent_input") or {}
-        return _samples_may_remain(card, doc["extensions"]["x-standard-history/v0"]["as_of"], n)
+        return _window_holds_samples(card, doc["extensions"]["x-standard-history/v0"]["as_of"])
     except (KeyError, IndexError, TypeError, AttributeError):
-        return True
+        return None
+
+
+def _hosted_samples_may_remain(doc: dict, n: int) -> bool:
+    """:func:`_samples_may_remain` on a bundle that may be malformed (a hosted card is read even when it does not check
+    out): whatever cannot be read says the samples may remain."""
+    return _bundle_holds_samples(doc) is not False
 
 
 def own_hosted_samples(key: str) -> int | None:
@@ -833,7 +838,7 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
     out = maya.verify(read.file, report_on_fail=True)
     held_from = None
     if sample_deals is None and seller in BACKFILL:  # a backfilled buyer's card is labelled too (actionstate#3292)
-        present = _window_holds_samples(read.card, read.as_of)
+        present = _bundle_holds_samples(json.loads(read.file.read_text()))  # the file drawn, not what was read earlier
         sample_deals = None if present is False else BACKFILL[seller]
         hosted = hosted or present is None  # unsure: labelled, and never split into real and sample outcomes
     if sample_deals and not hosted:  # a hosted seller has no seed record here: received_card_input reads its card

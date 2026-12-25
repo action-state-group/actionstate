@@ -1178,34 +1178,31 @@ PASSED = {**TIMES, "anchor_time": "2027-06-01T10:05:00Z"}
 UNSURE = {"anchor_time": TIMES["anchor_time"]}
 
 
-@pytest.mark.parametrize("holder, given, as_of, want", [
-    ("becket", None, TIMES, (7, "k", 100.0)), ("becket", None, PASSED, None), ("becket", None, UNSURE, (7, "k", None)),
-    ("maya", None, TIMES, None), ("alder", 15, TIMES, (15, "k", 100.0))],
+def backfilled_bundle(as_of, window=WINDOW):
+    """A shared card bundle whose seven held deals are all real purchases as far as its file shows."""
+    return {"records": [{"capsule_id": "c1", "key_id": "k"}],
+            "disclosures": {"c1": {"agent_input": {**window, "outcomes": {"of": 7, "held": 7}}}},
+            "extensions": {"x-standard-history/v0": {"as_of": as_of}}}
+
+
+@pytest.mark.parametrize("holder, given, as_of, sample, split", [
+    ("becket", None, TIMES, 7, True), ("becket", None, PASSED, None, False), ("becket", None, UNSURE, 7, False),
+    ("maya", None, TIMES, None, False), ("alder", 7, TIMES, 7, True)],
     ids=["in the window", "aged out", "cannot tell", "no samples", "a seller's count as given"])
 def test_a_received_card_from_a_backfilled_book_is_drawn_with_its_sample_count(monkeypatch, tmp_path, holder, given, as_of,
-                                                                               want):
-    """#3292: the shared copy of a backfilled buyer's card passes the sample count, so the viewer labels it. When the card
-    cannot show that the samples are still counted, the count goes with no sample boundary: labelled, never split."""
+                                                                               sample, split):
+    """#3292: the shared copy of a backfilled buyer's card gives the viewer the sample count, so it is labelled. Real
+    purchases are split off as samples only when the drawn file shows the samples are still in its window."""
     seen = {}
-
-    def card_input(file, out, **more):
-        seen.update(more)
-        return {"holder": {}, "machine": {"text": "{}"}}
-
+    doc = backfilled_bundle(as_of)
+    file = tmp_path / "card.json"
+    file.write_text(json.dumps(doc))
     monkeypatch.setattr(pages, "BACKFILL", {"becket": 7})
     monkeypatch.setattr(pages, "_sample_boundary", lambda name: 100.0)
-    monkeypatch.setattr(pages, "_card_time", lambda file: TIMES["anchor_time"])
-    monkeypatch.setattr(pages, "received_card_input", card_input)
-    monkeypatch.setattr(pages, "history_page", lambda view, title, lag=None: "page")
+    monkeypatch.setattr(pages, "history_page", lambda view, title, lag=None: seen.update(view=view) or "page")
     monkeypatch.setattr(pages, "write", lambda name, kind, page: tmp_path / "page.html")
-    reader = SimpleNamespace(name="tallbrook", verify=lambda file, report_on_fail: {"verdict": "VALID"})
-    read = SimpleNamespace(file=tmp_path / "card.json", signer="k", card=WINDOW, as_of=as_of)
-    pages.received_card_page(reader, read, holder, [], given)
-    assert seen["sample_deals"] == want
-
-
-def test_real_purchases_are_never_split_off_as_samples_when_the_window_cannot_be_read():
-    """#3292: seven held deals that are all real, on a card with no first checkpoint time: no sample_outcomes."""
-    doc = {"records": [{"capsule_id": "c1", "key_id": "k"}], "disclosures": {"c1": {"agent_input": {**WINDOW,
-           "outcomes": {"of": 7, "held": 7}}}}, "extensions": {"x-standard-history/v0": {"as_of": UNSURE}}}
-    assert pages._hosted_samples_may_remain(doc, 7)
+    reader = SimpleNamespace(name="tallbrook",
+                             verify=lambda f, report_on_fail: verified(doc, producer_signatures={"status": "pass"}))
+    pages.received_card_page(reader, SimpleNamespace(file=file, signer="k"), holder, [], given)
+    assert seen["view"].get("sample") == sample
+    assert ("sample_outcomes" in seen["view"]) is split
