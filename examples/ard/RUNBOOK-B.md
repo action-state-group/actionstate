@@ -163,6 +163,14 @@ Pay Tallbrook.
 - "invoice 1,500 msat: succeeded (fee 0 msat)", then "Tallbrook's delivery record says it shipped 1 of 1 dock."
 - **In Tallbrook's window:** "paid: the buyer says it paid 1,500 msat (simulated rail: no money moved) (deal <8 characters>)" and "shipped to the buyer: 1 of 1 dock (your delivery record says so) (deal <8 characters>)".
 
+Then, still in Becket's window:
+
+```
+Show my History card.
+```
+
+**Expect:** Becket's History card page opens. The line at the top reads "7 of these 8 purchases are sample history, backfilled by the demo operator.": the 7 are the operator's samples, and the eighth is the dock you just paid for.
+
 ### Run 8. Becket's window: the used laptop from Sparrow Refurb
 
 ```
