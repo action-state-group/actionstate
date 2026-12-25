@@ -17,7 +17,8 @@
     "extensions": [
       "composed/v1",
       "x-deal-v0",
-      "x-history-selection/v0"
+      "x-history-selection/v0",
+      "x-standard-history/v0"
     ]
   },
   "audiences": [

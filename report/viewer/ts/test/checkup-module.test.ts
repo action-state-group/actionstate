@@ -19,6 +19,9 @@ import {
   renderCheckupModel,
   type CheckupModel,
 } from "../src/checkup-module.js";
+import { historySelectionModule } from "../src/history-selection-module.js";
+import { historyViewModule } from "../src/history-view-module.js";
+import { PresentationRegistry } from "../src/presentation-registry.js";
 import {
   checkupBundle,
   RECORD,
@@ -73,6 +76,74 @@ describe("the record rules", () => {
     ["a told row without its counts", { told: [{ class: "email" }] }],
     ["checks without their rules", { checks: { verdicts: {} } }],
     ["anomalies left partly out", { anomalies: { skipped_check: 1 } }],
+    [
+      "a day the calendar has not",
+      {
+        window: {
+          since: "2026-02-30T00:00:00Z",
+          until: "2026-03-09T00:00:00Z",
+        },
+      },
+    ],
+    [
+      "a currency that is not a code",
+      {
+        money: [
+          {
+            currency: "capsulectl",
+            spent_out_minor: 1,
+            refunded_in_minor: 0,
+            sold_for_minor: 0,
+          },
+        ],
+      },
+    ],
+    [
+      "more sellers than recipients",
+      {
+        told: [
+          {
+            class: "email",
+            recipients: 0,
+            to_sellers: 2,
+            to_buyers: 0,
+            to_others: 0,
+          },
+        ],
+      },
+    ],
+    [
+      "a class that is not an identifier",
+      {
+        told: [
+          {
+            class: "see c1ce0123",
+            recipients: 1,
+            to_sellers: 1,
+            to_buyers: 0,
+            to_others: 0,
+          },
+        ],
+      },
+    ],
+    [
+      "verdicts that do not add up to the rules' answers",
+      {
+        checks: {
+          ...(RECORD["checks"] as Obj),
+          verdicts: { pass: 0, pause: 0, deny: 0 },
+        },
+      },
+    ],
+    [
+      "more checks under a ruleset than there were",
+      {
+        checks: {
+          ...(RECORD["checks"] as Obj),
+          rulesets: [{ ruleset_id: "r", definition_digest: "d", checks: 17 }],
+        },
+      },
+    ],
   ])("does not draw a record with %s", async (_, change) => {
     // A change to undefined removes the member: a sealed record holds none.
     const record = Object.fromEntries(
@@ -208,13 +279,13 @@ describe("the page", () => {
       checks: {
         ...checks,
         verdicts: { ...(checks["verdicts"] as Obj), later_verdict: 3 },
-        rules: { ...(checks["rules"] as Obj), later_rule: 4 },
+        rules: { ...(checks["rules"] as Obj), later_rule: 3 },
       },
     });
     expect([...L0.querySelectorAll(".tiles li")].at(-1)?.textContent).toBe(
       "3Other",
     );
-    expect(panel(L0, "checks")).toContain("Other4");
+    expect(panel(L0, "checks")).toContain("Other3");
     expect(panel(L0, "deals")).toContain("Other7");
     expect(panel(L0, "happened")).toContain("Other differences on record2");
     expect(L0.querySelector(".findings")?.textContent).toContain(
@@ -241,6 +312,14 @@ describe("the page", () => {
 });
 
 describe("the module's pins and words", () => {
+  it("registers beside every other module the runtime carries", () => {
+    const registry = new PresentationRegistry();
+    const all = [historySelectionModule, historyViewModule, checkupModule];
+    expect(() => {
+      for (const module of all) registry.register(module);
+    }).not.toThrow();
+  });
+
   it("pins its stylesheet", () => {
     expect(CHECKUP_MANIFEST.executable?.style_sha256).toEqual([
       createHash("sha256").update(checkupStyles).digest("hex"),

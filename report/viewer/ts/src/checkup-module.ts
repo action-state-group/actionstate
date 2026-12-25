@@ -90,7 +90,12 @@ export const CHECKUP_MANIFEST: PresentationManifest = Object.freeze({
   },
   forbids: {
     profiles: ["result_version:evidence-result-v0"],
-    extensions: ["composed/v1", "x-deal-v0", "x-history-selection/v0"],
+    extensions: [
+      "composed/v1",
+      "x-deal-v0",
+      "x-history-selection/v0",
+      "x-standard-history/v0",
+    ],
   },
   audiences: ["keep"],
   formats: ["html"],
@@ -188,8 +193,18 @@ const has = (o: object, k: string): boolean =>
 const isText = (v: unknown): v is string => typeof v === "string" && v !== "";
 const isCount = (v: unknown): v is number =>
   typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
-const isTime = (v: unknown): v is string =>
-  isText(v) && !Number.isNaN(Date.parse(v));
+/** An RFC 3339 instant on a day the calendar has: Date.parse alone moves 30 February into March. */
+const isTime = (v: unknown): v is string => {
+  if (!isText(v)) return false;
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u.exec(
+      v,
+    );
+  if (m === null || Number.isNaN(Date.parse(v))) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const day = new Date(Date.UTC(y, mo - 1, d));
+  return day.getUTCMonth() === mo - 1 && day.getUTCDate() === d;
+};
 /** A count table with every known key present, zeros included; a key added later is kept. */
 const complete = (v: unknown, keys: readonly string[]): v is Counts =>
   isObj(v) && Object.values(v).every(isCount) && keys.every((k) => has(v, k));
@@ -197,20 +212,32 @@ const listOf = (v: unknown, item: (x: Obj) => boolean): boolean =>
   Array.isArray(v) && v.every((x) => isObj(x) && item(x));
 
 const isMoney = (m: Obj): boolean =>
+  // A currency code, or none: any other text would be printed as one.
   typeof m["currency"] === "string" &&
+  /^([A-Za-z]{3})?$/u.test(m["currency"]) &&
   isCount(m["spent_out_minor"]) &&
   isCount(m["refunded_in_minor"]) &&
   isCount(m["sold_for_minor"]) &&
   (m["sold_unpriced"] === undefined || isCount(m["sold_unpriced"]));
-const isTold = (t: Obj): boolean =>
-  isText(t["class"]) &&
-  ["recipients", "to_sellers", "to_buyers", "to_others"].every((k) =>
-    isCount(t[k]),
+// A class is an identifier, and each role counts some of its recipients.
+const isTold = (t: Obj): boolean => {
+  const recipients = t["recipients"];
+  return (
+    typeof t["class"] === "string" &&
+    /^[a-z]+(_[a-z]+)*$/u.test(t["class"]) &&
+    isCount(recipients) &&
+    ["to_sellers", "to_buyers", "to_others"].every((k) => {
+      const n = t[k];
+      return isCount(n) && n <= recipients;
+    })
   );
+};
 const isRuleset = (r: Obj): boolean =>
   isText(r["ruleset_id"]) &&
   isText(r["definition_digest"]) &&
   isCount(r["checks"]);
+
+const sum = (t: Counts): number => Object.values(t).reduce((a, b) => a + b, 0);
 
 /** The record in a disclosed payload, or undefined when this page cannot draw all of it. */
 export function readCheckupRecord(r: unknown): CheckupRecord | undefined {
@@ -239,6 +266,14 @@ export function readCheckupRecord(r: unknown): CheckupRecord | undefined {
       !listOf(checks["rulesets"], isRuleset))
   )
     return undefined;
+  // Each check is counted once under its verdict and once under its rules'
+  // answer, and a ruleset counts some of them.
+  if (checks !== undefined) {
+    const c = checks as unknown as NonNullable<CheckupRecord["checks"]>;
+    const n = sum(c.verdicts);
+    if (n !== sum(c.rules)) return undefined;
+    if (c.rulesets.reduce((a, s) => a + s.checks, 0) > n) return undefined;
+  }
   if (r["anomalies"] !== undefined && !complete(r["anomalies"], ANOMALIES))
     return undefined;
   return r as unknown as CheckupRecord;
@@ -285,7 +320,6 @@ const plural = (
   values: Record<string, string | number> = {},
 ): string => say(`${key}.${n === 1 ? "one" : "other"}`, { n, ...values });
 
-const sum = (t: Counts): number => Object.values(t).reduce((a, b) => a + b, 0);
 /** The keys this page has no word for, summed: shown as "Other", never dropped. */
 const others = (t: Counts, known: readonly string[]): number =>
   Object.entries(t)
