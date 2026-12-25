@@ -1111,6 +1111,21 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
     assert run.stdout.rstrip().endswith('Next: "In every terminal" in the RUNBOOK.')
 
 
+def test_main_builds_the_core_that_core_ref_names_in_place_of_main(mainmac):
+    mac, ref = mainmac, "d" * 40
+    core_ref = mac.demo / "evidencebook" / ".github" / "core-ref"
+    core_ref.parent.mkdir()
+    core_ref.write_text(f"# why\n{ref}\n")
+    run = mac.run(None, "--main")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert f"as evidencebook's .github/core-ref names it, at {ref[:7]}." in run.stdout
+    assert _resolved(mac)["capsule-evidence"] == ref
+    assert _installed(mac)[0] == f"capsulectl main-{ref[:7]} (commit {ref})"
+    core_ref.write_text("# why\nmain\n")  # a branch name is no commit, and main is not built in its place
+    run = mac.run(None, "--main")
+    assert run.returncode != 0 and ".github/core-ref holds no commit" in run.stdout + run.stderr
+
+
 def test_main_builds_the_viewers_words_command_from_the_checkout_never_from_npm(mainmac):
     mac = mainmac
     shutil.rmtree(mac.demo / "viewer-words", ignore_errors=True)
