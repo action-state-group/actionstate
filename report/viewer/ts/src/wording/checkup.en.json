@@ -78,7 +78,7 @@
     "panel.rulesets": "Rules the checks ran under",
     "ruleset.line": "{ruleset} · {digest} · {n} checks",
     "panel.not_assessed": "What we did not assess",
-    "not_assessed": "Action State did not see your agent's tool calls, approvals made outside an Action State check, payments made outside a recorded purchase, device commands, what it read, what it fetched from the web, what its subagents did step by step, or anything before Action State was installed. Action State does not claim that nothing else happened.",
+    "not_assessed": "The plugin that made these records did not see your agent's tool calls, approvals made outside its checks, payments made outside a recorded purchase, device commands, what it read, what it fetched from the web, what its subagents did step by step, or anything before the plugin was installed. It does not claim that nothing else happened.",
     "panel.source": "Where these numbers come from",
     "source.window": "Window: {since} to {until}.",
     "source.made": "Counted by the receipts plugin {deal_plugin} ({capsulectl}).",
