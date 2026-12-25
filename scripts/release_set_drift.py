@@ -159,9 +159,8 @@ def semver_key(version: str):
 
 
 def is_release(version: str) -> bool:
-    """Whether the string is a plain release version: vX.Y.Z, with no prerelease part (every pseudo-version has one)."""
-    m = SEMVER.match(version)
-    return m is not None and m.group(4) is None
+    """Whether the string is exactly vX.Y.Z: no prerelease part (every pseudo-version has one) and no +incompatible."""
+    return bool(re.fullmatch(rf"v{_NUM}\.{_NUM}\.{_NUM}", version, re.ASCII))
 
 
 GO_REFUSALS = ("invalid version:", "invalid pseudo-version:", "unknown revision", "resolves to version")

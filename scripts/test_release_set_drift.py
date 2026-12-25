@@ -727,7 +727,9 @@ def test_a_patch_release_tagged_beside_main_passes(tmp_path):
     ({"url": "https://github.com/someone/capsule-viewer"}, "comes from https://github.com/someone/capsule-viewer"),
     ({"viewer": "v0.32.1", "tag": "go/v0.32.1"}, "older than the set's v0.33.0"),
     ({"viewer": "v0.34.0-rc1", "tag": "go/v0.34.0-rc1"}, "not on action-state-group/capsule-viewer main"),
-    ({"viewer": "v0.33.1-0.20261209000000-" + NEW[:12], "tag": "go/v0.33.1"}, "not on action-state-group/capsule-viewer main"),
+    ({"viewer": "v0.33.1-0.20261209000000-" + NEW[:12], "tag": "go/v0.33.1-0.20261209000000-" + NEW[:12]},
+     "not on action-state-group/capsule-viewer main"),
+    ({"viewer": "v2.0.0+incompatible", "tag": "go/v2.0.0+incompatible"}, "not on action-state-group/capsule-viewer main"),
 ])
 def test_a_newer_component_pin_off_main_fails_unless_it_is_that_repositorys_release(tmp_path, kwargs, fragment):
     errs = _run(tmp_path, *_beside_main(tmp_path, **kwargs))

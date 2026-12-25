@@ -134,7 +134,7 @@ as Python.
 Because a component may run ahead of a set, the cut holds it: `manifest --online` fails unless the `go.mod` at the set's
 `capsule-cli` commit requires each Go module it builds with (viewer, emit, checkpointed-local-log, the gate) at the set's
 version, and `plugin/go/go.mod` at the set's `capsulectl` commit requires the set's capsule-cli, capsule-engine, viewer, emit,
-checkpointed-local-log and gate modules at their versions (the Collector's module is not one capsulectl builds with). In a set that carries `capsule-evidence-capsulectl` (below), `capsule-emit-go` is compared only where a builder's `go.mod` still names it, since both builders moved to `capsule-evidence/go`; the cut also requires `plugin/go/go.mod` to name the core.
+checkpointed-local-log and gate modules at their versions (the Collector's module is not one capsulectl builds with). In a set that carries `capsule-evidence-capsulectl` (below), `capsule-emit-go` is compared only where a builder's `go.mod` still names it, since both builders moved to `capsule-evidence/go`; the cut also requires `plugin/go/go.mod` to name the core. The engine and the viewer on their paths in this repository (`actionstate/engine/go`, `actionstate/report/viewer/go`) are not compared by version: the required commit must be on this repository's `main`.
 
 ### This repository's own pins
 
