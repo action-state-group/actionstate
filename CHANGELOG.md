@@ -1776,6 +1776,21 @@ ARD demo: Becket's own History page says how many of the purchases it counts are
 
 - Receipt pages print commands that run as written: the deal commands name a profile, an ML-DSA receipt says which public key the check needs and that it is incomplete without it, and the check ladder and Countersigned row name the file the page saves. The verifier line says when the witness check was not run, and the ML-DSA note and dated approval lines keep their layout.
 
+### Added
+
+- ARD demo: a seller answers a buyer's request for a History card stamped after they asked, after its next scheduled
+  time-stamp, and the buyer's side verifies the answer. The strict buying rule that sends the request follows (#2036).
+
+- `capsulectl book report check` names the embedded evidence's verdict `bundle_verification` (was `verification`), so a page
+  mismatch never stands beside a bare `VALID`. `capsule-engine --version` prints its version instead of the usage (#3310).
+
+- Names that no longer exist are gone from the README, the SDK guide's title and the quickstart set-up, which now
+  clones `actionstate` and moves a checkout made under the old name (#3310).
+
+- **Removed:** the `capsule-cli/` staging folder, with its GitHub Action (`action-state-group/actionstate/capsule-cli`,
+  "Seal PR Capsule"). Only the skill generator (`cmd/skillgen`) and its skills remain under that name. The check-plugin
+  schemas and vectors are now in `deal/go/checkplugin/` (#3310).
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:

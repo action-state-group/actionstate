@@ -1,9 +1,9 @@
 capsule-viewer, History card module capsuleviewer.standard-history/v0.
 Files built locally from report/viewer of this repository at commit
-293db336465aef68e4b56a850b0dafc6861bd7c0 with
-`PYTHONPATH=src python3 -m capsule_viewer.standard_history.module_slot --bundle FILE`, ahead of the viewer release 0.45.0
+4b41694b352aa32f0216e37c865c141a5f092ebf with
+`PYTHONPATH=src python3 -m capsule_viewer.standard_history.module_slot --bundle FILE`, ahead of the viewer release 0.47.0
 they are meant for; no published bundle holds them. presentation.json's sha256 of each file says whether a rebuild matches
 (the .tar.gz's own digest varies with the Python that compressed it).
 presentation.json is that bundle's own handshake entry, copied unchanged; manifest.json is its manifest.
-Refreshed from go/v0.43.0's bundle (sha256 4f73867123cdb3d9f4ee1d43bbb933f9b4a7bb38694b5e3462b9cf86c363522d):
-manifest.json, presentation.json, standard_history_card.js and wording-consumer-en.json changed; kit.css and standard_history.css are byte for byte the same.
+Changed from the files built at 293db336465aef68e4b56a850b0dafc6861bd7c0: manifest.json, presentation.json,
+standard_history_card.js and wording-consumer-en.json; kit.css and standard_history.css are byte for byte the same.
