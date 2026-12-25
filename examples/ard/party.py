@@ -501,8 +501,10 @@ class Party:
         start = time.monotonic()
         stop = start + CADENCE_S + seconds if until is None else until
         wait, sent, seen, stopping = StampWait(), False, None, self.__dict__.get("stopping")
-        if (limit := self.__dict__.get("deadline")) is not None:  # a request's own end (hosted/server.py)
+        if (limit := getattr(self, "deadline", None)) is not None:  # a request's own end (hosted/server.py)
             stop = until = min(stop, limit)
+        if until is not None and start >= until:  # no time left: no poll, no pause
+            raise WitnessWaiting(f"no time was left to wait for {WITNESS_NAME}'s stamp")
         while True:
             if stopping is not None and stopping.is_set():
                 raise Refused("the window is closing, so no checkpoint was waited for")
@@ -523,10 +525,11 @@ class Party:
             if say:
                 say("waiting for your next scheduled checkpoint, at most a minute")
                 say = None
+            pause = max(0.0, min(1.0, stop - time.monotonic()))
             if stopping is None:
-                time.sleep(1)
+                time.sleep(pause)
             else:
-                stopping.wait(1)
+                stopping.wait(pause)
             if time.monotonic() >= stop:
                 self.log(f"no stamp taken in {int(stop - start)} s; last tick: {json.dumps(t)}")
                 if failed is not None and wait.first is None:  # no checkpoint was cut: this party's own failure

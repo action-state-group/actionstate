@@ -41,6 +41,7 @@ BUILD_FILE = Path(os.environ.get("ARD_HOSTED_BUILD_FILE", "/etc/ard-hosted-build
 HEALTH, BUILD = "/health", "/build.json"
 #: The most one request spends calling the adjudicator, all its calls together.
 ADJUDICATOR_ROUND_S = 30
+INIT_WAIT_S = 30  # building an agent waits this long for a checkpoint at most: the request has spent time before it
 STEP_MARGIN_S = 15  # DESIGN.md 3 step 3
 STAMP_EVERY_S = 30  # a card read stamps at most this often (DESIGN.md 3d)
 
@@ -161,6 +162,7 @@ class HostedAgent:
         # building the agent stamps (the witness takes a checkpoint): a refusal there is watched too, and raised before the book is
         # committed. The class methods are wrapped only while the agent is built (one agent is built at a time, under the seller's lock).
         saved = {n: getattr(party_mod.Party, n) for n in ("tick", "stamp")}
+        party_mod.Party.deadline = time.monotonic() + INIT_WAIT_S  # read by the wait while the agent is built
         try:
             for n in saved:
                 setattr(party_mod.Party, n, self._watched(n, saved[n]))
@@ -168,6 +170,7 @@ class HostedAgent:
         finally:
             for n, f in saved.items():
                 setattr(party_mod.Party, n, f)
+            del party_mod.Party.deadline
         # building the agent published a stamped card: a card read in the same request does not wait for a second one
         self.last_stamp, self.built = time.monotonic(), True
         if self.refused:
