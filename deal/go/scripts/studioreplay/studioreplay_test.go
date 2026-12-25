@@ -48,16 +48,19 @@ func bins(t *testing.T) string {
 
 // retryingLauncher stands in for capsulectl on the replay's PATH. capsule-cli kills a plugin that has
 // not answered its metadata handshake within a hard-coded 3 seconds, which a loaded machine can
-// exceed (evidencebook#1673). That failure comes before the command runs and writes nothing to
-// stdout, so running the command again is safe; any other failure, and a failure that persists
-// through every attempt, passes through unchanged.
+// exceed (evidencebook#1673). That failure comes before the command runs, though cli.Exit still
+// writes a narration error object to stdout, so both stdout and stderr are buffered per attempt and
+// discarded on retry; any other failure, and a failure that persists through every attempt, passes
+// through unchanged.
 const retryingLauncher = `#!/bin/bash
 real="$(dirname "$0")/capsulectl.real"
+out=$(mktemp) || exit 1
 err=$(mktemp) || exit 1
-trap 'rm -f "$err"' EXIT
+trap 'rm -f "$out" "$err"' EXIT
 for attempt in 1 2 3 4 5; do
-  "$real" "$@" 2>"$err"; rc=$?
+  "$real" "$@" >"$out" 2>"$err"; rc=$?
   if [ "$rc" -eq 0 ] || ! grep -q 'could not complete its start-up check (cli-plugin-metadata, signal: killed' "$err" || [ "$attempt" -eq 5 ]; then
+    cat "$out"
     cat "$err" >&2
     exit "$rc"
   fi
@@ -390,12 +393,12 @@ func TestTheRetryingLauncherRetriesOnlyTheKilledHandshake(t *testing.T) {
 			dir := t.TempDir()
 			counter := filepath.Join(dir, "n")
 			fake := "#!/bin/bash\nn=$(cat \"$COUNTER\" 2>/dev/null || echo 0); echo $((n+1)) > \"$COUNTER\"\n" +
-				"if [ \"$n\" -lt " + strconv.Itoa(c.failures) + " ]; then echo '" + c.stderr + "' >&2; exit 1; fi\necho ok\n"
+				"if [ \"$n\" -lt " + strconv.Itoa(c.failures) + " ]; then echo '{\"voice\":\"error\",\"hold\":true}'; echo '" + c.stderr + "' >&2; exit 1; fi\necho ok\n"
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "capsulectl.real"), []byte(fake), 0o700))
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "capsulectl"), []byte(retryingLauncher), 0o700))
 			cmd := exec.Command(filepath.Join(dir, "capsulectl"))
 			cmd.Env = append(os.Environ(), "COUNTER="+counter)
-			out, err := cmd.CombinedOutput()
+			out, err := cmd.Output()
 			rc := 0
 			if ee, ok := err.(*exec.ExitError); ok {
 				rc = ee.ExitCode()
@@ -403,6 +406,11 @@ func TestTheRetryingLauncherRetriesOnlyTheKilledHandshake(t *testing.T) {
 				require.NoError(t, err)
 			}
 			assert.Equal(t, c.wantRC, rc, string(out))
+			if c.wantRC == 0 {
+				assert.Equal(t, "ok", strings.TrimSpace(string(out)), "retried error narration on stdout must be discarded")
+			} else {
+				assert.Equal(t, `{"voice":"error","hold":true}`, strings.TrimSpace(string(out)), "final failure stdout passes through")
+			}
 			runs, rerr := os.ReadFile(counter)
 			require.NoError(t, rerr)
 			assert.Equal(t, strconv.Itoa(c.wantRuns), strings.TrimSpace(string(runs)))
