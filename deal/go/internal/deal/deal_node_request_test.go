@@ -349,3 +349,40 @@ func TestDealNodeRespondDefaultPolicyBoundary(t *testing.T) {
 		}
 	}
 }
+
+// An answer to a request sent under an earlier profile is refused by that
+// profile's name and leaves no record, as on a book profile's own book.
+func TestDealNodeAnswerToAnOlderRequestIsRefusedByName(t *testing.T) {
+	dealFixture(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	signer, checkpoint := p.TrustedKeys[0], p.Checkpoint.TrustedKeys[0]
+	appendRequest := func(statement json.RawMessage) evidencebook.Record {
+		s, err := openDealSession(t.Context(), p)
+		require.NoError(t, err)
+		defer func() { require.NoError(t, s.close()) }()
+		b, err := s.shelf.Open(t.Context(), "goose/node")
+		require.NoError(t, err)
+		r, err := b.Append(t.Context(), evidencebook.Entry{RecordType: evidencebook.RecordTypeRequest, EpistemicType: evidencebook.ObservedEvent, Statement: statement})
+		require.NoError(t, err)
+		return r
+	}
+	for profile, named := range map[string]string{
+		"evidence-interop/0": "evidence-interop/0", "evidence-interop/1": "evidence-interop/1",
+		"evidence-interop/2": "evidence-interop/2", "": "evidence-interop/0",
+	} {
+		request := map[string]any{"subject": map[string]any{"checkpoints": nil}, "coverage": map[string]any{"min_freshness": 1}, "nonce": strings.Repeat("ab", 16) + named[len(named)-1:]}
+		if profile != "" {
+			request["profile"] = profile
+		}
+		statement, err := json.Marshal(map[string]any{"request": request, "responder_ref": "b"})
+		require.NoError(t, err)
+		asked := appendRequest(statement)
+		_, err = nodeVerb(t, "request", "--for", asked.RecordID, "--response", writeJSON(t, `{}`), "--responder-key", signer, "--responder-checkpoint-key", checkpoint)
+		require.ErrorIs(t, err, cli.ErrInput, profile)
+		assert.Contains(t, err.Error(), "asks under "+named+", an older version this build does not read; it reads "+evidencebook.ProfileID, profile)
+		assert.Contains(t, err.Error(), "actionstate v0.45.0 reads "+named, profile)
+		after := nodeRecords(t, "--book", "goose/node")
+		assert.Equal(t, asked.RecordID, after[len(after)-1].RecordID, "%q left a record", profile)
+	}
+}

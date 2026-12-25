@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -40,6 +41,41 @@ func nodeBookError(err error) error {
 		return errors.Join(cli.InputError("the node book refused this as invalid: "+err.Error()), err)
 	}
 	return err
+}
+
+// olderProfile is why this build does nothing with a request under an
+// evidence-interop version it does not read, and nil for one it reads. A
+// profile this module has never heard of gets the store's own refusal.
+func olderProfile(profile string) error {
+	switch profile {
+	case "evidence-interop/0", "evidence-interop/1", "evidence-interop/2":
+	default:
+		return nil
+	}
+	return cli.InputError("this request asks under " + profile + ", an older version this build does not read; it reads " + evidencerequest.ProfileID +
+		". Nothing was checked or recorded, and this says nothing about whether an answer to it is valid. actionstate v0.45.0 reads " + profile)
+}
+
+// askedUnderOlder is olderProfile for the request recorded as recordID. The
+// store would check its answer as a newer one, and a valid older answer would
+// go on record as one that failed. A request with no profile is version 0's.
+func askedUnderOlder(ctx context.Context, b *evidencebook.Book, recordID string) error {
+	asked, err := b.Get(ctx, recordID)
+	if err != nil || asked.Header.RecordType != evidencebook.RecordTypeRequest {
+		return nil // RecordResponse names what is wrong with it
+	}
+	var st struct {
+		Request struct {
+			Profile *string `json:"profile"`
+		} `json:"request"`
+	}
+	if err = json.Unmarshal(asked.Header.Statement, &st); err != nil {
+		return err
+	}
+	if st.Request.Profile == nil {
+		return olderProfile("evidence-interop/0")
+	}
+	return olderProfile(*st.Request.Profile)
 }
 
 func dealNodeRequestCommand() *cobra.Command {
@@ -94,6 +130,9 @@ func dealNodeRequestCommand() *cobra.Command {
 			}
 			return cli.Output(c, result)
 		case in.Response != nil:
+			if e := askedUnderOlder(ctx, b, in.For); e != nil {
+				return e
+			}
 			keys := evidencebook.ResponderKeys{Signer: in.ResponderSigner, Checkpoint: in.ResponderCheckpoint, Witnesses: witnesses}
 			record, e := b.RecordResponse(ctx, in.For, evidencebook.Message{Octets: in.Response, MediaType: evidencebook.MediaTypeJSON}, keys)
 			if e != nil {
