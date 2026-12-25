@@ -429,6 +429,7 @@ const CHECKED_OVERVIEW_CSS = `
 .cv-over-bar{display:flex;justify-content:space-between;align-items:center}
 .cv-over-copy{min-width:60px;padding:6px 10px;cursor:pointer}
 .cv-over code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.cv-over code.cv-over-command{white-space:pre;overflow-wrap:normal;overflow-x:auto}
 .cv-over-group{border-bottom:1px solid #d3dfe4;padding:8px 0}
 .cv-over-group>summary{cursor:pointer}
 .cv-over-group>summary h4,.cv-over-group>summary h3{display:inline}
