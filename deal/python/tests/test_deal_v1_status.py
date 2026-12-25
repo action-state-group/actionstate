@@ -372,3 +372,19 @@ def test_status_version_three_carries_forums_and_answers():
 ])
 def test_forum_classes(forums, want):
     assert status._forum_classes(forums) == want
+
+
+@pytest.mark.parametrize("stamped, want", [(False, "met"), (True, "not_met")])
+def test_report_does_not_resolve_a_decisions_stamp(stamped, want):
+    from actionstate_deal.v1 import report
+
+    books = _copy.deepcopy(next(c for c in CASES if c["name"] == "decisions")["books"])
+    if stamped:
+        for r in books["case_book"]:
+            if r["record"]["x-deal-v1"]["record_type"] == "challenge_decision" and r["record"]["body"]["outcome"] == "replaced":
+                r["time"] = {"stamp": 15}
+    rbooks = dict(REPORTS[0]["books"], Books=books,
+                  Stamps={"12": "2026-11-22T10:00:00Z", "13": "2026-11-24T09:00:00Z", "15": "2026-11-23T09:00:00Z"})
+    got = report.build_report(rbooks, dict(REPORTS[0]["copy"], as_of="2026-11-26T12:00:00Z"))
+    row = next(r for r in got["rows"] if r["id"] == "as_described")
+    assert row["ruling"]["value"] == want
