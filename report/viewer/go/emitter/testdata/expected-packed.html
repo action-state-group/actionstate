@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HWYRwwi9rzaCdZU5zmg7sYOoYRLhjGlHKlM/eoq9ixU=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-aQNt67DfhY7PjoRDPNK9zl+qaPVdXNGLT7a8Eh6WG1o='; style-src 'sha256-FMe8kulLM6dPMUWemZx6m9Vh9w+NHzxeL/pJTinQOwY=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HWYRwwi9rzaCdZU5zmg7sYOoYRLhjGlHKlM/eoq9ixU=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-aQNt67DfhY7PjoRDPNK9zl+qaPVdXNGLT7a8Eh6WG1o='; style-src 'sha256-wVQ5V32EfLk0T/u+JYdtHObCG6ziGeYKRydjFtuqB/0=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Evidence Graph</title>
     <style>
@@ -437,9 +437,11 @@
         color: var(--aac-warn);
         background: var(--aac-warn-bg);
       }
-      /* A settlement report's notice is the body's first child: keep it off the screen's edges. */
+      /* A settlement report's notice is the body's first child: the report's own column. */
       :where(body > [data-settlement-shared], body > [data-settlement-owner]) {
-        margin: 12px 12px 1rem;
+        box-sizing: border-box;
+        width: min(100% - 56px, 1080px - 56px);
+        margin: 12px auto 1rem;
       }
       @media (max-width: 760px) {
         :where(table) {
