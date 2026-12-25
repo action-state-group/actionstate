@@ -10,18 +10,9 @@ In the guest run these terms are recorded only: the hosted seller takes no retur
 
 It agrees for a buyer whose History card checks out and shows no dispute lost, a first-time buyer included.
 
+The rules are the negotiation pack [`packs/ard-demo-negotiation-sparrow-hosted`](../../../../packs/ard-demo-negotiation-sparrow-hosted/pack-source.yaml); capsule-engine decides
+from it, and its digest is what the owner approves.
+
 ```yaml
-seller: sparrow
-reads_from_buyer_card: [deals, bought, disputes_lost]
-per_buyer:
-  no_record: {return_days: 14, restocking_fee_pct: 10}
-  clean_record: {return_days: 30}
-  any_dispute_lost: {return_days: 14, restocking_fee_pct: 10}
-bounds:
-  laptop-x1-used: {price_msat: 8000, warranty_days: 90, battery_min_pct: 89}
-max_rounds: 3
-auto_agree: {bought_min: 0, disputes_lost_max: 0}
-confirm_with_owner: never
-beyond_bounds: decline
-never_changes: [currency, rail, adjudicator]
+pack: ard-demo-negotiation-sparrow-hosted
 ```

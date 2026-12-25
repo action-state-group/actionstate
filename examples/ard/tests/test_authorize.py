@@ -33,9 +33,9 @@ def test_standing_approval_counts_only_under_the_sealed_digest(parties, tmp_path
     first = az.seal_terms(tallbrook, terms)
     assert az.seal_terms(tallbrook, terms)["record_id"] == first["record_id"]  # once per digest
     assert az.sealed_digest(tallbrook, terms) == terms.digest
-    edited = tmp_path / "tallbrook.md"
-    edited.write_bytes((TERMS / "tallbrook.md").read_bytes().replace(b"max_rounds: 2", b"max_rounds: 3"))
-    assert az.sealed_digest(tallbrook, ot.load(edited)) is None
+    edited = tmp_path / "pack-definition.json"  # the same pack with one rule changed: another digest
+    edited.write_bytes(terms.pack.read_bytes().replace(b'"max_rounds":2', b'"max_rounds":3'))
+    assert az.sealed_digest(tallbrook, ot.load_pack(edited)) is None
 
 
 def test_the_seller_takes_the_buyers_yes_for_this_order_and_amount(parties, tmp_path):

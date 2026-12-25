@@ -136,7 +136,7 @@ Ask Tallbrook to deliver in 1 day, by Wednesday.
 **Expect:**
 
 - "Tallbrook declined your counter, signed. Its offer still stands: price 1,500 msat; delivery (days) 3; returns (days) 30."
-- "Why: delivery (days) is beyond what the terms file allows."
+- No reason: the shop tells the buyer only that it declined. Its own window says why.
 - **In Tallbrook's window**, no question: "declined Becket's counter (delivery (days) is beyond what the terms file allows); the offer stands: …".
 
 ### Run 6. Becket's window: Thursday (agreed with no question to its owner)

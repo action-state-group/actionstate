@@ -1,14 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Scenario B's offer-terms files and the seller's decisions from them (evidencebook#1818; design note §3.3 step 3a)."""
+"""Scenario B's offer-terms files, the negotiation packs they name and the seller's decisions from them, which are
+capsule-engine's (evidencebook#1818, actionstate#2167; design note §3.3 step 3a)."""
 from __future__ import annotations
 
-import copy
+import itertools
+import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
 
 import offer_terms as ot
+from conftest import engine_only
+
+pytestmark = engine_only
 
 HERE = Path(__file__).resolve().parents[1]
 TERMS = HERE / "scenario_b" / "terms"
@@ -21,10 +28,6 @@ def _card(deals=0, bought=0, raised_against=0, received_against=0) -> dict:
             "disputes": {"raised": tally(raised_against), "received": tally(received_against)}}
 
 
-def _file(d: dict) -> bytes:
-    return ("# terms\n\n```yaml\n" + yaml.safe_dump(d) + "```\n").encode()
-
-
 @pytest.fixture
 def tallbrook() -> ot.OfferTerms:
     return ot.load(TERMS / "tallbrook.md")
@@ -35,76 +38,67 @@ def sparrow() -> ot.OfferTerms:
     return ot.load(TERMS / "sparrow.md")
 
 
-def _yaml(name: str) -> dict:
-    text = (TERMS / f"{name}.md").read_text()
-    return yaml.safe_load(ot.YAML_BLOCK.findall(text)[0])
+def _source(name: str) -> dict:
+    return yaml.safe_load((ot.PACKS / f"ard-demo-negotiation-{name}" / "pack-source.yaml").read_text())
 
 
-def test_both_sellers_files_load_and_digest_their_bytes(tallbrook, sparrow):
+@pytest.fixture
+def variant(tmp_path):
+    """A seller's pack with its source changed, compiled and loaded."""
+    count = itertools.count()
+
+    def make(name: str, change) -> ot.OfferTerms:
+        d = _source(name)
+        change(d)
+        out = tmp_path / str(next(count))
+        out.mkdir()
+        (out / "pack-source.yaml").write_text(yaml.safe_dump(d))
+        run = subprocess.run([os.environ["CAPSULE_ENGINE"], "pack", "compile", "pack-source.yaml", "--out", "out/compiled"],
+                             cwd=out, capture_output=True, text=True)
+        if run.returncode:
+            raise ot.TermsError(run.stderr or run.stdout)
+        return ot.load_pack(out / "out" / "compiled" / "pack-definition.json")
+    return make
+
+
+def test_both_sellers_files_name_their_pack_and_digest_it(tallbrook, sparrow):
     import hashlib
     assert tallbrook.seller == "tallbrook" and tallbrook.auto_agree == {"bought_min": 5, "disputes_lost_max": 0}
     assert not tallbrook.confirm_with_owner and tallbrook.beyond_bounds == "decline"
     assert sparrow.seller == "sparrow" and sparrow.auto_agree is None and sparrow.confirm_with_owner
-    assert tallbrook.digest == hashlib.sha256((TERMS / "tallbrook.md").read_bytes()).hexdigest()
+    assert tallbrook.digest == hashlib.sha256(tallbrook.pack.read_bytes()).hexdigest()
 
 
-@pytest.mark.parametrize("change, says", [
-    (lambda d: d.update(surprise=1), "unknown keys"),
-    (lambda d: d.pop("max_rounds"), "missing"),
-    (lambda d: d.update(max_rounds=0), "max_rounds"),
-    (lambda d: d.update(max_rounds="2"), "max_rounds"),
-    (lambda d: d["bounds"]["dock-usb4"].update(colour=1), "unknown keys"),
-    (lambda d: d["bounds"].update({"dock-usb4": {}}), "bounds no term"),
-    (lambda d: d["per_buyer"].pop("no_record"), "missing: no_record"),
-    (lambda d: d.update(confirm_with_owner="sometimes"), "always or never"),
-    (lambda d: d.update(beyond_bounds="haggle"), "decline or counter"),
-    (lambda d: d.update(never_changes=["currency"]), "never_changes"),
-    (lambda d: d.update(reads_from_buyer_card=["returns"]), "reads_from_buyer_card"),
-    (lambda d: d.update(reads_from_buyer_card=["deals"]), "auto_agree reads"),
-])
-def test_a_terms_file_that_is_not_whole_is_refused(change, says):
-    d = copy.deepcopy(_yaml("tallbrook"))
-    change(d)
-    with pytest.raises(ot.TermsError, match=says):
-        ot.parse(_file(d))
+@pytest.mark.parametrize("text", ["# no block\n", "```yaml\npack: a\n```\n```yaml\npack: b\n```\n",
+                                  "```yaml\npack: ../x\n```\n", "```yaml\npack: a\nmax_rounds: 9\n```\n",
+                                  "```yaml\npack: no-such-pack\n```\n"])
+def test_a_terms_file_that_names_no_one_pack_is_refused(tmp_path, text):
+    (tmp_path / "terms.md").write_text(text)
+    with pytest.raises(ot.TermsError):
+        ot.load(tmp_path / "terms.md")
 
 
-def test_a_file_needs_exactly_one_yaml_block():
-    with pytest.raises(ot.TermsError, match="exactly one"):
-        ot.parse(b"# no block\n")
-    one = _file(_yaml("tallbrook")).decode()
-    with pytest.raises(ot.TermsError, match="found 2"):
-        ot.parse((one + one).encode())
+def test_a_pack_the_engine_refuses_is_refused(variant):
+    with pytest.raises(ot.TermsError):
+        variant("tallbrook", lambda d: d.update(max_rounds=0))
 
 
-def test_a_buyer_with_no_record_is_never_read_as_clean(sparrow):
-    r = ot.record_of(_card(), "verified")
-    assert r.kind == "no_record"
-    assert ot.per_buyer_terms(sparrow, r, sparrow.digest, True) == {"return_days": 14, "restocking_fee_pct": 10}
-    assert ot.per_buyer_terms(sparrow, ot.record_of(_card(4, 3), "verified"), sparrow.digest, True) == {"return_days": 30}
+def test_a_pack_changed_after_it_was_loaded_decides_nothing(variant):
+    t = variant("tallbrook", lambda d: None)
+    doc = json.loads(t.pack.read_bytes())
+    doc["max_rounds"] = 9
+    t.pack.write_text(json.dumps(doc, sort_keys=True, separators=(",", ":")))
+    r = ot.record_of(_card(7, 5), "verified")
+    d = ot.decide_counter(t, r, "dock-usb4", STANDING, {"delivery_days": 2}, 0, t.digest, True)
+    assert d.action == "decline" and d.terms == STANDING
+    assert ot.per_buyer_terms(t, r, t.digest, True) is None
 
 
-def test_disputes_lost_count_both_sides_of_the_card(tallbrook):
-    # a dispute the buyer raised and lost counts as much as one raised against it (spec §5.4: "found for the holder")
-    raised = ot.record_of(_card(6, 6, raised_against=1), "verified")
-    received = ot.record_of(_card(6, 6, received_against=1), "verified")
-    assert raised.disputes_lost == received.disputes_lost == 1
-    assert raised.kind == received.kind == "any_dispute_lost"
-    # Tallbrook's returns stay free (Steven, via Sherlock2 Buzz d567ea70): a shorter window, no restocking fee
-    assert ot.per_buyer_terms(tallbrook, raised, tallbrook.digest, True) == {"return_days": 14}
-
-
-@pytest.mark.parametrize("state", ["unavailable", "invalid"])
-def test_a_buyer_with_no_card_or_one_that_does_not_check_gets_the_no_record_terms(tallbrook, sparrow, state):
-    # Sherlock2, 2026-12-15: not refused for that alone
-    r = ot.record_of(None, state)
-    assert r.kind == "no_record" and ot.rows_read(tallbrook, r) == []
-    assert ot.per_buyer_terms(tallbrook, r, tallbrook.digest, True) == ot.per_buyer_terms(
-        tallbrook, ot.record_of(_card(), "verified"), tallbrook.digest, True)
-    d = ot.decide_counter(tallbrook, r, "dock-usb4", {"delivery_days": 3}, {"delivery_days": 2}, 0, tallbrook.digest, True)
-    assert d.action == "decline" and "standing approval" in d.reason  # no purchases on record
-    d = ot.decide_counter(sparrow, r, "laptop-x1-used", LAPTOP, {"warranty_days": 60}, 0, None, True)
-    assert d.action == "ask_owner"
+def test_no_engine_means_nothing_off_the_listing(tallbrook, monkeypatch):
+    monkeypatch.delenv("CAPSULE_ENGINE")
+    r = ot.record_of(_card(7, 5), "verified")
+    d = ot.decide_counter(tallbrook, r, "dock-usb4", STANDING, {"delivery_days": 2}, 0, tallbrook.digest, True)
+    assert d.action == "decline" and "CAPSULE_ENGINE" in d.reason
 
 
 def test_a_card_without_counts_is_refused():
@@ -181,26 +175,13 @@ def test_an_ask_past_a_bound_with_no_counter_at_is_declined(sparrow, asked):
 
 @pytest.mark.parametrize("term, value", [("price_msat", 8000), ("price_msat", 7999), ("warranty_days", 90),
                                          ("warranty_days", 91), ("battery_min_pct", 89), ("battery_min_pct", 90)])
-def test_a_counter_at_that_equals_or_passes_its_bound_is_refused(term, value):
-    d = _yaml("sparrow")
-    d["counter_at"] = {"laptop-x1-used": {term: value}}
-    with pytest.raises(ot.TermsError, match="short of its bound"):
-        ot.parse(_file(d))
+def test_a_counter_at_that_equals_or_passes_its_bound_is_refused(variant, term, value):
+    with pytest.raises(ot.TermsError):
+        variant("sparrow", lambda d: d.update(counter_at={"laptop-x1-used": {term: value}}))
 
 
-@pytest.mark.parametrize("counter_at", [{"dock-usb4": {"price_msat": 9000}}, {"laptop-x1-used": {"delivery_days": 3}},
-                                        {"laptop-x1-used": {"price_msat": "8100"}}, ["laptop-x1-used"]])
-def test_a_counter_at_for_nothing_bounded_is_refused(counter_at):
-    d = _yaml("sparrow")
-    d["counter_at"] = counter_at
-    with pytest.raises(ot.TermsError, match="counter_at"):
-        ot.parse(_file(d))
-
-
-def test_a_counter_is_never_worse_for_the_buyer_than_the_standing_offer():
-    d = _yaml("sparrow")
-    d["counter_at"] = {"laptop-x1-used": {"battery_min_pct": 80, "price_msat": 9000}}
-    t = ot.parse(_file(d))
+def test_a_counter_is_never_worse_for_the_buyer_than_the_standing_offer(variant):
+    t = variant("sparrow", lambda d: d.update(counter_at={"laptop-x1-used": {"battery_min_pct": 80, "price_msat": 9000}}))
     r = ot.record_of(_card(12, 12), "verified")
     got = ot.decide_counter(t, r, "laptop-x1-used", LAPTOP, {"battery_min_pct": 100, "warranty_days": 10}, 0, None, True)
     assert got.action == "decline"  # nothing better than what stands
@@ -245,10 +226,11 @@ def test_per_buyer_terms_in_an_opening_offer_are_standing_approval_only_in_a_fil
 
 
 def test_agreeing_to_a_counter_needs_a_record_auto_agree_covers(tallbrook):
-    assert ot.standing_covers(tallbrook, ot.record_of(_card(7, 5), "verified"))
-    for card in (_card(7, 5, received_against=1), _card(2, 2), _card()):
-        assert not ot.standing_covers(tallbrook, ot.record_of(card, "verified"))
-    assert not ot.standing_covers(tallbrook, ot.record_of(None, "unavailable"))
+    for card, action in ((_card(7, 5), "agree"), (_card(7, 5, received_against=1), "decline"), (_card(2, 2), "decline"),
+                         (_card(), "decline"), (None, "decline")):
+        r = ot.record_of(card, "verified" if card else "unavailable")
+        d = ot.decide_counter(tallbrook, r, "dock-usb4", STANDING, {"delivery_days": 2}, 0, tallbrook.digest, True)
+        assert d.action == action
 
 
 def test_the_standing_line_says_purchases_on_record_in_the_cards_window():
@@ -290,21 +272,6 @@ def test_a_return_one_side_recorded_does_not_count_and_an_older_card_has_none(ta
 def test_no_card_or_an_unchecked_one_never_triggers_the_rule(tallbrook):
     for state in ("unavailable", "invalid"):
         assert not ot.used_returns_apply(tallbrook, ot.record_of(None, state), 3)
-
-
-def test_a_rule_without_its_row_or_with_an_unknown_key_is_refused():
-    d = _yaml("tallbrook")
-    d["reads_from_buyer_card"] = [r for r in d["reads_from_buyer_card"] if r != "used_returns"]
-    with pytest.raises(ot.TermsError, match="used_returns"):
-        ot.parse(_file(d))
-    d = _yaml("tallbrook")
-    d["used_returns_rule"]["score"] = 1
-    with pytest.raises(ot.TermsError, match="unknown keys"):
-        ot.parse(_file(d))
-    d = _yaml("tallbrook")
-    d["used_returns_rule"]["min"] = 0
-    with pytest.raises(ot.TermsError, match="at least 1"):
-        ot.parse(_file(d))
 
 
 def test_the_terms_file_says_the_rule_in_the_cards_words_and_no_score(tallbrook):

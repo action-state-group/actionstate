@@ -113,7 +113,7 @@ def test_tallbrook_declines_a_counter_its_standing_approval_does_not_cover_and_i
     opening = _ask(home, becket, tallbrook, "dock-usb4")
     c = _counter(home, becket, tallbrook, opening, {"delivery_days": 2})
     a = c["answer"]
-    assert a["kind"] == "decline" and "standing approval" in a["why"]["reason"]
+    assert a["kind"] == "decline" and a["why"]["reason"] == sb.DECLINED
     assert a["stands"]["deal_id"] == opening["deal_id"] and a["stands"]["terms"] == opening["terms"]
     declined = a["file"]["agent_input"]["body"]
     assert declined["kind"] == "decline" and declined["offer"]["digest"] != a["stands"]["digest"]
@@ -139,7 +139,7 @@ def test_a_counter_without_a_yes_for_its_amount_is_declined(world, monkeypatch):
     monkeypatch.setattr(tallbrook, "read_buyer", lambda card, key: (ot.BuyerRecord("verified", 7, 5, 0), 3))
     opening = _ask(home, becket, tallbrook, "dock-usb4", limit=None)
     a = _counter(home, becket, tallbrook, opening, {"delivery_days": 2}, limit=None)["answer"]
-    assert a["kind"] == "decline" and "mandate" in a["why"]["reason"]
+    assert a["kind"] == "decline" and a["why"]["reason"] == sb.DECLINED
 
 
 def test_sparrow_asks_its_owner_and_a_yes_agrees(world):
@@ -213,10 +213,22 @@ def test_tallbrooks_decline_past_a_bound_states_only_its_listing(world, asked):
     [term] = asked
     # the whole of what is said: no other member, and no sentence but the reason, so no added text can state a bound
     assert answer["kind"] == "decline" and set(answer) == {"kind", "file", "deal_id", "stands", "why"}
-    assert answer["why"] == {"reason": f"{term} is beyond what the terms file allows"}
+    assert answer["why"] == {"reason": sb.DECLINED}
     assert set(answer["stands"]) == {"deal_id", "digest", "terms"} and answer["stands"]["terms"] == opening["terms"]
     said = _terms_in(answer)
     assert said and all(v == opening["terms"][k] for k, v in said)
+
+
+def test_a_decline_past_a_bound_and_one_for_the_buyers_record_read_the_same(world):
+    # actionstate#2167 (Sherlock): a reason that differs would let a buyer with no record find a bound by asking
+    home, becket, tallbrook, *_ = world
+    az.seal_terms(tallbrook.p, tallbrook.t)
+    opening = _ask(home, becket, tallbrook, "dock-usb4")
+    past = _counter(home, becket, tallbrook, opening, {"delivery_days": 1})["answer"]
+    record = _counter(home, becket, tallbrook, opening, {"delivery_days": 2})["answer"]
+    assert past["why"] == record["why"] == {"reason": sb.DECLINED}
+    said = "\n".join(tallbrook.lines)  # the seller's own window keeps the reason of each
+    assert "beyond what the terms file allows" in said and "standing approval" in said
 
 
 def test_an_owner_yes_to_an_older_counter_never_takes_back_what_now_stands(world):

@@ -10,19 +10,9 @@ Sparrow reads three counts from a buyer's History card: deals on record, purchas
 buyer with no record is "no record", never clean. It learns only whether an order is within a mandate the buyer's
 person sealed, never the buyer's amounts.
 
+The rules are the negotiation pack [`packs/ard-demo-negotiation-sparrow`](../../../../packs/ard-demo-negotiation-sparrow/pack-source.yaml); capsule-engine decides
+from it, and its digest is what the owner approves.
+
 ```yaml
-seller: sparrow
-reads_from_buyer_card: [deals, bought, disputes_lost]
-per_buyer:
-  no_record: {return_days: 14, restocking_fee_pct: 10}
-  clean_record: {return_days: 30}
-  any_dispute_lost: {return_days: 14, restocking_fee_pct: 10}
-bounds:
-  laptop-x1-used: {price_msat: 8000, warranty_days: 90, battery_min_pct: 89}
-counter_at:
-  laptop-x1-used: {battery_min_pct: 88}
-max_rounds: 3
-confirm_with_owner: always
-beyond_bounds: counter
-never_changes: [currency, rail, adjudicator]
+pack: ard-demo-negotiation-sparrow
 ```
