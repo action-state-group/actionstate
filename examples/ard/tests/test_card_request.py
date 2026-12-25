@@ -9,6 +9,7 @@ import pytest
 
 import flow
 import party as pt
+import wire
 
 
 @pytest.fixture
@@ -49,3 +50,22 @@ def test_an_answer_under_another_key_buys_nothing(pair):
     request, record = flow.ask_for_card(maya, "alder", datetime.now(timezone.utc) - timedelta(minutes=5))
     with pytest.raises(pt.Refused, match="does not verify, so nothing was bought"):
         flow.card_answer(maya, "alder", record, respond(seller, maya, request), maya.key_id)
+
+
+@pytest.mark.parametrize("ago, answered", [(timedelta(minutes=5), True), (-timedelta(minutes=5), False)])
+def test_the_sellers_loop_answers_only_once_its_published_card_is_new_enough(tmp_path, monkeypatch, ago, answered):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
+    pt.Party(tmp_path, "alder").create("node", neutral=True, witness=False)
+    maya = pt.Party(tmp_path, "maya").create("node", neutral=True, witness=False)
+    agent = flow.SellerAgent(tmp_path, "alder", start=False)
+    agent.party.stamp()
+    agent.republish()
+    request, record = flow.ask_for_card(maya, "alder", datetime.now(timezone.utc) - ago)
+    wire.send_json(tmp_path, "alder", "deal-0000000000000001", flow.CARD_REQUEST,
+                   {"buyer": "maya", "key_id": maya.key_id, "request": request.read_text()})
+    agent._card_requests()
+    reply = wire.path(tmp_path, "maya", "deal-0000000000000001", flow.CARD_ANSWER)
+    assert reply.is_file() is answered
+    if answered:
+        assert flow.card_answer(maya, "alder", record, reply, agent.party.key_id)["derivation"] == pt.CARD_DERIVATION

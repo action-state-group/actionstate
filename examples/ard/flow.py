@@ -148,6 +148,8 @@ def fetch_card(home: Path, reader: pt.Party, seller: str, key_id: str,
     return CardRead(card, as_of["anchor"], as_of["anchor_time"], signer, out["verdict"], stamp, local, as_of)
 
 
+#: The wire kinds of the request before buying: hers to the seller, and its reply.
+CARD_REQUEST, CARD_ANSWER = "cardrequest", "cardanswer"
 #: The buyer's own book of evidence requests (``deal node request``): what she asked, and each answer or refusal.
 ASK_BOOK = "maya/asks"
 
@@ -450,6 +452,7 @@ class SellerAgent:
                                ("taking the payment and delivering", self._payments),
                                ("keeping the buyer's statement", self._statements), ("keeping the dispute", self._disputes),
                                ("answering the adjudicator's request for your books", self._requests),
+                               ("answering a History card request", self._card_requests),
                                ("entering the adjudicator's ruling", self._rulings), ("keeping the buyer's copy of the ruling", self._named),
                                *((("answering the buyer's ask or counter", self.b.step),) if self.b is not None else ())):
                 try:
@@ -463,6 +466,26 @@ class SellerAgent:
                     self.failed("publishing your History card", exc)
                 last_card = time.monotonic()
             self._stop.wait(0.5)
+
+    def _card_requests(self) -> None:
+        """Answer each buyer's request for a card stamped after they asked (actionstate#2036), once the published card
+        is that new: the next scheduled stamp brings it, so none is cut on demand."""
+        for deal_id, f in wire.pending(self.home, self.name, CARD_REQUEST):
+            if self._done(deal_id, CARD_REQUEST):
+                continue
+            with self._guard("answering a History card request", deal_id, CARD_REQUEST):
+                doc = json.loads(f.read_text())
+                buyer, key, sent = doc["buyer"], doc["key_id"], doc["request"]
+                wire.check_names(deal_id, name=buyer)
+                published = stage_dir(self.home) / "cards" / f"{self.name}.json"
+                if not published.is_file() or not card_ready(published, json.loads(sent)):
+                    continue
+                request, reply = Path(self.party.tmp("card-request.json")), Path(self.party.tmp("card-reply.json"))
+                request.write_text(sent)
+                self.party.run("respond", "--request", str(request), "--requester", key, "--output", str(reply))
+                link.send(self.home, self.name, buyer, deal_id, CARD_ANSWER, reply)
+                self._mark(deal_id, CARD_REQUEST)
+                self.say("sent the buyer your History card, stamped after they asked")
 
     def _agreed_line(self, deal_id: str) -> str:
         # said at the time the buyer's agreement arrived, as every line of this log is, while the card keeps the time the
@@ -700,7 +723,7 @@ class SellerAgent:
 
 #: What an incoming file is called to the seller, for a line saying it was not taken.
 REJECTED_WORDS = {"offer": "offer", "agree": "agreement", "paid": "payment", "statement": "statement",
-                  "dispute": "dispute", "named": "copy of the ruling"}
+                  "dispute": "dispute", "named": "copy of the ruling", "cardrequest": "request for your History card"}
 
 #: Where a seller's folder keeps its activity lines, one ``[line, step]`` per line (:meth:`SellerAgent.say`). A display
 #: log only: unsigned and editable, so nothing that counts, assesses, rules or builds a card may read it.
