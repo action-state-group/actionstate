@@ -6,8 +6,9 @@ name: skills
 # in this repository's pattern (evidencebook#925): every pull request runs this
 # workflow, the changes job skips the jobs when the pull request touches none of the
 # push paths, and `skills result` is the one check to require (an admin adds it to
-# branch protection). Push to main and the nightly run everything. The end-to-end legs
-# of ard-demo and tau2-live that the source ran only on main and nightly still do.
+# branch protection). Push to main and the nightly run everything. The end-to-end steps
+# of tau2-live and of ard-demo's local leg run on every event but a pull request, and on a pull request
+# that changes the deal's page (the changes job's `deal_page`). ard-demo's hosted leg is nightly and by hand.
 # The jobs that built capsule-engine or evidencebook from their main now build this
 # repository's engine/ and capsulectl/ from the commit under test. scripts/skills-check.sh
 # runs the same commands locally.
@@ -41,12 +42,15 @@ jobs:
     # Whether a pull request touches this workflow's push paths
     # (.github/scripts/paths-changed.sh); every other event runs everything.
     # `contracts` is whether it touches the published contracts (add-only job).
+    # `deal_page` is whether it touches the deal's page or report, its renderer (report/viewer) or the two demos that draw them: ard-demo and tau2-live
+    # then run their end-to-end steps on the pull request too, not first on main (#3298).
     name: skills changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       run: ${{ steps.changes.outputs.run }}
       contracts: ${{ steps.changes.outputs.contracts }}
+      deal_page: ${{ steps.changes.outputs.deal_page }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,6 +64,7 @@ jobs:
           if [[ "$EVENT" != pull_request ]]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "contracts=false" >> "$GITHUB_OUTPUT"
+            echo "deal_page=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # -z: git would otherwise quote a non-ASCII path, and no pattern would
@@ -72,9 +77,13 @@ jobs:
           [[ "$run" == true || "$run" == false ]]
           contracts=false
           if grep -qE '^compiler/contracts/' "$RUNNER_TEMP/changed.txt"; then contracts=true; fi
+          deal_page=false
+          deal_page_re='^(deal/go/internal/deal/[^/]*(page|report)[^/]*\.go|deal/go/go\.mod|examples/tau2-live/|examples/ard/tests/test_e2e\.py|examples/deal_page\.py|report/viewer/(go|ts/src)/|\.github/workflows/skills\.yml$)'
+          if grep -qE "$deal_page_re" "$RUNNER_TEMP/changed.txt"; then deal_page=true; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "contracts=$contracts" >> "$GITHUB_OUTPUT"
-          echo "skills push paths changed: $run; contracts changed: $contracts" >> "$GITHUB_STEP_SUMMARY"
+          echo "deal_page=$deal_page" >> "$GITHUB_OUTPUT"
+          echo "skills push paths changed: $run; contracts changed: $contracts; the deal's page changed: $deal_page" >> "$GITHUB_STEP_SUMMARY"
 
   unit:
     needs: [changes]
@@ -688,7 +697,7 @@ jobs:
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             python -m pytest -q -rs --durations=20 -n 4 --dist loadfile examples/ard/tests --ignore examples/ard/tests/test_e2e.py
       - name: the local witness's source and start script, the run's capsule-anchor commit (local leg)
-        if: matrix.witness == 'local' && github.event_name != 'pull_request'
+        if: matrix.witness == 'local' && needs.changes.outputs.deal_page == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: action-state-group/capsule-anchor
@@ -697,7 +706,7 @@ jobs:
           persist-credentials: false
       - name: the witness this job starts (local leg)
         id: witness
-        if: matrix.witness == 'local' && github.event_name != 'pull_request'
+        if: matrix.witness == 'local' && needs.changes.outputs.deal_page == 'true'
         # BLOCK=true: the hosted witness's names resolve to this host for the rest of the job, so a call that still
         # reaches for it fails the run instead of loading it. start.sh installs SRC into a new venv of its own and checks
         # /health; PIP_NO_CACHE_DIR: nothing a cache holds stands in for what the index serves today (#892).
@@ -707,7 +716,7 @@ jobs:
             bash .deps/capsule-anchor/ci/local-witness/start.sh
           echo "- local witness: capsule-anchor \`$CAPSULE_ANCHOR_SHA\`, answered /health" >> "$GITHUB_STEP_SUMMARY"
       - name: both deals end to end (the local witness)
-        if: matrix.witness == 'local' && github.event_name != 'pull_request'
+        if: matrix.witness == 'local' && needs.changes.outputs.deal_page == 'true'
         env:
           ARD_E2E_WITNESS_URL: ${{ steps.witness.outputs.url }}
           ARD_E2E_WITNESS_KEY: ${{ steps.witness.outputs.public-key }}
@@ -778,8 +787,8 @@ jobs:
     # deal and book plugins, and capsule-engine, are built from capsule-evidence's, evidencebook's and capsule-engine's
     # current main (evidencebook-skills#513; the commits are in the job summary); the demo's README still installs the
     # pinned release for a person outside Action State. The report stamps the store with `deal tick --now`
-    # (evidencebook#933). A pull request runs only the unit tests, which need none of those binaries, so it checks out
-    # and builds none (#1072).
+    # (evidencebook#933). A pull request that does not touch the deal's page (`deal_page` of the changes job) runs only
+    # the unit tests, which need none of those binaries, so it checks out and builds none (#1072).
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -787,13 +796,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
-        if: github.event_name != 'pull_request'
+        if: needs.changes.outputs.deal_page == 'true'
         with:
           go-version-file: engine/go/go.mod
           cache: false
       - uses: astral-sh/setup-uv@d0d8abe699bfb85fec6de9f7adb5ae17292296ff # v6
       - name: capsulectl, its deal and book plugins and capsule-engine, built from main
-        if: github.event_name != 'pull_request'
+        if: needs.changes.outputs.deal_page == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
@@ -810,11 +819,11 @@ jobs:
         working-directory: examples/tau2-live
         run: uv run --group dev pytest -q -rs tests
       - name: a scripted case, end to end
-        if: github.event_name != 'pull_request'
+        if: needs.changes.outputs.deal_page == 'true'
         working-directory: examples/tau2-live
         run: CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" uv run python tests/e2e_scripted.py "$RUNNER_TEMP/tau2-live"
       - name: the range report on the ended-window fixture
-        if: github.event_name != 'pull_request'
+        if: needs.changes.outputs.deal_page == 'true'
         working-directory: examples/tau2-live
         run: CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" python3 tests/e2e_range.py "$RUNNER_TEMP/tau2-range"
 

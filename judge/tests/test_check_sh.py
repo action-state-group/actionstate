@@ -964,7 +964,8 @@ esac
 
 
 class PullRequestCoverage(unittest.TestCase):
-    """What --light drops from skills.yml's two unit suites runs on every pull request, and nothing end to end does."""
+    """What --light drops from skills.yml's two unit suites runs on every pull request, and what is
+    end to end runs only on one that changes the deal's page (the changes job's deal_page)."""
 
     def test_tests_yml_runs_the_unit_suites_on_pull_requests(self):
         workflow = (ROOT / ".github" / "workflows" / "skills.yml").read_text()
@@ -979,12 +980,12 @@ class PullRequestCoverage(unittest.TestCase):
             self.assertNotIn("github.event_name", steps[name].split("run:", 1)[0], name)
         for name in ("the witness this job starts (local leg)", "both deals end to end (the local witness)",
                      "a scripted case, end to end", "the range report on the ended-window fixture"):
-            self.assertIn("github.event_name != 'pull_request'", steps[name], name)
+            self.assertIn("needs.changes.outputs.deal_page == 'true'", steps[name].split("run:", 1)[0], name)
         # tau2-live builds nothing a pull request then skips (#1072): only its own checkout and uv are unconditional.
         tau2 = yaml.safe_load(workflow)["jobs"]["tau2-live"]["steps"]
         self.assertEqual([s.get("uses", s.get("name")).split("@")[0] for s in tau2 if "if" not in s],
                          ["actions/checkout", "astral-sh/setup-uv", "unit tests"])
-        self.assertEqual({s["if"] for s in tau2 if "if" in s}, {"github.event_name != 'pull_request'"})
+        self.assertEqual({s["if"] for s in tau2 if "if" in s}, {"needs.changes.outputs.deal_page == 'true'"})
 
 
 class CIStillRunsIt(unittest.TestCase):
