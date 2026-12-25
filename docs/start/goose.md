@@ -56,7 +56,9 @@ fi
 grep -c "$PROFILE" "$PROJECT/.agents/plugins/capsule-hooks/hooks/hooks.json"
 ```
 
-**Expect:** `5`. Install the plugin once: the same plugin in your home folder as well would record every call twice.
+**Expect:** `5`. goose runs one copy of a plugin folder name: if `~/.agents/plugins/capsule-hooks` is there already, move it
+away first, or this project's copy may not be the one that runs. A second copy under another name records every call
+twice.
 
 To stop recording later, follow
 ["Turn it off"](https://github.com/action-state-group/capsule-evidence/blob/main/docs/adapters/goose-hooks.md#turn-it-off).
