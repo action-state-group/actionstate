@@ -1,2 +1,0 @@
-- The judgment extension `x-judgment-v1` (`spec/judgment-extension-v1.md`) is ratified: its digest rules are final for that member name. No rule, schema constraint or vector case changed (#1892).
-- The judgment extension text and vectors say the `judged_from` citation purpose is registered (agent-action-capsule#1127); `calibrated_against` still is not.

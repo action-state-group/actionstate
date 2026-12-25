@@ -1,1 +1,0 @@
-- viewer: the History page's signature step no longer says Ed25519, since its records may be signed with ML-DSA (#3029).

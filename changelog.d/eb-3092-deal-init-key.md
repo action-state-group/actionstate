@@ -1,1 +1,0 @@
-- `capsulectl deal init --record-key ml-dsa-65` now prints, as `public_key`, the ML-DSA key the other side names in an offer's `to`; it printed an Ed25519 key that no offer to this store could be agreed under (#3092).

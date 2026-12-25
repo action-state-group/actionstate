@@ -32,6 +32,37 @@ here. The format follows
 
 - The Outcomes and EU AI Act report pages say what their counts, labels and rules mean: each "Could not decide" count names its unit, each rule's label says whether a judge, a code check or a placeholder decided it, a test no session decided says why, and a mixed tier label and a "reported, not checked here" row say whose statement it is, the page defines requirement and rule, and it says who produced the report (#2995).
 
+### Added
+
+- The presentation PRD (`docs/PRD_PRESENTATION.md`) and the tests of the conversation exchange card, both by Steven Mih, ported from the archived capsule-viewer repository (#2412).
+
+- Go emitter: `OfflineOptions.Demo` passes the publisher's sample-data mark to the page, so an Outcomes page can say "Data: Sample data (marked by the publisher)"; a fragment permalink refuses it (#2420).
+
+### Changed
+
+- A page whose holder withheld the conversation text now says so ("The holder withheld the conversation text …, so it is not in this copy."), so it reads differently from a case left out to keep the page small (#2535).
+
+- History page: a host may pass, per own witness, the name the reader's directory gives it (`own_witness_name`) and its domain, so two of the directory's own witnesses are told apart: "a witness your directory lists as its own (“NAME”)". The node's name is never used, and with no name the line is unchanged. No host supplies names yet (#2555).
+
+- The viewer's page screenshots are no longer committed: CI compares each pull request's drawing with its base's, and a changed page is declared in `ci/visual/changes/` (#3086).
+
+- On a phone: a report's opened receipt no longer cuts off its composition tables or splits words in the assurance line (#2802); the deal receipt's three stamps keep their second lines level (#2909).
+
+- Report page: a case judged twice shows the reason of the judgment its result rests on, not none (#3220).
+- Report page: when a judge's reason is not shown it says why (withheld with the conversation, not in the report, or not tellable which), and a Jev summary is labelled "The judge's confidence" (#3220).
+
+- The History page keeps the "sample · not counted" pill on one line at a phone's width (#3230).
+
+### Fixed
+
+- A case-set report page no longer draws the reason of a case's only disclosed report when that report says another verdict or was reached the other way (judged or recomputed) than the Result's claim; the page says why (actionstate#3264).
+
+- A countersignature that is not independent is now said to be by a key that signs a record in the Bundle, or by one named as its producer's, everywhere the report and receipt pages say so, not as the producer's or this node's own (#1936).
+
+- A report page reads the judge pin `judge/judge_bundle.py` writes, so a mock or stand-in judge's verdicts read as placeholders and a model is named, instead of "model not stated" (#3088).
+
+- A conversation's rule rows on the Outcomes and EU AI Act report pages mark a claim the holder withheld, as its proof block already did (#1918).
+
 ## ts 0.43.1 (2026-12-22)
 
 The first npm release from `action-state-group/actionstate`, tagged `report/viewer/ts/v0.43.1`. Changes to the viewer since 0.43.0:

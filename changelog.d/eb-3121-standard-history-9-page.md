@@ -1,1 +1,0 @@
-- The History card page and the History view read `standard_history/9` cards (#3121): they say that every count is self reported and, on a business holder's card, that the holder declares itself a business and how many of its deals with a payment an outside record shows settled.
