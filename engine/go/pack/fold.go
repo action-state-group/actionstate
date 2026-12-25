@@ -190,7 +190,7 @@ func loadFolds(fsys fs.FS, dir string) (map[string]Fold, error) {
 			f.Reads = append(f.Reads, read)
 		}
 		for _, fl := range raw.Filter {
-			f.Filter = append(f.Filter, FoldFilter{Field: fl.Field, Op: fl.Op, Value: fl.Value})
+			f.Filter = append(f.Filter, FoldFilter(fl))
 		}
 		if raw.Key != nil {
 			f.Key = *raw.Key

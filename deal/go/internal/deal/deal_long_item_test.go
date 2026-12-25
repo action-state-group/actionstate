@@ -119,11 +119,7 @@ func TestAPickInOnlyTheItemsNameIsRecorded(t *testing.T) {
 			"who":{},"terms":{"currency":"USD"},"recourse":{}}`))["deal_id"].(string)
 	}
 	intents := func(t *testing.T, id string) []map[string]any {
-		var out []map[string]any
-		for _, b := range recordBodies(t, id, "intent") {
-			out = append(out, b)
-		}
-		return out
+		return append([]map[string]any(nil), recordBodies(t, id, "intent")...)
 	}
 	t.Run("an option shown: its place", func(t *testing.T) {
 		id := open(t)

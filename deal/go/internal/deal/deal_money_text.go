@@ -104,7 +104,7 @@ func moneyAmounts(text string, decimals int) []int64 {
 // satFollows is whether the word right after an amount is "sat" or "sats",
 // bitcoin's whole-sat unit (bitcoinWords says "1 sat" for 1,000 msat).
 func satFollows(rest string) bool {
-	w := lettersAfter(strings.TrimLeft(rest, "   "), 0)
+	w := lettersAfter(strings.TrimLeft(rest, " "), 0)
 	return w == "sat" || w == "sats"
 }
 

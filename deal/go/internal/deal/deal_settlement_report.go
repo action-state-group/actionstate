@@ -22,9 +22,6 @@ import (
 	"github.com/action-state-group/capsule-evidence/go/store/adapter/x402"
 )
 
-// settlementCheckType is the wrapped object type of a held settlement check.
-const settlementCheckType = "x402-settlement-check"
-
 // acceptedAsset is one token the host's settings accept for a currency:
 // AtomicPerMinor atomic units make one minor unit of the currency.
 type acceptedAsset struct {

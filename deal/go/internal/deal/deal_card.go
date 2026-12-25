@@ -1697,12 +1697,8 @@ func withOfferValues(picks []dealcheck.MaterialityAttribute, state dealState) []
 // see (the shop signs nothing, so who set delivery_date_from is the agent's word): "I noted that the
 // shop said it would arrive by <the shop's text>." when the agent says the date is the shop's, "I
 // found no delivery date from the shop. I set <date> as the date to check by." otherwise, and
-// "The refund policy link I found: <link>" (Sherlock, Muse 3f003bb5, until they give final words).
-func pickNoteLines(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute, shopSite string, onlyPaused bool) string {
-	return strings.Join(pickNoteList(w, r, picks, shopSite, onlyPaused), " ")
-}
-
-// pickNoteList is pickNoteLines one note to an element.
+// "The refund policy link I found: <link>" (Sherlock, Muse 3f003bb5, until they give final words),
+// one note to an element.
 func pickNoteList(w cli.Wording, r dealCheckResult, picks []dealcheck.MaterialityAttribute, shopSite string, onlyPaused bool) []string {
 	var by, from, shopText, policy string
 	var paused, policyPaused bool

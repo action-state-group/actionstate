@@ -18,8 +18,7 @@ import (
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	store "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
 )
 
@@ -85,7 +84,7 @@ func pageCases(ctx context.Context, opened openedBook, path string, producerKeys
 	if err != nil {
 		return servedPage{}, refused(err)
 	}
-	verified, err := evidencebook.VerifyBundle(raw)
+	verified, err := store.VerifyBundle(raw)
 	if err != nil {
 		return servedPage{}, refused(err)
 	}
@@ -120,12 +119,12 @@ type caseServer struct {
 	// context ends.
 	turn     chan struct{}
 	respond  respondFunc
-	opts     evidencebook.RespondOptions
+	opts     store.RespondOptions
 	manifest []byte
 	maxBytes int
 }
 
-func newCaseServer(respond respondFunc, opts evidencebook.RespondOptions) (*caseServer, error) {
+func newCaseServer(respond respondFunc, opts store.RespondOptions) (*caseServer, error) {
 	// Every value is a text string or a sorted array of them, so the
 	// encoding below is already the JCS form (-05: "two honest copies of one
 	// responder's manifest are byte-equal under JCS"); keys sort as
@@ -135,7 +134,7 @@ func newCaseServer(respond respondFunc, opts evidencebook.RespondOptions) (*case
 		"drafts":        []string{serveDraft},
 		"subject_forms": []string{"record"},
 		"bindings":      []string{"http"},
-		"profiles":      []string{evidencebook.ProfileIDv1},
+		"profiles":      []string{store.ProfileIDv1},
 		"derivations":   []string{store.DerivationRecordPayload},
 	})
 	if err != nil {
@@ -163,7 +162,7 @@ func (s *caseServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			problem(w, http.StatusMethodNotAllowed, "the manifest is read with GET")
 			return
 		}
-		w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+		w.Header().Set("Content-Type", store.MediaTypeJSON)
 		_, _ = w.Write(s.manifest)
 	case serveRequestPath:
 		s.answer(w, r)
@@ -178,7 +177,7 @@ func (s *caseServer) answer(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusMethodNotAllowed, "a request is sent with POST")
 		return
 	}
-	if media := r.Header.Get("Content-Type"); media != evidencebook.MediaTypeJSON {
+	if media := r.Header.Get("Content-Type"); media != store.MediaTypeJSON {
 		problem(w, http.StatusUnsupportedMediaType, "requests are application/json")
 		return
 	}
@@ -211,14 +210,14 @@ func (s *caseServer) answer(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusServiceUnavailable, "the holder is stopping or busy")
 		return
 	}
-	reply, _, err := s.respond(ctx, evidencebook.Message{Octets: body, MediaType: evidencebook.MediaTypeJSON}, s.opts)
+	reply, _, err := s.respond(ctx, store.Message{Octets: body, MediaType: store.MediaTypeJSON}, s.opts)
 	<-s.turn
 	if err != nil {
 		// The book could not answer: a server fault, not a refusal.
 		problem(w, http.StatusInternalServerError, "the holder's book could not answer")
 		return
 	}
-	w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+	w.Header().Set("Content-Type", store.MediaTypeJSON)
 	_, _ = w.Write(reply.Octets)
 }
 

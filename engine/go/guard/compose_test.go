@@ -22,6 +22,7 @@ func composedEngine(t *testing.T, obligations, constraints, folds string) *Engin
 		t.Fatal(err)
 	}
 	y := strings.Replace(string(raw), "pack_id: asg/everyday/0.3.8", "pack_id: test/composed/0.0.0", 1)
+	y = strings.Replace(y, "pack_version: 0.3.8", "pack_version: 0.0.0", 1)
 	y = strings.Replace(y, "\naction_semantics:", obligations+"\naction_semantics:", 1)
 	y = strings.Replace(y, "\nfolds:", constraints+"\nfolds:", 1)
 	y = strings.Replace(y, "\nholds_integration:", folds+"\nholds_integration:", 1)
@@ -34,4 +35,11 @@ func composedEngine(t *testing.T, obligations, constraints, folds string) *Engin
 		t.Fatalf("engine: %v", err)
 	}
 	return e
+}
+
+func TestComposedEngineBuildsBasePack(t *testing.T) {
+	e := composedEngine(t, "", "", "")
+	if e == nil {
+		t.Fatal("composedEngine returned nil")
+	}
 }

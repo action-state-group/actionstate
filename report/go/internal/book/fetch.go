@@ -24,8 +24,7 @@ import (
 	report "github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	store "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
 )
 
@@ -100,7 +99,7 @@ func trustPage(page []byte, checkpointKey string) (trustedPage, error) {
 
 // trustBundle is trustPage over the page's embedded bundle.
 func trustBundle(raw []byte, checkpointKey string) (trustedPage, error) {
-	verified, err := evidencebook.VerifyBundle(raw)
+	verified, err := store.VerifyBundle(raw)
 	if err != nil {
 		return trustedPage{}, refused(err)
 	}
@@ -260,9 +259,9 @@ func httpExchange(ctx context.Context, client *http.Client, method, target strin
 		return exchange{err: err}
 	}
 	if body != nil {
-		req.Header.Set("Content-Type", evidencebook.MediaTypeJSON)
+		req.Header.Set("Content-Type", store.MediaTypeJSON)
 	}
-	req.Header.Set("Accept", evidencebook.MediaTypeJSON)
+	req.Header.Set("Accept", store.MediaTypeJSON)
 	resp, err := client.Do(req)
 	if err != nil {
 		return exchange{err: err}
@@ -293,7 +292,7 @@ func discoverRequestURL(ctx context.Context, client *http.Client, origin *url.UR
 		return "", cli.Hint(cli.ErrNoAnswer, "the holder's manifest could not be read: "+ex.err.Error())
 	case ex.status != http.StatusOK:
 		return "", cli.Hint(cli.ErrNoAnswer, fmt.Sprintf("the holder's manifest answered HTTP %d", ex.status))
-	case ex.contentType != evidencebook.MediaTypeJSON:
+	case ex.contentType != store.MediaTypeJSON:
 		return "", cli.Hint(cli.ErrNoAnswer, fmt.Sprintf("the holder's manifest's Content-Type %q is not application/json", ex.contentType))
 	}
 	var manifest struct {
@@ -331,18 +330,18 @@ func manifestLists(v any, token string) bool {
 // fetchOne asks for one case and returns its line.
 // fetchOne asks for one case and verifies the reply. A verified envelope
 // returns the case's bundle and a line the set check completes.
-func fetchOne(ctx context.Context, client *http.Client, target string, c pageCase, page trustedPage, keys evidencebook.ResponderKeys) (fetchCase, []byte) {
+func fetchOne(ctx context.Context, client *http.Client, target string, c pageCase, page trustedPage, keys store.ResponderKeys) (fetchCase, []byte) {
 	line := fetchCase{Case: c.entry.Case, Record: c.entry.Record}
 	if len(c.header) == 0 {
 		line.Line, line.Detail = fetchNotChecked, "the page does not carry this case's case_bundle header, which the reply is checked against"
 		return line, nil
 	}
-	request, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{
-		Profile:    evidencebook.ProfileIDv1,
-		Subject:    evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: c.entry.Record},
+	request, err := store.EncodeRequest(store.EvidenceRequest{
+		Profile:    store.ProfileIDv1,
+		Subject:    store.Subject{Kind: store.SubjectRecord, Digest: c.entry.Record},
 		Derivation: store.DerivationRecordPayload,
-		Coverage:   evidencebook.Coverage{ExpectedPin: page.pin},
-	}, evidencebook.MediaTypeJSON)
+		Coverage:   store.Coverage{ExpectedPin: page.pin},
+	}, store.MediaTypeJSON)
 	if err != nil {
 		line.Line, line.Detail = fetchNotChecked, "the request could not be formed: "+err.Error()
 		return line, nil
@@ -358,7 +357,7 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 	case ex.status != http.StatusOK:
 		line.Line, line.Detail = fetchNoAnswer, fmt.Sprintf("HTTP %d is not a reply", ex.status)
 		return line, nil
-	case ex.contentType != evidencebook.MediaTypeJSON:
+	case ex.contentType != store.MediaTypeJSON:
 		line.Line, line.Detail = fetchNoAnswer, fmt.Sprintf("the Content-Type %q is not the request's", ex.contentType)
 		return line, nil
 	}
@@ -368,8 +367,8 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 		return line, nil
 	}
 	got, err := store.VerifyRecordPayloadReply(
-		evidencebook.Message{Octets: request, MediaType: evidencebook.MediaTypeJSON},
-		evidencebook.Message{Octets: ex.body, MediaType: evidencebook.MediaTypeJSON},
+		store.Message{Octets: request, MediaType: store.MediaTypeJSON},
+		store.Message{Octets: ex.body, MediaType: store.MediaTypeJSON},
 		keys, page.pin, c.header)
 	switch {
 	case err != nil:
@@ -414,7 +413,7 @@ func (s fetchSelection) asks(c pageCase) bool {
 // nor fetched is not checked. failed is set when the set check found
 // anything or a reply failed verification, open when a case asked for was
 // refused, not answered or not checked.
-func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, origin *url.URL, allowPrivate bool, keys evidencebook.ResponderKeys, producerKeys []cosekey.Key) (result fetchResult, failed, open bool, err error) {
+func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, origin *url.URL, allowPrivate bool, keys store.ResponderKeys, producerKeys []cosekey.Key) (result fetchResult, failed, open bool, err error) {
 	lines := make([]fetchCase, len(trusted.cases))
 	for i, pc := range trusted.cases {
 		lines[i] = fetchCase{Case: pc.entry.Case, Record: pc.entry.Record}
@@ -583,7 +582,7 @@ func reportFetchCommand() *cobra.Command {
 		}
 		// Each exchange is bounded by the client's own timeout; the command's
 		// context only cancels.
-		keys := evidencebook.ResponderKeys{Signer: strings.ToLower(responderKey), Checkpoint: strings.ToLower(checkpointKey)}
+		keys := store.ResponderKeys{Signer: strings.ToLower(responderKey), Checkpoint: strings.ToLower(checkpointKey)}
 		result, failed, open, err := fetchCases(c.Context(), trusted, fetchSelection{cases: wanted, all: all}, origin, allowPrivate, keys, producerKeys)
 		if err != nil {
 			return err

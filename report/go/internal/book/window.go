@@ -397,11 +397,7 @@ func windowCoverage(bundle []byte, holderKey, witnessDirectory string, diagnosti
 // (evidencebook#1269). With no seal of these bytes anywhere, the result is
 // the newest window that holds a seal for the bundle (a mismatch), or the
 // newest window's own check when none does.
-func checkPageInWindows(ctx context.Context, opened openedBook, page []byte, newest report.Check) (report.Check, error) {
-	return checkPageInWindowsWithKeys(ctx, opened, page, newest, nil)
-}
-
-// checkPageInWindowsWithKeys is checkPageInWindows judging the page's
+// checkPageInWindowsWithKeys judges the page's
 // evidence under the caller's ML-DSA producer keys (evidencebook#1355).
 func checkPageInWindowsWithKeys(ctx context.Context, opened openedBook, page []byte, newest report.Check, keys []cosekey.Key) (report.Check, error) {
 	if newest.Outcome == report.PageMatch {

@@ -317,9 +317,6 @@ func stripStrings(v any) any {
 	return v
 }
 
-// jsonString writes s as json.dumps does with ensure_ascii.
-func jsonString(b *strings.Builder, s string) { writeString(b, s, false) }
-
 // writeString is a JSON string as json.dumps writes it, with ensure_ascii=False
 // when utf8Out.
 func writeString(b *strings.Builder, s string, utf8Out bool) {

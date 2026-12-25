@@ -17,8 +17,7 @@ func TestAnIntentStatingTheItemByPlaceOrCommitmentIsHeldToTheChain(t *testing.T)
 	const hex = "aa00000000000000000000000000000000000000000000000000000000000001"
 	intent := func(t *testing.T, path, op string, value any) error {
 		t.Helper()
-		var docs []any
-		docs = mutated(t, chainCase{Chain: "positive", Index: 4, Path: []any{"body", path}, Op: op, Value: value})
+		docs := mutated(t, chainCase{Chain: "positive", Index: 4, Path: []any{"body", path}, Op: op, Value: value})
 		return CheckChain(docs)
 	}
 	t.Run("a commitment without its move", func(t *testing.T) {

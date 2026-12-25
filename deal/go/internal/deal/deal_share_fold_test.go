@@ -144,7 +144,7 @@ func newLeakGen(seed int64) *leakGen {
 	return g
 }
 
-var leakSeparators = []string{" ", "-", ".", "_", "/", "​", "­", "⁠", "‮", "‍", "\ufeff", "\u115f", "\u1160", "\u3164", "\uffa0"}
+var leakSeparators = []string{" ", "-", ".", "_", "/", "\u200b", "\u00ad", "\u2060", "\u202e", "\u200d", "\ufeff", "\u115f", "\u1160", "\u3164", "\uffa0"}
 
 // rewrite returns a rewriting of v and whether it is an encoding the
 // scrubber cannot read (base64), where refusal by the gate is the only

@@ -226,7 +226,7 @@ var normalizeCases = []struct{ kind, raw string }{
 	{"name", "ÉCOLE d'été"}, {"name", "école"}, {"name", "ΣΊΣΥΦΟΣ ΟΔΟΣ"}, {"name", "İstanbul Co"},
 	{"name", "ǅungla"}, {"name", "ﬁnance corp"}, {"name", "A\x1cB"}, {"name", "A\u0085B C"}, {"name", "A\x0bB"},
 	{"name", "---"}, {"name", "the"}, {"name", "llc inc"}, {"name", "The The Co"},
-	{"name", "O'Brien & Sons, Ltd."}, {"name", "日本語 株式会社"}, {"name", "Ａｂｃ"}, {"name", "a­b"}, {"name", "x_y¿z¡"},
+	{"name", "O'Brien & Sons, Ltd."}, {"name", "日本語 株式会社"}, {"name", "Ａｂｃ"}, {"name", "a\u00adb"}, {"name", "x_y¿z¡"},
 	// Cherokee: both cases of one name fold to the capitals (CaseFolding.txt), not to each other
 	{"name", "Ꭰ"}, {"name", "ꭰ"}, {"name", "ᏣᎳᎩ ᎠᏂᏴᏫᏯ"}, {"name", "ꮳꭳꭹ ꭰꮒꮄꮻꮿ"}, {"name", "Ᏸ ᏸ"},
 	// phones
@@ -253,7 +253,7 @@ var normalizeCases = []struct{ kind, raw string }{
 	{"domain", "a..b.com"}, {"domain", ".a.com"}, {"domain", "a_b.com"}, {"domain", "ab--c.com"}, {"domain", "a--b.com"},
 	{"domain", "-a.com"}, {"domain", "a-.com"}, {"domain", "xn--.com"}, {"domain", "xn--a.com"}, {"domain", "xn--a-.com"},
 	{"domain", "xn--zca.com"}, {"domain", "xn--ls8h.la"}, {"domain", "💩.la"}, {"domain", "ａｂｃ.ｃｏｍ"}, {"domain", "a。b。com"},
-	{"domain", "ab­.com"}, {"domain", "́a.com"}, {"domain", "a‍b.com"}, {"domain", "ab‌.com"},
+	{"domain", "ab\u00ad.com"}, {"domain", "́a.com"}, {"domain", "a\u200db.com"}, {"domain", "ab\u200c.com"},
 	{"domain", "אבג.example"}, {"domain", "אבג1.example"}, {"domain", "a.אבג.example"}, {"domain", "ß.com"}, {"domain", "ς.com"},
 	{"domain", "ﬁ.com"}, {"domain", "a b.com"}, {"domain", "x@y@z.com"}, {"domain", "http://"}, {"domain", ""},
 	{"domain", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.com"},
@@ -272,7 +272,7 @@ var checkTexts = []string{
 	"a@b.c o", "x y@z.co", "contact me: ALICE@EXAMPLE.ORG!", "deal-0123456789abcdef", "deal-0123456789abcdef\n",
 	"deal-0123456789abcdef\n\n", "sale-ff", "0123456789abcdef", "0123456789abcde", "0123456789ABCDEF", "2026-10-06", "2026-10-06\n",
 	"2026-10-06T09:00:00Z", "٢٠٢٦-١٠-٠٦", "2026-10-06T09:00:00", "acme/tool/1.2.3", "acme/tool/1.2", "acme/tool/١.٢.٣",
-	"This is a scam", "A Scammer!", "scam-free", "Scamp", "scamming", "FRAUDULENT", "fraud­ster", "rating: 5", "ratings", "reputation",
+	"This is a scam", "A Scammer!", "scam-free", "Scamp", "scamming", "FRAUDULENT", "fraud\u00adster", "rating: 5", "ratings", "reputation",
 	"Blacklist", "block list", "trustworthiness", "trustworthy", "ſcam", "ſcore", "İscam", "Kscam", "SCORE",
 	"the city of Boston", "Ünïcödé text ok",
 }

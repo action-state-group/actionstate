@@ -136,7 +136,7 @@ func TestV1ReportPageKeepsTheEarliestWitnessTime(t *testing.T) {
 	clockAt(t, cli.Clock().Add(72*time.Hour))
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	witnessLastStamp(t, endpoint, key, cli.Clock().UTC().Truncate(time.Second))
-	newer := lastShelfCheckpoint(t)
+	_ = lastShelfCheckpoint(t)
 	assert.Equal(t, firstAt.Format(time.RFC3339), seen("later.html"), "a later stamp does not move the time")
 
 	// Receipts can arrive out of stamp order: a later stamp signed earlier is
@@ -144,7 +144,7 @@ func TestV1ReportPageKeepsTheEarliestWitnessTime(t *testing.T) {
 	clockAt(t, cli.Clock().Add(time.Hour))
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	witnessLastStamp(t, endpoint, key, firstAt.Add(-time.Minute))
-	newer = lastShelfCheckpoint(t)
+	newer := lastShelfCheckpoint(t)
 	assert.Equal(t, firstAt.Add(-time.Minute).Format(time.RFC3339), seen("out-of-order.html"))
 
 	copyFile, proofFile := filepath.Join(dir, "copy.json"), filepath.Join(dir, "proof.json")

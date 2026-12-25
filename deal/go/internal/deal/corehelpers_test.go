@@ -3,7 +3,6 @@ package deal
 import (
 	"bufio"
 	"bytes"
-	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -26,35 +25,12 @@ import (
 	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	emit "github.com/action-state-group/capsule-evidence/go"
-	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 	"github.com/veraison/go-cose"
 )
-
-type mapArtifactStore map[string]artifact.Record
-
-func (s mapArtifactStore) Get(_ context.Context, id string) (artifact.Record, error) {
-	record, ok := s[id]
-	if !ok {
-		return artifact.Record{}, artifact.ErrNotFound
-	}
-	return record, nil
-}
-
-func bundleRecord(t *testing.T, key ed25519.PrivateKey, chain *emit.Chain, references []emit.Reference) artifact.Record {
-	t.Helper()
-	request, err := cli.ParseRequest(requestFixture(t))
-	require.NoError(t, err)
-	request.Capsule.Chain = chain
-	request.Capsule.References = references
-	record, err := cli.Seal(request, key)
-	require.NoError(t, err)
-	return record
-}
 
 const testWitness = "https://witness.example"
 
@@ -169,11 +145,6 @@ func profileFixture(t *testing.T) (cli.Profile, ed25519.PrivateKey) {
 	p.Checkpoint.Signing = p.Signing
 	p.Checkpoint.TrustedKeys = p.TrustedKeys
 	return p, private
-}
-
-func requestFixture(t *testing.T) []byte {
-	t.Helper()
-	return []byte(`{"spec_version":"capsule-seal-request/v1","capsule":{"ActionID":"test-action","ActionType":"fyi","Operator":"test-operator","Developer":"test-developer","Timestamp":"2026-09-08T00:00:00Z"},"payload":{"a": 1},"agent_output":{"ok":true}}`)
 }
 
 func invoke(t *testing.T, input string, args ...string) (string, error) {

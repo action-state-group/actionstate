@@ -21,8 +21,7 @@ import (
 
 	report "github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	store "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -44,7 +43,7 @@ func fetchOmittedWith(t *testing.T, cp casePage, endpoint string, sel fetchSelec
 	require.NoError(t, err)
 	origin, err := url.Parse(endpoint)
 	require.NoError(t, err)
-	keys := evidencebook.ResponderKeys{Signer: responderKey, Checkpoint: cp.checkpointKey}
+	keys := store.ResponderKeys{Signer: responderKey, Checkpoint: cp.checkpointKey}
 	return fetchCases(context.Background(), trusted, sel, origin, allowPrivate, keys, nil)
 }
 
@@ -167,7 +166,7 @@ func TestAFetchedReplyThatFailsIsNeverARefusal(t *testing.T) {
 			})
 		},
 		"another case's envelope": func(_, _ []byte) []byte {
-			resp, err := http.Post(backend.URL+serveRequestPath, evidencebook.MediaTypeJSON, bytes.NewReader(other))
+			resp, err := http.Post(backend.URL+serveRequestPath, store.MediaTypeJSON, bytes.NewReader(other))
 			require.NoError(t, err)
 			defer func() { _ = resp.Body.Close() }()
 			raw, err := io.ReadAll(resp.Body)
@@ -295,7 +294,7 @@ func TestWhatIsNotAReplyIsNoAnswer(t *testing.T) {
 			_, _ = w.Write([]byte("{}"))
 		},
 		"a 200 error object": func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+			w.Header().Set("Content-Type", store.MediaTypeJSON)
 			_, _ = w.Write([]byte(`{"error":"unavailable"}`))
 		},
 		"a redirect": func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/elsewhere", http.StatusFound) },
@@ -311,7 +310,7 @@ func TestWhatIsNotAReplyIsNoAnswer(t *testing.T) {
 					w.WriteHeader(http.StatusServiceUnavailable)
 					return
 				}
-				w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+				w.Header().Set("Content-Type", store.MediaTypeJSON)
 				_, _ = w.Write(manifest)
 				return
 			}
@@ -335,7 +334,7 @@ func TestAFetchReadsAReplyUpToTheLimit(t *testing.T) {
 		body = append(body, `"}`...)
 		require.Len(t, body, size)
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+			w.Header().Set("Content-Type", store.MediaTypeJSON)
 			_, _ = w.Write(body)
 		}))
 		ex := httpExchange(context.Background(), srv.Client(), http.MethodPost, srv.URL, []byte("{}"))
@@ -373,7 +372,7 @@ func TestAFetchReachesPrivateHostsOnlyWhenAllowed(t *testing.T) {
 	assert.NoError(t, publicOnly("tcp", "93.184.216.34:443", nil))
 
 	pointsAtHTTP := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+		w.Header().Set("Content-Type", store.MediaTypeJSON)
 		_, _ = w.Write([]byte(`{"bindings":["http"],"request_url":"http://10.0.0.1/ask"}`))
 	}))
 	t.Cleanup(pointsAtHTTP.Close)
@@ -446,16 +445,16 @@ func TestServeDrainsAnswersBeforeItStops(t *testing.T) {
 // returns 503 once its context ends, instead of waiting for the answer
 // ahead of it.
 func TestServeQueuedAnswerGivesUpWhenStopped(t *testing.T) {
-	s, err := newCaseServer(func(context.Context, evidencebook.Message, evidencebook.RespondOptions) (evidencebook.Reply, evidencebook.Record, error) {
+	s, err := newCaseServer(func(context.Context, store.Message, store.RespondOptions) (store.Reply, store.Record, error) {
 		t.Fatal("a queued answer was answered")
-		return evidencebook.Reply{}, evidencebook.Record{}, nil
-	}, evidencebook.RespondOptions{})
+		return store.Reply{}, store.Record{}, nil
+	}, store.RespondOptions{})
 	require.NoError(t, err)
 	s.turn <- struct{}{} // another answer holds the turn
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	r := httptest.NewRequestWithContext(ctx, http.MethodPost, serveRequestPath, strings.NewReader("{}"))
-	r.Header.Set("Content-Type", evidencebook.MediaTypeJSON)
+	r.Header.Set("Content-Type", store.MediaTypeJSON)
 	w := httptest.NewRecorder()
 	done := make(chan struct{})
 	go func() { s.ServeHTTP(w, r); close(done) }()
@@ -473,7 +472,7 @@ func TestServeQueuedAnswerGivesUpWhenStopped(t *testing.T) {
 	for range 50 {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequestWithContext(ctx, http.MethodPost, serveRequestPath, strings.NewReader("{}"))
-		r.Header.Set("Content-Type", evidencebook.MediaTypeJSON)
+		r.Header.Set("Content-Type", store.MediaTypeJSON)
 		s.ServeHTTP(w, r)
 		require.Equal(t, http.StatusServiceUnavailable, w.Code)
 	}
@@ -548,7 +547,7 @@ func TestAFetchChecksTheSetBeforeAsking(t *testing.T) {
 	origin, err := url.Parse(srv.URL)
 	require.NoError(t, err)
 	_, _, _, err = fetchCases(context.Background(), trusted, fetchSelection{all: true}, origin, true,
-		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, nil)
+		store.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "nothing is fetched")
 	assert.Zero(t, hits.Load(), "nothing is sent")

@@ -21,11 +21,6 @@ import (
 // (report/go/testdata/presentation), which its tests hold it to.
 const presentationDir = "../../../../plugin/go/testdata/presentation"
 
-func fileExists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
-}
-
 // TestReportBuildGoldens re-emits each fixture page `book report build`
 // wrote and holds the committed page to it byte for byte, so the browser
 // checks that read the committed page measure what this plugin writes.
