@@ -634,7 +634,7 @@ export async function withNestedCases(
       conversation.agentInput.state === "disclosed" &&
       caseIdsOf(conversation.agentInput.payload).includes(caseId)
     ) {
-      records.set(sourcePage, conversation);
+      records.set(sourcePage, records.get(sourcePage) ?? conversation);
       keys.push(sourcePage);
     }
     const next: ResultClaim = {
