@@ -254,7 +254,7 @@ func TestCapsulectlSkillTeachesOnlyTheFourVerbs(t *testing.T) {
 var mdLink = regexp.MustCompile(`\]\(([^)]+)\)`)
 
 // TestCapsulectlSkillLinksResolve: the skill is installed by copying
-// skills/capsulectl alone (README, "Agent skill"), so every relative link in
+// skills/capsulectl alone (the repository README, "Install"), so every relative link in
 // its Markdown must resolve inside that directory.
 func TestCapsulectlSkillLinksResolve(t *testing.T) {
 	root, err := filepath.Abs(skillDir)

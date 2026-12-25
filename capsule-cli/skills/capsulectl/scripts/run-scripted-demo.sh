@@ -19,7 +19,7 @@ set -euo pipefail
 #
 # A contributor check: it builds capsulectl from this checkout, so it needs
 # Go and the repository. It is not an install test; a user installs a
-# release binary and the skill from the same tag (README, "Agent skill").
+# release binary and the skill from the same tag (the repository README, "Install").
 # It never touches a real profile, a real CLL, or any path outside its own
 # temp directory.
 
@@ -39,7 +39,7 @@ bin="$work/capsulectl"
 # `discover` and `contract` are plugins, not base verbs: build the two this
 # script runs from this checkout onto its own plugin root.
 for plugin in discover contract; do
-  (cd "$repo_root" && go build -o "$CAPSULECTL_PLUGIN_ROOTS/capsulectl-$plugin" "./cmd/capsulectl-$plugin")
+  (cd "$repo_root/../deal/go" && go build -o "$CAPSULECTL_PLUGIN_ROOTS/capsulectl-$plugin" "./cmd/capsulectl-$plugin")
 done
 
 profile=demo
