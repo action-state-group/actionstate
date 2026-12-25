@@ -107,7 +107,9 @@ and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case book
     week whose packets are out seals its ratings even when its packets could not be written again.
     It does need the successful `blind-packets` record of the sealed sample: a run stopped after the
     seal and before its packets has none, and its ratings are refused until a run without
-    `--ratings` writes them.
+    `--ratings` writes them. A `blind-packets` record written before ratings were sealed as judgments
+    carries no digest per packet, so that week's ratings are refused the same way: run it without
+    `--ratings` again, give the reviewer the packets it writes, and rate those.
 - Present the packet to the rater the user designates (who rates is the user's responsibility);
   record their rating (`met`, `not_met`,
   `not_evaluable`, or `out_of_scope` when the contract allows it) as `human-rating/v1`
