@@ -294,3 +294,18 @@ def _no_cached_viewer_words(monkeypatch):
     """screens caches the words command's answers per process (#1783): each test asks its own command."""
     import feeds
     monkeypatch.setattr(feeds, "_VIEWER_SAID", {})
+
+
+@pytest.fixture
+def schedule_due(monkeypatch):
+    """Every scheduled poll is due at once, for a test that runs a whole flow on real books: a step waits for the
+    cadence's next checkpoint (evidencebook#2033), up to a minute each. The wait itself is test_stamp_wait.py's."""
+    import time
+
+    import party as pt
+
+    def tick(self, deadline=None):
+        began = time.monotonic()
+        args = ("tick", "--now")
+        return self._fed(self.run(*args) if deadline is None else self.run_by(deadline, *args), "routine", began)
+    monkeypatch.setattr(pt.Party, "tick", tick)
