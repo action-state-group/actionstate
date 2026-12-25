@@ -29,6 +29,8 @@ import _paths
 #: battery minimum, return days).
 TERMS = {"price_msat": "min", "delivery_days": "min", "warranty_days": "max", "battery_min_pct": "max",
          "return_days": "max"}
+#: The terms a pack may give per buyer: never the price or anything else the listing states.
+PER_BUYER_TERMS = ("return_days", "restocking_fee_pct")
 YAML_BLOCK = re.compile(r"^```yaml\n(.*?)^```$", re.M | re.S)
 #: Where a pack a terms file names lives.
 PACKS = _paths.ROOT / "packs"
@@ -85,6 +87,8 @@ def load_pack(path: Path) -> OfferTerms:
     checked = _engine(["validate", "--pack", str(path)])
     try:
         raw = Path(path).read_bytes()
+        if not isinstance(checked.get("pack_id"), str):
+            raise TermsError(f"{path}: capsule-engine named no pack")
         digest = hashlib.sha256(raw).hexdigest()
         if digest != checked["definition_digest"]:  # what is shown to the owner is what the engine checked
             raise TermsError(f"{path}: the pack changed while it was read")
@@ -174,14 +178,20 @@ def _evaluate(t: OfferTerms, kind: str, r: BuyerRecord, sealed_digest: str | Non
     doc = {"kind": kind, "card": card, "mandate_ok": mandate_ok, "sealed_digest": sealed_digest or "", **more}
     a = _engine(["evaluate", "--pack", str(t.pack), "--pack-id", t.pack_id, "--digest", t.digest], json.dumps(doc))
     whole = a.get("kind") == kind and a.get("definition_digest") == t.digest
+    sealed = sealed_digest == t.digest
     if kind == "offer":
         given = a.get("per_buyer", False)
         whole = (whole and type(a.get("needs_owner")) is bool and type(a.get("used_returns_rule")) is bool
-                 and (given is None or (_counts(given) and a.get("cites") == t.digest)))
+                 and (given is None or (sealed and mandate_ok and _counts(given) and set(given) <= set(PER_BUYER_TERMS)
+                                        and a.get("cites") == t.digest)))
     else:
-        whole = (whole and a.get("action") in ("agree", "ask_owner", "decline") and _counts(a.get("terms"))
+        action, terms = a.get("action"), a.get("terms")
+        whole = (whole and action in ("agree", "ask_owner", "decline") and _counts(terms)
+                 and set(terms) <= set(more["standing"]) | set(more["asked"])
                  and isinstance(a.get("reason"), str) and type(a.get("counter")) is bool
-                 and (a["action"] != "agree" or a.get("cites") == t.digest))
+                 and (action == "decline" or mandate_ok)
+                 and (action != "agree" or (sealed and t.auto_agree is not None and a.get("cites") == t.digest))
+                 and (action != "ask_owner" or t.confirm_with_owner))
     if not whole:
         raise TermsError("capsule-engine's answer is not one for this pack")
     return a
