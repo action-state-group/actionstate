@@ -55,7 +55,8 @@ def test_the_digest_is_the_one_the_go_packs_pin(capsys, name):
     doc = json.loads(out)
     version = doc["pack_id"].rsplit("/", 1)[1]
     provenance = json.loads((REPO / "go" / "packs" / f"{name}-{version}" / "PROVENANCE.json").read_text())
-    assert provenance["source"] == f"python/capsule_engine/packs/catalog/{name}"
+    # A version frozen before actionstate#1659 names the catalog it was copied from; a later one names packs/<name>.
+    assert provenance["source"] in (f"packs/{name}", f"python/capsule_engine/packs/catalog/{name}")
     assert (doc["pack_id"], doc["definition_digest"]) == (provenance["pack_id"], provenance["engine_definition_digest"])
 
 
