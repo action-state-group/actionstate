@@ -7847,6 +7847,19 @@ function receiptRecordWords(
       entries[`record.rung.${n}.check`] = entries[
         `record.rung.${n}.check`
       ]!.replace(/FILE$/, proof);
+  // An ML-DSA copy's commands name a key; rung 10 takes the same one.
+  // `--profile` is capsulectl's own flag, so it comes before `verify`.
+  const key = root
+    .querySelector('[data-verify-command="download"]')
+    ?.textContent?.match(/ (--profile NAME|--trusted-cose-key KEY)$/)?.[1];
+  const rung10 = entries["record.rung.10.check"]!;
+  if (key === "--profile NAME")
+    entries["record.rung.10.check"] = rung10.replace(
+      /^capsulectl /,
+      `capsulectl ${key} `,
+    );
+  else if (key !== undefined)
+    entries["record.rung.10.check"] = `${rung10} ${key}`;
   if (root.querySelector("[data-payment]") !== null)
     for (const side of ["own", "shared"]) {
       entries[`record.rung.10.proves.${side}`] =

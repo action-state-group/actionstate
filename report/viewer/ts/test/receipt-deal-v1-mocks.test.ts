@@ -312,7 +312,9 @@ describe("the commands the rows give are safe to paste, and the challenge is for
     const cmd = text(
       root.querySelector('[data-surface="problem"] [data-command]'),
     );
-    expect(cmd).toMatch(/^capsulectl deal dispute --profile NAME --deal \S+ --row \S+$/u);
+    expect(cmd).toMatch(
+      /^capsulectl deal dispute --profile NAME --deal \S+ --row \S+$/u,
+    );
     expect(cmd.endsWith(`--row ${ruled}`)).toBe(false);
   });
 

@@ -385,8 +385,9 @@ export async function addReaderKeyControl(
   const load = document.createElement("button");
   load.type = "button";
   load.textContent = WORDS.load;
-  load.style.cssText =
-    "font:inherit;cursor:pointer;padding:0.375rem 0.875rem;border-radius:999px;border:1px solid var(--cv-color-border,#d0d7de);background:transparent;color:inherit";
+  if (root.querySelector("[data-receipt-module]") !== null)
+    load.style.cssText =
+      "font:inherit;cursor:pointer;padding:0.375rem 0.875rem;border-radius:999px;border:1px solid var(--cv-color-border,#d0d7de);background:transparent;color:inherit";
   const input = document.createElement("input");
   input.type = "file";
   input.multiple = true;
