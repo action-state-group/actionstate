@@ -5,7 +5,7 @@ import type {
   ViewRequirement,
   ViewSource,
 } from "./report-view-panels.js";
-import { idText } from "./case-nested.js";
+import { idText, reasonAmbiguous } from "./case-nested.js";
 import {
   caseNotCarriedNote,
   caseTextNote,
@@ -2176,8 +2176,11 @@ function sessionBody(
           },
           rationale: test.rationale,
           rationaleFrom: test,
+          // A rule not yet in force has no reason drawn, so none is missing.
           noNote:
-            test.tier === "recomputed" ? "" : notesGap([test.reportState], w),
+            test.tier === "recomputed" || test.verdict === "not_yet_in_force"
+              ? ""
+              : notesGap([test.reportState], w, [test.claim]),
           ...(test.tier === "recomputed" ? { recomputed: true } : {}),
           judgePinDigest: test.judgePinDigest,
           reportState: test.reportState,
@@ -2187,13 +2190,17 @@ function sessionBody(
     }),
   };
   // A session with nothing to draw says so once (#1281).
-  const empty = spotCheckEmpty(spotInput);
+  const empty =
+    spotCheckEmpty(spotInput) &&
+    !session.tests.some((t) => reasonAmbiguous(t.claim));
   // Only a judged rule can be missing a judge's notes (#1353).
-  const judged = session.tests.filter((t) => t.tier !== "recomputed");
-  if (
-    judged.length > 0 &&
-    session.tests.every((t) => t.rationale === undefined)
-  ) {
+  const judged = session.tests.filter(
+    (t) =>
+      t.claim !== undefined &&
+      t.tier !== "recomputed" &&
+      t.verdict !== "not_yet_in_force",
+  );
+  if (judged.length > 0 && judged.every((t) => t.rationale === undefined)) {
     const gap = el(
       "p",
       "small",
@@ -2204,6 +2211,7 @@ function sessionBody(
               t.claim === undefined ? [] : [t.reportState],
             ),
             w,
+            judged.map((t) => t.claim),
           ),
     );
     gap.dataset.gaps = "true";

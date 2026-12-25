@@ -79,7 +79,7 @@ import type {
   ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import { renderLegend, tagSource } from "./report-legend.js";
-import { idText } from "./case-nested.js";
+import { idText, reasonAmbiguous } from "./case-nested.js";
 import {
   placeholderClaims,
   headlinePlaceholder,
@@ -605,6 +605,8 @@ function criterionWord(c: DrawnCriterion, w: Words): Worded {
 function noNoteText(c: DrawnCriterion, w: Words): string {
   // A recomputed rule has no judge whose notes could be missing (#1353).
   if (c.claim?.tier === "recomputed") return "";
+  if (reasonAmbiguous(c.claim)) return w.t("lines.no-note.ambiguous");
+  if (caseTextWithheld(c.claim)) return w.t("lines.no-note.case-withheld");
   switch (c.reportState) {
     case "withheld":
     case "mismatch":
@@ -1097,7 +1099,8 @@ function conversationBody(
     spotCheckEmpty(spotInput) &&
     !anyWording &&
     !wordings.includes("mixed") &&
-    !hasNotes;
+    !hasNotes &&
+    !conversation.criteria.some((c) => reasonAmbiguous(c.claim));
   const gaps: string[] = [];
   // A recomputed rule has no judge wording or notes to be missing (#1353).
   const judgedCriteria = conversation.criteria.filter(
@@ -1131,6 +1134,7 @@ function conversationBody(
           c.claim === undefined ? [] : [c.reportState],
         ),
         w,
+        judgedCriteria.map((c) => c.claim),
       ),
     );
   if (gaps.length > 0) {
@@ -1165,7 +1169,14 @@ function conversationBody(
 export function notesGap(
   states: readonly (string | undefined)[],
   w: Words,
+  claims: readonly (ResultClaim | undefined)[] = [],
 ): string {
+  // The holder withheld the conversations, so the judge's reasons with them.
+  const own = claims.filter((c) => c !== undefined);
+  if (own.length > 0 && own.every((c) => caseTextWithheld(c)))
+    return w.t("card.gap.notes.case-withheld");
+  if (own.some((c) => reasonAmbiguous(c)))
+    return w.t("card.gap.notes.ambiguous");
   const set = new Set(states);
   return w.t(
     set.size === 1 && set.has("withheld")

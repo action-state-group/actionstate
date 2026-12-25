@@ -108,6 +108,15 @@ const notCarriedRoots = new WeakSet<ResultRoot>();
 export const caseNotCarried = (claim: ResultClaim | undefined): boolean =>
   claim !== undefined && notCarriedClaims.has(claim);
 
+const ambiguousClaims = new WeakSet<ResultClaim>();
+
+/**
+ * Whether the claim's case holds several judgments of its rule and the page
+ * cannot tell which one the verdict rests on (actionstate#3220).
+ */
+export const reasonAmbiguous = (claim: ResultClaim | undefined): boolean =>
+  claim !== undefined && ambiguousClaims.has(claim);
+
 /** Whether the page's Result cites at least one case this copy leaves out. */
 export const resultHasNotCarried = (root: ResultRoot | undefined): boolean =>
   root !== undefined && notCarriedRoots.has(root);
@@ -163,6 +172,69 @@ interface NestedCase {
    * holder's store and no bundle carries it.
    */
   readonly counterparty?: string;
+}
+
+/**
+ * The one report a claim rests on, when its case holds several for the rule
+ * (the same book judged again; actionstate#3220). A lone report is read as it
+ * is (the page says where its pin differs from the claim's), unless both its
+ * pin and its verdict are another's, which is not this judgment. Of several, a
+ * recomputed result rests on a recomputed report only; then those with the claim's
+ * verdict: the first by capsule id when the claim states its pin, which is the
+ * one the producer rolls up (judge/rollup_day.py `_group`), else only when
+ * they all give the same reason. More than one returned means the page cannot
+ * tell.
+ */
+export function claimsReport(
+  matches: readonly (readonly [string, Obj])[],
+  claim: { readonly verdict: string; readonly tier: string },
+  pinDigest: string | undefined,
+): readonly (readonly [string, Obj])[] {
+  const another = (report: Obj): boolean =>
+    pinDigest !== undefined &&
+    str(report.judge_pin_digest) !== undefined &&
+    report.judge_pin_digest !== pinDigest &&
+    report.verdict !== claim.verdict;
+  if (matches.length < 2)
+    return matches.filter(([, report]) => !another(report));
+  // `epistemic_type` alone says how a report was reached (a recomputed one may
+  // still carry a pin for traceability): a recomputed result rests on a
+  // recomputed report, and a judged one never does.
+  const recomputed = (report: Obj): boolean => {
+    const type = str(report.epistemic_type);
+    return type === undefined
+      ? claim.tier === "recomputed" &&
+          str(report.judge_pin_digest) === undefined
+      : type === "recomputed_determination";
+  };
+  const its = matches.filter(
+    ([, report]) => recomputed(report) === (claim.tier === "recomputed"),
+  );
+  const own = its
+    .filter(
+      ([, report]) =>
+        report.verdict === claim.verdict &&
+        (pinDigest === undefined || report.judge_pin_digest === pinDigest),
+    )
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  if (own.length === 0) return matches;
+  if (pinDigest !== undefined) return own.slice(0, 1);
+  return new Set(own.map(([, report]) => report.rationale)).size === 1
+    ? own.slice(0, 1)
+    : matches;
+}
+
+/** The judge pin digest each claim of the Result document states (`x-judge-pin`), by claim id. */
+function statedPinDigests(document: unknown): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  if (!isObject(document) || !Array.isArray(document.claims)) return out;
+  for (const claim of document.claims) {
+    if (!isObject(claim) || !isObject(claim["x-judge-pin"])) continue;
+    const id = str(claim.id);
+    const digest = str(claim["x-judge-pin"].pin_digest);
+    if (id !== undefined && digest !== undefined) out.set(id, digest);
+  }
+  return out;
 }
 
 /** Whether the record is a disclosed case_bundle, valid or not. */
@@ -405,7 +477,9 @@ export async function withNestedCases(
   root: ResultRoot,
   bundle: unknown,
   drawn: VerifiedBundleContextOptions = memberOptions(bundle),
+  document?: unknown,
 ): Promise<ResultRoot> {
+  const pins = statedPinDigests(document);
   // A bundle with no extensions holds no payload at all.
   const outer: Obj =
     isObject(bundle) && isObject(bundle.extensions) ? bundle.extensions : {};
@@ -451,7 +525,7 @@ export async function withNestedCases(
       (said === caseId || said === `urn:${caseId}`)
     )
       noteContact(found, conflicted, caseId, nested.counterparty);
-    const matches =
+    const matches = claimsReport(
       nested === undefined
         ? []
         : [...nested.reports].filter(([, report]) => {
@@ -463,8 +537,12 @@ export async function withNestedCases(
                 claim.contractRef === "" ||
                 contract === claim.contractRef)
             );
-          });
+          }),
+      claim,
+      pins.get(claim.id),
+    );
     if (nested === undefined || matches.length !== 1) {
+      if (matches.length > 1) ambiguousClaims.add(claim);
       claims.push(claim);
       continue;
     }

@@ -5589,7 +5589,12 @@ const resultRootOf = memoByKeys(async (context, keys) => {
   // A case-set Result cites each case's `case_bundle`: its reports and
   // conversation are read from the nested bundle (case-nested.ts, #862).
   const root = markCaseTextWithheld(
-    await withNestedCases(built, context.bundle, keys),
+    await withNestedCases(
+      built,
+      context.bundle,
+      keys,
+      resultDocument(context, built),
+    ),
   );
   registerStatedJudgePins(root, resultDocument(context, built));
   return root;
