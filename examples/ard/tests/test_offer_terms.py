@@ -13,9 +13,9 @@ import pytest
 import yaml
 
 import offer_terms as ot
-from conftest import engine_only
 
-pytestmark = engine_only
+
+pytestmark = pytest.mark.skipif(not os.environ.get("CAPSULE_ENGINE"), reason="CAPSULE_ENGINE names the evaluator")
 
 HERE = Path(__file__).resolve().parents[1]
 TERMS = HERE / "scenario_b" / "terms"
@@ -26,6 +26,14 @@ def _card(deals=0, bought=0, raised_against=0, received_against=0) -> dict:
                                                            "split": 0, "no_finding": 0, "withdrawn": 0}}
     return {"roles": {"of": deals, "bought": bought, "provided": deals - bought},
             "disputes": {"raised": tally(raised_against), "received": tally(received_against)}}
+
+
+def _terms(t, r, sealed, mandate, months=None):
+    return ot.per_buyer_offer(t, r, sealed, mandate, months)["per_buyer"]
+
+
+def _applies(t, r, months):
+    return ot.per_buyer_offer(t, r, t.digest, True, months)["used_returns_rule"]
 
 
 @pytest.fixture
@@ -91,7 +99,19 @@ def test_a_pack_changed_after_it_was_loaded_decides_nothing(variant):
     r = ot.record_of(_card(7, 5), "verified")
     d = ot.decide_counter(t, r, "dock-usb4", STANDING, {"delivery_days": 2}, 0, t.digest, True)
     assert d.action == "decline" and d.terms == STANDING
-    assert ot.per_buyer_terms(t, r, t.digest, True) is None
+    assert _terms(t, r, t.digest, True) is None
+
+
+@pytest.mark.parametrize("answer", ["null", "[]", '{"kind":"counter","action":"agree"}', "\\377"])
+def test_an_answer_that_is_not_whole_is_a_decline(tallbrook, tmp_path, monkeypatch, answer):
+    fake = tmp_path / "engine"
+    fake.write_text(f"#!/bin/sh\nprintf '{answer}'\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("CAPSULE_ENGINE", str(fake))
+    r = ot.record_of(_card(7, 5), "verified")
+    d = ot.decide_counter(tallbrook, r, "dock-usb4", STANDING, {"delivery_days": 2}, 0, tallbrook.digest, True)
+    assert d.action == "decline" and d.terms == STANDING
+    assert ot.per_buyer_offer(tallbrook, r, tallbrook.digest, True)["per_buyer"] is None
 
 
 def test_no_engine_means_nothing_off_the_listing(tallbrook, monkeypatch):
@@ -217,12 +237,14 @@ def test_the_rows_read_are_the_files_rows_in_its_order(sparrow):
 @pytest.mark.parametrize("sealed, mandate", [(None, True), ("0" * 64, True), ("ok", False)])
 def test_per_buyer_terms_need_the_sealed_file_and_a_mandate_yes(sparrow, sealed, mandate):
     r = ot.record_of(_card(4, 3), "verified")
-    assert ot.per_buyer_terms(sparrow, r, sparrow.digest if sealed == "ok" else sealed, mandate) is None
+    assert _terms(sparrow, r, sparrow.digest if sealed == "ok" else sealed, mandate) is None
 
 
 def test_per_buyer_terms_in_an_opening_offer_are_standing_approval_only_in_a_file_with_auto_agree(tallbrook, sparrow):
     # Sherlock2, 2026-12-15: Tallbrook's tighter terms apply with no dialog; Sparrow's need its owner's yes
-    assert not ot.per_buyer_needs_owner(tallbrook) and ot.per_buyer_needs_owner(sparrow)
+    r = ot.record_of(None, "unavailable")
+    assert not ot.per_buyer_offer(tallbrook, r, tallbrook.digest, True)["needs_owner"]
+    assert ot.per_buyer_offer(sparrow, r, sparrow.digest, True)["needs_owner"]
 
 
 def test_agreeing_to_a_counter_needs_a_record_auto_agree_covers(tallbrook):
@@ -251,27 +273,27 @@ def _with_returns(card: dict, used_both: int, buyer_only: int = 0, seller_only: 
 def test_two_or_more_used_returns_in_the_cards_window_change_the_return_term(tallbrook, used, applies):
     r = ot.record_of(_with_returns(_card(7, 7), used), "verified")
     assert r.used_returns == used
-    assert ot.used_returns_apply(tallbrook, r, 3) is applies
-    terms = ot.per_buyer_terms(tallbrook, r, tallbrook.digest, True, 3)
+    assert _applies(tallbrook, r, 3) is applies
+    terms = _terms(tallbrook, r, tallbrook.digest, True, 3)
     assert terms == {"return_days": 14 if applies else 30}  # a clean record is 30 days; the rule's term is 14
 
 
 def test_the_rule_reads_only_a_card_of_its_own_window(tallbrook):
     r = ot.record_of(_with_returns(_card(7, 7), 5), "verified")
     for months in (None, 1, 6):
-        assert not ot.used_returns_apply(tallbrook, r, months)
-        assert ot.per_buyer_terms(tallbrook, r, tallbrook.digest, True, months) == {"return_days": 30}
+        assert not _applies(tallbrook, r, months)
+        assert _terms(tallbrook, r, tallbrook.digest, True, months) == {"return_days": 30}
 
 
 def test_a_return_one_side_recorded_does_not_count_and_an_older_card_has_none(tallbrook):
     one_sided = ot.record_of(_with_returns(_card(7, 7), 1, buyer_only=3, seller_only=2), "verified")
-    assert one_sided.used_returns == 1 and not ot.used_returns_apply(tallbrook, one_sided, 3)
+    assert one_sided.used_returns == 1 and not _applies(tallbrook, one_sided, 3)
     assert ot.record_of(_card(7, 7), "verified").used_returns == 0  # a /5 card has no returns tally
 
 
 def test_no_card_or_an_unchecked_one_never_triggers_the_rule(tallbrook):
     for state in ("unavailable", "invalid"):
-        assert not ot.used_returns_apply(tallbrook, ot.record_of(None, state), 3)
+        assert not _applies(tallbrook, ot.record_of(None, state), 3)
 
 
 def test_the_terms_file_says_the_rule_in_the_cards_words_and_no_score(tallbrook):

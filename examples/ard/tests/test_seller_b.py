@@ -219,6 +219,17 @@ def test_tallbrooks_decline_past_a_bound_states_only_its_listing(world, asked):
     assert said and all(v == opening["terms"][k] for k, v in said)
 
 
+def test_an_owner_yes_after_the_pack_changed_agrees_to_nothing(world, monkeypatch):
+    home, becket, _, sparrow, *_ = world
+    opening = _ask(home, becket, sparrow, "laptop-x1-used")
+    c = _counter(home, becket, sparrow, opening, {"warranty_days": 60})
+    assert c["answer"]["kind"] == "held"
+    monkeypatch.setattr(sparrow, "_pack_now", lambda: "0" * 64)
+    sparrow.owner_answer(c["deal_id"], True)
+    a = _answer(home, becket, c["deal_id"])
+    assert a["kind"] == "decline" and a["why"] == {"reason": sb.DECLINED}
+
+
 def test_a_decline_past_a_bound_and_one_for_the_buyers_record_read_the_same(world):
     # actionstate#2167 (Sherlock): a reason that differs would let a buyer with no record find a bound by asking
     home, becket, tallbrook, *_ = world

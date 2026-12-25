@@ -1,7 +1,7 @@
 # Tallbrook: offer terms
 
-Tallbrook's owner approves this file once, and its digest is sealed in Tallbrook's records before the first deal. Inside the
-standing approval below, Tallbrook's agent agrees with no person asked, and each agreement cites this file's digest.
+Tallbrook's owner approves these terms once, and their pack's digest is sealed in Tallbrook's records before the first deal. Inside the
+standing approval below, Tallbrook's agent agrees with no person asked, and each agreement cites that digest.
 Outside it, Tallbrook's agent declines, and its offer stands. Tallbrook never asks its owner mid-deal.
 
 Tallbrook reads three counts from a buyer's History card: purchases on record, disputes the buyer lost, and used returns
