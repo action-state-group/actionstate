@@ -107,3 +107,7 @@ disclosure on the log as a sealed capsule (`action_id` `capsulectl-disclosure`,
 its input the disclosure record: ids, digests, labels and a random nonce, never
 a disclosed byte). A later report carries that capsule, proven in the log, with its input
 withheld, so one party's copy never shows what was disclosed to another.
+
+## Checked by
+
+`internal/book`'s tests run the script above as written (`TestPageGateWritesTheReadmePage`).
