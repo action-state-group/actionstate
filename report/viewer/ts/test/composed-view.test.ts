@@ -301,7 +301,7 @@ describe("a History answer under a profile the page does not read (agent-action-
     expect(sentences(root)).toEqual(
       ["history-a", "history-b"].map(
         (id) =>
-          `${id}: this History answer names evidence-interop/0. This page checks the signature of a History answer only under evidence-interop/3, so it did not check this one. The signature may be valid or not; this page can't say.`,
+          `${id}: this History answer names evidence-interop/0. This page checks the signature of a History answer only under evidence-interop/3, so it did not check this one. The signature may be valid or not; this page can't say. capsulectl v0.1.27 checks it: capsulectl verify --bundle FILE.`,
       ),
     );
   });
@@ -348,6 +348,18 @@ describe("a History answer under a profile the page does not read (agent-action-
         "history-a: this History answer does not name an evidence-interop version this page can read, so this page did not check its signature. The signature may be valid or not; this page can't say.",
       );
     }
+  });
+
+  it("names no release for a version this page has never heard of", async () => {
+    const bundle = structuredClone(HISTORY.evidence_interop_3);
+    const block = (bundle.extensions as Obj)["composed/v1"] as {
+      members: { history?: { envelope: Obj } }[];
+    };
+    for (const m of block.members)
+      if (m.history) m.history.envelope.profile = "evidence-interop/9";
+    const [first] = sentences(await render(await sealed(bundle)));
+    expect(first).toContain("names evidence-interop/9.");
+    expect(first).not.toContain("capsulectl v0.1.27");
   });
 
   it("gives no version as the reason when the browser cannot check the signature", async () => {

@@ -41,6 +41,9 @@ export interface ComposedSectionModel {
 /** The one profile whose History answers the verify core reads (agent-action-capsule ts 0.24.0, its #1133). */
 const HISTORY_PROFILE = "evidence-interop/3";
 
+/** The profiles before it, which `capsulectl verify --bundle` checks up to v0.1.27. */
+const OLDER_PROFILE = /^evidence-interop\/[012]$/;
+
 /**
  * Why a History answer's signature was not checked, when the reason is its
  * profile: the core then reports `signature_unverified` and no reason.
@@ -75,7 +78,11 @@ function unreadHistory(
       ? `names ${profile}. This page checks the signature of a History answer only under ${HISTORY_PROFILE}, so it did not check this one.`
       : "does not name an evidence-interop version this page can read, so this page did not check its signature.";
     return [
-      `${m.id}: this History answer ${why} The signature may be valid or not; this page can't say.`,
+      `${m.id}: this History answer ${why} The signature may be valid or not; this page can't say.${
+        named && OLDER_PROFILE.test(profile)
+          ? " capsulectl v0.1.27 checks it: capsulectl verify --bundle FILE."
+          : ""
+      }`,
     ];
   });
 }
