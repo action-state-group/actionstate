@@ -162,7 +162,8 @@ class HostedAgent:
         # building the agent stamps (the witness takes a checkpoint): a refusal there is watched too, and raised before the book is
         # committed. The class methods are wrapped only while the agent is built (one agent is built at a time, under the seller's lock).
         saved = {n: getattr(party_mod.Party, n) for n in ("tick", "stamp")}
-        party_mod.Party.deadline = time.monotonic() + INIT_WAIT_S  # read by the wait while the agent is built
+        party_mod.Party.deadline = min(time.monotonic() + INIT_WAIT_S,  # read by the wait while the agent is built
+                                       getattr(bk.building, "deadline", float("inf")) - STEP_MARGIN_S)
         try:
             for n in saved:
                 setattr(party_mod.Party, n, self._watched(n, saved[n]))
@@ -170,7 +171,7 @@ class HostedAgent:
         finally:
             for n, f in saved.items():
                 setattr(party_mod.Party, n, f)
-            del party_mod.Party.deadline
+            party_mod.Party.deadline = None
         # building the agent published a stamped card: a card read in the same request does not wait for a second one
         self.last_stamp, self.built = time.monotonic(), True
         if self.refused:
