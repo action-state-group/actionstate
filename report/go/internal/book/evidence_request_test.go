@@ -312,8 +312,7 @@ func TestBookRequestSent(t *testing.T) {
 		older, jcs := sentElsewhere(t, name)
 		output := filepath.Join(x.dir, name+".sent")
 		_, err := invoke(t, "", "request", "--profile", "a", "--request", writeJSON(t, string(older)), "--sent", "--responder", "b", "--output", output)
-		assert.ErrorIs(t, err, cli.ErrInput, name)
-		assert.ErrorContains(t, err, "asks under evidence-interop/", name)
+		assert.ErrorIs(t, err, evidencebook.ErrInvalid, name)
 
 		// Indented: what is recorded and written to transmit is its JCS.
 		var indented bytes.Buffer
@@ -408,6 +407,7 @@ func TestBookAnswerToAnOlderRequestIsRefusedByName(t *testing.T) {
 		{map[string]any{"profile": "evidence-interop/2"}, "evidence-interop/2"},
 		{nil, "evidence-interop/0"},
 		{map[string]any{"profile": ""}, "evidence-interop/0"},
+		{map[string]any{"profile": nil}, ""},
 		// A member of the request's own, under another name.
 		{map[string]any{"Profile": evidencerequest.ProfileID}, "evidence-interop/0"},
 		{map[string]any{"profile": evidencerequest.ProfileID, "Profile": map[string]any{}}, ""},

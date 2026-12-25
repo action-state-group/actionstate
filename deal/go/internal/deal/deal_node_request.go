@@ -51,24 +51,26 @@ func nodeBookError(err error) error {
 // members of its own, "Profile" among them.
 func olderProfile(request json.RawMessage) error {
 	var members map[string]json.RawMessage
-	if json.Unmarshal(request, &members) != nil {
+	if json.Unmarshal(request, &members) != nil || members == nil {
 		return nil
 	}
-	profile := ""
-	if raw, ok := members["profile"]; ok && json.Unmarshal(raw, &profile) != nil {
+	named := ""
+	profile := &named
+	// A pointer, so that null, which is no string, is told from "".
+	if raw, ok := members["profile"]; ok && (json.Unmarshal(raw, &profile) != nil || profile == nil) {
 		return nil
 	}
 	readBy := ". actionstate v0.45.0 reads it"
-	switch profile {
+	switch *profile {
 	case "":
-		profile = "evidence-interop/0"
+		*profile = "evidence-interop/0"
 	case "evidence-interop/0", "evidence-interop/1":
 	case "evidence-interop/2":
 		readBy = "" // no release's book recorded one
 	default:
 		return nil
 	}
-	return cli.InputError("this request asks under " + profile + ", an older version this build does not read; it reads " + evidencerequest.ProfileID +
+	return cli.InputError("this request asks under " + *profile + ", an older version this build does not read; it reads " + evidencerequest.ProfileID +
 		". Nothing was checked or recorded, and this says nothing about whether an answer to it is valid" + readBy)
 }
 

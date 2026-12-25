@@ -378,6 +378,7 @@ func TestDealNodeAnswerToAnOlderRequestIsRefusedByName(t *testing.T) {
 		{map[string]any{"profile": "evidence-interop/2"}, "evidence-interop/2"},
 		{nil, "evidence-interop/0"},
 		{map[string]any{"profile": ""}, "evidence-interop/0"},
+		{map[string]any{"profile": nil}, ""},
 		// A member of the request's own, under another name.
 		{map[string]any{"Profile": evidencerequest.ProfileID}, "evidence-interop/0"},
 		{map[string]any{"profile": evidencerequest.ProfileID, "Profile": map[string]any{}}, ""},
