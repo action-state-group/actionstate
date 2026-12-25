@@ -144,23 +144,36 @@ const ruledReport = (): Obj => read("ruled-dispute.verify.json");
 // synthetic purchase's own page: capsulectl's bundle, its report of it and
 // the keys the page was given.
 describe("the holder's copy of a deal signed with an ML-DSA key", () => {
-  it("draws the deal receipt on the page", async () => {
+  const draw = async (report?: Obj): Promise<Element> => {
     const keys = read("mldsa-keep-copy.keys.json") as unknown as {
       pub: number[];
     }[];
-    const root = await page(
-      read("mldsa-keep-copy.bundle.json"),
-      read("mldsa-keep-copy.verify.json"),
-      {
-        candidateKeys: keys.map((k) => ({ ...k, pub: new Uint8Array(k.pub) })),
-        candidateKeysSource: "page",
-      },
-    );
-    expect(
-      root.querySelector(
-        '[data-receipt-module="capsuleviewer.receipt.deal/v1"]',
-      ),
-    ).not.toBeNull();
+    return page(read("mldsa-keep-copy.bundle.json"), report, {
+      candidateKeys: keys.map((k) => ({ ...k, pub: new Uint8Array(k.pub) })),
+      candidateKeysSource: "page",
+    });
+  };
+  const receipt = '[data-receipt-module="capsuleviewer.receipt.deal/v1"]';
+
+  it("draws the deal receipt on the page", async () => {
+    const root = await draw(read("mldsa-keep-copy.verify.json"));
+    expect(root.querySelector(receipt)?.textContent).toContain("Order receipt");
+    expect(root.querySelector("[data-cannot-check]")).toBeNull();
+  });
+
+  it("draws no receipt when capsulectl's check of the copy failed", async () => {
+    const report = structuredClone(read("mldsa-keep-copy.verify.json"));
+    for (const e of report["extensions"] as Obj[])
+      if (e["kind"] === "x-deal-v1") e["status"] = "fail";
+    const root = await draw(report);
+    expect(root.textContent).toContain("This bundle did not verify");
+    expect(root.querySelector(receipt)).toBeNull();
+  });
+
+  it("draws no receipt with no report of the copy", async () => {
+    const root = await draw(undefined);
+    expect(root.textContent).not.toContain("Order receipt");
+    expect(root.querySelector("[data-cannot-check]")).not.toBeNull();
   });
 });
 
