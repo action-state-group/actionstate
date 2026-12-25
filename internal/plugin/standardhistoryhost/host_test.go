@@ -355,6 +355,19 @@ func TestCardCheckersCheckAStandardHistory6Card(t *testing.T) {
 	assert.Equal(t, len(want), checked)
 }
 
+// The card copied from agent-action-capsule is the recorded bytes, and both checkers accept it.
+func TestCountsByKindCardCopy(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "standard-history-card", "counts-by-kind-card.json"))
+	require.NoError(t, err)
+	sum := sha256.Sum256(data)
+	assert.Equal(t, "f520078708a949b36839b0738e70e12fcd2ff1def25bce7391b06841f0b9fa47", hex.EncodeToString(sum[:]))
+	for name, check := range map[string]func(string, []byte) (store.CardVerdict, error){"staple": StapleCardChecker, "verify": CardChecker} {
+		verdict, err := check("standard_history/6", data)
+		require.NoError(t, err, name)
+		assert.Equal(t, store.CardAccept, verdict.State, name)
+	}
+}
+
 func TestDoctorStandardHistoryCompare(t *testing.T) {
 	held, err := DefaultDisclosurePolicy("person")
 	require.NoError(t, err)
