@@ -122,8 +122,6 @@ def sealed(buyer: pt.Party) -> Limits:
 
 #: The record of her strict rule (actionstate#2036), in the buyer's own book.
 CARD_RULE = "fresh_card_rule"
-#: The rule as the screens say it: a rule of hers, never a fault of the seller's card.
-CARD_RULE_LINE = "Your strict rule asks for a History card stamped after you asked to buy."
 
 
 def seal_card_rule(buyer: pt.Party, on: bool, said: str) -> None:

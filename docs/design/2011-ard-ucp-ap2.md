@@ -242,24 +242,17 @@ Hand runs are in Goose Desktop only.
 | W1 | Witness spike | none in the demo | prerequisite of group 7 | one test statement and receipt | none |
 | W2 | Witness adapter (the PR into the service, or our side) | decided by W1 | prerequisite of group 7's two-witness boxes | the receipt verifies as a stamp | W1 |
 
-**PR 8's scenario.** A stranger can ask a seller only for `history_card/2`, within a budget of 3
-other asks per week (`packs/ard-demo-disclosure/pack-source.yaml`, tier `stranger`; both sellers
-declare `subjects: [checkpoints]`, `derivations: [history_card/2]`), so no disclosure-pack change is
-needed and the deal-half stays for counterparties. In the normal run the card in the seller's
-published bundle (`flow.py:117-143`) satisfies her rules and no request is sent. In the strict run her
-limits add a checkpoint-recency rule: the card's newest checkpoint must be no older than a stated age
-(the assessment input carries it as `latest_checkpoint_at`, `buyer.py:265`). It says nothing about
-the card's deal statistics, which `history_card/2` does not carry (it is a sampled checkpoint chain
-with no deal counts, `plugin/go/internal/deal/deal_standard_history_staple.go:35-42`); those stay
-what the buyer's `standard_history/5` check already reads. The bundle card is older than the cutoff,
-so her agent sends the seller an evidence request for `history_card/2` whose
-`coverage.min_freshness` is the absolute cutoff time `now - age` (the field takes a time or a
-checkpoint size, not an age; wire form of `adjudicator.py:99-103` with a card subject in place of a
-deal correlation) and checks the returned card's newest checkpoint against that cutoff itself. The
-seller answers a fresh card or refuses; her rules run again on the answer (`refs.answers`,
-`buyer.py:280`), which today is empty. Silence or refusal stops the purchase with a reason. PR 8's
-first step checks that the Everyday Rules pack has a checkpoint-recency finding and, if not, adds
-the limit as a demo limit in `limits.py`.
+**PR 8's scenario** (actionstate#2036, as Sherlock ruled it on that issue). In the normal run the card in
+the seller's published bundle satisfies her rules and no request is sent. In the strict run she has said
+yes, in a dialog, to one more rule: a History card stamped after she asked to buy. It is a demo limit in
+`limits.py`, not a pack rule, and the screens say it as her rule, never as a fault of the seller's card.
+Before the payment question her agent asks the seller for a `standard_history/6` card with the moment she
+asked as `coverage.min_freshness`, and waits up to 150 seconds, longer than a stamp interval. The seller
+answers once its published card is stamped after that moment, or refuses. Her side verifies the answer
+under the seller's key and then reads the witness's own time on the published card's receipt: a time it
+cannot check counts as not fresh. Silence, a refusal, a reply that does not verify or a stamp that is not
+after her request stops the purchase with a reason. A hosted seller takes no such request yet
+(actionstate#3229), so under the rule nothing is bought from one.
 
 Files outside `examples/ard/`: PR 0 (pins), PR 5 (the History-card count may land in
 `plugin/go/internal/deal`, once its first step locates it), PR 6, PR 7b and the upstream issues. The

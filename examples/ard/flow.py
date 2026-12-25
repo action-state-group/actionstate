@@ -70,6 +70,7 @@ class CardRead:
     witness_status: str
     file: Path
     as_of: dict = field(default_factory=dict)  #: the bundle's as_of, read with the card
+    witnessed_at: int | None = None  #: the witness's own time on the card's anchor receipt (unix seconds); None unchecked
 
 
 def read_card(bundle: Path) -> tuple[dict, dict, str]:
@@ -146,7 +147,10 @@ def fetch_card(home: Path, reader: pt.Party, seller: str, key_id: str,
         raise pt.Refused(f"{label(seller)}'s card is not signed by the key its commitment names")
     if card.get("derivation") != pt.CARD_DERIVATION:
         raise pt.Refused(f"{label(seller)}'s card is not the kind of History card this buyer reads")
-    return CardRead(card, as_of["anchor"], as_of["anchor_time"], signer, out["verdict"], stamp, local, as_of)
+    times = [r["registration_time"] for r in (out.get("reader_witnesses") or {}).get("receipts", ())
+             if r.get("status") == "pass" and r.get("registration_time") is not None]
+    return CardRead(card, as_of["anchor"], as_of["anchor_time"], signer, out["verdict"], stamp, local, as_of,
+                    min(times) if stamp == "pass" and times else None)
 
 
 #: The wire kinds of the request before buying: hers to the seller, and its reply.
@@ -174,9 +178,10 @@ def card_request(asked_at: datetime) -> dict:
 
 
 def fetch_fresh_card(home: Path, maya: pt.Party, seller: str, key_id: str, deal_id: str, asked_at: datetime,
-                     say: Callable[[str], None], wait_s: float = CARD_WAIT_S) -> dict:
-    """Ask the seller for a card stamped after ``asked_at`` and wait for it: the verified card, or :class:`party.Refused`
-    with why nothing was bought (no answer in time, a refusal, or a reply that does not verify)."""
+                     say: Callable[[str], None], wait_s: float = CARD_WAIT_S) -> None:
+    """Ask the seller for a card stamped after ``asked_at`` and wait for it. Returns once the seller's published card
+    carries a witness time after that; :class:`party.Refused` says why nothing was bought (no answer in time, a refusal,
+    a reply that does not verify, or a time-stamp that is older or cannot be checked)."""
     request, record_id = ask_for_card(maya, seller, asked_at)
     link.send_json(home, maya.name, seller, deal_id, CARD_REQUEST,
                    {"buyer": maya.name, "key_id": maya.key_id, "request": request.read_text()})
@@ -185,7 +190,12 @@ def fetch_fresh_card(home: Path, maya: pt.Party, seller: str, key_id: str, deal_
         reply = link.wait(home, maya.name, seller, deal_id, CARD_ANSWER, wait_s)
     except (wire.Refused, pt.Refused) as exc:
         raise pt.Refused(f"{label(seller)} did not answer your request for a History card, so nothing was bought.") from exc
-    return card_answer(maya, seller, record_id, reply, key_id)
+    card_answer(maya, seller, record_id, reply, key_id)
+    # the witness's time, never one the seller states: unchecked counts as not after she asked
+    stamped_at = fetch_card(home, maya, seller, key_id).witnessed_at
+    if stamped_at is None or stamped_at <= int(asked_at.timestamp()):
+        raise pt.Refused(f"No time-stamp on {label(seller)}'s History card could be checked as after you asked to buy, "
+                         "so nothing was bought.")
 
 
 def read_card_request(sent: str) -> dict:
@@ -539,7 +549,7 @@ class SellerAgent:
                 if age < -CARD_ASK_SKEW_S:
                     raise ValueError("asked in the future")
                 published = stage_dir(self.home) / "cards" / f"{self.name}.json"
-                if not published.is_file() or not card_ready(published, asked):
+                if not (published.is_file() and card_ready(published, asked) and (stamped(published) or not pt.witnessed())):
                     if age > CARD_REQUEST_TTL_S:
                         self._mark(deal_id, CARD_REQUEST, "expired")
                     else:  # a buyer waiting for a stamp is a deal step: routine stamps that had stopped start again

@@ -41,6 +41,7 @@ import io
 import math
 import os
 import re
+import secrets
 import subprocess
 import sys
 import threading
@@ -1453,6 +1454,36 @@ def _ceilings(p: packs.Pack) -> list[int]:
     return [p.ceiling_msat(t["id"]) for t in p.tiers()]
 
 
+def _fresh_card(s: Session, key: str, seller_key: str) -> None:
+    """Her strict rule, before the payment question: ask ``key`` for a History card stamped after now and wait for it
+    (actionstate#2036). Refused, with why nothing was bought, when none comes."""
+    print(screens.CARD_RULE_LINE)
+    if link.hosted(s.maya.name, key):  # a hosted seller takes no card request yet (actionstate#3229)
+        raise pt.Refused(f"{SELLERS[key]['label']} cannot be asked for a new History card yet, so nothing was bought")
+    flow.fetch_fresh_card(s.home, s.maya, key, seller_key, f"deal-{secrets.token_hex(8)}", datetime.now(timezone.utc), print)
+    print(f"{SELLERS[key]['label']} has a History card stamped after you asked.")
+
+
+@_tool("maya")
+def ard_set_card_rule(require_new_card: bool) -> None:
+    """Turn the person's strict History card rule on or off, only when they ask for it in their own words: on, every
+    purchase first asks the seller for a History card stamped after they asked to buy, and buys nothing without one. It
+    asks them in a dialog in this window, and only their answer there sets it. You cannot answer the dialog. If the step
+    hands you a question to show, show it word for word, end your turn, and call ard_confirm after the person replies.
+    Never propose the rule yourself."""
+    s = session()
+    if not s.pay_lock.acquire(timeout=LIMIT_LOCK_WAIT_S):
+        raise RuntimeError("Another step is still running or waiting for your answer, so your rule was not changed.")
+    try:
+        title, text, yes = screens.card_rule_question(require_new_card)
+        how = "yes" if gate_off() else dialog_answer(title, text, yes)
+        if how == "yes":
+            limits.seal_card_rule(s.maya, require_new_card, dialog_text(f"{title}\n{text}") + typed_note() + f"\nAnswer: {yes}")
+        print(screens.card_rule_line(limits.card_rule(s.maya)))
+    finally:
+        s.pay_lock.release()
+
+
 @_tool("maya")
 def ard_show_limit() -> None:
     """The spending limit the person confirmed (ard_set_limit), or that none is set: nothing about their History card
@@ -1889,6 +1920,8 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
             if s.picked.get(key) is not picked or s.assessed.get(key) is not a:  # what _still checks, said as a pick gone
                 raise RuntimeError(f"No pick of {name} can be paid now, so nothing was paid. Pick a seller first.")
         _unused_assessment(s, key, a)  # another payment, waited for above, may have used it (evidencebook#2589)
+        if limits.card_rule(s.maya):
+            _fresh_card(s, key, seller_key)
         made = buyer.open_and_pay(s.home, s.maya, key, seller_key, a, s.adjudicator.named(), s.rail, summary, ask,
                                   print, simulated=not _real(), said=lambda w: dialog_text(w) + typed_note(), rail_words=words,
                                   request=request, picked=picked)

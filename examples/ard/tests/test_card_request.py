@@ -208,6 +208,22 @@ def seller_on_the_wire(tmp_path, monkeypatch):
     return maya, agent
 
 
+def witnessed_at(when):
+    return flow.CardRead({}, "", "", "", "VALID", "pass" if when else "", Path("x"), witnessed_at=when)
+
+
+@pytest.mark.parametrize("after", [None, 0, -60])
+def test_a_stamp_not_checked_as_after_she_asked_buys_nothing(tmp_path, monkeypatch, after):
+    maya, agent = seller_on_the_wire(tmp_path, monkeypatch)
+    real = flow.link.send_json
+    monkeypatch.setattr(flow.link, "send_json", lambda *a: (real(*a), agent._card_requests()))
+    asked = datetime.now(timezone.utc) - timedelta(minutes=5)
+    stamp = None if after is None else int(asked.timestamp()) + after
+    monkeypatch.setattr(flow, "fetch_card", lambda *a, **k: witnessed_at(stamp))
+    with pytest.raises(pt.Refused, match="could be checked as after you asked to buy, so nothing was bought"):
+        flow.fetch_fresh_card(tmp_path, maya, "alder", agent.party.key_id, "deal-0000000000000001", asked, print, wait_s=5)
+
+
 def test_she_gets_the_card_the_sellers_loop_sends(tmp_path, monkeypatch):
     maya, agent = seller_on_the_wire(tmp_path, monkeypatch)
     real = flow.link.send_json
@@ -218,9 +234,9 @@ def test_she_gets_the_card_the_sellers_loop_sends(tmp_path, monkeypatch):
 
     monkeypatch.setattr(flow.link, "send_json", send_then_answer)
     said = []
-    card = flow.fetch_fresh_card(tmp_path, maya, "alder", agent.party.key_id, "deal-0000000000000001",
-                                 datetime.now(timezone.utc) - timedelta(minutes=5), said.append, wait_s=5)
-    assert card["derivation"] == pt.CARD_DERIVATION
+    asked = datetime.now(timezone.utc) - timedelta(minutes=5)
+    monkeypatch.setattr(flow, "fetch_card", lambda *a, **k: witnessed_at(int(asked.timestamp()) + 60))
+    flow.fetch_fresh_card(tmp_path, maya, "alder", agent.party.key_id, "deal-0000000000000001", asked, said.append, wait_s=5)
     assert said == ["Waiting for Alder Print Co.'s next scheduled time-stamp, up to 0.1 minutes."]
 
 
@@ -241,3 +257,28 @@ def test_the_strict_rule_is_her_last_answer(tmp_path, monkeypatch):
     assert limits.card_rule(maya) is False
     with pytest.raises(limits.LimitError):
         limits.seal_card_rule(maya, True, " ")
+
+
+@pytest.mark.parametrize("answer, on", [("yes", True), ("no", False)])
+def test_only_her_yes_in_the_dialog_sets_the_strict_rule(tmp_path, monkeypatch, answer, on):
+    import threading
+
+    import desktop_server as ds
+
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    maya = pt.Party(tmp_path, "maya").create("node", neutral=True, witness=False)
+    session = type("S", (), {"maya": maya, "pay_lock": threading.Lock()})()
+    monkeypatch.setattr(ds, "session", lambda: session)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: answer)
+    out = ds.ard_set_card_rule(True)
+    assert limits.card_rule(maya) is on
+    assert ("is on" in out) is on and not session.pay_lock.locked()
+
+
+def test_a_hosted_seller_cannot_be_asked_yet_so_nothing_is_bought(monkeypatch):
+    import desktop_server as ds
+
+    monkeypatch.setattr(ds.link, "hosted", lambda *a: True)
+    with pytest.raises(pt.Refused, match="cannot be asked for a new History card yet, so nothing was bought"):
+        ds._fresh_card(type("S", (), {"maya": type("M", (), {"name": "maya"})()})(), "alder", "0" * 64)
