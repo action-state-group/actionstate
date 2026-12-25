@@ -2,9 +2,13 @@
 
 ## Unreleased
 
-### Known limit: `capsulectl verify --history` does not check a `standard_history/6` History answer
-
-- With capsulectl v0.1.22, the core this release carries, it says `not_evaluable` ("unknown History instance") and does not accept it. The answer has not been verified (#1628).
+- **The plugins read files and pages from logs in the newer format** (`mmr-profile-01`). Update `capsulectl` to v0.1.27
+  and the plugins together, on every machine that checks files you receive, before anyone sends you one from a newer
+  log. `capsulectl` v0.1.26 installs these plugins only with `--allow-version-mismatch`. After an update of `capsulectl` alone, installed plugins
+  of 0.45.0 and earlier keep running with a warning and still report such a file as changed after it was locked, even
+  when nobody changed it. Files made by earlier versions are read as before; nothing has to be converted.
+  A deal copy with the holder's witnessed chain is checked in the format the chain names. Logs these plugins start are
+  in the older format, so older versions still read files from them (action-state-group/capsule-evidence#1167).
 
 ### Changed: capsulectl requires evidencebook v0.27.0 and capsule-cli v0.1.13
 
@@ -1430,6 +1434,347 @@ A valid `/7` or `/8` card opens as a standard card with its counts, instead of "
 (evidencebook#2689). A ruled dispute is its provisional and final parts added, and the page says how many rulings are
 final; a `/8` card also shows the seller's unanswered disputes and the forums its sales named. A changed or incomplete
 card is still refused.
+
+- **`capsulectl disclose` and `permalink` hand over less** (`capsulectl` v0.1.27): the originals of the root and of the
+  records it cites, two levels deep unless `--closure-depth` says otherwise, not of every record in the log. In
+  `References`, spell `DigestAlg` exactly `SHA-256`: a record reachable only through references spelled `sha256` goes out
+  without its originals (action-state-group/capsule-evidence#1210). A deal copy still carries the originals of the
+  deal's own steps and reports that its reader may see.
+
+- `examples/release-set.pin` names release set 11 (it named 10, `actionstate/v0.44.0`, first), in the `actionstate` repository (#1297).
+- `release-set.pin` names release set 10 (was 5).
+- The hosted sellers version check reads a company release's tag (`actionstate/vX.Y.Z`); it exited 2 on such a set (#1297).
+
+- ARD demo (`examples/ard`): "Show the ruling." in the adjudicator's window is answered by the ruling tool at once, with
+  no "Reading the case" line first (#1297).
+
+### Added
+
+- ARD demo: a buyer and a seller on different hosts can carry a dispute to a ruling both enter (`ARD_ADJUDICATOR_URL`,
+  unset by default; the seller kit passes it through). A hosted seller takes a dispute only of a deal whose agreement
+  names the adjudicator at its configured address (evidencebook#1744).
+
+- ARD demo: `examples/ard/seller-kit/` runs the two demo sellers on another organisation's own host and domain (Docker
+  Compose with a TLS proxy, one page of what the host must expose, and the DNS records to publish).
+
+The README says both sides must be online for a purchase or a dispute to finish.
+The seller kit README gives the DNS record and the Caddy configuration for the buyer's adjudicator.
+
+- The ARD adjudicator can draw a ruled case as a page: the receipt page of the copy a party sent it, the one that holds the record the ruling rests on, with the adjudicator's reason said beside it in chat (#1768).
+
+- ARD demo (`examples/ard`): the time on an activity line and in the sample history line uses the viewer's time form
+  (#1783).
+
+- The amounts the ARD demo's chat prints in dollars come from the viewer's words command too (#1783).
+
+- The ARD demo's chat receipt says each term in the viewer's words and sentences and keeps no status words of its own (#1783).
+
+- ARD demo (#1799, #2181, #3066): every failing exit of the operator's commands
+  (`setup.sh`, `testbed.sh`, `demo.py`, `testbed.py`, `open-windows.py`, `countersigner.py`, `ucp.show`) ends with one
+  R1 failure object; a return stops
+  and asks when its check pauses for something a return does not change (such as another shop id); a words-command
+  failure names no home folder; the operator skill names `ucp.show`'s arguments; the shared admission packs' READMEs
+  say what a release ships; the adjudicator calls the case tool again when asked for the ruling and its recipe keeps no
+  copy of the independence sentence (#2187, #2181); a
+  return is checked against the deal's own price, rail and refundability, so the receipt no longer says the price or
+  the payment changed, and the dollar seed of scenario B returns its sample purchase again (#3175).
+
+- The tau2 live demo installs the released judge plugin with the rest of the company release instead of building it from the checkout, and every failed `examples/tau2-live` command prints one `capsule-cli-result/v1` object on stdout. The test-only `capsule-engine` pin is now the released 0.45.0 (#1803).
+
+- `asg/airline-support-outcomes` 1.7.0: `capsule-engine outcomes check` runs before the judge on the fare rules row; a case with no cancellation, flight change or certificate call reads `out_of_scope`, and the judge answers only what the check cannot decide (#1803).
+
+- ARD demo: the hosted seller server runs scenario B's negotiation for Tallbrook and Sparrow, with no adjudicator key on
+  the seller's host; the hosted Sparrow agrees only under standing terms of its own (evidencebook#1820). Not deployed.
+
+Each scenario B seller host also serves `/asks`, a read-only page of incoming asks (time and key fingerprint), and `listing/build.py --source` lists the two under coined names.
+
+The hosted sellers count in US dollars (payment simulated).
+
+- The judgment extension `x-judgment-v1` (`spec/judgment-extension-v1.md`) is ratified: its digest rules are final for that member name. No rule, schema constraint or vector case changed (#1892).
+- The judgment extension text and vectors say the `judged_from` citation purpose is registered (agent-action-capsule#1127); `calibrated_against` still is not.
+
+- Quickstart: `examples/quickstart/withheld_page.sh` builds a page on which the claims that rest on a withheld payload
+  read "Withheld by the holder", with the mock judge (#1918).
+
+- A countersignature that is not independent reads "by a key that signs a record in this Bundle, or by one named as its
+  producer's", in `capsulectl-deal` and in the ARD demo's chat receipt, which also covers a producer key that signs no
+  record (#1936).
+
+- `capsulectl deal report --html`: the page's book witness time is now the earliest time a witness signed over the
+  copy's records, so it no longer moves each time the page is drawn (#2001). `deal checkpoint proof` is unchanged.
+
+### Changed
+
+- While the witness schedule is running (it sent within its last two intervals), a purchase from a shop that keeps no
+  signed records of its own is agreed without a stamp of its own, and `capsulectl deal tick --unless-scheduled` makes the
+  receipt ready without contacting anyone: it reads not witnessed until the next scheduled send. Two-sided agreements,
+  rulings and profiles with no running schedule stamp at once, as before (#2033).
+
+- A report claim that is `not_evaluable` because a record holds a value its rule cannot use, or because a
+  rule divides by zero, now says so in the Result (`x-not-evaluable`: the kind, the field name, and where known
+  the record and payload path; never the value) (#2110).
+
+- The viewer's Evidence result page and generic report now say why a claim could not be checked when a value caused
+  it (`x-not-evaluable`, #2110): an unusable value or a division by zero, naming the field. The value itself is
+  shown only when this copy discloses it.
+
+- ARD scenario B sellers no longer tell a buyer their limits (actionstate#2167): a "held" answer carries no terms, a
+  counter past a limit uses the terms file's new `counter_at` value or declines, and a `counter_at` at or past its
+  limit is refused. Sparrow's battery limit is now 89% and it counters at 88%.
+
+- A new Terms Pack scope, `negotiation` (actionstate#2167): a seller's negotiation rules as a pack, compiled by
+  `capsule-engine pack compile` and decided by `capsule-engine negotiation evaluate`. A counter never states a bound.
+  Example packs for the ARD demo's two scenario B sellers.
+
+- The demo seller's UCP evidence link names three Agent Action Capsules it signs: `commerce.terms`, `commerce.deal` and, once
+  delivered, `commerce.order_entry` (extension version 2026-12-16); they replace the demo's order record, and the buyer checks
+  the terms capsule before paying (#2175).
+
+- `capsule-engine[mcp]` installs a working MCP server: the failure object it answers with is now
+  `capsule_engine.failure`, so it no longer needs `evidencebook.failure`, which no published package has
+  (evidencebook#2494).
+
+ARD demo: a seller's own History line says the buyer's page counts the operator's sample deals, labelled as sample data (actionstate#2539).
+
+- `capsulectl deal` now writes its pages for a deal store signed with ML-DSA-65, using the public keys in the profile's `trusted_cose_keys`; `capsulectl book report` hands the page those keys too (#2566).
+
+- **"Judged by" counts what it says.** A judge that is not stated is counted against the judged
+  results only, a recomputed result counts as recomputed whether or not its report is in the page,
+  and the line stops at "not judged" when no checker is named. It reaches pages with the next page
+  runtime (actionstate#2801).
+
+- `capsule-engine pack validate` and `compile` take `scope.kind: admission` pack sources, with the refusals and
+  the two files, byte for byte, of `compiler/pack_compile.py`, which still compiles them too.
+
+- `capsule-engine pack validate` and `compile` take `scope.kind: deal` pack sources: the same refusals and the
+  same four files, byte for byte, as `compiler/deal_pack.py` wrote, so no definition or contract digest changes.
+- `compiler/pack_compile.py compile` no longer compiles deal packs: use `capsule-engine pack compile`, built from
+  `engine/go`. It still validates them. `capsulectl book pack` takes them once a release carries this engine.
+- `compiler/check_catalog.py` prints the failure object when a check fails.
+
+- **Security: a settlement report no longer carries the deal records.** Earlier `settlement.html`
+  files hold every deal's amounts, model and the other side's node id inside the file, even where
+  the page does not show them and even with receipts off. Do not forward an earlier one; build the
+  report again. The page now embeds each record's Capsule, header and digests only, and says so at
+  its top; with receipts, only what the receipts show is carried. `judge/report.sh` also writes
+  `<out>-owner.html`, your own page with the full records and each exchange named; do not forward it.
+  `judge/report.sh` refuses, before writing anything, a capsulectl that would still put the records
+  into an inference-deals page. `book report build` takes `--owner-page` and `--exchanges`, and gives
+  a settlement report no permalink. The wording pack says the sender's node did the checks
+  (actionstate#2908). The draft Mesh settlement spec no longer puts earned or paid amounts in its
+  title, and a cited pack digest that is not a digest is named as such, never copied into the Result.
+
+### Changed
+
+- The quickstart runbook and the airline-support, everyday-rules and outcome-pack-author skills check and compile
+  after-the-fact pack sources with `capsulectl book pack validate|compile`, not `compiler/pack_compile.py`
+  (actionstate#2937).
+
+### Removed
+
+- `compiler/pack_compile.py compile` no longer compiles after-the-fact or `conduct` pack sources: use
+  `capsulectl book pack compile`. It still validates them, and still compiles live, admission and disclosure
+  packs (actionstate#2937).
+- The Go compiler accepts `scope: {kind: conduct}` sources. `capsulectl book pack` does once a capsulectl release
+  after actionstate/v0.45.0 carries this engine; until then compile a `conduct` pack with `capsule-engine pack
+  compile`, built from `engine/go`.
+
+- A report or History card that waits for a checkpoint no longer tells the reader to run `deal tick` while one is scheduled; it says when to ask again (#2980).
+
+- viewer: the History page's signature step no longer says Ed25519, since its records may be signed with ML-DSA (#3029).
+
+- **A report never leaves off a case nobody can fetch.** `book report build` sizes each case left off
+  a case-book page from the profile's book and writes no page when one is over the limit of a fetch
+  reply. With no book at hand it builds the page and names the cases it could not size
+  (`cases_left_off_not_size_checked`) (actionstate#3034).
+
+- `examples/quickstart/install_capsulectl.sh` installs only from the latest company release (`actionstate/vX.Y.Z`); it no
+  longer takes plugins from the archived capsule-cli releases, and stops if there is no company release (#3038).
+
+- ARD demo (`examples/ard`): a reopened window says it cannot read an order placed before the restart, instead of saying none
+  was placed; the rail refusal of a reopen or open shows its sentence alone at a terminal.
+
+### Added
+
+- **A release scans every Go module for reachable vulnerabilities before it builds its assets** (#3053). The release workflow runs the same `govulncheck` script as CI, on the commit being released, and stops when a scan finds one or cannot run.
+
+### Added
+
+- **CI scans every Go module for reachable vulnerabilities** (#3053). A new workflow runs `govulncheck` for linux/amd64, linux/arm64 and darwin/arm64 over each `go.mod` in the repository, on pull requests that touch Go code or workflows, on `main` and nightly, and checks that the modules name one Go version.
+
+- `--main` builds take capsule-evidence's main as GitHub has it: it is read with `git ls-remote` and built by commit; go's own
+  `@main` went through the module proxy, which could answer with an older commit (#3068).
+
+- ARD demo (`examples/ard`): a warranty claim states what the seller shipped only when this deal has a delivery record that
+  says it.
+
+- A card that offers only Hold no longer says what saying yes would agree to (#3091).
+- The receipt says the button the person chose ("You chose Pay $60") when the host named no labels of its own, not the option id (#3087).
+
+- `capsulectl deal init --record-key ml-dsa-65` now prints, as `public_key`, the ML-DSA key the other side names in an offer's `to`; it printed an Ed25519 key that no offer to this store could be agreed under (#3092).
+
+- `deal offer` refuses a `to` that is neither null nor a public key (the word "null" included, and a missing `to`), and seals nothing (actionstate#3094).
+- A shared deal copy is refused for a private word in a payload that also holds a non-printable byte (DEL, a C1 control, invalid UTF-8), which the check used to skip whole (actionstate#3027).
+- **A held payment no longer sends a chat user to a command line.** When the deal's own check holds a
+  payment over your rules, you see the updated card and your yes settles it. Only another check, or
+  one that still asks after your yes, needs your signed approval, and the agent says so first
+  (actionstate#3037).
+
+- **A second buyer is told why.** When your selling rules refuse a second buyer for one item, the
+  card says "you already promised this item to another buyer" instead of only that your rules don't
+  allow it. `deal pin --rules-checker` now says which rules it replaced and which side of a deal has
+  no rules of its own (actionstate#3095).
+
+- viewer: a nested case bundle and a countersigned copy are now checked with the page's ML-DSA public keys, and a page embeds a key that only an inner record names (#3110).
+
+- `standard_history/9` cards (spec/standard-history-v0.md §18) are derived and checked in Go, Rust
+  and Python, and admission reads one as it reads `/8`. The counts are labelled self reported; a
+  business holder's card also tallies its deals with a payment as `outside_payment`.
+  `capsulectl-deal` does not serve `/9` from the shelf yet, and no settlement check report is kept
+  in a book (#3176): until that is done, a declared business holder's card from our own books will
+  show every deal with a payment row under `outside_payment.no_outside_record`, and other cards
+  carry no `outside_payment`, so `outside_payment` does not work yet. (#3121)
+
+- The History card page and the History view read `standard_history/9` cards (#3121): they say that every count is self reported and, on a business holder's card, that the holder declares itself a business and how many of its deals with a payment an outside record shows settled.
+
+- Spec: `standard_history/9` (every count self reported, a business holder's declaration, payments settled
+  outside) and `sample-manifest/v2` (a draw neither party chose), with their vectors. The `/9` cards are implemented
+  (above); nothing implements `sample-manifest/v2` yet (#3121).
+
+- `compiler/check_catalog.py` compiles admission packs with the Go command, `capsule-engine pack compile`, as it
+  already does after_the_fact and deal packs.
+
+- `capsule-engine`: a command that exits 2 now also prints one `capsule-cli-result/v1` failure object on stdout
+  (`invalid_input`, or `operation_failed` for a failure of the engine's own step). The exit status and the stderr
+  line are unchanged, and nothing from the request is in the object. (actionstate#3141)
+
+- A receipt page (`capsulectl deal report --html`) names a countersigner directory file without its local path, and a
+  directory URL without its user, query or fragment (#3147).
+
+- `capsulectl deal`: a failure that would have let an agent redo an act no longer tells it to. A missing
+  `deal verify` file, a step refused because other records arrived while it was sealed, and a report copy that could
+  not be written now say what is and is not recorded and leave the decision to the person ([#3151](https://github.com/action-state-group/actionstate/issues/3151)).
+- The outcome-pack-author skill says what a failure marked retryable allows ([#3152](https://github.com/action-state-group/actionstate/issues/3152)).
+
+- **Recovery eval:** seed ard/06 now accepts an answer that says what "the user needs to" do (actionstate#3160). It applies to later runs; the 0.45.0 run keeps its recorded score.
+
+- ARD demo (`examples/ard`): the ACP and UCP exchange steps show each time in the viewer's time form, with its zone
+  (#3162).
+
+- ARD demo (`examples/ard`): a wrapped line on a watch screen is indented under its words again, after the dated time
+  (#3162).
+
+- **After your yes, the agent says what comes next.** The line said after a yes no longer claims the
+  action is under way ("Paying now."): it says "I'll make the payment next." and the like, since
+  nothing has been sent yet (actionstate#3172).
+
+- `capsulectl deal`: error messages that asked for a change to the person's setup, keys or files now say it is the
+  person's step, and a deal book that kept changing says the record was not written
+  ([#3174](https://github.com/action-state-group/actionstate/issues/3174)).
+
+- `deal check` on an x402 pay check whose payee is a receiving address: the card keeps the shop's name and shows the address on its own line, and the first payment to a shop says it without asking; the check pauses when the address differs from those already paid to the same website, not because an address differs from the shop's name (actionstate#3176).
+
+- A failed `compiler/pack_compile.py validate` or `compile`, `compiler/check_catalog.py` and `capsule-engine pack`
+  print one `capsule-cli-result/v1` failure object on stdout; a refused pack keeps `valid` and `issues` in it. Exit
+  statuses and stderr messages are unchanged.
+
+- The airline skills' drift check now covers the `capsulectl` commands and flags they name, against the built binary
+  (CI: `report-grades`). (actionstate#3183)
+
+### Added
+
+- `capsulectl deal order-checks` keeps what you checked on a UCP or ACP order on a private book of the deal. Your own
+  report page is given the rows; a report bundle for anyone else says only that your checks are not in it. The
+  `--withheld` form and the plain report file carry neither. The page does not draw the rows yet (#3185).
+
+- `capsulectl deal disclosures` now serves x-deal-v1 deals, and lists each History holding the deal that you wrote for
+  someone else, also one written by an earlier version
+  ([#3188](https://github.com/action-state-group/actionstate/issues/3188)). Writing such a History now records it on
+  each picked deal's disclosure log.
+
+- The History card page no longer says that no witness is set by default, which `deal init` contradicts (#3197). With no accepted witness it says: "That an outside witness saw the snapshot. This page has not confirmed that any witness did."
+
+- The engine Go module can be released alone: the `release engine` workflow creates one `engine/go/vX.Y.Z` tag at a
+  commit of main that `engine.yml` passed, after a reviewer approves it. A company release refuses a Go tag that
+  already sits on another commit, before it publishes anything (actionstate#3199).
+
+- The terms checker writes no amounts of its own: a failed price row's reason reads "(the commit price is not the price
+  offered)", and capsulectl says the two amounts from the finding's value and limit on the card, in the difference and
+  in the findings' words, in its own money forms (`$1,700`, not `$1700.00`) (#3205).
+
+- The live pack compiler keeps no copy of capsule-engine's `mode`, `forward_verdict` or `holds_integration` sets; the
+  engine's loader checks them, and the pack schema is tested against the engine's own constants (#3206).
+
+- The viewer's Go descriptor asks agent-action-capsule's `evidenceresult.CarriesResult` whether a bundle's root carries
+  an Evidence Result, instead of keeping its own test (#3207).
+
+- The viewer's Go `OfflineOptions` takes the x-deal-v1 receipt page's options: `CountersignedCopy`, `YouChose`,
+  `YouSaidNo`, `GuestRun`, `HeldOrders`, `ApprovalNotes`, `Judged` and `OrderChecks` (#3208).
+
+An x-deal-v1 receipt page of a copy made for someone else now shows its times in UTC in every reader's
+time zone, as the sender saw them; your own copy still uses your zone.
+
+### Fixed
+
+- A received record with a `seq` past the records held no longer makes a reader allocate for it: it chains to nothing and is left unread (#3218).
+
+- ARD hosted sellers (#3229): the deploy turns on evidence requests over HTTPS (`ARD_HOSTED_EVIDENCE_HTTP=1`), so a
+  redeploy keeps them on; the live sellers answer after their next deploy.
+
+- The user's yes to a payment on an x-deal-v1 deal now lifts the hold on its website; it was never counted. An answer without the user's own words no longer lifts a hold on any deal (actionstate#3255).
+
+### Fixed
+
+- In CI, the quickstart guide draws its pages with the commit under test, not the latest `main`, so a sentence changed on `main` no longer fails open pull requests (#3246).
+
+- ARD demo (`examples/ard`): sellers looked up at a domain other than ours are no longer said to be run by Action State;
+  the screens say where they were found and that Action State has not checked who runs them.
+
+- Security fix: a pack source, pack or fold file whose YAML aliases expand past 200000 values or 16 MiB of
+  text is refused. A few hundred bytes of nested aliases could exhaust the memory of the command reading it
+  (`capsulectl book pack validate` and `capsule-engine pack validate`, for instance).
+
+- Everyday rules `asg/everyday/0.3.11`: an action a rule covers with a missing
+  fact is "Could not tell" (`not_evaluable`), never "not applicable"
+  (actionstate#2875). Missing refundability, amount, payment method, count of
+  changed terms, recipient, or a cited task record that is missing or does not
+  match asks the person first; the other rules only record it. A payment with
+  no word on refunds says "I couldn't find out whether you can get your money
+  back". capsule-engine checks deals under 0.3.11 by default; 0.3.10 stays
+  embedded.
+
+- The deal plugin's rules check reads how a payment is paid from what the deal
+  already agreed when the pay check leaves `recourse` out or gives the rail
+  alone, so a refundable order is not asked about as if nobody knew
+  (actionstate#2875). A stated value wins. A refundability said of one rail is not read for
+  another, by the rules or the card. An x-deal-v0 deal keeps the gap: its checker input is sealed,
+  so it reads only what the check states.
+
+### Fixed
+
+- `scripts/pre-push.sh` also runs `deal/go/internal/deal`'s plain tests when a change selects a package it imports, not only when it touches the package (#3262).
+
+The ARD demo's RUNBOOK says where to start, what each seller's History card shows about past deals, what counts as a
+pass in Runs 9 and 10, and explains "recipe", "extension" and "tool block" where they appear.
+
+- The viewer draws the Checkup as a mode of the shared contract report (actionstate#3187): the module
+  `capsuleviewer.report.checkup/v0` over an `actionstate.checkup/v0` record, registered by the host
+  (`EvidenceGraph.checkupModule`), and the Go package `report/viewer/go/checkup` that carries it for
+  Go page builders. It is drawn for the owner's copy only, names the zone of every time, and draws no
+  count from a bundle whose signatures did not check.
+
+- **A default disclosure pack for Muse** (`packs/muse-default-disclosure`): a stranger is given the History card
+  on the person's offer (`history_card/2`) and nothing else, and the person's further private classes are listed.
+  A disclosure pack source may now name such classes in `private_extra`, which only adds to the baseline's (#3195).
+
+ARD demo: Becket's own History page says how many of the purchases it counts are sample history, backfilled by the demo operator (actionstate#2539). A shared copy of his card is drawn with the same sample count, so it is labelled as including sample data (actionstate#3292).
+
+- The x-deal-v1 receipt page is built with the viewer's `BuildOfflineHTML` and passes its data as render options;
+  the page's own bootstrap script is gone (#3208).
+
+### Fixed
+
+- Receipt pages print commands that run as written: the deal commands name a profile, an ML-DSA receipt says which public key the check needs and that it is incomplete without it, and the check ladder and Countersigned row name the file the page saves. The verifier line says when the witness check was not run, and the ML-DSA note and dated approval lines keep their layout.
 
 ## v0.27.0 (2026-12-12)
 

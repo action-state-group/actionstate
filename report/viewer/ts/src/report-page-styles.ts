@@ -25,8 +25,17 @@ table.cv-rows td, [data-records="listed"] li, [data-page="verification"] dd { ov
 table.cv-rows tr[data-row-detail] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, light-dark(#eef0f3, #2c353e)); }
 .cv-axes-scroll { overflow-x: auto; }
-/* The Evidence result's claims on a phone: seven columns do not fit, so each
-   claim's cells stack under it (#3104). */
+/* The Evidence result's claims: an identifier no line can break wraps at any
+   width (#3104). The claim and requirement ids hold a set share of the table,
+   so a long one wraps there and leaves the other columns their words. On a
+   phone seven columns do not fit, so each claim's cells stack under it. */
+table[data-claims="rows"] td { overflow-wrap: break-word; }
+table[data-claims="rows"] td:nth-child(-n+2) { overflow-wrap: anywhere; }
+@media screen and (min-width: 601px) {
+table[data-claims="rows"] td:nth-child(1) { width: 14%; }
+table[data-claims="rows"] td:nth-child(2) { width: 26%; }
+}
+[data-page="result"] button { max-width: 100%; overflow-wrap: anywhere; }
 @media screen and (max-width: 600px) {
 table[data-claims="rows"], table[data-claims="rows"] tbody, table[data-claims="rows"] tr, table[data-claims="rows"] td { display: block; }
 table[data-claims="rows"] tr { padding: 0.5rem 0; border-bottom: 1px solid var(--aac-line, #e3ded3); }
@@ -39,8 +48,6 @@ table[data-claims="rows"] td:nth-child(4)::before { content: "verdict: "; }
 table[data-claims="rows"] td:nth-child(5)::before { content: "tier: "; }
 table[data-claims="rows"] td:nth-child(6)::before { content: "grade: "; }
 table[data-claims="rows"] td:nth-child(7)::before { content: "type: "; }
-/* An opened claim's record buttons are whole digests: they wrap (#3104). */
-[data-page="result"] button { max-width: 100%; overflow-wrap: anywhere; }
 }
 [data-page="report-rows"] button[aria-expanded="true"], [data-report-date][aria-expanded="true"], [data-case-id][aria-expanded="true"] { font-weight: 600; }
 [data-report-date] { display: block; margin: 0.25rem 0; text-align: start; }

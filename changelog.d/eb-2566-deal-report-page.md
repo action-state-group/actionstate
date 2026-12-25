@@ -1,1 +1,0 @@
-- `capsulectl deal` now writes its pages for a deal store signed with ML-DSA-65, using the public keys in the profile's `trusted_cose_keys`; `capsulectl book report` hands the page those keys too (#2566).

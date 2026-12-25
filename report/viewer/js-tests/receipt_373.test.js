@@ -37,6 +37,19 @@ describe("the receipt page for a reader (#373)", () => {
     }
   });
 
+  it("says the witness check was not run only when the page's own check read no receipt", async () => {
+    const lib = loadScript("unilateral");
+    const module = lib.registered[0];
+    for (const status of ["pass", "fail"]) {
+      const context = standInContext(readBundle("main-standalone-keep"), { verify: readVerify("main-standalone-keep") });
+      const model = await module.buildModel({ ...context, strict: { verdict: "VALID", witnesses: { receipts: [{ status }] } } });
+      const root = lib.document.createElement("div");
+      module.render(model, { L0: root, L1: root, L2: root, depth: "L2" });
+      expect(root.textContent).toContain("Checked in this browser");
+      expect(root.textContent).not.toContain("except the witness check");
+    }
+  });
+
   it("leaves the words in UTC when the script is made without the reader's zone (the parity setting)", async () => {
     const lib = loadScript("unilateral");
     const module = lib.api.createModule("unilateral", {});
@@ -76,7 +89,7 @@ describe("the receipt page for a reader (#373)", () => {
     const { root } = await page("main-standalone-keep", "L0");
     const note = root.querySelector("[data-checked]");
     expect(note.querySelector("[data-outcome]").getAttribute("data-outcome")).toBe("verified");
-    expect(note.textContent).toContain("per record membership (all verified)");
+    expect(note.textContent).toContain("per record membership (verified, except the witness check, which was not run)");
     expect(note.textContent).toContain("Checked in this browser by the page's verifier (agent-action-capsule): ");
     expect(note.textContent).not.toContain("did not re-check");
     expect(note.textContent).not.toContain("witnesses");

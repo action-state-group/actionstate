@@ -7418,7 +7418,13 @@ export function drawApprovalNotes(
   const box = element("div");
   box.dataset["approvalNotes"] = "";
   for (const note of notes) {
-    const line = element("p", note);
+    const line = element("p");
+    // A date stays on one line: the split parts at odd places are the dates.
+    note.split(/(\d{4}-\d{2}-\d{2})/).forEach((part, i) => {
+      const piece = i % 2 === 1 ? element("span", part) : part;
+      if (typeof piece !== "string") piece.style.whiteSpace = "nowrap";
+      line.append(piece);
+    });
     line.dataset["approvalNote"] = "";
     box.append(line);
   }
@@ -7428,6 +7434,17 @@ export function drawApprovalNotes(
     root.querySelector<HTMLElement>("[data-you-chose]") ??
     headline;
   anchor.after(box);
+}
+
+/**
+ * The re-check command in Technical details is the receipt's own command for
+ * this page, so it names the key an ML-DSA copy needs where that one does.
+ */
+function keyVerifierHint(root: HTMLElement, hint: string | undefined): void {
+  const page = root.querySelector('[data-verify-command="page"]')?.textContent;
+  if (hint === undefined || !page?.startsWith(`${hint} `)) return;
+  for (const pre of root.querySelectorAll("[data-verifier-hint]"))
+    if (pre.textContent === hint) pre.textContent = page;
 }
 
 const JUDGED_VERDICTS: Record<string, string> = {
@@ -7822,6 +7839,27 @@ function receiptRecordWords(
   // The receipt module marks a mesh payment's title (#1372): rung 10's words
   // that say "deal" have a ".payment" wording.
   const entries = { ...RECEIPT_RECORD_WORDS_PACK.entries };
+  // Rungs 10 and 11 name the file the receipt's own button saves, where the page has one.
+  const proof = root.querySelector<HTMLElement>("[data-proof-download]")
+    ?.dataset["proofDownload"];
+  if (proof !== undefined && /^[A-Za-z0-9._-]+$/.test(proof))
+    for (const n of [10, 11])
+      entries[`record.rung.${n}.check`] = entries[
+        `record.rung.${n}.check`
+      ]!.replace(/FILE$/, proof);
+  // An ML-DSA copy's commands name a key; rung 10 takes the same one.
+  // `--profile` is capsulectl's own flag, so it comes before `verify`.
+  const key = root
+    .querySelector('[data-verify-command="download"]')
+    ?.textContent?.match(/ (--profile NAME|--trusted-cose-key KEY)$/)?.[1];
+  const rung10 = entries["record.rung.10.check"]!;
+  if (key === "--profile NAME")
+    entries["record.rung.10.check"] = rung10.replace(
+      /^capsulectl /,
+      `capsulectl ${key} `,
+    );
+  else if (key !== undefined)
+    entries["record.rung.10.check"] = `${rung10} ${key}`;
   if (root.querySelector("[data-payment]") !== null)
     for (const side of ["own", "shared"]) {
       entries[`record.rung.10.proves.${side}`] =
@@ -9457,6 +9495,7 @@ async function drawVerifiedContext(
     recordsHeading.before(kept);
     cardPanel.closest('[data-depth="L2"]')?.remove();
   }
+  keyVerifierHint(root, options.verifierHint);
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);

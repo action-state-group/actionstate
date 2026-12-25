@@ -449,6 +449,9 @@
     }
     // `not_yet` carries the count and the bundle's record total so a two-sided receipt sums the same records the sentence names (#1551).
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, records_total: seq(get(map(map(context).bundle), "records")).length, ...(notYet ? { not_yet_checkpointed: true, not_yet: { unbound: unboundCount, total: seq(get(map(map(context).bundle), "records")).length } } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") }, strict_fail: { signatures: strictClaim("signatures", "fail") } };
+    // The witness check ran only where the strict result checked a receipt, to a pass or a fail.
+    var receipts = seq(map(map(strict).witnesses).receipts).map(map);
+    if (!receipts.some(function (r) { return r.status === "pass" || r.status === "fail"; })) out.witness_not_run = true;
     // A failed signature changes the label only: the page still draws, with the failed check on it.
     if (signatureFailed && bundleDrawable(v)) out.drawn = true;
     // The checkpoint signature did not pass here (failed, or not checked): no record's place in the log is verified.
@@ -1749,7 +1752,10 @@
     if (this.headers.has(named)) return null;
     var block = map(get(map(get(this.v.bundle, "extensions")), STANDALONE_EXTENSION));
     var record = map(get(block, "record"));
-    if (get(record, "capsule_id") !== named || Object.keys(block).sort().join() !== "agent_input,record" || get(record, "action_id") !== REPORT_ACTION_ID) {
+    // An x-deal-v1 report signed with an ML-DSA key carries that key beside it (public_key), as capsulectl writes it.
+    var keys = Object.keys(block).sort().join();
+    var shaped = keys === "agent_input,record" || (keys === "agent_input,public_key,record" && own(map(get(this.v.bundle, "extensions")), EXTENSION_V1));
+    if (get(record, "capsule_id") !== named || !shaped || get(record, "action_id") !== REPORT_ACTION_ID) {
       throw new Unavailable("the named report " + named + " is neither a record in the bundle nor the one in " + STANDALONE_EXTENSION);
     }
     if (this.v.assurance.report_checked !== "pass") throw new Unavailable("the verifier did not report a passing check of the standalone report");
@@ -2529,6 +2535,9 @@
       log_id: str(get(map(get(content, "deal_checkpoint")), "log_id")),
       checkpoint_size: int(get(map(get(content, "deal_checkpoint")), "mmr_size")),
       proof_file: proofFile(v.bundle),
+      // An x-deal-v1 report signed with an ML-DSA key carries that key beside it. capsulectl checks such records only
+      // under a key it is given, so the commands this page prints name where the key comes from.
+      mldsa: own(map(get(map(get(v.bundle, "extensions")), STANDALONE_EXTENSION)), "public_key"),
       // Where each plain member above that the drawer shows as a value was read (section 2: every value has its
       // source). These members keep their plain shape because the v0 kinds' drawer helpers share it until PR 4 of
       // the note moves them. Rows, relied_on entries and legs carry their own (`src`). A member that only picks a
@@ -2678,7 +2687,7 @@
       var record = get(book.offer, "record"), input = get(book.offer, "agent_input");
       var id = str(get(record, "capsule_id"));
       var attested = str(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
-      var sent = Object.keys(book.offer).length === 2 && own(book.offer, "agent_input") && attested !== null && recordDigest(input) === attested;
+      var sent = Object.keys(book.offer).filter(function (k) { return k !== "public_key"; }).length === 2 && own(book.offer, "agent_input") && attested !== null && recordDigest(input) === attested;
       t = sent ? terms(input) : null;
       if (t === null) throw new Unavailable("the x-deal-v1 extension's offer is not the sent offer the copy's agreement cites");
       src = function (path) { return inRecord(id, "/agent_input/body/terms" + path); };
@@ -4486,8 +4495,10 @@
     var same = function (r) { return r.c.outcome === ran[0].c.outcome; };
     var tested;
     if (ran.length && ran.every(same) && !plain) {
+      // The witness check is left out of the list; where it was not run, the line says so.
+      var skipped = result.witness_not_run === true;
       tested = ran.length > 1
-        ? WW("verify.checks_all", { checks: VL(ran.map(named), ", "), outcome: said(ran[0]) }, verSrc(""))
+        ? WW(skipped ? "verify.checks_all_witness_not_run" : "verify.checks_all", { checks: VL(ran.map(named), ", "), outcome: said(ran[0]) }, verSrc(""))
         : WW("verify.check_one", { name: named(ran[0]), outcome: said(ran[0]) }, verSrc(""));
     } else {
       tested = VL(ran.map(line), ", ");
@@ -6909,18 +6920,22 @@
   // `[data-verify-command]` (what: "page" or "download").
   P.commandRow = function (noteKey, what, command) {
     var d = this.d;
-    return [this.note(w(noteKey)), d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-verify-command": what }, [command])])];
+    return [this.note(w(noteKey)), d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-verify-command": what }, [].concat(command))])];
   };
   P.checkYourself = function (model) {
     var d = this.d, S = model.sources;
     var parts = [d.el("div", { class: "cv-rcpt-h4" }, [w("deal.check.title")])];
     // capsulectl's command checks the file it was given (this page); the downloaded proof file is checked
     // by name, quoted for a shell when it is not plain.
+    // The holder's profile has the key; anyone else is given it by the sender.
+    var whose = model.mldsa ? (model.audience === "keep" ? "own" : "shared") : null;
+    var keyed = function (command) { return whose === null ? command : [].concat(command, w("deal.check.mldsa.flag." + whose)); };
+    if (whose !== null) parts.push(this.note(w("deal.check.mldsa.note." + whose)));
     if (model.verify_command !== null) {
-      parts = parts.concat(this.commandRow("deal.check.page", "page", this.val(model.verify_command, S.verify_command)));
+      parts = parts.concat(this.commandRow("deal.check.page", "page", keyed(this.val(model.verify_command, S.verify_command))));
     }
     if (model.proof_file !== null) {
-      parts = parts.concat(this.commandRow("deal.check.download", "download", w("deal.check.download.command", { file: this.val(model.deal_id, S.deal_id, "proof_file") })));
+      parts = parts.concat(this.commandRow("deal.check.download", "download", keyed(w("deal.check.download.command", { file: this.val(model.deal_id, S.deal_id, "proof_file") }))));
     }
     if (model.verify_command === null && model.proof_file === null) parts.push(this.note(w("deal.check.no_command")));
     if (model.bundle_digest) {
@@ -7296,6 +7311,8 @@
       if (x.detail !== null && !c.title && !c.note) c.line = c.state === "reported" && c.by === "capsulectl" ? self.d.el("span", {}, [w("deal.row.detail.reported"), " ", x.detail]) : x.detail;
       c.explain = x.more.map(function (k) { return self.note(w(k)); });
       if (x.cmd !== null) c.command = x.cmd;
+      // The countersignature command names the file this receipt's own button saves.
+      if (x.cmd === "deal.row.countersigned.cmd") c.commandFile = model.proof_file !== null ? self.val(model.deal_id, S.deal_id, "proof_file") : "FILE";
     };
     // Three rows the mocks have that no check of the verifier backs yet: what the page shows is what was sealed (the page
     // opens each shown value against its commitment itself), the book's history, and who owns each key. The last two are
@@ -7423,7 +7440,7 @@
           d.el("span", { class: "cv-rcpt-proof__label" + (c.stamp ? " cv-rcpt-stamp__text" : "") }, [c.title ? c.title : c.text]),
         ].concat(onFace ? inSummary : [])),
       ];
-      var more = (onFace ? [] : inSummary).concat(c.explain || [], c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w(c.checkedWithheld ? "deal.trust.state.witness_withheld" : self.stateKey(c, c.state))])]);
+      var more = (onFace ? [] : inSummary).concat(c.explain || [], c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [c.command === "deal.row.countersigned.cmd" ? w(c.command, { file: c.commandFile || "FILE" }) : w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w(c.checkedWithheld ? "deal.trust.state.witness_withheld" : self.stateKey(c, c.state))])]);
       var parts = flat
         ? [d.el("div", { class: "cv-rcpt-proof__flat" }, [d.el("div", { class: "cv-rcpt-proof__head" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])]
         : [d.el("details", { class: "cv-rcpt-proof__details" }, [d.el("summary", { class: "cv-rcpt-proof__summary" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])];

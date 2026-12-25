@@ -955,7 +955,8 @@ function conversationBody(
       c.claim === undefined ? [] : [`${c.checkId}.${c.criterionId}`],
     ),
   );
-  const table = el("table", "crit");
+  // `pft`: on a phone each rule stacks, its result and note under their column's name.
+  const table = el("table", "crit pft");
   table.dataset.criteriaTable = conversation.conversationId;
   const head = element("thead");
   const headRow = element("tr");
@@ -1005,6 +1006,7 @@ function conversationBody(
     }
     tr.append(nameCell);
     const verdictCell = element("td");
+    verdictCell.dataset.head = w.t("lines.col.result");
     verdictCell.append(
       wordPill(criterionWord(criterion, w), criterion.verdict),
     );
@@ -1039,6 +1041,7 @@ function conversationBody(
       continue;
     }
     const noteCell = el("td", "rat");
+    noteCell.dataset.head = w.t("lines.col.note");
     if (criterion.verdict === "not_applicable")
       noteCell.append(el("span", "muted", w.t("lines.note.not-applicable")));
     else if (criterion.rationale !== undefined)

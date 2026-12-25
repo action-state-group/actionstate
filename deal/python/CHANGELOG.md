@@ -250,3 +250,7 @@ The Go shelf's hooks from #484, #490, #517, #525, #526, #528 and #530, which the
 - The x-deal-v1 status value is version 2 (#2189): each ruling in a row's input carries `challenge_by` and `challenges` (the times of the challenges made to it), as Go's `StatusRuling`; every new status value's commitment changes.
 
 - The package's license expression also names MPL-2.0, the license of the Public Suffix List its tables are built from.
+
+### Fixed
+
+- The Python and Rust status providers now read the branch the holder's own book names when the other side forked its book at its first record, and, when it names none and two first records are held, show the fork with nothing counted, as Go does (#2244).

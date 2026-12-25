@@ -72,35 +72,93 @@ describe.skipIf(executablePath === undefined)(
         rmSync(directory, { recursive: true, force: true });
     });
 
-    it("still fits 393 px with any claim opened", async () => {
-      const context = await browser.newContext({
-        viewport: { width: 393, height: 852 },
-      });
-      try {
-        const page = await context.newPage();
-        await page.goto(pathToFileURL(file).href);
-        const buttons = page.locator(
-          'table[data-claims="rows"] button[data-claim-id]',
-        );
-        await buttons.first().waitFor();
-        const count = await buttons.count();
-        expect(count).toBeGreaterThan(0);
-        for (let i = 0; i < count; i++) {
-          await buttons.nth(i).click();
-          const wide = await page.evaluate(() => ({
-            page: document.documentElement.scrollWidth,
-            outside: [...document.querySelectorAll("body *")]
-              .filter((e) => e.getBoundingClientRect().right > 393.5)
-              .map((e) => `${e.tagName} ${(e.textContent ?? "").slice(0, 30)}`)
-              .slice(0, 6),
-          }));
-          expect(wide.outside).toEqual([]);
-          expect(wide.page).toBeLessThanOrEqual(393);
+    it.each([
+      [393, 852],
+      [1280, 900],
+    ])(
+      "still fits %i px with any claim opened",
+      async (width, height) => {
+        const context = await browser.newContext({
+          viewport: { width, height },
+        });
+        try {
+          const page = await context.newPage();
+          await page.goto(pathToFileURL(file).href);
+          const buttons = page.locator(
+            'table[data-claims="rows"] button[data-claim-id]',
+          );
+          await buttons.first().waitFor();
+          const count = await buttons.count();
+          expect(count).toBeGreaterThan(0);
+          for (let i = 0; i < count; i++) {
+            await buttons.nth(i).click();
+            const wide = await page.evaluate(
+              (limit) => ({
+                page: document.documentElement.scrollWidth,
+                outside: [...document.querySelectorAll("body *")]
+                  .filter((e) => e.getBoundingClientRect().right > limit + 0.5)
+                  .map(
+                    (e) => `${e.tagName} ${(e.textContent ?? "").slice(0, 30)}`,
+                  )
+                  .slice(0, 6),
+              }),
+              width,
+            );
+            expect(wide.outside).toEqual([]);
+            expect(wide.page).toBeLessThanOrEqual(width);
+          }
+        } finally {
+          await context.close();
         }
-      } finally {
-        await context.close();
-      }
-    }, 120_000);
+      },
+      120_000,
+    );
+
+    it.each([393, 768, 1280])(
+      "breaks no ordinary word mid-word at %i px beside an unbroken id",
+      async (width) => {
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+        });
+        try {
+          const page = await context.newPage();
+          await page.goto(pathToFileURL(file).href);
+          await page.waitForSelector('table[data-claims="rows"]');
+          const measured = await page.evaluate(() => {
+            const table = document.querySelector('table[data-claims="rows"]')!;
+            const walker = document.createTreeWalker(
+              table,
+              NodeFilter.SHOW_TEXT,
+            );
+            const broken: string[] = [];
+            let words = 0;
+            for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+              for (const m of n.textContent!.matchAll(/[^\s-]+/g)) {
+                if (m[0].includes("unbroken")) continue;
+                const range = document.createRange();
+                range.setStart(n, m.index);
+                range.setEnd(n, m.index + m[0].length);
+                words++;
+                if (range.getClientRects().length > 1) broken.push(m[0]);
+              }
+            }
+            return {
+              words,
+              broken,
+              page: document.documentElement.scrollWidth,
+              table: table.getBoundingClientRect().right,
+            };
+          });
+          expect(measured.words).toBeGreaterThan(10);
+          expect(measured.broken).toEqual([]);
+          expect(measured.page).toBeLessThanOrEqual(width);
+          expect(measured.table).toBeLessThanOrEqual(width);
+        } finally {
+          await context.close();
+        }
+      },
+      120_000,
+    );
 
     it("fits 393 px, every cell inside the screen", async () => {
       const context = await browser.newContext({

@@ -1,1 +1,0 @@
-- `asg/airline-support-outcomes` 1.7.0: `capsule-engine outcomes check` runs before the judge on the fare rules row; a case with no cancellation, flight change or certificate call reads `out_of_scope`, and the judge answers only what the check cannot decide (#1803).

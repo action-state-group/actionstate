@@ -121,7 +121,7 @@ const content = (bundle: Obj): Obj =>
 
 async function page(
   bundle: Obj,
-  verifierReport: Obj,
+  verifierReport: Obj | undefined,
   options: Obj = {},
 ): Promise<HTMLElement> {
   const registry = createPresentationRegistry();
@@ -138,6 +138,70 @@ async function page(
 }
 const ruledBundle = (): Obj => read("ruled-dispute.bundle.json");
 const ruledReport = (): Obj => read("ruled-dispute.verify.json");
+
+// A copy signed with an ML-DSA key carries the key beside each pair, the
+// report and the held offer among them (#3306). The fixtures are one
+// synthetic purchase's own page: capsulectl's bundle, its report of it and
+// the keys the page was given.
+describe("the holder's copy of a deal signed with an ML-DSA key", () => {
+  const draw = async (report?: Obj): Promise<Element> => {
+    const keys = read("mldsa-keep-copy.keys.json") as unknown as {
+      pub: number[];
+    }[];
+    return page(read("mldsa-keep-copy.bundle.json"), report, {
+      candidateKeys: keys.map((k) => ({ ...k, pub: new Uint8Array(k.pub) })),
+      candidateKeysSource: "page",
+    });
+  };
+  const receipt = '[data-receipt-module="capsuleviewer.receipt.deal/v1"]';
+
+  it("names the key on the Technical details re-check command too", async () => {
+    const hint = "capsulectl deal verify --bundle receipt.html";
+    const keys = read("mldsa-keep-copy.keys.json") as unknown as {
+      pub: number[];
+    }[];
+    const root = await page(
+      read("mldsa-keep-copy.bundle.json"),
+      read("mldsa-keep-copy.verify.json"),
+      {
+        verifyCommand: hint,
+        candidateKeys: keys.map((k) => ({ ...k, pub: new Uint8Array(k.pub) })),
+        candidateKeysSource: "page",
+        verifierHint: hint,
+      },
+    );
+    expect(
+      [...root.querySelectorAll("[data-verifier-hint]")].map(
+        (e) => e.textContent,
+      ),
+    ).toEqual([`${hint} --profile NAME`]);
+    // The ladder's own check takes the same profile, before the subcommand.
+    expect(root.textContent).toMatch(
+      /capsulectl --profile NAME verify --bundle deal-a13b6dbfbb4e2f1b\.bundle\.json/,
+    );
+  });
+
+  it("draws the deal receipt on the page", async () => {
+    const root = await draw(read("mldsa-keep-copy.verify.json"));
+    expect(root.querySelector(receipt)?.textContent).toContain("Order receipt");
+    expect(root.querySelector("[data-cannot-check]")).toBeNull();
+  });
+
+  it("draws no receipt when capsulectl's check of the copy failed", async () => {
+    const report = structuredClone(read("mldsa-keep-copy.verify.json"));
+    for (const e of report["extensions"] as Obj[])
+      if (e["kind"] === "x-deal-v1") e["status"] = "fail";
+    const root = await draw(report);
+    expect(root.textContent).toContain("This bundle did not verify");
+    expect(root.querySelector(receipt)).toBeNull();
+  });
+
+  it("draws no receipt with no report of the copy", async () => {
+    const root = await draw(undefined);
+    expect(root.textContent).not.toContain("Order receipt");
+    expect(root.querySelector("[data-cannot-check]")).not.toBeNull();
+  });
+});
 
 describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
   it("draws every record once, the ruling held only in relied_on a step, in causal order", async () => {

@@ -1,1 +1,0 @@
-- **Recovery eval:** seed ard/06 now accepts an answer that says what "the user needs to" do (actionstate#3160). It applies to later runs; the 0.45.0 run keeps its recorded score.

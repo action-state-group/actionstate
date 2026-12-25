@@ -154,6 +154,7 @@ export const OUTCOME_REPORT_CSS =
 .oi .pill.na{background:var(--aac-lit-sunken,#EEF0F3);color:var(--slate);border:1px dashed var(--aac-lit-dash,#BFC4CC)}
 .oi .pill.ne{background:var(--gold-l);color:var(--aac-lit-amber-ink-8a5a12,#8A5A12)}
 .oi .tscroll{overflow-x:auto}
+.oi .ccounts{display:flex;flex-wrap:wrap;gap:2px 14px}
 .oi table.crit{width:100%;border-collapse:collapse;margin:0;font-size:12.5px}
 .oi table.lines table.crit th,.oi table.crit th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:1px solid var(--navy);padding:5px 8px}
 .oi table.lines table.crit td,.oi table.crit td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
@@ -238,6 +239,7 @@ export const OUTCOME_REPORT_CSS =
 .oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 @media (min-width:821px){.oi table.rules th{white-space:nowrap}}
 @media screen and (max-width:600px){
+.oi table.lines th,.oi table.lines td{padding-left:4px;padding-right:4px}
 .oi .tscroll > table.crit.pft{display:block}
 .oi table.pft > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .oi table.pft > tbody,.oi table.pft > tbody > tr:not(.x-detail),.oi table.pft > tbody > tr > td{display:block;min-width:0}
@@ -291,7 +293,7 @@ ${S} .oi .sec.rp{padding: 0;}
 ${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
 ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
 /* The outcome opens with its three conversation totals: the one line before the banner, its numbers large (inline only: the core frame allows nothing else there). */
-${S} .oi .ccounts{display: flex; flex-wrap: wrap; gap: 2px 14px; grid-column: 1 / -1; order: 10; font-size: var(--rpt-fs-xs); color: var(--rpt-muted); margin: 2px 0 0;}
+${S} .oi .ccounts{grid-column: 1 / -1; order: 10; font-size: var(--rpt-fs-xs); color: var(--rpt-muted); margin: 2px 0 0;}
 ${S} .oi .ccounts b{font-variant-numeric: tabular-nums; font-size: var(--rpt-fs-sm);}
 ${S} .oi .cc-met b{color: var(--rpt-ok);}
 ${S} .oi .cc-missed b{color: var(--rpt-bad);}
@@ -316,6 +318,8 @@ ${S} .oi table.rules td.n .nof{white-space: nowrap;}
   ${S} .conv-h .cwhy{display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;}
   ${S} .oi .ccounts{gap: 0 8px; font-size: 11px;}
   ${S} details.lv2.conv > summary.conv-h{padding: 6px 10px; gap: 4px 8px;}
+  /* The conversations table's counts ("48 of 50") stay whole inside the page. */
+  ${S} .oi table.lines > thead > tr > th, ${S} .oi table.lines > tbody > tr > td{padding-left: 4px; padding-right: 4px;}
 }
 ${S} tr.rule td.n .cv-ev summary, ${S} tr.rule details.line > summary{font-size: var(--rpt-fs-xs);}
 /* The three totals are the opening's headline; the tiles repeat them (#2416 C). */

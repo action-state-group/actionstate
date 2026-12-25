@@ -1062,16 +1062,18 @@ ${S} :is(.cv-shell-bar, .cv-banner-detail)::before{content: none !important; dis
 @media print{body:has(.cv-counts[data-exceptions]){zoom: 0.8;}${S}:has(.cv-counts[data-exceptions]) :is(.cv-nav, details.conv, [data-section="rules"], [data-section="lines"], [data-core-strip], .cv-charts, details[data-drill], [data-region="L2"], [data-region="L2-core"], .vs-pick, .vs-convs, .tier-note, .sc-gaps, .aac-banner[data-case-set]){display: none !important;}}
 [data-one-day] .vs-pick label:has(input[value="day"]){display: none;}
 ${S} .cv-convs-fold > summary{cursor:pointer;font-weight:700;font-size:1.1em;margin:0 0 8px;}
-${S} .cv-nav{display:flex;gap:4px 16px;flex-wrap:wrap;margin:0 0 8px;font-size:var(--rpt-fs-sm);}
+.cv-nav{display:flex;gap:4px 16px;flex-wrap:wrap;margin:8px 0;}
+${S} .cv-nav{margin:0 0 8px;font-size:var(--rpt-fs-sm);}
 ${S} .cv-nav a{font-weight:600;text-decoration:none;}
 ${S} .cv-labels{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;}
 ${S} .cv-label{border:1px solid var(--rpt-line);border-radius:999px;padding:2px 10px;font-size:var(--rpt-fs-xs);}
 ${S} .cv-label small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
 ${S} .cv-status-line{padding:6px 12px;gap:2px 10px;font-size:14px;line-height:1.3;}
 ${S} .cv-status-line :is(img,svg){max-height:22px;width:auto;}
-${S} .cv-status-items{display:inline-flex;flex-wrap:wrap;gap:2px 14px;}
+.cv-status-items{display:inline-flex;flex-wrap:wrap;gap:2px 14px;}
+.cv-status-item small{margin-right:4px;text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
 ${S} .cv-status-item[data-failed]{color:var(--rpt-bad);font-weight:600;}
-${S} .cv-status-item small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
+${S} .cv-status-item small{color:var(--rpt-muted);}
 ${S} .cv-status-toggle{font:inherit;font-size:var(--rpt-fs-xs);color:inherit;background:none;border:0;padding:2px 4px;text-decoration:underline;cursor:pointer;margin-left:auto;}
 @media print{${S} .cv-status-toggle{display:none;}${S} .cv-status-line ~ :is(.cv-banner-detail, .cv-witness-notice)[hidden]{display:block !important;}}
 ${S} .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}

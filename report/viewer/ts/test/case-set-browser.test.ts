@@ -925,6 +925,109 @@ describe.skipIf(executablePath === undefined)(
       expect(input).not.toContain("the reasons of");
     });
 
+    // A page that cuts its numbers on a phone does not ship: at 393 px every
+    // table of the report, an opened conversation's rules with the judge's
+    // notes among them, is read without scrolling sideways.
+    it("fits 393 px with every conversation opened", async () => {
+      const { bundle, options } = await nested({ cases: 2 });
+      const file = join(directory, `page-${count++}.html`);
+      writeFileSync(
+        file,
+        emitEvidenceGraphHtml(bundle, runtime, {
+          bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(options)});`,
+        }),
+      );
+      const context = await browser.newContext({
+        viewport: { width: 393, height: 852 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto(pathToFileURL(file).href);
+        await page.waitForSelector("[data-viewset]", { state: "attached" });
+        await openEverything(page);
+        const wide = await page.evaluate(() => ({
+          page: document.documentElement.scrollWidth,
+          // The space between the page's navigation links.
+          navGap: (() => {
+            const [a, b] = [...document.querySelectorAll(".cv-nav a")].map(
+              (e) => e.getBoundingClientRect(),
+            );
+            return b!.left - a!.right;
+          })(),
+          // Neighbouring labelled values are on lines of their own or well
+          // apart: the pairs that are neither.
+          joined: [".cv-status-items", ".ccounts"].flatMap((selector) =>
+            [...document.querySelectorAll(selector)].flatMap((box) => {
+              const at = [...box.children].map((e) =>
+                e.getBoundingClientRect(),
+              );
+              return at.slice(1).flatMap((next, i) => {
+                const prev = at[i]!;
+                const own = next.top >= prev.bottom - 1;
+                return next.width === 0 || own || next.left - prev.right >= 8
+                  ? []
+                  : [box.textContent];
+              });
+            }),
+          ),
+          counted: document.querySelectorAll(".cv-status-item, .ccounts > *")
+            .length,
+          notes: document.querySelectorAll("[data-criteria-table] td.rat")
+            .length,
+          tables: [
+            ...document.querySelectorAll<HTMLElement>(
+              "table.lines, .tscroll, table.crit",
+            ),
+          ]
+            .filter((e) => e.clientWidth > 0)
+            .map((e) => [e.className, e.scrollWidth - e.clientWidth])
+            .filter(([, over]) => (over as number) > 1),
+        }));
+        expect(wide.navGap).toBeGreaterThanOrEqual(8);
+        expect(wide.counted).toBeGreaterThan(6);
+        expect(wide.joined).toEqual([]);
+        expect(wide.notes).toBeGreaterThan(0);
+        expect(wide.tables).toEqual([]);
+        expect(wide.page).toBeLessThanOrEqual(393);
+      } finally {
+        await context.close();
+      }
+    });
+
+    // The notice a settlement report puts first in its body
+    // (report/go/settlement_page.go) sits in the report's own column.
+    it.each([
+      [393, 28, 365],
+      [1280, 128, 1152],
+    ])(
+      "keeps a settlement report's notice in the column at %i px",
+      async (width, left, right) => {
+        const { bundle } = await nested({ cases: 1 });
+        const file = join(directory, `page-${count++}.html`);
+        writeFileSync(
+          file,
+          emitEvidenceGraphHtml(bundle, runtime).replace(
+            /<body[^>]*>/u,
+            '$&<div class="aac-banner" data-settlement-shared role="status"><strong>Notice</strong></div>',
+          ),
+        );
+        const context = await browser.newContext({
+          viewport: { width, height: 852 },
+        });
+        try {
+          const page = await context.newPage();
+          await page.goto(pathToFileURL(file).href);
+          const box = await page
+            .locator("[data-settlement-shared]")
+            .boundingBox();
+          expect(Math.round(box!.x)).toBe(left);
+          expect(Math.round(box!.x + box!.width)).toBe(right);
+        } finally {
+          await context.close();
+        }
+      },
+    );
+
     it("tells a pin read from a report apart from the one the producer states on the claim", async () => {
       const { bundle, options } = await nested({ cases: 2 });
       const seen = await openDeep(bundle, options);

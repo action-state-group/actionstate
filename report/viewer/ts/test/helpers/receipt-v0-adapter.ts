@@ -482,6 +482,7 @@ const outcomes = (v: unknown): unknown[] =>
         .filter((c) => isObj(c) && c["name"] !== "witnesses")
         .map((c) => (c as Obj)["outcome"])
     : [];
+const witnessNotRun = (v: unknown) => isObj(v) && v["witness_not_run"] === true;
 const allAlike = (v: unknown) =>
   outcomes(v).length > 1 && outcomes(v).every((o) => o === outcomes(v)[0]);
 
@@ -499,7 +500,8 @@ const WHEN: Record<string, (state: unknown) => boolean> = {
     ran(v) > 0,
   "verify.reported": (v) => ran(v) === 0,
   // "all <outcome>" needs every check to have that outcome; one check, or a mixed list, is said check by check.
-  "verify.checks_all": (v) => allAlike(v),
+  "verify.checks_all": (v) => allAlike(v) && !witnessNotRun(v),
+  "verify.checks_all_witness_not_run": (v) => allAlike(v) && witnessNotRun(v),
   "verify.check_one": (v) => ran(v) > 0,
   // The sealed report's own check.
   "summary.sealed": (v) =>

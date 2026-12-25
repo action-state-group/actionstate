@@ -1,0 +1,11 @@
+# The 0.47.0 hand run's layout findings (#3104): the Evidence-status line's
+# labels are spaced, the section links are spaced, and the conversations
+# table's cells are narrower by 4 px so its counts stay inside a phone page.
+report-airline-week-1280-dark
+report-airline-week-1280-light
+report-airline-week-1440-dark
+report-airline-week-1440-light
+report-airline-week-393-dark
+report-airline-week-393-light
+report-outcomes-393-dark
+report-outcomes-393-light

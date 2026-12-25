@@ -111,6 +111,14 @@ describe.skipIf(executablePath === undefined)(
       const tiles = await page.locator(".ck .tiles").boundingBox();
       expect(tiles!.y + tiles!.height).toBeLessThanOrEqual(height);
       expect(await sideways()).toBeLessThanOrEqual(0);
+      // A section is ruled off above, never boxed: its text would sit on the box.
+      expect(
+        await page.evaluate(() =>
+          [...document.querySelectorAll(".ck details.lv")].map(
+            (d) => getComputedStyle(d).borderLeftWidth,
+          ),
+        ),
+      ).toEqual(expect.not.arrayContaining(["1px"]));
       // Rows open one level.
       expect(await page.locator(".ck details details").count()).toBe(0);
       expect(await page.locator(".ck details[open]").count()).toBe(0);

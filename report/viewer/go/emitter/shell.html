@@ -437,6 +437,12 @@
         color: var(--aac-warn);
         background: var(--aac-warn-bg);
       }
+      /* A settlement report's notice is the body's first child: the report's own column. */
+      :where(body > [data-settlement-shared], body > [data-settlement-owner]) {
+        box-sizing: border-box;
+        width: min(100% - 56px, 1080px - 56px);
+        margin: 12px auto 1rem;
+      }
       @media (max-width: 760px) {
         :where(table) {
           display: block;
