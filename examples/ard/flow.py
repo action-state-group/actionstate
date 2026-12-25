@@ -166,6 +166,20 @@ def card_request(asked_at: datetime) -> dict:
             "coverage": {"min_freshness": _utc(asked_at)}, "nonce": os.urandom(16).hex()}
 
 
+def read_card_request(sent: str) -> dict:
+    """The request a buyer handed the seller, only when it is exactly the one :func:`card_request` asks, in the
+    canonical bytes ``deal node request`` writes. ``deal respond`` answers other requests too (a deal's records, the
+    adjudicator's copy) and this wire kind asks for none of them, so anything else is a ValueError."""
+    doc = json.loads(sent)
+    if not (isinstance(doc, dict) and set(doc) == {"profile", "derivation", "subject", "coverage", "nonce"}
+            and doc["profile"] == "evidence-interop/0" and doc["derivation"] == pt.CARD_DERIVATION
+            and doc["subject"] == {"full_history": None} and set(doc["coverage"]) == {"min_freshness"}
+            and json.dumps(doc, sort_keys=True, separators=(",", ":")) == sent):
+        raise ValueError("not a History card request")
+    datetime.fromisoformat(doc["coverage"]["min_freshness"])
+    return doc
+
+
 def card_ready(bundle: Path, request: dict) -> bool:
     """Whether the seller's published card already meets the request's floor: until it does, ``deal respond`` would
     refuse (``coverage_unsatisfiable``) and record that, so the seller answers only once its scheduled stamp is there."""
@@ -477,8 +491,9 @@ class SellerAgent:
                 doc = json.loads(f.read_text())
                 buyer, key, sent = doc["buyer"], doc["key_id"], doc["request"]
                 wire.check_names(deal_id, name=buyer)
+                asked = read_card_request(sent)
                 published = stage_dir(self.home) / "cards" / f"{self.name}.json"
-                if not published.is_file() or not card_ready(published, json.loads(sent)):
+                if not published.is_file() or not card_ready(published, asked):
                     continue
                 request, reply = Path(self.party.tmp("card-request.json")), Path(self.party.tmp("card-reply.json"))
                 request.write_text(sent)

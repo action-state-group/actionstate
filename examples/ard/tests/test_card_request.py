@@ -69,3 +69,25 @@ def test_the_sellers_loop_answers_only_once_its_published_card_is_new_enough(tmp
     assert reply.is_file() is answered
     if answered:
         assert flow.card_answer(maya, "alder", record, reply, agent.party.key_id)["derivation"] == pt.CARD_DERIVATION
+
+
+@pytest.mark.parametrize("change", [
+    {"derivation": "standard_history/1"},
+    {"subject": {"correlation": "deal-0000000000000001"}},
+    {"derivation": "deal_adjudicator_copy/1", "subject": {"correlation": "deal-0000000000000001"}},
+    {"coverage": {"min_freshness": "2020-01-01T00:00:00Z", "expected_pin": "0" * 64}},
+    {"deadline": "2030-01-01T00:00:00Z"},
+])
+def test_the_seller_answers_no_other_request_on_this_wire_kind(change):
+    good = flow.card_request(datetime.now(timezone.utc))
+    bytes_of = lambda doc: json.dumps(doc, sort_keys=True, separators=(",", ":"))
+    assert flow.read_card_request(bytes_of(good)) == good
+    with pytest.raises(ValueError):
+        flow.read_card_request(bytes_of({**good, **change}))
+
+
+def test_a_request_with_a_repeated_member_is_not_answered():
+    good = json.dumps(flow.card_request(datetime.now(timezone.utc)), sort_keys=True, separators=(",", ":"))
+    twice = good.replace('"derivation":', '"derivation":"deal_adjudicator_copy/1","derivation":', 1)
+    with pytest.raises(ValueError):
+        flow.read_card_request(twice)
