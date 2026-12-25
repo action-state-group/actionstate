@@ -114,6 +114,52 @@ describe.skipIf(executablePath === undefined)(
       120_000,
     );
 
+    it.each([393, 768, 1280])(
+      "breaks no ordinary word mid-word at %i px beside an unbroken id",
+      async (width) => {
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+        });
+        try {
+          const page = await context.newPage();
+          await page.goto(pathToFileURL(file).href);
+          await page.waitForSelector('table[data-claims="rows"]');
+          const measured = await page.evaluate(() => {
+            const table = document.querySelector('table[data-claims="rows"]')!;
+            const walker = document.createTreeWalker(
+              table,
+              NodeFilter.SHOW_TEXT,
+            );
+            const broken: string[] = [];
+            let words = 0;
+            for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+              for (const m of n.textContent!.matchAll(/[^\s-]+/g)) {
+                if (m[0].includes("unbroken")) continue;
+                const range = document.createRange();
+                range.setStart(n, m.index);
+                range.setEnd(n, m.index + m[0].length);
+                words++;
+                if (range.getClientRects().length > 1) broken.push(m[0]);
+              }
+            }
+            return {
+              words,
+              broken,
+              page: document.documentElement.scrollWidth,
+              table: table.getBoundingClientRect().right,
+            };
+          });
+          expect(measured.words).toBeGreaterThan(10);
+          expect(measured.broken).toEqual([]);
+          expect(measured.page).toBeLessThanOrEqual(width);
+          expect(measured.table).toBeLessThanOrEqual(width);
+        } finally {
+          await context.close();
+        }
+      },
+      120_000,
+    );
+
     it("fits 393 px, every cell inside the screen", async () => {
       const context = await browser.newContext({
         viewport: { width: 393, height: 852 },
