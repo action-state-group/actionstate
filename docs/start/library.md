@@ -19,7 +19,7 @@ That gives you `capsulectl`. Then a folder for this run, with the library:
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
-mkdir -p ~/capsule-library && cd ~/capsule-library
+DIR=$HOME/capsule-library-$(date +%Y%m%d-%H%M%S) && mkdir -m 700 "$DIR" && cd "$DIR"
 python3 -m venv .venv && . .venv/bin/activate
 pip install -q capsule-evidence opentelemetry-sdk
 ```
@@ -27,13 +27,13 @@ pip install -q capsule-evidence opentelemetry-sdk
 ## 2. A signing key
 
 ```bash
-python -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey as K
+(umask 077; python -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey as K
 from cryptography.hazmat.primitives import serialization as s
-open("key.pem","wb").write(K.generate().private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption()))'
+open("key.pem","wb").write(K.generate().private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption()))')
 export CAPSULE_SIGNING_KEY_PATH=$PWD/key.pem
 ```
 
-`key.pem` is private: do not send it or commit it.
+`key.pem` is private: do not send it or commit it. Each run of this page makes its own folder and key.
 
 ## 3. Add the exporter
 

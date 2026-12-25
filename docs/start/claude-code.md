@@ -62,7 +62,7 @@ In a project of yours, start a session with these settings added, and ask for so
 "Read README.md and tell me its first line". Then quit.
 
 ```bash
-cd ~/my-project
+cd "$HOME/my-project" &&
 claude --settings "$DIR/settings.json"
 ```
 
@@ -75,12 +75,13 @@ ahead, so look at the log rather than assume.
 ```bash
 cd "$DIR"
 capsulectl cll checkpoint create --profile $PROFILE | jq .checkpoint
-ID=$(capsulectl cll list --profile $PROFILE | jq -r '.entries[-1].capsule_id')
-capsulectl bundle --profile $PROFILE --root $ID --out bundle.json > /dev/null
-capsulectl verify --bundle bundle.json | jq '{verdict, say}'
+ID=$(a=0; while page=$(capsulectl cll list --profile $PROFILE --limit 1000 --after $a) && [ "$(printf %s "$page" | jq '.entries|length')" -gt 0 ]
+  do printf %s "$page" | jq -r '.entries[-1].capsule_id'; a=$(printf %s "$page" | jq .next_after); done | tail -1)
+B=bundle-$(date +%H%M%S).json
+capsulectl bundle --profile $PROFILE --root "$ID" --out $B > /dev/null && capsulectl verify --bundle $B | jq '{verdict, say}'
 ```
 
-**Expect:** `"verdict": "VALID"`. The bundle holds the last record and the one it follows from (the call's plan and its
-outcome). `say` names one extension, `producer-key/v1`, that this command does not interpret. `VALID` means they are
+**Expect:** `"verdict": "VALID"`. The bundle holds the last record and what it follows from: for a call that ran, its plan
+and its outcome; a call that was refused may leave only the plan. `say` names one extension, `producer-key/v1`, that this command does not interpret. `VALID` means they are
 unchanged since they were signed and are in the log at the checkpoint. It does not show that every call was recorded,
 and nobody outside your machine has vouched for the log.

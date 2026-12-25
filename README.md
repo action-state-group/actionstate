@@ -17,7 +17,7 @@ answer for what those agents did. Records are
 
 ## Start from what you use
 
-Each ends in a record you verify yourself:
+The first three end in a bundle you check with `capsulectl`:
 
 - [A Python library with OpenTelemetry](docs/start/library.md)
 - [Claude Code](docs/start/claude-code.md)
