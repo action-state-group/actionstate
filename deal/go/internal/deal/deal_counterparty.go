@@ -301,7 +301,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 		switch {
 		case kind == "approval" && ev.Approval != nil:
 			// The user's own yes only: a standing authority's is none.
-			if on := checked[ev.Approval.Check]; on != "" && !saidNo[ev.Approval.Check] && ev.Approval.Proceed && ev.Approval.Reason == "" && ev.Approval.Approver != "standing_intent" {
+			if on := checked[ev.Approval.Check]; on != "" && !saidNo[ev.Approval.Check] && ev.Approval.Proceed && ev.Approval.Reason == "" && ev.Approval.Approver == "user" {
 				m.paidOn = append(m.paidOn, siteEvent{site: on, deal: id, at: ev.At})
 			}
 		case kind == "open" && ev.Open != nil:
@@ -341,8 +341,8 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 				asked = append(asked, p)
 			}
 			if on := ev.Check.Site; on != "" {
-				// A yes names its check by Capsule id, or by record digest where there is none.
-				checked[cli.FirstNonEmpty(st.CapsuleID, st.Digest)] = on
+				// A yes names its check as cited: by Capsule id or record digest, or by local id on x-deal-v1.
+				checked[cited] = on
 				if slices.ContainsFunc(ev.Check.Differences, func(d dealDifference) bool { return d.Rule == "payee_or_contact_changed" && d.Field == "domain" }) {
 					m.holds = append(m.holds, siteEvent{site: on, deal: id, at: ev.At})
 				}

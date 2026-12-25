@@ -1,0 +1,1 @@
+- The user's yes to a payment on an x-deal-v1 deal now lifts the hold on its website; it was never counted. An answer without the user's own words no longer lifts a hold on any deal (actionstate#3255).
