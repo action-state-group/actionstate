@@ -602,7 +602,12 @@ export function layoutCheckedOverview(
   const failedChecks = [...checks].filter(
     (li) => li.dataset.checkStatus === "fail",
   );
-  if (failedChecks.length > 0) {
+  // The list under the count holds that many: where the page's own list
+  // already does, the numbered checks are not said a second time.
+  const listed = result.querySelectorAll(
+    'ul[data-checks="failed"] > li',
+  ).length;
+  if (failedChecks.length > 0 && listed !== failed) {
     const list = make("ul", "cv-over-failed");
     list.dataset.failedChecks = "";
     for (const li of failedChecks) {
@@ -785,14 +790,18 @@ export function layoutLadderOverview(root: HTMLElement): void {
     for (const li of items) ul.append(make("li", "", title(li)));
     return ul;
   };
+  // With no rung failed, what the page's own list names is what failed.
+  const ownFailed = root.querySelector('ul[data-checks="failed"]');
+  const failedCount = failed.length || (ownFailed?.children.length ?? 0);
+  box.dataset.failed = String(failedCount);
   if (failed.length > 0)
     result.append(make("h4", "", word("failed-here")), list(failed, "failed"));
   const totals = make("div", "cv-over-totals");
   for (const [key, value, label] of [
-    ["run", passed.length + partial.length + failed.length, word("run")],
+    ["run", passed.length + partial.length + failedCount, word("run")],
     ["passed", passed.length, word("passed")],
     ["partial", partial.length, word("partial")],
-    ["failed", failed.length, word("failed")],
+    ["failed", failedCount, word("failed")],
   ] as const) {
     if (key === "partial" && value === 0) continue;
     const part = make("div", "");
@@ -802,10 +811,10 @@ export function layoutLadderOverview(root: HTMLElement): void {
   }
   result.append(totals);
   // What the page's own lists say failed is above the folds too.
-  lift(result, root.querySelector('ul[data-checks="failed"]'));
+  if (failed.length === 0) lift(result, ownFailed);
   const reading = root.querySelector('ul[data-checks="capsulectl"]');
   if (verifierFailed(reading)) {
-    box.dataset.failed = String(failed.length + 1);
+    box.dataset.failed = String(failedCount + 1);
     lift(result, reading);
   }
   box.append(result);

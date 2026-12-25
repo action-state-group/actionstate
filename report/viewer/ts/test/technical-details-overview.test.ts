@@ -268,6 +268,32 @@ describe("what the overview lifts and counts (actionstate#3307)", () => {
     expect(page.querySelector("dd[data-bundle-digest]")).not.toBeNull();
   });
 
+  it("lists as many failures as it counts", () => {
+    const page = dom(
+      list("failed", "<li>contents</li><li>closure</li>") +
+        "<ol><li data-check-status='fail'>Closure</li></ol>",
+    );
+    layoutCheckedOverview(page, {
+      digest: undefined,
+      command: undefined,
+      pageFailed: 1,
+    });
+    const box = page.querySelector<HTMLElement>("[data-overview]")!;
+    expect(box.querySelector('[data-total="failed"] strong')!.textContent).toBe(
+      "2",
+    );
+    expect(box.querySelectorAll(".cv-over-result li")).toHaveLength(2);
+
+    const ladder = dom(
+      "<ol><li data-rung='1' data-rung-status='PASS'></li></ol>" +
+        list("failed", "<li>x</li><li>y</li>"),
+    );
+    layoutLadderOverview(ladder);
+    expect(
+      ladder.querySelector('[data-total="failed"] strong')!.textContent,
+    ).toBe("2");
+  });
+
   it("offers a deal's page command before the downloaded proof's", () => {
     const root = dom(
       "<ol><li data-rung='1' data-rung-status='PASS'></li></ol>" +
