@@ -867,7 +867,7 @@ if [[ "$SEAL" -eq 1 ]]; then
   checked=$?
   set -e
   cat "$WORK/report-check.json"
-  verdict=$(jq -r '"\(.page) \(.verification)"' "$WORK/report-check.json" 2>/dev/null || true)
+  verdict=$(jq -r '"\(.page) \(.bundle_verification // .verification)"' "$WORK/report-check.json" 2>/dev/null || true)
   if [[ "$checked" -ne 0 || "$verdict" != "match VALID" ]]; then
     cat "$WORK/report-check.err" >&2
     mv "$PAGE" "$WORK/report.html"

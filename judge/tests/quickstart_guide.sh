@@ -212,7 +212,7 @@ run_pack() {
   [[ -s "./$name/report.html" ]] || fail "$name: no page handed over"
   # the page is the sealed one (--seal checked it); a changed copy must not match the seal
   "$CTL" book report check --profile tau2 --page "./$name/report.html" >"$work/$name.check" || fail "$name: report check: $(cat "$work/$name.check")"
-  jq -e '.page == "match" and .verification == "VALID"' "$work/$name.check" >/dev/null || fail "$name: report check: $(cat "$work/$name.check")"
+  jq -e '.page == "match" and (.bundle_verification // .verification) == "VALID"' "$work/$name.check" >/dev/null || fail "$name: report check: $(cat "$work/$name.check")"
   python3 - "./$name/report.html" "$work/$name.tampered.html" <<'PYEOF'
 import sys
 b = open(sys.argv[1], "rb").read()

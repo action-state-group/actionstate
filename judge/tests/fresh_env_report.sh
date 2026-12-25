@@ -113,7 +113,7 @@ python3 "$REPO/judge/run_case_set.py" --profile report --spec "$REPO/compiler/sp
 cp "$work/run/report.html" "$work/report.html"
 "$CTL" book report check --profile report --page "$work/report.html" >"$work/check.json" \
   || fail "report check refuses the handed-over page: $(cat "$work/check.json")"
-[[ $(jq -r '"\(.page) \(.verification)"' "$work/check.json") == "match VALID" ]] \
+[[ $(jq -r '"\(.page) \(.bundle_verification // .verification)"' "$work/check.json") == "match VALID" ]] \
   || fail "report check does not say match VALID: $(cat "$work/check.json")"
 printf 'report check: %s\n' "$(jq -c . "$work/check.json")"
 

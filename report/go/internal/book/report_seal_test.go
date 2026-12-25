@@ -106,6 +106,9 @@ func TestReportSealMismatchesAChangedPageWhileTheEvidenceStillVerifies(t *testin
 		assert.Equal(t, "stored state conflicts with the selected target or identity: this page matches no page the book sealed for this report (SHA-256 differs)", cli.SafeError(err), name+": the error line names the cause")
 		assert.Equal(t, report.PageMismatch, result.Page, name)
 		assert.Equal(t, "VALID", result.Verification, name+": the embedded evidence is untouched")
+		stdout, _ := invoke(t, "", "report", "check", "--profile", p.Name, "--page", edited)
+		assert.Contains(t, stdout, `"bundle_verification":"VALID"`, name)
+		assert.NotContains(t, stdout, `"verification"`, name+": no bare verdict stands beside a mismatch")
 	}
 }
 

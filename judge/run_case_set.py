@@ -1180,7 +1180,7 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
         bundle, built, page = make()
     if args.seal:
         checked = run(ctl, "book", "report", "check", "--profile", args.profile, "--page", str(built), check=False)
-        if (checked or {}).get("page") != "match" or checked.get("verification") != "VALID":
+        if (checked or {}).get("page") != "match" or checked.get("bundle_verification", checked.get("verification")) != "VALID":  # releases up to 0.45.0 print `verification`
             raise EvidenceUnavailable(f"report check did not match (page and verification: "
                                       f"{json.dumps(checked)[:300]}); the page is not handed over, it stays in {built}")
     built.replace(out)

@@ -233,7 +233,7 @@ if argv[:1] == ["disclose"]:
 if argv[:1] == ["verify"]:
     out({"verdict": "VALID"})
 if verb == ["book", "report", "check"]:
-    out({"page": "mismatch" if os.environ.get("CHECK_MISMATCH") else "match", "verification": "VALID"})
+    out({"page": "mismatch" if os.environ.get("CHECK_MISMATCH") else "match", "bundle_verification": "VALID"})
 if verb == ["book", "report", "build"]:
     if "--help" in argv:
         # capsulectl's flag list; one from before --contract (evidencebook report/contract.go) lists neither flag.
