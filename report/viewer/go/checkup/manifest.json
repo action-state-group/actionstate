@@ -1,0 +1,39 @@
+{
+  "spec_version": "aac.presentation-manifest/v0",
+  "id": "capsuleviewer.report.checkup/v0",
+  "presentation_api": "aac.presentation-api/v0",
+  "runtime_min": "0.1.0",
+  "trust_class": "trusted-executable",
+  "requires": {
+    "bundle_kind": "evidence-bundle/v2",
+    "profiles": [
+      "spec_version:actionstate.checkup/v0"
+    ]
+  },
+  "forbids": {
+    "profiles": [
+      "result_version:evidence-result-v0"
+    ],
+    "extensions": [
+      "composed/v1",
+      "x-deal-v0",
+      "x-history-selection/v0",
+      "x-standard-history/v0"
+    ]
+  },
+  "audiences": [
+    "keep"
+  ],
+  "formats": [
+    "html"
+  ],
+  "fallback": false,
+  "priority": 1,
+  "executable": {
+    "carrier": "module-slot",
+    "script_sha256": "7351b8f19f8875131fb9df86eb528917cb8bbce51dbd81086681559acb4b3dbf",
+    "style_sha256": [
+      "0abd9f67b00245a4c2102d2911b50ef191b292a2ca3e4f1cb4f490735e330a7e"
+    ]
+  }
+}

@@ -99,3 +99,7 @@ export {
   historySelectionModelJson,
   historySelectionModule,
 } from "./history-selection-module.js";
+// The Checkup (capsuleviewer.report.checkup/v0) over an actionstate.checkup/v0
+// record (actionstate#3187). Not registered by default: a host registers it,
+// EvidenceGraph.registerPresentation(EvidenceGraph.checkupModule).
+export { checkupModule } from "./checkup-module.js";

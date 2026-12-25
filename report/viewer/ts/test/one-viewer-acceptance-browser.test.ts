@@ -285,7 +285,8 @@ export async function violations(
         (c.entry.startsWith("receipt ") ||
           c.entry === "contract report" ||
           c.entry === "core (no module)" ||
-          c.entry === "history selection/v0") &&
+          c.entry === "history selection/v0" ||
+          c.entry === "checkup/v0") &&
         shown.core.page.length === 0 &&
         shown.core.capsulectl.length === 0;
       const o = await oracle(c.bundle);
@@ -648,6 +649,7 @@ const ANTI_HARDCODE: Record<string, { test: string } | { issue: string }> = {
   historyViewHtml: { test: "history-view-anti-hardcode.test.ts" },
   "contract report": { test: "contract-report-anti-hardcode.test.ts" },
   "history selection/v0": { test: "history-selection-anti-hardcode.test.ts" },
+  "checkup/v0": { test: "checkup-anti-hardcode.test.ts" },
 };
 
 describe.skipIf(executablePath === undefined)(
