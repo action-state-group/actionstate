@@ -169,6 +169,15 @@ def _counts(v) -> bool:
     return isinstance(v, dict) and all(type(n) is int for n in v.values())
 
 
+def _whole_terms(action: str, terms: dict, counter: bool, standing: dict, asked: dict) -> bool:
+    """A decline carries the standing offer; anything agreed or asked of the owner carries every term, and, unless it
+    is the seller's own counter, exactly the standing offer with the buyer's ask."""
+    if action == "decline":
+        return terms == standing
+    wanted = {**standing, **asked}
+    return set(terms) == set(wanted) and (counter or terms == wanted)
+
+
 def _evaluate(t: OfferTerms, kind: str, r: BuyerRecord, sealed_digest: str | None, mandate_ok: bool,
               months: int | None = None, **more) -> dict:
     """One question to the pack ``t``, pinned to the digest it was loaded with: a pack changed since answers nothing.
@@ -187,7 +196,7 @@ def _evaluate(t: OfferTerms, kind: str, r: BuyerRecord, sealed_digest: str | Non
     else:
         action, terms = a.get("action"), a.get("terms")
         whole = (whole and action in ("agree", "ask_owner", "decline") and _counts(terms)
-                 and set(terms) <= set(more["standing"]) | set(more["asked"])
+                 and _whole_terms(action, terms, a.get("counter"), more["standing"], more["asked"])
                  and isinstance(a.get("reason"), str) and type(a.get("counter")) is bool
                  and (action == "decline" or mandate_ok)
                  and (action != "agree" or (sealed and t.auto_agree is not None and a.get("cites") == t.digest))
