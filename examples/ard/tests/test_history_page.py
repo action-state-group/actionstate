@@ -1169,3 +1169,43 @@ def test_the_sample_line_stands_with_the_other_lines_and_marks_nothing_left_out(
     seen, _ = left_out_page(monkeypatch, tmp_path, p)
     assert seen["lag"].startswith("SAMPLE.") and ("incomplete" in seen["view"]) is incomplete
     assert (seen["lag"] == "SAMPLE.") is not incomplete
+
+
+#: A card's window and times: the samples were made as the history began, on 2026-11-29.
+WINDOW = {"window": {"months": 3}, "since": "2026-11"}
+TIMES = {"first_checkpoint_time": "2026-11-29T09:00:00Z", "anchor_time": "2026-11-29T10:05:00Z"}
+PASSED = {**TIMES, "anchor_time": "2027-06-01T10:05:00Z"}
+UNSURE = {"anchor_time": TIMES["anchor_time"]}
+
+
+@pytest.mark.parametrize("holder, given, as_of, want", [
+    ("becket", None, TIMES, (7, "k", 100.0)), ("becket", None, PASSED, None), ("becket", None, UNSURE, (7, "k", None)),
+    ("maya", None, TIMES, None), ("alder", 15, TIMES, (15, "k", 100.0))],
+    ids=["in the window", "aged out", "cannot tell", "no samples", "a seller's count as given"])
+def test_a_received_card_from_a_backfilled_book_is_drawn_with_its_sample_count(monkeypatch, tmp_path, holder, given, as_of,
+                                                                               want):
+    """#3292: the shared copy of a backfilled buyer's card passes the sample count, so the viewer labels it. When the card
+    cannot show that the samples are still counted, the count goes with no sample boundary: labelled, never split."""
+    seen = {}
+
+    def card_input(file, out, **more):
+        seen.update(more)
+        return {"holder": {}, "machine": {"text": "{}"}}
+
+    monkeypatch.setattr(pages, "BACKFILL", {"becket": 7})
+    monkeypatch.setattr(pages, "_sample_boundary", lambda name: 100.0)
+    monkeypatch.setattr(pages, "_card_time", lambda file: TIMES["anchor_time"])
+    monkeypatch.setattr(pages, "received_card_input", card_input)
+    monkeypatch.setattr(pages, "history_page", lambda view, title, lag=None: "page")
+    monkeypatch.setattr(pages, "write", lambda name, kind, page: tmp_path / "page.html")
+    reader = SimpleNamespace(name="tallbrook", verify=lambda file, report_on_fail: {"verdict": "VALID"})
+    read = SimpleNamespace(file=tmp_path / "card.json", signer="k", card=WINDOW, as_of=as_of)
+    pages.received_card_page(reader, read, holder, [], given)
+    assert seen["sample_deals"] == want
+
+
+def test_real_purchases_are_never_split_off_as_samples_when_the_window_cannot_be_read():
+    """#3292: seven held deals that are all real, on a card with no first checkpoint time: no sample_outcomes."""
+    doc = {"records": [{"capsule_id": "c1", "key_id": "k"}], "disclosures": {"c1": {"agent_input": {**WINDOW,
+           "outcomes": {"of": 7, "held": 7}}}}, "extensions": {"x-standard-history/v0": {"as_of": UNSURE}}}
+    assert pages._hosted_samples_may_remain(doc, 7)

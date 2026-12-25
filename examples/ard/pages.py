@@ -720,38 +720,44 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     return out
 
 
-def _samples_may_remain(card, as_of: dict, n: int) -> bool:
-    """Whether a hosted seller's card may still count its ``n`` sample deals: False only when it can be shown they have
-    left (Sherlock2 on #1056: unreadable means unsure, and unsure hides the totals, as the page does for a card it cannot
-    split). They are made as the seller's history begins (hosted/server.py ``seed_one``), so they are in the card's window
-    while that window starts no later than the history's first checkpoint, and they leave it together. The window starts
-    ``months`` calendar months before the anchor's time, on that month's last day when it is shorter
-    (standard-history-v0 5.1). The two times are the bundle's own, not signed, so the first checkpoint must fall in the
-    month the signed card gives as ``since``. Anything unreadable is True; the card's own count does not matter, since a
-    card whose window has passed the samples may count fewer than ``n`` deals."""
+def _window_holds_samples(card, as_of: dict) -> bool | None:
+    """Whether the card's window still holds the sample deals made as its history began: True or False only when the card
+    shows it, None when anything is unreadable. The samples are made as the history begins (hosted/server.py
+    ``seed_one``, seed.py), so they are in the card's window while that window starts no later than the history's first
+    checkpoint, and they leave it together. The window starts ``months`` calendar months before the anchor's time, on that
+    month's last day when it is shorter (standard-history-v0 5.1). The two times are the bundle's own, not signed, so the
+    first checkpoint must fall in the month the signed card gives as ``since``."""
     card = card if isinstance(card, dict) else {}
     as_of = as_of if isinstance(as_of, dict) else {}
     window = card.get("window")
     if not isinstance(window, dict):
-        return True
+        return None
     if window.get("all") is True:
         return True
     months, first = window.get("months"), as_of.get("first_checkpoint_time")
     stamps = (first, as_of.get("anchor_time"))
     # whole zero-padded UTC times only, as capsulectl writes them (strptime alone also takes "2027-3-3T6:52:0Z")
     if not all(isinstance(t, str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", t, re.ASCII) for t in stamps):
-        return True
+        return None
     try:
         began, end = (datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ") for t in stamps)
     except ValueError:  # a day or an hour that does not exist
-        return True
+        return None
     if not isinstance(months, int) or isinstance(months, bool) or months <= 0 or began > end or card.get("since") != first[:7]:
-        return True
+        return None
     year, month = divmod(end.year * 12 + end.month - 1 - months, 12)
     if year < 1:
-        return True
+        return None
     start = end.replace(year=year, month=month + 1, day=min(end.day, calendar.monthrange(year, month + 1)[1]))
     return start <= began
+
+
+def _samples_may_remain(card, as_of: dict, n: int) -> bool:
+    """Whether a hosted seller's card may still count its ``n`` sample deals: False only when it can be shown they have
+    left (:func:`_window_holds_samples`; Sherlock2 on #1056: unreadable means unsure, and unsure hides the totals, as the
+    page does for a card it cannot split). The card's own count does not matter, since a card whose window has passed the
+    samples may count fewer than ``n`` deals."""
+    return _window_holds_samples(card, as_of) is not False
 
 
 def _hosted_samples_may_remain(doc: dict, n: int) -> bool:
@@ -826,6 +832,10 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
     that was drawn, only when capsulectl found it VALID with its producer signature passing."""
     out = maya.verify(read.file, report_on_fail=True)
     held_from = None
+    if sample_deals is None and seller in BACKFILL:  # a backfilled buyer's card is labelled too (actionstate#3292)
+        present = _window_holds_samples(read.card, read.as_of)
+        sample_deals = None if present is False else BACKFILL[seller]
+        hosted = hosted or present is None  # unsure: labelled, and never split into real and sample outcomes
     if sample_deals and not hosted:  # a hosted seller has no seed record here: received_card_input reads its card
         try:
             held_from = _sample_boundary(seller)
