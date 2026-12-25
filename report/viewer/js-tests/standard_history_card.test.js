@@ -305,6 +305,12 @@ describe("negative: undecided is never drawn as agreed", () => {
       if (o.of) expect(undecided.textContent).toBe(`${o.undecided} we couldn't tell.`);
     }
   });
+  it("sets the agreed total apart from its dot, as the other counts are (0.47.0 hand run)", () => {
+    for (const p of everyPage(l).filter((x) => x.model.state === "card")) {
+      const held = p.host.L0.querySelector('.cv-sh__headline [data-outcome="held"]');
+      if (held) expect(held.nextSibling.textContent).toBe(" ");
+    }
+  });
   it("a card where nothing held draws 0 as agreed and its undecided deals as undecided", () => {
     const p = everyPage(l).find((x) => x.c.name === "all-undecided-own" && x.depth === "L1");
     expect(p.host.L0.querySelector('[data-sh-total="held"]').textContent).toBe("0 of 2");

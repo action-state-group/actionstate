@@ -2271,7 +2271,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4434,7 +4434,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6601,7 +6601,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6966,7 +6966,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 of your records match their seals"
+    "text": "Your one record matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -7107,7 +7107,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -7537,7 +7537,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -7561,7 +7561,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -7589,7 +7589,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -7621,7 +7621,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -7649,7 +7649,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -7681,7 +7681,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -7749,7 +7749,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -7777,7 +7777,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -7801,7 +7801,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -7829,7 +7829,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -8079,7 +8079,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8336,7 +8336,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -8477,7 +8477,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -8805,7 +8805,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -8829,7 +8829,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -8857,7 +8857,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -8889,7 +8889,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -8917,7 +8917,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -8949,7 +8949,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -9017,7 +9017,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -9045,7 +9045,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -9069,7 +9069,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -9097,7 +9097,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -9339,7 +9339,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9604,7 +9604,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -9745,7 +9745,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -10073,7 +10073,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -10097,7 +10097,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -10125,7 +10125,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -10157,7 +10157,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -10185,7 +10185,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -10217,7 +10217,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -10285,7 +10285,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -10313,7 +10313,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -10337,7 +10337,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -10365,7 +10365,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -10607,7 +10607,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12406,7 +12406,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14209,7 +14209,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16012,7 +16012,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16300,7 +16300,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 of your records match their seals"
+    "text": "Your one record matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -16441,7 +16441,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -16928,7 +16928,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -16952,7 +16952,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -16980,7 +16980,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -17012,7 +17012,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -17040,7 +17040,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -17072,7 +17072,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -17140,7 +17140,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -17168,7 +17168,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -17249,7 +17249,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -17277,7 +17277,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -17566,7 +17566,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -17904,7 +17904,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -18045,7 +18045,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -18430,7 +18430,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -18454,7 +18454,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -18482,7 +18482,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -18514,7 +18514,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -18542,7 +18542,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -18574,7 +18574,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -18642,7 +18642,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -18670,7 +18670,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -18751,7 +18751,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -18779,7 +18779,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -19052,7 +19052,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19394,7 +19394,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -19535,7 +19535,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -19920,7 +19920,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -19944,7 +19944,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -19972,7 +19972,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -20004,7 +20004,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -20032,7 +20032,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -20064,7 +20064,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -20132,7 +20132,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -20160,7 +20160,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -20241,7 +20241,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -20269,7 +20269,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -20542,7 +20542,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20915,7 +20915,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 of your records match their seals"
+    "text": "Your one record matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -21056,7 +21056,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -21551,7 +21551,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -21575,7 +21575,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -21603,7 +21603,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -21635,7 +21635,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -21663,7 +21663,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -21695,7 +21695,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -21763,7 +21763,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -21791,7 +21791,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -21872,7 +21872,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -21900,7 +21900,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -22189,7 +22189,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22527,7 +22527,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -22668,7 +22668,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -23053,7 +23053,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -23077,7 +23077,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -23105,7 +23105,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -23137,7 +23137,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -23165,7 +23165,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -23197,7 +23197,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -23265,7 +23265,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -23293,7 +23293,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -23374,7 +23374,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -23402,7 +23402,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -23675,7 +23675,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24017,7 +24017,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -24158,7 +24158,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -24543,7 +24543,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -24567,7 +24567,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -24595,7 +24595,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -24627,7 +24627,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -24655,7 +24655,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -24687,7 +24687,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -24755,7 +24755,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -24783,7 +24783,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -24864,7 +24864,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -24892,7 +24892,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -25165,7 +25165,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25526,7 +25526,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 of your records match their seals"
+    "text": "Your one record matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -25667,7 +25667,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -26154,7 +26154,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -26178,7 +26178,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -26206,7 +26206,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -26238,7 +26238,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -26266,7 +26266,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -26298,7 +26298,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -26366,7 +26366,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -26394,7 +26394,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -26475,7 +26475,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -26503,7 +26503,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -26792,7 +26792,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27130,7 +27130,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -27271,7 +27271,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -27656,7 +27656,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -27680,7 +27680,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -27708,7 +27708,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -27740,7 +27740,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -27768,7 +27768,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -27800,7 +27800,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -27868,7 +27868,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -27896,7 +27896,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -27977,7 +27977,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -28005,7 +28005,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -28278,7 +28278,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28620,7 +28620,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -28761,7 +28761,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -29146,7 +29146,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -29170,7 +29170,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -29198,7 +29198,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -29230,7 +29230,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -29258,7 +29258,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -29290,7 +29290,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -29358,7 +29358,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -29386,7 +29386,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -29467,7 +29467,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -29495,7 +29495,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -29768,7 +29768,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31512,7 +31512,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33115,7 +33115,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34722,7 +34722,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36694,7 +36694,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38536,7 +38536,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40382,7 +40382,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41815,7 +41815,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43175,7 +43175,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44535,7 +44535,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45989,7 +45989,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47439,7 +47439,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48889,7 +48889,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50772,7 +50772,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52602,7 +52602,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54436,7 +54436,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56396,7 +56396,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58226,7 +58226,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60060,7 +60060,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62020,7 +62020,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63850,7 +63850,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -65684,7 +65684,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -67696,7 +67696,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -69543,7 +69543,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -71394,7 +71394,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73406,7 +73406,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75253,7 +75253,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77104,7 +77104,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79076,7 +79076,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80910,7 +80910,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82748,7 +82748,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84401,7 +84401,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85993,7 +85993,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87585,7 +87585,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89161,7 +89161,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90737,7 +90737,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92313,7 +92313,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94039,7 +94039,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95769,7 +95769,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97499,7 +97499,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99689,7 +99689,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101875,7 +101875,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104061,7 +104061,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104412,7 +104412,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 of your records match their seals"
+    "text": "Your one record matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -104553,7 +104553,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -105040,7 +105040,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -105064,7 +105064,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -105092,7 +105092,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -105124,7 +105124,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -105152,7 +105152,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -105184,7 +105184,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -105252,7 +105252,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -105280,7 +105280,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -105361,7 +105361,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -105389,7 +105389,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -105686,7 +105686,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -106075,7 +106075,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -106216,7 +106216,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -106601,7 +106601,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -106625,7 +106625,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -106653,7 +106653,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -106685,7 +106685,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -106713,7 +106713,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -106745,7 +106745,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -106813,7 +106813,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -106841,7 +106841,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -106922,7 +106922,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -106950,7 +106950,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -107231,7 +107231,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107624,7 +107624,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "All 1 records in this copy match their seals"
+    "text": "The one record in this copy matches its seal"
    },
    {
     "at": ".cv-muted",
@@ -107765,7 +107765,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note data-row-detail=",
-    "text": "1 records, none missing between the first and the last"
+    "text": "1 record, so there is no gap to check"
    },
    {
     "at": ".cv-muted",
@@ -108150,7 +108150,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -108174,7 +108174,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -108202,7 +108202,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -108234,7 +108234,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -108262,7 +108262,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -108294,7 +108294,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -108362,7 +108362,7 @@
    },
    {
     "at": ".td-count data-status=NOT_CHECKED",
-    "text": "NOT_CHECKED 1 of 1 records"
+    "text": "NOT_CHECKED 1 of 1 record"
    },
    {
     "at": ".td-note data-rung-note=",
@@ -108390,7 +108390,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -108471,7 +108471,7 @@
    },
    {
     "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT 1 of 1 records"
+    "text": "NOT_PRESENT 1 of 1 record"
    },
    {
     "at": ".td-proves",
@@ -108499,7 +108499,7 @@
    },
    {
     "at": ".td-count data-status=PASS",
-    "text": "PASS 1 of 1 records"
+    "text": "PASS 1 of 1 record"
    },
    {
     "at": "data-countersignatures=",
@@ -108780,7 +108780,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 89408464… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 fc7aaee6… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

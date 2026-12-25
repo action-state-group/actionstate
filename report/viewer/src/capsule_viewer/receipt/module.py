@@ -201,6 +201,11 @@ def _join(parts: Iterable[str]) -> Markup:
     return Markup("").join(parts)
 
 
+def _coded(line: Markup) -> Markup:
+    """*line*, already escaped, with each backtick run as code, as the page script draws it."""
+    return Markup(re.sub(r"`([^`<>]+)`", r'<code class="cv-mono">\1</code>', str(line)))
+
+
 # The rail a sealed action names when no money moved; stated once near the top of the page.
 TEST_RAIL = "simulated"
 # The check the page words as its own single time-stamp sentence (the witness rung), not as a test.
@@ -662,7 +667,7 @@ class UnilateralReceiptModule:
                 for i in r.later
             ]
             if r.may_change and r.as_of:
-                life.append(self._note(self._timed("lifecycle.as_of", r.as_of, text=r.may_change), data_sealed_text="may-change"))
+                life.append(self._note(_coded(self._timed("lifecycle.as_of", r.as_of, text=r.may_change)), data_sealed_text="may-change"))
             out.append(self.kit.section(self.w("section.lifecycle"), *life))
 
         if model.statements:

@@ -36,7 +36,8 @@ def visible_text(html: str) -> str:
 GOLDEN = json.loads((RECEIPTS / "golden-2.snapshot.json").read_text(encoding="utf-8"))
 # deal-view.js printed each instant as its RFC 3339 text; this page says it in words, in UTC (capsule-viewer#373).
 _INSTANT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
-LINES = [_INSTANT.sub(lambda m: plain_time(m.group(0)), " ".join(line.split())) for line in GOLDEN["text"]]
+# A backtick run of a sealed line is a command the page draws as code, without the backticks.
+LINES = [_INSTANT.sub(lambda m: plain_time(m.group(0)), " ".join(line.replace("`", "").split())) for line in GOLDEN["text"]]
 # deal-view.js wrote lines 0 to 49; from 50 on is the vendored AAC viewer's
 # verification page, which deal-view.js did not write.
 DEAL_VIEW = range(0, 50)

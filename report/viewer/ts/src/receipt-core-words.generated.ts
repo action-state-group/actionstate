@@ -85,6 +85,7 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "receipt_page.check.witnesses": "Witness time-stamp",
   "receipt_page.ladder.lede": "One ladder for every record in this file: each rung's status, and how many of the {n} records have it.",
   "receipt_page.ladder.count": "{k} of {n} records",
+  "receipt_page.ladder.count.one": "{k} of {n} record",
   "receipt_page.ladder.records": "records {ids}",
   "receipt_page.ladder.inclusion": "each record's place in the log",
   "receipt_page.content.times_withheld": "The content as recorded matches the digest the record commits to. It is shown here with its record times left out, so what is shown is not exactly what the digest covers.",

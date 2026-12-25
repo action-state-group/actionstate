@@ -140,7 +140,7 @@ def snapshot(html: str) -> dict[str, RecordSnapshot]:
 
 def visible_text(html: str) -> str:
     """Every text node outside the head (of a page or a fragment), whitespace collapsed."""
-    body = html.split("<body", 1)[-1]
+    body = re.sub(r"</?code[^>]*>", "", html.split("<body", 1)[-1])  # inline: no space around a command
     text = unescape(re.sub(r"<[^>]+>", " ", body))
     return re.sub(r"\s+", " ", text).strip()
 

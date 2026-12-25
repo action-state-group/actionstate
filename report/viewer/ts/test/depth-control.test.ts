@@ -381,6 +381,30 @@ describe("the control's edge cases", () => {
     expect(L1.hidden).toBe(true);
   });
 
+  // The one narrow centred receipt card (x-deal-v1) gives the control its
+  // width; a full-width receipt page keeps one left edge (0.47.0 hand run).
+  it.each([true, false])(
+    "takes the receipt card's width only where the page has one (%s)",
+    (card) => {
+      const into = document.createElement("div");
+      const L1 = document.createElement("div");
+      const L2 = document.createElement("div");
+      into.append(L1, L2);
+      installDepthControl({
+        L1,
+        L2,
+        after: null,
+        into,
+        receipt: true,
+        ...(card ? { card: true } : {}),
+        initial: "summary",
+      });
+      const group = into.querySelector<HTMLElement>("[data-depth-control]")!;
+      expect(group.dataset.depthReceipt).toBe("");
+      expect(group.dataset.depthCard !== undefined).toBe(card);
+    },
+  );
+
   it("print opens the levels before a listener added earlier looks at them", async () => {
     let seen: boolean | undefined;
     const earlier = (): void => {
