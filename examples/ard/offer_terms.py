@@ -199,6 +199,7 @@ def _evaluate(t: OfferTerms, kind: str, r: BuyerRecord, sealed_digest: str | Non
                  and _whole_terms(action, terms, a.get("counter"), more["standing"], more["asked"])
                  and isinstance(a.get("reason"), str) and type(a.get("counter")) is bool
                  and (action == "decline" or mandate_ok)
+                 and (not a.get("counter") or action == "ask_owner")  # only the owner can send the seller's own counter
                  and (action != "agree" or (sealed and t.auto_agree is not None and a.get("cites") == t.digest))
                  and (action != "ask_owner" or t.confirm_with_owner))
     if not whole:
