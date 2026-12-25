@@ -43,7 +43,7 @@ Then, either way, a small Goose window opens (the demo's own copy, never your se
 - A privacy screen appears. Untick "Share anonymous usage data" if you like, then click Get Started.
 - With ChatGPT only: open Settings, then Models, and pick `gpt-5.6-sol` (the AI model to use; the one Goose picks first does not work with a ChatGPT account).
 - Type `hello` in the chat. An answer means the model works.
-- Go back to where you pasted the command, which shows `When it has answered, press Return here:`, and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. The model check has passed when `hello` gets an answer; don't press Return before that. Set-up then checks only that a model is chosen, and goes on by itself if no `Not yet:` line follows.
+- Go back to where you pasted the command, which shows `When it has answered, press Return here:`, and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. The model check has passed when `hello` gets an answer; don't press Return before that. Set-up then checks only that a supported provider is chosen, and goes on by itself if no `Not yet:` line follows.
 
 **Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>` (a commit is the code's version number) and end `provider <the one you chose>`, then `Next: "In every terminal" in the RUNBOOK.` If it stops with a message instead, do what it says and run the same line again: it skips what is already done.
 

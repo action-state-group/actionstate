@@ -183,7 +183,9 @@ def test_runbook_quotes_the_slow_witness_line_of_runs_9_and_10():
 
     import desktop_server as ds
     text = " ".join((Path(__file__).resolve().parents[1] / "RUNBOOK.md").read_text().split())
-    assert text.count(ds.SLOW_STAMP_LINE) == 1 and "up to an hour" in ds.SLOW_STAMP_LINE
+    assert text.count(ds.SLOW_STAMP_LINE) == 1
+    run9, run10 = text.split("### Run 9.", 1)[1].split("### Run 10.", 1)
+    assert ds.SLOW_STAMP_LINE in run9 and "The same two delays as in Run 9 are fine here." in run10.split("### Run 11.", 1)[0] and "up to an hour" in ds.SLOW_STAMP_LINE
 
 
 @pytest.mark.parametrize("sent, stamped", [(False, False), (True, False), (True, True)])
@@ -213,6 +215,8 @@ def test_runbook_quotes_the_not_sent_line():
     import desktop_server as ds
     text = " ".join((Path(__file__).resolve().parents[1] / "RUNBOOK.md").read_text().split())
     assert text.count(ds.NOT_SENT_LINE) == 1
+    run9, run10 = text.split("### Run 9.", 1)[1].split("### Run 10.", 1)
+    assert ds.NOT_SENT_LINE in run9 and "The same two delays as in Run 9 are fine here." in run10.split("### Run 11.", 1)[0]
 
 
 def test_a_ruling_line_never_starts_with_the_local_witness_name(monkeypatch):
