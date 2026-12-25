@@ -80,6 +80,7 @@ def test_a_source_is_the_sessions_not_the_files_and_a_grown_log_keeps_its_rows(t
     call("toolu_x", "Read", at="2026-12-25T10:00:00+99:99"),
     {"sessionId": SESSION, "message": {"content": []}},
     {"type": "reply", "sessionId": SESSION, "message": {"content": [{"type": "tool_use"}]}},
+    {"type": "reply", "sessionId": SESSION, "message": {"content": {"type": "tool_use"}}},
     call("a@example.com", "Read"),
 ])
 def test_what_cannot_be_read_is_a_declared_gap(tmp_path, bad):
@@ -95,7 +96,8 @@ def test_an_id_with_the_shape_of_a_card_number_is_written_without_digits(tmp_pat
              for n, i in enumerate(ids)]
     assert tasks[0] != tasks[1] and all(not reader.CARD_SHAPE.search(t) for t in tasks)
     # a value that looks like another's encoding stays apart from it
-    assert reader.identifier("toolu_0000000000000") != reader.identifier("toolu_ggggggggggggg")
+    a = "toolu_0000000000000"
+    assert len({a, reader.identifier(a), reader.identifier(reader.identifier(a)), "toolu_ggggggggggggg"}) == 4
 
 
 def test_a_complete_last_line_without_a_newline_is_read(tmp_path):
@@ -139,6 +141,11 @@ def test_a_session_log_is_never_overwritten(tmp_path):
         with pytest.raises(SystemExit, match="one of the session logs"):
             reader.main([str(log), "--out", str(out)])
     assert log.read_bytes() == before
+    # a hard link to a log, outside the folder, is replaced as a name and the log keeps its bytes
+    (tmp_path / "link.jsonl").hardlink_to(sub)
+    kept = sub.read_bytes()
+    reader.main([str(log), "--out", str(tmp_path / "link.jsonl")])
+    assert sub.read_bytes() == kept and '"kind":"row"' in (tmp_path / "link.jsonl").read_text()
 
 
 def test_the_newest_session_of_the_directory_is_the_default(tmp_path, monkeypatch, capsys):

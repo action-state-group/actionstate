@@ -27,6 +27,7 @@ import os
 import pathlib
 import re
 import sys
+import tempfile
 
 # Lines of another type that repeat a call for the model request they record, so they are not calls of their own.
 REQUEST_RECORDS = {"api-request-blob"}
@@ -68,14 +69,15 @@ def identifier(value: object) -> str:
     the same from pass to pass and different for different values."""
     if not (isinstance(value, str) and IDENTIFIER.fullmatch(value)):
         raise ValueError("not an identifier")
-    if CARD_SHAPE.search(value):
+    if CARD_SHAPE.search(value) or value.startswith("h-"):  # "h-" is the encoding's own, so no value passes as one
         return "h-" + hashlib.sha256(value.encode()).hexdigest().translate(DIGITS_AS_LETTERS)
     return value
 
 
 def holds_a_call(entry: dict) -> bool:
     content = (entry.get("message") or {}).get("content")
-    return isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_use" for b in content)
+    return any(isinstance(b, dict) and b.get("type") == "tool_use"
+               for b in (content if isinstance(content, list) else [content]))
 
 
 def identifier_or_hash(name: str) -> str:
@@ -190,7 +192,11 @@ def main(argv: list[str]) -> None:
         # the session's own log, or anything in its subagents folder (which need not be listable to know that)
         if (a.out.exists() and a.out.samefile(log)) or (log.parent / log.stem / "subagents").resolve() in out.parents:
             raise SystemExit(f"{a.out} is one of the session logs; name another --out")
-    a.out.write_text("".join(json.dumps(x, separators=(",", ":")) + "\n" for x in lines))
+    # written beside --out and moved over it: whatever --out was linked to keeps its own bytes
+    fd, temp = tempfile.mkstemp(dir=a.out.parent, suffix=".tmp")
+    with os.fdopen(fd, "w") as f:
+        f.write("".join(json.dumps(x, separators=(",", ":")) + "\n" for x in lines))
+    os.replace(temp, a.out)
     print(f"{calls} tool calls from {', '.join(map(str, sessions))} -> {a.out}")
 
 
