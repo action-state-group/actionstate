@@ -73,7 +73,7 @@ Built from main (`--main`, needs Go, Node and npm):
 ~/outcome-report/evidencebook-skills/examples/quickstart/setup.sh --main
 ```
 
-A checkout made before evidencebook-skills moved into evidencebook still points at the old repository, which holds no `examples/` folder: run one of the two download commands above once first. It moves the checkout's `origin` to `evidencebook` (the files and their history are carried over, with new commit ids; the folder keeps the name `evidencebook-skills` so existing checkouts and paths keep working) and updates it; the two commands here work after that.
+A checkout made before evidencebook-skills moved into evidencebook still points at the old repository, which holds no `examples/` folder: run one of the two download commands above once first. It moves the checkout's `origin` to `actionstate` (the files and their history are carried over, with new commit ids; the folder keeps the name `evidencebook-skills` so existing checkouts and paths keep working) and updates it; the two commands here work after that. A commit from before this repository's set-up cloned `actionstate` refuses such a checkout when you run its own script: run a download command again instead, with that commit.
 
 The first two blocks run a script from the `main` branch of this repository;
 read it first at

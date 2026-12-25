@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Set up the outcome report quickstart on this machine, once (RUNBOOK.md, "1. Set up, once"; evidencebook-skills#837).
 #
-#   f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
+#   f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
 #   ~/outcome-report/evidencebook-skills/examples/quickstart/setup.sh
 #
 # It checks the tools the runbook needs, clones this repository into ~/outcome-report/evidencebook-skills (or moves an
@@ -23,7 +23,7 @@
 # The whole script is functions, and main runs on the last line: bash reads all of it before running any, so moving the
 # checkout this file lives in cannot change the code that is running, and a download cut short runs nothing.
 
-REPO_URL=${QUICKSTART_REPO_URL:-https://github.com/action-state-group/evidencebook}  # another URL: tests only
+REPO_URL=${QUICKSTART_REPO_URL:-https://github.com/action-state-group/actionstate}  # another URL: tests only
 ORG_URL=${QUICKSTART_ORG_URL:-https://github.com/action-state-group}  # --main's repositories; another URL: tests only
 MAIN_REPOS=(evidencebook)  # the viewer is report/viewer of the evidencebook checkout (evidencebook#1629)
 MAIN_MODE=0
@@ -42,7 +42,11 @@ say() { printf '%s\n' "$*"; }
 # equal; any other URL stays as written behind "url:", so no path can read as a GitHub repository (a stand-in in the tests)
 repo_id() {
   local re='^(https://github\.com/|ssh://git@github\.com/|git@github\.com:)([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$'
-  if [[ $1 =~ $re ]]; then printf 'github:%s/%s\n' "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]%.git}"
+  if [[ $1 =~ $re ]]; then
+    local owner=${BASH_REMATCH[2]} name=${BASH_REMATCH[3]%.git}
+    # this repository's earlier name, which GitHub redirects: a checkout under it keeps its own URL
+    [ "$owner/$name" != action-state-group/evidencebook ] || name=actionstate
+    printf 'github:%s/%s\n' "$owner" "$name"
   else printf 'url:%s\n' "$1"; fi
 }
 stop() {
@@ -87,7 +91,7 @@ own_checkout() {
     || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
 }
 # move_origin <folder> <url>: a checkout made when this code lived in evidencebook-skills has that repository as origin;
-# evidencebook holds the same history, so only the address changes (the move is said, then own_checkout checks as usual)
+# this repository holds the same history, so only the address changes (the move is said, then own_checkout checks as usual)
 move_origin() {
   local dir=$1 url=$2 origin
   [ -e "$dir/.git" ] || return 0
@@ -95,7 +99,7 @@ move_origin() {
   [ "$(repo_id "$origin")" = "github:action-state-group/evidencebook-skills" ] || return 0
   [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
     || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
-  say "Moving $dir to $url (evidencebook-skills is part of evidencebook now) ..."
+  say "Moving $dir to $url (evidencebook-skills is part of actionstate now) ..."
   git -C "$dir" remote set-url origin "$url" || stop "could not change origin of $dir. Move it aside, then run this again."
 }
 checkout_step() {

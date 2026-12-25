@@ -12,6 +12,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1905,3 +1906,11 @@ def test_go_origin_removes_its_module_cache_when_go_cannot_run(monkeypatch):
     with pytest.raises(rsd.Cannot, match="cannot run go list"):
         rsd.go_origin("example.com/m", "v1.0.0")
     assert len(seen) == 1 and not Path(seen[0]).exists()
+
+
+def test_readme_go_store_version_is_the_one_this_repository_builds_against():
+    """The README names one version (evidencebook#2735); it is report/go's requirement, not a number kept by hand."""
+    required = re.search(r"capsule-evidence/go (v\S+)", (REPO / "report/go/go.mod").read_text()).group(1)
+    readme = (REPO / "README.md").read_text()
+    assert re.findall(r"capsule-evidence/go/store@(v[\d.]+)", readme) == [required]
+    assert f"against `capsule-evidence/go` {required}):" in readme
