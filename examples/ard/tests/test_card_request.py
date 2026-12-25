@@ -308,3 +308,10 @@ def test_the_stamp_time_is_the_witnesss_only_when_its_receipt_checks(tmp_path, m
                                                       {"anchor": "a", "anchor_time": "2020-01-01T00:00:00Z"}, "k"))
     reader = type("R", (), {"tmp": lambda self, n: str(tmp_path / n), "verify": lambda self, *a, **k: out})()
     assert flow.fetch_card(tmp_path, reader, "alder", "k", remote=lambda: b"{}").witnessed_at == at
+
+
+def test_the_rule_cannot_be_set_where_the_payment_would_not_ask(monkeypatch):
+    import desktop_server as ds
+
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    assert "nothing was changed" in ds.ard_set_card_rule(True)
