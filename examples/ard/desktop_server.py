@@ -1470,7 +1470,9 @@ def ard_pick(seller: str, said: str = "") -> None:
     sealed as yours, and her payment question says you picked. A seller that is not GO ends here: no deal opens and
     nothing is paid. For a GO seller this same call then goes on to the payment, exactly as ard_pay does: the person's
     dialog is their one confirmation, so call no ard_pay after it, and handle every outcome as ard_pay's description
-    says."""
+    says.
+
+    It can wait up to a minute for the next scheduled checkpoint: tell the person so before you call it."""
     s = session()
     key = _seller_key(seller)
     if SCENARIO == "b":  # the deal agreed at step 5a is what is paid: there is no pick (Codex on #1920)
@@ -1848,11 +1850,13 @@ def _assess_again(s, key: str, price_msat: int) -> None:
     """:func:`buyer.assess_again` for the Buy just pressed; unless it says GO, the earlier assessment is forgotten."""
     if getattr(s, "evidence", None) is None:  # a test's stand-in session, with no search to assess from
         return
+    before = s.assessed.get(key)
     try:
         buyer.assess_again(s.maya, s.evidence.get(key), key, s.keys.get(key), price_msat, s.pack)
     except Exception as exc:  # an assessment that fails leaves no earlier GO either
         with _state_lock:
-            _drop_assessment(s, key)
+            if s.assessed.get(key) is before:  # a newer search's assessment, made while this one waited, stays
+                _drop_assessment(s, key)
         if isinstance(exc, pt.Refused):
             raise Said(str(exc)) from exc
         raise
@@ -1878,6 +1882,8 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
                 with _state_lock:  # her Don't buy or no answer sends nothing, and is recorded and told as it was
                     _still(s, gen, key, assessed=a, picked=picked)
                 _assess_again(s, key, a.price_msat)
+                with _state_lock:  # the wait for the checkpoint takes up to a minute: the pick is read again (#2033)
+                    _still(s, gen, key, assessed=a, picked=picked)
                 if q.held is not None:  # said before the payment it announces, not after it (evidencebook#1832)
                     print(screens.rules_approved(q.held.over_limit))
                     # the skill asks for the reasons after an approval too, and without these lines the agent left them
@@ -2230,7 +2236,9 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     ``laptop-x1-used``). When Becket asks for another item than his search's, pass his words that asked for it as
     ``said``, word for word ("Ask it for its offer on the used laptop."): a deal on it seals those words as his, not his
     search's. Becket's shared History card goes with it, and his signed yes that the listed price is within the
-    per-order limit he set, when it is. Prints the seller's offer, the card rows it read and the terms file it cites."""
+    per-order limit he set, when it is. Prints the seller's offer, the card rows it read and the terms file it cites.
+
+    It can wait up to a minute for the next scheduled checkpoint: tell the person so before you call it."""
     s = session()
     key = _seller_key(seller)
     if key not in s.keys:
@@ -2771,7 +2779,7 @@ def ard_seller_activity() -> None:
     flow.await_entry(sel.home, sel.party, stop, ENTRY_EVERY_S)
     try:  # the witness's stamp is taken before any line below is read, so none of them is a stamp behind (#630)
         if (left := stop - time.monotonic()) >= pt.STAMP_TRY_S:  # an entry wait that used the bound leaves no stamp wait
-            sel.party.wait_checkpoint(min(pt.STAMP_WAIT_S, left))
+            sel.party.wait_checkpoint(min(pt.STAMP_WAIT_S, left), until=stop)
     except pt.Refused as exc:  # what the card or a ruling cannot show yet says so below; the cause goes to the log
         sel.party.log(f"stamp for the activity: {exc!r}")
     entered = _await_ruling_stamps(sel.party, stop)

@@ -156,7 +156,7 @@ class HostedAgent:
     def __init__(self, home: Path, seller: str):
         import party as party_mod
 
-        self.seller, self.last_card, self.card_now, self.last_stamp = seller, float("-inf"), False, float("-inf")
+        self.seller, self.last_card, self.card_now = seller, float("-inf"), False
         self.refused = False  # the witness refused a checkpoint as not continuing its chain (409) during this round
         # building the agent stamps (the witness takes a checkpoint): a refusal there is watched too, and raised before the book is
         # committed. The class methods are wrapped only while the agent is built (one agent is built at a time, under the seller's lock).
@@ -168,6 +168,8 @@ class HostedAgent:
         finally:
             for n, f in saved.items():
                 setattr(party_mod.Party, n, f)
+        # building the agent published a stamped card: a card read in the same request does not wait for a second one
+        self.last_stamp = time.monotonic()
         if self.refused:
             self.refused = False
             self.agent.stop() if hasattr(self.agent, "stop") else None
@@ -241,6 +243,8 @@ class HostedAgent:
         if self.refused:  # before anything is committed or answered: see books.StampRefused
             self.refused = False
             raise bk.StampRefused("the witness refused this book's checkpoint")
+        if (p := getattr(a, "party", None)) is not None:  # a wait for a checkpoint ends inside the request
+            p.deadline = self.deadline - STEP_MARGIN_S
         fresh, self.card_now = self.card_now, False  # a card read asks for a stamp that covers the deals so far
         # at most one such stamp in STAMP_EVERY_S: it holds the seller's one lock and costs a witness round trip, so a reader
         # polling the card cannot starve the guests who are dealing (it reads the current card instead)

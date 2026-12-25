@@ -270,7 +270,7 @@ class SellerAgent:
         self.log: list[str] = self.kept()
         if self.log:  # where this window's own lines start: its agent read the earlier times as wrong (#457's hand run)
             self.log.append(f"{_clock(time.time())}  {REOPENED}")  # about this window, so not kept
-        self._stop = threading.Event()
+        self._stop = self.party.stopping = threading.Event()
         self.threads: list[threading.Thread] = []
         self.b = self.negotiation()
         self.advertise()
@@ -443,7 +443,7 @@ class SellerAgent:
         """Take a checkpoint (``now``: at once, waiting up to :data:`CARD_STAMP_WAIT_S` for the witness to take it;
         otherwise if one is due) and publish the card as of the newest one. A due checkpoint the witness has not taken
         yet leaves the published card in place until it has (:func:`publish_card`), so a buyer reads a card whose
-        time-stamp she can check; an on-demand one is published either way, since it is asked for its new counts."""
+        time-stamp she can check; one waited for is published either way, since it is asked for its new counts."""
         try:
             if now:
                 try:

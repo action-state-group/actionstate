@@ -4,6 +4,7 @@ is cut, not when the witness has taken it; the card waits as the receipt does (`
 from __future__ import annotations
 
 import pathlib
+import threading
 
 import pytest
 
@@ -118,3 +119,48 @@ def test_a_wait_that_sent_or_may_still_send_is_a_slow_witness(monkeypatch, ticks
     left = list(ticks)
     with pytest.raises(pt.WitnessSlow):
         _waited(monkeypatch, lambda: left.pop(0) if len(left) > 1 else left[0])
+
+
+def _clocked(monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "public")
+    clock = [0.0]
+    monkeypatch.setattr(pt.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(pt.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    p = pt.Party.__new__(pt.Party)
+    p.name, p.log = "x", lambda line: None
+    return p, clock
+
+
+@pytest.mark.parametrize("bound", ["until", "deadline"])
+def test_a_callers_own_bound_ends_the_wait_and_its_polls(monkeypatch, bound):
+    """A request's end (hosted) or an answer's bound (the desktop's activity) is not passed by a cadence interval."""
+    p, clock = _clocked(monkeypatch)
+    polls = []
+    p.tick = lambda deadline=None: polls.append(deadline) or {"state": "not_due"}
+    if bound == "deadline":
+        p.deadline = 10.0
+    with pytest.raises(pt.WitnessWaiting):
+        p.wait_checkpoint(30, **({"until": 10.0} if bound == "until" else {}))
+    assert clock[0] == 10.0 and set(polls) == {10.0}
+
+
+def test_a_delivery_another_threads_poll_saw_later_ends_the_wait(monkeypatch):
+    p, _ = _clocked(monkeypatch)
+    answers = iter([{"state": "ticked", "checkpoint": 3, "delivered": []}])
+
+    def tick():
+        out = next(answers, None)
+        if out is None:  # another thread's poll delivered checkpoint 3; this one's own finds nothing due
+            p._delivered, out = 3, {"state": "not_due"}
+        return out
+    p.tick = tick
+    assert p.wait_checkpoint(5)["state"] == "not_due"
+
+
+def test_a_party_whose_window_is_closing_waits_no_longer(monkeypatch):
+    p, _ = _clocked(monkeypatch)
+    p.stopping = threading.Event()
+    p.stopping.set()
+    p.tick = lambda: pytest.fail("polled after the stop")
+    with pytest.raises(pt.Refused, match="closing"):
+        p.wait_checkpoint(30)
