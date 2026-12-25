@@ -1,8 +1,8 @@
 # A report over your own agent's log
 
-In about five minutes: a page that shows, from your own Claude Code session, whether the agent's tool-call log reached
-a book without a gap, and a bundle behind it that `capsulectl verify --bundle` checks. No model is called and no key is
-needed.
+In about five minutes: a page that shows whether what could be read of your own Claude Code session's tool-call log
+reached a book with no gap declared, and a bundle behind it that `capsulectl verify --bundle` checks. No model is called
+and no model API key is needed (the commands make their own signing keys).
 
 **You play both parts here.** A report like this is for two people: the one whose agent ran (the holder) and the one who
 asks them about it (the auditor), who does not take the holder's word for the verdict. Trying it alone, you are both, so
@@ -10,7 +10,8 @@ the commands make two profiles, `own-holder` and `own-auditor`.
 
 **What the pack checks.** [`goose-record-keeping`](../../packs/goose-record-keeping/pack.json) version 0.1.0, despite its
 name not specific to Goose, has three terms: the log was imported, no gap was declared, no row arrived late or was
-refused. It checks that the log reached the book whole, not what your agent did. Packs about what an agent did are the
+refused. It checks what the import could see of the log on its way into the book, not what your agent did: a call that
+was already gone from the log when it was read cannot be noticed. Packs about what an agent did are the
 next step ([actionstate#3310, item 8](https://github.com/action-state-group/actionstate/issues/3310)).
 
 ## What you need
@@ -22,11 +23,13 @@ next step ([actionstate#3310, item 8](https://github.com/action-state-group/acti
 
 ## 1. Install
 
+Skip the first block if you have run this repository's install already.
+
 ```bash
 f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
 ```
 
-It ends with `Set-up is done at ...`. Then:
+It ends with `Set-up is done at ...`. Then (if you set `QUICKSTART_DIR`, enter the checkout under it instead):
 
 ```bash
 cd ~/outcome-report/evidencebook-skills && . .venv/bin/activate
@@ -36,26 +39,29 @@ export T=$PWD/examples/terms-pack-report P=$PWD/packs/goose-record-keeping W=$PW
 
 ## 2. Read your log
 
-Put your folder in the first line, in place of `~/my-project`.
+Put your folder in the first line, in place of `~/my-project`. The reader takes the session last written for that
+folder, with its subagents' logs, from where Claude Code keeps them (`~/.claude/projects/`); it stops if that session
+used no tool. To take another session, name its file after the script: `claude_code_reader.py SESSION.jsonl --out ...`.
 
 ```bash
 PROJECT=~/my-project
-mkdir -p ~/own-log/packs && (cd "$PROJECT" && python3 "$T/claude_code_reader.py" --out ~/own-log/rows.jsonl) && cd ~/own-log
+mkdir ~/own-log && mkdir ~/own-log/packs && (cd "$PROJECT" && python3 "$T/claude_code_reader.py" --out ~/own-log/rows.jsonl) && cd ~/own-log
 ```
 
 **Expect:** `N tool calls from .../<session>.jsonl -> .../rows.jsonl`. The file holds ids, times and tool names: no
-prompt, reply, argument or output.
+prompt, reply, argument or output. If `~/own-log` is already there, `mkdir` stops: it holds an earlier run's keys and
+books, so move it aside under another name first (and see the note under step 3).
 
 ## 3. Put it in the holder's book
 
 ```bash
 for n in holder auditor; do
-  capsulectl key generate --output $PWD/$n.seed > $n.json
-  capsulectl key generate --output $PWD/$n.cseed > $n.cjson
-  capsulectl profile create --name own-$n --type jsonl --jsonl-path $PWD/$n-store \
+  capsulectl key generate --output "$PWD/$n.seed" > $n.json
+  capsulectl key generate --output "$PWD/$n.cseed" > $n.cjson
+  capsulectl profile create --name own-$n --type jsonl --jsonl-path "$PWD/$n-store" \
     --namespace agent --log-id own-$n-log --log book --operator $n \
-    --signing-key-file $PWD/$n.seed --trusted-key "$(jq -r .public_key $n.json)" \
-    --checkpoint-signing-key-file $PWD/$n.cseed \
+    --signing-key-file "$PWD/$n.seed" --trusted-key "$(jq -r .public_key $n.json)" \
+    --checkpoint-signing-key-file "$PWD/$n.cseed" \
     --checkpoint-trusted-key "$(jq -r .public_key $n.cjson)" > /dev/null
   capsulectl store init --profile own-$n > /dev/null
 done
@@ -69,8 +75,13 @@ jq -n --slurpfile p "$P/pack.json" '{document: $p[0], recipients: ["own-auditor"
 **Expect:** `Digested N new host records ...`. The last file is the holder's permission: the auditor may ask by this pack,
 and is shown only the pack's four fields.
 
-The two `.seed` and two `.cseed` files are private keys: do not send them. To run this page again, remove `~/own-log` and
-the two `own-*` files in `~/.config/capsule/profiles/`.
+If the reader could not read part of the log, the `Digested` line counts the gaps: the import is recorded all the same,
+and the report will show "No gap declared" as Missed. If no `Digested` line appears, stop here: the message above says
+why. One import takes at most 12 MiB of rows, about 30,000 tool calls; for a longer session, name a smaller one.
+
+The two `.seed` and two `.cseed` files are private keys: do not send them. To run this page again, move `~/own-log` aside
+and remove the two profiles it made, `own-holder.yaml` and `own-auditor.yaml` under
+`${XDG_CONFIG_HOME:-$HOME/.config}/capsule/profiles/`.
 
 ## 4. Ask, answer, and build the report
 
@@ -105,6 +116,7 @@ and the page says so.
 ## Another host
 
 The book imports `backfill-source-record/v0` lines from any host. Write them with your own reader of its log: the fields
-are in [BACKFILL.md, "Input"](../../plugin/go/BACKFILL.md#input-backfill-source-recordv0). Then start at step 3.
+are in [BACKFILL.md, "Input"](../../plugin/go/BACKFILL.md#input-backfill-source-recordv0). Instead of step 2, run
+`mkdir ~/own-log && mkdir ~/own-log/packs && cd ~/own-log`, write your lines to `rows.jsonl` there, and go on at step 3.
 
 The same flow between two parties, with a declared gap, is [the sample walk-through](README.md).
