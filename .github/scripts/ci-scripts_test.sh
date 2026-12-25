@@ -879,6 +879,27 @@ deal_page() { # want, paths...
 deal_page true deal/go/internal/deal/deal_v1_page.go deal/go/internal/deal/deal_report_judged_test.go deal/go/go.mod \
   examples/tau2-live/report.py examples/ard/tests/test_e2e.py examples/deal_page.py .github/workflows/skills.yml
 deal_page false deal/go/internal/deal/deal_tick.go deal/go/go.sum deal/go/internal/pages/x.go examples/ard/pages.py report/go/go.mod README.md
+# The job's own script, run as each event: its deal_page output, and the mapping that hands it to the other jobs.
+wired "changes publishes deal_page" changes '^      deal_page: \$\{\{ steps\.changes\.outputs\.deal_page \}\}$'
+dp=$(mktemp -d)
+job_of changes | sed -n '/^        run: |$/,$p' | sed -n 's/^          //p' >"$dp/step.sh"
+git init -q "$dp/repo" && mkdir -p "$dp/repo/.github/workflows" "$dp/repo/deal/go"
+cp -R "$here" "$dp/repo/.github/scripts" && cp "$file" "$dp/repo/.github/workflows/skills.yml"
+dp_commit() { git -C "$dp/repo" add . && git -C "$dp/repo" -c user.name=t -c user.email=t@example.org -c commit.gpgsign=false commit -q -m t; }
+dp_commit
+dp_expect() { # event, want, path the pull request changes
+  local got
+  if [[ -n "${3:-}" ]]; then mkdir -p "$dp/repo/$(dirname "$3")" && printf 'x\n' >>"$dp/repo/$3" && dp_commit; fi
+  : >"$dp/out"
+  got=$(cd "$dp/repo" && EVENT=$1 RUNNER_TEMP=$dp GITHUB_OUTPUT=$dp/out GITHUB_STEP_SUMMARY=/dev/null bash -e "$dp/step.sh" >/dev/null 2>&1 && grep '^deal_page=' "$dp/out")
+  if [[ "$got" == "deal_page=$2" ]]; then printf 'ok   skills.yml: %s %s gives deal_page=%s\n' "$1" "${3:-}" "$2"; else
+    printf 'FAIL skills.yml: %s %s: want deal_page=%s, got %s\n' "$1" "${3:-}" "$2" "$got"; fails=$((fails + 1))
+  fi
+}
+dp_expect pull_request true deal/go/go.mod
+dp_expect pull_request false deal/go/go.sum
+for event in push schedule workflow_dispatch; do dp_expect "$event" true; done
+rm -rf "$dp"
 e2e_steps=$(job_of ard-demo | grep -c "^        if: matrix.witness == 'local' && needs.changes.outputs.deal_page == 'true'\$" || true)
 tau2_steps=$(job_of tau2-live | grep -c "^        if: needs.changes.outputs.deal_page == 'true'\$" || true)
 if ((e2e_steps == 3 && tau2_steps == 4)) && ! { job_of ard-demo; job_of tau2-live; } | grep -q "event_name != 'pull_request'"; then

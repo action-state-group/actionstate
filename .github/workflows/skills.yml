@@ -6,8 +6,9 @@ name: skills
 # in this repository's pattern (evidencebook#925): every pull request runs this
 # workflow, the changes job skips the jobs when the pull request touches none of the
 # push paths, and `skills result` is the one check to require (an admin adds it to
-# branch protection). Push to main and the nightly run everything. The end-to-end legs
-# of ard-demo and tau2-live that the source ran only on main and nightly still do.
+# branch protection). Push to main and the nightly run everything. The end-to-end steps
+# of tau2-live and of ard-demo's local leg run on every event but a pull request, and on a pull request
+# that changes the deal's page (the changes job's `deal_page`). ard-demo's hosted leg is nightly and by hand.
 # The jobs that built capsule-engine or evidencebook from their main now build this
 # repository's engine/ and capsulectl/ from the commit under test. scripts/skills-check.sh
 # runs the same commands locally.
