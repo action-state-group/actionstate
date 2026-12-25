@@ -166,3 +166,12 @@ def test_a_log_with_no_tool_call_is_an_error_and_writes_nothing(tmp_path):
     with pytest.raises(SystemExit, match="no tool call found"):
         reader.main([str(log), "--out", str(out)])
     assert not out.exists()
+
+
+def test_a_failed_write_leaves_no_file_behind(tmp_path):
+    log = write(tmp_path / "logs" / "s.jsonl", [call("toolu_a", "Read")])
+    out = tmp_path / "work" / "a-folder"
+    out.mkdir(parents=True)
+    with pytest.raises(OSError):
+        reader.main([str(log), "--out", str(out)])
+    assert [p.name for p in out.parent.iterdir()] == ["a-folder"]

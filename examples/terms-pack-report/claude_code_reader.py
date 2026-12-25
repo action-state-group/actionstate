@@ -194,9 +194,12 @@ def main(argv: list[str]) -> None:
             raise SystemExit(f"{a.out} is one of the session logs; name another --out")
     # written beside --out and moved over it: whatever --out was linked to keeps its own bytes
     fd, temp = tempfile.mkstemp(dir=a.out.parent, suffix=".tmp")
-    with os.fdopen(fd, "w") as f:
-        f.write("".join(json.dumps(x, separators=(",", ":")) + "\n" for x in lines))
-    os.replace(temp, a.out)
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write("".join(json.dumps(x, separators=(",", ":")) + "\n" for x in lines))
+        os.replace(temp, a.out)
+    finally:
+        pathlib.Path(temp).unlink(missing_ok=True)  # already moved, unless writing or moving failed
     print(f"{calls} tool calls from {', '.join(map(str, sessions))} -> {a.out}")
 
 
