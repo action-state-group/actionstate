@@ -614,7 +614,9 @@ func anchorRetiredLog(p cli.Profile, retired retiredLog) (int, error) {
 		// needs, and the hint is shown verbatim. err stays in the chain.
 		return 0, errors.Join(cli.Hint(cli.ErrConflict, "the retired log's checkpoint does not verify: its signature, its log_id, or its signer (which must be one of the profile's checkpoint trusted_keys); nothing was migrated"), err)
 	}
-	tree, err := mmr.New(nil)
+	// A retired cll.jsonl was written with the CLL -02 leaf. Name it: the
+	// module's default for a new tree becomes mmr-profile-01 (evidencebook#3324).
+	tree, err := mmr.NewWithLeafFormat(nil, mmr.LeafFormatCLL02)
 	if err != nil {
 		return 0, err
 	}

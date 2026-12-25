@@ -529,6 +529,9 @@ def open_store(
     # The log's writer lock is taken first and held while the history is
     # open, so no other process writes between reading the artifact store
     # and using it.
+    # No leaf format is named: this store appends entries and never commits a
+    # tree over them, so no leaf is written (evidencebook#3324). Code that does
+    # commit one must name its format.
     cll_jsonl.init(log_path)
     log = cll_jsonl.open(log_path)
     try:
