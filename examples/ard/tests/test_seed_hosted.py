@@ -178,12 +178,14 @@ def test_open_windows_hosted_refuses_without_mayas_profile_or_on_a_different_bui
 
 
 def test_runbook_quotes_the_slow_witness_line_of_runs_9_and_10():
-    """#685: RUNBOOK Runs 9 and 10 give the slow-witness form as the adjudicator's window says it, with a time."""
+    """#685: the RUNBOOK gives the slow-witness form as the adjudicator's window says it, with a time; once, in Run 9 (#3252)."""
     from pathlib import Path
 
     import desktop_server as ds
     text = " ".join((Path(__file__).resolve().parents[1] / "RUNBOOK.md").read_text().split())
-    assert text.count(ds.SLOW_STAMP_LINE) == 2 and "up to an hour" in ds.SLOW_STAMP_LINE
+    assert text.count(ds.SLOW_STAMP_LINE) == 1
+    run9, run10 = text.split("### Run 9.", 1)[1].split("### Run 10.", 1)
+    assert ds.SLOW_STAMP_LINE in run9 and "The same two delays as in Run 9 are fine here." in run10.split("### Run 11.", 1)[0] and "up to an hour" in ds.SLOW_STAMP_LINE
 
 
 @pytest.mark.parametrize("sent, stamped", [(False, False), (True, False), (True, True)])
@@ -212,7 +214,9 @@ def test_runbook_quotes_the_not_sent_line():
 
     import desktop_server as ds
     text = " ".join((Path(__file__).resolve().parents[1] / "RUNBOOK.md").read_text().split())
-    assert text.count(ds.NOT_SENT_LINE) == 2
+    assert text.count(ds.NOT_SENT_LINE) == 1
+    run9, run10 = text.split("### Run 9.", 1)[1].split("### Run 10.", 1)
+    assert ds.NOT_SENT_LINE in run9 and "The same two delays as in Run 9 are fine here." in run10.split("### Run 11.", 1)[0]
 
 
 def test_a_ruling_line_never_starts_with_the_local_witness_name(monkeypatch):

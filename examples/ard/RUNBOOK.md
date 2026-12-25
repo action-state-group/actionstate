@@ -1,6 +1,15 @@
 # Reproducing the ARD Deal
 
-Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail. A path where Maya buys through a seller's UCP catalog (a product list in UCP, a standard way for shopping agents to buy) is in [RUNBOOK-UCP.md](RUNBOOK-UCP.md). Another path, with hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records), is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md); a real-money path is under [Real rail](#real-rail). After step 1, bring the demo up by hand with steps 2 to 8, the default; use [The testbed](#the-testbed-every-role-in-one-step) instead when you also want to watch the roles that run no agent (the witness, which time-stamps each party's records; the payment rail, which carries the payment, here a pretend one; the catalog, the list of products the sellers' listings point to; and the countersigner, which adds its signature to a record shown to it): its one command does steps 3 to 6 and adds a text screen for each of those roles, using tmux (a program that runs several terminal screens in one window), and you carry on from step 7.
+Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail.
+
+**Start here:** go to [The steps](#the-steps) and do steps 1 to 8, then Runs 1 to 16, then shut down and reset (the section after Run 16). That is the whole demo.
+
+Other routes, none of which you need for it:
+
+- [RUNBOOK-UCP.md](RUNBOOK-UCP.md): Maya buys through a seller's UCP catalog (a product list in UCP, a standard way for shopping agents to buy).
+- [RUNBOOK-DNS.md](RUNBOOK-DNS.md): hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records).
+- [Real rail](#real-rail): a real-money path.
+- [The testbed](#the-testbed-every-role-in-one-step): for when you also want to watch the roles that run no agent (the witness, which time-stamps each party's records; the payment rail, which carries the payment, here a pretend one; the catalog, the list of products the sellers' listings point to; and the countersigner, which adds its signature to a record shown to it). After step 1, its one command does steps 3 to 6 and adds a text screen for each of those roles, using tmux (a program that runs several terminal screens in one window), and you carry on from step 7.
 
 You need a Mac on Apple silicon with an internet connection and its password, and a model for the agents (a Claude Code subscription, else a ChatGPT account, else an API key). Do the steps in order; each is one command or line to paste and what to expect. If a screen differs from an Expect line, stop at that step and note which one.
 
@@ -22,8 +31,8 @@ It first downloads and installs what the demo needs. Then it asks for your one c
 
 The screen shows `Type 1 or 2, then press Return:`.
 
-- With a Claude Code subscription, type **1**. If a browser page opens, sign in there. If the screen shows `Paste code here if prompted >`, paste the code the page gives.
-- With a ChatGPT account or an API key, type **2**.
+- With a Claude Code subscription, type **1**. The Terminal installs what Claude Code needs, or says it is already installed. If a browser page opens, sign in there. If the screen shows `Paste code here if prompted >`, paste the code the page gives.
+- With a ChatGPT account or an API key, type **2**. The Terminal asks for nothing more here: you sign in or paste your key in the Goose window, below.
 
 Then, either way, a small Goose window opens (the demo's own copy, never your settings):
 
@@ -34,7 +43,7 @@ Then, either way, a small Goose window opens (the demo's own copy, never your se
 - A privacy screen appears. Untick "Share anonymous usage data" if you like, then click Get Started.
 - With ChatGPT only: open Settings, then Models, and pick `gpt-5.6-sol` (the AI model to use; the one Goose picks first does not work with a ChatGPT account).
 - Type `hello` in the chat. An answer means the model works.
-- Go back to where you pasted the command and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. Otherwise set-up goes on by itself.
+- Go back to where you pasted the command, which shows `When it has answered, press Return here:`, and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. The model check has passed when `hello` gets an answer; don't press Return before that. Set-up then checks only that a supported provider is chosen, and goes on by itself if no `Not yet:` line follows.
 
 **Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>` (a commit is the code's version number) and end `provider <the one you chose>`, then `Next: "In every terminal" in the RUNBOOK.` If it stops with a message instead, do what it says and run the same line again: it skips what is already done.
 
@@ -54,7 +63,7 @@ export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 ```
 
-**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (the first time it may say nothing more), and after a set-up with `--main` the same command then prints about 30 lines while it checks which newer versions of the demo's parts it needs (normal, nothing to do); if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
+**Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (a recipe is the set of instructions and settings a Goose window opens with; the first time it may say nothing more), and after a set-up with `--main` the same command then prints about 30 lines while it checks which newer versions of the demo's parts it needs (normal, nothing to do); if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
 
 ### 4. Make the sample history
 
@@ -118,7 +127,7 @@ Click each window once to bring it forward, then click Trust and Execute in it. 
 
 ### 8. Check each window's extensions (required)
 
-In each window open Extensions (the icon under the chat box).
+In each window open Extensions (the icon under the chat box). An extension is an add-on that gives the window's agent actions it can run, called tools.
 
 **Expect:** exactly one extension on, that window's own (`ard_maya`, `ard_alder`, `ard_kestrel` or `ard_adjudicator`); turn anything else off before you type. Change no provider or extension while the windows are open (if you do, quit Goose and open the windows again so the check runs again), and keep the screen awake and unlocked.
 
@@ -165,7 +174,7 @@ I am Maya. I need 200 conference badges by Friday. Set my spending limit to 1,50
 Show me each seller's History card.
 ```
 
-**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page shows the card's own totals (15 and 10 deals), labelled "Includes sample data · Limited history", with "15 of these 15 deals are sample data. The signed file does not mark which." (10 for Kestrel). If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
+**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page's headline reads "Every deal went as agreed", then "15 of 15 deals in the window met their terms" on Alder Print Co.'s and "10 of 10 deals in the window met their terms" on Kestrel Print's. There is no line about disputes received, because none were. Each page is labelled "Includes sample data · Limited history", with "15 of these 15 deals are sample data. The signed file does not mark which." (10 for Kestrel). If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
 
 ### Run 4. Maya's window: assess the sellers
 
@@ -213,7 +222,7 @@ Then, in the same window:
 What happened with the buyer since then?
 ```
 
-**Expect:** a reply of one or two sentences: the deal was agreed and paid, 150 of 200 badges were shipped, and the buyer disputed the delivery. The list of those events is in the tool's lines above the reply; Goose shows them folded: click them to open them.
+**Expect:** a reply of one or two sentences: the deal was agreed and paid, 150 of 200 badges were shipped, and the buyer disputed the delivery. The list of those events is in what the tool printed, above the reply. Goose shows them folded (a tool block): click it to open them.
 
 ### Run 9. Adjudicator's window: the case
 
@@ -221,7 +230,19 @@ What happened with the buyer since then?
 Show me the case.
 ```
 
-**Expect:** the agent first writes "Reading the case. This can take about a minute." and then calls the case tool. Maya and Kestrel have both answered, the case lines say the adjudicator is not independent of the parties, the agent first repeats the case tool's lines as printed and in the tool's order (the ruling line, who answered, what their books show, whether the ruling was sent) and then answers in its own words (at most two sentences, naming a ruling id (the 8 characters after "ruling" in the tool's lines, such as `ruling 3a1b2c3d…`) only when the tool printed one), and it already shows its ruling against Kestrel Print made without a person (if it still says "Not ruled yet" or "no answer yet": [Troubleshooting 3](#troubleshooting)). With a slow witness the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes. Asked within a few seconds of the ruling, it may say instead "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
+**Expect:** the step passes when both have answered and the reply shows a ruling against Kestrel Print, made without a person. What you see, in order:
+
+- The agent first writes "Reading the case. This can take about a minute." and then calls the case tool.
+- The case lines say the adjudicator is not independent of the parties, and Maya and Kestrel have both answered.
+- The agent repeats the case tool's lines as printed and in the tool's order: the ruling line, who answered, what their books show, whether the ruling was sent.
+- Then at most two sentences of its own, naming a ruling id (the 8 characters after "ruling" in the tool's lines, such as `ruling 3a1b2c3d…`) only when the tool printed one.
+
+"Not ruled yet" or "no answer yet" is not a pass: [Troubleshooting 3](#troubleshooting).
+
+Also fine:
+
+- A slow witness: the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes.
+- Asked within a few seconds of the ruling: it may say "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
 
 ### Run 10. Adjudicator's window: the ruling
 
@@ -229,7 +250,13 @@ Show me the case.
 Show the ruling.
 ```
 
-**Expect:** no question; the agent calls the ruling tool at once, with no line before it (a ruling exists, so there is nothing to wait for); the tool's lines say the adjudicator is not independent of the parties, then "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling against Kestrel Print and "Sent to both parties; each enters it in its own records", which the agent's visible reply repeats as printed, then its reply in its own words: at most two sentences, naming the ruling id the tool printed (the 8 characters after "ruling" in the tool's lines). With a slow witness the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes. Asked within a few seconds of the ruling, it may say instead "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
+**Expect:** the step passes when the reply shows the ruling against Kestrel Print and that it was sent to both parties. What you see, in order:
+
+- No question, and no line before it: the agent calls the ruling tool at once (a ruling exists, so there is nothing to wait for).
+- The tool's lines say the adjudicator is not independent of the parties, then "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling and "Sent to both parties; each enters it in its own records".
+- The agent's visible reply repeats those lines as printed, then says at most two sentences of its own, naming the ruling id the tool printed (the 8 characters after "ruling" in the tool's lines).
+
+The same two delays as in Run 9 are fine here.
 
 ### Run 11. Adjudicator's window: both parties entered it
 
@@ -247,7 +274,7 @@ Then, in Kestrel's window:
 What happened with the buyer since then?
 ```
 
-**Expect:** the reply may only summarize (for example that nothing new has happened since the ruling); open the collapsed tool block (`ard_seller_activity`): its card line says "1 not met" once the card counts the ruling (until then it says the ruling is not on the card yet), and its list now ends with the ruling entered in its own records, no refund.
+**Expect:** the reply may only summarize (for example that nothing new has happened since the ruling); open the folded tool block above the reply (`ard_seller_activity`, the name of the tool that ran): its card line says "1 not met" once the card counts the ruling (until then it says the ruling is not on the card yet), and its list now ends with the ruling entered in its own records, no refund.
 
 ### Run 12. Kestrel's window: its card after the ruling
 
