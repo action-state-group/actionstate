@@ -964,3 +964,43 @@ fn mldsa_payment_vector() {
     let err = v1::payment_check(&input).expect_err("a leg of a third key");
     assert!(err.to_string().contains("neither party's key"), "{err}");
 }
+
+/// A decision's stamp is never resolved for a report, so a replacement decided
+/// only at a stamp is not made there either (Go's
+/// TestReportDoesNotResolveADecisionsStamp).
+#[test]
+fn report_does_not_resolve_a_decisions_stamp() {
+    let report = vectors("report/vectors.json").remove(0);
+    let status = vectors("status/vectors.json")
+        .into_iter()
+        .find(|c| c["name"] == "decisions")
+        .unwrap();
+    for (stamped, want) in [(false, "met"), (true, "not_met")] {
+        let mut books = report["books"].clone();
+        books["Books"] = status["books"].clone();
+        books["Stamps"] = serde_json::json!({"12": "2026-11-22T10:00:00Z",
+            "13": "2026-11-24T09:00:00Z", "15": "2026-11-23T09:00:00Z"});
+        for r in books["Books"]["case_book"].as_array_mut().unwrap() {
+            if stamped && r["record"]["body"]["outcome"] == "replaced" {
+                r["time"] = serde_json::json!({"stamp": 15});
+            }
+        }
+        let books: v1::ReportBooks = serde_json::from_value(books).unwrap();
+        let cp = &report["copy"];
+        let copy = v1::ReportCopy {
+            audience: cp["audience"].as_str().unwrap().into(),
+            nonce: cp["nonce"].as_str().unwrap().into(),
+            referee: String::new(),
+            as_of: "2026-11-26T12:00:00Z".into(),
+            text: None,
+        };
+        let got = serde_json::to_value(v1::build_report(&books, &copy).unwrap()).unwrap();
+        let row = got["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == "as_described")
+            .unwrap();
+        assert_eq!(row["ruling"]["value"], want, "stamped {stamped}");
+    }
+}

@@ -191,6 +191,22 @@ func TestStatusVectors(t *testing.T) {
 	dec.ChallengeDecisionsUnnamed = 1
 	add("decisions", dec, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
 	decStatus := cases[len(cases)-1].Status
+	// The class of a decision with no known time (status, disputes and rows):
+	// a replacement decided only at a stamp is not made; a challenge's first
+	// decision holds even while untimed, so a later timed replacement of it
+	// changes nothing.
+	stamped := dec
+	stamped.CaseBook = append([]StatusRecord(nil), dec.CaseBook...)
+	at := len(chal.CaseBook) + 1 // the decision replaced
+	stamped.CaseBook[at].Time = StampTime(14)
+	add("decision-replaced-only-stamped", stamped, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
+	early := dec
+	early.CaseBook = append([]StatusRecord(nil), dec.CaseBook[:at]...)
+	early.CaseBook = append(early.CaseBook,
+		StatusRecord{Record: decision("2026-11-23T08:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeUpheld, nil),
+			RecordID: label("decision upheld first"), Time: StampTime(14)})
+	early.CaseBook = append(early.CaseBook, dec.CaseBook[at:]...)
+	add("decision-first-only-stamped", early, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
 	assert.Equal(t, 1, decStatus.ChallengeDecisionsUnnamed)
 	for _, r := range decStatus.Rows {
 		if r.ID != "as_described" {
