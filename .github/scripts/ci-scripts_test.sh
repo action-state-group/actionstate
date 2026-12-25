@@ -960,6 +960,7 @@ paths "paths: docs reach no module workflow" false rust docs/GUIDE.md
 paths "paths: report/go reaches report" true report report/go/report.go
 paths "paths: capsulectl/ does not reach report" false report plugin/go/go.mod
 paths "paths: skills-result.sh reaches skills" true skills .github/scripts/skills-result.sh
+paths "paths: the core's pin reaches skills" true skills .github/core-ref
 
 # Every place that gets the core for a -modfile build names the package it builds: `go get <module>@REF` names a module with
 # no package at its root, so go.sum gets nothing of what cmd/capsulectl imports and the build fails (capsule-evidence#1173).
@@ -984,13 +985,18 @@ for f in examples/ard/setup.sh examples/quickstart/install_capsulectl.sh scripts
 done
 
 # build-core-main.sh run with a stand-in git and go: go is asked for the commit git ls-remote gave, and another one builds nothing.
-core_run() {  # core_run <commit go says it took>: prints "<exit> <what go get asked for> <built|not-built>"
+# It runs in a copy, so that a .github/core-ref of this checkout does not decide the result.
+core_run() {  # core_run <commit go says it took> [<commit .github/core-ref names>]: prints "<exit> <what go get asked for> <built|not-built>"
   local d rc=0
   d=$(mktemp -d)
+  mkdir -p "$d/tree/scripts" "$d/tree/plugin/go" "$d/tree/.github"
+  cp "$here/../../scripts/build-core-main.sh" "$d/tree/scripts/"
+  cp "$here/../../plugin/go/go.mod" "$here/../../plugin/go/go.sum" "$d/tree/plugin/go/"
+  [[ -z "${2:-}" ]] || printf '# why\n%s\n' "$2" >"$d/tree/.github/core-ref"
   printf '#!/bin/sh\nprintf "%%s\\trefs/heads/main\\n" %040d\n' 1 >"$d/git"
   printf '#!/bin/sh\ncase "$1" in get) echo "${3##*@}" >"%s/asked" ;; list) echo v0.0.0 ;; mod) echo "{\\"Origin\\":{\\"Hash\\":\\"%s\\"}}" ;; build) : >"%s/built" ;; esac\n' "$d" "$1" "$d" >"$d/go"
   chmod +x "$d/git" "$d/go"
-  PATH="$d:$PATH" bash "$here/../../scripts/build-core-main.sh" "$d/out" >/dev/null 2>&1 || rc=$?
+  PATH="$d:$PATH" bash "$d/tree/scripts/build-core-main.sh" "$d/out" >/dev/null 2>&1 || rc=$?
   printf '%s %s %s\n' "$rc" "$(cat "$d/asked" 2>/dev/null)" "$([[ -e "$d/built" ]] && echo built || echo not-built)"
   rm -rf "${d:?}"
 }
@@ -1001,6 +1007,13 @@ if [[ "$got" == "0 $head built" ]]; then printf 'ok   build-core-main: go is ask
 got=$(core_run "$(printf '%040d' 2)")
 if [[ "$got" == "1 $head not-built" ]]; then printf 'ok   build-core-main: another commit than main builds nothing\n'; else
   printf 'FAIL build-core-main: another commit gave: %s\n' "$got"; fails=$((fails + 1)); fi
+ref=$(printf '%040d' 3)
+got="$(core_run "$ref" "$ref"), $(core_run "$head" "$ref")"
+if [[ "$got" == "0 $ref built, 1 $ref not-built" ]]; then printf 'ok   build-core-main: .github/core-ref names the commit to build, and no other is built\n'; else
+  printf 'FAIL build-core-main: .github/core-ref at %s gave: %s\n' "$ref" "$got"; fails=$((fails + 1)); fi
+got=$(core_run "$head" main)
+if [[ "$got" == "2  not-built" ]]; then printf 'ok   build-core-main: a .github/core-ref that names a branch builds nothing, main included\n'; else
+  printf 'FAIL build-core-main: .github/core-ref at main gave: %s\n' "$got"; fails=$((fails + 1)); fi
 
 # Every capsulectl build of skills.yml follows capsule-evidence's main through scripts/build-core-main.sh, which resolves it first
 # (go get, the selected version, the download, its 40-hex check; evidencebook#2002), and none builds capsulectl from capsule-cli.

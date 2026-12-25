@@ -873,8 +873,15 @@ main() {
     # the core: capsule-evidence's main, which the book build and this script's stamps name as the core's commit (the name
     # CAPSULE_CLI_COMMIT is kept for the released paths)
     CORE_REPO=capsule-evidence
-    CAPSULE_CLI_COMMIT=$(git ls-remote "$ORG/capsule-evidence.git" refs/heads/main | cut -f1) || CAPSULE_CLI_COMMIT=
-    [[ "$CAPSULE_CLI_COMMIT" =~ ^[0-9a-f]{40}$ ]] || stop "git ls-remote gave no commit for capsule-evidence main."
+    # .github/core-ref of that checkout, while it exists, names the commit to build in place of main's, as in scripts/build-core-main.sh
+    if [ -f "$DEMO/evidencebook/.github/core-ref" ]; then
+      CAPSULE_CLI_COMMIT=$(grep -v '^#' "$DEMO/evidencebook/.github/core-ref") || CAPSULE_CLI_COMMIT=
+      [[ "$CAPSULE_CLI_COMMIT" =~ ^[0-9a-f]{40}$ ]] || stop "evidencebook's .github/core-ref holds no commit."
+      say "capsule-evidence is not taken at main but as evidencebook's .github/core-ref names it, at ${CAPSULE_CLI_COMMIT:0:7}."
+    else
+      CAPSULE_CLI_COMMIT=$(git ls-remote "$ORG/capsule-evidence.git" refs/heads/main | cut -f1) || CAPSULE_CLI_COMMIT=
+      [[ "$CAPSULE_CLI_COMMIT" =~ ^[0-9a-f]{40}$ ]] || stop "git ls-remote gave no commit for capsule-evidence main."
+    fi
     CAPSULE_ENGINE_COMMIT=$EVIDENCEBOOK_COMMIT  # the engine is engine/go of that checkout
     CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}"
     PLUGIN_V="main-${EVIDENCEBOOK_COMMIT:0:7}"
