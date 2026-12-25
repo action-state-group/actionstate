@@ -8,9 +8,15 @@ import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 
-const DIR = join(dirname(fileURLToPath(import.meta.url)), "goldens", "history-view");
+const DIR = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "goldens",
+  "history-view",
+);
 const PAGES = readdirSync(DIR).filter(
-  (f) => f.endsWith(".html") && readFileSync(join(DIR, f), "utf8").includes('class="cvh-sample-tag"'),
+  (f) =>
+    f.endsWith(".html") &&
+    readFileSync(join(DIR, f), "utf8").includes('class="cvh-sample-tag"'),
 );
 const executablePath = [
   process.env.CHROME_PATH,
@@ -23,32 +29,40 @@ const executablePath = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ].find((c) => c !== undefined && c !== "" && existsSync(c));
 
-describe.skipIf(executablePath === undefined)("the sample pill at 393 px (#3230)", () => {
-  let browser: Browser;
-  beforeAll(async () => {
-    browser = await launchChromium({ executablePath: executablePath!, args: ["--use-mock-keychain", "--password-store=basic"] });
-  });
-  afterAll(async () => {
-    await browser?.close();
-  });
+describe.skipIf(executablePath === undefined)(
+  "the sample pill at 393 px (#3230)",
+  () => {
+    let browser: Browser;
+    beforeAll(async () => {
+      browser = await launchChromium({
+        executablePath: executablePath!,
+        args: ["--use-mock-keychain", "--password-store=basic"],
+      });
+    });
+    afterAll(async () => {
+      await browser?.close();
+    });
 
-  it("finds goldens that draw the pill", () => {
-    expect(PAGES.length).toBeGreaterThan(0);
-  });
+    it("finds goldens that draw the pill", () => {
+      expect(PAGES.length).toBeGreaterThan(0);
+    });
 
-  it("stays on one line on every one of them", async () => {
-    const page = await browser.newPage({ viewport: { width: 393, height: 800 } });
-    const wrapped: string[] = [];
-    for (const name of PAGES) {
-      await page.goto(pathToFileURL(join(DIR, name)).href);
-      // Folded rows hide their pill: open them all, so each pill is laid out and read.
-      const lines: number[] = await page.evaluate(`(() => {
+    it("stays on one line on every one of them", async () => {
+      const page = await browser.newPage({
+        viewport: { width: 393, height: 800 },
+      });
+      const wrapped: string[] = [];
+      for (const name of PAGES) {
+        await page.goto(pathToFileURL(join(DIR, name)).href);
+        // Folded rows hide their pill: open them all, so each pill is laid out and read.
+        const lines: number[] = await page.evaluate(`(() => {
         document.querySelectorAll("details").forEach((d) => { d.open = true; });
         return [...document.querySelectorAll(".cvh-sample-tag")].map((e) => e.getClientRects().length);
       })()`);
-      if (lines.some((n) => n > 1)) wrapped.push(name);
-    }
-    await page.close();
-    expect(wrapped).toEqual([]);
-  });
-});
+        if (lines.some((n) => n > 1)) wrapped.push(name);
+      }
+      await page.close();
+      expect(wrapped).toEqual([]);
+    });
+  },
+);
