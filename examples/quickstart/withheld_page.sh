@@ -29,14 +29,22 @@ run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected 
 ids=$(jq -r '.records[].capsule_id' "$scratch/all.json")
 withhold=()
 for id in $ids; do withhold+=(--withhold-payload "$id"); done
-probe=(capsulectl disclose --profile tau2 --root "$set_record" --payloads selected "${withhold[@]}" --out "$scratch/probe.json")
-show "${probe[@]}"
-if ! refusal=$("${probe[@]}" 2>&1); then
+# within ROOT [FLAGS]: keep in `withhold` the ids that are in ROOT's closure (capsulectl names the others and refuses)
+within() {
+  local root=$1 refusal outside keep=() i
+  shift
+  local probe=(capsulectl disclose --profile tau2 --root "$root" "$@" --payloads selected "${withhold[@]}" --out "$scratch/probe.json")
+  rm -f "$scratch/probe.json"
+  show "${probe[@]}"
+  refusal=$("${probe[@]}" 2>&1) && return 0
   outside=$(printf '%s\n' "$refusal" | sed -n "s/.*names no record of this bundle's closure: \([0-9a-f, ]*\).*/\1/p" | head -1 | tr -d ,)
   [ -n "$outside" ] || { printf '%s\n' "$refusal" >&2; exit 1; }
-  withhold=()
-  for id in $ids; do case " $outside " in *" $id "*) ;; *) withhold+=(--withhold-payload "$id") ;; esac; done
-fi
+  for ((i = 1; i < ${#withhold[@]}; i += 2)); do
+    case " $outside " in *" ${withhold[i]} "*) ;; *) keep+=(--withhold-payload "${withhold[i]}") ;; esac
+  done
+  withhold=("${keep[@]}")
+}
+within "$set_record"
 run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected "${withhold[@]}" --out "$out/withheld.json" >/dev/null
 
 only=()
@@ -50,11 +58,16 @@ JEV_JUDGE_BACKEND=mock run python3 "$repo/judge/judge_bundle.py" --bundle "$out/
 run capsulectl book result build --profile tau2 --result "$out/result.json" --out "$out/result-sealed.json" \
   --capsule-out "$out/result-capsule.json" >/dev/null
 run capsulectl cll checkpoint create --profile tau2 >/dev/null
-run capsulectl disclose --profile tau2 --root "$(jq -r '.capsule_id // .id' "$out/result-capsule.json")" --closure-depth 3 \
+result_record=$(jq -r '.capsule_id // .id' "$out/result-capsule.json")
+within "$result_record" --closure-depth 3
+run capsulectl disclose --profile tau2 --root "$result_record" --closure-depth 3 \
   --payloads selected "${withhold[@]}" --out "$out/bundle.json" >/dev/null
 run python3 "$repo/compiler/wire_presentation.py" --bundle "$out/bundle.json" --presentation "$pack/presentation.json" \
   --out "$out/bundle-wired.json"
+# A one-record Result cites no window chain, and the report refuses a holder key for such a bundle.
+key=()
+[ "${3:-}" = one-record ] || key=(--holder-checkpoint-key "$(jq -r .public_key checkpoint.json)")
 run capsulectl book report build --profile tau2 --bundle "$out/bundle-wired.json" --card outcome \
-  --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
+  ${key[@]+"${key[@]}"} \
   --wording "$pack/wording.en.json" --wording-digest "$(cat "$pack/wording.en.sha256")" --out "$out/report.html" >/dev/null
 echo "The page is at $out/report.html. Its trust section lists the claims that read \"Withheld by the holder\"."
