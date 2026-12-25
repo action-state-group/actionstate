@@ -43,7 +43,7 @@ Then, either way, a small Goose window opens (the demo's own copy, never your se
 - A privacy screen appears. Untick "Share anonymous usage data" if you like, then click Get Started.
 - With ChatGPT only: open Settings, then Models, and pick `gpt-5.6-sol` (the AI model to use; the one Goose picks first does not work with a ChatGPT account).
 - Type `hello` in the chat. An answer means the model works.
-- Go back to where you pasted the command, which shows `When it has answered, press Return here:`, and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. The model check has passed when no `Not yet:` line follows and set-up goes on by itself.
+- Go back to where you pasted the command, which shows `When it has answered, press Return here:`, and press Return. If it shows `Not yet: <reason>.`, do what it says and press Return again. The model check has passed when `hello` gets an answer; don't press Return before that. Set-up then checks only that a model is chosen, and goes on by itself if no `Not yet:` line follows.
 
 **Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>` (a commit is the code's version number) and end `provider <the one you chose>`, then `Next: "In every terminal" in the RUNBOOK.` If it stops with a message instead, do what it says and run the same line again: it skips what is already done.
 
@@ -174,7 +174,7 @@ I am Maya. I need 200 conference badges by Friday. Set my spending limit to 1,50
 Show me each seller's History card.
 ```
 
-**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page shows the card's own totals of past deals: 15 on Alder Print Co.'s and 10 on Kestrel Print's, every one of them as agreed, with no disputes. They are labelled "Includes sample data · Limited history", with "15 of these 15 deals are sample data. The signed file does not mark which." (10 for Kestrel). If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
+**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page's headline reads "Every deal went as agreed", then "15 of 15 deals in the window met their terms" on Alder Print Co.'s and "10 of 10 deals in the window met their terms" on Kestrel Print's. There is no line about disputes received, because none were. Each page is labelled "Includes sample data · Limited history", with "15 of these 15 deals are sample data. The signed file does not mark which." (10 for Kestrel). If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
 
 ### Run 4. Maya's window: assess the sellers
 
@@ -230,7 +230,7 @@ What happened with the buyer since then?
 Show me the case.
 ```
 
-**Expect:** the step passes when the reply shows a ruling against Kestrel Print, made without a person. What you see, in order:
+**Expect:** the step passes when both have answered and the reply shows a ruling against Kestrel Print, made without a person. What you see, in order:
 
 - The agent first writes "Reading the case. This can take about a minute." and then calls the case tool.
 - The case lines say the adjudicator is not independent of the parties, and Maya and Kestrel have both answered.
@@ -256,10 +256,7 @@ Show the ruling.
 - The tool's lines say the adjudicator is not independent of the parties, then "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling and "Sent to both parties; each enters it in its own records".
 - The agent's visible reply repeats those lines as printed, then says at most two sentences of its own, naming the ruling id the tool printed (the 8 characters after "ruling" in the tool's lines).
 
-Also fine:
-
-- A slow witness: the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes.
-- Asked within a few seconds of the ruling: it may say "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
+The same two delays as in Run 9 are fine here.
 
 ### Run 11. Adjudicator's window: both parties entered it
 
