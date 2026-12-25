@@ -121,7 +121,7 @@ const content = (bundle: Obj): Obj =>
 
 async function page(
   bundle: Obj,
-  verifierReport: Obj,
+  verifierReport: Obj | undefined,
   options: Obj = {},
 ): Promise<HTMLElement> {
   const registry = createPresentationRegistry();
