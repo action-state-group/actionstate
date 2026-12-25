@@ -1,0 +1,12 @@
+receipt-bilateral-393-dark
+receipt-bilateral-393-light
+receipt-deal-393-dark
+receipt-deal-393-light
+receipt-bilateral-1280-dark
+receipt-bilateral-1280-light
+receipt-seller-1280-dark
+receipt-seller-1280-light
+receipt-unilateral-1280-dark
+receipt-unilateral-1280-light
+receipt-deal-1280-dark
+receipt-deal-1280-light

@@ -299,9 +299,19 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] > .cv-rcpt-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
 /* The fact line under a circle ("No countersignature", #1292) is the size of the captions beside it (#1361). It may use the button's side padding; it wraps between words, and its longest word only at the break the page gives it. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); }
-/* The fact word is not broken ("No counter / signature" at 393 px, release set 7 hand run); only where a third of the window is too narrow for it whole (under 380 px) may it take a second line, between "counter" and "signature". */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-fact-words] wbr { display: none; }
-@media (max-width: 379px) { [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-fact-words] wbr { display: inline; } }
+/* The fact word is not broken ("No counter / signature" at 393 px, release set 7 hand run); only where a third of the window is too narrow for it whole (under 300 px: from there up the word stands whole on its own line) may it be split, between "counter" and "signature". */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-fact-words] .cv-word { display: inline-block; max-width: 100%; }
+/* A wide screen needs no line-break points in the composition tables: with them a table
+   column can narrow and take a line the Python page does not (actionstate#2802). */
+@media (min-width: 900px) { [data-composition] wbr { display: none; } }
+[data-receipt-module] .cv-flag { white-space: nowrap; }
+/* A command and a field name break between words, or after "_" and "."; inside a word only where one part is wider than its box (#2802). */
+[data-receipt-module] :is(.cv-rcpt-command, .cv-rcpt-command code, [data-derive]) { word-break: normal; overflow-wrap: anywhere; }
+/* On the narrowest screens the circles use the card's side padding, so "Countersigned" fits its column and the row stays centred. */
+@media (max-width: 379px) {
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { margin-inline: -0.75rem; column-gap: 0; }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle + .cv-rcpt-circle::before { left: -50%; width: 100%; }
+}
 /* Where three columns are too narrow for their words at the reader's own font size (#1314), the circles stack, at full text size. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles { container-type: inline-size; }
 @container (max-width: 15rem) {
@@ -467,3 +477,25 @@
  * rules above read through it, and the layout is the one the unwrapped children had.
  */
 [data-receipt-module] [data-block]:not([data-level]) { display: contents; }
+/* Three stamps side by side on a phone: each name keeps room for two lines, so one that wraps does not drop its second line
+   below the others' (#2909). Narrower than 15rem the circles stack. */
+@container (min-width: 15rem) and (max-width: 24rem) {
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle__name { min-height: 2lh; }
+}
+/* On the narrowest screens a record column is as wide as its longest word; a provider's command stays on its one line. */
+@media (max-width: 360px) {
+  [data-receipt-module] .td-recs.td-deal .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.3fr) minmax(min-content,1fr) minmax(min-content,.9fr) 14px; }
+}
+[data-receipt-module="capsuleviewer.receipt.provider/v0"] [data-technical-details] .cv-rcpt-command wbr { display: none; }
+/* A record column's word stays whole (#2802). */
+[data-receipt-module] :is(.td-head > *, .td-cov, .td-cov *) { overflow-wrap: break-word; word-break: normal; }
+/* From 900 px a table's column headings, and the short values of a table with six columns or more, wrap between words,
+   so a column is as wide as its longest word and no wider (#2802). A hash in a narrower table still breaks anywhere. */
+@media (min-width: 900px) {
+  [data-receipt-module] .cv-table th,
+  [data-receipt-module] .cv-table tr > :first-child:nth-last-child(n+6),
+  [data-receipt-module] .cv-table tr > :first-child:nth-last-child(n+6) ~ *,
+  [data-receipt-module] .cv-table th *,
+  [data-receipt-module] .cv-table tr > :first-child:nth-last-child(n+6) *,
+  [data-receipt-module] .cv-table tr > :first-child:nth-last-child(n+6) ~ * * { overflow-wrap: break-word; word-break: normal; }
+}

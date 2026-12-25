@@ -22,7 +22,7 @@ export const GENERIC_REPORT_CSS =
 .gr .rnote{font-size:12.5px;color:var(--slate);margin:2px 0 8px}
 .gr .tally{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;margin:4px 0}
 .gr .rname{font-weight:600;color:var(--navy)}
-.gr .rname code,.gr .cid{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all}
+.gr .rname code,.gr .cid{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;overflow-wrap:anywhere}
 .gr ul.claims{list-style:none;margin:6px 0 0;padding:0}
 .gr .claim{margin:4px 0}
 /* An open row's content sits on its summary's column, not on the card's border (#2909). */
@@ -48,6 +48,10 @@ export const GENERIC_REPORT_CSS =
 ` +
   levelCss("gr") +
   frontCss(".gr") +
+  // A claim's values are words or ids: a line breaks between words, and inside only what cannot fit whole (#2802).
+  `
+.gr dl.pf dd{word-break:normal;overflow-wrap:anywhere}
+` +
   // On the report column (emitter-shell.html, #942) the shell sets the
   // width and the gutter; the frame adds none of its own, so its text
   // starts at the column's edge like every other block's.

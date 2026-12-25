@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { allowBreaks } from "./technical-details-tree.js";
 import type { VerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import { BUILTIN_MANIFEST_COMPOSED } from "./builtin-manifests.js";
 import { COMPOSED_CSS } from "./composed-styles.js";
@@ -107,9 +108,26 @@ function table(
 ): HTMLElement {
   const node = element("table");
   node.setAttribute(`data-${name}`, "");
+  node.setAttribute("role", "table");
   const head = element("thead");
-  head.append(row(columns, true));
+  const headings = row(columns, true);
+  headings.setAttribute("role", "row");
+  for (const th of headings.children) th.setAttribute("role", "columnheader");
+  head.append(headings);
   const body = element("tbody");
+  // Each cell names its column, for the stacked rows of a phone, and the
+  // roles keep it a table to a screen reader there (#2802).
+  for (const tr of rows) {
+    tr.setAttribute("role", "row");
+    [...tr.children].forEach((td, i) => {
+      td.setAttribute("role", "cell");
+      td.setAttribute("data-head", columns[i] ?? "");
+      // Only a cell holding an id or a hash may break inside it; a word stays
+      // whole (#2802).
+      if (/\S{20}/u.test(td.textContent ?? ""))
+        td.setAttribute("data-long", "");
+    });
+  }
   body.append(...rows);
   node.append(head, body);
   const frame = element("div");
@@ -328,7 +346,7 @@ function renderComposed(
       ),
     );
   }
-  host.L1.append(section);
+  host.L1.append(allowBreaks(section));
 }
 
 /** The built-in composition section module (`aac.builtin.composed/v0`). */

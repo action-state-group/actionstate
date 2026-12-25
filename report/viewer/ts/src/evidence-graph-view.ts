@@ -214,6 +214,7 @@ import {
   TECHNICAL_DETAILS_REPORT_CSS,
   type TechnicalDetailsSections,
 } from "./technical-details.js";
+import { allowBreaks } from "./technical-details-tree.js";
 import {
   checkAnchorRows,
   claimDepthAddress,
@@ -2297,7 +2298,7 @@ async function memberRecords(
                 { ladder: false, fullPayload: false },
               ),
             );
-          return body;
+          return allowBreaks(body);
         },
       },
       "rows",
@@ -3399,7 +3400,7 @@ async function renderVerificationPage(
         );
       // This view's own pages explain the file's identifiers beside the anatomy, where v15 does not (#756, #693).
       if (explain && technical) body.append(fileIdentifiers.cloneNode(true));
-      return body;
+      return allowBreaks(body);
     },
   };
   // The page's one ladder counts each rung over every record the page shows.
@@ -3586,6 +3587,10 @@ async function renderVerificationPage(
           },
         ),
       );
+      for (const drawn of page.querySelectorAll<HTMLElement>(
+        "[data-technical-details]",
+      ))
+        allowBreaks(drawn);
     } else
       renderCheckpointCoverage(
         page,
@@ -5264,8 +5269,15 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
   }
   section.append(buckets);
 
+  // The claims stack on a phone (#3104). The stylesheet is one the page's CSP
+  // already lists; its other rules match nothing here.
+  const phone = element("style");
+  phone.textContent = REPORT_PAGE_CSS;
+  section.append(phone);
   const table = document.createElement("table");
   table.dataset.claims = "rows";
+  // The roles keep it a table to a screen reader where the phone stacks it.
+  table.setAttribute("role", "table");
   const plainWords = wordsOf(DEFAULT_PACKS.generic);
   const detail = element("section");
   for (const claim of result.claims) {
@@ -5310,6 +5322,8 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
     const withheldNote = caseTextNote("claim", claim);
     if (withheldNote !== undefined) type.append(withheldNote);
     tr.append(tier, grade, type);
+    tr.setAttribute("role", "row");
+    for (const cell of tr.children) cell.setAttribute("role", "cell");
     table.append(tr);
   }
   section.append(
@@ -9230,6 +9244,11 @@ async function drawVerifiedContext(
       : [...stylesAfter.adopted].filter(
           (sheet) => !stylesBefore.adopted.has(sheet),
         );
+  // Field and file names may take a second line after "_" or "." (#2802).
+  for (const drawn of root.querySelectorAll<HTMLElement>(
+    "[data-receipt-module]",
+  ))
+    allowBreaks(drawn);
   // The modules have drawn their cards (or none, on a refusal): a calendar
   // case link with no card points at its record, or is plain text (#942).
   settleCaseLinks(root);

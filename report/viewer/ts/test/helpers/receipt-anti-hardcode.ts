@@ -332,6 +332,15 @@ export function check<I = Inputs>(
     wbr.remove();
     parent.normalize();
   }
+  // A .cv-flag (a command's flag with its dashes) and a .cv-word (a long word that wraps whole, #2802) add no text, so
+  // their words rejoin the run.
+  for (const flag of Array.from(
+    region.querySelectorAll("span.cv-flag, span.cv-word"),
+  )) {
+    const parent = flag.parentNode!;
+    flag.replaceWith(...flag.childNodes);
+    parent.normalize();
+  }
   const problems: Problem[] = [];
   const fail = (what: string, node: Node): void => {
     problems.push({ what, at: where(node) });

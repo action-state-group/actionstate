@@ -148,7 +148,7 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-strip .agg-buc
 .gr .rnote{font-size:12.5px;color:var(--slate);margin:2px 0 8px}
 .gr .tally{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;margin:4px 0}
 .gr .rname{font-weight:600;color:var(--navy)}
-.gr .rname code,.gr .cid{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all}
+.gr .rname code,.gr .cid{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;overflow-wrap:anywhere}
 .gr ul.claims{list-style:none;margin:6px 0 0;padding:0}
 .gr .claim{margin:4px 0}
 /* An open row's content sits on its summary's column, not on the card's border (#2909). */
@@ -316,6 +316,8 @@ body:has(.aac-static-notice) .gr tr.x-detail:has(:target){display:table-row}
 .gr .anchor code{font-size:11px;word-break:break-all}
 .gr .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:1.6}
 @media (max-width:640px){.gr .front-card{padding:24px var(--inset)}}
+
+.gr dl.pf dd{word-break:normal;overflow-wrap:anywhere}
 
 .gr{background:transparent;max-width:none;margin:16px 0;padding:0;display:flow-root;--inset:var(--aac-report-box,18px)}
 </style><p class="tier-note" data-sealed-counts="all-terms">These totals count every requirement in force. No requirement is marked must-have, so none is counted separately.</p><style>
