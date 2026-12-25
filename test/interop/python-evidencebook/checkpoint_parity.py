@@ -11,7 +11,7 @@ Each case is one field of a real checkpoint statement changed by one rule
 (its type, range, null, absence, encoding), signed again under the log key,
 so the signature never decides it.
 
-The spec decides (draft-mih-scitt-checkpointed-local-log-01 and the RFCs it
+The spec decides (draft-mih-scitt-checkpointed-local-log-04 and the RFCs it
 cites); where it is silent, Go's reader does. So the Python reader must
 agree with Go on every case, except the ones GO_DEPARTS lists, where Go
 departs from the spec: there Python must give the spec's verdict and Go the
@@ -33,29 +33,11 @@ from evidencebook._cll import read_checkpoint
 LOG_KEY = eb.Ed25519Signer(hashlib.sha256(b"checkpoint parity: log key").digest())
 
 GO_ISSUE = "https://github.com/action-state-group/checkpointed-local-log/issues/99"
-_MUST_IGNORE = "-01 The Checkpoint: other claims MAY be present; verifiers MUST ignore claims they do not understand"
-_PROOF_CLAIM = "-01 defines no consistency_proof claim (the proof is made available with the checkpoint or on request); ignored"
+_MUST_IGNORE = "-04 The Checkpoint: other claims MAY be present; verifiers MUST ignore claims they do not understand"
 _ENCODING = "RFC 8949 §3, §4: valid CBOR; RFC 9052 §9 requires deterministic encoding of the Sig_structure only"
-_PEAKS = "-01 Commitment Representation: the peak list of the MMR at that size"
 #: (case name, without its first-/second- prefix when the departure holds for
 #: both checkpoints, the spec's verdict, the basis).
 GO_DEPARTS: list[tuple[str, str, str]] = [
-    ("claims-consistency_proof-missing", "accept", _PROOF_CLAIM),
-    ("claims-consistency_proof-null", "accept", _PROOF_CLAIM),
-    ("claims-consistency_proof-bool", "accept", _PROOF_CLAIM),
-    ("claims-consistency_proof-text", "accept", _PROOF_CLAIM),
-    ("claims-consistency_proof-int", "accept", _PROOF_CLAIM),
-    ("claims-proof-on-first", "accept", _PROOF_CLAIM),
-    ("claims-proof-size-a-text", "accept", _PROOF_CLAIM),
-    ("claims-proof-size-a-wrong", "accept", _PROOF_CLAIM),
-    ("claims-proof-old-peaks-int", "accept", _PROOF_CLAIM),
-    ("claims-proof-witness-text", "accept", _PROOF_CLAIM),
-    ("claims-proof-witness-null-path", "accept", _PROOF_CLAIM),
-    ("claims-proof-witness-tampered", "accept", _PROOF_CLAIM),
-    ("claims-proof-missing-member", "accept", _PROOF_CLAIM),
-    ("second-claims-prev-commitment-of-commitment", "accept",
-     "-01 Required constraints 2: the relation is checked with the proof conveyed beside the checkpoint"),
-    ("claims-prev-size-equal", "accept", "-01 Required constraints 2: log_size MUST be greater than or equal to prev_size"),
     ("claims-indefinite", "accept", _ENCODING),
     ("claims-noncanonical-order", "accept", _ENCODING),
     ("protected-indefinite", "accept", _ENCODING),
@@ -171,10 +153,14 @@ def mutations(label: str, cp, second) -> dict[str, bytes]:
     claims_case("log-size-float", dict(claims, log_size=float(claims["log_size"])))
     claims_case("log-size-uint64-max", dict(claims, log_size=(1 << 64) - 1))
     claims_case("prev-size-above-log-size", dict(claims, prev_size=claims["log_size"] + 1))
+    # A commitment is the peaks' 32 octets one after another; logs before that wrote a CBOR array of them.
+    peaks = [claims["commitment"][i:i + 32] for i in range(0, len(claims["commitment"]), 32)]
+    claims_case("commitment-empty", dict(claims, commitment=b""))
     claims_case("commitment-empty-array", dict(claims, commitment=b"\x80"))
-    claims_case("commitment-indefinite", dict(claims, commitment=b"\x9f" + claims["commitment"][1:] + b"\xff"))
-    claims_case("commitment-short-peak", dict(claims, commitment=cbor2.dumps([b"\x00" * 31])))
-    claims_case("commitment-not-array", dict(claims, commitment=cbor2.dumps(b"\x00" * 32)))
+    claims_case("commitment-cbor-array", dict(claims, commitment=cbor2.dumps(peaks)))
+    claims_case("commitment-short-peak", dict(claims, commitment=claims["commitment"][:-1]))
+    claims_case("commitment-one-peak-more", dict(claims, commitment=claims["commitment"] + bytes(32)))
+    claims_case("commitment-one-peak-less", dict(claims, commitment=claims["commitment"][:-32]))
     claims_case("prev-commitment-empty", dict(claims, prev_commitment=b""))
     claims_case("prev-commitment-empty-array", dict(claims, prev_commitment=b"\x80"))
     claims_case("prev-commitment-of-commitment", dict(claims, prev_commitment=claims["commitment"]))
@@ -197,9 +183,9 @@ def mutations(label: str, cp, second) -> dict[str, bytes]:
     # A one-mountain MMR beyond cll Python's 2^50 limit, and one past the portable range.
     first_of_size = {k: v for k, v in claims.items() if k != "consistency_proof"}
     claims_case("log-size-2^51-1", dict(first_of_size, log_size=(1 << 51) - 1, prev_size=0, prev_commitment=b"",
-                                        commitment=cbor2.dumps([claims_peak(claims)])))
+                                        commitment=peaks[0]))
     claims_case("log-size-2^54-1", dict(first_of_size, log_size=(1 << 54) - 1, prev_size=0, prev_commitment=b"",
-                                        commitment=cbor2.dumps([claims_peak(claims)])))
+                                        commitment=peaks[0]))
     claims_case("oversized", dict(claims, padding=bytes(70000)))
     for name, text in (("leap-second-1990", "1990-12-31T23:59:60Z"), ("leap-second-1990-offset", "1990-12-31T15:59:60-08:00"),
                        ("leap-second-2016", "2016-12-31T23:59:60Z"), ("leap-second-not-at-day-end", "1990-12-31T23:58:60Z")):
@@ -218,19 +204,22 @@ def mutations(label: str, cp, second) -> dict[str, bytes]:
                 payload_with(claims, "extra", raw_map([(1, "a"), (("raw", b"\x18\x01"), "b")]).hex()))
     claims_case("extra-break-in-tag", claims, payload_with(claims, "extra", "c1ff"))
     if claims["prev_size"]:
-        claims_case("prev-size-equal", dict(claims, prev_size=claims["log_size"], prev_commitment=claims["commitment"]))
+        claims_case("prev-size-equal-with-proof", dict(claims, prev_size=claims["log_size"], prev_commitment=claims["commitment"]))
+        claims_case("prev-size-equal", dict({k: v for k, v in claims.items() if k != "consistency_proof"},
+                                            prev_size=claims["log_size"], prev_commitment=claims["commitment"]))
     if "consistency_proof" in claims:
-        proof = claims["consistency_proof"]
-        for name, changed in (("size-a-text", dict(proof, size_a=str(proof["size_a"]))),
-                              ("size-a-wrong", dict(proof, size_a=proof["size_a"] + 1)),
-                              ("old-peaks-int", dict(proof, old_peaks=[1])),
-                              ("witness-text", dict(proof, witness=[["x"]])),
-                              ("witness-tampered", dict(proof, witness=[[b"\x00" * 32 for _ in path]
-                                                                        for path in proof["witness"]])),
-                              ("extra-member", dict(proof, extra=1)),
-                              ("witness-null-path", dict(proof, witness=[None for _ in proof["witness"]])),
-                              ("missing-member", {k: v for k, v in proof.items() if k != "new_peaks"})):
-            claims_case(f"proof-{name}", dict(claims, consistency_proof=changed))
+        size_a, size_b, paths, right_peaks = cbor2.loads(claims["consistency_proof"])
+        for name, changed in (("size-a-text", [str(size_a), size_b, paths, right_peaks]),
+                              ("size-a-wrong", [size_a + 1, size_b, paths, right_peaks]),
+                              ("size-b-wrong", [size_a, size_b + 1, paths, right_peaks]),
+                              ("right-peaks-int", [size_a, size_b, paths, [1]]),
+                              ("paths-text", [size_a, size_b, [["x"]], right_peaks]),
+                              ("paths-tampered", [size_a, size_b, [[bytes(32) for _ in path] for path in paths], right_peaks]),
+                              ("paths-null", [size_a, size_b, [None for _ in paths], right_peaks]),
+                              ("extra-member", [size_a, size_b, paths, right_peaks, 1]),
+                              ("missing-member", [size_a, size_b, paths])):
+            claims_case(f"proof-{name}", dict(claims, consistency_proof=cbor2.dumps(changed)))
+        claims_case("proof-not-bytes", dict(claims, consistency_proof=[size_a, size_b, paths, right_peaks]))
     else:
         _, later = parts(second.statement)
         claims_case("proof-on-first", dict(claims, consistency_proof=later["consistency_proof"]))
@@ -307,10 +296,6 @@ def payload_with(claims: dict, name: str, value_hex: str) -> bytes:
     if name not in claims:
         items.append((name, ("raw", bytes.fromhex(value_hex))))
     return raw_map(items)
-
-
-def claims_peak(claims: dict) -> bytes:
-    return cbor2.loads(claims["commitment"])[0]
 
 
 def python_verdict(statement: bytes) -> str:
