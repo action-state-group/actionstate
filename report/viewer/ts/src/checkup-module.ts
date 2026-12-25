@@ -219,10 +219,10 @@ const listOf = <T>(v: unknown, item: (x: Obj) => boolean): v is T[] =>
 const distinct = <T>(list: readonly T[], key: (x: T) => string): boolean =>
   new Set(list.map(key)).size === list.length;
 
-// The producer upper-cases the currency, and leaves it empty where none was sealed.
+// The producer upper-cases the currency and checks nothing else about it (a cancel's fee may be in "USDC"), and
+// leaves it empty where none was sealed.
 const isMoney = (m: Obj): boolean =>
   typeof m["currency"] === "string" &&
-  /^([A-Z]{3})?$/u.test(m["currency"]) &&
   isCount(m["spent_out_minor"]) &&
   isCount(m["refunded_in_minor"]) &&
   isCount(m["sold_for_minor"]) &&
@@ -375,6 +375,16 @@ const money = (currency: string, minor: number): string => {
     code === "BTC" ? 11 : code === "JPY" ? 0 : 2,
   );
 };
+/**
+ * A three-letter currency code, the only currency text drawn above the trust
+ * section; any other sealed value is named there, and "Another currency" above.
+ */
+const isCode = (currency: string): boolean => /^[A-Z]{3}$/u.test(currency);
+/** An amount above the trust section: with no code, the figure alone. */
+const sealedMoney = (currency: string, minor: number): string =>
+  isCode(currency) || currency === ""
+    ? money(currency, minor)
+    : money("", minor).trim();
 /** The owner's copy: the reader's own zone, named (ruling D1). */
 const when = (iso: string): string => copyTime(new Date(iso), "private");
 
@@ -470,20 +480,23 @@ export function renderCheckupModel(
     if (partly > 0)
       head.append(el("p", "note", plural("rules.partly", partly)));
   }
-  // One money line: the first currency with money paid out, else the first
-  // with a sale price, in capsulectl's own order.
-  const coded = r.money.filter((m) => m.currency !== "");
-  const paid = coded.filter((m) => m.spent_out_minor > 0);
-  const sold = coded.filter((m) => m.sold_for_minor > 0);
+  // One money line: the first currency code with money paid out, else the
+  // first with a sale price, in capsulectl's own order. Money only in a
+  // currency with no code is pointed to, not named here.
+  const moved = r.money.filter((m) => m.currency !== "");
+  const paid = moved.filter((m) => m.spent_out_minor > 0);
+  const sold = moved.filter((m) => m.sold_for_minor > 0);
   const [list, key, field] =
     paid.length > 0
       ? ([paid, "money.line", "spent_out_minor"] as const)
       : ([sold, "money.sold_line", "sold_for_minor"] as const);
   if (list.length > 0) {
-    let line = say(key, {
-      amount: money(list[0]!.currency, list[0]![field]),
-    });
-    if (list.length > 1)
+    const first = list.find((m) => isCode(m.currency));
+    let line =
+      first === undefined
+        ? say("money.other_only")
+        : say(key, { amount: money(first.currency, first[field]) });
+    if (first !== undefined && list.length > 1)
       line += ` ${plural("money.more", list.length - 1, { k: list.length - 1 })}`;
     head.append(el("p", "money", line));
   }
@@ -581,11 +594,18 @@ export function renderCheckupModel(
       for (const m of r.money) {
         const block = el("section");
         block.dataset["currency"] = m.currency;
-        if (m.currency !== "") block.append(el("h3", "", m.currency));
+        if (m.currency !== "")
+          block.append(
+            el(
+              "h3",
+              "",
+              isCode(m.currency) ? m.currency : say("money.other_currency"),
+            ),
+          );
         pairs(block, [
-          [say("money.paid"), money(m.currency, m.spent_out_minor)],
-          [say("money.refunded"), money(m.currency, m.refunded_in_minor)],
-          [say("money.sold_for"), money(m.currency, m.sold_for_minor)],
+          [say("money.paid"), sealedMoney(m.currency, m.spent_out_minor)],
+          [say("money.refunded"), sealedMoney(m.currency, m.refunded_in_minor)],
+          [say("money.sold_for"), sealedMoney(m.currency, m.sold_for_minor)],
           ...(m.sold_unpriced === undefined
             ? []
             : [[say("money.unpriced"), m.sold_unpriced] as const]),
@@ -660,6 +680,17 @@ export function renderCheckupModel(
         ),
         el("p", "", say("source.note")),
       );
+      const others = r.money
+        .map((m) => m.currency)
+        .filter((c) => c !== "" && !isCode(c));
+      if (others.length > 0)
+        into.append(
+          el(
+            "p",
+            "",
+            say("source.currencies", { currencies: others.join(", ") }),
+          ),
+        );
     },
     trust,
   );

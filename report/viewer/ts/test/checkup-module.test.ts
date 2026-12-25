@@ -102,7 +102,6 @@ describe("the record rules", () => {
     ["an outcome left out", { outcomes: { bought: 3 } }],
     ["outcomes that do not add up to the deals", { deals: 9 }],
     ["money that is not a list", { money: {} }],
-    ["a currency that is not a code", { money: [money("capsulectl")] }],
     ["two rows of one currency", { money: [money("USD"), money("USD")] }],
     ["a told row without its counts", { told: [{ class: "email" }] }],
     ["more sellers than recipients", told({ to_sellers: 2 })],
@@ -329,6 +328,36 @@ describe("the page", () => {
     expect(
       text.slice(0, text.indexOf("How you can trust this report")),
     ).not.toContain("capsulectl");
+  });
+
+  // The producer checks no currency: a cancel's fee can be in "USDC".
+  it("draws a currency with no code, and names it only in the trust section", () => {
+    const m = (currency: string, spent: number) => ({
+      currency,
+      spent_out_minor: spent,
+      refunded_in_minor: 0,
+      sold_for_minor: 0,
+    });
+    const only = draw({ ...RECORD, money: [m("USDC", 100)] });
+    const above = (text: string) =>
+      text.slice(0, text.indexOf("How you can trust this report"));
+    expect(only.L0.querySelector(".money")?.textContent).toBe(
+      "Money moved in another currency. See Money in this period.",
+    );
+    expect(panel(only.L0, "money")).toContain("Another currency");
+    expect(panel(only.L0, "money")).toContain("1.00");
+    expect(above(only.text)).not.toContain("USDC");
+    expect(panel(only.L0, "source")).toContain(
+      "The other currencies, as sealed: USDC.",
+    );
+    const mixed = draw({
+      ...RECORD,
+      money: [m("CAPSULECTL", 5), m("USD", 200)],
+    });
+    expect(mixed.L0.querySelector(".money")?.textContent).toBe(
+      "$2.00 paid out in this period and 1 more currency",
+    );
+    expect(above(mixed.text)).not.toContain("CAPSULECTL");
   });
 
   it("states money per currency, with BTC by the viewer's amount rule", () => {
