@@ -3,6 +3,9 @@
 # step 8, disclosed with its payloads withheld, judged by the everyday-rules pack with the mock judge (no key, no
 # model). Run it from the checkout's root after step 8 (the folder that holds checkpoint.json). Each command is printed
 # before it runs.
+# The mock judge's verdicts change with the book's content, so a claim reads "Withheld by the holder" on almost every
+# book, not on all (actionstate#3287). With `one-record` as the third argument, the judge is asked about one record whose
+# text is not in the bundle: no judge runs, and every judged rule reads Withheld.
 set -euo pipefail
 report=${1:-./airline-report}
 out=${2:-./withheld-report}
@@ -36,8 +39,13 @@ if ! refusal=$("${probe[@]}" 2>&1); then
 fi
 run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected "${withhold[@]}" --out "$out/withheld.json" >/dev/null
 
+only=()
+if [ "${3:-}" = one-record ]; then
+  only=(--capsule-id "$(jq -r 'first(.disclosures as $d | .records[].capsule_id | select($d[.] == null))' "$out/withheld.json")")
+fi
+
 echo "+ JEV_JUDGE_BACKEND=mock (the mock judge: its verdicts are placeholders)" >&2
-JEV_JUDGE_BACKEND=mock run python3 "$repo/judge/judge_bundle.py" --bundle "$out/withheld.json" --pack "$pack/compiled.json" \
+JEV_JUDGE_BACKEND=mock run python3 "$repo/judge/judge_bundle.py" --bundle "$out/withheld.json" --pack "$pack/compiled.json" ${only[@]+"${only[@]}"} \
   --generated-at "$(date -u +%FT%TZ)" --out "$out/result.json"
 run capsulectl book result build --profile tau2 --result "$out/result.json" --out "$out/result-sealed.json" \
   --capsule-out "$out/result-capsule.json" >/dev/null

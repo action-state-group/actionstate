@@ -475,8 +475,10 @@ PATH="$(dirname "$CTL"):$PATH" bash "$REPO/examples/quickstart/withheld_page.sh"
   >"$work/withheld.out" 2>&1 || { tail -n 20 "$work/withheld.out"; fail "withheld_page.sh did not build the page"; }
 python3 "$REPO/judge/tests/dump_dom.py" "$CHROME" "file://$work/w/withheld-report/report.html" "$work/chrome-withheld" \
   >"$work/withheld.dom" 2>"$work/chrome-withheld.log" || { tail -n 20 "$work/chrome-withheld.log"; fail "withheld page: Chrome gave no DOM"; }
-# every claim the Result marks WITHHELD has its own line on the page, in the trust section
-python3 - "$work/withheld.dom" ./withheld-report/result.json <<'PYEOF' || fail "withheld page: a WITHHELD claim is not listed as withheld"
+# listed_as_withheld DOM RESULT LEAST: every claim the Result marks WITHHELD has its own line on the page, in the
+# trust section, and there are at least LEAST of them
+listed_as_withheld() {
+  python3 - "$1" "$2" "$3" <<'PYEOF'
 import json, re, sys
 def claims(x):
     if isinstance(x, dict):
@@ -489,9 +491,19 @@ def claims(x):
 ids = set(claims(json.load(open(sys.argv[2]))))
 items = re.findall(r'<li\b[^>]*data-cites="([^"]*)"[^>]*>(.*?)</li>', open(sys.argv[1]).read(), flags=re.S)
 listed = {i for i, item in items if "Withheld by the holder" in re.sub(r"<[^>]+>", "", item)}
-sys.exit(0 if ids and ids <= listed else f"WITHHELD claims {sorted(ids)}, listed as withheld {sorted(listed)}")
+sys.exit(0 if ids <= listed and len(ids) >= int(sys.argv[3]) else f"WITHHELD claims {sorted(ids)}, listed as withheld {sorted(listed)}")
 PYEOF
+}
+# The mock judge can draw no withheld claim on a book (actionstate#3287), so the documented page is held to its
+# listing only; the one-record page below always has withheld claims and is held to both.
+listed_as_withheld "$work/withheld.dom" ./withheld-report/result.json 0 || fail "withheld page: a WITHHELD claim is not listed as withheld"
 echo "withheld page: every WITHHELD claim is listed as Withheld by the holder"
+PATH="$(dirname "$CTL"):$PATH" bash "$REPO/examples/quickstart/withheld_page.sh" ./airline-report ./withheld-one one-record \
+  >"$work/withheld-one.out" 2>&1 || { tail -n 20 "$work/withheld-one.out"; fail "withheld_page.sh one-record did not build the page"; }
+python3 "$REPO/judge/tests/dump_dom.py" "$CHROME" "file://$work/w/withheld-one/report.html" "$work/chrome-withheld-one" \
+  >"$work/withheld-one.dom" 2>"$work/chrome-withheld-one.log" || { tail -n 20 "$work/chrome-withheld-one.log"; fail "one-record withheld page: Chrome gave no DOM"; }
+listed_as_withheld "$work/withheld-one.dom" ./withheld-one/result.json 1 || fail "one-record withheld page: its WITHHELD claims are missing or not listed"
+echo "one-record withheld page: its WITHHELD claims are listed"
 fi
 
 if [[ "$PART" != airline ]]; then  # part eu
