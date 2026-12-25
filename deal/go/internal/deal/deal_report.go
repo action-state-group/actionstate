@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -312,6 +313,51 @@ func (s *dealSession) dealAssemble(ctx context.Context, events []sealedEvent, wi
 	return s.dealAssembleAtCheckpoint(ctx, events, withhold)
 }
 
+// discloseDeal adds to b the originals of the deal's own steps and reports
+// that withhold does not name. The core carries those of the root and what it
+// cites, and no step cites a report sealed on the deal's log. A record on the
+// log that is neither stays as the core left it, so nothing the plugin does
+// not know is handed over.
+func (s *dealSession) discloseDeal(ctx context.Context, b map[string]interface{}, events []sealedEvent, withhold map[string]bool) error {
+	own, err := s.reportIDs(ctx, events[0].Event.DealID)
+	if err != nil {
+		return err
+	}
+	for _, e := range events {
+		own[e.CapsuleID] = true
+	}
+	records, _ := b["records"].([]interface{})
+	var leaves [][]byte
+	for _, r := range records {
+		record, _ := r.(map[string]interface{})
+		id, _ := record["capsule_id"].(string)
+		if !own[id] || withhold[id] {
+			continue
+		}
+		leaf, err := hex.DecodeString(id)
+		if err != nil {
+			return err
+		}
+		leaves = append(leaves, leaf)
+	}
+	_, overlay, err := cli.Disclosures(ctx, s.t.Artifacts, leaves, "selected", cli.BundleOptions{CandidateKeys: s.coseKeys})
+	if err != nil {
+		return err
+	}
+	if len(overlay) == 0 { // a copy that withholds every payload carries no disclosures member
+		return nil
+	}
+	disclosed, _ := b["disclosures"].(map[string]interface{})
+	if disclosed == nil {
+		disclosed = make(map[string]interface{}, len(overlay))
+	}
+	for id, members := range overlay {
+		disclosed[id] = members
+	}
+	b["disclosures"] = disclosed
+	return nil
+}
+
 // dealAssembleAtCheckpoint is dealAssemble over the log's latest checkpoint
 // as it stands: it cuts nothing, so every event in events must be covered
 // by that checkpoint.
@@ -320,6 +366,9 @@ func (s *dealSession) dealAssembleAtCheckpoint(ctx context.Context, events []sea
 		Root: events[len(events)-1].CapsuleID, ClosureDepth: len(events) - 1, Payloads: "selected", WithDisclosure: true, Withhold: withhold,
 	})
 	if err != nil {
+		return nil, nil, err
+	}
+	if err = s.discloseDeal(ctx, b, events, withhold); err != nil {
 		return nil, nil, err
 	}
 	cp, _ := b["checkpoint"].(map[string]interface{})
