@@ -336,7 +336,7 @@ writes it.
 
 A case book holds one decision per challenge: the first one that counts, whether or not its time is known yet. A later one on the same challenge changes nothing.
 
-**`replaced` is not applied by this version.** The challenged ruling stands as it did, and the challenge counts as not decided, so a ruling challenged in time stays provisional. The ruling named as `replacement`, when it was sealed after the challenged one, does not apply to the row, whatever its time. The status value and the page say that a replacement was decided and is not applied. This version does not seal a `replaced` decision: an adjudicator that finds a ruling should be replaced leaves the challenge undecided.
+**`replaced` is not applied by this version.** The challenged ruling stands as it did, and the challenge counts as not decided, so a ruling challenged in time stays provisional. The ruling named as `replacement`, when it was sealed after the challenged one, does not apply to the row, whatever its time. The status value says that a replacement was decided and is not applied. This version does not seal a `replaced` decision: an adjudicator that finds a ruling should be replaced leaves the challenge undecided.
 
 `upheld` and `not_taken` change nothing in the ruling. A ruling marked final is final once its `challenge_by` has passed and every challenge made in time is decided (standard-history-v0 section 16.1); a decision made before `challenge_by` does not end the time to challenge.
 
