@@ -101,10 +101,15 @@ def test_a_card_of_samples_only_counts_them_and_names_them():
 def test_a_sellers_own_count_names_its_samples_and_who_made_them():
     c = card(of=16, held=16, dnh=0, against=0)
     assert screens.card_line(c, own=True, samples=(15, pages.real_counts(c, AS_OF, 15, T))) == (
-        "1 deal, and it was met (plus the operator's 15 sample deals, not counted).")  # none received: no sentence
+        "1 deal, and it was met (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data).")  # none received: no sentence
     c = card(of=16, held=16, dnh=0, against=1)
     assert screens.card_line(c, own=True, samples=(15, pages.real_counts(c, AS_OF, 15, T))).endswith(
-        "not counted). Disputes received from other parties, across all counted deals: 1 (1 ruled against you).")
+        "labelled as sample data). Disputes received from other parties, across all counted deals: 1 (1 ruled against you).")
+
+
+def test_a_sellers_one_sample_deal_is_said_in_the_singular():
+    assert wording.sample_deals_not_counted(1) == (
+        "(plus the operator's 1 sample deal, not counted here; the buyer's page counts it, labelled as sample data)")
 
 
 def test_a_sellers_longest_own_count_is_said_whole_with_its_samples():
@@ -112,7 +117,7 @@ def test_a_sellers_longest_own_count_is_said_whole_with_its_samples():
     pins the text, not its length: deals made in this run, one held, one that can still be disputed."""
     c = card(of=12, held=11, dnh=0, undecided=1, against=0)
     first = screens.card_line(c, own=True, samples=(10, pages.real_counts(c, AS_OF, 10, T))).removesuffix(".")
-    assert first == "2 deals, 0 not met, 1 not final yet (plus the operator's 10 sample deals, not counted)"
+    assert first == "2 deals, 0 not met, 1 not final yet (plus the operator's 10 sample deals, not counted here; the buyer's page counts them, labelled as sample data)"
 
 
 @pytest.mark.parametrize("samples", [None, (0, None)])
@@ -254,7 +259,7 @@ def test_a_sellers_one_undecided_deal_beside_its_samples_says_it_is_not_final():
     c = card(of=11, held=10, dnh=0, against=0, undecided=1)
     assert screens.card_line(c, own=True, samples=(10, pages.real_counts(c, AS_OF, 10, T))) == (
         "1 deal, not final yet "
-        "(plus the operator's 10 sample deals, not counted).")
+        "(plus the operator's 10 sample deals, not counted here; the buyer's page counts them, labelled as sample data).")
 
 
 def test_a_hosted_sellers_card_keeps_todays_count(monkeypatch, tmp_path):
@@ -278,7 +283,7 @@ def test_a_sellers_activity_card_line_names_its_sample_deals(monkeypatch, tmp_pa
     monkeypatch.setattr(flow, "read_card", lambda b: (card(of=10, held=10, dnh=0, against=0), {"anchor_time": AS_OF}, None))
     out = ds.ard_seller_activity()
     line = next(x for x in out.splitlines() if x.startswith("your History card"))
-    assert line.endswith(": No deals in the window (plus the operator's 10 sample deals, not counted), and no "
+    assert line.endswith(": No deals in the window (plus the operator's 10 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no "
                          "disputes."), line
 
 
