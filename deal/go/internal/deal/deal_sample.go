@@ -58,9 +58,9 @@ func withSample(deal *cobra.Command) *cobra.Command {
 }
 
 func sampleCommands() *cobra.Command {
-	sample := &cobra.Command{Use: "sample", Short: "See a check on a scripted sample: no payment is made",
-		// The samples print text for a person, not a JSON result.
-		Annotations: map[string]string{cli.NarrationExempt: "true"}}
+	// The samples print text for a person on success, and a failure is one
+	// result object as every deal command's is.
+	sample := &cobra.Command{Use: "sample", Short: "See a check on a scripted sample: no payment is made"}
 	sample.AddCommand(
 		sampleCommand("pay", "A sample within the limits: the check passes (no payment is made)", samplePay),
 		sampleCommand("over-limit", "A sample over the per-order limit: the check asks first (no payment is made)", sampleOver),
@@ -72,7 +72,6 @@ func sampleCommands() *cobra.Command {
 // sampleRulesCommand is the rules checker the sample's own store pins.
 func sampleRulesCommand() *cobra.Command {
 	return &cobra.Command{Use: "rules", Short: "The sample's rules check (run by the sample, not by you)", Hidden: true, Args: cli.NoArgs,
-		Annotations: map[string]string{cli.NarrationExempt: "true"},
 		RunE: func(c *cobra.Command, _ []string) error {
 			input, err := io.ReadAll(io.LimitReader(c.InOrStdin(), cli.RulesMaxOutput))
 			if err != nil {
@@ -87,7 +86,7 @@ func sampleRulesCommand() *cobra.Command {
 }
 
 func sampleCommand(use, short string, amount int) *cobra.Command {
-	return &cobra.Command{Use: use, Short: short, Args: cli.NoArgs, Annotations: map[string]string{cli.NarrationExempt: "true"},
+	return &cobra.Command{Use: use, Short: short, Args: cli.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			// Read before the sample moves to its own directories.
 			closing := sampleClosing(runtime.GOOS, runtime.GOARCH, sampleInstalled())
