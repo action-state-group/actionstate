@@ -31,8 +31,12 @@ fail() { echo "run.sh: FAIL: $*" >&2; exit 1; }
 step() { echo "== $*"; }
 sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
 checksums() { (cd "$1" && { sha256sum -c SHA256SUMS 2>/dev/null || shasum -a 256 -c SHA256SUMS; }); }
+# GitHub refuses hosted runners for minutes at a time (503 from raw, actionstate#3374): every error is retried with
+# doubling waits, no attempt over a minute, about five minutes a file at most, and a file that still fails ends the run.
 fetch() { # repository commit path destination
-  curl -fsSL --retry 5 --create-dirs -o "$4" "https://raw.githubusercontent.com/$1/$2/$3"
+  local url="https://raw.githubusercontent.com/$1/$2/$3" code
+  code=$(curl -fsSL --connect-timeout 20 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 240 --create-dirs -o "$4" -w '%{http_code}' "$url") ||
+    fail "could not fetch $url: HTTP status ${code:-none}, after retries"
 }
 want_sha() { # file sha
   got=$(sha256 "$1")
