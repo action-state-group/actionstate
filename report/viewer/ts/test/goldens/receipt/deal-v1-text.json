@@ -37035,7 +37035,7 @@
    },
    {
     "at": ".cv-over-command",
-    "text": "capsulectl deal verify --bundle deal-38f50466043ee5f5.bundle.json"
+    "text": "capsulectl deal verify --page receipt.html"
    },
    {
     "at": ".td-n",
@@ -38955,7 +38955,7 @@
    },
    {
     "at": ".cv-over-command",
-    "text": "capsulectl deal verify --bundle deal-38f50466043ee5f5.bundle.json"
+    "text": "capsulectl deal verify --page receipt.html"
    },
    {
     "at": ".td-n",
@@ -40855,7 +40855,7 @@
    },
    {
     "at": ".cv-over-command",
-    "text": "capsulectl deal verify --bundle deal-38f50466043ee5f5.bundle.json"
+    "text": "capsulectl deal verify --page receipt.html"
    },
    {
     "at": ".td-n",

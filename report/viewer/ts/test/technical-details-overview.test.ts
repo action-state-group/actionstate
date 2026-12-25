@@ -5,7 +5,10 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { commandForOpenedFile } from "../src/for-checkers.js";
-import { layoutLadderOverview } from "../src/technical-details.js";
+import {
+  layoutCheckedOverview,
+  layoutLadderOverview,
+} from "../src/technical-details.js";
 
 const file = (name: string) => ({
   protocol: "file:",
@@ -25,6 +28,12 @@ describe("the re-check command names the file the reader has open (actionstate#3
     expect(commandForOpenedFile(written, file("o'brien.html"))).toBe(
       "capsulectl deal verify --bundle 'o'\\''brien.html'",
     );
+  });
+
+  it("follows a name whose extension is in capitals or is .htm", () => {
+    expect(
+      commandForOpenedFile("x --bundle 'a b.HTML'", file("Report.HTM")),
+    ).toBe("x --bundle Report.HTM");
   });
 
   it("replaces a quoted written name and keeps what follows it", () => {
@@ -86,7 +95,7 @@ describe("the opened checked section leads with the result (actionstate#3307)", 
     expect(summaries).toHaveLength(1);
     expect(total("failed")).toBeGreaterThan(0);
     expect(summaries[0]!.textContent).toBe(
-      ` · ${total("failed")} failed, ${total("passed")} passed`,
+      ` · ${total("passed")} passed · ${total("failed")} more failed, shown above`,
     );
     // The failure is open above the folds.
     const failed = box.querySelector(
@@ -153,5 +162,65 @@ describe("the ladder's overview counts what it lists (actionstate#3307)", () => 
     expect(root.querySelector(".cv-over-scope")).toBeNull();
     expect(total(root, "failed")).toBe("0");
     expect(total(root, "partial")).toBeUndefined();
+  });
+});
+
+describe("what the overview lifts and counts (actionstate#3307)", () => {
+  const dom = (html: string): HTMLElement => {
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    return root;
+  };
+  const list = (which: string, items: string): string =>
+    `<h4>${which}</h4><ul data-checks="${which}">${items}</ul>`;
+
+  it("a numbered fold counts its own list; the verifier's failure stays above it", () => {
+    const page = dom(
+      "<h4>The two checks</h4><ol><li data-check-status='pass'>a</li><li data-check-status='pass'>b</li></ol>" +
+        list("capsulectl", "<li>did not pass</li>"),
+    );
+    layoutCheckedOverview(page, {
+      digest: undefined,
+      command: undefined,
+      pageFailed: 1,
+    });
+    expect(page.querySelector(".cv-over-count")!.textContent).toBe(
+      " · 2 passed · 1 more failed, shown above · the verifier reported a failure",
+    );
+    const box = page.querySelector<HTMLElement>("[data-overview]")!;
+    expect(box.dataset.failed).not.toBe("0");
+    expect(box.querySelector('[data-checks="capsulectl"]')).not.toBeNull();
+    expect(box.querySelector('[data-total="failed"] strong')!.textContent).toBe(
+      "1",
+    );
+  });
+
+  it("a ladder page: a withheld rung is not passed, the failed list and one command move up", () => {
+    const root = dom(
+      "<h3 class='td-h'>How</h3><ol><li data-rung='3' data-rung-status='PASS NOT_PRESENT' data-withheld></li></ol>" +
+        list("failed", "<li>x</li>") +
+        "<div data-recheck><section data-section='for-checkers'><h4>For checkers</h4><p>The tool.</p><pre data-verifier-hint>x check f</pre></section></div>" +
+        "<code data-verify-command='download'>x check proof</code>",
+    );
+    layoutLadderOverview(root);
+    const box = root.querySelector<HTMLElement>("[data-overview]")!;
+    expect(box.querySelector('[data-total="passed"] strong')!.textContent).toBe(
+      "0",
+    );
+    expect(box.querySelector('[data-checks="failed"]')).not.toBeNull();
+    const commands = box.querySelectorAll(".cv-over-command");
+    expect([...commands].map((c) => c.textContent)).toEqual(["x check f"]);
+    expect(box.textContent).toContain("For checkers");
+    expect(box.textContent).toContain("The tool.");
+    expect(root.querySelectorAll("[data-verifier-hint]")).toHaveLength(1);
+  });
+
+  it("offers a deal's page command before the downloaded proof's", () => {
+    const root = dom(
+      "<ol><li data-rung='1' data-rung-status='PASS'></li></ol>" +
+        "<code data-verify-command='download'>x proof</code><code data-verify-command='page'>x page</code>",
+    );
+    layoutLadderOverview(root);
+    expect(root.querySelector(".cv-over-command")!.textContent).toBe("x page");
   });
 });

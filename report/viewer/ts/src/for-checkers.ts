@@ -20,7 +20,7 @@ export const toolOfHint = (hint: string): string | undefined =>
 // The `--bundle` argument of a re-check command that names a page: a plain
 // name, or one in single quotes as a shell writes it.
 const PAGE_ARGUMENT =
-  /(--bundle )('(?:[^']|'\\'')*\.html'|[A-Za-z0-9._-]+\.html)(?= |$)/u;
+  /(--bundle )('(?:[^']|'\\'')*\.[Hh][Tt][Mm][Ll]?'|[A-Za-z0-9._-]+\.[Hh][Tt][Mm][Ll]?)(?= |$)/u;
 
 /**
  * The host's re-check command, naming the page file the reader has open

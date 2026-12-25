@@ -473,6 +473,73 @@ function word(
   );
 }
 
+// The verifier's reading with anything but a pass in it (capsulectl's, never
+// counted as this page's own check).
+const verifierFailed = (list: Element | null): boolean =>
+  list !== null &&
+  [...list.children].some(
+    (li) => (li as HTMLElement).dataset.checkStatus !== "pass",
+  );
+
+/** Moves a list and its heading into the overview. */
+function lift(into: HTMLElement, list: Element | null): void {
+  if (list === null) return;
+  const heading = list.previousElementSibling;
+  if (heading?.tagName === "H4") into.append(heading);
+  into.append(list);
+}
+
+/**
+ * The re-check command as a tile: the host's own line, moved, so it is shown
+ * once. A "For checkers" section keeps its heading and its tool line in it.
+ */
+function liftCommand(root: HTMLElement): HTMLElement | undefined {
+  const doc = root.ownerDocument;
+  const hint = root.querySelector<HTMLElement>(
+    "p[data-recheck] code, pre[data-verifier-hint]",
+  );
+  if (hint === null || !hint.textContent) return undefined;
+  const section = hint.closest<HTMLElement>('[data-section="for-checkers"]');
+  const line = hint.closest<HTMLElement>("p[data-recheck]");
+  const tile = copyTile(
+    doc,
+    section?.querySelector("h4")?.textContent ??
+      line?.querySelector("b")?.textContent ??
+      word("check-again"),
+    hint.textContent,
+    "command",
+  );
+  tile.dataset.recheck = "";
+  const code = tile.querySelector("code")!;
+  code.dataset.verifierHint = "";
+  if (section !== null) {
+    tile.dataset.section = "for-checkers";
+    const tool = section.querySelector("p");
+    if (tool !== null) code.before(tool);
+    section.remove();
+  } else if (line !== null) line.remove();
+  else hint.remove();
+  return tile;
+}
+
+/** The fingerprint's tile, moved from its label and value row. */
+function liftDigest(root: HTMLElement, rows: string): HTMLElement | undefined {
+  const digest = [...root.querySelectorAll(rows)].find((dd) =>
+    /^[0-9a-f]{64}$/u.test(dd.textContent ?? ""),
+  );
+  const label = digest?.previousElementSibling;
+  if (!digest || !label) return undefined;
+  const tile = copyTile(
+    root.ownerDocument,
+    word("digest-of", { label: label.textContent ?? "" }),
+    digest.textContent ?? "",
+    "digest",
+  );
+  label.remove();
+  digest.remove();
+  return tile;
+}
+
 /**
  * Rearranges the core's checked page into the layout of climb 3, round 2
  * (actionstate#3307): the result first (what failed, then run, passed and
@@ -508,13 +575,12 @@ export function layoutCheckedOverview(
   const result = make("div", "cv-over-result");
   // The failed checks are open above the folds: the failed list, and any
   // failed numbered check.
-  const failedList = page.querySelector<HTMLElement>(
-    'ul[data-checks="failed"]',
-  );
-  if (failedList !== null) {
-    const heading = failedList.previousElementSibling;
-    if (heading?.tagName === "H4") result.append(heading);
-    result.append(failedList);
+  lift(result, page.querySelector('ul[data-checks="failed"]'));
+  const reading = page.querySelector('ul[data-checks="capsulectl"]');
+  const readingFailed = verifierFailed(reading);
+  if (readingFailed) {
+    box.dataset.failed = String(failed + 1);
+    lift(result, reading);
   }
   const failedChecks = [...checks].filter(
     (li) => li.dataset.checkStatus === "fail",
@@ -553,10 +619,18 @@ export function layoutCheckedOverview(
     box.append(scope);
   }
 
-  if (overview.digest !== undefined)
-    box.append(copyTile(doc, word("digest"), overview.digest, "digest"));
-  if (overview.command !== undefined && overview.command !== "")
-    box.append(copyTile(doc, word("check-again"), overview.command, "command"));
+  const digest =
+    liftDigest(page, ":scope > dl > dd") ??
+    (overview.digest === undefined
+      ? undefined
+      : copyTile(doc, word("digest"), overview.digest, "digest"));
+  if (digest !== undefined) box.append(digest);
+  const command =
+    liftCommand(page) ??
+    (overview.command === undefined || overview.command === ""
+      ? undefined
+      : copyTile(doc, word("check-again"), overview.command, "command"));
+  if (command !== undefined) box.append(command);
 
   // Every heading and what follows it folds, closed.
   for (const heading of [
@@ -573,15 +647,28 @@ export function layoutCheckedOverview(
     }
     heading.before(group);
     summary.append(heading);
-    // A fold never says what passed without what failed.
-    if (body.some((n) => n instanceof doc.defaultView!.HTMLOListElement))
+    // A fold counts its own list, and never says what passed without what
+    // failed.
+    const numbered = body.find(
+      (n) => n instanceof doc.defaultView!.HTMLOListElement,
+    ) as HTMLElement | undefined;
+    if (numbered !== undefined) {
+      const of = (status: string): number =>
+        numbered.querySelectorAll(`:scope > li[data-check-status="${status}"]`)
+          .length;
+      const own = { failed: of("fail"), passed: of("pass") };
       summary.append(
         make(
           "span",
           "cv-over-count",
-          word(failed > 0 ? "fold-failed" : "fold-passed", { failed, passed }),
+          word(own.failed > 0 ? "fold-failed" : "fold-passed", own) +
+            (failed > own.failed
+              ? word("fold-outside", { n: failed - own.failed })
+              : "") +
+            (readingFailed ? word("fold-verifier") : ""),
         ),
       );
+    }
     group.append(summary, ...body);
   }
   page.prepend(style, box);
@@ -653,10 +740,17 @@ export function layoutLadderOverview(root: HTMLElement): void {
     li.querySelector(".td-t")?.firstChild?.textContent ?? "";
   const open = (li: HTMLElement): boolean =>
     states(li).some((s) => s === "NOT_CHECKED" || s === "INCONCLUSIVE");
+  // A rung the verifier did not run for every record is not a pass.
+  const withheld = (li: HTMLElement): boolean =>
+    li.dataset.withheld !== undefined && states(li).includes("PASS");
   const failed = rows.filter((li) => states(li).includes("FAIL"));
   const rest = rows.filter((li) => !states(li).includes("FAIL"));
-  const passed = rest.filter((li) => states(li).includes("PASS") && !open(li));
-  const partial = rest.filter((li) => states(li).includes("PASS") && open(li));
+  const passed = rest.filter(
+    (li) => states(li).includes("PASS") && !open(li) && !withheld(li),
+  );
+  const partial = rest.filter(
+    (li) => states(li).includes("PASS") && (open(li) || withheld(li)),
+  );
   const unchecked = rest.filter(
     (li) => !states(li).includes("PASS") && open(li),
   );
@@ -687,6 +781,13 @@ export function layoutLadderOverview(root: HTMLElement): void {
     totals.append(part);
   }
   result.append(totals);
+  // What the page's own lists say failed is above the folds too.
+  lift(result, root.querySelector('ul[data-checks="failed"]'));
+  const reading = root.querySelector('ul[data-checks="capsulectl"]');
+  if (verifierFailed(reading)) {
+    box.dataset.failed = String(failed.length + 1);
+    lift(result, reading);
+  }
   box.append(result);
   if (unchecked.length + partial.length > 0) {
     const scope = make("div", "cv-over-scope");
@@ -702,43 +803,20 @@ export function layoutLadderOverview(root: HTMLElement): void {
       );
     box.append(scope);
   }
-  // The fingerprint moves up, under its own label: it is shown once.
-  const digest = [...root.querySelectorAll("dl.td-foot > dd")].find((dd) =>
-    /^[0-9a-f]{64}$/u.test(dd.textContent ?? ""),
-  );
-  const label = digest?.previousElementSibling;
-  if (digest && label) {
+  // The fingerprint and the re-check line move up, so each is shown once; a
+  // deal's own block of commands stays.
+  const digest = liftDigest(root, "dl.td-foot > dd");
+  if (digest !== undefined) box.append(digest);
+  const recheck = liftCommand(root);
+  if (recheck !== undefined) box.append(recheck);
+  // A deal's block of commands stays where it is; the command that checks this
+  // file (the downloaded proof's where it names none) is also offered here.
+  const block =
+    root.querySelector('[data-verify-command="page"]') ??
+    root.querySelector('[data-verify-command="download"]');
+  if (recheck === undefined && block?.textContent)
     box.append(
-      copyTile(
-        doc,
-        word("digest-of", { label: label.textContent ?? "" }),
-        digest.textContent ?? "",
-        "digest",
-      ),
-    );
-    label.remove();
-    digest.remove();
-  }
-  // So does a report's one re-check line; a deal's own block of commands stays.
-  const line = root.querySelector("p[data-recheck]");
-  const command = line?.querySelector("code")?.textContent;
-  if (line && command) {
-    const tile = copyTile(
-      doc,
-      line.querySelector("b")?.textContent ?? word("check-again"),
-      command,
-      "command",
-    );
-    tile.dataset.recheck = "";
-    tile.querySelector("code")!.dataset.verifierHint = "";
-    box.append(tile);
-    line.remove();
-  }
-  // A deal's block of commands stays where it is; its command is also offered here.
-  const download = root.querySelector('[data-verify-command="download"]');
-  if (!line && download?.textContent)
-    box.append(
-      copyTile(doc, word("check-again"), download.textContent, "command"),
+      copyTile(doc, word("check-again"), block.textContent, "command"),
     );
 
   for (const head of [

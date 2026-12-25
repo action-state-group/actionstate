@@ -3847,6 +3847,11 @@ async function renderVerificationPage(
     tail === "page" && technical && !moduleRefused
       ? rungCounts(section, signaturesWithheld ? "3" : undefined)
       : undefined;
+  // The overview counts that rung as this line does (actionstate#3307).
+  if (signaturesWithheld)
+    section
+      .querySelector<HTMLElement>('[data-technical-details] li[data-rung="3"]')
+      ?.setAttribute("data-withheld", "");
   // The same repair for the ladder's count: unsigned records leave rung 3
   // with nothing to count.
   const pageCounts =
@@ -6711,7 +6716,12 @@ export async function renderEvidenceGraph(
   // Everything below, the half check and an embedded receipt included, reads this snapshot, never the caller's array.
   // The options with the snapshot in place of the caller's array. Own properties are copied as descriptors, not read, so a
   // getter (guestRun's, read once above) is not called again; guestRun itself travels as the argument.
-  if (candidateKeys !== undefined || opened !== hint) {
+  const given = options.verifyCommand;
+  const command =
+    typeof given === "string"
+      ? commandForOpenedFile(given, root.ownerDocument.defaultView?.location)
+      : given;
+  if (candidateKeys !== undefined || opened !== hint || command !== given) {
     const { guestRun: _read, ...own } =
       Object.getOwnPropertyDescriptors(options);
     options = Object.defineProperties(
@@ -6726,6 +6736,9 @@ export async function renderEvidenceGraph(
         ...(opened === hint
           ? {}
           : { verifierHint: { value: opened, enumerable: true } }),
+        ...(command === given
+          ? {}
+          : { verifyCommand: { value: command, enumerable: true } }),
       },
     );
   }
