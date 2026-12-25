@@ -285,6 +285,12 @@ company_put() {
 scratch_load() {
   (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; company_put) >/dev/null
 }
+# what capsulectl lists in the scratch HOME after a failed load: the load checks print nothing of their own, and a plugin
+# of the same name in another folder, or one it refuses, shows only here
+scratch_listing() {
+  echo "capsulectl plugin ls, as the trial install saw it:" >&2
+  (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; "$D/bin/capsulectl" plugin ls) >&2 || true
+}
 install_company() {
   local n f seen
   BASE="$ORG/actionstate/releases/download/$CAPSULECTL_TAG"
@@ -324,7 +330,7 @@ install_company() {
   done
   install -m 755 "$D/dl/capsulectl-$CORE_V-$P" "$D/bin/capsulectl"
   # loaded in a scratch HOME first: a release capsulectl does not load leaves the installed one as it was
-  scratch_load || { echo "retrying the plugin load once" >&2; scratch_load; } \
+  scratch_load || { echo "retrying the plugin load once" >&2; scratch_load; } || { scratch_listing; false; } \
     || die "capsulectl does not load release $CAPSULECTL_TAG's plugins (the lines above say what it reported); $AGAIN"
   company_put || die "capsulectl does not load release $CAPSULECTL_TAG's plugins just installed (capsulectl plugin ls says why)"
   refused_note

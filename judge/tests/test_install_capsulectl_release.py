@@ -319,6 +319,8 @@ class CompanyRelease(unittest.TestCase):
         run = self.run_install()
         self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("does not load release", run.stderr)
+        self.assertIn("plugin ls, as the trial install saw it", run.stderr)
+        self.assertIn(str(self.stub / "shadow"), run.stderr)
 
     def test_a_launcher_capsulectl_refuses_is_never_run(self):
         self.assertEqual(self.run_install().returncode, 0)
