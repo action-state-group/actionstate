@@ -33,32 +33,27 @@ func usePluginVerify(t *testing.T) {
 func pageVerifyReport(t *testing.T, page []byte) map[string]any {
 	t.Helper()
 	var boot struct {
-		Report map[string]any `json:"verifier_report"`
-		// An x-deal-v0 page passes it as renderEvidenceGraph's options.
-		Options map[string]any `json:"verifierReport"`
+		Report map[string]any `json:"verifierReport"`
 	}
 	require.NoError(t, json.Unmarshal(pageData(t, page), &boot))
-	if boot.Options != nil {
-		return boot.Options
-	}
 	return boot.Report
 }
 
-// pageBootstrapData is the one JSON value after the page bootstrap's prefix.
-// pageBootstrapField is one field of the page's bootstrap data, as written.
+// pageBootstrapField is one of the page's render options, as written.
 func pageBootstrapField(t *testing.T, page []byte, name string) json.RawMessage {
 	t.Helper()
 	var fields map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(pageBootstrapData(t, page), &fields))
 	field, ok := fields[name]
-	require.True(t, ok, "the bootstrap data has %q", name)
+	require.True(t, ok, "the render options have %q", name)
 	return field
 }
 
+// pageBootstrapData is the render options of the page's bootstrap.
 func pageBootstrapData(t *testing.T, page []byte) json.RawMessage {
 	t.Helper()
-	_, rest, ok := bytes.Cut(page, []byte("globalThis.capsulectlDealPage = Object.freeze("))
-	require.True(t, ok, "the page carries its bootstrap data")
+	_, rest, ok := bytes.Cut(page, []byte(renderCall))
+	require.True(t, ok, "the page carries its render options")
 	var data json.RawMessage
 	require.NoError(t, json.NewDecoder(bytes.NewReader(rest)).Decode(&data))
 	return data

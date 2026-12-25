@@ -29,7 +29,7 @@ func copyPage(t *testing.T, args ...string) (string, error) {
 func copyNote(t *testing.T, page []byte) string {
 	t.Helper()
 	var notes []string
-	require.NoError(t, json.Unmarshal(pageBootstrapField(t, page, "approval_notes"), &notes))
+	require.NoError(t, json.Unmarshal(pageBootstrapField(t, page, "approvalNotes"), &notes))
 	require.Len(t, notes, 1)
 	return notes[0]
 }
@@ -76,7 +76,7 @@ func TestAReaderGetsTheReceiptPageOfACopyMadeForThem(t *testing.T) {
 			"counterparty": "This is the buyer's copy, made for the seller.",
 			"audit":        "This is the buyer's copy, made for an outside reader.",
 		}[audience], copyNote(t, raw))
-		for _, private := range []string{`"you_chose"`, `"you_said_no"`, `"held_orders"`, `"countersigned_copy"`} {
+		for _, private := range []string{`"youChose"`, `"youSaidNo"`, `"heldOrders"`, `"countersignedCopy"`} {
 			assert.NotContains(t, string(pageBootstrapData(t, raw)), private)
 		}
 		_, err = copyPage(t, "--copy", path, "--html", page)

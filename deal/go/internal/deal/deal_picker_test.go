@@ -28,13 +28,14 @@ const pickerPay = `{"action":"pay","amount_minor":190,"authorized_max_minor":190
 // receipt modules are the viewer's own source, so from capsule-viewer
 // go/v0.37.0 they name fields and hold wording of their own ("you_chose",
 // picker words). What these tests read is the page's data, its markup and the
-// bootstrap capsulectl writes (the block that sets capsulectlDealPage), so
+// bootstrap capsulectl writes (the block that calls renderEvidenceGraph
+// with the page's options), so
 // withoutViewerRuntime drops every plain script except that bootstrap.
 var viewerRuntime = regexp.MustCompile(`(?s)<script>.*?</script>`)
 
 func withoutViewerRuntime(page []byte) string {
 	return viewerRuntime.ReplaceAllStringFunc(string(page), func(block string) string {
-		if strings.Contains(block, "capsulectlDealPage") {
+		if strings.Contains(block, renderCall) {
 			return block
 		}
 		return ""

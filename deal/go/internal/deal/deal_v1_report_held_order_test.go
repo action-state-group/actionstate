@@ -213,8 +213,7 @@ func TestOnlyTheOwnPageCarriesTheHeldOrder(t *testing.T) {
 	drawn, ok := pageBundleText(page)
 	require.True(t, ok, "the page carries its bundle")
 	assert.NotContains(t, drawn, v1HeldOrdersExtension)
-	assert.Contains(t, page, `"held_orders":[{`)
-	assert.Contains(t, page, "heldOrders: capsulectlDealPage.held_orders")
+	assert.Contains(t, page, `"heldOrders":[{`)
 	assert.Contains(t, page, `"value":9000`)
 	assert.Contains(t, page, `Don't \u005f\u005fTITLE_SLOT\u005f\u005f \u003c/script\u003e\u003cimg src=x\u003e`)
 	assert.NotContains(t, page, "<img src=x>")
@@ -224,7 +223,7 @@ func TestOnlyTheOwnPageCarriesTheHeldOrder(t *testing.T) {
 	dealRun(t, "report", "--deal", dealID, "--share", "audit", "--to", "an auditor", "--bundle", shared)
 	copyPage := filepath.Join(t.TempDir(), "audit.html")
 	dealRun(t, "report", "--copy", shared, "--html", copyPage)
-	assert.NotContains(t, string(mustRead(t, copyPage)), `"held_orders":[`)
+	assert.NotContains(t, string(mustRead(t, copyPage)), `"heldOrders":`)
 }
 
 // The page's report is of the bundle the page carries (#2844): a page of a

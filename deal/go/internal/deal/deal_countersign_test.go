@@ -81,16 +81,10 @@ func pageCountersignEntry(t *testing.T, htmlPath string, i int) map[string]any {
 }
 
 // pageData is the data the page's bootstrap hands the view: what capsulectl
-// checked when it wrote the page. An x-deal-v1 page sets it apart; an
-// x-deal-v0 or History page passes it as renderEvidenceGraph's options.
+// checked when it wrote the page, as renderEvidenceGraph's options.
 func pageData(t *testing.T, page []byte) []byte {
 	t.Helper()
-	if m := regexp.MustCompile(`globalThis\.capsulectlDealPage = Object\.freeze\((.*)\);\n`).FindSubmatch(page); m != nil {
-		return m[1]
-	}
-	m := regexp.MustCompile(regexp.QuoteMeta(renderCall) + `(\{.*\})\);`).FindSubmatch(page)
-	require.NotNil(t, m, "the page's bootstrap carries the view's data")
-	return m[1]
+	return pageBootstrapData(t, page)
 }
 
 func asView(t *testing.T, v any) dealCountersignView {

@@ -59,14 +59,14 @@ func TestOrderChecksAreOnTheHoldersPageAlone(t *testing.T) {
 
 			// No record: no rows and no sentence.
 			assert.NotContains(t, reportFile(t, dealID, "--bundle"), orderChecksSentence)
-			assert.NotContains(t, reportFile(t, dealID, "--html"), "orderChecks:")
+			assert.NotContains(t, reportFile(t, dealID, "--html"), `"orderChecks":`)
 
 			out, err := keepOrderChecks(t, dealID, orderChecksJSON(t, protocol))
 			require.NoError(t, err, out)
 			assert.Contains(t, out, dealOrderLogID(dealID))
 
 			page := reportFile(t, dealID, "--html")
-			assert.Contains(t, page, "orderChecks: capsulectlDealPage.order_checks")
+			assert.Contains(t, page, `"orderChecks":{`)
 			assert.Contains(t, page, "a fulfillment event")
 			assert.NotContains(t, page, orderChecksSentence)
 
@@ -77,7 +77,7 @@ func TestOrderChecksAreOnTheHoldersPageAlone(t *testing.T) {
 			} {
 				got := reportFile(t, dealID, "--bundle", extra...)
 				assert.Contains(t, got, `"x-deal-order-checks-withheld/v0":{"note":"The buyer's own checks of the merchant's order are not in this copy."}`, name)
-				for _, private := range []string{"adapt-order", "a fulfillment event", "the order says delivered", `"order_checks"`} {
+				for _, private := range []string{"adapt-order", "a fulfillment event", "the order says delivered", `"order_checks"`, `"orderChecks"`} {
 					assert.NotContains(t, got, private, name)
 				}
 				path := filepath.Join(t.TempDir(), "copy.json")
@@ -85,6 +85,16 @@ func TestOrderChecksAreOnTheHoldersPageAlone(t *testing.T) {
 				verified, err := invoke(t, "", "--profile", "deal", "verify", "--bundle", path)
 				require.NoError(t, err, verified)
 				assert.Contains(t, verified, `"VALID"`, name)
+				if extra == nil {
+					continue
+				}
+				// The page built from a copy made for someone else carries neither the option nor what it holds.
+				sent := filepath.Join(t.TempDir(), "copy.html")
+				dealRun(t, "report", "--copy", path, "--html", sent)
+				drawn := withoutViewerRuntime(mustRead(t, sent))
+				for _, private := range []string{"adapt-order", "a fulfillment event", "the order says delivered", `"order_checks"`, `"orderChecks":`} {
+					assert.NotContains(t, drawn, private, name)
+				}
 			}
 		})
 	}

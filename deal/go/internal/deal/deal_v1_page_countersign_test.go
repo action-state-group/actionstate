@@ -22,7 +22,7 @@ import (
 func pageCountersignedCopy(t *testing.T, page []byte) *v1PageCountersignedCopy {
 	t.Helper()
 	var boot struct {
-		Copy *v1PageCountersignedCopy `json:"countersigned_copy"`
+		Copy *v1PageCountersignedCopy `json:"countersignedCopy"`
 	}
 	require.NoError(t, json.Unmarshal(pageBootstrapData(t, page), &boot))
 	return boot.Copy
@@ -85,7 +85,7 @@ func TestAV1ReportHTMLCarriesTheCountersignedCopy(t *testing.T) {
 	assert.Equal(t, digest, mustDigest(t, b), "the copy the countersigner signed")
 	assert.NotEmpty(t, b["countersignatures"])
 	assert.Equal(t, []v1PageCountersignerRow{{Name: "Example Countersigner", KeyIDs: []string{key}}}, carried.Countersigners)
-	assert.Contains(t, string(page), "countersignedCopy: capsulectlDealPage.countersigned_copy")
+	assert.Contains(t, string(page), `"countersignedCopy":{`)
 
 	// A deal with nothing stored carries no copy.
 	other := agreedBoth(t, offerTo)

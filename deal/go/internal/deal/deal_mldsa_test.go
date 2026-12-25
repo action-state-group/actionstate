@@ -261,7 +261,7 @@ func TestAnMLDSABundleNeedsItsSignersKey(t *testing.T) {
 	// The page carries the profile's keys and says its writer supplied them (#2566).
 	page := filepath.Join(t.TempDir(), "page.html")
 	dealRun(t, "report", "--deal", h.dealID, "--html", page)
-	assert.Contains(t, string(mustRead(t, page)), `candidateKeysSource: "page"`)
+	assert.Contains(t, string(mustRead(t, page)), `"candidateKeysSource":"page"`)
 
 	// A trusted key no record names stays out of the page.
 	p.TrustedCOSEKeys = append([]string{mldsaCOSEKey(t, other)}, listed...)

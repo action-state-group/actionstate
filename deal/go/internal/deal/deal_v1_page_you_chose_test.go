@@ -12,7 +12,7 @@ import (
 
 // youChoseOption is the page bootstrap's own use of the array; the viewer's
 // runtime names youChose itself, so only this page's bootstrap is checked.
-const youChoseOption = "youChose: capsulectlDealPage.you_chose"
+const youChoseOption = `"youChose":`
 
 // `deal report --html` gives the holder's own page the array of what the
 // person chose, one full phrase for each answer, as the page input
@@ -34,7 +34,7 @@ func TestV1ReportPageCarriesWhatYouChose(t *testing.T) {
 	page, err := os.ReadFile(file)
 	require.NoError(t, err)
 	assert.Contains(t, string(page), youChoseOption)
-	assert.JSONEq(t, `["you chose `+label+`"]`, string(pageBootstrapField(t, page, "you_chose")))
+	assert.JSONEq(t, `["you chose `+label+`"]`, string(pageBootstrapField(t, page, "youChose")))
 }
 
 // An own copy with no human choice to show still carries the array, empty:
@@ -50,7 +50,7 @@ func TestV1ReportPageCarriesAnEmptyYouChoseForAnActWithNoChoice(t *testing.T) {
 	page, err := os.ReadFile(file)
 	require.NoError(t, err)
 	assert.Contains(t, string(page), youChoseOption)
-	assert.JSONEq(t, `[]`, string(pageBootstrapField(t, page, "you_chose")))
+	assert.JSONEq(t, `[]`, string(pageBootstrapField(t, page, "youChose")))
 }
 
 // A shared copy gets neither the data nor the option, and none of the
@@ -70,7 +70,7 @@ func TestV1ReportPageForASharedCopyCarriesNoYouChose(t *testing.T) {
 	require.NoError(t, err)
 	read := withoutViewerRuntime(page)
 	assert.NotContains(t, read, youChoseOption)
-	assert.NotContains(t, read, "you_chose")
+	assert.NotContains(t, read, "youChose")
 	assert.NotContains(t, read, words)
 
 	shared := filepath.Join(t.TempDir(), "shared.json")
@@ -129,7 +129,7 @@ func TestV1ReportPageCarriesTheApprovalNotesItIsGiven(t *testing.T) {
 			page, err := v1ReportPage(t.Context(), bundle, "capsulectl deal verify --bundle copy.json", nil, "", nil, false, c.own, nil, false, c.notes)
 			require.NoError(t, err)
 			read := withoutViewerRuntime(page)
-			assert.Contains(t, read, "approvalNotes: capsulectlDealPage.approval_notes")
+			assert.Contains(t, read, `"approvalNotes":[`)
 			assert.Contains(t, read, strings.ReplaceAll(c.want, "'", `'`)+"", "the sentence is in the page data")
 		})
 	}
