@@ -21,9 +21,11 @@ fails=0
 fail() { printf 'FAIL: %s\n' "$*"; fails=$((fails + 1)); }
 ok() { printf 'ok: %s\n' "$*"; }
 
-# a stub that says it is running, then blocks; the run's process group is signalled while it sleeps
+# a stub that says it is running, then blocks; the run's process group is signalled while it sleeps.
+# Create READY with a shell builtin rather than external `touch` so /bin/sh cannot swallow SIGINT
+# under Wait-and-Cooperative-Exit if SIGINT arrives just as `touch` exits 0 before `exec sleep 60`.
 mkdir -p "$base/stubs"
-printf '#!/bin/sh\ntouch "$READY"\nexec sleep 60\n' >"$base/stubs/blocker"
+printf '#!/bin/sh\n: >"$READY"\nexec sleep 60\n' >"$base/stubs/blocker"
 chmod +x "$base/stubs/blocker"
 ln -s blocker "$base/stubs/git"
 # an `rm` that says it is running, then waits (at most 30s) until the signal has been sent, so it lands inside the cleanup
