@@ -14,14 +14,13 @@ negotiated count (dropped, Steven 2026-12-15, evidencebook#1916), and this file 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-
-import yaml
 
 import _paths
 
@@ -73,8 +72,11 @@ def _engine(args: list[str], stdin: str | None = None) -> dict:
         run = subprocess.run([exe, "negotiation", *args], input=stdin, capture_output=True, text=True, timeout=30)
         if run.returncode:
             raise TermsError(f"capsule-engine refused: {(run.stderr or run.stdout).strip()[:300]}")
-        return json.loads(run.stdout)
-    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
+        answer = json.loads(run.stdout)
+        if not isinstance(answer, dict):
+            raise TermsError("capsule-engine did not answer with an object")
+        return answer
+    except (OSError, subprocess.TimeoutExpired, ValueError) as exc:  # ValueError: not JSON, or not UTF-8
         raise TermsError(f"capsule-engine did not answer: {exc}") from None
 
 
@@ -82,9 +84,13 @@ def load_pack(path: Path) -> OfferTerms:
     """The terms of a compiled negotiation pack, as capsule-engine reads it; its digest is the pack's."""
     checked = _engine(["validate", "--pack", str(path)])
     try:
-        d = json.loads(Path(path).read_bytes())
+        raw = Path(path).read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != checked["definition_digest"]:  # what is shown to the owner is what the engine checked
+            raise TermsError(f"{path}: the pack changed while it was read")
+        d = json.loads(raw)
         return OfferTerms(
-            seller=d["seller"], digest=checked["definition_digest"], reads=tuple(d["reads_from_buyer_card"]),
+            seller=d["seller"], digest=digest, reads=tuple(d["reads_from_buyer_card"]),
             per_buyer=d["per_buyer"], bounds={p: Bounds(p, v) for p, v in d["bounds"].items()},
             max_rounds=d["max_rounds"], auto_agree=d.get("auto_agree"),
             confirm_with_owner=d["confirm_with_owner"] == "always", beyond_bounds=d["beyond_bounds"],
@@ -95,15 +101,15 @@ def load_pack(path: Path) -> OfferTerms:
 
 
 def load(path: Path) -> OfferTerms:
-    """The terms the file at ``path`` names: its one ``yaml`` block is ``pack: <name>`` and nothing else."""
+    """The terms the file at ``path`` names: its one ``yaml`` block is the line ``pack: <name>``."""
     try:
         blocks = YAML_BLOCK.findall(Path(path).read_text())
-        d = yaml.safe_load(blocks[0]) if len(blocks) == 1 else None
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise TermsError(f"{path}: cannot read it: {exc}") from None
-    if not isinstance(d, dict) or set(d) != {"pack"} or not re.fullmatch(r"[a-z0-9-]+", str(d["pack"])):
+    named = re.fullmatch(r"pack: ([a-z0-9-]+)\n", blocks[0]) if len(blocks) == 1 else None
+    if not named:
         raise TermsError(f"{path}: needs exactly one ```yaml block, `pack: <name>`")
-    return load_pack(PACKS / d["pack"] / "compiled" / "pack-definition.json")
+    return load_pack(PACKS / named[1] / "compiled" / "pack-definition.json")
 
 
 # -- the buyer's card ---------------------------------------------------------------------------------------------
@@ -155,39 +161,40 @@ def rows_read(t: OfferTerms, r: BuyerRecord) -> list[tuple[str, int]]:
     return [(name, getattr(r, name)) for name in t.reads] if r.state == "verified" else []
 
 
+def _counts(v) -> bool:
+    return isinstance(v, dict) and all(type(n) is int for n in v.values())
+
+
 def _evaluate(t: OfferTerms, kind: str, r: BuyerRecord, sealed_digest: str | None, mandate_ok: bool,
               months: int | None = None, **more) -> dict:
-    """One question to the pack ``t``, pinned to the digest it was loaded with: a pack changed since answers nothing."""
+    """One question to the pack ``t``, pinned to the digest it was loaded with: a pack changed since answers nothing.
+    An answer that is not whole, or not about this pack, is refused."""
     card = {"state": r.state, "deals": r.deals, "bought": r.bought, "disputes_lost": r.disputes_lost,
             "used_returns": r.used_returns, "months": months or 0}
     doc = {"kind": kind, "card": card, "mandate_ok": mandate_ok, "sealed_digest": sealed_digest or "", **more}
-    return _engine(["evaluate", "--pack", str(t.pack), "--pack-id", t.pack_id, "--digest", t.digest], json.dumps(doc))
+    a = _engine(["evaluate", "--pack", str(t.pack), "--pack-id", t.pack_id, "--digest", t.digest], json.dumps(doc))
+    whole = a.get("kind") == kind and a.get("definition_digest") == t.digest
+    if kind == "offer":
+        given = a.get("per_buyer", False)
+        whole = (whole and type(a.get("needs_owner")) is bool and type(a.get("used_returns_rule")) is bool
+                 and (given is None or (_counts(given) and a.get("cites") == t.digest)))
+    else:
+        whole = (whole and a.get("action") in ("agree", "ask_owner", "decline") and _counts(a.get("terms"))
+                 and isinstance(a.get("reason"), str) and type(a.get("counter")) is bool
+                 and (a["action"] != "agree" or a.get("cites") == t.digest))
+    if not whole:
+        raise TermsError("capsule-engine's answer is not one for this pack")
+    return a
 
 
-def per_buyer_terms(t: OfferTerms, r: BuyerRecord, sealed_digest: str | None, mandate_ok: bool,
-                    months: int | None = None) -> dict[str, int] | None:
-    """The per-buyer terms for this record, or None, when the seller offers its listing only: no current mandate yes
-    from the buyer, a pack that is not the one its owner sealed, or one the engine refuses."""
+def per_buyer_offer(t: OfferTerms, r: BuyerRecord, sealed_digest: str | None, mandate_ok: bool,
+                    months: int | None = None) -> dict:
+    """The pack's one answer for an opening offer: ``per_buyer`` (None: the listing only), ``needs_owner`` and
+    ``used_returns_rule``. Anything the engine cannot answer is the listing."""
     try:
-        return _evaluate(t, "offer", r, sealed_digest, mandate_ok, months)["per_buyer"]
+        return _evaluate(t, "offer", r, sealed_digest, mandate_ok, months)
     except TermsError:
-        return None
-
-
-def used_returns_apply(t: OfferTerms, r: BuyerRecord, months: int | None) -> bool:
-    """Whether the pack's used-returns rule covers this buyer (the engine's answer)."""
-    try:
-        return _evaluate(t, "offer", r, t.digest, True, months)["used_returns_rule"]
-    except TermsError:
-        return False
-
-
-def per_buyer_needs_owner(t: OfferTerms) -> bool:
-    """Whether the seller's opening offer needs the owner's yes to carry the per-buyer terms: in a file with
-    ``auto_agree`` they are standing approval for every buyer record (Sherlock2, 2026-12-15, evidencebook#1818 issuecomment-7739995283; the offer
-    shows them, the card rows behind them and the digest); in any other file they are off-listing terms like a counter.
-    Agreeing to a buyer's counter is the pack's auto_agree, not this."""
-    return t.auto_agree is None
+        return {"per_buyer": None, "needs_owner": True, "used_returns_rule": False}
 
 
 def standing_line(r: BuyerRecord, months: int) -> str:
@@ -231,5 +238,5 @@ def decide_counter(t: OfferTerms, r: BuyerRecord, product: str, standing: dict[s
         d = _evaluate(t, "counter", r, sealed_digest, mandate_ok, product=product, standing=standing, asked=asked,
                       rounds=rounds)
         return Decision(d["action"], d["terms"], d["reason"], cites=d.get("cites", ""), counter=d["counter"])
-    except (TermsError, KeyError) as exc:
+    except TermsError as exc:
         return Decision("decline", standing, f"the negotiation pack could not be asked: {exc}")

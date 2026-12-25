@@ -362,14 +362,15 @@ class SellerB:
         base = listed(self.p.name, product)
         sealed = az.sealed_digest(self.p, self.t)
         mandate = self._mandate_ok(th, ask.get("mandate"), base["price_msat"])
-        extra = ot.per_buyer_terms(self.t, record, sealed, mandate, months) if not ot.per_buyer_needs_owner(self.t) else None
+        offered = ot.per_buyer_offer(self.t, record, sealed, mandate, months)  # asked once: terms and rule are one answer
+        extra = None if offered["needs_owner"] else offered["per_buyer"]
         terms = {**base, **(extra or {})}
         o = self._offer(th, terms)
         who = cast.label(th.buyer)
         why = {"rows": self.rows_line(th)}
         if extra is not None:
             why |= {"cites": self.t.digest, "per_buyer": record.kind}
-            if ot.used_returns_apply(self.t, record, months):
+            if offered["used_returns_rule"]:
                 u = self.t.used_returns_rule
                 # Sherlock's approved line (Buzz 19cc8def), with the sample label where the count includes the seeded return
                 sample = (f" One of the {record.used_returns} returns is {cast.BACKFILL_LABEL}."
@@ -423,7 +424,7 @@ class SellerB:
         elif d.action == "ask_owner":
             # what the buyer asked, from the offer it answered (the owner's dialog shows each change; Sherlock2 on
             # #1920, Buzz 45cda9fa), and the card rows the shop relies on, or none when it has no checked card
-            q = {"thread": th.thread, "buyer": th.buyer, "counter": deal_id, "digest": digest, "answered": answered, "terms": d.terms,
+            q = {"pack": self.t.digest, "thread": th.thread, "buyer": th.buyer, "counter": deal_id, "digest": digest, "answered": answered, "terms": d.terms,
                  "counter_terms": d.counter, "rows": self.rows_line(th), "reason": d.reason,
                  "asked": {k: [standing.get(k), v] for k, v in asked.items()}, "card": self.card_rows(th)}
             wire.write_atomic(self.dir / "owner" / f"{deal_id}.json", json.dumps(q).encode())
@@ -508,6 +509,13 @@ class SellerB:
         buyer's ask, counter and acceptance (:meth:`step`), and each reads and saves the whole thread (Codex on #1920)."""
         return self.__dict__.setdefault("_agreeing_lock", threading.RLock())
 
+    def _pack_now(self) -> str:
+        """The digest of the pack as it is on disk now; "" when it cannot be read."""
+        try:
+            return ot.load_pack(self.t.pack).digest
+        except ot.TermsError:
+            return ""
+
     def _owner_answer(self, counter: str, yes: bool) -> str:
         f = self.dir / "owner" / f"{counter}.json"
         q = json.loads(f.read_text())
@@ -519,6 +527,12 @@ class SellerB:
         if not yes:
             self._decline(th, counter, q["digest"], "the owner didn't say yes",
                           narrated="My owner didn't say yes, so I signed a decline; my offer stands.")
+        elif q.get("pack") != self._pack_now():  # the owner said yes to what another pack's rules asked
+            self._decline(th, counter, q["digest"], "the offer terms changed since you were asked", told=DECLINED,
+                          narrated="My offer terms changed since I asked, so I signed a decline; my offer stands.")
+            self._save(th)
+            f.unlink()
+            return "declined"
         elif q["counter_terms"] and ot.worse_for_buyer(q["terms"], th.offers[th.standing]["terms"]):
             # another counter moved the standing offer since the owner was asked: never a counter worse than it
             self._decline(th, counter, q["digest"], "the offer that stands is better for you",
