@@ -69,15 +69,18 @@ export const checkupStyles =
 .ck .tiles [data-verdict="pass"]{background:var(--ok-l);color:var(--ok)}
 .ck .tiles [data-verdict="pause"]{background:var(--gold-l)}
 .ck .tiles [data-verdict="deny"]{background:var(--bad-l);color:var(--bad)}
-.ck details.lv{border:0;border-top:1px solid var(--line);margin:0;background:transparent}
-.ck details.lv > summary{padding:10px 0;font-weight:600}
 .ck dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:8px 0}
 .ck dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .ck ul{padding-left:18px;margin:8px 0}
 .ck .refused h2{color:var(--bad);font-size:19px}
 ` +
   levelCss("ck") +
-  frontCss(".ck");
+  frontCss(".ck") +
+  // Last, so they win over levelCss's box, which would leave text on its border.
+  `
+.ck details.lv{border:0;border-top:1px solid var(--line);margin:0;background:transparent}
+.ck details.lv > summary{padding:10px 0;font-weight:600}
+`;
 
 /**
  * The module's manifest. `style_sha256` pins `checkupStyles` (presentation
@@ -109,7 +112,7 @@ export const CHECKUP_MANIFEST: PresentationManifest = Object.freeze({
   executable: {
     carrier: "core-runtime",
     style_sha256: [
-      "0abd9f67b00245a4c2102d2911b50ef191b292a2ca3e4f1cb4f490735e330a7e",
+      "29745c948ddc0a7a3a8bcf208fc29068771cb5366bf26697f4ba27bbf9c5d263",
     ],
   },
 }) as PresentationManifest;

@@ -238,6 +238,7 @@ export const OUTCOME_REPORT_CSS =
 .oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 @media (min-width:821px){.oi table.rules th{white-space:nowrap}}
 @media screen and (max-width:600px){
+.oi table.lines th,.oi table.lines td{padding-left:4px;padding-right:4px}
 .oi .tscroll > table.crit.pft{display:block}
 .oi table.pft > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .oi table.pft > tbody,.oi table.pft > tbody > tr:not(.x-detail),.oi table.pft > tbody > tr > td{display:block;min-width:0}
@@ -316,6 +317,8 @@ ${S} .oi table.rules td.n .nof{white-space: nowrap;}
   ${S} .conv-h .cwhy{display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;}
   ${S} .oi .ccounts{gap: 0 8px; font-size: 11px;}
   ${S} details.lv2.conv > summary.conv-h{padding: 6px 10px; gap: 4px 8px;}
+  /* The conversations table's counts ("48 of 50") stay whole inside the page. */
+  ${S} .oi table.lines > thead > tr > th, ${S} .oi table.lines > tbody > tr > td{padding-left: 4px; padding-right: 4px;}
 }
 ${S} tr.rule td.n .cv-ev summary, ${S} tr.rule details.line > summary{font-size: var(--rpt-fs-xs);}
 /* The three totals are the opening's headline; the tiles repeat them (#2416 C). */

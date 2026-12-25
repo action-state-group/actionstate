@@ -925,6 +925,83 @@ describe.skipIf(executablePath === undefined)(
       expect(input).not.toContain("the reasons of");
     });
 
+    // A page that cuts its numbers on a phone does not ship: at 393 px every
+    // table of the report, an opened conversation's rules with the judge's
+    // notes among them, is read without scrolling sideways.
+    it("fits 393 px with every conversation opened", async () => {
+      const { bundle, options } = await nested({ cases: 2 });
+      const file = join(directory, `page-${count++}.html`);
+      writeFileSync(
+        file,
+        emitEvidenceGraphHtml(bundle, runtime, {
+          bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(options)});`,
+        }),
+      );
+      const context = await browser.newContext({
+        viewport: { width: 393, height: 852 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto(pathToFileURL(file).href);
+        await page.waitForSelector("[data-viewset]", { state: "attached" });
+        await openEverything(page);
+        const wide = await page.evaluate(() => ({
+          page: document.documentElement.scrollWidth,
+          // The space between the page's navigation links.
+          navGap: (() => {
+            const [a, b] = [...document.querySelectorAll(".cv-nav a")].map(
+              (e) => e.getBoundingClientRect(),
+            );
+            return b!.left - a!.right;
+          })(),
+          notes: document.querySelectorAll("[data-criteria-table] td.rat")
+            .length,
+          tables: [
+            ...document.querySelectorAll<HTMLElement>(
+              "table.lines, .tscroll, table.crit",
+            ),
+          ]
+            .filter((e) => e.clientWidth > 0)
+            .map((e) => [e.className, e.scrollWidth - e.clientWidth])
+            .filter(([, over]) => (over as number) > 1),
+        }));
+        expect(wide.navGap).toBeGreaterThanOrEqual(8);
+        expect(wide.notes).toBeGreaterThan(0);
+        expect(wide.tables).toEqual([]);
+        expect(wide.page).toBeLessThanOrEqual(393);
+      } finally {
+        await context.close();
+      }
+    });
+
+    // The notice a settlement report puts first in its body
+    // (report/go/settlement_page.go) keeps off the screen's edges.
+    it("insets a settlement report's notice on a phone", async () => {
+      const { bundle } = await nested({ cases: 1 });
+      const file = join(directory, `page-${count++}.html`);
+      writeFileSync(
+        file,
+        emitEvidenceGraphHtml(bundle, runtime).replace(
+          /<body[^>]*>/u,
+          '$&<div class="aac-banner" data-settlement-shared role="status"><strong>Notice</strong></div>',
+        ),
+      );
+      const context = await browser.newContext({
+        viewport: { width: 393, height: 852 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto(pathToFileURL(file).href);
+        const box = await page
+          .locator("[data-settlement-shared]")
+          .boundingBox();
+        expect(box!.x).toBeGreaterThanOrEqual(8);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(385);
+      } finally {
+        await context.close();
+      }
+    });
+
     it("tells a pin read from a report apart from the one the producer states on the claim", async () => {
       const { bundle, options } = await nested({ cases: 2 });
       const seen = await openDeep(bundle, options);
