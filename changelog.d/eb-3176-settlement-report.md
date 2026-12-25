@@ -1,0 +1,1 @@
+- `deal check` on an x402 pay check whose payee is a receiving address: the card keeps the shop's name and shows the address on its own line, and the first payment to a shop says it without asking; the check pauses when the address differs from those already paid to the same website, not because an address differs from the shop's name (actionstate#3176).

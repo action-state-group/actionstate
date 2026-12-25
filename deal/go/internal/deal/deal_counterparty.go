@@ -3,6 +3,7 @@ package deal
 import (
 	"context"
 	"encoding/json"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -30,6 +31,8 @@ type dealCounterpartyMemory struct {
 	paidOn []siteEvent
 	// dealt lists the other deals, each with its counterparty's identities.
 	dealt []dealPartyDeal
+	// received are the addresses of x402 payments that went ahead, oldest first, across deals.
+	received []siteAddress
 	// told lists every disclosure given with authority: the recipient's
 	// identities, the class and when.
 	told []dealPartyTold
@@ -165,6 +168,37 @@ func recipientKeys(to string, w dealWho, channel string) []string {
 // siteEvent is a website, the deal it was seen in and when.
 type siteEvent struct{ site, deal, at string }
 
+// siteAddress is an x402 receiving address a payment on a website went to, and when.
+type siteAddress struct{ site, address, at string }
+
+// checkedPayment is the x402 receiving address a pay check was about, and its website.
+type checkedPayment struct {
+	names         []string
+	site, address string
+}
+
+// stepNames are what another step may cite this one by: its Capsule id or record digest, and on
+// an x-deal-v1 deal its local event id.
+func stepNames(st indexedStep) []string {
+	return []string{cli.FirstNonEmpty(st.CapsuleID, st.Digest), v1EventID(st.DealID, st.N)}
+}
+
+var receivingAddressForm = regexp.MustCompile(`^0x[0-9a-fA-F]{40}$`)
+
+// isReceivingAddress reports whether a payee is an x402 receiving address rather than a name.
+func isReceivingAddress(payee string) bool { return receivingAddressForm.MatchString(payee) }
+
+// paidTo is the addresses payments on site went to, oldest first.
+func (m *dealCounterpartyMemory) paidTo(site string) []string {
+	var out []string
+	for _, r := range m.received {
+		if sameSite(r.site, site) {
+			out = append(out, r.address)
+		}
+	}
+	return out
+}
+
 // heldOn is the deal whose card held a payment on site with no yes to that website since, else "".
 func (m *dealCounterpartyMemory) heldOn(site string) string {
 	var held siteEvent
@@ -185,7 +219,7 @@ func (m *dealCounterpartyMemory) heldOn(site string) string {
 // dealID is the deal being checked: its own opening is not an earlier
 // dealing, but its own earlier disclosures are earlier tellings.
 func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ *dealCounterpartyMemory, err error) {
-	kinds := []string{"open", "disclosure", "check", "intent", "agent_move", "approval"}
+	kinds := []string{"open", "disclosure", "snapshot", "check", "intent", "agent_move", "approval", "act", "message", "evidence", "change"}
 	steps, err := s.index.steps(ctx, stepFilter{Kinds: kinds})
 	if err != nil {
 		return nil, err
@@ -197,6 +231,8 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	if err != nil {
 		return nil, err
 	}
+	// Steps from v1From on are x-deal-v1 local events, cited by their local ids.
+	v1From := len(steps)
 	steps = append(steps, v1...)
 	// A v1 offer its writer cancelled and declared never sent is not a
 	// dealing: nothing was sent and nothing paid (evidencebook#1331). Only
@@ -223,21 +259,45 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	// The checks answered no at any time: a yes taken back is none
 	// (actionstate#2969).
 	saidNo := map[string]bool{}
+	// The x402 payments checked, and what shows one went ahead: the user's own yes to the check,
+	// or the payment recorded under it. A held or refused check's address does not become known.
+	checkOf := map[string]string{}
+	// Saying no afterwards takes back a yes, never a payment made.
+	saidYes, paid := map[string]string{}, map[string]string{}
+	var asked []checkedPayment
+	// Each deal's records so far, in order.
+	history := map[string][]sealedEvent{}
+	// Each deal's latest snapshot, which the check after it is about.
+	seen := map[string]*dealSnapshot{}
 	for _, st := range steps {
 		var ev dealEvent
 		if err = json.Unmarshal([]byte(st.Local), &ev); err != nil {
 			return nil, err
 		}
-		if st.Kind == "approval" && ev.Approval != nil && !ev.Approval.Proceed {
-			saidNo[ev.Approval.Check] = true
+		switch a := ev.Approval; {
+		case st.Kind != "approval" || a == nil:
+		case !a.Proceed:
+			saidNo[a.Check] = true
+		case a.Reason == "":
+			for _, name := range stepNames(st) {
+				checkOf[name] = a.Check
+			}
+			if a.Approver == "user" {
+				saidYes[a.Check] = ev.At
+			}
 		}
 	}
-	for _, st := range steps {
+	for i, st := range steps {
 		id, kind := st.DealID, st.Kind
 		var ev dealEvent
 		if err = json.Unmarshal([]byte(st.Local), &ev); err != nil {
 			return nil, err
 		}
+		cited := cli.FirstNonEmpty(st.CapsuleID, st.Digest)
+		if i >= v1From {
+			cited = v1EventID(id, st.N)
+		}
+		history[id] = append(history[id], sealedEvent{CapsuleID: cited, Digest: st.Digest, Sequence: uint64(st.N), Event: ev})
 		switch {
 		case kind == "approval" && ev.Approval != nil:
 			// The user's own yes only: a standing authority's is none.
@@ -253,7 +313,33 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			} else {
 				dealtWith(id, *ev.AgentMove.Who)
 			}
+		case kind == "snapshot":
+			seen[id] = ev.Snapshot
+		case kind == "act" && ev.Act != nil && ev.Act.Action == "pay" && ev.Act.AuthorizedBy != "":
+			// Under an approval, or under the passing check itself.
+			paid[cli.FirstNonEmpty(checkOf[ev.Act.AuthorizedBy], ev.Act.AuthorizedBy)] = ev.At
 		case kind == "check" && ev.Check != nil:
+			if snap := seen[id]; snap != nil && snap.Action == "pay" {
+				who := leg[id]
+				if snap.Who != nil {
+					who = overlayWho(who, *snap.Who)
+				}
+				p := checkedPayment{names: stepNames(st), site: who.Domain}
+				to := ev.Check.Receiving
+				if to == nil && isReceivingAddress(boundPayee(*snap)) {
+					// A check sealed before the address was read apart: read it as the deal
+					// stood, which says its rail, website and shop.
+					then, err := foldDeal(history[id])
+					if err != nil {
+						return nil, err
+					}
+					to = receiving(then, *snap)
+				}
+				if to != nil {
+					p.site, p.address = to.Site, to.Address
+				}
+				asked = append(asked, p)
+			}
 			if on := ev.Check.Site; on != "" {
 				// A yes names its check by Capsule id, or by record digest where there is none.
 				checked[cli.FirstNonEmpty(st.CapsuleID, st.Digest)] = on
@@ -280,6 +366,22 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			}
 		}
 	}
+	for _, c := range asked {
+		var at, yes string
+		for _, name := range c.names {
+			at, yes = cli.FirstNonEmpty(at, paid[name]), cli.FirstNonEmpty(yes, saidYes[name])
+		}
+		if !slices.ContainsFunc(c.names, func(name string) bool { return saidNo[name] }) {
+			at = cli.FirstNonEmpty(at, yes)
+		}
+		if at == "" {
+			continue
+		}
+		if c.address != "" {
+			m.received = append(m.received, siteAddress{site: c.site, address: c.address, at: at})
+		}
+	}
+	slices.SortStableFunc(m.received, func(a, b siteAddress) int { return strings.Compare(a.at, b.at) })
 	return m, nil
 }
 

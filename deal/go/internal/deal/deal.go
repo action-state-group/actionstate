@@ -2575,7 +2575,8 @@ func dealCheckCommand() *cobra.Command {
 					snap.Who = &dealWho{}
 				}
 				// A new shop name is who the yes is for, never the stored payee, repeated or not.
-				if n := renamedCheckout(state, snap.Who); n != "" {
+				// An x402 receiving address stays: it is where the money goes.
+				if n := renamedCheckout(state, snap.Who); n != "" && receiving(state, snap) == nil {
 					snap.Who.Payee = n
 				}
 				if snap.Who.Payee == "" {
@@ -2809,7 +2810,12 @@ func dealCheckCommand() *cobra.Command {
 			// (design section 8).
 			cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
 				if result.Verdict == "pass" {
-					if lines := coverage.payLines(w); len(lines) > 0 {
+					lines := coverage.payLines(w)
+					// The first payment to a shop's address is shown, and nothing is asked.
+					if to := result.Receiving; to != nil && to.FirstTime {
+						lines = append(lines, receivingLine(w, to))
+					}
+					if len(lines) > 0 {
 						return line(lines...)
 					}
 					return silent(w)
