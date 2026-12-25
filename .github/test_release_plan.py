@@ -851,6 +851,22 @@ def test_a_blocked_company_entry_stops_the_plan_until_the_reason_is_removed(mini
     assert cli(mini, fake, "--version", "1.0.0") == 0
 
 
+def test_no_release_while_ci_tests_against_unreleased_python_packages(mini, fake, capsys):
+    pins = mini / rp.UNRELEASED_PINS
+    pins.write_text("x @ git+https://example.org/x@0\n")
+    for args in (["add", str(rp.UNRELEASED_PINS)], ["commit", "-q", "-m", "pins"]):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=mini, check=True)
+    assert cli(mini, fake, "--version", "1.0.0") == 1
+    assert f"{rp.UNRELEASED_PINS} is in the tree" in capsys.readouterr().err
+    assert rp.main(["--repo", str(mini), "prepare", "--version", "1.1.0"]) == 1
+    assert f"{rp.UNRELEASED_PINS} is in the tree" in capsys.readouterr().err
+    assert 'version = "1.0.0"' in (mini / "py/pyproject.toml").read_text()  # nothing was edited
+    assert cli(mini, fake, "--candidate") == 0  # a pull request's run of the release workflow still passes
+    pins.unlink()
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "released"], cwd=mini, check=True)
+    assert cli(mini, fake, "--version", "1.0.0") == 0
+
+
 def test_cli_modes(mini, fake, capsys):
     assert cli(mini, fake, "--candidate") == 0 and capsys.readouterr().out.strip() == "1.1.0"
     assert cli(mini, fake, "--candidate", "--version", "1.0.0") == 1  # a manifest is already at it
@@ -922,6 +938,22 @@ def test_route_names_the_package_directory_and_workspace_of_a_tag(routed):
     assert crate["name"] == "a" and crate["workspace"] == "rust" and crate["dir"] == "rust/a" and crate["legacy"] == "false"
     old = rp.route(routed, "python/v1.0.0", "HEAD", "main")  # the deprecated package's final release keeps its route
     assert old["legacy"] == "true" and old["dir"] == "py2"
+
+
+def test_route_refuses_a_python_package_while_ci_tests_against_unreleased_ones(routed):
+    pins = routed / rp.UNRELEASED_PINS
+    pins.write_text("x @ git+https://example.org/x@0\n")
+    for tag in ("py/v1.0.0", "python/v1.0.0"):  # a company package and a deprecated one, each released by its own tag
+        with pytest.raises(rp.PlanError, match="python-interop-3.txt is in the tree"):
+            rp.route(routed, tag, "HEAD", "main")
+    assert rp.route(routed, "crates/a-v1.0.0", "HEAD", "main")["key"] == "crates/a"
+    pins.unlink()
+    assert rp.route(routed, "py/v1.0.0", "HEAD", "main")["key"] == "py"
+
+
+def test_the_manifests_named_by_the_pin_refusal_exist():
+    for manifest in rp.UNRELEASED_PINS_MANIFESTS:
+        assert (REPO_ROOT / manifest).exists(), manifest
 
 
 def test_route_refuses_a_wrong_tag(routed):

@@ -98,6 +98,10 @@ jobs:
           BUMP: ${{ inputs.bump }}
         run: |
           set -euo pipefail
+          if [ "$PACKAGE" = python ] && [ -e .github/python-interop-3.txt ]; then
+            echo "::error::.github/python-interop-3.txt is in the tree: CI tests this package against unreleased commits. Release those packages first (.github/release_plan.py, check_unreleased_pins)."
+            exit 1
+          fi
           version=$(python .github/release.py bump "$PACKAGE" "$BUMP")
           prefix=$(python -c 'import json, sys; print(json.load(open(".github/releases.json"))[sys.argv[1]]["tag_prefix"])' "$PACKAGE")
           tag="$prefix$version"

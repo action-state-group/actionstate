@@ -47,6 +47,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import release
 
 PACKAGES = Path(".github/company-packages.json")
+UNRELEASED_PINS = Path(".github/python-interop-3.txt")  # the commits CI installs until the packages with evidence-interop/3 are released
+# The manifests whose Python verifiers cannot read a log in the mmr-profile-01 leaf format before those releases.
+UNRELEASED_PINS_MANIFESTS = ("python/pyproject.toml", "deal/python/pyproject.toml", "engine/python/pyproject.toml", "report/viewer/pyproject.toml")
 ORG = "github.com/action-state-group"
 REPOSITORY = "action-state-group/actionstate"  # the repository whose workflows publish and sign (owner/name)
 OUR_REPOS = (f"{ORG}/actionstate/", f"{ORG}/evidencebook/")
@@ -358,7 +361,7 @@ def prepare(repo: Path, packages: dict, version: str) -> list[str]:
     not at the release's phase 0. A failure part way leaves edits behind: the caller's checkout is discarded."""
     if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version):
         raise PlanError(f"{version!r} is not major.minor.patch")
-    problems = check_candidate(repo, packages, version) + check_not_core(repo, packages, version)
+    problems = check_candidate(repo, packages, version) + check_not_core(repo, packages, version) + check_unreleased_pins(repo)
     if problems:
         raise PlanError("; ".join(problems))
     lockfiles = {e["lockfile"] for e in entries(packages).values() if e.get("kind") == "cargo" and e.get("lockfile")}
@@ -527,6 +530,15 @@ def check_blocked(packages: dict, names: list[str] | None) -> list[str]:
     """A company entry with a `blocked` reason is not ready to release: the plan refuses it until the reason is removed."""
     return [f"{n}: blocked: {e['blocked']}" for n, e in company(packages).items()
             if e.get("blocked") and (names is None or n in names)]
+
+
+def check_unreleased_pins(repo: Path) -> list[str]:
+    """While UNRELEASED_PINS is in the tree, the Python packages are tested only against commits: the versions their
+    published lower bounds accept lack what they need, so a release would not work as installed."""
+    if not (repo / UNRELEASED_PINS).exists():
+        return []
+    return [f"{UNRELEASED_PINS} is in the tree: CI tests the Python packages against unreleased commits. Release those "
+            f"packages, raise the versions in {', '.join(UNRELEASED_PINS_MANIFESTS)}, and remove the file"]
 
 
 def check_main(repo: Path, commit: str, main: str) -> list[str]:
@@ -974,6 +986,8 @@ def route(repo: Path, tag: str, commit: str = "HEAD", main: str = "origin/main")
     if len(matches) != 1:
         raise PlanError(f"{tag!r} matches {len(matches)} package tag prefixes (one is required)")
     key, entry, old = matches[0]
+    if entry["kind"] == "python" and (problems := check_unreleased_pins(repo)):  # `plan` does not run for a package released alone
+        raise PlanError("; ".join(problems))
     try:
         release.check(repo, entry, tag, commit, main)
     except ValueError as exc:
@@ -1223,6 +1237,7 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
             problems += check_untouched(repo, packages, base)
         problems += check_complete(repo, packages)
         problems += check_blocked(packages, names)
+        problems += check_unreleased_pins(repo)
         if not names:  # a rehearsal reaches no crate (2.4), so a crates.io outage must not block it
             name_problems, name_lines = crate_name_problems(packages, regs, version, rc, datetime.date.today().isoformat())
             problems += name_problems
