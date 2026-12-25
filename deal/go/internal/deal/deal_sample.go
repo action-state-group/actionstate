@@ -80,7 +80,7 @@ func sampleRulesCommand() *cobra.Command {
 			}
 			result, err := external.Check(input, samplePack, sampleLimits, nil)
 			if err != nil {
-				return cli.InputError("the check input was refused")
+				return cli.InputError("the sample rules check refused its input: it reads one external-check-input object on stdin")
 			}
 			return json.NewEncoder(c.OutOrStdout()).Encode(result)
 		}}
