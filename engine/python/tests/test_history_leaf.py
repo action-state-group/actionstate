@@ -1,7 +1,9 @@
 """The store directory's log holds entries and no tree (evidencebook#3324).
 
 The CLL leaf format applies when a tree is committed over a log. ``open_store``
-names none because the history never commits one; this fails if it starts to.
+(``guards/history.py``) names none because the history appends entries and never
+commits one, so the module's default leaf is never written; this fails if it starts
+to. The note is here and not there: the gold-label runs pin that source tree by digest.
 """
 
 from __future__ import annotations
