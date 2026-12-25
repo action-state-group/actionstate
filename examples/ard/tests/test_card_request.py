@@ -11,6 +11,8 @@ import flow
 import party as pt
 import wire
 
+pytestmark = pytest.mark.usefixtures("schedule_due")  # real books (tests/conftest.py)
+
 
 @pytest.fixture
 def pair(tmp_path, monkeypatch):
