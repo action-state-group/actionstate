@@ -271,5 +271,20 @@ class TheWordingPack(unittest.TestCase):
             self.assertFalse([k for k in self.entries if k.startswith(prefix)], prefix)
 
 
+class TheOwnLogWordingPack(TheWordingPack):
+    """START.md's wording: the same checks as the sample's, and the same text but for what only a sample can say."""
+
+    path = ROOT / "compiler" / "wording" / "goose-record-keeping-own-log-en.json"
+    digest = ROOT / "compiler" / "wording" / "goose-record-keeping-own-log-en.sha256"
+    entries = json.loads(path.read_text())["entries"]
+
+    def test_only_the_title_and_the_summarys_sample_sentence_differ(self):
+        sample = TheWordingPack.entries
+        self.assertEqual({k for k in sample.keys() | self.entries.keys() if sample.get(k) != self.entries.get(k)},
+                         {"report.title", "report.summary"})
+        self.assertTrue(sample["report.summary"].endswith(self.entries["report.summary"]))
+        self.assertNotIn("sample", self.entries["report.title"] + self.entries["report.summary"])
+
+
 if __name__ == "__main__":
     unittest.main()

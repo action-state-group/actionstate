@@ -30,6 +30,9 @@ clones this repository into `~/outcome-report/evidencebook-skills`. With `gh`
 2.68 or later it also checks the release's signature. The deal plugin is not
 part of this set: see [Install a release](plugin/go/README.md#install-a-release).
 
+Then, for a report over your own Claude Code session's tool calls:
+[A report over your own agent's log](examples/terms-pack-report/START.md).
+
 ## Use
 
 [The quickstart runbook](examples/quickstart/RUNBOOK.md) goes from that install
