@@ -315,3 +315,23 @@ def test_the_rule_cannot_be_set_where_the_payment_would_not_ask(monkeypatch):
 
     monkeypatch.setattr(ds, "SCENARIO", "b")
     assert "nothing was changed" in ds.ard_set_card_rule(True)
+
+
+@pytest.mark.parametrize("answer, asked", [("yes", True), ("no", False), ("no_answer", False)])
+def test_the_wait_is_said_before_it_starts(monkeypatch, answer, asked):
+    import desktop_server as ds
+
+    seen = []
+    monkeypatch.setattr(ds.link, "hosted", lambda *a: False)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes: seen.append(text) or
+                        {"yes": "yes", "no": ds.NO, "no_answer": ds.NO_ANSWER}[answer])
+    monkeypatch.setattr(ds.flow, "fetch_fresh_card", lambda *a, **k: seen.append("asked the seller"))
+    s = type("S", (), {"maya": type("M", (), {"name": "maya"})(), "home": None})()
+    if asked:
+        ds._fresh_card(s, "alder", "0" * 64, datetime.now(timezone.utc))
+    else:
+        with pytest.raises(ds.Said, match="nothing was bought"):
+            ds._fresh_card(s, "alder", "0" * 64, datetime.now(timezone.utc))
+    assert seen[0].startswith("Your strict rule asks for a History card") and "up to 2.5 minutes" in seen[0]
+    assert ("asked the seller" in seen) is asked

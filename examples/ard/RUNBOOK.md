@@ -577,8 +577,8 @@ computer (not hosted ones), and buy the usual way (search, assess, pick, pay). B
 ACP product list (`ard_ucp_buy`, `ard_acp_buy`) orders nothing while the rule is on.
 
 1. In Maya's window type: "Require a History card stamped after I ask to buy." Click **Require it**.
-2. Buy as usual. Before the payment question the step says "Your strict rule asks for a History card
-   stamped after you asked to buy." and waits for the seller's next scheduled time-stamp, up to 2.5 minutes.
+2. Buy as usual. Before the payment question a "Strict History card rule" dialog says why the purchase will wait,
+   up to 2.5 minutes. Click **Wait for it**: the step then waits for the seller's next scheduled time-stamp.
 3. The purchase goes on once the seller has that card. If none comes, or its time-stamp cannot be
    checked, nothing is bought and the step says why.
 4. To turn it off, type "Stop requiring a new History card." and click **Stop requiring it**.

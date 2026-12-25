@@ -1466,6 +1466,10 @@ def _fresh_card(s: Session, key: str, seller_key: str, asked_at: datetime) -> No
     print(screens.CARD_RULE_LINE)
     if link.hosted(s.maya.name, key):  # a hosted seller takes no card request yet (actionstate#3229)
         raise pt.Refused(f"{SELLERS[key]['label']} cannot be asked for a new History card yet, so nothing was bought")
+    title, text, yes = screens.card_wait_question(SELLERS[key]["label"])
+    how = "yes" if gate_off() else dialog_answer(title, text, yes)
+    if how != "yes":
+        raise Said(f"{not_yes(how, NOT_YES)}, so no new History card was asked for and nothing was bought.")
     flow.fetch_fresh_card(s.home, s.maya, key, seller_key, f"deal-{secrets.token_hex(8)}", asked_at, print)
     print(f"{SELLERS[key]['label']} has a History card stamped after you asked.")
 
