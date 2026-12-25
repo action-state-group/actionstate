@@ -128,7 +128,7 @@ it("of several reports, picks only one with the claim's verdict and, where state
 });
 
 it("reads nothing from a lone report that contradicts the claim", () => {
-  const claim = { verdict: "not_met", tier: "judged" };
+  const claim = { verdict: "not_met", tier: "judged" } as const;
   const says = (verdict: string, type: string) => ({
     verdict,
     epistemic_type: type,
@@ -140,8 +140,8 @@ it("reads nothing from a lone report that contradicts the claim", () => {
   );
   expect(
     contradicts(says("not_met", "semantic_judgment"), {
-      verdict: "not_met",
-      tier: "recomputed",
+      verdict: "not_met" as const,
+      tier: "recomputed" as const,
     }),
   ).toBe(true);
   expect(contradicts({}, claim)).toBe(false);
