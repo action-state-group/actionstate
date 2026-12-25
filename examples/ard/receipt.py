@@ -39,7 +39,7 @@ def whose(name: str) -> str:
 NEEDS_CHECKPOINT = "after its last checkpoint"
 
 
-def read_report(p: pt.Party, deal_id: str) -> dict:
+def read_report(p: pt.Party, deal_id: str, until: float | None = None) -> dict:
     """The deal's report as capsulectl gives it now. A report rests on a checkpoint, and only a seller's agent cuts them
     on its own, so a book with records after its last checkpoint (a buyer's, any time after her step) is refused:
     take the checkpoint then and read again, as the receipt page does before it draws (evidencebook-skills#565). A
@@ -51,7 +51,7 @@ def read_report(p: pt.Party, deal_id: str) -> dict:
         if NEEDS_CHECKPOINT not in str(exc):
             raise
     try:
-        p.wait_checkpoint(PAGE_WAIT_S, witness=False)
+        p.wait_checkpoint(PAGE_WAIT_S, witness=False, **({} if until is None else {"until": until}))
     except pt.Refused as exc:
         p.log(f"checkpoint before the report of {deal_id}: {exc!r}")
     return p.report(deal_id)

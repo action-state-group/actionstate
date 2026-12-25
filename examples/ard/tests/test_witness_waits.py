@@ -197,7 +197,7 @@ def test_the_seller_activity_waits_for_the_rulings_stamp_to_arrive(monkeypatch):
     monkeypatch.setattr(ds, "ENTRY_EVERY_S", 0)
     monkeypatch.setattr(flow, "rulings_entered", rulings)
     monkeypatch.setattr(pt, "witnessed", lambda: True)  # with no witness no stamp is waited for (#1135)
-    monkeypatch.setattr(receipt, "read_report", lambda p, d: {"report": {"rows": []}})
+    monkeypatch.setattr(receipt, "read_report", lambda p, d, until=None: {"report": {"rows": []}})
     monkeypatch.setattr(screens, "ruled_for_seller", lambda rep, stamped, rec: [f"stamped at {stamped!r}"])
     monkeypatch.setattr(flow, "delivery_record", lambda p, d: None)
     monkeypatch.setattr(flow, "read_card", lambda b: (
@@ -239,7 +239,7 @@ def test_the_seller_tool_has_one_bound_for_the_checkpoint_and_the_rulings_stamp(
                                                     sleep=lambda s: clock.__setattr__("now", clock.now + max(s, 1))))
     monkeypatch.setattr(ds, "seller", lambda: sel)
     monkeypatch.setattr(flow, "rulings_entered", lambda p: {"deal-fedcba9876543210": ""})
-    monkeypatch.setattr(receipt, "read_report", lambda p, d: {"report": {"rows": []}})
+    monkeypatch.setattr(receipt, "read_report", lambda p, d, until=None: {"report": {"rows": []}})
     monkeypatch.setattr(screens, "ruled_for_seller", lambda rep, stamped, rec: ["ruled"])
     monkeypatch.setattr(flow, "delivery_record", lambda p, d: None)
     monkeypatch.setattr(flow, "read_card", lambda b: (
@@ -264,7 +264,7 @@ def test_the_seller_activity_waits_for_a_ruling_that_arrived_to_be_entered(monke
     monkeypatch.setattr(ds, "seller", lambda: sel)
     monkeypatch.setattr(ds, "ENTRY_EVERY_S", 0)
     monkeypatch.setattr(flow, "rulings_entered", rulings)
-    monkeypatch.setattr(receipt, "read_report", lambda p, d: {"report": {"rows": []}})
+    monkeypatch.setattr(receipt, "read_report", lambda p, d, until=None: {"report": {"rows": []}})
     monkeypatch.setattr(screens, "ruled_for_seller", lambda rep, stamped, rec: ["ruled"])
     monkeypatch.setattr(flow, "delivery_record", lambda p, d: None)
     monkeypatch.setattr(flow, "read_card", lambda b: (
