@@ -17,6 +17,8 @@
 # is taken). It also reads each page for the current design: Technical details' three sections, the case-set notice, and
 # on the airline pages each conversation drawn once. It needs Go, Node, npm and gh signed in. QUICKSTART_SETUP (the
 # first-stage setup.sh), QUICKSTART_REPO_URL and QUICKSTART_REF default to this checkout and its HEAD commit.
+# With CI set (CI, and scripts/skills-check.sh's two calls) evidencebook is built from that HEAD too; a hand run without
+# CI builds it from the latest main, which is how to test main (actionstate#3317).
 #
 # Environment:
 #   CAPSULECTL   a capsulectl binary that loads the capsulectl-book plugin (required; CAPSULECTL_PLUGIN_ROOTS names the

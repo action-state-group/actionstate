@@ -1093,13 +1093,13 @@ job_obligations_guide() {
   py=$(venv bare)
   # examples/quickstart/RUNBOOK.md as written, both packs (#748), on a setup.sh --main set-up of its own (#1007): it
   # resolves and prints the mains itself, and takes the commit of this checkout's HEAD, so uncommitted files do not count
-  PATH="$py/bin:$PATH" timed bash judge/tests/quickstart_guide.sh --main --part airline
+  CI=1 PATH="$py/bin:$PATH" timed bash judge/tests/quickstart_guide.sh --main --part airline
 }
 
 job_obligations_guide_eu() {
   local py
   py=$(venv bare)
-  PATH="$py/bin:$PATH" timed bash judge/tests/quickstart_guide.sh --main --part eu
+  CI=1 PATH="$py/bin:$PATH" timed bash judge/tests/quickstart_guide.sh --main --part eu
 }
 
 job_terms_studio_v1() {

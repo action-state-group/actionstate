@@ -62,6 +62,13 @@ class CIMainSource(unittest.TestCase):
         self.assertEqual(self.org_url(0, CI="true"), "")
         self.assertEqual(self.org_url(1, CI="true", QUICKSTART_ORG_URL="https://example.invalid"), "https://example.invalid")
 
+    def test_the_local_check_builds_from_the_checked_out_commit(self) -> None:
+        check = (GUIDE.parents[2] / "scripts" / "skills-check.sh").read_text()
+        calls = [line for line in check.splitlines() if "bash judge/tests/quickstart_guide.sh --main" in line]
+        self.assertEqual(len(calls), 2)
+        for line in calls:
+            self.assertTrue(line.strip().startswith("CI=1 "), line)
+
 
 if __name__ == "__main__":
     unittest.main()
