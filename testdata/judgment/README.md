@@ -54,8 +54,9 @@ JSON-DIGEST is the base profile's rule: lowercase-hex SHA-256 of
 Each case carries `preimages.values` (the JSON values) and `preimages.canonical`
 (their literal JCS strings). `raw_files` holds the text whose raw-byte digests
 are inner members. `evidence` is the Capsule both judgments are made from.
-`judged_from` and `calibrated_against` are not yet registered citation purposes;
-a base verifier reports them as informational, never as a failure.
+`judged_from` is a registered citation purpose and `calibrated_against` is not yet
+one; a base verifier reports a purpose it does not know as informational, never as
+a failure.
 
 ## Regenerating and checking
 

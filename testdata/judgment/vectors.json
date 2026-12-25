@@ -1,6 +1,6 @@
 {
   "set": "aac-judgment-extension-v1",
-  "status": "ratified: the rubric_digest and judge_parameters_digest rules are final for x-judgment-v1; the judged_from and calibrated_against citation purposes are not yet registered.",
+  "status": "ratified: the rubric_digest and judge_parameters_digest rules are final for x-judgment-v1; the judged_from citation purpose is registered; calibrated_against is not yet registered.",
   "provenance": "spec-derived",
   "schema": "schemas/judgment/judgment-extension-v1.json",
   "member": "x-judgment-v1",

@@ -1,12 +1,11 @@
 {
   "set": "aac-judgment-extension-v1",
-  "status": "ratified: the rubric_digest and judge_parameters_digest rules are final for x-judgment-v1; the judged_from and calibrated_against citation purposes are not yet registered.",
+  "status": "ratified: the rubric_digest and judge_parameters_digest rules are final for x-judgment-v1; the judged_from citation purpose is registered; calibrated_against is not yet registered.",
   "provenance": "spec-derived",
   "generator": "python/scripts/generate_judgment_extension_vectors.py",
   "schema": "schemas/judgment/judgment-extension-v1.json",
   "pending_registrations": {
     "citation_purpose": [
-      "judged_from",
       "calibrated_against"
     ],
     "capsule_extension_member": [
@@ -16,7 +15,7 @@
   "files": [
     {
       "path": "vectors.json",
-      "sha256": "42bdc3c04f574fac77a1965e9ced227fe64ceea6b820a9324f32239a8afd12ce",
+      "sha256": "8ef1d39083b166f152d56ffb4155b4ce53ec94cbde5494cf1521eeab72982c20",
       "count": 5
     }
   ]

@@ -69,7 +69,7 @@ TIMESTAMP_EVIDENCE = "2026-10-01T09:00:00Z"
 TIMESTAMP_EXPERT = "2026-10-01T10:00:00Z"
 TIMESTAMP_JUDGE = "2026-10-01T11:00:00Z"
 STATUS = ("ratified: the rubric_digest and judge_parameters_digest rules are final for x-judgment-v1; "
-          "the judged_from and calibrated_against citation purposes are not yet registered.")
+          "the judged_from citation purpose is registered; calibrated_against is not yet registered.")
 
 # ---------------------------------------------------------------------------
 # Encodings
@@ -517,7 +517,7 @@ def build() -> dict[str, bytes]:
         "generator": "python/scripts/generate_judgment_extension_vectors.py",
         "schema": SCHEMA,
         "pending_registrations": {
-            "citation_purpose": ["judged_from", "calibrated_against"],
+            "citation_purpose": ["calibrated_against"],
             "capsule_extension_member": [MEMBER],
         },
         "files": [{"path": name, "sha256": sha256_hex(data), "count": json.loads(data).get("count")}
