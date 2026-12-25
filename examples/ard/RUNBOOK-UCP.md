@@ -168,3 +168,18 @@ As in RUNBOOK.md "Shut down and reset": quit Goose and run `demo.py reset --end-
 
 - A real payment, a real seller or real money: the payment handler is simulated and the sellers are the demo's.
 - A second buyer, or a price the buyer and seller negotiate: the price is the catalog's.
+
+## The strict History card rule (optional run)
+
+A normal run sends no request to a seller before paying. To run the strict rule, with sellers on this
+computer (not hosted ones):
+
+1. In Maya's window type: "Require a History card stamped after I ask to buy." Click **Require it**.
+2. Buy as usual. Before the payment question the step says "Your strict rule asks for a History card
+   stamped after you asked to buy." and waits for the seller's next scheduled time-stamp, up to 2.5 minutes.
+3. The purchase goes on once the seller has that card. If none comes, or its time-stamp cannot be
+   checked, nothing is bought and the step says why.
+4. To turn it off, type "Stop requiring a new History card." and click **Stop requiring it**.
+
+The witness must be on (`ARD_WITNESS` unset): without it no stamp can be checked, so nothing is bought.
+

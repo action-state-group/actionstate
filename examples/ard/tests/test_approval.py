@@ -317,6 +317,7 @@ def test_the_request_context_is_no_input_of_any_tool():
 TOOLS = {
     "maya": {"ard_find_sellers": ["ask", "per_order_msat", "weekly_msat"],
              "ard_set_limit": ["per_order_msat", "weekly_msat"], "ard_show_listing": ["seller"],
+             "ard_set_card_rule": ["require_new_card"],
              "ard_show_history": [], "ard_assess": [], "ard_pick": ["said", "seller"], "ard_pay": ["seller"],
              "ard_confirm_received": ["seller", "deal"], "ard_countersign": ["seller", "deal"],
              "ard_dispute": ["seller", "deal"], "ard_show_limit": [], "ard_open_card_page": ["seller"],
