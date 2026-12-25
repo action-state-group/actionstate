@@ -21,6 +21,9 @@ LABELS = {"tallbrook": "Tallbrook", "sparrow": "Sparrow Refurb"}
 _real_payee = buyer.payee  # before the fixture stands it in
 
 
+pytestmark = pytest.mark.usefixtures("schedule_due")
+
+
 def _assessed(price_msat: int, verdict: str = "GO"):
     return type("A", (), {"decision": flow.sample_buyer_decision(price_msat), "pack_digest": "c" * 64,
                           "price_msat": price_msat, "verdict": verdict})()
