@@ -5,7 +5,7 @@
 //! (`status_value.go`, `status_select.go`). It holds inputs, never a
 //! computed status, and no shared identifier.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -250,17 +250,15 @@ pub struct StatusRuling {
     pub challenge_by: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub challenges: Vec<StatusTime>,
-    /// In the order of `challenges`, the time of the decision made on each
-    /// (none for no decision made), omitted when none is made; the time of the
-    /// decision that replaced the ruling and of the one that put it in place.
-    /// A decision with no known time is not made and is not carried, so each
-    /// is a time, never a stamp. Version 4 and later.
+    /// In the order of `challenges`, the time of the "upheld" or "not_taken"
+    /// decision made on each (none for none), omitted when none is made; and
+    /// when a "replaced" decision on the ruling was made, which this version
+    /// does not apply (#3279). Each is a time, never a stamp. Version 4 and
+    /// later.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub challenges_decided: Vec<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub replaced_at: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub effective_from: Option<String>,
+    pub replacement_decided_at: Option<String>,
 }
 
 /// The status value's version. Version 2 adds each ruling's challenge_by and
@@ -275,10 +273,6 @@ pub const STATUS_VERSION: i64 = 4;
 #[serde(deny_unknown_fields)]
 pub struct StatusTimeOnly {
     pub time: StatusTime,
-    /// For a remedy on a row whose ruling a decision replaced: the indexes in
-    /// the row's rulings of those it performs the remedy of.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub rulings: Vec<usize>,
 }
 
 /// rowstatus's input without at, its times [`StatusTime`]s.
@@ -667,15 +661,13 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
                 } else {
                     Vec::new()
                 },
-                replaced_at: src.replaced[i].and_then(made_at),
-                effective_from: src.replaces[i].and_then(made_at),
+                replacement_decided_at: src.replaced[i].and_then(made_at),
             });
         }
-        for (i, rf) in src.remedies.iter().take(input.remedies.len()).enumerate() {
-            row.input.remedies.push(StatusTimeOnly {
-                time: time_of(*rf),
-                rulings: src.remedy_for.get(i).cloned().unwrap_or_default(),
-            });
+        for rf in src.remedies.iter().take(input.remedies.len()) {
+            row.input
+                .remedies
+                .push(StatusTimeOnly { time: time_of(*rf) });
         }
         let effective = effective_ruling(b, &input.row.id, input.conflicting_final_rulings);
         if let Some(e) = effective {
@@ -781,9 +773,9 @@ fn named_by_other(own: &[StatusRecord], counterpart: &[StatusRecord], rf: RecRef
     StatusTime::None
 }
 
-/// The ruling that applies to the row in the case book (the first final one,
-/// moved on by each replacement), none when its case book forked with
-/// different ones (Go `effectiveRuling`).
+/// The adjudicator's first final ruling on the row in the case book that can
+/// apply (`never_applies`), none when its case book forked with different
+/// ones.
 pub(crate) fn effective_ruling<'a>(
     b: &'a StatusBooks,
     row: &str,
@@ -792,18 +784,7 @@ pub(crate) fn effective_ruling<'a>(
     if conflicting {
         return None;
     }
-    let mut challenged = BTreeMap::new();
-    for r in b.own.iter().chain(&b.counterpart) {
-        if let Body::Dispute(d) = &r.record.body {
-            if let (true, Some(ruling)) = (d.kind == KIND_CHALLENGE, &d.ruling) {
-                if let Ok(digest) = record_digest(&r.record) {
-                    challenged.insert(digest, ruling.digest.clone());
-                }
-            }
-        }
-    }
     let mut entries: Vec<(&Record, String)> = Vec::new();
-    let mut untimed = BTreeSet::new();
     let mut rulings: Vec<(&'a RulingBody, String)> = Vec::new();
     for r in &b.case_book {
         if r.record.block.deal_id != b.offer.block.deal_id {
@@ -817,24 +798,13 @@ pub(crate) fn effective_ruling<'a>(
                 rulings.push((rb, digest.clone()));
             }
         }
-        if !matches!(r.time, StatusTime::Known(_)) {
-            untimed.insert(entries.len());
-        }
         entries.push((&r.record, digest));
     }
-    let reps = crate::v1::status_rows::replacements_of(&entries, &challenged, &untimed);
-    rulings.retain(|(_, d)| !reps.pending.contains(d));
-    // A row with a replaced ruling leaves out every later final ruling that
-    // no decision put in place (Go `dropStray`).
-    let replaced_row = rulings.iter().any(|(_, d)| reps.replaced.contains_key(d));
+    let never = crate::v1::status_rows::never_applies(&entries);
     rulings
-        .iter()
-        .enumerate()
-        .find(|(k, (_, d))| {
-            let stray = replaced_row && *k > 0 && !reps.replaces.contains_key(d);
-            !stray && !reps.replaced.contains_key(d)
-        })
-        .map(|(_, (rb, _))| *rb)
+        .into_iter()
+        .find(|(_, d)| !never.contains(d))
+        .map(|(rb, _)| rb)
 }
 
 /// A deal's returns (Go `returnsOf`): the buyer's returns from the buyer's
@@ -1121,16 +1091,7 @@ pub fn resolve_row(
             time: r(&w.time),
         });
     }
-    // A replacement counts once its decision's time is not after at.
-    let made = |t: &Option<String>| t.as_deref().is_some_and(|t| t <= at);
-    let mut standing_by = None;
-    for (k, ru) in input.rulings.iter().enumerate() {
-        if made(&ru.replaced_at) || (ru.effective_from.is_some() && !made(&ru.effective_from)) {
-            continue;
-        }
-        if ru.r#final && standing_by.is_none() {
-            standing_by = Some(k);
-        }
+    for ru in &input.rulings {
         out.rulings.push(row_status::Ruling {
             r#final: ru.r#final,
             value: ru.value.clone(),
@@ -1139,9 +1100,6 @@ pub fn resolve_row(
         });
     }
     for m in &input.remedies {
-        if !m.rulings.is_empty() && !standing_by.is_some_and(|k| m.rulings.contains(&k)) {
-            continue;
-        }
         out.remedies.push(row_status::Remedy { time: r(&m.time) });
     }
     if input.disputes.is_empty() {

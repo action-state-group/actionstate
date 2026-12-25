@@ -14,9 +14,7 @@ use super::check::record_digest;
 use super::names::*;
 use super::record::Body;
 use super::start::{start, FirstAct, StartInput, StartResult, STATE_STARTED};
-use super::status_rows::{
-    row_inputs_with, rulings_at, time_in, BookKind, RecRef, RowBooks, RowSources, TimedRecord,
-};
+use super::status_rows::{row_inputs_with, BookKind, RecRef, RowBooks, RowSources, TimedRecord};
 use super::status_value::{
     build_status, first_remedy, payment_checks, resolve_time, StatusBooks, StatusDispute,
     StatusRecord, StatusValue,
@@ -368,10 +366,7 @@ pub(crate) fn build_report_rows(
             }
         }
     }
-    let (mut ins, mut srcs) = row_inputs_with(&rb, &c.as_of)?;
-    for (input, src) in ins.iter_mut().zip(srcs.iter_mut()) {
-        rulings_at(input, src, |r| time_in(&rb, r), &c.as_of);
-    }
+    let (ins, srcs) = row_inputs_with(&rb, &c.as_of)?;
     let st = &v.start;
     let started = start(&StartInput {
         at: c.as_of.clone(),

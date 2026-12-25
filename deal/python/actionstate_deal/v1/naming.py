@@ -164,18 +164,18 @@ def _read_own_book(book: Any) -> tuple[list[_Own], bool]:
     return own, bool(own)
 
 
-def _named_by_adjudicator(r: Record) -> str:
-    """The digest of the adjudicator's record (a ruling or a challenge
-    decision) a statement names arriving, ``""`` when ``r`` names none (Go
+def _named_by_adjudicator(r: Record) -> tuple[str, str] | None:
+    """The member and digest of the adjudicator's record (a ruling or a
+    challenge decision) a statement names arriving, None when ``r`` names none (Go
     ``namedByAdjudicator``)."""
     if r.record_type != TYPE_STATEMENT:
-        return ""
+        return None
     names = r.body.get("names")
     if isinstance(names, dict):
         for member in ("ruling", "challenge_decision"):
             if isinstance(names.get(member), dict):
-                return names[member]["digest"]
-    return ""
+                return member, names[member]["digest"]
+    return None
 
 
 def _first_unnamed(shelf: Any, held: list, adjudicator: str, deal: str, own: list[_Own]) -> dict | None:
@@ -189,8 +189,9 @@ def _first_unnamed(shelf: Any, held: list, adjudicator: str, deal: str, own: lis
             if h.record.block["deal_id"] != deal or t not in (TYPE_RULING, TYPE_CHALLENGE_DECISION):
                 continue
             d = digest(h.record)
-            if d not in named:
-                return {"ruling" if t == TYPE_RULING else "challenge_decision": ref_to(d)}
+            member = "ruling" if t == TYPE_RULING else "challenge_decision"
+            if (member, d) not in named:
+                return {member: ref_to(d)}
     return None
 
 

@@ -380,6 +380,18 @@ func TestRulingNamedByTheCounterparty(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, none, "named by neither: not an input yet (#527)")
 
+	// A statement that names a ruling as a challenge decision times nothing.
+	var asDecisions []StatusRecord
+	for _, r := range buyer {
+		if st, ok := bodyOf[StatementBody](r.Record.Body); ok && st.Names != nil && st.Names.Ruling != nil {
+			r.Record.Body = &StatementBody{Statements: st.Statements, Names: &StatementNames{ChallengeDecision: st.Names.Ruling}}
+		}
+		asDecisions = append(asDecisions, r)
+	}
+	none, err = namedRulings(rulings, silent, asDecisions)
+	require.NoError(t, err)
+	assert.Empty(t, none, "named as another kind of record")
+
 	// Earliest naming wins, a known time before a stamp.
 	assert.True(t, earlier(KnownTime("2026-11-20T00:00:00Z"), StampTime(1)))
 	assert.True(t, earlier(KnownTime("2026-11-19T00:00:00Z"), KnownTime("2026-11-20T00:00:00Z")))

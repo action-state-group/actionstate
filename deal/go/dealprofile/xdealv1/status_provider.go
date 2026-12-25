@@ -563,6 +563,11 @@ func caseBook(ctx context.Context, shelf *evidencebook.Shelf, held []evidenceboo
 	}
 	rulings, decisions := countTypes(records)
 	namedR, namedD := countTypes(out)
+	// A replacement applies to no row, also while the decision naming it is
+	// not named: it is left out after the counts, which it stays in.
+	if out, err = withoutReplacements(records, out); err != nil {
+		return nil, nil, 0, 0, err
+	}
 	return out, conflicting, rulings - namedR, decisions - namedD, nil
 }
 
@@ -578,15 +583,40 @@ func countTypes(records []StatusRecord) (rulings, decisions int) {
 	return rulings, decisions
 }
 
+// withoutReplacements is named without the rulings that apply to no row
+// (neverApplies), read over every record of the case books.
+func withoutReplacements(records, named []StatusRecord) ([]StatusRecord, error) {
+	entries := make([]caseEntry, len(records))
+	for i, r := range records {
+		d, err := Digest(r.Record)
+		if err != nil {
+			return nil, err
+		}
+		entries[i] = caseEntry{rec: r.Record, digest: d}
+	}
+	never := neverApplies(entries)
+	var out []StatusRecord
+	for _, r := range named {
+		d, err := Digest(r.Record)
+		if err != nil {
+			return nil, err
+		}
+		if !never[d] {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
 // namedRulings is the rulings either book names arriving, in case book
 // order, each timed by the earliest naming.
 func namedRulings(rulings, own, theirs []StatusRecord) ([]StatusRecord, error) {
-	namedAt := map[string]StatusTime{}
+	namedAt := map[naming]StatusTime{}
 	for _, book := range [][]StatusRecord{own, theirs} {
 		for _, r := range book {
-			if d := namedByAdjudicator(r.Record); d != "" {
-				if t, seen := namedAt[d]; !seen || earlier(r.Time, t) {
-					namedAt[d] = r.Time
+			if n := namedByAdjudicator(r.Record); n.digest != "" {
+				if t, seen := namedAt[n]; !seen || earlier(r.Time, t) {
+					namedAt[n] = r.Time
 				}
 			}
 		}
@@ -597,7 +627,7 @@ func namedRulings(rulings, own, theirs []StatusRecord) ([]StatusRecord, error) {
 		if err != nil {
 			return nil, err
 		}
-		if t, ok := namedAt[d]; ok {
+		if t, ok := namedAt[naming{r.Record.Block.RecordType, d}]; ok {
 			r.Time = t
 			out = append(out, r)
 		}

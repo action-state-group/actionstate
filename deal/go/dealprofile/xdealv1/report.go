@@ -403,7 +403,7 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 	}
 	rows := []ReportRow{}
 	for i, in := range ins {
-		in, src := rulingsAt(in, srcs[i], timesOf(rb), c.AsOf)
+		src := srcs[i]
 		row, err := reportRow(rb, of.TermsRows.Rows[i], in, src, legs[of.TermsRows.Rows[i].ID], c.AsOf)
 		if err != nil {
 			return Report{}, nil, err

@@ -676,7 +676,7 @@ func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.Status
 		if idx < 0 || idx >= len(row.Input.Rulings) {
 			return "", fmt.Errorf("a ruled dispute has no held final ruling")
 		}
-		sr := standingRulings(row.Input.Rulings, at)[idx]
+		sr := row.Input.Rulings[idx]
 		ruling := standardhistory.Ruling{Final: true}
 		if sr.ChallengeBy != "" {
 			ruling.ChallengeBy = &sr.ChallengeBy
@@ -699,21 +699,6 @@ func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.Status
 		return standardhistory.Finality(ruling, asOf)
 	}
 	return "", fmt.Errorf("a dispute names row %s, which the status value does not have", d.Row)
-}
-
-// standingRulings is rulings without those a decision made by at replaced and
-// the replacements whose decision is made after it, as ResolveRow leaves
-// them out: the order firstHeldFinalRuling indexes.
-func standingRulings(rulings []xdealv1.StatusRuling, at string) []xdealv1.StatusRuling {
-	made := func(t *string) bool { return t != nil && *t <= at }
-	var out []xdealv1.StatusRuling
-	for _, r := range rulings {
-		if made(r.ReplacedAt) || (r.EffectiveFrom != nil && !made(r.EffectiveFrom)) {
-			continue
-		}
-		out = append(out, r)
-	}
-	return out
 }
 
 // rowKind6 is a row's /6 kind (SH §15.1): the kind its agreed row states,

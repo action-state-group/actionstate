@@ -28,7 +28,7 @@ from .payment import PaymentInput, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
 from .sent import SENT_LOG_PREFIX, book_pair, payment_rows, verify_book, verify_sent
-from .status import build_status
+from .status import _never_applies, build_status
 
 __all__ = ["StatusProvider"]
 
@@ -408,13 +408,21 @@ def _case_book(shelf: Any, held: list, adjudicator: str, own: list[dict],
         return sum(1 for r in rs if r["record"].record_type == TYPE_CHALLENGE_DECISION)
 
     d, named_d = decisions(records), decisions(out)
-    return out, sorted(conflicting), (len(records) - d) - (len(out) - named_d), d - named_d
+    unnamed = (len(records) - d) - (len(out) - named_d)
+    # A replacement applies to no row, also while the decision naming it is not
+    # named: it is left out after the counts, which it stays in (Go
+    # ``withoutReplacements``).
+    never = _never_applies([(r["record"], digest(r["record"])) for r in records])
+    out = [r for r in out if digest(r["record"]) not in never]
+    return out, sorted(conflicting), unnamed, d - named_d
 
 
 def _named_rulings(rulings: list[dict], own: list[dict], theirs: list[dict]) -> list[dict]:
     """The case book records either book names arriving, in case book order,
     each timed by the earliest naming (Go ``namedRulings``)."""
-    named_at: dict[str, Any] = {}
+    # By the member named and the digest: a naming times only a record of its
+    # kind.
+    named_at: dict[tuple[str, str], Any] = {}
     for book in (own, theirs):
         for r in book:
             d = _named_by_adjudicator(r["record"])
@@ -422,7 +430,8 @@ def _named_rulings(rulings: list[dict], own: list[dict], theirs: list[dict]) -> 
                 named_at[d] = r["time"]
     out = []
     for r in rulings:
-        d = digest(r["record"])
+        member = "ruling" if r["record"].record_type == TYPE_RULING else "challenge_decision"
+        d = (member, digest(r["record"]))
         if d in named_at:
             out.append({**r, "time": named_at[d]})
     return out
