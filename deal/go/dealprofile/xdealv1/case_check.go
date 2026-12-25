@@ -429,7 +429,7 @@ type caseEntry struct {
 // when the challenge, where the reader holds it, names its ruling; a
 // "replaced" one also needs both rulings sealed before it, both final, the new
 // one sealed after the old one with its row, keys, forum and rules digest, the
-// old one the ruling that applies to the row, and neither replaced before. One
+// old one the ruling that applies to the row. One
 // that does not hold decides nothing. One with no known time holds its
 // challenge but is not made: it is in none of decided, replaced and replaces,
 // and the replacement it names is pending, no ruling until a made decision
@@ -487,16 +487,13 @@ func replacementsOf(entries []caseEntry, challenged map[string]string) replaceme
 		if old == nil || next == nil || sealed[d.Replacement.Digest] <= sealed[d.Ruling.Digest] || !sameTerms(old, next) {
 			continue
 		}
-		_, oldGone := out.replaced[d.Ruling.Digest]
-		_, newGone := out.replaced[d.Replacement.Digest]
-		if a := out.applied[old.Row]; oldGone || newGone || (a != "" && a != d.Ruling.Digest && a != d.Replacement.Digest) {
+		// SealDecision's rule: only the ruling that applies is replaced.
+		if out.applied[old.Row] != d.Ruling.Digest {
 			continue
 		}
 		held[d.Challenge.Digest] = true
 		if e.untimed {
-			if out.applied[old.Row] != d.Replacement.Digest {
-				out.pending[d.Replacement.Digest] = true
-			}
+			out.pending[d.Replacement.Digest] = true
 			continue
 		}
 		out.replaced[d.Ruling.Digest] = i

@@ -262,12 +262,11 @@ def _replacements_of(entries: list[tuple[Record, str]],
         if was is None or nxt is None or sealed[new] <= sealed[old] or not was["final"] or not nxt["final"] \
                 or any(nxt.get(k) != was.get(k) for k in ("row", "keys", "forum", "rules_digest")):
             continue
-        if old in replaced or new in replaced or applied.get(was["row"], old) not in (old, new):
+        if applied.get(was["row"]) != old:  # SealDecision's rule: only the ruling that applies is replaced
             continue
         held.add(challenge)
         if i in untimed:
-            if applied.get(was["row"]) != new:
-                pending.add(new)
+            pending.add(new)
             continue
         replaced[old] = replaces[new] = i
         applied[was["row"]] = new

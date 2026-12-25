@@ -198,20 +198,14 @@ pub(crate) fn replacements_of(
                     && next.rules_digest == old.rules_digest;
                 if new_at <= old_at
                     || !same_terms
-                    || out.replaced.contains_key(&d.ruling.digest)
-                    || out.replaced.contains_key(&new.digest)
-                    || out
-                        .applied
-                        .get(&old.row)
-                        .is_some_and(|a| *a != d.ruling.digest && *a != new.digest)
+                    // SealDecision's rule: only the ruling that applies is replaced.
+                    || out.applied.get(&old.row) != Some(&d.ruling.digest)
                 {
                     continue;
                 }
                 held.insert(d.challenge.digest.clone());
                 if untimed.contains(&i) {
-                    if out.applied.get(&old.row) != Some(&new.digest) {
-                        out.pending.insert(new.digest.clone());
-                    }
+                    out.pending.insert(new.digest.clone());
                     continue;
                 }
                 out.replaced.insert(d.ruling.digest.clone(), i);
