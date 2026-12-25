@@ -1538,7 +1538,7 @@ jobs:
           cp evidencebook/ts/test/*.test.ts "$aac/ts/test/"
           cp evidencebook/ts/test/helpers/viewer-core-text-vectors.ts "$aac/ts/test/helpers/"
           cd "$aac/ts"
-          npm ci
+          npm ci --ignore-scripts  # its prepare script builds, which needs the log package installed below
           # checkpointed-local-log main's TS package, as AAC's conformance installs it (evidencebook#2052).
           cll=../scripts/cll_source.py
           sha=$(python3 "$cll" --ref main resolve)
