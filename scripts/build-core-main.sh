@@ -11,7 +11,11 @@ out=$1 want=main
 (($# == 2)) && want=$2
 from="capsule-evidence main"
 # .github/core-ref, while it exists, names the commit to build in place of main's, also of one a caller resolved
-if [[ -f "$root/.github/core-ref" ]]; then want=$(grep -v '^#' "$root/.github/core-ref"); from="capsule-evidence, not at main but as .github/core-ref names it,"; fi
+if [[ -f "$root/.github/core-ref" ]]; then
+  want=$(grep -v '^#' "$root/.github/core-ref") || want=
+  [[ "$want" =~ ^[0-9a-f]{40}$ ]] || { echo "build-core-main: .github/core-ref holds no commit ($want)" >&2; exit 2; }
+  from="capsule-evidence, not at main but as .github/core-ref names it,"
+fi
 [[ "$want" == main || "$want" =~ ^[0-9a-f]{40}$ ]] || { echo "build-core-main: COMMIT is not a full commit ($want)" >&2; exit 2; }
 case "$out" in /*) ;; *) out=$PWD/$out ;; esac
 work=$(mktemp -d)

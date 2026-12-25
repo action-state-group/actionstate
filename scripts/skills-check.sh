@@ -205,7 +205,7 @@ light_select() {
       judge/tests/fresh_env_outcomes.sh) outcomes_touched=1 ;;
       judge/tests/quickstart_guide.sh) guide_touched=1 ;;
       # the plugins that were capsule-cli's (#1218), and the core's main build: report-grades and the two book_tools jobs install them through the helper, the guide's set-up through the install script
-      judge/install-capsulectl-plugins.sh|scripts/build-core-main.sh) report_touched=1 obligations_touched=1 outcomes_touched=1 guide_touched=1 ;;
+      judge/install-capsulectl-plugins.sh|scripts/build-core-main.sh|.github/core-ref) report_touched=1 obligations_touched=1 outcomes_touched=1 guide_touched=1 ;;
       examples/quickstart/install_capsulectl.sh) guide_touched=1 ;;
       judge/tests/stub_judge.py) obligations_touched=1 ;;
       judge/tests/stub_rater.py) obligations_touched=1 guide_touched=1 ;;

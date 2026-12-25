@@ -20,6 +20,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/capsulectl-core-main.yml
+      - .github/core-ref
       - deal/go/scripts/check-deal-pages.sh
       - deal/go/scripts/check-portability.sh
       - plugin/go/go.mod

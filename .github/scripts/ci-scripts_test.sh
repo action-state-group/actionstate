@@ -960,6 +960,7 @@ paths "paths: docs reach no module workflow" false rust docs/GUIDE.md
 paths "paths: report/go reaches report" true report report/go/report.go
 paths "paths: capsulectl/ does not reach report" false report plugin/go/go.mod
 paths "paths: skills-result.sh reaches skills" true skills .github/scripts/skills-result.sh
+paths "paths: the core's pin reaches skills" true skills .github/core-ref
 
 # Every place that gets the core for a -modfile build names the package it builds: `go get <module>@REF` names a module with
 # no package at its root, so go.sum gets nothing of what cmd/capsulectl imports and the build fails (capsule-evidence#1173).
@@ -1010,6 +1011,9 @@ ref=$(printf '%040d' 3)
 got="$(core_run "$ref" "$ref"), $(core_run "$head" "$ref")"
 if [[ "$got" == "0 $ref built, 1 $ref not-built" ]]; then printf 'ok   build-core-main: .github/core-ref names the commit to build, and no other is built\n'; else
   printf 'FAIL build-core-main: .github/core-ref at %s gave: %s\n' "$ref" "$got"; fails=$((fails + 1)); fi
+got=$(core_run "$head" main)
+if [[ "$got" == "2  not-built" ]]; then printf 'ok   build-core-main: a .github/core-ref that names a branch builds nothing, main included\n'; else
+  printf 'FAIL build-core-main: .github/core-ref at main gave: %s\n' "$got"; fails=$((fails + 1)); fi
 
 # Every capsulectl build of skills.yml follows capsule-evidence's main through scripts/build-core-main.sh, which resolves it first
 # (go get, the selected version, the download, its 40-hex check; evidencebook#2002), and none builds capsulectl from capsule-cli.
