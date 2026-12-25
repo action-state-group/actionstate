@@ -941,7 +941,7 @@ def test_a_seed_whose_seller_worker_dies_says_so_and_writes_no_held_file(tmp_pat
         def add_witness(self):
             pass
 
-        def wait_checkpoint(self, seconds=30, say=None, witness=True):
+        def wait_checkpoint(self, seconds=30, say=None, witness=True, until=None):
             return self.stamp()
 
         def stamp(self):
@@ -1038,7 +1038,7 @@ def test_the_receipt_page_is_capsulectls_own(monkeypatch, tmp_path):
             Path(args[args.index("--html") + 1]).write_text("<html>page</html>")
             return {}
 
-        def wait_checkpoint(self, seconds, say=None, witness=True):
+        def wait_checkpoint(self, seconds, say=None, witness=True, until=None):
             self.waits += 1
             return {}
     p = P([])
@@ -1064,7 +1064,7 @@ def test_the_receipt_page_is_capsulectls_own(monkeypatch, tmp_path):
         receipt.receipt_page(P(["disk full"]), "Maya", "deal-0123456789abcdef", rail="simulated", seller=False)
 
     class NoWitness(P):
-        def wait_checkpoint(self, seconds, say=None, witness=True):
+        def wait_checkpoint(self, seconds, say=None, witness=True, until=None):
             raise buyer.pt.Refused("no checkpoint the witness took in time")
     # the witness not taking the stamp in time still draws the page, which then has no witness line
     late = NoWitness([])
@@ -1091,7 +1091,7 @@ def test_the_history_page_is_written(monkeypatch, tmp_path):
         name = "alder"
         dir = tmp_path / "alder"  # its folder: no deal made in this run (flow.deals_made)
 
-        def wait_checkpoint(self, seconds=0, say=None, witness=True):
+        def wait_checkpoint(self, seconds=0, say=None, witness=True, until=None):
             pass
 
         def deals(self):
@@ -1187,7 +1187,7 @@ def test_a_ruling_stamp_the_witness_took_late_is_sent_again(monkeypatch):
     tries = []
 
     class P:
-        def wait_checkpoint(self, seconds, witness=True):
+        def wait_checkpoint(self, seconds, witness=True, until=None):
             tries.append(seconds)
             if len(tries) == 1:
                 raise pt.Refused("no checkpoint in 12 s")
@@ -1377,7 +1377,7 @@ def test_an_answer_waits_for_a_taken_stamp_then_goes_without_one(tmp_path, monke
         name = "maya"
         dir = tmp_path
 
-        def wait_checkpoint(self, seconds, witness=True):
+        def wait_checkpoint(self, seconds, witness=True, until=None):
             raise pt.Refused("no checkpoint in 12 s")
 
         def tmp(self, name):
@@ -1416,7 +1416,7 @@ def test_an_answer_goes_at_once_when_its_stamp_is_taken_and_once_only(tmp_path, 
         name = "maya"
         dir = tmp_path
 
-        def wait_checkpoint(self, seconds, witness=True):
+        def wait_checkpoint(self, seconds, witness=True, until=None):
             if not ok[0]:
                 raise pt.Refused("no checkpoint in 12 s")
             return {"state": "ticked"}

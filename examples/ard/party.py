@@ -486,19 +486,28 @@ class Party:
         when the tick ``began``, for a wait in another thread."""
         if began is not None and tick.get("state") == "ticked":
             self._cut = (began, tick)
+        if tick.get("delivered"):  # a later poll delivers an earlier checkpoint too, whichever thread ran it
+            self._delivered = max(self.__dict__.get("_delivered", 0), *tick["delivered"])
         feeds.stamp(self.dir.parent, self.name, WITNESS_NAME, tick, kind, CADENCE_INTERVAL)
         return tick
 
-    def wait_checkpoint(self, seconds: float = 30, say=None, witness: bool = True) -> dict:
+    def wait_checkpoint(self, seconds: float = 30, say=None, witness: bool = True,
+                        until: float | None = None) -> dict:
         """Wait for the schedule's next checkpoint, one the witness takes (:class:`StampWait`): the cadence's own poll
         (:meth:`tick`), never an on-demand stamp. It covers every record sealed before the wait began, whichever thread's
         poll cut it. The wait is at most ``seconds`` past one cadence interval. With ``witness`` False it ends at the
-        checkpoint itself, which is all a report needs."""
+        checkpoint itself, which is all a report needs. ``until`` (``time.monotonic``) is a caller's own bound: the wait and
+        its polls end by then. A party whose ``stopping`` event is set waits no longer."""
         start = time.monotonic()
-        stop, wait, sent, seen = start + CADENCE_S + seconds, StampWait(), False, None
+        stop = start + CADENCE_S + seconds if until is None else until
+        wait, sent, seen, stopping = StampWait(), False, None, self.__dict__.get("stopping")
+        if (limit := self.__dict__.get("deadline")) is not None:  # a request's own end (hosted/server.py)
+            stop = until = min(stop, limit)
         while True:
+            if stopping is not None and stopping.is_set():
+                raise Refused("the window is closing, so no checkpoint was waited for")
             try:
-                t, failed = self.tick(), None
+                t, failed = self.tick() if until is None else self.tick(until), None
             except Refused as exc:
                 t, failed = {"error": str(exc)}, exc
             cut = self.__dict__.get("_cut")
@@ -508,11 +517,16 @@ class Party:
                     return cut[1]
             if wait.add(t) or (not witness and t.get("state") == "ticked"):
                 return t
+            if wait.first is not None and self.__dict__.get("_delivered", 0) >= wait.first:
+                return t
             sent = sent or (wait.first is not None and not _on_backoff(t))
             if say:
                 say("waiting for your next scheduled checkpoint, at most a minute")
                 say = None
-            time.sleep(1)
+            if stopping is None:
+                time.sleep(1)
+            else:
+                stopping.wait(1)
             if time.monotonic() >= stop:
                 self.log(f"no stamp taken in {int(stop - start)} s; last tick: {json.dumps(t)}")
                 if failed is not None and wait.first is None:  # no checkpoint was cut: this party's own failure

@@ -154,7 +154,7 @@ class OwnCard:
         self.tmp_path, self.out, self.entries = tmp_path, out, deals
         self.dir = tmp_path / "alder"  # its folder: no deal made in this run (flow.deals_made)
 
-    def wait_checkpoint(self, seconds=0, say=None, witness=True):
+    def wait_checkpoint(self, seconds=0, say=None, witness=True, until=None):
         pass
 
     def deals(self):
@@ -240,7 +240,7 @@ class Seller:
     def tick(self):
         self.calls.append("tick")
 
-    def wait_checkpoint(self, seconds, say=None, witness=True):
+    def wait_checkpoint(self, seconds, say=None, witness=True, until=None):
         self.calls.append(("wait", seconds))
         if self.slow:
             raise pt.WitnessSlow("slow")

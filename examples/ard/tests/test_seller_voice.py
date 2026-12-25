@@ -181,7 +181,7 @@ class _Agent(flow.SellerAgent):
         self.log, self._lock, self.label, self.name, self.home = [], threading.Lock(), "Kestrel Print", "kestrel", tmp_path
         self.party = type("P", (), {"log": lambda self, line: None, "notes": lambda self, kind: [],
                                     "card_bundle": lambda self, shared: "card.json", "dir": tmp_path / "kestrel",
-                                    "wait_checkpoint": lambda self, seconds=0, say=None, witness=True: {}})()
+                                    "wait_checkpoint": lambda self, seconds=0, say=None, witness=True, until=None: {}})()
 
 
 @pytest.mark.parametrize("opened", [True, False])
