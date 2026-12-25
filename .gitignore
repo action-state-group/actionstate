@@ -9,3 +9,12 @@ __pycache__/
 
 # The ARD demo compiles its edited pack here
 demo-ard/
+
+# A Python editable install (pip install -e) writes this beside the package
+*.egg-info/
+
+# test/cleanroom/run.sh writes the verifier page's inputs into the checkout it runs in
+/answer
+/personal-history
+/run/
+/run.*/

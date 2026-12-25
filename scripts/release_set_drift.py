@@ -23,6 +23,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -171,7 +172,9 @@ def go_origin(module: str, version: str) -> tuple[str, str]:
     """(repository URL, full commit) of a module version, asked of the source repository with an empty module cache, so Go
     itself validates a pseudo-version's base and timestamp and no cached answer stands in. A version Go refuses raises Drift;
     anything else that fails (network, a missing tool, an answer without the commit) raises Cannot."""
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+    # not TemporaryDirectory(ignore_cleanup_errors=True): that needs Python 3.10, and macOS ships 3.9 (#3315)
+    tmp = tempfile.mkdtemp()
+    try:
         env = dict(os.environ, GOPROXY="direct", GONOPROXY="", GOPRIVATE="", GOWORK="off", GO111MODULE="on",
                    GOFLAGS="-modcacherw", GOTOOLCHAIN="local", GOMODCACHE=os.path.join(tmp, "mod"), GIT_TERMINAL_PROMPT="0")
         try:
@@ -179,6 +182,8 @@ def go_origin(module: str, version: str) -> tuple[str, str]:
                                text=True, stdin=subprocess.DEVNULL, timeout=300)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise Cannot(f"cannot run go list for {module}@{version}: {exc}") from exc
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     if r.returncode != 0:
         why = r.stderr.strip()
         # Go words its verdicts on a version this way, and wraps a failed git or network read in the same words, so a
