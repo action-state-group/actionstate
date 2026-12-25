@@ -29,9 +29,10 @@ Records of what an AI agent did, as
   the caller, not the command, makes the payment. An agent that follows the deal skill's
   [purchase steps](skills/deal/references/purchase.md) can go on to pay, after those steps' own checks.
 - One part of this repository can move real Lightning funds: the buyer and seller demo in [`examples/ard/`](examples/ard/),
-  and only with the rail set to `lightning` or `local` (`demo.py --rail`, or `ARD_RAIL` for `desktop_server.py`) against
-  wallets set up for it ([`examples/ard/pay.py`](examples/ard/pay.py)). By default their payments are simulated. Do not
-  set either rail on a person's behalf unless they ask for a real payment.
+  and only with the rail set to `lightning` or `local` (`--rail` on `demo.py` and `goose/open-windows.py`, or `ARD_RAIL`
+  for `desktop_server.py`) against wallets set up for it ([`examples/ard/pay.py`](examples/ard/pay.py)). On those rails
+  a pick or a pay step the person confirms sends real money. By default the payments are simulated. Do not set either
+  rail on a person's behalf unless they ask for a real payment.
 
 ## Install and make a first verified record
 
