@@ -344,7 +344,7 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
     const got = await rung11(shown(), report(), given());
     expect(got.stamp).toBe("filled");
     expect(got.rung).toBe("PASS");
-    expect(got.count).toContain("1 of 1 records");
+    expect(got.count).toContain("1 of 1 record");
     expect(got.proves).toBe(1);
   });
 
