@@ -11435,7 +11435,7 @@
                 "deal_id": "deal-6a1f0c93b27d4e58",
                 "record_type": "challenge_decision",
                 "at": "2026-11-23T09:00:00Z",
-                "seq": 6
+                "seq": 3
               },
               "body": {
                 "ruling": {
@@ -11462,7 +11462,7 @@
                 "deal_id": "deal-6a1f0c93b27d4e58",
                 "record_type": "ruling",
                 "at": "2026-11-21T10:00:00Z",
-                "seq": 3,
+                "seq": 4,
                 "prev": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
@@ -11503,7 +11503,7 @@
                 "deal_id": "deal-6a1f0c93b27d4e58",
                 "record_type": "challenge_decision",
                 "at": "2026-11-24T09:00:00Z",
-                "seq": 6
+                "seq": 5
               },
               "body": {
                 "ruling": {
@@ -11520,7 +11520,7 @@
                 "replacement": {
                   "type": "deal-record",
                   "digest_alg": "SHA-256",
-                  "digest": "c4c09866404e57dad1f5c811551c0892fa81cd8c84741ceb9c77ed77ba069a23"
+                  "digest": "ba46abba7cf10463e3d8faf6d8c39375e08236611f87648a5a4a8224e088d97c"
                 }
               }
             },
