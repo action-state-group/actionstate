@@ -34,7 +34,7 @@ def desk(tmp_path, monkeypatch):
     bundle = tmp_path / "card.json"
     bundle.write_text(json.dumps({"records": [{"capsule_id": "c1", "key_id": "k"}], "disclosures": {"c1": {"agent_input": {"deals": 1}}},
                                   "extensions": {"x-standard-history/v0": {"as_of": {"anchor": "a" * 64, "anchor_time": "2026-12-17T00:00:00Z"}}}}))
-    maya = types.SimpleNamespace(name="maya", card_bundle=lambda shared: bundle)
+    maya = types.SimpleNamespace(name="maya", card_bundle=lambda shared: bundle, notes=lambda kind: [])  # no strict card rule
     monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(maya=maya, home=tmp_path, rail=pay.FakeRail()))
     monkeypatch.setattr(ds, "_ucp_demo", None)
     monkeypatch.setattr(ds, "_ucp_found", [])
