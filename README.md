@@ -15,6 +15,20 @@ answer for what those agents did. Records are
 - **packs:** the Terms Packs, their catalog and the compiler ([`packs/`](packs/),
   [`compiler/`](compiler/)).
 
+## Start from what you use
+
+Each ends in a record you verify yourself:
+
+- [A Python library with OpenTelemetry](docs/start/library.md)
+- [Claude Code](docs/start/claude-code.md)
+- [Goose](docs/start/goose.md)
+- An MCP server: [capsule-evidence's MCP example](https://github.com/action-state-group/capsule-evidence/blob/main/examples/mcp-capsule/README.md)
+  (repository `action-state-group/capsule-evidence`). It ends in `capsule-evidence verify --store`, not in
+  `capsulectl verify --bundle`.
+- A Mesh-LLM node: [the capsules plugin](https://github.com/Mesh-LLM/capsules-plugin#readme) (repository
+  `Mesh-LLM/capsules-plugin`). Its README ends at the Evidence page in the node's console, not at a command that
+  verifies a record.
+
 ## Install
 
 On macOS (Apple silicon) or Linux (amd64 or arm64), with `git`, `curl`, `jq`,
