@@ -87,7 +87,10 @@ has not checked who runs them.
 
 A dispute needs an adjudicator your sellers can reach. The buyer runs it: on their own host, with `demo.py run --hosted`
 and `ARD_ADJUDICATOR_URL=https://<their name>/mcp` set, behind a TLS proxy that passes that name to the adjudicator's
-port (`ARD_STAGE_PORT` + 22, 47503 by default) with the Host header unchanged, and `/adjudicator/rules` to `ARD_STAGE_PORT`. The buyer's name needs its own DNS record, an A, AAAA or CNAME pointing at the buyer's host (no SVCB, and
+port (`ARD_STAGE_PORT` + 22, 47503 by default) with the Host header unchanged, and `/adjudicator/rules` to
+`ARD_STAGE_PORT`.
+
+The buyer's name needs its own DNS record, an A, AAAA or CNAME pointing at the buyer's host (no SVCB, and
 `dns_records.py` does not print it), and ports 80 and 443 open there for the proxy's certificate. With Caddy running on
 the buyer's host itself, this Caddyfile is the whole proxy:
 
@@ -101,6 +104,8 @@ the buyer's host itself, this Caddyfile is the whole proxy:
 	}
 }
 ```
+
+These are the default ports; if you set `ARD_STAGE_PORT`, use that port and that port + 22.
 
 To take disputes:
 
