@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"crypto/mldsa"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -22,6 +23,7 @@ import (
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
+	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 	clljsonl "github.com/action-state-group/checkpointed-local-log/go/store/jsonl"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/stretchr/testify/assert"
@@ -271,6 +273,7 @@ func legacyLog(t *testing.T, p cli.Profile, capsules int, digests int, checkpoin
 		require.NoError(t, err)
 		cfg := checkpoint.DefaultRunnerConfig(p.LogID)
 		cfg.Cadence.CadenceEntries = 1
+		cfg.LeafFormat = mmr.LeafFormatCLL02 // what an earlier capsulectl wrote
 		runner, err := checkpoint.NewRunner(cfg, log, signer)
 		require.NoError(t, err)
 		_, err = runner.RunOnce(t.Context(), time.Now().UTC())
@@ -279,6 +282,27 @@ func legacyLog(t *testing.T, p cli.Profile, capsules int, digests int, checkpoin
 	entries, err := log.ScanEntries(t.Context(), 0, cll.MaxScanLimit)
 	require.NoError(t, err)
 	return entries
+}
+
+// A retired log was written before mmr-profile-01: its leaf is
+// SHA-256(0x00 || entry), and migration rebuilds it that way (evidencebook#3324).
+func TestRetiredCheckpointRootIsOfCLL02Leaves(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "a")
+	entries := legacyLog(t, p, 1, 0, true)
+	log, err := clljsonl.Open(retiredLogPath(p))
+	require.NoError(t, err)
+	defer func() { require.NoError(t, log.Close()) }()
+	state, err := log.LoadCLL(t.Context())
+	require.NoError(t, err)
+	require.NotNil(t, state.Checkpoint)
+	record, err := cli.VerifyCheckpoint(p, state.Checkpoint.Bytes)
+	require.NoError(t, err)
+	leaf := sha256.Sum256(append([]byte{0}, entries[0].Value...))
+	assert.Equal(t, hex.EncodeToString(leaf[:]), record.Root)
+	anchored, err := anchorRetiredLog(p, retiredLog{entries: entries, checkpoint: state.Checkpoint})
+	require.NoError(t, err)
+	assert.Equal(t, 1, anchored)
 }
 
 func TestUnmigratedRetiredLogIsRefused(t *testing.T) {
@@ -543,6 +567,7 @@ func TestRetiredCheckpointAfterMigrationIsRefused(t *testing.T) {
 	require.NoError(t, err)
 	cfg := checkpoint.DefaultRunnerConfig(p.LogID)
 	cfg.Cadence.CadenceEntries = 1
+	cfg.LeafFormat = mmr.LeafFormatCLL02 // what an earlier capsulectl wrote
 	runner, err := checkpoint.NewRunner(cfg, log, signer)
 	require.NoError(t, err)
 	_, err = runner.RunOnce(t.Context(), time.Now().UTC())
