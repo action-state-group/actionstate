@@ -172,3 +172,19 @@ func TestEffectiveRulingKeepsTheFirstDecision(t *testing.T) {
 	books.CaseBook = []StatusRecord{a, b, books.CaseBook[3]}
 	assert.Equal(t, other.Value, effectiveRuling(books, body.Row, false).Value, "without the first decision")
 }
+
+// An untimed replacement alone is not made for the disputes' ruling either.
+func TestEffectiveRulingUntimedReplacement(t *testing.T) {
+	books := statusVectorBooks(t, "decisions")
+	before := effectiveRuling(books, "as_described", false)
+	require.NotNil(t, before)
+	assert.Equal(t, ValueMet, before.Value, "timed: the replacement")
+	for i, r := range books.CaseBook {
+		if d, ok := bodyOf[ChallengeDecisionBody](r.Record.Body); ok && d.Outcome == OutcomeReplaced {
+			books.CaseBook[i].Time = StampTime(15)
+		}
+	}
+	after := effectiveRuling(books, "as_described", false)
+	require.NotNil(t, after)
+	assert.Equal(t, ValueNotMet, after.Value)
+}

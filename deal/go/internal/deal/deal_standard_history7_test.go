@@ -230,3 +230,27 @@ func TestTheV7CardCountsChallengeDecisions(t *testing.T) {
 		})
 	}
 }
+
+// A decision with only a stamp is not made for a /7 card, even when the
+// report has the stamp's time; a replacement with one leaves the first ruling
+// standing.
+func TestTheV7CardDoesNotResolveADecisionsStamp(t *testing.T) {
+	stamps := map[uint64]string{3: "2026-11-16T00:00:00Z"}
+	r := f7Final(f7By, xdealv1.KnownTime("2026-11-14T00:00:00Z"))
+	r.ChallengesDecided = []xdealv1.StatusTime{xdealv1.StampTime(3)}
+	assert.Equal(t, "provisional", f7At(t, f7Deal(r), "2026-11-25T00:00:00Z", stamps).Finality)
+
+	stamped := xdealv1.StampTime(3)
+	old := f7Final(f7By)
+	old.ReplacedAt = &stamped
+	next := f7Final("")
+	next.Value, next.EffectiveFrom = "met", &stamped
+	got := standingRulings([]xdealv1.StatusRuling{old, next}, "2026-11-25T00:00:00Z")
+	require.Len(t, got, 1)
+	assert.Equal(t, "not_met", got[0].Value)
+	known := xdealv1.KnownTime("2026-11-16T00:00:00Z")
+	old.ReplacedAt, next.EffectiveFrom = &known, &known
+	got = standingRulings([]xdealv1.StatusRuling{old, next}, "2026-11-25T00:00:00Z")
+	require.Len(t, got, 1)
+	assert.Equal(t, "met", got[0].Value)
+}
