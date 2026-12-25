@@ -28,6 +28,8 @@ import pathlib
 import re
 import sys
 
+# Lines of another type that repeat a call for the model request they record, so they are not calls of their own.
+REQUEST_RECORDS = {"api-request-blob"}
 # Tools that start another agent: their row is a subtask.
 SUBTASK_TOOLS = {"Agent", "Task"}
 TOKEN = re.compile(r"[^a-z0-9_.-]+")
@@ -35,7 +37,7 @@ TOKEN = re.compile(r"[^a-z0-9_.-]+")
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}")
 CARD_SHAPE = re.compile(r"\d(?:[ -]?\d){12,18}")
 DIGITS_AS_LETTERS = str.maketrans("0123456789", "ghijklmnop")
-RFC3339 = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)")
+RFC3339 = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)")
 
 
 def project_dir(cwd: pathlib.Path, env=os.environ) -> pathlib.Path:
@@ -62,11 +64,18 @@ def subagent_logs(session: pathlib.Path) -> list[pathlib.Path]:
 
 def identifier(value: object) -> str:
     """value as an identifier capsulectl accepts. It refuses the shape of a card number (13 or more digits, spaces and
-    hyphens allowed), which some session ids have by chance: such a value has its digits written as the letters g to p,
-    which keeps two ids apart and stable from pass to pass."""
+    hyphens allowed), which some session ids have by chance: such a value is written as its SHA-256 in letters only,
+    the same from pass to pass and different for different values."""
     if not (isinstance(value, str) and IDENTIFIER.fullmatch(value)):
         raise ValueError("not an identifier")
-    return value.translate(DIGITS_AS_LETTERS) if CARD_SHAPE.search(value) else value
+    if CARD_SHAPE.search(value):
+        return "h-" + hashlib.sha256(value.encode()).hexdigest().translate(DIGITS_AS_LETTERS)
+    return value
+
+
+def holds_a_call(entry: dict) -> bool:
+    content = (entry.get("message") or {}).get("content")
+    return isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_use" for b in content)
 
 
 def identifier_or_hash(name: str) -> str:
@@ -111,7 +120,11 @@ def read_log(log: pathlib.Path, parent: str | None = None) -> list[dict]:
             continue
         try:
             entry = json.loads(raw)
-            if entry.get("type") != "assistant":
+            if not isinstance(entry.get("type"), str):
+                raise ValueError("a line with no type")
+            if entry["type"] != "assistant":
+                if entry["type"] not in REQUEST_RECORDS and holds_a_call(entry):
+                    raise ValueError("a tool call on a line of a type this reader does not know")
                 continue
             found = calls_of(entry)
             sessions.append(identifier(entry["sessionId"]))
@@ -172,10 +185,11 @@ def main(argv: list[str]) -> None:
     if not calls:
         raise SystemExit("no tool call found in " + ", ".join(map(str, sessions)) +
                          ": either the session used no tool, or this Claude Code version writes a log this reader does not know")
-    if a.out.exists():
-        for s in sessions:
-            if any(a.out.samefile(log) for log in [s, *subagent_logs(s)]):
-                raise SystemExit(f"{a.out} is one of the session logs; name another --out")
+    out = a.out.resolve()
+    for log in sessions:
+        # the session's own log, or anything in its subagents folder (which need not be listable to know that)
+        if (a.out.exists() and a.out.samefile(log)) or (log.parent / log.stem / "subagents").resolve() in out.parents:
+            raise SystemExit(f"{a.out} is one of the session logs; name another --out")
     a.out.write_text("".join(json.dumps(x, separators=(",", ":")) + "\n" for x in lines))
     print(f"{calls} tool calls from {', '.join(map(str, sessions))} -> {a.out}")
 

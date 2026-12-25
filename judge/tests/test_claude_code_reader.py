@@ -77,6 +77,9 @@ def test_a_source_is_the_sessions_not_the_files_and_a_grown_log_keeps_its_rows(t
     {"type": "assistant", "sessionId": SESSION, "message": {"content": {"type": "tool_use"}}},
     call("toolu_x", "Read", at="yesterday"),
     call("toolu_x", "Read", at="2026-13-45T10:00:00Z"),
+    call("toolu_x", "Read", at="2026-12-25T10:00:00+99:99"),
+    {"sessionId": SESSION, "message": {"content": []}},
+    {"type": "reply", "sessionId": SESSION, "message": {"content": [{"type": "tool_use"}]}},
     call("a@example.com", "Read"),
 ])
 def test_what_cannot_be_read_is_a_declared_gap(tmp_path, bad):
@@ -91,6 +94,8 @@ def test_an_id_with_the_shape_of_a_card_number_is_written_without_digits(tmp_pat
     tasks = [reader.read_session(write(tmp_path / f"{n}.jsonl", [call("toolu_a", "Read", session=i)]))[0]["task"]
              for n, i in enumerate(ids)]
     assert tasks[0] != tasks[1] and all(not reader.CARD_SHAPE.search(t) for t in tasks)
+    # a value that looks like another's encoding stays apart from it
+    assert reader.identifier("toolu_0000000000000") != reader.identifier("toolu_ggggggggggggg")
 
 
 def test_a_complete_last_line_without_a_newline_is_read(tmp_path):
@@ -107,11 +112,30 @@ def test_a_subagent_log_that_cannot_be_read_or_understood_is_a_gap(tmp_path):
     assert gaps == ["a session log could not be opened", "a session log held no reply of the agent that could be read"]
 
 
+def test_a_request_record_that_repeats_a_call_is_not_a_gap(tmp_path):
+    repeat = {"type": "api-request-blob", "message": {"content": [{"type": "tool_use"}]}}
+    log = write(tmp_path / "s.jsonl", [call("toolu_a", "Read"), repeat])
+    assert [x["kind"] for x in reader.read_session(log)] == ["row", "horizon"]
+
+
+def test_an_unlistable_subagents_folder_is_a_gap_also_over_an_existing_out(tmp_path, monkeypatch):
+    log = write(tmp_path / "s.jsonl", [call("toolu_a", "Read")])
+
+    def refused(_):
+        raise PermissionError("no")
+
+    monkeypatch.setattr(reader, "subagent_logs", refused)
+    out = write(tmp_path / "rows.jsonl", ["old"])
+    reader.main([str(log), "--out", str(out)])
+    assert '"kind":"gap"' in out.read_text()
+
+
 def test_a_session_log_is_never_overwritten(tmp_path):
     log = write(tmp_path / "s.jsonl", [call("toolu_a", "Read")])
     before = log.read_bytes()
     (tmp_path / "alias.jsonl").symlink_to(log)
-    for out in (log, tmp_path / "alias.jsonl"):
+    sub = write(tmp_path / "s" / "subagents" / "agent-1.jsonl", [call("toolu_b", "Read")])
+    for out in (log, tmp_path / "alias.jsonl", sub):
         with pytest.raises(SystemExit, match="one of the session logs"):
             reader.main([str(log), "--out", str(out)])
     assert log.read_bytes() == before
