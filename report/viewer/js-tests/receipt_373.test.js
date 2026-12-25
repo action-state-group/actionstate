@@ -46,7 +46,7 @@ describe("the receipt page for a reader (#373)", () => {
       const root = lib.document.createElement("div");
       module.render(model, { L0: root, L1: root, L2: root, depth: "L2" });
       expect(root.textContent).toContain("Checked in this browser");
-      expect(root.textContent).not.toContain("the witness check was not run");
+      expect(root.textContent).not.toContain("except the witness check");
     }
   });
 
@@ -89,7 +89,7 @@ describe("the receipt page for a reader (#373)", () => {
     const { root } = await page("main-standalone-keep", "L0");
     const note = root.querySelector("[data-checked]");
     expect(note.querySelector("[data-outcome]").getAttribute("data-outcome")).toBe("verified");
-    expect(note.textContent).toContain("per record membership (all verified; the witness check was not run)");
+    expect(note.textContent).toContain("per record membership (verified, except the witness check, which was not run)");
     expect(note.textContent).toContain("Checked in this browser by the page's verifier (agent-action-capsule): ");
     expect(note.textContent).not.toContain("did not re-check");
     expect(note.textContent).not.toContain("witnesses");

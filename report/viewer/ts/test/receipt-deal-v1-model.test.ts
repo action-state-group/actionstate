@@ -155,6 +155,28 @@ describe("the holder's copy of a deal signed with an ML-DSA key", () => {
   };
   const receipt = '[data-receipt-module="capsuleviewer.receipt.deal/v1"]';
 
+  it("names the key on the Technical details re-check command too", async () => {
+    const hint = "capsulectl deal verify --bundle receipt.html";
+    const keys = read("mldsa-keep-copy.keys.json") as unknown as {
+      pub: number[];
+    }[];
+    const root = await page(
+      read("mldsa-keep-copy.bundle.json"),
+      read("mldsa-keep-copy.verify.json"),
+      {
+        verifyCommand: hint,
+        candidateKeys: keys.map((k) => ({ ...k, pub: new Uint8Array(k.pub) })),
+        candidateKeysSource: "page",
+        verifierHint: hint,
+      },
+    );
+    expect(
+      [...root.querySelectorAll("[data-verifier-hint]")].map(
+        (e) => e.textContent,
+      ),
+    ).toEqual([`${hint} --profile NAME`]);
+  });
+
   it("draws the deal receipt on the page", async () => {
     const root = await draw(read("mldsa-keep-copy.verify.json"));
     expect(root.querySelector(receipt)?.textContent).toContain("Order receipt");

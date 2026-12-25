@@ -7436,6 +7436,17 @@ export function drawApprovalNotes(
   anchor.after(box);
 }
 
+/**
+ * The re-check command in Technical details is the receipt's own command for
+ * this page, so it names the key an ML-DSA copy needs where that one does.
+ */
+function keyVerifierHint(root: HTMLElement, hint: string | undefined): void {
+  const page = root.querySelector('[data-verify-command="page"]')?.textContent;
+  if (hint === undefined || !page?.startsWith(`${hint} `)) return;
+  for (const pre of root.querySelectorAll("[data-verifier-hint]"))
+    if (pre.textContent === hint) pre.textContent = page;
+}
+
 const JUDGED_VERDICTS: Record<string, string> = {
   met: "Met",
   not_met: "Not met",
@@ -9471,6 +9482,7 @@ async function drawVerifiedContext(
     recordsHeading.before(kept);
     cardPanel.closest('[data-depth="L2"]')?.remove();
   }
+  keyVerifierHint(root, options.verifierHint);
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);

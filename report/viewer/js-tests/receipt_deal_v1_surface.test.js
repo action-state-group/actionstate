@@ -1354,14 +1354,14 @@ describe("is this record intact, and check it yourself", () => {
       "capsulectl deal verify --bundle receipt.html --profile NAME",
       "capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json --profile NAME",
     ]);
-    expect(own.text).toContain("NAME is your profile that recorded this deal");
+    expect(own.text).toContain("put that profile's name in place of NAME");
     const theirs = await draw(bundleOf(SELLER, (c) => c, mldsa));
     expect(commandsOf(theirs.host)).toEqual([
       "capsulectl deal verify --bundle receipt.html --trusted-cose-key KEY",
       "capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json --trusted-cose-key KEY",
     ]);
-    expect(theirs.text).toContain("Get it from the sender, not from this file");
-    expect(theirs.text).not.toContain("NAME is your profile");
+    expect(theirs.text).toContain("Get it from them, not from this file");
+    expect(theirs.text).not.toContain("in place of NAME");
   });
 
   it("prints capsulectl's command and the fingerprint to expect; with no command it says how to check", async () => {
