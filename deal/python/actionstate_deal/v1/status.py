@@ -967,12 +967,24 @@ def _effective_ruling(b: _Books, row: str, conflicting: bool) -> dict | None:
     one, moved on by each replacement (Go ``effectiveRuling``)."""
     if conflicting:
         return None
-    # A decision with no known time yet is not made.
-    entries = [(r.record, _record_digest(r.record)) for r in b.case_book
-               if r.record.block["deal_id"] == b.offer.block["deal_id"]
-               and (r.record.record_type != TYPE_CHALLENGE_DECISION or isinstance(r.time, str))]
-    applied = _replacements_of(entries, _challenged_of([b.own, b.counterpart]))[0].get(row)
-    return next((r.body for r, d in entries if r.record_type == TYPE_RULING and d == applied), None)
+    records = [r for r in b.case_book if r.record.block["deal_id"] == b.offer.block["deal_id"]]
+    entries = [(r.record, _record_digest(r.record)) for r in records]
+    _, replaced, replaces, _ = _replacements_of(entries, _challenged_of([b.own, b.counterpart]))
+    rulings = [(r.body, d) for r, d in entries
+               if r.record_type == TYPE_RULING and r.body["row"] == row and r.body["final"]]
+    # A row with a replaced ruling leaves out every later final ruling that no
+    # decision put in place (Go ``dropStray``).
+    replaced_row = any(d in replaced for _, d in rulings)
+
+    def made(i: int) -> bool:
+        return isinstance(records[i].time, str)
+
+    for k, (body, d) in enumerate(rulings):
+        stray = replaced_row and k > 0 and d not in replaces
+        if stray or (d in replaces and not made(replaces[d])) or (d in replaced and made(replaced[d])):
+            continue
+        return body
+    return None
 
 
 def _first_remedy(records: list[Record], row: str) -> int:

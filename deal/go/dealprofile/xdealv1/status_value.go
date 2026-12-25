@@ -777,13 +777,16 @@ func namedByOther(books map[byte][]StatusRecord, ref recRef) StatusTime {
 	return NoTime
 }
 
-// effectiveRuling is the ruling that applies to the row in the case book (the
-// first final one, moved on by each replacement), none when its case book forked with different ones.
+// effectiveRuling is the ruling that applies to the row in the case book once
+// every decision with a known time is made, chosen as the rows choose it (a
+// decision with no known time is not made; rulingsAt): the first final one
+// that stands. None when the case book forked with different ones.
 func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 	if conflicting {
 		return nil
 	}
 	var entries []caseEntry
+	var timed []bool
 	for _, r := range b.CaseBook {
 		if r.Record.Block.DealID != b.Offer.Block.DealID {
 			continue
@@ -792,11 +795,7 @@ func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 		if err != nil {
 			continue
 		}
-		// A decision with no known time yet is not made.
-		if _, decision := bodyOf[ChallengeDecisionBody](r.Record.Body); decision && r.Time.Known == "" {
-			continue
-		}
-		entries = append(entries, caseEntry{rec: r.Record, digest: d})
+		entries, timed = append(entries, caseEntry{rec: r.Record, digest: d}), append(timed, r.Time.Known != "")
 	}
 	challenged := map[string]string{}
 	for _, book := range [][]StatusRecord{b.Own, b.Counterpart} {
@@ -808,11 +807,33 @@ func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 			}
 		}
 	}
-	applied := replacementsOf(entries, challenged).applied[row]
+	reps := replacementsOf(entries, challenged)
+	// A row with a replaced ruling leaves out every later final ruling that
+	// no decision put in place (dropStray).
+	replacedRow := false
 	for _, e := range entries {
-		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && e.digest == applied {
-			return rb
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && rb.Row == row {
+			if _, ok := reps.replaced[e.digest]; ok {
+				replacedRow = true
+			}
 		}
+	}
+	first := true
+	for _, e := range entries {
+		rb, ok := bodyOf[RulingBody](e.rec.Body)
+		if !ok || rb.Row != row || !rb.Final {
+			continue
+		}
+		by, put := reps.replaces[e.digest]
+		stray := replacedRow && !first && !put
+		first = false
+		if stray || (put && !timed[by]) {
+			continue
+		}
+		if i, gone := reps.replaced[e.digest]; gone && timed[i] {
+			continue
+		}
+		return rb
 	}
 	return nil
 }
