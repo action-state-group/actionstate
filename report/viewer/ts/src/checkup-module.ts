@@ -8,10 +8,14 @@
  * amber callout, rows that open one level, and "How you can trust this
  * report". The words are wording/checkup.en.json.
  *
- * The record's rules are the plugin's page's (actionstate-muse's
- * checkup.js.tmpl): a record with any value this page does not draw is not
- * drawn at all; a part the record leaves out is said to be missing, never
- * zero; a key this page has no word for is summed as "Other", never dropped.
+ * The record is capsulectl's counts over a window (`deal list --since
+ * --until --json`, deal/go/internal/deal/deal_list_range.go), as the plugin
+ * seals them; {@link readCheckupRecord} states that producer's contract once.
+ * A record that breaks it is not guessed at: the page says it cannot read the
+ * summary. A part the record leaves out is said to be missing, never zero; a
+ * count under a key this page has no word for is summed as "Other"; a detail's
+ * class it has no word for is named with its own fixed words, never the
+ * record's.
  *
  * The module claims no check of its own: the core's banner, checks and
  * Technical details say what was verified. Counts are drawn only when the
@@ -24,6 +28,7 @@ import type { VerifiedBundleContext } from "@action-state-group/agent-action-cap
 import { bundleVerified } from "@action-state-group/agent-action-capsule";
 import { amountText } from "./amount-format.generated.js";
 import { readerCardSignature } from "./card-signature.js";
+import { instant } from "./deal-standalone-report.js";
 import {
   checkpointChecked,
   checkpointNotChecked,
@@ -117,6 +122,8 @@ const RULES = [
   "not_configured",
   "unrecorded",
 ] as const;
+// A word the producer lists that records from earlier versions leave out.
+const LATER_RULES = ["not_applicable"] as const;
 const OUTCOMES = [
   "bought",
   "sold",
@@ -176,14 +183,15 @@ export interface CheckupRecord {
 }
 
 /**
- * `report`: the record. `unverified`: the bundle did not verify, or the root
+ * `report`: the record. `unreadable`: a checked record that breaks the
+ * producer's contract. `unverified`: the bundle did not verify, or the root
  * record's signature did not check. `unchecked`: nothing failed, but the
- * checkpoint's signature was not checked. Nothing is drawn from either of the
- * last two.
+ * checkpoint's signature was not checked. Nothing is drawn from any of the
+ * last three.
  */
 export type CheckupModel =
   | { readonly state: "report"; readonly record: CheckupRecord }
-  | { readonly state: "unverified" | "unchecked" };
+  | { readonly state: "unreadable" | "unverified" | "unchecked" };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj =>
@@ -193,43 +201,41 @@ const has = (o: object, k: string): boolean =>
 const isText = (v: unknown): v is string => typeof v === "string" && v !== "";
 const isCount = (v: unknown): v is number =>
   typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
-/** An RFC 3339 instant on a day the calendar has: Date.parse alone moves 30 February into March. */
-const isTime = (v: unknown): v is string => {
-  if (!isText(v)) return false;
-  const m =
-    /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u.exec(
-      v,
-    );
-  if (m === null || Number.isNaN(Date.parse(v))) return false;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const day = new Date(Date.UTC(y, mo - 1, d));
-  return day.getUTCMonth() === mo - 1 && day.getUTCDate() === d;
+/**
+ * The sum of counts, or NaN past the integers a number holds exactly, so an
+ * identity over it never holds by rounding.
+ */
+const sum = (counts: readonly number[]): number => {
+  const n = counts.reduce((a, b) => a + b, 0);
+  return Number.isSafeInteger(n) ? n : Number.NaN;
 };
-/** A count table with every known key present, zeros included; a key added later is kept. */
+const total = (t: Counts): number => sum(Object.values(t));
+/** A count table with every known key present, zeros included. */
 const complete = (v: unknown, keys: readonly string[]): v is Counts =>
   isObj(v) && Object.values(v).every(isCount) && keys.every((k) => has(v, k));
-const listOf = (v: unknown, item: (x: Obj) => boolean): boolean =>
+const listOf = <T>(v: unknown, item: (x: Obj) => boolean): v is T[] =>
   Array.isArray(v) && v.every((x) => isObj(x) && item(x));
+/** The producer builds these lists from a map, so each entry's key is its own. */
+const distinct = <T>(list: readonly T[], key: (x: T) => string): boolean =>
+  new Set(list.map(key)).size === list.length;
 
+// The producer upper-cases the currency, and leaves it empty where none was sealed.
 const isMoney = (m: Obj): boolean =>
-  // A currency code, or none: any other text would be printed as one.
   typeof m["currency"] === "string" &&
-  /^([A-Za-z]{3})?$/u.test(m["currency"]) &&
+  /^([A-Z]{3})?$/u.test(m["currency"]) &&
   isCount(m["spent_out_minor"]) &&
   isCount(m["refunded_in_minor"]) &&
   isCount(m["sold_for_minor"]) &&
   (m["sold_unpriced"] === undefined || isCount(m["sold_unpriced"]));
-// A class is an identifier, and each role counts some of its recipients.
+// Each recipient is a seller, a buyer or someone else, and may be more than one.
 const isTold = (t: Obj): boolean => {
   const recipients = t["recipients"];
+  const roles = [t["to_sellers"], t["to_buyers"], t["to_others"]];
   return (
-    typeof t["class"] === "string" &&
-    /^[a-z]+(_[a-z]+)*$/u.test(t["class"]) &&
+    isText(t["class"]) &&
     isCount(recipients) &&
-    ["to_sellers", "to_buyers", "to_others"].every((k) => {
-      const n = t[k];
-      return isCount(n) && n <= recipients;
-    })
+    roles.every((n) => isCount(n) && n <= recipients) &&
+    recipients <= sum(roles as number[])
   );
 };
 const isRuleset = (r: Obj): boolean =>
@@ -237,14 +243,45 @@ const isRuleset = (r: Obj): boolean =>
   isText(r["definition_digest"]) &&
   isCount(r["checks"]);
 
-const sum = (t: Counts): number => Object.values(t).reduce((a, b) => a + b, 0);
+/**
+ * Each check is counted once under its verdict and once under its rules'
+ * answer; a ruleset counts the checks whose rules were evaluated, so the
+ * rulesets add up to the evaluated and partly answered ones.
+ */
+function isChecks(v: unknown): v is NonNullable<CheckupRecord["checks"]> {
+  if (
+    !isObj(v) ||
+    !complete(v["verdicts"], VERDICTS) ||
+    !complete(v["rules"], RULES) ||
+    !listOf<CheckupRuleset>(v["rulesets"], isRuleset)
+  )
+    return false;
+  const rules = v["rules"];
+  return (
+    total(v["verdicts"]) === total(rules) &&
+    sum(v["rulesets"].map((r) => r.checks)) ===
+      rules["evaluated"]! + rules["partly_unanswered"]! &&
+    distinct(v["rulesets"], (r) =>
+      JSON.stringify([r.ruleset_id, r.definition_digest]),
+    )
+  );
+}
 
-/** The record in a disclosed payload, or undefined when this page cannot draw all of it. */
+/**
+ * The record in a disclosed payload, or undefined when it breaks the
+ * producer's contract (deal/go/internal/deal/deal_list_range.go). Times are
+ * RFC 3339; counts are integers a number holds exactly; the deals listed are
+ * each counted under one outcome; lists built from a map hold one entry a key.
+ */
 export function readCheckupRecord(r: unknown): CheckupRecord | undefined {
   if (!isObj(r) || r["kind"] !== CHECKUP_KIND) return undefined;
   if (r["spec_version"] !== CHECKUP_KIND) return undefined;
   const window = r["window"];
-  if (!isObj(window) || !isTime(window["since"]) || !isTime(window["until"]))
+  if (
+    !isObj(window) ||
+    instant(window["since"]) === undefined ||
+    instant(window["until"]) === undefined
+  )
     return undefined;
   const source = r["source"];
   if (
@@ -254,38 +291,37 @@ export function readCheckupRecord(r: unknown): CheckupRecord | undefined {
   )
     return undefined;
   if (!isCount(r["deals"]) || !isCount(r["sales"])) return undefined;
-  if (!complete(r["outcomes"], OUTCOMES)) return undefined;
-  if (!listOf(r["money"], isMoney) || !listOf(r["told"], isTold))
+  const outcomes = r["outcomes"];
+  if (!complete(outcomes, OUTCOMES) || total(outcomes) !== r["deals"])
     return undefined;
-  const checks = r["checks"];
+  const money = r["money"];
   if (
-    checks !== undefined &&
-    (!isObj(checks) ||
-      !complete(checks["verdicts"], VERDICTS) ||
-      !complete(checks["rules"], RULES) ||
-      !listOf(checks["rulesets"], isRuleset))
+    !listOf<CheckupMoney>(money, isMoney) ||
+    !distinct(money, (m) => m.currency)
   )
     return undefined;
-  // Each check is counted once under its verdict and once under its rules'
-  // answer, and a ruleset counts some of them.
-  if (checks !== undefined) {
-    const c = checks as unknown as NonNullable<CheckupRecord["checks"]>;
-    const n = sum(c.verdicts);
-    if (n !== sum(c.rules)) return undefined;
-    if (c.rulesets.reduce((a, s) => a + s.checks, 0) > n) return undefined;
-  }
-  if (r["anomalies"] !== undefined && !complete(r["anomalies"], ANOMALIES))
+  const told = r["told"];
+  if (!listOf<CheckupTold>(told, isTold) || !distinct(told, (t) => t.class))
+    return undefined;
+  if (r["checks"] !== undefined && !isChecks(r["checks"])) return undefined;
+  const anomalies = r["anomalies"];
+  if (
+    anomalies !== undefined &&
+    (!complete(anomalies, ANOMALIES) || Number.isNaN(total(anomalies)))
+  )
     return undefined;
   return r as unknown as CheckupRecord;
 }
 
-function disclosedRecord(
-  context: VerifiedBundleContext,
-): CheckupRecord | undefined {
+/** The root's disclosed payload, when it says it is a Checkup. */
+function disclosedCheckup(context: VerifiedBundleContext): Obj | undefined {
   if (typeof context.root !== "string") return undefined;
   const r = context.resolvedDisclosures.get(context.root)?.["agent_input"];
-  return r !== undefined && r.state === "disclosed"
-    ? readCheckupRecord(r.payload)
+  if (r === undefined || r.state !== "disclosed" || !isObj(r.payload))
+    return undefined;
+  return r.payload["kind"] === CHECKUP_KIND ||
+    r.payload["spec_version"] === CHECKUP_KIND
+    ? r.payload
     : undefined;
 }
 
@@ -297,10 +333,10 @@ export async function buildCheckupModel(
     return { state: "unverified" };
   if ((await readerCardSignature(context)).status !== "PASS")
     return { state: "unverified" };
-  const record = disclosedRecord(context);
-  if (record === undefined)
-    throw new Error(`${CHECKUP_MODULE_ID}: no record this page can draw`);
-  return { state: "report", record };
+  const record = readCheckupRecord(disclosedCheckup(context));
+  return record === undefined
+    ? { state: "unreadable" }
+    : { state: "report", record };
 }
 
 const WORDS = PACK.entries as Record<string, string>;
@@ -394,16 +430,16 @@ export function renderCheckupModel(
     el("span", "private", say("header.private")),
   );
   head.append(eyebrow, el("p", "asof", say("header.window", period)));
-  const total = c === undefined ? 0 : sum(c.verdicts);
+  const checked = c === undefined ? 0 : total(c.verdicts);
   head.append(
     el(
       "h1",
       "",
       c === undefined
         ? say("checks.unavailable")
-        : total === 0
+        : checked === 0
           ? say("checks.none")
-          : plural("checks.heading", total),
+          : plural("checks.heading", checked),
     ),
   );
   const verdictRows =
@@ -415,7 +451,7 @@ export function renderCheckupModel(
             ? [["other", "tile.other", others(c.verdicts, VERDICTS)] as const]
             : []),
         ];
-  if (c !== undefined && total > 0) {
+  if (c !== undefined && checked > 0) {
     const tiles = el("ul", "tiles");
     for (const [verdict, key, n] of verdictRows) {
       const li = el("li");
@@ -454,7 +490,7 @@ export function renderCheckupModel(
   top.append(head);
 
   // The one amber callout: differences on record.
-  const differences = r.anomalies === undefined ? 0 : sum(r.anomalies);
+  const differences = r.anomalies === undefined ? 0 : total(r.anomalies);
   if (differences > 0) {
     const callout = el("section", "findings");
     callout.append(el("p", "", plural("happened.line", differences)));
@@ -507,14 +543,16 @@ export function renderCheckupModel(
         into.append(el("p", "", say("checks.unavailable")));
         return;
       }
-      into.append(el("h3", "", plural("checks.heading", total)));
+      into.append(el("h3", "", plural("checks.heading", checked)));
       pairs(
         into,
         verdictRows.map(([, k, n]) => [say(k), n] as const),
       );
-      const other = others(c.rules, RULES);
+      const later = LATER_RULES.filter((k) => has(c.rules, k));
+      const known = [...RULES, ...later];
+      const other = others(c.rules, known);
       pairs(into, [
-        ...RULES.map((k) => [say(`rules.${k}`), c.rules[k]!] as const),
+        ...known.map((k) => [say(`rules.${k}`), c.rules[k]!] as const),
         ...(other > 0 ? [[say("rules.other"), other] as const] : []),
       ]);
     },
@@ -591,7 +629,7 @@ export function renderCheckupModel(
             say("told.line", {
               class: has(WORDS, `class.${t.class}`)
                 ? say(`class.${t.class}`)
-                : t.class,
+                : say("class.unknown"),
               recipients: t.recipients,
               sellers: t.to_sellers,
               buyers: t.to_buyers,
@@ -665,7 +703,7 @@ export function renderCheckupModel(
 export const checkupModule: PresentationModule<CheckupModel> = Object.freeze({
   manifest: CHECKUP_MANIFEST,
   canRender(context: VerifiedBundleContext): boolean {
-    return disclosedRecord(context) !== undefined;
+    return disclosedCheckup(context) !== undefined;
   },
   buildModel: buildCheckupModel,
   render(model: CheckupModel, host: PresentationHost): void {

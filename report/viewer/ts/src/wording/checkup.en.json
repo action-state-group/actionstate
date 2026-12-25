@@ -87,6 +87,9 @@
     "trust.heading": "How you can trust this report",
     "unverified.heading": "This Checkup is not shown",
     "unverified.text": "This file did not pass its check, so none of its counts are drawn. Technical details, below, says how to check it.",
-    "unchecked.text": "This page could not check the signature on this file, so none of its counts are drawn. Technical details, below, says how to check it."
+    "unchecked.text": "This page could not check the signature on this file, so none of its counts are drawn. Technical details, below, says how to check it.",
+    "rules.not_applicable": "No rules applied to the check",
+    "class.unknown": "Another kind of detail",
+    "unreadable.text": "This page cannot read this summary, so it draws none of its counts. Technical details, below, has the record."
   }
 }

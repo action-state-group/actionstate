@@ -24,6 +24,7 @@ import { historyViewModule } from "../src/history-view-module.js";
 import { PresentationRegistry } from "../src/presentation-registry.js";
 import {
   checkupBundle,
+  OTHER,
   RECORD,
   type CheckupOptions,
   type Obj,
@@ -64,87 +65,84 @@ describe("the record rules", () => {
     expect(m.state).toBe("report");
   });
 
+  const checks = RECORD["checks"] as Obj;
+  const rules = checks["rules"] as Obj;
+  const money = (currency: string) => ({
+    currency,
+    spent_out_minor: 1,
+    refunded_in_minor: 0,
+    sold_for_minor: 0,
+  });
+  const told = (row: Obj) => ({
+    told: [
+      {
+        class: "email",
+        recipients: 1,
+        to_sellers: 1,
+        to_buyers: 0,
+        to_others: 0,
+        ...row,
+      },
+    ],
+  });
+  const window = (since: string) => ({
+    window: { since, until: "2026-10-22T05:00:00Z" },
+  });
+  const big = Number.MAX_SAFE_INTEGER;
+
+  // Each breaks one thing the producer guarantees.
   it.each([
-    ["another kind", { kind: "actionstate.rules/v0" }],
     ["another spec_version", { spec_version: "actionstate.checkup/v1" }],
     ["no window", { window: undefined }],
-    ["a time that is not one", { window: { since: "soon", until: "later" } }],
+    ["a time that is not one", window("soon")],
+    ["a day the calendar has not", window("2026-02-30T00:00:00Z")],
+    ["hour 24", window("2026-02-28T24:00:00Z")],
     ["no source", { source: undefined }],
-    ["a count that is not a count", { deals: -1 }],
-    ["an outcome left out", { outcomes: { bought: 1 } }],
+    ["a count that is not a count", { sales: -1 }],
+    ["an outcome left out", { outcomes: { bought: 3 } }],
+    ["outcomes that do not add up to the deals", { deals: 9 }],
     ["money that is not a list", { money: {} }],
+    ["a currency that is not a code", { money: [money("capsulectl")] }],
+    ["two rows of one currency", { money: [money("USD"), money("USD")] }],
     ["a told row without its counts", { told: [{ class: "email" }] }],
+    ["more sellers than recipients", told({ to_sellers: 2 })],
+    ["a recipient with no role", told({ to_sellers: 0 })],
+    ["two rows of one class", { told: [told({}).told[0], told({}).told[0]] }],
     ["checks without their rules", { checks: { verdicts: {} } }],
-    ["anomalies left partly out", { anomalies: { skipped_check: 1 } }],
-    [
-      "a day the calendar has not",
-      {
-        window: {
-          since: "2026-02-30T00:00:00Z",
-          until: "2026-03-09T00:00:00Z",
-        },
-      },
-    ],
-    [
-      "a currency that is not a code",
-      {
-        money: [
-          {
-            currency: "capsulectl",
-            spent_out_minor: 1,
-            refunded_in_minor: 0,
-            sold_for_minor: 0,
-          },
-        ],
-      },
-    ],
-    [
-      "more sellers than recipients",
-      {
-        told: [
-          {
-            class: "email",
-            recipients: 0,
-            to_sellers: 2,
-            to_buyers: 0,
-            to_others: 0,
-          },
-        ],
-      },
-    ],
-    [
-      "a class that is not an identifier",
-      {
-        told: [
-          {
-            class: "see c1ce0123",
-            recipients: 1,
-            to_sellers: 1,
-            to_buyers: 0,
-            to_others: 0,
-          },
-        ],
-      },
-    ],
     [
       "verdicts that do not add up to the rules' answers",
+      { checks: { ...checks, verdicts: { pass: 0, pause: 0, deny: 0 } } },
+    ],
+    [
+      "rulesets that do not add up to the evaluated checks",
+      { checks: { ...checks, rulesets: [] } },
+    ],
+    [
+      "a ruleset's checks where no rules were configured",
       {
         checks: {
-          ...(RECORD["checks"] as Obj),
-          verdicts: { pass: 0, pause: 0, deny: 0 },
+          ...checks,
+          rules: {
+            ...rules,
+            evaluated: 0,
+            partly_unanswered: 0,
+            not_configured: 15,
+          },
         },
       },
     ],
     [
-      "more checks under a ruleset than there were",
+      "sums past what a number holds",
       {
         checks: {
-          ...(RECORD["checks"] as Obj),
-          rulesets: [{ ruleset_id: "r", definition_digest: "d", checks: 17 }],
+          verdicts: { pass: big, pause: 2, deny: 0 },
+          rules: { ...rules, evaluated: big, not_configured: 1 },
+          rulesets: [],
         },
       },
     ],
-  ])("does not draw a record with %s", async (_, change) => {
+    ["anomalies left partly out", { anomalies: { skipped_check: 1 } }],
+  ])("says it cannot read a record with %s", async (_, change) => {
     // A change to undefined removes the member: a sealed record holds none.
     const record = Object.fromEntries(
       Object.entries({ ...RECORD, ...change }).filter(
@@ -152,7 +150,29 @@ describe("the record rules", () => {
       ),
     );
     expect(readCheckupRecord(record)).toBeUndefined();
+    const c = await context({ record });
+    expect(checkupModule.canRender(c)).toBe(true);
+    const m = await buildCheckupModel(c);
+    expect(m.state).toBe("unreadable");
+    const { L0, text } = drawModel(m);
+    expect(text).toContain("This page cannot read this summary");
+    expect(L0.querySelector(".tiles, dl, details")).toBeNull();
+  });
+
+  it("does not take a record of another kind", async () => {
+    const record = {
+      ...RECORD,
+      kind: "actionstate.rules/v0",
+      spec_version: "actionstate.rules/v0",
+    };
     expect(checkupModule.canRender(await context({ record }))).toBe(false);
+  });
+
+  it.each([
+    ["RECORD", RECORD],
+    ["OTHER", OTHER],
+  ])("reads the producer's own %s", (_, record) => {
+    expect(readCheckupRecord(record)).toBeDefined();
   });
 
   it("does not draw a withheld record", async () => {
@@ -253,6 +273,8 @@ describe("the page", () => {
     const checks = RECORD["checks"] as Obj;
     const { L0, text } = draw({
       ...RECORD,
+      deals: 0,
+      outcomes: zero(RECORD["outcomes"]),
       money: [],
       told: [],
       anomalies: zero(RECORD["anomalies"]),
@@ -270,16 +292,28 @@ describe("the page", () => {
     expect(text).toContain("Nothing shared on record in this period.");
   });
 
-  it("sums a key it has no word for as Other", () => {
+  it("sums a key it has no word for as Other, and never prints a class it has no word for", () => {
     const checks = RECORD["checks"] as Obj;
-    const { L0 } = draw({
+    const verdicts = checks["verdicts"] as Obj;
+    const rules = checks["rules"] as Obj;
+    const { L0, text } = draw({
       ...RECORD,
+      deals: (RECORD["deals"] as number) + 7,
       outcomes: { ...(RECORD["outcomes"] as Obj), later_outcome: 7 },
       anomalies: { ...(RECORD["anomalies"] as Obj), later_kind: 2 },
+      told: [
+        {
+          class: "capsulectl",
+          recipients: 1,
+          to_sellers: 1,
+          to_buyers: 0,
+          to_others: 0,
+        },
+      ],
       checks: {
         ...checks,
-        verdicts: { ...(checks["verdicts"] as Obj), later_verdict: 3 },
-        rules: { ...(checks["rules"] as Obj), later_rule: 3 },
+        verdicts: { ...verdicts, later_verdict: 3 },
+        rules: { ...rules, later_rule: 3 },
       },
     });
     expect([...L0.querySelectorAll(".tiles li")].at(-1)?.textContent).toBe(
@@ -291,6 +325,10 @@ describe("the page", () => {
     expect(L0.querySelector(".findings")?.textContent).toContain(
       "3 differences",
     );
+    expect(panel(L0, "told")).toContain("Another kind of detail: 1");
+    expect(
+      text.slice(0, text.indexOf("How you can trust this report")),
+    ).not.toContain("capsulectl");
   });
 
   it("states money per currency, with BTC by the viewer's amount rule", () => {

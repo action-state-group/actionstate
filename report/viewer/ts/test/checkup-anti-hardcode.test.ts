@@ -14,67 +14,9 @@ import {
 } from "../src/checkup-module.js";
 import { amountText } from "../src/amount-format.generated.js";
 import { copyTime } from "../src/report-trust.js";
-import { RECORD, type Obj } from "./helpers/checkup-bundle.js";
+import { OTHER, RECORD, type Obj } from "./helpers/checkup-bundle.js";
 
 const WORDS = CHECKUP_WORDING.entries as Record<string, string>;
-
-const OTHER: Obj = {
-  ...RECORD,
-  window: { since: "2027-01-03T12:30:00Z", until: "2027-01-10T12:30:00Z" },
-  source: { capsulectl: "capsulectl v8.8.8", deal_plugin: "v8.8.8" },
-  deals: 41,
-  sales: 17,
-  outcomes: {
-    bought: 23,
-    sold: 19,
-    called_off: 13,
-    not_chosen: 12,
-    open: 14,
-  },
-  money: [
-    {
-      currency: "EUR",
-      spent_out_minor: 777,
-      refunded_in_minor: 888,
-      sold_for_minor: 999,
-      sold_unpriced: 6,
-    },
-  ],
-  told: [
-    {
-      class: "home_address",
-      recipients: 9,
-      to_sellers: 8,
-      to_buyers: 7,
-      to_others: 6,
-    },
-  ],
-  checks: {
-    verdicts: { pass: 31, pause: 22, deny: 21 },
-    rules: {
-      evaluated: 60,
-      partly_unanswered: 5,
-      not_evaluated: 3,
-      not_configured: 2,
-      unrecorded: 4,
-    },
-    rulesets: [
-      {
-        ruleset_id: "shop/rules/2",
-        definition_digest: "beef0000111122223333",
-        checks: 74,
-      },
-    ],
-  },
-  anomalies: {
-    skipped_check: 2,
-    acted_against_answer: 3,
-    unsealed_approval: 0,
-    differs_from_check: 0,
-    unapproved_disclosure: 0,
-    unapproved_representation: 0,
-  },
-};
 
 /** Every string the record gives the page: its values, formatted as the page's one formatter does. */
 function values(record: Obj): Set<string> {
