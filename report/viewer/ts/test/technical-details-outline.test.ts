@@ -129,7 +129,13 @@ describe.skipIf(executablePath === undefined)(
       const first = (prefix: string): Outline =>
         [...found.entries()].find(([n]) => n.startsWith(prefix))![1];
       const base = first("receipt deal/v1");
-      const commands = [base.rungs, first("core (no module)").rungs];
+      // Rungs 10 and 11 name the file the page's own button saves, which
+      // differs by deal: the command is the same with that name set aside.
+      const anyFile = (rows: readonly string[]): string[] =>
+        rows.map((r) => r.replace(/ [A-Za-z0-9_-]+\.bundle\.json$/, " FILE"));
+      const commands = [base.rungs, first("core (no module)").rungs].map(
+        anyFile,
+      );
       // A History card page has no verdict and says "signature" for
       // "envelope" (#2685, #2688): the same ladder without the judgment rung.
       const cardRungs = (rows: readonly string[]): string[] =>
@@ -153,7 +159,7 @@ describe.skipIf(executablePath === undefined)(
         const ladder = card ? cardRungs(base.rungs) : base.rungs;
         expect(o.rungs.map(shape), name).toEqual(ladder.map(shape));
         expect(card ? commands.map(cardRungs) : commands, name).toContainEqual(
-          o.rungs,
+          anyFile(o.rungs),
         );
         for (const row of o.records)
           expect(row, name).toBe("true td-cov,td-chev");

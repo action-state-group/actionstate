@@ -1,0 +1,14 @@
+# The 0.47.0 hand run (#3302): the verifier line says the witness check was not
+# run, in place of "(all verified)".
+receipt-bilateral-1280-dark
+receipt-bilateral-1280-light
+receipt-bilateral-393-dark
+receipt-bilateral-393-light
+receipt-seller-1280-dark
+receipt-seller-1280-light
+receipt-seller-393-dark
+receipt-seller-393-light
+receipt-unilateral-1280-dark
+receipt-unilateral-1280-light
+receipt-unilateral-393-dark
+receipt-unilateral-393-light
