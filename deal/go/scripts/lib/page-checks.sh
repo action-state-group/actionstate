@@ -63,7 +63,7 @@ no_render_errors() {
 }
 
 # The bundle is the text of the page's <script type="application/json"> element
-# (capsule-viewer 0.4.0): data, not code, so editing it needs no change to the
+# (the viewer since its 0.4.0): data, not code, so editing it needs no change to the
 # page's CSP, which pins only executable scripts.
 page_bundle() {
   perl -0ne 'print $1 if /<script type="application\/json">(.*?)<\/script>/s' "$1"
