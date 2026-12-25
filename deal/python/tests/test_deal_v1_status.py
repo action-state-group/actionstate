@@ -23,9 +23,14 @@ def test_status_vectors(case):
     stamps = {int(k): t for k, t in (case.get("stamps") or {}).items()}
     # The same rows from the value as built and as read from its wire form.
     for value in (v, case["status"]):
-        got = {row["id"]: row_status.compute(status.resolve_row(row, case["at"], stamps)).status
-               for row in value["rows"]}
-        assert got == case["rows"]
+        inputs = {row["id"]: status.resolve_row(row, case["at"], stamps) for row in value["rows"]}
+        assert {k: row_status.compute(i).status for k, i in inputs.items()} == case["rows"]
+        stands = {}
+        for k, i in inputs.items():
+            r = next((r for r in i.get("rulings", []) if r["final"] and r["time"] is not None), None)
+            if r is not None:
+                stands[k] = r["value"] + "@" + r["time"]
+        assert stands == case.get("stands", {})
 
 
 REPORTS = json.loads((VECTORS.parent.parent / "report" / "vectors.json").read_text())["cases"]

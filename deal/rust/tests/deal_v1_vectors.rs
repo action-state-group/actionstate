@@ -87,6 +87,17 @@ fn status_vectors() {
                 "{name}, row {}",
                 row.id
             );
+            let stands = input
+                .rulings
+                .iter()
+                .find(|r| r.r#final && r.time.is_some())
+                .map(|r| format!("{}@{}", r.value, r.time.as_deref().unwrap_or("")));
+            assert_eq!(
+                stands.as_deref(),
+                c["stands"][&row.id].as_str(),
+                "{name}, row {}: the ruling that stands",
+                row.id
+            );
         }
     }
 }

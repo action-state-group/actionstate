@@ -59,6 +59,9 @@ func TestStatusVectors(t *testing.T) {
 		At     string            `json:"at"`
 		Stamps map[uint64]string `json:"stamps,omitempty"`
 		Rows   map[string]string `json:"rows"`
+		// Stands is, per row with one, the ruling that stands as the reader
+		// resolves it: its value and time.
+		Stands map[string]string `json:"stands,omitempty"`
 	}
 	a, base := appendixAStatus(t)
 	var cases []vcase
@@ -84,7 +87,7 @@ func TestStatusVectors(t *testing.T) {
 		ins, err := RowInputs(RowBooks{Offer: full.Offer, Own: retime(full.Own), Counterpart: retime(full.Counterpart), CaseBook: retime(full.CaseBook),
 			ConflictingFinalRulings: full.ConflictingFinalRulings, Checks: paymentChecks(full.Payments)}, at)
 		require.NoError(t, err, name)
-		rows := map[string]string{}
+		rows, stands := map[string]string{}, map[string]string{}
 		for i, row := range v.Rows {
 			want, err := rowstatus.Compute(ins[i])
 			require.NoError(t, err, name)
@@ -98,8 +101,11 @@ func TestStatusVectors(t *testing.T) {
 			require.NoError(t, err, name)
 			require.Equal(t, want, got, "%s, row %s: the fact's input resolves to the full books' result", name, row.ID)
 			rows[row.ID] = got.Status
+			if s := standsIn(resolve(t, row, at, stamps)); s != "" {
+				stands[row.ID] = s
+			}
 		}
-		cases = append(cases, vcase{Name: name, Books: b, Status: v, At: at, Stamps: stamps, Rows: rows})
+		cases = append(cases, vcase{Name: name, Books: b, Status: v, At: at, Stamps: stamps, Rows: rows, Stands: stands})
 	}
 
 	add("appendix-a", base, "2026-11-26T12:00:00Z", nil)
@@ -261,8 +267,10 @@ func TestStatusVectors(t *testing.T) {
 		}
 		return StatusRecord{Record: r, RecordID: label(fmt.Sprintf("table decision %d %s", seq, at)), Time: time}
 	}
+	// A, X and B differ by time, so the one that stands is told apart.
 	ruled := func(r Record, name string) StatusRecord {
-		return StatusRecord{Record: r, RecordID: label(name), Time: KnownTime("2026-11-21T10:00:00Z")}
+		hour := map[string]string{"table ruling x": "11", "table ruling b": "12"}[name]
+		return StatusRecord{Record: r, RecordID: label(name), Time: KnownTime("2026-11-21T" + hour + ":00:00Z")}
 	}
 	type cell struct {
 		event string
@@ -304,6 +312,10 @@ func TestStatusVectors(t *testing.T) {
 			{"not-made", []StatusRecord{decide(66, at2, StampTime(21), ad, c2, OutcomeReplaced, bd)}, ValueMet, at1},
 			{"without-a-time", []StatusRecord{decide(67, at2, NoTime, ad, c2, OutcomeReplaced, bd)}, ValueMet, at1},
 		}},
+		{"x-applies", []StatusRecord{chal.CaseBook[0], chal.CaseBook[1], ruled(x, "table ruling x"), ruled(bee, "table ruling b"), replace(70, at1, ad, c1, xd)}, []cell{
+			{"x-to-b", []StatusRecord{replace(71, at2, xd, c2, bd)}, ValueMet, at2},
+			{"a-to-b", []StatusRecord{replace(72, at2, ad, c2, bd)}, ValueNotMet, ""},
+		}},
 	} {
 		for _, c := range state.cells {
 			name := "table-" + state.name + "-" + c.event
@@ -322,7 +334,7 @@ func TestStatusVectors(t *testing.T) {
 					stands = in.Rulings[i].Value
 				}
 				for _, ru := range r.Input.Rulings {
-					if ru.EffectiveFrom != nil {
+					if ru.Value == ValueMet && ru.EffectiveFrom != nil { // B
 						from = *ru.EffectiveFrom
 					}
 				}
@@ -334,6 +346,21 @@ func TestStatusVectors(t *testing.T) {
 				} else if assert.NotNil(t, effective, name) {
 					assert.Equal(t, c.stands, effective.Value, name)
 				}
+			}
+		}
+	}
+	for _, c := range cases {
+		if c.Name != "table-x-applies-x-to-b" {
+			continue
+		}
+		for _, r := range c.Status.Rows {
+			if r.ID != "as_described" {
+				continue
+			}
+			for at, want := range map[string]string{"2026-11-23T09:00:00Z": "not_met@2026-11-21T11:00:00Z", "2026-11-26T12:00:00Z": "met@2026-11-21T12:00:00Z"} {
+				in, err := ResolveRow(r, at, nil)
+				require.NoError(t, err)
+				assert.Equal(t, want, standsIn(in), at)
 			}
 		}
 	}
@@ -786,4 +813,14 @@ func TestReturnsFollowTheHoldersBook(t *testing.T) {
 	crossed := []StatusReturn{{Buyer: a, Seller: ra}, {Buyer: b, Seller: rb}}
 	assert.Equal(t, []StatusReturn{{Buyer: b, Seller: rb}, {Buyer: a, Seller: ra}}, ReturnsAsOf(crossed, RoleSeller, all))
 	assert.Equal(t, []StatusReturn{{Buyer: a, Seller: ra}, {Buyer: b, Seller: rb}}, ReturnsAsOf(crossed, RoleBuyer, all))
+}
+
+// standsIn is the value and time of the ruling that stands in in, "" for none.
+func standsIn(in rowstatus.Input) string {
+	for _, r := range in.Rulings {
+		if r.Final && r.Time != nil {
+			return r.Value + "@" + *r.Time
+		}
+	}
+	return ""
 }
