@@ -106,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for i, source in enumerate(found):
             problems += check(source, compiler, work / str(i))
+        for name in AUTHORED:
+            problems += check_compiled(name)
     finally:
         shutil.rmtree(work)
     for p in problems:

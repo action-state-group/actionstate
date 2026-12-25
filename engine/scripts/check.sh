@@ -81,7 +81,7 @@ light_plan() {
         go/pack/registry_gen.go | go/guard/testdata/engine-definitions.json) gen=1 packs=1 ;;
     esac
     case "$path" in
-      *pack-source.yaml | scripts/check_pack_sources.py | repo-compiler/*) sources=1 ;;
+      *pack-source.yaml | scripts/check_pack_sources.py | repo-compiler/* | repo-packs/*) sources=1 ;;
     esac
     case "$path" in
       python/capsule_engine/*) pytest=1 vectors=1 packs=1 ;;

@@ -69,6 +69,7 @@ def test_a_missing_current_version_is_written_as_it_was_vendored(gen_copy, tmp_p
     new, old = json.loads(written["PROVENANCE.json"]), json.loads(before["PROVENANCE.json"])
     for key in ("pack_id", "engine_definition_digest", "wicket_digests", "fold_digests"):
         assert new[key] == old[key], key
+    assert new["source"] == f"packs/{name}"
     assert new["catalog_only"] == {k: old.get("catalog_only", {}).get(k, {}) for k in ("wicket_digests", "fold_digests")}
     assert gen_copy.main(["--check"]) == 0
 
@@ -160,3 +161,19 @@ def test_the_report_picker_leaves_out_the_live_packs(monkeypatch):
     for name in _generator().AUTHORED:
         assert not picker.is_report_pack(home / name / "pack-source.yaml"), name
     assert picker.is_report_pack(home / "everyday-rules" / "pack-source.yaml")
+
+
+def test_a_committed_compiled_digest_that_is_not_the_copies_is_found(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    spec = importlib.util.spec_from_file_location("check_pack_sources", ROOT / "scripts" / "check_pack_sources.py")
+    check = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check)
+    shutil.copytree(check.PACK_HOME / "everyday", tmp_path / "everyday")
+    assert check.check_compiled("everyday") == []
+    monkeypatch.setattr(check, "PACK_HOME", tmp_path)
+    compiled = tmp_path / "everyday" / "compiled" / "pack-definition.json"
+    data = json.loads(compiled.read_text())
+    data["definition_digest"] = "0" * 64
+    compiled.write_text(json.dumps(data))
+    problems = check.check_compiled("everyday")
+    assert len(problems) == 2, problems  # the Python copy and the Go copy
