@@ -62,7 +62,7 @@ Two kinds of case, 36 in all:
   failing here is relative to this shape (SH-12, SH-16).
 
 `python/tests/test_inference_service_history_verdicts_v0_vectors.py` recounts every counting case and evaluates every
-History from its inputs alone. The generator needs agent-action-capsule's `generate_interop_profile_v0_vectors`
+History from its inputs alone. The generator needs agent-action-capsule's `generate_interop_profile_vectors`
 on its path, like the other Inference-Service History sets.
 
 ## Not covered

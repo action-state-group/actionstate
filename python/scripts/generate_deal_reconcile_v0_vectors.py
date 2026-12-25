@@ -24,7 +24,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from generate_interop_profile_v0_vectors import EC_SCHEMA, jcs, json_digest, shx
+from generate_interop_profile_vectors import EC_SCHEMA, jcs, json_digest, shx
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = ROOT / "testdata" / "deal-reconcile-v0"
