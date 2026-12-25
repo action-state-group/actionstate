@@ -15,7 +15,7 @@ here. The format follows
 
 - The Evidence result's claims table no longer scrolls a wide screen sideways for an identifier no line can break (#3104).
 - On a phone, an opened conversation's rules stack instead of scrolling sideways, and the conversations counts stay inside the page.
-- A report's section links are spaced apart, a Checkup's sections are no longer boxed against their own text, and a settlement report's notice keeps off the screen's edges.
+- A report's section links are spaced apart, a Checkup's sections are no longer boxed against their own text, and a settlement report's notice sits in the report's column; the Evidence-status line's labels and a conversation's counts are spaced apart.
 
 ### Fixed
 
