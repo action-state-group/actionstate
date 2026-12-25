@@ -330,34 +330,56 @@ describe("the page", () => {
     ).not.toContain("capsulectl");
   });
 
-  // The producer checks no currency: a cancel's fee can be in "USDC".
-  it("draws a currency with no code, and names it only in the trust section", () => {
-    const m = (currency: string, spent: number) => ({
-      currency,
-      spent_out_minor: spent,
-      refunded_in_minor: 0,
-      sold_for_minor: 0,
-    });
-    const only = draw({ ...RECORD, money: [m("USDC", 100)] });
-    const above = (text: string) =>
-      text.slice(0, text.indexOf("How you can trust this report"));
-    expect(only.L0.querySelector(".money")?.textContent).toBe(
-      "Money moved in another currency. See Money in this period.",
-    );
-    expect(panel(only.L0, "money")).toContain("Another currency");
-    expect(panel(only.L0, "money")).toContain("1.00");
-    expect(above(only.text)).not.toContain("USDC");
-    expect(panel(only.L0, "source")).toContain(
-      "The other currencies, as sealed: USDC.",
-    );
-    const mixed = draw({
+  const amounts = (
+    currency: string,
+    spent: number,
+    refunded: number,
+    sold: number,
+  ) => ({
+    currency,
+    spent_out_minor: spent,
+    refunded_in_minor: refunded,
+    sold_for_minor: sold,
+  });
+  const above = (text: string) =>
+    text.slice(0, text.indexOf("How you can trust this report"));
+  const SEE = "See Money in this period.";
+
+  // A sale's price is not money received, and a refund alone gets no line.
+  it.each([
+    ["spent only", [500, 0, 0], "$5.00 paid out in this period"],
+    ["refunded only", [0, 500, 0], undefined],
+    ["sold only", [0, 0, 500], "$5.00 in sales closed in this period"],
+  ] as const)(
+    "says of %s only what the record says",
+    (_, [spent, refunded, sold], usd) => {
+      const line = (currency: string) =>
+        draw({
+          ...RECORD,
+          money: [amounts(currency, spent, refunded, sold)],
+        });
+      expect(line("USD").L0.querySelector(".money")?.textContent).toBe(usd);
+      // The producer checks no currency: a cancel's fee can be in "USDC".
+      const other = line("USDC");
+      expect(other.L0.querySelector(".money")?.textContent).toBe(SEE);
+      expect(above(other.text)).not.toMatch(/moved|USDC/u);
+      expect(panel(other.L0, "money")).toContain("Another currency");
+      expect(panel(other.L0, "money")).toContain("5.00");
+      expect(panel(other.L0, "source")).toContain(
+        "The other currencies, as sealed: USDC.",
+      );
+    },
+  );
+
+  it("counts only the codes on the money line, and names no other above the trust section", () => {
+    const { L0, text } = draw({
       ...RECORD,
-      money: [m("CAPSULECTL", 5), m("USD", 200)],
+      money: [amounts("CAPSULECTL", 5, 0, 0), amounts("USD", 200, 0, 0)],
     });
-    expect(mixed.L0.querySelector(".money")?.textContent).toBe(
-      "$2.00 paid out in this period and 1 more currency",
+    expect(L0.querySelector(".money")?.textContent).toBe(
+      `$2.00 paid out in this period ${SEE}`,
     );
-    expect(above(mixed.text)).not.toContain("CAPSULECTL");
+    expect(above(text)).not.toContain("CAPSULECTL");
   });
 
   it("states money per currency, with BTC by the viewer's amount rule", () => {

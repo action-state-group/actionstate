@@ -480,26 +480,31 @@ export function renderCheckupModel(
     if (partly > 0)
       head.append(el("p", "note", plural("rules.partly", partly)));
   }
-  // One money line: the first currency code with money paid out, else the
-  // first with a sale price, in capsulectl's own order. Money only in a
-  // currency with no code is pointed to, not named here.
-  const moved = r.money.filter((m) => m.currency !== "");
-  const paid = moved.filter((m) => m.spent_out_minor > 0);
-  const sold = moved.filter((m) => m.sold_for_minor > 0);
+  // One money line, over the three-letter codes: the first with money paid
+  // out, else the first with a sale price (a price is not money received), in
+  // capsulectl's own order. Of money in any other currency the line only says
+  // where to look.
+  const coded = r.money.filter((m) => isCode(m.currency));
+  const paid = coded.filter((m) => m.spent_out_minor > 0);
+  const sold = coded.filter((m) => m.sold_for_minor > 0);
   const [list, key, field] =
     paid.length > 0
       ? ([paid, "money.line", "spent_out_minor"] as const)
       : ([sold, "money.sold_line", "sold_for_minor"] as const);
+  const said: string[] = [];
   if (list.length > 0) {
-    const first = list.find((m) => isCode(m.currency));
-    let line =
-      first === undefined
-        ? say("money.other_only")
-        : say(key, { amount: money(first.currency, first[field]) });
-    if (first !== undefined && list.length > 1)
-      line += ` ${plural("money.more", list.length - 1, { k: list.length - 1 })}`;
-    head.append(el("p", "money", line));
+    said.push(say(key, { amount: money(list[0]!.currency, list[0]![field]) }));
+    if (list.length > 1)
+      said.push(plural("money.more", list.length - 1, { k: list.length - 1 }));
   }
+  const elsewhere = r.money.some(
+    (m) =>
+      m.currency !== "" &&
+      !isCode(m.currency) &&
+      m.spent_out_minor + m.refunded_in_minor + m.sold_for_minor > 0,
+  );
+  if (elsewhere) said.push(say("money.see"));
+  if (said.length > 0) head.append(el("p", "money", said.join(" ")));
   top.append(head);
 
   // The one amber callout: differences on record.

@@ -92,7 +92,7 @@
     "class.unknown": "Another kind of detail",
     "unreadable.text": "This page cannot read this summary, so it draws none of its counts. Technical details, below, has the record.",
     "money.other_currency": "Another currency",
-    "money.other_only": "Money moved in another currency. See Money in this period.",
-    "source.currencies": "The other currencies, as sealed: {currencies}."
+    "source.currencies": "The other currencies, as sealed: {currencies}.",
+    "money.see": "See Money in this period."
   }
 }
