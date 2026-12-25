@@ -249,13 +249,20 @@ func TestStatusVectors(t *testing.T) {
 	}
 	// A "replaced" after the decision that took the challenge changes nothing:
 	// the ruling it names still applies.
+	// Each record at its place in the case book.
+	after1 := int64(len(chal.CaseBook)) + 1
+	first1 := decision("2026-11-23T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeUpheld, nil)
+	first1.Block.Seq = after1
+	next1 := replacement
+	next1.Block.Seq = after1 + 1
+	next1Ref := RefTo(digestOf(next1))
+	later1 := decision("2026-11-24T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeReplaced, &next1Ref)
+	later1.Block.Seq = after1 + 2
 	late := dec
 	late.CaseBook = append(append([]StatusRecord(nil), chal.CaseBook...),
-		StatusRecord{Record: decision("2026-11-23T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeUpheld, nil),
-			RecordID: label("decision upheld first"), Time: KnownTime("2026-11-23T09:00:00Z")},
-		StatusRecord{Record: replacement, RecordID: label("replacement ruling"), Time: KnownTime("2026-11-23T09:00:00Z")},
-		StatusRecord{Record: decision("2026-11-24T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeReplaced, &replRef),
-			RecordID: label("decision replaced later"), Time: KnownTime("2026-11-24T09:00:00Z")})
+		StatusRecord{Record: first1, RecordID: label("decision upheld first"), Time: KnownTime("2026-11-23T09:00:00Z")},
+		StatusRecord{Record: next1, RecordID: label("replacement ruling"), Time: KnownTime("2026-11-23T09:00:00Z")},
+		StatusRecord{Record: later1, RecordID: label("decision replaced later"), Time: KnownTime("2026-11-24T09:00:00Z")})
 	add("decision-upheld-then-replaced", late, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z"})
 	for _, r := range cases[len(cases)-1].Status.Rows {
 		if r.ID == "as_described" {
