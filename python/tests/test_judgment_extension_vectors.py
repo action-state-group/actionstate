@@ -130,7 +130,7 @@ def test_capsule_id_recomputes_and_class1_passes(case_id):
     assert CASES[case_id]["expect"]["capsule_id"] == capsule["capsule_id"]
     result = verify(capsule)
     assert result.ok, result.findings
-    # judged_from / calibrated_against are pending registration: informational only.
+    # calibrated_against is pending registration (judged_from is registered): an unknown value is informational only.
     assert {f.code for f in result.findings} <= {"unknown_registry_value"}
     assert all(f.severity == "info" for f in result.findings)
 
