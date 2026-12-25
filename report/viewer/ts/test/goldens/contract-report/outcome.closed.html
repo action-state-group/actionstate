@@ -100,7 +100,8 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome :is(.cv-shell-bar,
 @media print{body:has(.cv-counts[data-exceptions]){zoom: 0.8;}body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome:has(.cv-counts[data-exceptions]) :is(.cv-nav, details.conv, [data-section="rules"], [data-section="lines"], [data-core-strip], .cv-charts, details[data-drill], [data-region="L2"], [data-region="L2-core"], .vs-pick, .vs-convs, .tier-note, .sc-gaps, .aac-banner[data-case-set]){display: none !important;}}
 [data-one-day] .vs-pick label:has(input[value="day"]){display: none;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-convs-fold > summary{cursor:pointer;font-weight:700;font-size:1.1em;margin:0 0 8px;}
-body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-nav{display:flex;gap:4px 16px;flex-wrap:wrap;margin:0 0 8px;font-size:var(--rpt-fs-sm);}
+.cv-nav{display:flex;gap:4px 16px;flex-wrap:wrap;margin:8px 0;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-nav{margin:0 0 8px;font-size:var(--rpt-fs-sm);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-nav a{font-weight:600;text-decoration:none;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-labels{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-label{border:1px solid var(--rpt-line);border-radius:999px;padding:2px 10px;font-size:var(--rpt-fs-xs);}
@@ -554,6 +555,7 @@ body:has(.aac-static-notice) .oi tr.x-detail:has(:target){display:table-row}
 .oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 @media (min-width:821px){.oi table.rules th{white-space:nowrap}}
 @media screen and (max-width:600px){
+.oi table.lines th,.oi table.lines td{padding-left:4px;padding-right:4px}
 .oi .tscroll > table.crit.pft{display:block}
 .oi table.pft > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .oi table.pft > tbody,.oi table.pft > tbody > tr:not(.x-detail),.oi table.pft > tbody > tr > td{display:block;min-width:0}
@@ -673,6 +675,8 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .oi table.rules td
   body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .conv-h .cwhy{display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;}
   body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .oi .ccounts{gap: 0 8px; font-size: 11px;}
   body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome details.lv2.conv > summary.conv-h{padding: 6px 10px; gap: 4px 8px;}
+  /* The conversations table's counts ("48 of 50") stay whole inside the page. */
+  body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .oi table.lines > thead > tr > th, body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .oi table.lines > tbody > tr > td{padding-left: 4px; padding-right: 4px;}
 }
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td.n .cv-ev summary, body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule details.line > summary{font-size: var(--rpt-fs-xs);}
 /* The three totals are the opening's headline; the tiles repeat them (#2416 C). */

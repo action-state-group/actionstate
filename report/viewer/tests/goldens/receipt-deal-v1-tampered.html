@@ -430,6 +430,10 @@
         color: var(--aac-warn);
         background: var(--aac-warn-bg);
       }
+      /* A settlement report's notice is the body's first child: keep it off the screen's edges. */
+      :where(body > [data-settlement-shared], body > [data-settlement-owner]) {
+        margin: 12px 12px 1rem;
+      }
       @media (max-width: 760px) {
         :where(table) {
           display: block;
