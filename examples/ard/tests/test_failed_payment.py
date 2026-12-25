@@ -12,7 +12,8 @@ import flow
 import pay as rails
 from tests.test_buyer_b import _limit, _opening, world  # noqa: F401
 
-pytestmark = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal")
+pytestmark = [pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal"),
+              pytest.mark.usefixtures("schedule_due")]  # a whole flow on real books (tests/conftest.py)
 
 
 def test_a_failed_payment_is_on_the_page_and_the_card_counts_the_deal_undecided(world, monkeypatch):  # noqa: F811
