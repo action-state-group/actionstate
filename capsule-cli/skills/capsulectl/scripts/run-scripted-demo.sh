@@ -19,7 +19,7 @@ set -euo pipefail
 #
 # A contributor check: it builds capsulectl from this checkout, so it needs
 # Go and the repository. It is not an install test; a user installs a
-# release binary and the skill from the same tag (the repository README, "Install").
+# release binary and the skill from the same tag.
 # It never touches a real profile, a real CLL, or any path outside its own
 # temp directory.
 
