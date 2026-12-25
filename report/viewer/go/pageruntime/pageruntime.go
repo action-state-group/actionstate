@@ -33,12 +33,12 @@ import (
 // Commit is the capsule-viewer commit the runtime was built from. The page's
 // "Verified by" line names it, so after a squash merge it may name a commit
 // only the pull request's ref still holds, until the next --write.
-const Commit = "529d512e22cd3c170264072b20ea9f696d8737f9"
+const Commit = "e990006fa5fbb0b34e15f8a8fd3f2a326aa93989"
 
 // TsTree is the git tree id of ts/ at Commit. A squash merge keeps the tree
 // but drops Commit, so scripts/pageruntime.sh accepts a Commit that is not an
 // ancestor of HEAD when HEAD's ts/ is this tree.
-const TsTree = "8b2ea2144c4619447b1432d253c56aac9bc589a0"
+const TsTree = "c4abf2d6a9d1f6ceee315f939eed441ed64587b5"
 
 // Release is the version the runtime states as released, or "" for any other
 // build. Only the release flow builds with CAPSULE_VIEWER_RELEASE=<version>
