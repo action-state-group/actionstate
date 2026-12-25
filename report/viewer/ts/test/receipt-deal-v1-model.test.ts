@@ -139,34 +139,23 @@ async function page(
 const ruledBundle = (): Obj => read("ruled-dispute.bundle.json");
 const ruledReport = (): Obj => read("ruled-dispute.verify.json");
 
-// A copy signed with an ML-DSA key carries the key beside its report
-// (deal_v1_report.go writes x-deal-report/v0 as record, agent_input,
-// public_key); the receipt still draws (#3306).
-describe("a standalone report that carries its ML-DSA public key", () => {
-  const keyed = (): Obj => {
-    const bundle = read("keep-copy.bundle.json");
-    ((bundle["extensions"] as Obj)["x-deal-report/v0"] as Obj)["public_key"] =
-      "00".repeat(32);
-    return bundle;
-  };
-
-  it("builds the same model", async () => {
-    // proof_file is the whole bundle, the key included.
-    const drop = async (b: Obj): Promise<Obj> => ({
-      ...((await model(b)) as unknown as Obj),
-      proof_file: null,
-    });
-    expect(await drop(keyed())).toEqual(
-      await drop(read("keep-copy.bundle.json")),
-    );
-  });
-
+// A copy signed with an ML-DSA key carries the key beside each pair, the
+// report and the held offer among them (#3306). The fixtures are one
+// synthetic purchase's own page: capsulectl's bundle, its report of it and
+// the keys the page was given.
+describe("the holder's copy of a deal signed with an ML-DSA key", () => {
   it("draws the deal receipt on the page", async () => {
-    // capsulectl's report names the bundle it verified.
-    const bundle = keyed();
-    const report = read("keep-copy.verify.json");
-    report["bundle_digest"] = await bundleDigest(bundle);
-    const root = await page(bundle, report);
+    const keys = read("mldsa-keep-copy.keys.json") as unknown as {
+      pub: number[];
+    }[];
+    const root = await page(
+      read("mldsa-keep-copy.bundle.json"),
+      read("mldsa-keep-copy.verify.json"),
+      {
+        candidateKeys: keys.map((k) => ({ ...k, pub: new Uint8Array(k.pub) })),
+        candidateKeysSource: "page",
+      },
+    );
     expect(
       root.querySelector(
         '[data-receipt-module="capsuleviewer.receipt.deal/v1"]',

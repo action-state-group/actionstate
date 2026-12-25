@@ -1,0 +1,83 @@
+{
+  "bundle_digest": "68a4966b524f98375e21d09b19e9c00e2ab4b8b645250ffa1c7bfdc5ad35b478",
+  "checked_against": {
+    "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
+    "checks": "aac-strict"
+  },
+  "checkpoint": {
+    "at": "2026-12-25T06:06:50Z",
+    "by": "capsulectl",
+    "findings": [],
+    "status": "pass"
+  },
+  "countersignatures": [],
+  "disclosures": [
+    {
+      "capsule_id": "63e037661d8330dc5e7090e1d536c7b9f79782a0006e8b0da6b2bc4abd9125c6",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    }
+  ],
+  "extensions": [
+    {
+      "kind": "evidencebook/payloads",
+      "status": "uninterpreted"
+    },
+    {
+      "kind": "x-deal-code-checks/v0",
+      "status": "uninterpreted"
+    },
+    {
+      "kind": "x-deal-report/v0",
+      "status": "uninterpreted"
+    },
+    {
+      "as_of": "as of 2026-12-25T06:06:50Z (the holder's time, when it computed the report; no witness attests it)",
+      "claims": [],
+      "kind": "x-deal-v1",
+      "read_by": "capsulectl-deal",
+      "report": "standalone",
+      "sealed_report": "dfeca5ac336aa4b54c77671110723c9d4283c11ffd83a8a7a7b02e45d70c2ee2",
+      "status": "pass"
+    }
+  ],
+  "graph_closure": {
+    "at": "2026-12-25T06:06:50Z",
+    "by": "capsulectl",
+    "findings": [],
+    "status": "pass"
+  },
+  "interval_coverage": {
+    "at": "2026-12-25T06:06:50Z",
+    "by": "capsulectl",
+    "findings": [],
+    "status": "pass"
+  },
+  "per_record_membership": {
+    "at": "2026-12-25T06:06:50Z",
+    "by": "capsulectl",
+    "findings": [],
+    "status": "pass"
+  },
+  "producer_signatures": {
+    "at": "2026-12-25T06:06:50Z",
+    "by": "capsulectl",
+    "findings": [],
+    "status": "pass"
+  },
+  "record_identity": {
+    "63e037661d8330dc5e7090e1d536c7b9f79782a0006e8b0da6b2bc4abd9125c6": "passed"
+  },
+  "record_signatures": {
+    "63e037661d8330dc5e7090e1d536c7b9f79782a0006e8b0da6b2bc4abd9125c6": "authored"
+  },
+  "spec_version": "capsule-cli-result/v1",
+  "verdict": "VALID",
+  "witnesses": {
+    "findings": [
+      "witness_receipt_absent"
+    ],
+    "receipts": [],
+    "status": "withheld"
+  }
+}

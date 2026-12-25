@@ -2681,7 +2681,7 @@
       var record = get(book.offer, "record"), input = get(book.offer, "agent_input");
       var id = str(get(record, "capsule_id"));
       var attested = str(get(map(get(map(get(record, "model_attestation")), "compute_attestation")), "agent_input_digest"));
-      var sent = Object.keys(book.offer).length === 2 && own(book.offer, "agent_input") && attested !== null && recordDigest(input) === attested;
+      var sent = Object.keys(book.offer).filter(function (k) { return k !== "public_key"; }).length === 2 && own(book.offer, "agent_input") && attested !== null && recordDigest(input) === attested;
       t = sent ? terms(input) : null;
       if (t === null) throw new Unavailable("the x-deal-v1 extension's offer is not the sent offer the copy's agreement cites");
       src = function (path) { return inRecord(id, "/agent_input/body/terms" + path); };
