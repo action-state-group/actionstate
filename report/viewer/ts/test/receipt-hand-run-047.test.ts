@@ -95,4 +95,25 @@ describe("the lines of the 0.47.0 hand run", () => {
       "capsulectl deal report",
     );
   });
+
+  it("draws a sealed line of very many commands", async () => {
+    const bundle = JSON.parse(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "..",
+          "tests",
+          "testdata",
+          "receipt",
+          "keep.bundle.json",
+        ),
+        "utf8",
+      ),
+    ) as Obj;
+    const root = await drawn(bundle, (m) => {
+      m["report"]["may_change"] = "`a` ".repeat(70000);
+    });
+    const line = root.querySelector('[data-sealed-text="may-change"]')!;
+    expect(line.querySelectorAll("code")).toHaveLength(70000);
+  }, 120000);
 });

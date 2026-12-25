@@ -8607,7 +8607,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       level.querySelectorAll('[data-sealed-text="may-change"]').forEach(function (line) {
         var d = new Drawing(line.ownerDocument), texts = [], walk = line.ownerDocument.createTreeWalker(line, 4), n;
         while ((n = walk.nextNode())) if (/`[^`]+`/.test(n.nodeValue)) texts.push(n);
-        texts.forEach(function (t) { t.replaceWith.apply(t, withCode(d, t.nodeValue).map(function (p) { return typeof p === "string" ? d.doc.createTextNode(p) : p; })); });
+        texts.forEach(function (t) {
+          // One fragment, not one argument per run: a long sealed line must not overflow the stack.
+          var parts = d.doc.createDocumentFragment();
+          withCode(d, t.nodeValue).forEach(function (p) { parts.appendChild(typeof p === "string" ? d.doc.createTextNode(p) : p); });
+          t.replaceWith(parts);
+        });
       });
     });
     return levels;
