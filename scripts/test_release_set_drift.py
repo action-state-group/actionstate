@@ -1891,3 +1891,17 @@ def test_a_builder_go_mod_requiring_a_renamed_module_is_held_to_main(on_main):
     errs = rsd._component_modules_online({k: v for k, v in SET["components"].items() if k != "capsule-cli"}, remote,
                                          lambda m, v: ("https://github.com/action-state-group/actionstate", NEW))
     assert (errs == []) is on_main, errs
+
+
+def test_go_origin_removes_its_module_cache_when_go_cannot_run(monkeypatch):
+    seen = []
+
+    def run(cmd, cwd, **kwargs):
+        seen.append(cwd)
+        (Path(cwd) / "mod").mkdir()
+        raise OSError("no go")
+
+    monkeypatch.setattr(rsd.subprocess, "run", run)
+    with pytest.raises(rsd.Cannot, match="cannot run go list"):
+        rsd.go_origin("example.com/m", "v1.0.0")
+    assert len(seen) == 1 and not Path(seen[0]).exists()
