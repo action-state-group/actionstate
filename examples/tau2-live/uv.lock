@@ -216,7 +216,7 @@ requires-dist = [
     { name = "capsule-evidence", specifier = ">=0.25,<0.26" },
     { name = "capsule-evidence-store", specifier = ">=0.0.7,<0.1" },
     { name = "cbor2", specifier = ">=6.1.5,<6.2" },
-    { name = "checkpointed-local-log", specifier = ">=0.18,<0.19" },
+    { name = "checkpointed-local-log", specifier = ">=0.18,<0.20" },
     { name = "cryptography", specifier = ">=42" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=8" },
 ]
