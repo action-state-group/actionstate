@@ -431,7 +431,8 @@ type caseEntry struct {
 // one sealed after the old one with its row, keys, forum and rules digest, the
 // old one the ruling that applies to the row. One
 // that does not hold decides nothing. One with no known time holds its
-// challenge but is not made: it is in none of decided, replaced and replaces,
+// challenge, and a "replaced" one its ruling's one replacement, but is not
+// made: it is in none of decided, replaced and replaces,
 // and the replacement it names is pending, no ruling until a made decision
 // puts it in place. Only here is that decided; no reader tests it again.
 type replacements struct {
@@ -455,6 +456,7 @@ func replacementsOf(entries []caseEntry, challenged map[string]string) replaceme
 	rulings := map[string]*RulingBody{}
 	sealed := map[string]int{} // ruling digest -> its entry
 	held := map[string]bool{}  // challenge digest -> it has its decision
+	taken := map[string]bool{} // ruling digest -> a "replaced" decision holds for it
 	for i, e := range entries {
 		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok {
 			rulings[e.digest], sealed[e.digest] = rb, i
@@ -487,11 +489,13 @@ func replacementsOf(entries []caseEntry, challenged map[string]string) replaceme
 		if old == nil || next == nil || sealed[d.Replacement.Digest] <= sealed[d.Ruling.Digest] || !sameTerms(old, next) {
 			continue
 		}
-		// SealDecision's rule: only the ruling that applies is replaced.
-		if out.applied[old.Row] != d.Ruling.Digest {
+		// SealDecision's rules: only the ruling that applies is replaced, and
+		// once. A decision with no known time takes that one place too, so what
+		// applies never moves back when it gets its time.
+		if out.applied[old.Row] != d.Ruling.Digest || taken[d.Ruling.Digest] {
 			continue
 		}
-		held[d.Challenge.Digest] = true
+		held[d.Challenge.Digest], taken[d.Ruling.Digest] = true, true
 		if e.untimed {
 			out.pending[d.Replacement.Digest] = true
 			continue

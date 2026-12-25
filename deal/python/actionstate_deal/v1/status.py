@@ -235,6 +235,7 @@ def _replacements_of(entries: list[tuple[Record, str]],
     replaces: dict[str, int] = {}
     decided: dict[str, int] = {}
     held: set[str] = set()  # challenges that have their decision
+    taken: set[str] = set()  # rulings a "replaced" decision holds for
     pending: set[str] = set()  # rulings only a decision not made names
     rulings: dict[str, dict] = {}
     sealed: dict[str, int] = {}
@@ -262,9 +263,12 @@ def _replacements_of(entries: list[tuple[Record, str]],
         if was is None or nxt is None or sealed[new] <= sealed[old] or not was["final"] or not nxt["final"] \
                 or any(nxt.get(k) != was.get(k) for k in ("row", "keys", "forum", "rules_digest")):
             continue
-        if applied.get(was["row"]) != old:  # SealDecision's rule: only the ruling that applies is replaced
+        # SealDecision's rules: only the ruling that applies is replaced, and once;
+        # a decision with no known time takes that one place too.
+        if applied.get(was["row"]) != old or old in taken:
             continue
         held.add(challenge)
+        taken.add(old)
         if i in untimed:
             pending.add(new)
             continue
