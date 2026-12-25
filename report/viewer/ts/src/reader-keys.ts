@@ -273,6 +273,13 @@ export async function addReaderKeyControl(
     others > 0 && others === own.othersPassed + (theirs?.othersPassed ?? 0);
   const box = document.createElement("section");
   box.dataset.readerKey = source ?? "none";
+  // Over a receipt, the note and its button keep the receipt card's column.
+  const receipt = root.querySelector("[data-receipt-module]") !== null;
+  if (receipt) {
+    box.style.width = "100%";
+    box.style.maxWidth = "37.5rem";
+    box.style.marginInline = "auto";
+  }
   const words =
     source !== undefined &&
     passed === total &&
@@ -378,6 +385,8 @@ export async function addReaderKeyControl(
   const load = document.createElement("button");
   load.type = "button";
   load.textContent = WORDS.load;
+  load.style.cssText =
+    "font:inherit;cursor:pointer;padding:0.375rem 0.875rem;border-radius:999px;border:1px solid var(--cv-color-border,#d0d7de);background:transparent;color:inherit";
   const input = document.createElement("input");
   input.type = "file";
   input.multiple = true;

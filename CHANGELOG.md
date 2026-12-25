@@ -1772,6 +1772,10 @@ ARD demo: Becket's own History page says how many of the purchases it counts are
 - The x-deal-v1 receipt page is built with the viewer's `BuildOfflineHTML` and passes its data as render options;
   the page's own bootstrap script is gone (#3208).
 
+### Fixed
+
+- Receipt pages print commands that run as written: the deal commands name a profile, an ML-DSA receipt says which public key the check needs and that it is incomplete without it, and the check ladder and Countersigned row name the file the page saves. The verifier line says when the witness check was not run, and the ML-DSA note and dated approval lines keep their layout.
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:

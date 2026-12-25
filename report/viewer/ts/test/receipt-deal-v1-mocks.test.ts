@@ -115,7 +115,7 @@ describe("the ruled receipt follows v14 in content", () => {
     const challenge = root.querySelector('[data-surface="challenge"]');
     expect(text(challenge)).toContain("Challenge the ruling");
     expect(text(challenge)).toMatch(
-      /capsulectl deal dispute --deal deal-dde508ffeb3774bf --challenge a3b260eeb0a25c204f951e8e28137b9468c215e8080f8a85b8f768bec87b4655 --grounds grounds\.txt/u,
+      /capsulectl deal dispute --profile NAME --deal deal-dde508ffeb3774bf --challenge a3b260eeb0a25c204f951e8e28137b9468c215e8080f8a85b8f768bec87b4655 --grounds grounds\.txt/u,
     );
     expect(text(challenge)).toContain(
       "Send the grounds to the adjudicator yourself",
@@ -312,7 +312,7 @@ describe("the commands the rows give are safe to paste, and the challenge is for
     const cmd = text(
       root.querySelector('[data-surface="problem"] [data-command]'),
     );
-    expect(cmd).toMatch(/^capsulectl deal dispute --deal \S+ --row \S+$/u);
+    expect(cmd).toMatch(/^capsulectl deal dispute --profile NAME --deal \S+ --row \S+$/u);
     expect(cmd.endsWith(`--row ${ruled}`)).toBe(false);
   });
 
@@ -455,7 +455,7 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     const row = root.querySelector('[data-surface="problem"]');
     expect(text(row)).toContain("Dispute a term");
     expect(text(row?.querySelector("[data-command]") ?? null)).toMatch(
-      /^capsulectl deal dispute --deal deal-[0-9a-f]{16} --row \S+$/u,
+      /^capsulectl deal dispute --profile NAME --deal deal-[0-9a-f]{16} --row \S+$/u,
     );
     expect(root.querySelector('[data-surface="challenge"]')).toBeNull();
     // A ruled copy keeps Challenge the ruling, draws no window tile (the challenge window is the adjudicator's, which no copy states),

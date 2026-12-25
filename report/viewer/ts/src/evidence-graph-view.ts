@@ -7418,7 +7418,13 @@ export function drawApprovalNotes(
   const box = element("div");
   box.dataset["approvalNotes"] = "";
   for (const note of notes) {
-    const line = element("p", note);
+    const line = element("p");
+    // A date stays on one line: the split parts at odd places are the dates.
+    note.split(/(\d{4}-\d{2}-\d{2})/).forEach((part, i) => {
+      const piece = i % 2 === 1 ? element("span", part) : part;
+      if (typeof piece !== "string") piece.style.whiteSpace = "nowrap";
+      line.append(piece);
+    });
     line.dataset["approvalNote"] = "";
     box.append(line);
   }
@@ -7822,6 +7828,14 @@ function receiptRecordWords(
   // The receipt module marks a mesh payment's title (#1372): rung 10's words
   // that say "deal" have a ".payment" wording.
   const entries = { ...RECEIPT_RECORD_WORDS_PACK.entries };
+  // Rungs 10 and 11 name the file the receipt's own button saves, where the page has one.
+  const proof = root.querySelector<HTMLElement>("[data-proof-download]")
+    ?.dataset["proofDownload"];
+  if (proof !== undefined && /^[A-Za-z0-9._-]+$/.test(proof))
+    for (const n of [10, 11])
+      entries[`record.rung.${n}.check`] = entries[
+        `record.rung.${n}.check`
+      ]!.replace(/FILE$/, proof);
   if (root.querySelector("[data-payment]") !== null)
     for (const side of ["own", "shared"]) {
       entries[`record.rung.10.proves.${side}`] =

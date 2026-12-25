@@ -1341,6 +1341,29 @@ describe("is this record intact, and check it yourself", () => {
     );
   });
 
+  // An ML-DSA report carries its public key beside it; capsulectl checks such records only under a key it is given.
+  const mldsa = (b) => {
+    b.extensions["x-deal-report/v0"].public_key = "a3";
+  };
+  const commandsOf = (host) =>
+    [...host.L2.querySelectorAll("[data-verify-command]")].map((c) => c.textContent);
+
+  it("names the holder's profile on their own ML-DSA copy, and the sender's key on a copy for someone else", async () => {
+    const own = await draw(bundleOf(SELLER, asKeep, mldsa));
+    expect(commandsOf(own.host)).toEqual([
+      "capsulectl deal verify --bundle receipt.html --profile NAME",
+      "capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json --profile NAME",
+    ]);
+    expect(own.text).toContain("NAME is your profile that recorded this deal");
+    const theirs = await draw(bundleOf(SELLER, (c) => c, mldsa));
+    expect(commandsOf(theirs.host)).toEqual([
+      "capsulectl deal verify --bundle receipt.html --trusted-cose-key KEY",
+      "capsulectl deal verify --bundle deal-fe219bb1ab3d4dec.bundle.json --trusted-cose-key KEY",
+    ]);
+    expect(theirs.text).toContain("Get it from the sender, not from this file");
+    expect(theirs.text).not.toContain("NAME is your profile");
+  });
+
   it("prints capsulectl's command and the fingerprint to expect; with no command it says how to check", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
     expect(q(host.L2, '[data-verify-command="page"]').textContent).toBe(
@@ -4538,10 +4561,10 @@ describe("the other side said not met, and a payment is recorded (#845)", () => 
       expect(out.shown[PAY]).toBe("other_not_met");
       const both = await drawSaid("waiting", said, { reverse });
       expect(text(both), `reverse=${reverse}`).toMatch(
-        /capsulectl deal dispute --deal \S+ --row paid_as_agreed/,
+        /capsulectl deal dispute --profile NAME --deal \S+ --row paid_as_agreed/,
       );
       expect(text(both)).not.toMatch(
-        /capsulectl deal dispute --deal \S+ --row delivered/,
+        /capsulectl deal dispute --profile NAME --deal \S+ --row delivered/,
       );
     }
   });
@@ -4555,7 +4578,7 @@ describe("the other side said not met, and a payment is recorded (#845)", () => 
       out.host.L1.textContent +
       out.host.L2.textContent;
     expect(out.top).toMatch(/delivery/i);
-    expect(all).toMatch(/capsulectl deal dispute --deal \S+ --row delivered/);
+    expect(all).toMatch(/capsulectl deal dispute --profile NAME --deal \S+ --row delivered/);
   });
   it("a called-not-met term whose window ended keeps the line without an until", async () => {
     const out = await drawSaid(
@@ -4582,7 +4605,7 @@ describe("the other side said not met, and a payment is recorded (#845)", () => 
     expect(out.top).toMatch(/was not met\.$/);
     expect(out.top).not.toMatch(/until/i);
     expect(all).not.toMatch(
-      /capsulectl deal dispute --deal \S+ --row delivered/,
+      /capsulectl deal dispute --profile NAME --deal \S+ --row delivered/,
     );
     expect(out.host.L0.querySelector('[data-surface="problem"]')).toBeNull();
     // Still open called term: the row is kept and names that term.
@@ -4591,7 +4614,7 @@ describe("the other side said not met, and a payment is recorded (#845)", () => 
       open.host.L0.textContent +
         open.host.L1.textContent +
         open.host.L2.textContent,
-    ).toMatch(/capsulectl deal dispute --deal \S+ --row paid_as_agreed/);
+    ).toMatch(/capsulectl deal dispute --profile NAME --deal \S+ --row paid_as_agreed/);
   });
   it("a term both sides agree was not met says so in the line and the row, never 'the same' (#1525)", async () => {
     const all = await drawSaid(
@@ -4664,7 +4687,7 @@ describe("the other side said not met, and a payment is recorded (#845)", () => 
         out.host.L1.textContent +
         out.host.L2.textContent,
     ).toMatch(
-      /Dispute a term[\s\S]*capsulectl deal dispute --deal \S+ --row paid_as_agreed/,
+      /Dispute a term[\s\S]*capsulectl deal dispute --profile NAME --deal \S+ --row paid_as_agreed/,
     );
   });
   it("on a shared copy the host rows say what the page says: waiting for the holder, not for you", async () => {

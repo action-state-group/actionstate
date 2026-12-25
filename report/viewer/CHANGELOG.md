@@ -13,6 +13,7 @@ here. The format follows
 
 ### Fixed
 
+- Receipt pages print commands that run as written: the deal commands name a profile, an ML-DSA receipt says which public key the check needs and that it is incomplete without it, and the check ladder and Countersigned row name the file the page saves. The verifier line says when the witness check was not run, and the ML-DSA note and dated approval lines keep their layout.
 - The Evidence result's claims table no longer scrolls a wide screen sideways for an identifier no line can break (#3104).
 - A deal copy signed with an ML-DSA key draws its receipt; it showed the status and record list only, with no receipt (#3306).
 - On a phone, an opened conversation's rules stack instead of scrolling sideways, and the conversation counts stay inside the page.

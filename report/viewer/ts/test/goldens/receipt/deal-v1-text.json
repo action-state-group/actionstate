@@ -1177,7 +1177,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal dispute  deal-a34da1fe7277a53b  3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf  grounds.txt"
+    "text": "capsulectl deal dispute  NAME  deal-a34da1fe7277a53b  3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf  grounds.txt"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -1216,7 +1220,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-a34da1fe7277a53b  copy.json  counterparty  e1c9b6e9b3b6bc94270dc6653a4ccebaec5f422e6287bb4ca071f11fc6698135"
+    "text": "capsulectl deal report  NAME  deal-a34da1fe7277a53b  copy.json  counterparty  e1c9b6e9b3b6bc94270dc6653a4ccebaec5f422e6287bb4ca071f11fc6698135"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -1624,7 +1632,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-a34da1fe7277a53b.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -1656,7 +1664,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-a34da1fe7277a53b.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -2263,7 +2271,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -3831,7 +3839,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-a34da1fe7277a53b.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -3863,7 +3871,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-a34da1fe7277a53b.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -4426,7 +4434,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -5998,7 +6006,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-a34da1fe7277a53b.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -6030,7 +6038,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-a34da1fe7277a53b.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -6593,7 +6601,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7427,7 +7435,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal dispute  deal-276cde18caee7fe4  paid_as_agreed"
+    "text": "capsulectl deal dispute  NAME  deal-276cde18caee7fe4  paid_as_agreed"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -7462,7 +7474,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-276cde18caee7fe4  copy.json  counterparty  50e9d9099502404332408713e0355d45d73f4b636d70babed0083d31f31926e6"
+    "text": "capsulectl deal report  NAME  deal-276cde18caee7fe4  copy.json  counterparty  50e9d9099502404332408713e0355d45d73f4b636d70babed0083d31f31926e6"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -7793,7 +7809,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-276cde18caee7fe4.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -7825,7 +7841,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-276cde18caee7fe4.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -8063,7 +8079,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9061,7 +9077,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-276cde18caee7fe4.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -9093,7 +9109,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-276cde18caee7fe4.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -9323,7 +9339,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10329,7 +10345,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-276cde18caee7fe4.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -10361,7 +10377,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-276cde18caee7fe4.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -10591,7 +10607,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11865,7 +11881,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-fe219bb1ab3d4dec.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -11897,7 +11913,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-fe219bb1ab3d4dec.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -12390,7 +12406,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13668,7 +13684,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-fe219bb1ab3d4dec.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -13700,7 +13716,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-fe219bb1ab3d4dec.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -14193,7 +14209,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15471,7 +15487,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-fe219bb1ab3d4dec.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -15503,7 +15519,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-fe219bb1ab3d4dec.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -15996,7 +16012,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16810,7 +16826,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal dispute  deal-c676526ac47e3688  paid_as_agreed"
+    "text": "capsulectl deal dispute  NAME  deal-c676526ac47e3688  paid_as_agreed"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -16845,7 +16865,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-c676526ac47e3688  copy.json  counterparty  9cd55daf225537625ab9eaf06c1f1cc65afe5cc2eccd24bf9ff47cbf121f3c38"
+    "text": "capsulectl deal report  NAME  deal-c676526ac47e3688  copy.json  counterparty  9cd55daf225537625ab9eaf06c1f1cc65afe5cc2eccd24bf9ff47cbf121f3c38"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -17233,7 +17257,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -17265,7 +17289,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -17542,7 +17566,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18735,7 +18759,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -18767,7 +18791,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -19028,7 +19052,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20225,7 +20249,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -20257,7 +20281,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -20518,7 +20542,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21425,7 +21449,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal dispute  deal-c676526ac47e3688  paid_as_agreed"
+    "text": "capsulectl deal dispute  NAME  deal-c676526ac47e3688  paid_as_agreed"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -21460,7 +21488,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-c676526ac47e3688  copy.json  counterparty  9cd55daf225537625ab9eaf06c1f1cc65afe5cc2eccd24bf9ff47cbf121f3c38"
+    "text": "capsulectl deal report  NAME  deal-c676526ac47e3688  copy.json  counterparty  9cd55daf225537625ab9eaf06c1f1cc65afe5cc2eccd24bf9ff47cbf121f3c38"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -21848,7 +21880,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -21880,7 +21912,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -22157,7 +22189,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23350,7 +23382,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -23382,7 +23414,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -23643,7 +23675,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24840,7 +24872,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -24872,7 +24904,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-c676526ac47e3688.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -25133,7 +25165,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26020,7 +26052,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal dispute  deal-05f4bd43eee7ad68  paid_as_agreed"
+    "text": "capsulectl deal dispute  NAME  deal-05f4bd43eee7ad68  paid_as_agreed"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -26055,7 +26091,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-05f4bd43eee7ad68  copy.json  counterparty  763ea563a765d8a576d397f6dc8ce69f925485626b6083915806f263d4dc9a7b"
+    "text": "capsulectl deal report  NAME  deal-05f4bd43eee7ad68  copy.json  counterparty  763ea563a765d8a576d397f6dc8ce69f925485626b6083915806f263d4dc9a7b"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -26443,7 +26483,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -26475,7 +26515,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -26752,7 +26792,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27945,7 +27985,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -27977,7 +28017,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -28238,7 +28278,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29435,7 +29475,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -29467,7 +29507,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -29728,7 +29768,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30669,7 +30709,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal dispute  deal-05f4bd43eee7ad68  paid_as_agreed"
+    "text": "capsulectl deal dispute  NAME  deal-05f4bd43eee7ad68  paid_as_agreed"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -30704,7 +30748,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-05f4bd43eee7ad68  copy.json  counterparty  763ea563a765d8a576d397f6dc8ce69f925485626b6083915806f263d4dc9a7b"
+    "text": "capsulectl deal report  NAME  deal-05f4bd43eee7ad68  copy.json  counterparty  763ea563a765d8a576d397f6dc8ce69f925485626b6083915806f263d4dc9a7b"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -31104,7 +31152,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -31136,7 +31184,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -31464,7 +31512,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32727,7 +32775,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -32759,7 +32807,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -33067,7 +33115,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34334,7 +34382,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -34366,7 +34414,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -34674,7 +34722,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -35756,7 +35804,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-38f50466043ee5f5  copy.json  counterparty  36de3b53fea700dbe2f6c1262f6341ce5e7591ccb85a0855824bcd9b0cca554c"
+    "text": "capsulectl deal report  NAME  deal-38f50466043ee5f5  copy.json  counterparty  36de3b53fea700dbe2f6c1262f6341ce5e7591ccb85a0855824bcd9b0cca554c"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -36160,7 +36212,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -36192,7 +36244,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -36642,7 +36694,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38026,7 +38078,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -38058,7 +38110,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -38484,7 +38536,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -39872,7 +39924,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -39904,7 +39956,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -40330,7 +40382,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41513,7 +41565,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -41545,7 +41597,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -41763,7 +41815,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42873,7 +42925,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -42905,7 +42957,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -43123,7 +43175,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44233,7 +44285,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -44265,7 +44317,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -44483,7 +44535,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45644,7 +45696,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -45676,7 +45728,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -45937,7 +45989,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47094,7 +47146,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -47126,7 +47178,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -47387,7 +47439,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48544,7 +48596,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -48576,7 +48628,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -48837,7 +48889,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49842,7 +49894,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-38f50466043ee5f5  copy.json  counterparty  36de3b53fea700dbe2f6c1262f6341ce5e7591ccb85a0855824bcd9b0cca554c"
+    "text": "capsulectl deal report  NAME  deal-38f50466043ee5f5  copy.json  counterparty  36de3b53fea700dbe2f6c1262f6341ce5e7591ccb85a0855824bcd9b0cca554c"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -50246,7 +50302,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -50278,7 +50334,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -50716,7 +50772,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52100,7 +52156,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -52132,7 +52188,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -52546,7 +52602,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53934,7 +53990,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -53966,7 +54022,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-38f50466043ee5f5.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -54380,7 +54436,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55462,7 +55518,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-339dedbb8c2b8f50  copy.json  counterparty  c5a9f96829a1ebce23acb4d4f7a0be579569b4b85db2a791c84778bce67cf898"
+    "text": "capsulectl deal report  NAME  deal-339dedbb8c2b8f50  copy.json  counterparty  c5a9f96829a1ebce23acb4d4f7a0be579569b4b85db2a791c84778bce67cf898"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -55866,7 +55926,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-339dedbb8c2b8f50.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -55898,7 +55958,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-339dedbb8c2b8f50.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -56336,7 +56396,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57720,7 +57780,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-339dedbb8c2b8f50.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -57752,7 +57812,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-339dedbb8c2b8f50.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -58166,7 +58226,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59554,7 +59614,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-339dedbb8c2b8f50.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -59586,7 +59646,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-339dedbb8c2b8f50.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -60000,7 +60060,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -61082,7 +61142,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-cb773b356939712d  copy.json  counterparty  e6aad5cbffb56af4df8a7f92cc4f8f638495849b62f892fbae27344a5326bd33"
+    "text": "capsulectl deal report  NAME  deal-cb773b356939712d  copy.json  counterparty  e6aad5cbffb56af4df8a7f92cc4f8f638495849b62f892fbae27344a5326bd33"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -61486,7 +61550,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-cb773b356939712d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -61518,7 +61582,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-cb773b356939712d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -61956,7 +62020,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63340,7 +63404,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-cb773b356939712d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -63372,7 +63436,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-cb773b356939712d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -63786,7 +63850,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -65174,7 +65238,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-cb773b356939712d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -65206,7 +65270,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-cb773b356939712d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -65620,7 +65684,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66727,7 +66791,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal dispute  deal-dceebd17786b9274  5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2  grounds.txt"
+    "text": "capsulectl deal dispute  NAME  deal-dceebd17786b9274  5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2  grounds.txt"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -66766,7 +66834,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-dceebd17786b9274  copy.json  counterparty  9d78ea9ecd12dbd7fda050b85403d3f5e56e654fe7fe7666dede9adc2190c574"
+    "text": "capsulectl deal report  NAME  deal-dceebd17786b9274  copy.json  counterparty  9d78ea9ecd12dbd7fda050b85403d3f5e56e654fe7fe7666dede9adc2190c574"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -67166,7 +67238,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -67198,7 +67270,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -67624,7 +67696,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -69037,7 +69109,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -69069,7 +69141,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -69471,7 +69543,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70888,7 +70960,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -70920,7 +70992,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-dceebd17786b9274.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -71322,7 +71394,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72429,7 +72501,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal dispute  deal-8133aed50e2e9515  3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef  grounds.txt"
+    "text": "capsulectl deal dispute  NAME  deal-8133aed50e2e9515  3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef  grounds.txt"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -72468,7 +72544,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-8133aed50e2e9515  copy.json  counterparty  12bf40b4b16b0fd07540ec76244761cf161f7ff56d81dd1274104452fdbe3cc7"
+    "text": "capsulectl deal report  NAME  deal-8133aed50e2e9515  copy.json  counterparty  12bf40b4b16b0fd07540ec76244761cf161f7ff56d81dd1274104452fdbe3cc7"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -72868,7 +72948,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-8133aed50e2e9515.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -72900,7 +72980,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-8133aed50e2e9515.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -73326,7 +73406,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74739,7 +74819,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-8133aed50e2e9515.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -74771,7 +74851,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-8133aed50e2e9515.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -75173,7 +75253,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76590,7 +76670,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-8133aed50e2e9515.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -76622,7 +76702,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-8133aed50e2e9515.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -77024,7 +77104,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78114,7 +78194,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-f9f179b3071d7cf7  copy.json  counterparty  e2bb14def895e88965175cad1054e3a0cfe91d2ce54cb324f2935d2796a7ce67"
+    "text": "capsulectl deal report  NAME  deal-f9f179b3071d7cf7  copy.json  counterparty  e2bb14def895e88965175cad1054e3a0cfe91d2ce54cb324f2935d2796a7ce67"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -78518,7 +78602,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-f9f179b3071d7cf7.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -78550,7 +78634,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-f9f179b3071d7cf7.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -78992,7 +79076,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80376,7 +80460,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-f9f179b3071d7cf7.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -80408,7 +80492,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-f9f179b3071d7cf7.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -80826,7 +80910,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82214,7 +82298,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-f9f179b3071d7cf7.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -82246,7 +82330,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-f9f179b3071d7cf7.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -82664,7 +82748,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83953,7 +84037,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-1e6c6305febe932d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -83985,7 +84069,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-1e6c6305febe932d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -84317,7 +84401,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85545,7 +85629,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-1e6c6305febe932d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -85577,7 +85661,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-1e6c6305febe932d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -85909,7 +85993,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87137,7 +87221,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-1e6c6305febe932d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -87169,7 +87253,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-1e6c6305febe932d.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -87501,7 +87585,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -88713,7 +88797,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-338fed3cf52747a9.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -88745,7 +88829,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-338fed3cf52747a9.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -89077,7 +89161,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90289,7 +90373,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-338fed3cf52747a9.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -90321,7 +90405,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-338fed3cf52747a9.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -90653,7 +90737,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91865,7 +91949,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-338fed3cf52747a9.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -91897,7 +91981,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-338fed3cf52747a9.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -92229,7 +92313,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -93552,7 +93636,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-ede291028edfc51c.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -93584,7 +93668,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-ede291028edfc51c.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -93955,7 +94039,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95282,7 +95366,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-ede291028edfc51c.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -95314,7 +95398,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-ede291028edfc51c.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -95685,7 +95769,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97012,7 +97096,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-ede291028edfc51c.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -97044,7 +97128,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-ede291028edfc51c.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -97415,7 +97499,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -98986,7 +99070,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-caf9ab2698387685.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -99018,7 +99102,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-caf9ab2698387685.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -99605,7 +99689,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101172,7 +101256,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-caf9ab2698387685.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -101204,7 +101288,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-caf9ab2698387685.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -101791,7 +101875,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103358,7 +103442,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-caf9ab2698387685.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -103390,7 +103474,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-caf9ab2698387685.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -103977,7 +104061,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104289,7 +104373,7 @@
    },
    {
     "at": "data-command=row",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -104854,7 +104938,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal dispute  deal-05f4bd43eee7ad68  paid_as_agreed"
+    "text": "capsulectl deal dispute  NAME  deal-05f4bd43eee7ad68  paid_as_agreed"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -104889,7 +104977,11 @@
    },
    {
     "at": "data-command=more",
-    "text": "capsulectl deal report  deal-05f4bd43eee7ad68  copy.json  counterparty  763ea563a765d8a576d397f6dc8ce69f925485626b6083915806f263d4dc9a7b"
+    "text": "capsulectl deal report  NAME  deal-05f4bd43eee7ad68  copy.json  counterparty  763ea563a765d8a576d397f6dc8ce69f925485626b6083915806f263d4dc9a7b"
+   },
+   {
+    "at": ".cv-flag",
+    "text": "--profile"
    },
    {
     "at": ".cv-flag",
@@ -105277,7 +105369,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -105317,7 +105409,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -105594,7 +105686,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105944,7 +106036,7 @@
    },
    {
     "at": "data-command=row",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -106838,7 +106930,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -106878,7 +106970,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -107139,7 +107231,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107493,7 +107585,7 @@
    },
    {
     "at": "data-command=row",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -108387,7 +108479,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl verify  bundle.json"
+    "text": "capsulectl verify  deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -108427,7 +108519,7 @@
    },
    {
     "at": ".td-mono data-rung-check=",
-    "text": "capsulectl countersign verify  NAME  URL_OR_FILE bundle.json"
+    "text": "capsulectl countersign verify  NAME  URL_OR_FILE deal-05f4bd43eee7ad68.bundle.json"
    },
    {
     "at": ".cv-flag",
@@ -108688,7 +108780,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 b63d2a0c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 d63edbeb… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
