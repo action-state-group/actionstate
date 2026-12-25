@@ -24,6 +24,9 @@ import seller_b as sb
 import wire
 from test_buyer_b import _claim_seen, _limit, _paid_laptop
 
+pytestmark = pytest.mark.usefixtures("schedule_due")
+
+
 needs_binary = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal")
 
 
