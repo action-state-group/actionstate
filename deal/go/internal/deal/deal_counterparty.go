@@ -301,7 +301,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 		switch {
 		case kind == "approval" && ev.Approval != nil:
 			// The user's own yes only: a standing authority's is none.
-			if on := checked[ev.Approval.Check]; on != "" && !saidNo[ev.Approval.Check] && ev.Approval.Proceed && ev.Approval.Reason == "" && ev.Approval.Approver != "standing_intent" {
+			if on := checked[ev.Approval.Check]; on != "" && !saidNo[ev.Approval.Check] && ev.Approval.Proceed && ev.Approval.Reason == "" && ev.Approval.Approver == "user" {
 				m.paidOn = append(m.paidOn, siteEvent{site: on, deal: id, at: ev.At})
 			}
 		case kind == "open" && ev.Open != nil:

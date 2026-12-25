@@ -161,6 +161,13 @@ func TestAYesOnAV1DealLiftsAHeldWebsite(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, held, m.heldOn(site))
 
+		// An answer without the user's own words is not their yes.
+		put(third, 1, "check", "2026-10-02T10:00:00Z", dealEvent{Check: &dealCheckResult{Site: site, Verdict: "pause"}})
+		put(third, 2, "approval", "2026-10-02T10:01:00Z", dealEvent{Approval: &dealApproval{Check: v1EventID(third, 1), Choice: "proceed", Approver: "agent_card", Proceed: true}})
+		m, err = s.counterpartyMemory(t.Context(), third)
+		require.NoError(t, err)
+		require.Equal(t, held, m.heldOn(site))
+
 		put(paid, 2, "approval", "2026-10-02T10:01:00Z", dealEvent{Approval: &dealApproval{Check: v1EventID(paid, 1), Choice: "proceed", Approver: "user", Proceed: true}})
 		m, err = s.counterpartyMemory(t.Context(), third)
 		require.NoError(t, err)
