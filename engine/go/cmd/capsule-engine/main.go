@@ -82,6 +82,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/action-state-group/actionstate/engine/go/admission"
@@ -90,7 +91,7 @@ import (
 
 const exitUnusable = 2
 
-const usage = "usage: capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]" +
+const usage = "usage: capsule-engine --version | capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]" +
 	" | capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]" +
 	" | capsule-engine admission pack --from FILE --id OWNER/NAME/VERSION [--witness NAME] [--controller NAME] [--judge NAME] --out FILE" +
 	" | capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id]" +
@@ -123,11 +124,24 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return exitUnusable
 }
 
+// printVersion writes the version of the engine module this command was built
+// from, "(devel)" for a build from a checkout.
+func printVersion(stdout io.Writer) error {
+	version := "(devel)"
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		version = info.Main.Version
+	}
+	_, err := fmt.Fprintln(stdout, "capsule-engine "+version)
+	return err
+}
+
 // errUsage is a command line that names no command.
 var errUsage = errors.New("usage")
 
 func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	switch {
+	case len(args) == 1 && args[0] == "--version":
+		return printVersion(stdout)
 	case len(args) >= 2 && args[0] == "guard" && args[1] == "check":
 		return guardCheck(args[2:], stdin, stdout)
 	case len(args) >= 2 && args[0] == "outcomes" && args[1] == "check":

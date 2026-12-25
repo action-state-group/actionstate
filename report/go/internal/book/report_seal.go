@@ -18,7 +18,7 @@ type reportCheckResult struct {
 	// Verification is the embedded evidence's own check (the one report
 	// build applies), kept apart from Page, which says only whether the
 	// page's bytes are the bytes the book sealed.
-	Verification string `json:"verification"`
+	Verification string `json:"bundle_verification"` // named as the bundle's, so it is not read as the page's (#3310)
 }
 
 // reportCheckCommand is `report check`: whether a page file is the page the

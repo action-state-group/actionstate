@@ -137,7 +137,7 @@ capsulectl book report check --profile tau2 --page ./eu-report/report.html
 capsulectl book report check --profile tau2 --page ./fca-report/report.html
 ```
 
-Each prints `"page":"match"` and `"verification":"VALID"`.
+Each prints `"page":"match"` and `"bundle_verification":"VALID"` (releases up to 0.45.0 name the second field `verification`).
 
 The [EU AI Act pack's README](../../packs/eu-ai-act-obligations/README.md) lists what a conversation
 transcript can and cannot show, which is why many of its rows are not decided or out of scope.

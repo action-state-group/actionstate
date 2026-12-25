@@ -388,3 +388,14 @@ func TestComposed(t *testing.T) {
 		}
 	}
 }
+
+func TestVersionIsPrinted(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"--version"}, strings.NewReader(""), &stdout, &stderr); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	// A test binary is a build from the checkout.
+	if out := stdout.String(); out != "capsule-engine (devel)\n" || stderr.Len() != 0 {
+		t.Fatalf("stdout %q, stderr %q", out, stderr.String())
+	}
+}

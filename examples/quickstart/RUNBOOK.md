@@ -459,7 +459,7 @@ cp ./airline-report/report.html edited.html && printf '\n<!-- edited -->' >> edi
 capsulectl book report check --profile tau2 --page edited.html
 ```
 
-The first prints `"page":"match"` and `"verification":"VALID"` (the evidence
+The first prints `"page":"match"` and `"bundle_verification":"VALID"` (releases up to 0.45.0 name the second field `verification`) (the evidence
 embedded in the page is verified separately, as the first bullet says). The
 second prints `"page":"mismatch"` and exits with code 5 and the line
 `capsulectl-book: stored state conflicts with the selected target or identity: this page matches no page the book sealed for this report (SHA-256 differs)`:
@@ -546,7 +546,7 @@ Check the new page:
 capsulectl book report check --profile tau2 --page ./my-report/report.html
 ```
 
-It prints `"page":"match"` and `"verification":"VALID"`.
+It prints `"page":"match"` and `"bundle_verification":"VALID"`.
 The new page's title starts `my-airline-outcomes/v1`, and it says "These totals
 count every rule in force: no contract was given to separate the must-have
 ones." On the mock backend its verdicts are placeholders too, so they say
@@ -629,7 +629,7 @@ capsulectl book report check --profile tau2 --page ./tfr-report/report.html
 ```
 
 The compile summary says `"clauses": 10`, and the check prints
-`"page":"match"` and `"verification":"VALID"`. If a command fails, the ones
+`"page":"match"` and `"bundle_verification":"VALID"`. If a command fails, the ones
 after it do not run.
 
 Open the page, on a Mac:

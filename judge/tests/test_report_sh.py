@@ -135,7 +135,7 @@ elif argv[:3] == ["book", "case", "list"]:
 elif argv[:3] == ["book", "window", "list"]:
     sys.exit("this store is not split by window")
 elif argv[:3] == ["book", "report", "check"]:
-    print(json.dumps({"page": "match", "verification": "VALID"}))
+    print(json.dumps({"page": "match", "bundle_verification": "VALID"}))
 elif argv[:2] == ["profile", "show"]:
     print(json.dumps({"Checkpoint": {"TrustedKeys": os.environ.get("STUB_TRUSTED", "cd" * 32).split(",")}}))
 elif argv[:3] == ["cll", "checkpoint", "create"]:

@@ -242,7 +242,7 @@ EOF
     || fail "$node: report.sh --seal did not hand over a checked page"
   "$CTL" book report check --profile "$node" --page "$work/$node.html" >"$work/$node-check.json" \
     || fail "$node: report check refuses the handed-over page: $(cat "$work/$node-check.json")"
-  [[ $(jq -r '"\(.page) \(.verification)"' "$work/$node-check.json") == "match VALID" ]] \
+  [[ $(jq -r '"\(.page) \(.bundle_verification // .verification)"' "$work/$node-check.json") == "match VALID" ]] \
     || fail "$node: report check does not say match VALID: $(cat "$work/$node-check.json")"
   printf '%s report check: %s\n' "$node" "$(jq -c . "$work/$node-check.json")"
   page_check "$node" "$work/$node.html"
