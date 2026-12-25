@@ -2738,8 +2738,10 @@
       domain: sourced(domain, { checked: "seller_opening", path: "/domain" }),
     };
   }
+  // The holder's role, from the agreement in the holder's own book only. Another side's agreement states that side's
+  // role, and where the copy does not open the holder's own, the role is not known (#3243).
   function roleOf(steps) {
-    var agree = steps.find(function (s) { return vof(s.kind) === "agree"; });
+    var agree = steps.find(function (s) { return vof(s.kind) === "agree" && vof(s.book) === "holder"; });
     var role = agree ? vof(agree.role) : null;
     return role === "buyer" || role === "seller" ? role : null;
   }
@@ -4617,6 +4619,7 @@
   };
   // The amount the payer's final accounting states, always labelled as the payer's own record.
   P.accountedCard = function (accounted) {
+    if (accounted === undefined) return { label: w("l0.accounted"), value: w("l0.accounted.none") };
     if (accounted.state !== "stated") return { label: w("l0.accounted"), value: w("verify.mesh.not_checked") };
     return { label: w("l0.accounted"), value: this.d.el("span", { "data-accounted": "" }, [VS(accounted.text, accounted.source)]), note: w("l0.accounted.source") };
   };
@@ -4640,7 +4643,7 @@
     var price = agreed === undefined ? "not_present" : partOf(agreed, "price");
     if (typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
-    if (model.accounted !== undefined) cards.push(this.accountedCard(model.accounted));
+    if (model.accounted !== undefined || model.mesh_payment) cards.push(this.accountedCard(model.accounted));
     // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
     var closed = model.closed_at;
     cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed, model.sources && model.sources.closed_at)]) });
@@ -6577,9 +6580,21 @@
         }
       }
     }
-    if (kind === "perform") return w("deal.step.perform", { act: vof(step.act) !== null ? this.val(vof(step.act), step.act.src) : this.dash() });
+    if (kind === "perform") return this.performLine(model, step);
     var known = kind !== null ? word("deal.step.kind." + kind) : null;
     return known !== null ? w("deal.step.kind." + kind) : w("deal.step.other", { kind: kind ? this.val(kind, step.kind.src) : this.dash() });
+  };
+  // What an act says, in words only: an act is an open token, so one with no words here is never printed (#3210). A
+  // return act is one side's own record, so its line says who recorded it, and only in that side's book; in any other
+  // book, or where the copy does not say which side the holder is, it gets the same words as an unknown act.
+  var PERFORM_ACTS = { deliver: "delivered", delivered: "delivered", ship: "shipped", shipped: "shipped" };
+  var RETURN_ACTS = { return_used: "buyer", return_unused: "buyer", return_received_used: "seller", return_received_unused: "seller" };
+  P.performLine = function (model, step) {
+    var act = vof(step.act), book = vof(step.book);
+    var side = book === "holder" ? model.role : book !== "other" || model.role === null ? null : model.role === "buyer" ? "seller" : "buyer";
+    if (own(PERFORM_ACTS, act)) return w("deal.step.perform." + PERFORM_ACTS[act]);
+    if (own(RETURN_ACTS, act) && RETURN_ACTS[act] === side) return w("deal.step.perform." + act);
+    return w("deal.step.perform.other");
   };
   P.rawMoney = function (step, key) { return step.money && own(step.money, key) ? step.money[key] : null; };
   // Whose book a record is in, in words, marked with the two keys that say so: the record's signing key and the
@@ -8832,6 +8847,7 @@
     KIT_CSS: KIT_CSS,
     module: module,
     createModule: createModule,
+    roleOf: roleOf,
     Unavailable: Unavailable,
     checkOpening: checkOpening,
     sellerOf: sellerOf,

@@ -160,6 +160,12 @@ echo "Audit: $i1" > "$work/body-issue.md"
 if out="$(iapi "$(issue891 891 "$quoted")" '{"number":891}' "" --pr-number 837 --pr-body-file "$work/body-issue.md")"; then fail "an issue audit comment only in the body passed: $out"; fi
 if out="$(iapi "$(issue891 891 "$quoted")" '{"number":891}' "" --ack https://github.com/action-state-group/capsule-cli/issues/891#issuecomment-222)"; then fail "an issue comment of another repository passed: $out"; fi
 
+# The repository's name after its rename counts too, for an issue's audit and for this pull request's.
+a1=https://github.com/action-state-group/actionstate/issues/891#issuecomment-222
+renamed='{"issue_url":"https://api.github.com/repos/action-state-group/actionstate/issues/891","body":"'"$quoted"'"}'
+out="$(iapi "$renamed" '{"number":891}' "" --ack "$a1")" || fail "an issue audit under the repository's new name failed: $out"
+out="$(run --pr-number 837 --comment-file 111="$work/audit.md" --ack https://github.com/action-state-group/actionstate/pull/837#issuecomment-111)" || fail "a pull request audit under the repository's new name failed: $out"
+
 # A pull request of another repository does not.
 if out="$(run --ack https://github.com/action-state-group/capsule-cli/pull/9)"; then
   fail "an ack for another repository passed: $out"

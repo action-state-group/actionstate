@@ -1015,6 +1015,68 @@ describe("the half's check lines, ✓ only where this page ran the line (Sherloc
   });
 });
 
+describe("what an act's step says, in words only (#3210)", () => {
+  const line = async (act, book = "holder", role = "seller") => {
+    const { lib, model } = await draw(bundleOf(SELLER, asKeep));
+    const step = model.sealed_steps.find((s) => s.kind.value === "perform");
+    step.act.value = act;
+    step.book.value = book;
+    model.role = role;
+    const module = lib.api.createModule("deal", envOf({}));
+    const host = renderInto(lib, module, model, "L2");
+    return q(host.L0, '[data-step-kind="perform"] .cv-rcpt-step__title').textContent;
+  };
+  const OTHER = "Recorded an act this page has no words for";
+
+  it.each([
+    ["deliver", "Recorded as delivered"],
+    ["delivered", "Recorded as delivered"],
+    ["ship", "Recorded as shipped"],
+    ["shipped", "Recorded as shipped"],
+    ["some_new_act", OTHER],
+  ])("says %s", async (act, said) => {
+    expect(await line(act)).toBe(said);
+  });
+
+  it.each([
+    ["return_used", "buyer", "The buyer recorded a return: used"],
+    ["return_unused", "buyer", "The buyer recorded a return: unused"],
+    ["return_received_used", "seller", "The seller recorded receiving the return: used"],
+    ["return_received_unused", "seller", "The seller recorded receiving the return: unused"],
+  ])("says who recorded %s, only in that side's book", async (act, side, said) => {
+    const other = side === "buyer" ? "seller" : "buyer";
+    expect(await line(act, "holder", side)).toBe(said);
+    expect(await line(act, "other", other)).toBe(said);
+    expect(await line(act, "holder", other)).toBe(OTHER);
+    expect(await line(act, "other", side)).toBe(OTHER);
+    expect(await line(act, "holder", null)).toBe(OTHER);
+    expect(await line(act, "adjudicator", side)).toBe(OTHER);
+  });
+});
+
+describe("the holder's role comes only from the holder's own agreement (#3243)", () => {
+  const FULL = JSON.parse(readFileSync(join(DATA, "view-model", "full-adjudicator-copy.bundle.json"), "utf8"));
+  const agree = (book, role) => ({ kind: { value: "agree" }, book: book === null ? null : { value: book }, role: { value: role } });
+
+  it.each([
+    [[agree("other", "seller"), agree("holder", "buyer")], "buyer"],
+    [[agree("other", "seller")], null],
+    [[agree(null, "seller")], null],
+    [[], null],
+  ])("is never read from another side's (%#)", (steps, role) => {
+    expect(loadScript("deal").api.roleOf(steps)).toBe(role);
+  });
+
+  it("is read from a full adjudicator copy's own agreement, which also carries the other side's", async () => {
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", envOf({ counterparty_half: "verified" }));
+    const ctx = { bundle: FULL, records: FULL.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    const model = await module.buildModel(ctx);
+    expect(model.role).toBe("buyer");
+    expect(model.sealed_steps.filter((s) => s.kind.value === "agree").map((s) => s.book.value)).toEqual(["holder", "other"]);
+  });
+});
+
 describe("what happened, step by step", () => {
   it("one step per record the copy carries, each once, in the copy's order, opening to what it records", async () => {
     const { host, model } = await draw(bundleOf(SELLER, asKeep));
@@ -1033,7 +1095,7 @@ describe("what happened, step by step", () => {
     expect(steps.map((s) => q(s, ".cv-rcpt-step__title").textContent)).toEqual([
       "Deal agreed",
       "Payment recorded as received: 2 sat",
-      "Recorded as done: delivered",
+      "Recorded as delivered",
       "You said delivery and payment as agreed were met",
       "Said delivery and payment as agreed were met",
     ]);

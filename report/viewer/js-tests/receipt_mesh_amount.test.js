@@ -87,9 +87,9 @@ describe("the amount a Mesh payer's final accounting states", () => {
     expect(await card((b, f) => { f.target_peer_id = "a".repeat(128); })).toContain("1,500 sat");
   });
 
-  it("draws no card where the bundle points to no final accounting", async () => {
-    expect(await sealed("deal-receipt-billed-usage")).toBeNull();
-    expect(await card((b) => { delete b.extensions["x-mesh-settlement-v1"].final_accounted; })).toBeNull();
+  it("says the bill is not in this receipt where the bundle points to no final accounting", async () => {
+    expect(await sealed("deal-receipt-billed-usage")).toEqual(["Not in this receipt"]);
+    expect(await card((b) => { delete b.extensions["x-mesh-settlement-v1"].final_accounted; })).toEqual(["Not in this receipt"]);
   });
 
   it.each([

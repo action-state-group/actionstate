@@ -1,8 +1,11 @@
 // A held order's pause and answer on the holder's own receipt (#2395, #2385): what the page's maker passed as
 // heldOrders, unsigned, never drawn as signed or checked, and on no other copy.
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { pathToFileURL } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CLOSE_TIMEOUT_MS, findChrome, launch } from "./headlessChrome.js";
 import { loadScript, renderInto, ROOT } from "./receiptScripts.js";
 
 const DATA = join(ROOT, "tests", "testdata", "deal-v1");
@@ -19,7 +22,7 @@ async function draw(held, name = "keep-copy") {
   const model = await module.buildModel({ bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } });
   const host = renderInto(lib, module, model, "L2");
   const entries = [host.L0, host.L1, host.L2].flatMap((r) => [...(r?.querySelectorAll("[data-held]") ?? [])]);
-  return { model, entries, text: entries.map((e) => [...e.querySelectorAll("strong, p")].map((p) => p.textContent).join(" | ")) };
+  return { lib, host, model, entries, text: entries.map((e) => [...e.querySelectorAll("strong, p")].map((p) => p.textContent).join(" | ")) };
 }
 
 describe("a held order on the holder's own receipt", () => {
@@ -103,5 +106,48 @@ describe("a held order on the holder's own receipt", () => {
     const other = await draw([order()], "counterparty-copy");
     expect(other.entries).toEqual([]);
     expect(other.model.held).toBeUndefined();
+  });
+});
+
+const chromePath = findChrome();
+if (!chromePath && process.env.CI) throw new Error("held orders layout test: no Chromium found under CI; set CHROME_PATH");
+if (!chromePath) console.warn("SKIPPED the held orders layout test: no Chromium found (set CHROME_PATH to run it)");
+
+// The timeline's line is drawn 1rem in from each step; a paused order's words must stand clear of it, where the
+// other steps' words start (#3210).
+describe.skipIf(!chromePath)("a held order in the timeline (headless Chromium)", () => {
+  let browser;
+  let tab;
+  let dir;
+  let url;
+
+  beforeAll(async () => {
+    const { lib, host } = await draw([order()]);
+    const styles = [...lib.document.querySelectorAll("style")].map((s) => s.outerHTML).join("");
+    dir = mkdtempSync(join(tmpdir(), "cv-held-"));
+    const file = join(dir, "held.html");
+    writeFileSync(file, `<!DOCTYPE html><meta charset="utf-8">${styles}<body>${host.L0.innerHTML}${host.L1.innerHTML}${host.L2.innerHTML}`);
+    url = pathToFileURL(file).href;
+    browser = await launch(chromePath);
+    tab = await browser.newPage();
+  }, 150000);
+
+  afterAll(async () => {
+    if (browser) await browser.close();
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  }, CLOSE_TIMEOUT_MS);
+
+  it.each([1280, 390, 320])("keeps its words where the other steps' words start at %i px", async (width) => {
+    await tab.open(url, { width, scripts: true });
+    const m = await tab.evaluate(`(() => {
+      for (const d of document.querySelectorAll("details")) d.open = true;
+      const held = [...document.querySelectorAll("li[data-held]")];
+      const list = held[0].closest("ol");
+      const left = (el) => { const r = document.createRange(); r.selectNodeContents(el); return Math.min(...[...r.getClientRects()].filter((c) => c.width > 0).map((c) => c.left)); };
+      const step = [...list.children].find((li) => !li.hasAttribute("data-held"));
+      return { held: held.map((li) => left(li) - li.getBoundingClientRect().left), step: step.querySelector("summary").children[1].getBoundingClientRect().left - step.getBoundingClientRect().left };
+    })()`);
+    expect(m.held).toHaveLength(2);
+    for (const x of m.held) expect(Math.abs(x - m.step)).toBeLessThan(1.5);
   });
 });

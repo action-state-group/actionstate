@@ -334,6 +334,8 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--ruling { box-shadow: -0.75rem 0 0 var(--cv-color-judged-bg); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--unknown .cv-rcpt-step__icon, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--withheld .cv-rcpt-step__icon { border-style: dashed; border-color: var(--cv-color-text-muted); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step:not(:last-child)::before { content: ""; position: absolute; left: 1rem; top: 1.5rem; bottom: -1.5rem; width: 2px; margin-left: -1px; background: var(--cv-color-border); z-index: 0; }
+/* A paused order's two entries carry no icon: they keep the gutter the other steps' words keep, so the rail passes beside them (#3210). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] li.cv-rcpt-step[data-held] { padding-left: 2.75rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer { padding-left: 2.75rem; }
 /* An opened step's rows and boxes (#986, #1488 V5): the summary row's time and chevron end where every other receipt row ends, so the steps' chevron
    lines up with the Checks and Next rows'. The Sealed words and Record boxes end 0.75rem (the Sealed words box's own inner padding) before the step's
