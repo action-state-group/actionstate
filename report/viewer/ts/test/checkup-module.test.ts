@@ -220,7 +220,7 @@ describe("the page", () => {
     expect(L0.querySelector("details details")).toBeNull();
     expect(panel(L0, "told")).toContain("Your email: 2");
     expect(panel(L0, "told")).not.toContain("Your phone");
-    expect(panel(L0, "rulesets")).toContain("c1ce01234567 · 14 checks");
+    expect(panel(L0, "rulesets")).toContain("c1ce01234567 · checks: 14");
   });
 
   it("names no tool and no digest above the trust section", () => {
@@ -286,7 +286,10 @@ describe("the page", () => {
     expect(L0.querySelector("h1")?.textContent).toBe(
       "No checks on record in this period.",
     );
-    expect(L0.querySelector(".tiles, .findings, .money")).toBeNull();
+    expect(L0.querySelector(".tiles, .findings")).toBeNull();
+    expect(L0.querySelector(".money")?.textContent).toBe(
+      "No money on record in this period.",
+    );
     expect(text).toContain("No differences on record.");
     expect(text).toContain("Nothing shared on record in this period.");
   });
@@ -375,6 +378,40 @@ describe("the page", () => {
     const { L0 } = draw({ ...RECORD, money: [amounts("", 500, 0, 0)] });
     expect(L0.querySelector(".money")?.textContent).toBe(SEE);
     expect(panel(L0, "money")).toContain("5.00");
+    expect(panel(L0, "money")).toContain("No currency recorded");
+  });
+
+  it("says there is no money, and no count of differences, on the first screen", () => {
+    const record: Obj = { ...RECORD, money: [] };
+    delete record["anomalies"];
+    const { L0 } = draw(record);
+    const front = L0.querySelector(".ck")!;
+    expect(front.querySelector(".money")?.textContent).toBe(
+      "No money on record in this period.",
+    );
+    expect(front.textContent).toContain("Differences aren't in this record.");
+    expect(panel(L0, "money")).toContain("No money on record in this period.");
+  });
+
+  // Totals.Deals counts every listing but the sale itself, a sale's buyer threads among them
+  // (deal_list_range.go), so the line must not call them all purchases.
+  it("calls a sale's buyers deals, not purchases", () => {
+    const { L0 } = draw({
+      ...RECORD,
+      sales: 1,
+      deals: 3,
+      outcomes: {
+        bought: 0,
+        sold: 1,
+        called_off: 0,
+        not_chosen: 2,
+        open: 0,
+      },
+    });
+    expect(panel(L0, "deals")).toContain(
+      "3 deals active in this period: purchases and deals with buyers.",
+    );
+    expect(L0.textContent).not.toContain("purchases active");
   });
 
   it("counts only the codes on the money line, and names no other above the trust section", () => {

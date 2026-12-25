@@ -503,7 +503,10 @@ export function renderCheckupModel(
       m.spent_out_minor + m.refunded_in_minor + m.sold_for_minor > 0,
   );
   if (elsewhere) said.push(say("money.see"));
+  if (r.money.length === 0) said.push(say("money.none"));
   if (said.length > 0) head.append(el("p", "money", said.join(" ")));
+  if (r.anomalies === undefined)
+    head.append(el("p", "note", say("happened.unavailable")));
   top.append(head);
 
   // The one amber callout: differences on record.
@@ -595,17 +598,21 @@ export function renderCheckupModel(
     "money",
     say("panel.money"),
     (into) => {
+      if (r.money.length === 0) into.append(el("p", "", say("money.none")));
       for (const m of r.money) {
         const block = el("section");
         block.dataset["currency"] = m.currency;
-        if (m.currency !== "")
-          block.append(
-            el(
-              "h3",
-              "",
-              isCode(m.currency) ? m.currency : say("money.other_currency"),
-            ),
-          );
+        block.append(
+          el(
+            "h3",
+            "",
+            m.currency === ""
+              ? say("money.no_currency")
+              : isCode(m.currency)
+                ? m.currency
+                : say("money.other_currency"),
+          ),
+        );
         pairs(block, [
           [say("money.paid"), sealedMoney(m.currency, m.spent_out_minor)],
           [say("money.refunded"), sealedMoney(m.currency, m.refunded_in_minor)],

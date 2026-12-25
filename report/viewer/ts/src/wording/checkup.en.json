@@ -36,8 +36,8 @@
     "rules.unrecorded": "Not recorded (older checks)",
     "rules.other": "Other",
     "panel.deals": "Purchases and sales",
-    "deals.line.one": "{n} purchase active in this period",
-    "deals.line.other": "{n} purchases active in this period",
+    "deals.line.one": "{n} deal active in this period: a purchase, or a deal with a buyer.",
+    "deals.line.other": "{n} deals active in this period: purchases and deals with buyers.",
     "sales.line.one": "{n} sale active in this period",
     "sales.line.other": "{n} sales active in this period",
     "outcome.bought": "Bought",
@@ -61,7 +61,7 @@
     "anomaly.other": "Other differences on record",
     "anomaly.none": "No differences on record.",
     "panel.told": "What was shared, and with whom",
-    "told.line": "{class}: {recipients} ({sellers} sellers, {buyers} buyers, {others} others)",
+    "told.line": "{class}: {recipients} (sellers: {sellers}, buyers: {buyers}, others: {others})",
     "told.none": "Nothing shared on record in this period.",
     "class.name": "Your name",
     "class.phone": "Your phone",
@@ -76,9 +76,9 @@
     "class.payment_card": "A payment card",
     "class.id_document": "An ID document",
     "panel.rulesets": "Rules the checks ran under",
-    "ruleset.line": "{ruleset} · {digest} · {n} checks",
-    "panel.not_assessed": "What we did not assess",
-    "not_assessed": "The plugin that made these records did not see your agent's tool calls, approvals made outside its checks, payments made outside a recorded purchase, device commands, what it read, what it fetched from the web, what its subagents did step by step, or anything before the plugin was installed. It does not claim that nothing else happened.",
+    "ruleset.line": "{ruleset} · {digest} · checks: {n}",
+    "panel.not_assessed": "What this Checkup did not assess",
+    "not_assessed": "The plugin that made these records did not see your agent's tool calls, approvals made outside its checks, payments made outside a recorded purchase, device commands, what it read, what it fetched from the web, what its subagents did step by step, or anything before the plugin was installed. This Checkup does not claim that nothing else happened.",
     "panel.source": "Where these numbers come from",
     "source.window": "Window: {since} to {until}.",
     "source.made": "Counted by the receipts plugin {deal_plugin} ({capsulectl}).",
@@ -93,6 +93,8 @@
     "unreadable.text": "This page cannot read this summary, so it draws none of its counts. Technical details, below, has the record.",
     "money.other_currency": "Another currency",
     "source.currencies": "The other currencies, as sealed: {currencies}.",
-    "money.see": "See Money in this period."
+    "money.see": "See Money in this period.",
+    "money.none": "No money on record in this period.",
+    "money.no_currency": "No currency recorded"
   }
 }
