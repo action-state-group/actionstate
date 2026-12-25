@@ -21,8 +21,11 @@ def test_status_vectors(case):
     v = status.build_status(case["books"])
     assert jcs(v) == jcs(case["status"])
     stamps = {int(k): t for k, t in (case.get("stamps") or {}).items()}
-    got = {row["id"]: row_status.compute(status.resolve_row(row, case["at"], stamps)).status for row in v["rows"]}
-    assert got == case["rows"]
+    # The same rows from the value as built and as read from its wire form.
+    for value in (v, case["status"]):
+        got = {row["id"]: row_status.compute(status.resolve_row(row, case["at"], stamps)).status
+               for row in value["rows"]}
+        assert got == case["rows"]
 
 
 REPORTS = json.loads((VECTORS.parent.parent / "report" / "vectors.json").read_text())["cases"]

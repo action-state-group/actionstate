@@ -688,10 +688,7 @@ func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.Status
 			}
 			challenge := standardhistory.Challenge{At: *t}
 			if i < len(sr.ChallengesDecided) {
-				// A decision's stamp is never resolved (ResolveRow).
-				if d := sr.ChallengesDecided[i].Known; d != "" {
-					challenge.DecidedAt = &d
-				}
+				challenge.DecidedAt = sr.ChallengesDecided[i]
 			}
 			ruling.Challenges = append(ruling.Challenges, challenge)
 		}
@@ -705,10 +702,10 @@ func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.Status
 }
 
 // standingRulings is rulings without those a decision made by at replaced and
-// the replacements whose decision is not made by then, as ResolveRow leaves
+// the replacements whose decision is made after it, as ResolveRow leaves
 // them out: the order firstHeldFinalRuling indexes.
 func standingRulings(rulings []xdealv1.StatusRuling, at string) []xdealv1.StatusRuling {
-	made := func(t *xdealv1.StatusTime) bool { return t != nil && t.Known != "" && t.Known <= at }
+	made := func(t *string) bool { return t != nil && *t <= at }
 	var out []xdealv1.StatusRuling
 	for _, r := range rulings {
 		if made(r.ReplacedAt) || (r.EffectiveFrom != nil && !made(r.EffectiveFrom)) {

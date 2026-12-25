@@ -3,6 +3,7 @@
 package xdealv1
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
@@ -35,8 +36,8 @@ func TestRulingsAt(t *testing.T) {
 	}
 
 	row := StatusRow{Input: StatusRowInput{Rulings: []StatusRuling{
-		{Final: true, Value: ValueNotMet, Time: KnownTime(early), ReplacedAt: &StatusTime{Known: late}},
-		{Final: true, Value: ValueMet, Time: KnownTime(early), EffectiveFrom: &StatusTime{Known: late}},
+		{Final: true, Value: ValueNotMet, Time: KnownTime(early), ReplacedAt: &late},
+		{Final: true, Value: ValueMet, Time: KnownTime(early), EffectiveFrom: &late},
 	}}}
 	for at, want := range map[string]string{early: ValueNotMet, late: ValueMet} {
 		got, err := ResolveRow(row, at, nil)
@@ -77,15 +78,13 @@ func TestReplacementsOf(t *testing.T) {
 	}
 }
 
-// A remedy performed counts for the ruling standing at the time asked about,
-// and a replacement whose decision has only a stamp is not made: the value's
-// disputes were computed without it.
-func TestResolveRowRemediesAndStampedDecision(t *testing.T) {
+// A remedy performed counts for the ruling standing at the time asked about.
+func TestResolveRowRemediesByStandingRuling(t *testing.T) {
 	early, late := "2026-11-02T00:00:00Z", "2026-11-05T00:00:00Z"
 	row := StatusRow{Input: StatusRowInput{
 		Rulings: []StatusRuling{
-			{Final: true, Value: ValueNotMet, Time: KnownTime(early), ReplacedAt: &StatusTime{Known: late}},
-			{Final: true, Value: ValueMet, Time: KnownTime(early), EffectiveFrom: &StatusTime{Known: late}},
+			{Final: true, Value: ValueNotMet, Time: KnownTime(early), ReplacedAt: &late},
+			{Final: true, Value: ValueMet, Time: KnownTime(early), EffectiveFrom: &late},
 		},
 		Remedies: []StatusTimeOnly{{Time: KnownTime(early), Rulings: []int{0}}},
 	}}
@@ -96,13 +95,9 @@ func TestResolveRowRemediesAndStampedDecision(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Empty(t, after.Remedies)
 
-	stamped := StampTime(3)
-	row.Input.Rulings[0].ReplacedAt, row.Input.Rulings[1].EffectiveFrom = &stamped, &stamped
-	got, err := ResolveRow(row, late, map[uint64]string{3: early})
-	assert.NoError(t, err)
-	if assert.Len(t, got.Rulings, 1) {
-		assert.Equal(t, ValueNotMet, got.Rulings[0].Value)
-	}
+	// The value carries no decision's stamp: one that does is refused.
+	var ruling StatusRuling
+	assert.Error(t, json.Unmarshal([]byte(`{"final":true,"value":"met","time":null,"replaced_at":{"stamp":3}}`), &ruling))
 }
 
 // A decision that does not hold decides nothing: the challenge stays

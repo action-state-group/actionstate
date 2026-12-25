@@ -420,20 +420,26 @@ type caseEntry struct {
 	rec    Record
 	digest string
 	seq    uint64
+	// untimed marks a decision with no known time, which is not made.
+	untimed bool
 }
 
-// replacements is which of a case book's decisions of one deal count, read in
+// replacements is what a case book's challenge_decisions do, read in case
 // book order: the first one on each challenge that holds. A decision holds
 // when the challenge, where the reader holds it, names its ruling; a
 // "replaced" one also needs both rulings sealed before it, both final, the new
-// one with the old one's row, keys, forum and rules digest, the old one the
-// ruling that applies to the row, and neither replaced before. One that does
-// not hold decides nothing.
+// one sealed after the old one with its row, keys, forum and rules digest, the
+// old one the ruling that applies to the row, and neither replaced before. One
+// that does not hold decides nothing. One with no known time holds its
+// challenge but is not made: it is in none of decided, replaced and replaces,
+// and the replacement it names is pending, no ruling until a made decision
+// puts it in place. Only here is that decided; no reader tests it again.
 type replacements struct {
 	applied  map[string]string // row -> digest of the ruling that applies
 	decided  map[string]int    // challenge digest -> its decision's entry
 	replaced map[string]int    // ruling digest -> its decision's entry
 	replaces map[string]int    // ruling digest -> the decision's entry that put it in place
+	pending  map[string]bool   // ruling digest -> named only by a decision not made
 }
 
 // sameTerms says whether new may replace old: a final ruling on its row, with
@@ -445,11 +451,13 @@ func sameTerms(old, new *RulingBody) bool {
 // replacementsOf reads entries. challenged is the ruling digest each held
 // challenge names, by the challenge's record digest.
 func replacementsOf(entries []caseEntry, challenged map[string]string) replacements {
-	out := replacements{applied: map[string]string{}, decided: map[string]int{}, replaced: map[string]int{}, replaces: map[string]int{}}
+	out := replacements{applied: map[string]string{}, decided: map[string]int{}, replaced: map[string]int{}, replaces: map[string]int{}, pending: map[string]bool{}}
 	rulings := map[string]*RulingBody{}
+	sealed := map[string]int{} // ruling digest -> its entry
+	held := map[string]bool{}  // challenge digest -> it has its decision
 	for i, e := range entries {
 		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok {
-			rulings[e.digest] = rb
+			rulings[e.digest], sealed[e.digest] = rb, i
 			if rb.Final && out.applied[rb.Row] == "" {
 				out.applied[rb.Row] = e.digest
 			}
@@ -459,21 +467,24 @@ func replacementsOf(entries []caseEntry, challenged map[string]string) replaceme
 		if !ok {
 			continue
 		}
-		if _, seen := out.decided[d.Challenge.Digest]; seen {
+		if held[d.Challenge.Digest] {
 			continue
 		}
 		if named, held := challenged[d.Challenge.Digest]; held && named != d.Ruling.Digest {
 			continue
 		}
 		if d.Outcome != OutcomeReplaced {
-			out.decided[d.Challenge.Digest] = i
+			held[d.Challenge.Digest] = true
+			if !e.untimed {
+				out.decided[d.Challenge.Digest] = i
+			}
 			continue
 		}
 		if d.Replacement == nil {
 			continue
 		}
 		old, next := rulings[d.Ruling.Digest], rulings[d.Replacement.Digest]
-		if old == nil || next == nil || d.Ruling.Digest == d.Replacement.Digest || !sameTerms(old, next) {
+		if old == nil || next == nil || sealed[d.Replacement.Digest] <= sealed[d.Ruling.Digest] || !sameTerms(old, next) {
 			continue
 		}
 		_, oldGone := out.replaced[d.Ruling.Digest]
@@ -481,10 +492,20 @@ func replacementsOf(entries []caseEntry, challenged map[string]string) replaceme
 		if a := out.applied[old.Row]; oldGone || newGone || (a != "" && a != d.Ruling.Digest && a != d.Replacement.Digest) {
 			continue
 		}
+		held[d.Challenge.Digest] = true
+		if e.untimed {
+			if out.applied[old.Row] != d.Replacement.Digest {
+				out.pending[d.Replacement.Digest] = true
+			}
+			continue
+		}
 		out.replaced[d.Ruling.Digest] = i
 		out.replaces[d.Replacement.Digest] = i
 		out.applied[old.Row] = d.Replacement.Digest
 		out.decided[d.Challenge.Digest] = i
+	}
+	for digest := range out.replaces {
+		delete(out.pending, digest)
 	}
 	return out
 }
@@ -600,10 +621,12 @@ func SealDecision(ctx context.Context, shelf *evidencebook.Shelf, c Case, d Deci
 		}
 		// One sealed by a try that stopped before its decision: never one
 		// already replaced, which stays out.
+		after := false // past the challenged ruling: an earlier one cannot replace it
 		for _, e := range entries {
-			if _, gone := reps.replaced[e.digest]; same[e.digest] && !gone {
+			if _, gone := reps.replaced[e.digest]; after && same[e.digest] && !gone {
 				replacement = e.digest
 			}
+			after = after || e.digest == db.Ruling.Digest
 		}
 		_, replaced := reps.replaced[db.Ruling.Digest]
 		switch {

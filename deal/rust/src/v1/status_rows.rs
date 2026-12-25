@@ -3,7 +3,7 @@
 //! The two books projected onto one rowstatus input per agreed row (design
 //! §6.1), as Go's `xdealv1.RowInputs` does (`status_rows.go`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -129,6 +129,8 @@ struct CaseDecisions {
     by_challenge: BTreeMap<String, (String, RecRef)>,
     replaced: BTreeMap<String, RecRef>,
     replaces: BTreeMap<String, RecRef>,
+    /// Rulings only a decision not made names.
+    pending: BTreeSet<String>,
 }
 
 /// Which of a case book's decisions of one deal replace a ruling (Go
@@ -140,26 +142,31 @@ pub(crate) struct Replacements {
     pub(crate) decided: BTreeMap<String, usize>,
     pub(crate) replaced: BTreeMap<String, usize>,
     pub(crate) replaces: BTreeMap<String, usize>,
+    /// Ruling digests named only by a decision not made.
+    pub(crate) pending: BTreeSet<String>,
 }
 
 /// Go `replacementsOf`: read in book order; `entries` is each record with its
-/// digest, `challenged` the ruling each held challenge names.
+/// digest, `challenged` the ruling each held challenge names, `untimed` the
+/// entries of the decisions with no known time, which are not made.
 pub(crate) fn replacements_of(
     entries: &[(&Record, String)],
     challenged: &BTreeMap<String, String>,
+    untimed: &BTreeSet<usize>,
 ) -> Replacements {
     let mut out = Replacements::default();
-    let mut rulings: BTreeMap<&str, &RulingBody> = BTreeMap::new();
+    let mut rulings: BTreeMap<&str, (&RulingBody, usize)> = BTreeMap::new();
+    let mut held = BTreeSet::new(); // challenges that have their decision
     for (i, (record, digest)) in entries.iter().enumerate() {
         match &record.body {
             Body::Ruling(rb) => {
-                rulings.insert(digest, rb);
+                rulings.insert(digest, (rb, i));
                 if rb.r#final && !out.applied.contains_key(&rb.row) {
                     out.applied.insert(rb.row.clone(), digest.clone());
                 }
             }
             Body::ChallengeDecision(d) => {
-                if out.decided.contains_key(&d.challenge.digest)
+                if held.contains(&d.challenge.digest)
                     || challenged
                         .get(&d.challenge.digest)
                         .is_some_and(|named| *named != d.ruling.digest)
@@ -167,13 +174,16 @@ pub(crate) fn replacements_of(
                     continue;
                 }
                 if d.outcome != "replaced" {
-                    out.decided.insert(d.challenge.digest.clone(), i);
+                    held.insert(d.challenge.digest.clone());
+                    if !untimed.contains(&i) {
+                        out.decided.insert(d.challenge.digest.clone(), i);
+                    }
                     continue;
                 }
                 let Some(new) = &d.replacement else {
                     continue;
                 };
-                let (Some(old), Some(next)) = (
+                let (Some(&(old, old_at)), Some(&(next, new_at))) = (
                     rulings.get(d.ruling.digest.as_str()),
                     rulings.get(new.digest.as_str()),
                 ) else {
@@ -186,7 +196,7 @@ pub(crate) fn replacements_of(
                     && next.keys == old.keys
                     && next.forum == old.forum
                     && next.rules_digest == old.rules_digest;
-                if d.ruling.digest == new.digest
+                if new_at <= old_at
                     || !same_terms
                     || out.replaced.contains_key(&d.ruling.digest)
                     || out.replaced.contains_key(&new.digest)
@@ -197,6 +207,13 @@ pub(crate) fn replacements_of(
                 {
                     continue;
                 }
+                held.insert(d.challenge.digest.clone());
+                if untimed.contains(&i) {
+                    if out.applied.get(&old.row) != Some(&new.digest) {
+                        out.pending.insert(new.digest.clone());
+                    }
+                    continue;
+                }
                 out.replaced.insert(d.ruling.digest.clone(), i);
                 out.replaces.insert(new.digest.clone(), i);
                 out.applied.insert(old.row.clone(), new.digest.clone());
@@ -205,6 +222,7 @@ pub(crate) fn replacements_of(
             _ => {}
         }
     }
+    out.pending.retain(|d| !out.replaces.contains_key(d));
     out
 }
 
@@ -216,10 +234,14 @@ fn decisions_of(
     let mut out = CaseDecisions::default();
     let mut entries = Vec::new();
     let mut at = Vec::new();
+    let mut untimed = BTreeSet::new();
     let mut decisions = false;
     for (i, r) in case_book.iter().enumerate() {
         if r.record.block.deal_id != deal_id {
             continue;
+        }
+        if r.time.is_none() {
+            untimed.insert(entries.len());
         }
         entries.push((&r.record, record_digest(&r.record)?));
         at.push(i);
@@ -236,7 +258,8 @@ fn decisions_of(
             }
         }
     }
-    let reps = replacements_of(&entries, &challenged);
+    let reps = replacements_of(&entries, &challenged, &untimed);
+    out.pending = reps.pending;
     let case = |i: usize| RecRef {
         book: BookKind::Case,
         i: at[i],
@@ -575,6 +598,10 @@ pub(crate) fn row_inputs_with(
             if rb.row != row.id {
                 continue;
             }
+            let rd = record_digest(&r.record)?;
+            if decisions.pending.contains(&rd) {
+                continue;
+            }
             input.rulings.push(row_status::Ruling {
                 r#final: rb.r#final,
                 value: rb.value.clone(),
@@ -587,7 +614,6 @@ pub(crate) fn row_inputs_with(
                 i: *i,
             });
             src.ruling_challenge_by.push(rb.challenge_by.clone());
-            let rd = record_digest(&r.record)?;
             let challenges = challenges_to(&rd, &book);
             let mut decided = Vec::new();
             for c in &challenges {

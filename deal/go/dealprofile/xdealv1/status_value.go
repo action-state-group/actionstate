@@ -307,13 +307,14 @@ type StatusRuling struct {
 	ChallengeBy string       `json:"challenge_by,omitempty"`
 	Challenges  []StatusTime `json:"challenges,omitempty"`
 	// ChallengesDecided is, in the order of Challenges, the time of the
-	// decision on each (null for an undecided one), omitted when
-	// none is decided. ReplacedAt is the time of the decision that replaced
-	// the ruling, EffectiveFrom of the one that put it in place; each is
-	// omitted when there is none. Times only. Version 4 and later.
-	ChallengesDecided []StatusTime `json:"challenges_decided,omitempty"`
-	ReplacedAt        *StatusTime  `json:"replaced_at,omitempty"`
-	EffectiveFrom     *StatusTime  `json:"effective_from,omitempty"`
+	// decision made on each (null for none), omitted when none is made.
+	// ReplacedAt is the time of the decision that replaced the ruling,
+	// EffectiveFrom of the one that put it in place; each is omitted when
+	// there is none. A decision with no known time is not made and is not
+	// carried, so each is a time, never a stamp. Version 4 and later.
+	ChallengesDecided []*string `json:"challenges_decided,omitempty"`
+	ReplacedAt        *string   `json:"replaced_at,omitempty"`
+	EffectiveFrom     *string   `json:"effective_from,omitempty"`
 }
 
 // StatusTimeOnly is a remedy's time.
@@ -460,12 +461,16 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 			for _, c := range src.rulingChallenges[i] {
 				sr.Challenges = append(sr.Challenges, timeOf(c))
 			}
+			made := func(d recRef) *string {
+				t := timeOf(d).Known
+				return &t
+			}
+			var decided []*string
 			anyDecided := false
-			var decided []StatusTime
 			for _, d := range src.decided[i] {
-				t := NoTime
+				var t *string
 				if d != nil {
-					t, anyDecided = timeOf(*d), true
+					t, anyDecided = made(*d), true
 				}
 				decided = append(decided, t)
 			}
@@ -473,12 +478,10 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 				sr.ChallengesDecided = decided
 			}
 			if d := src.replaced[i]; d != nil {
-				t := timeOf(*d)
-				sr.ReplacedAt = &t
+				sr.ReplacedAt = made(*d)
 			}
 			if d := src.replaces[i]; d != nil {
-				t := timeOf(*d)
-				sr.EffectiveFrom = &t
+				sr.EffectiveFrom = made(*d)
 			}
 			row.Input.Rulings = append(row.Input.Rulings, sr)
 		}
@@ -778,15 +781,14 @@ func namedByOther(books map[byte][]StatusRecord, ref recRef) StatusTime {
 }
 
 // effectiveRuling is the ruling that applies to the row in the case book once
-// every decision with a known time is made, chosen as the rows choose it (a
-// decision with no known time is not made; rulingsAt): the first final one
-// that stands. None when the case book forked with different ones.
+// every decision made is applied, chosen as the rows choose it
+// (replacementsOf, dropStray): the first final one that stands. None when the
+// case book forked with different ones.
 func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 	if conflicting {
 		return nil
 	}
 	var entries []caseEntry
-	var timed []bool
 	for _, r := range b.CaseBook {
 		if r.Record.Block.DealID != b.Offer.Block.DealID {
 			continue
@@ -795,7 +797,7 @@ func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 		if err != nil {
 			continue
 		}
-		entries, timed = append(entries, caseEntry{rec: r.Record, digest: d}), append(timed, r.Time.Known != "")
+		entries = append(entries, caseEntry{rec: r.Record, digest: d, untimed: r.Time.Known == ""})
 	}
 	challenged := map[string]string{}
 	for _, book := range [][]StatusRecord{b.Own, b.Counterpart} {
@@ -821,16 +823,16 @@ func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 	first := true
 	for _, e := range entries {
 		rb, ok := bodyOf[RulingBody](e.rec.Body)
-		if !ok || rb.Row != row || !rb.Final {
+		if !ok || rb.Row != row || !rb.Final || reps.pending[e.digest] {
 			continue
 		}
-		by, put := reps.replaces[e.digest]
+		_, put := reps.replaces[e.digest]
 		stray := replacedRow && !first && !put
 		first = false
-		if stray || (put && !timed[by]) {
+		if stray {
 			continue
 		}
-		if i, gone := reps.replaced[e.digest]; gone && timed[i] {
+		if _, gone := reps.replaced[e.digest]; gone {
 			continue
 		}
 		return rb
@@ -923,12 +925,8 @@ func ResolveRow(row StatusRow, at string, stamps map[uint64]string) (rowstatus.I
 	for _, w := range in.Withdrawals {
 		out.Withdrawals = append(out.Withdrawals, rowstatus.Withdrawal{Side: w.Side, Time: r(w.Time)})
 	}
-	// A replacement counts once its decision's time is known and not after at.
-	// A {"stamp": n} is not resolved here: the value's disputes and
-	// ruling_against were computed with that decision not made.
-	made := func(st *StatusTime) bool {
-		return st != nil && st.Known != "" && st.Known <= at
-	}
+	// A replacement counts once its decision's time is not after at.
+	made := func(t *string) bool { return t != nil && *t <= at }
 	var kept []int
 	for k, ru := range in.Rulings {
 		if made(ru.ReplacedAt) || (ru.EffectiveFrom != nil && !made(ru.EffectiveFrom)) {

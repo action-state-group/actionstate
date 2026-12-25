@@ -590,9 +590,8 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 			if cr, _ := rec(ref); cr.Time != nil && *cr.Time <= asOf {
 				ch := standardhistory.Challenge{At: *cr.Time}
 				if d := src.decided[k][i]; d != nil {
-					if dr, _ := rec(*d); dr.Time != nil {
-						ch.DecidedAt = dr.Time
-					}
+					dr, _ := rec(*d)
+					ch.DecidedAt = dr.Time
 				}
 				made = append(made, ch)
 			}
