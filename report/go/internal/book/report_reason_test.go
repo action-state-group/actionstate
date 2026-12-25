@@ -91,7 +91,9 @@ func reasonPageText(t *testing.T, page []byte) string {
 	// frame that draws them (evidencebook#3084).
 	drawn, err := drawndom.DOM(ctx, chrome, dir, "UTC", "file://"+file, time.Now(), 60*time.Second)
 	require.NoError(t, err)
-	text := reasonMarkup.ReplaceAllString(reasonCodeBlocks.ReplaceAllString(drawn.HTML, ""), "\n")
+	// <wbr> marks where a long word may break and adds no character to what a reader reads or copies.
+	words := strings.ReplaceAll(reasonCodeBlocks.ReplaceAllString(drawn.HTML, ""), "<wbr>", "")
+	text := reasonMarkup.ReplaceAllString(words, "\n")
 	return strings.Join(strings.Fields(stdhtml.UnescapeString(text)), " ")
 }
 

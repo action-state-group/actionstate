@@ -156,7 +156,10 @@ check "deal-receipt-downgraded: the page says the text could not be checked" con
 # The line opened with "⚠️ " until capsule-viewer#959 dropped the emoji (u711: words alone); either form passes, so
 # this check holds across the viewer pin bump.
 check "deal-receipt-downgraded: and why, in that block" grep -q -E -- "data-cannot-check-reason=\"downgraded\"><p>(⚠️ )?The receipt's text is not shown: this copy names no sealed report, so its text could not be checked\.</p><p>" receipt-downgraded.html.dom
-check "deal-receipt-downgraded: and what deal verify says of it, the command as code" contains receipt-downgraded.html.dom '<p><code class="cv-mono">capsulectl deal verify --bundle &lt;file&gt;</code> reports this copy as INVALID (sealed_report_not_named).</p></div>'
+# The viewer marks where a long word may break (<wbr>) and keeps a flag whole (cv-flag) inside the command; neither
+# changes what a reader reads, so both are taken out before the sentence is matched.
+sed -E 's/<wbr>//g; s/<span class="cv-flag">([^<]*)<\/span>/\1/g' receipt-downgraded.html.dom >receipt-downgraded.html.words
+check "deal-receipt-downgraded: and what deal verify says of it, the command as code" contains receipt-downgraded.html.words '<p><code class="cv-mono">capsulectl deal verify --bundle &lt;file&gt;</code> reports this copy as INVALID (sealed_report_not_named).</p></div>'
 check "deal-receipt-downgraded: the page shows no inline line" lacks receipt-downgraded.html.dom '>A line nobody sealed.</p>'
 check "deal-receipt-downgraded: no \"not checked\" label" lacks receipt-downgraded.html.dom 'data-unchecked="x-deal-v0"'
 capsulectl deal verify --bundle receipt-downgraded.html >receipt-downgraded-verify.json 2>/dev/null && verdict=0 || verdict=$?
