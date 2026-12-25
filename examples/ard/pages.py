@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 import party as pt
-from cast import BUYER, HELD_FROM, SAMPLE_DEALS, label as seller_label
+from cast import BACKFILL, BACKFILL_LABEL, BUYER, HELD_FROM, SAMPLE_DEALS, label as seller_label
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_HOME = "~/.config/ard-commerce-demo"
@@ -843,6 +843,26 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
     return write(maya.name, f"{seller}-card", history_page(view, title))
 
 
+def _backfill_line(p: pt.Party, doc: dict) -> str | None:
+    """The line a backfilled buyer's own History page shows beside its count (Sherlock's words, actionstate#2539), or None.
+
+    M is the card's own counted purchases (``roles.bought``). The samples among them are M less the purchases agreed since
+    the sample history's boundary and up to the card's time: samples are the oldest, so one that aged out but is still
+    listed, or a purchase newer than the card, is never counted as a sample. Never more than the sample purchases listed."""
+    ext = doc["extensions"]["x-standard-history/v0"]
+    try:
+        card = doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"]
+        of = card["roles"]["bought"]
+        boundary, anchor = _sample_boundary(p.name), _when(ext["as_of"]["anchor_time"]).timestamp()
+        agreed = [_when(d["agreed_at"]).timestamp() for d in ext["deals"] if d.get("role") == "bought"]
+        live = sum(1 for at in agreed if boundary <= at <= anchor)
+        n = max(0, min(of - live, sum(1 for at in agreed if at < boundary)))
+    except (pt.Refused, KeyError, IndexError, TypeError, ValueError) as exc:
+        p.log(f"no sample-history line on the History page: {exc!r}")
+        return None
+    return f"{n} of these {of} purchases {'is' if n == 1 else 'are'} {BACKFILL_LABEL}." if n else None
+
+
 def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     """Write the party's History card page from its own card, as of a checkpoint taken now, and return its path.
 
@@ -907,7 +927,10 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
         said += [LAG_SAYS] * lagging + [AGAIN]
     elif lagging:
         said = [LAG_LINE]
-    page = history_page(view, f"History · {label}", " ".join(said) or None)
+    # the sample line is no part of ``said``: it says nothing is missing from the card (actionstate#2539)
+    sample = _backfill_line(p, doc) if not seller and p.name in BACKFILL else None
+    note = " ".join(([sample] if sample else []) + said) or None
+    page = history_page(view, f"History · {label}", note)
     return write(p.name, "history", page)
 
 

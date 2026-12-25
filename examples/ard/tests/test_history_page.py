@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+from types import SimpleNamespace
 
 import pytest
 
@@ -1122,3 +1123,49 @@ def test_a_ruling_entered_after_the_cards_time_is_counted_by_a_card_cut_after_th
     assert (p.made, p.stamps, waits) == (made, made, slept)
     assert seen["lag"] is None
     assert seen["view"]["machine"]["text"] == pages._canonical(p.docs[-1])
+
+
+# -- #2539: a backfilled buyer's own page says which of its counted purchases are sample history ---------------
+
+BOUNDARY = "2026-11-29T10:00:00Z"
+OLD = [deal(n, role="bought", at=f"2026-11-29T09:{n:02d}:00Z") for n in range(1, 8)]
+NEW = [deal(n, role="bought", at=f"2026-11-29T10:0{n - 7}:00Z") for n in (8, 9)]
+#: agreed after the card's own time (10:05)
+LATER = deal(10, role="bought", at="2026-11-29T10:05:30Z")
+
+
+def backfilled(monkeypatch, tmp_path, entries, bought):
+    """The line for Becket's card listing ``entries`` and counting ``bought`` purchases."""
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    (tmp_path / pages.HELD_FROM).write_text(str(pages._when(BOUNDARY).timestamp()))
+    doc = card_doc(entries)
+    doc["disclosures"]["c1"]["agent_input"]["roles"] = {"bought": bought, "provided": 0}
+    return pages._backfill_line(SimpleNamespace(name="becket", log=lambda line: None), doc)
+
+
+@pytest.mark.parametrize("entries, bought, want", [
+    (OLD + NEW, 9, "7 of these 9 purchases are"),
+    (OLD, 7, "7 of these 7 purchases are"),
+    (OLD + NEW, 3, "1 of these 3 purchases is"),  # six samples aged out of the window, still listed
+    (OLD + NEW + [LATER], 9, "7 of these 9 purchases are"),  # a purchase newer than the card is not counted
+    (OLD + NEW, 2, None),  # every sample aged out
+    (OLD + NEW, 1, None),  # and one of the new purchases too: never below none
+    (NEW, 2, None),
+], ids=["live ones too", "samples only", "some aged out", "newer purchase", "all aged out", "below none", "no samples"])
+def test_a_backfilled_buyers_page_says_how_many_purchases_are_sample_history(monkeypatch, tmp_path, entries, bought, want):
+    got = backfilled(monkeypatch, tmp_path, entries, bought)
+    assert got == (want and f"{want} sample history, backfilled by the demo operator.")
+
+
+def test_a_card_that_states_no_purchase_count_gets_no_sample_line(monkeypatch, tmp_path):
+    assert backfilled(monkeypatch, tmp_path, OLD, None) is None
+
+
+@pytest.mark.parametrize("entries, incomplete", [([ONE], False), ([ONE, LATE], True)], ids=["whole card", "a deal left out"])
+def test_the_sample_line_stands_with_the_other_lines_and_marks_nothing_left_out(monkeypatch, tmp_path, entries, incomplete):
+    p = LeftOut(tmp_path, [("2026-11-29T10:05:00Z", entries, {})])
+    monkeypatch.setattr(pages, "BACKFILL", {"alder": 7})
+    monkeypatch.setattr(pages, "_backfill_line", lambda party, doc: "SAMPLE.")
+    seen, _ = left_out_page(monkeypatch, tmp_path, p)
+    assert seen["lag"].startswith("SAMPLE.") and ("incomplete" in seen["view"]) is incomplete
+    assert (seen["lag"] == "SAMPLE.") is not incomplete
