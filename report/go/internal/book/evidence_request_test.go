@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -310,7 +311,8 @@ func TestBookRequestSent(t *testing.T) {
 		older, jcs := sentElsewhere(t, name)
 		output := filepath.Join(x.dir, name+".sent")
 		_, err := invoke(t, "", "request", "--profile", "a", "--request", writeJSON(t, string(older)), "--sent", "--responder", "b", "--output", output)
-		assert.ErrorIs(t, err, evidencebook.ErrInvalid, name)
+		assert.ErrorIs(t, err, cli.ErrInput, name)
+		assert.ErrorContains(t, err, "asks under evidence-interop/", name)
 
 		// Indented: what is recorded and written to transmit is its JCS.
 		var indented bytes.Buffer
@@ -364,5 +366,55 @@ func TestBookRequestSent(t *testing.T) {
 	} {
 		_, err := invoke(t, "", "request", "--profile", "a", "--request", writeJSON(t, tc.body), "--sent", "--responder", "b", "--output", filepath.Join(x.dir, "bad.sent"))
 		assert.ErrorIs(t, err, tc.want, name)
+	}
+}
+
+// An answer to a request sent under an earlier profile is refused by that
+// profile's name and leaves no record: recorded, it would stand as an answer
+// that failed its checks, and one valid under its own version may not.
+func TestBookAnswerToAnOlderRequestIsRefusedByName(t *testing.T) {
+	x := newEvidenceExchange(t)
+	p, err := cli.LoadProfile("a")
+	require.NoError(t, err)
+	withBook := func(do func(b *evidencebook.Book)) {
+		opened, err := openBook(t.Context(), p, false)
+		require.NoError(t, err)
+		defer func() { require.NoError(t, opened.release()) }()
+		do(opened.book)
+	}
+	all := func() (rows []evidencebook.Record) {
+		withBook(func(b *evidencebook.Book) {
+			var err error
+			rows, err = b.Query(t.Context(), evidencebook.Filter{})
+			require.NoError(t, err)
+		})
+		return rows
+	}
+	appendRequest := func(statement json.RawMessage) (r evidencebook.Record) {
+		withBook(func(b *evidencebook.Book) {
+			var err error
+			r, err = b.Append(t.Context(), evidencebook.Entry{RecordType: evidencebook.RecordTypeRequest, EpistemicType: evidencebook.ObservedEvent, Statement: statement})
+			require.NoError(t, err)
+		})
+		return r
+	}
+	for profile, named := range map[string]string{
+		"evidence-interop/0": "evidence-interop/0", "evidence-interop/1": "evidence-interop/1",
+		"evidence-interop/2": "evidence-interop/2", "": "evidence-interop/0",
+	} {
+		request := map[string]any{"subject": map[string]any{"checkpoints": nil}, "coverage": map[string]any{"min_freshness": 1}, "nonce": strings.Repeat("ab", 16) + named[len(named)-1:]}
+		if profile != "" {
+			request["profile"] = profile
+		}
+		statement, err := json.Marshal(map[string]any{"request": request, "responder_ref": "b"})
+		require.NoError(t, err)
+		asked := appendRequest(statement)
+		_, err = invoke(t, "", "request", "--profile", "a", "--for", asked.RecordID, "--response", writeJSON(t, `{}`),
+			"--responder-key", hex.EncodeToString(x.bKeys.record), "--responder-checkpoint-key", hex.EncodeToString(x.bKeys.checkpoint))
+		require.ErrorIs(t, err, cli.ErrInput, profile)
+		assert.Contains(t, err.Error(), "asks under "+named+", an older version this build does not read; it reads "+evidencerequest.ProfileID, profile)
+		assert.Contains(t, err.Error(), "actionstate v0.45.0 reads "+named, profile)
+		after := all()
+		assert.Equal(t, asked.RecordID, after[len(after)-1].RecordID, "%q left a record", profile)
 	}
 }
