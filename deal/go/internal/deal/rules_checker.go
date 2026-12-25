@@ -463,6 +463,8 @@ func earlierDealLine(act dealAct, payee, currency string, at, now time.Time) str
 	return "The earlier one, in another deal: " + what + ", " + at.Format(layout) + "."
 }
 
+var privateCopyBufPool = sync.Pool{New: func() any { b := make([]byte, 256*1024); return &b }}
+
 // privateExecutableCopy reads the executable at path once (under a trusted
 // plugin root), hashes those bytes and writes them to a new file in a private
 // directory: the copy runs, so what runs is what was hashed. cleanup removes
@@ -479,16 +481,7 @@ func privateExecutableCopy(path string) (copied, sum string, cleanup func(), err
 	if err != nil {
 		return "", "", cleanup, err
 	}
-	raw, err := io.ReadAll(io.LimitReader(f, cli.RulesMaxExecutable+1))
-	f.Close()
-	if err != nil {
-		return "", "", cleanup, err
-	}
-	if len(raw) > cli.RulesMaxExecutable {
-		return "", "", cleanup, errors.New("the rules checker is larger than 256 MiB")
-	}
-	digest := sha256.Sum256(raw)
-	sum = hex.EncodeToString(digest[:])
+	defer f.Close()
 	base := ""
 	if cache, e := os.UserCacheDir(); e == nil {
 		// Under the user's cache, not the system temp directory, which may
@@ -508,14 +501,21 @@ func privateExecutableCopy(path string) (copied, sum string, cleanup func(), err
 	if err != nil {
 		return "", "", cleanup, err
 	}
-	if _, err = out.Write(raw); err != nil {
-		out.Close()
+	bufp := privateCopyBufPool.Get().(*[]byte)
+	defer privateCopyBufPool.Put(bufp)
+	h := sha256.New()
+	n, err := io.CopyBuffer(io.MultiWriter(out, h), io.LimitReader(f, cli.RulesMaxExecutable+1), *bufp)
+	closeErr := out.Close()
+	if err != nil {
 		return "", "", cleanup, err
 	}
-	if err = out.Close(); err != nil {
-		return "", "", cleanup, err
+	if n > cli.RulesMaxExecutable {
+		return "", "", cleanup, errors.New("the rules checker is larger than 256 MiB")
 	}
-	return copied, sum, cleanup, nil
+	if closeErr != nil {
+		return "", "", cleanup, closeErr
+	}
+	return copied, hex.EncodeToString(h.Sum(nil)), cleanup, nil
 }
 
 func firstLine(s string) string {

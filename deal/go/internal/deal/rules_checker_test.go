@@ -1,6 +1,9 @@
 package deal
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -652,4 +655,37 @@ func TestAMatchedCapsuleIDIsAcceptedAndNeverKept(t *testing.T) {
 	raw, err := json.Marshal(events)
 	require.NoError(t, err)
 	assert.NotContains(t, string(raw), matched)
+}
+
+func TestPrivateExecutableCopyStreamsAndMatchesDigest(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.Chmod(root, 0o700))
+	t.Setenv("CAPSULECTL_PLUGIN_ROOTS", root)
+
+	src := filepath.Join(root, "checker-stream")
+	payload := bytes.Repeat([]byte("rules-checker-bytes-"), 128*1024) // ~2.5 MiB
+	require.NoError(t, os.WriteFile(src, payload, 0o700))
+	wantDigest := sha256.Sum256(payload)
+
+	copied, sum, cleanup, err := privateExecutableCopy(src)
+	require.NoError(t, err)
+	assert.NotEqual(t, src, copied)
+	assert.Equal(t, hex.EncodeToString(wantDigest[:]), sum)
+
+	got, err := os.ReadFile(copied)
+	require.NoError(t, err)
+	assert.Equal(t, payload, got)
+
+	info, err := os.Stat(copied)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o700), info.Mode().Perm())
+
+	copyDir := filepath.Dir(copied)
+	cleanup()
+	_, err = os.Stat(copyDir)
+	assert.True(t, os.IsNotExist(err), "cleanup removes the private copy directory")
+
+	_, _, cleanupMissing, err := privateExecutableCopy(filepath.Join(root, "missing"))
+	require.Error(t, err)
+	cleanupMissing()
 }
