@@ -6,7 +6,7 @@ and no model API key is needed (the commands make their own signing keys).
 
 **You play both parts here.** A report like this is for two people: the one whose agent ran (the holder) and the one who
 asks them about it (the auditor), who does not take the holder's word for the verdict. Trying it alone, you are both, so
-the commands make two profiles, `own-holder` and `own-auditor`.
+the commands make two profiles, one for each.
 
 **What the pack checks.** [`goose-record-keeping`](../../packs/goose-record-keeping/pack.json) version 0.1.0, despite its
 name not specific to Goose, has three terms: the log was imported, no gap was declared, no row arrived late or was
@@ -23,7 +23,7 @@ next step ([actionstate#3310, item 8](https://github.com/action-state-group/acti
 
 ## 1. Install
 
-Skip the first block if you have run this repository's install already.
+If you installed before, run it again: it brings the checkout up to date and skips what is already done.
 
 ```bash
 f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
@@ -45,30 +45,30 @@ used no tool. To take another session, name its file after the script: `claude_c
 
 ```bash
 PROJECT=~/my-project
-mkdir ~/own-log && mkdir ~/own-log/packs && (cd "$PROJECT" && python3 "$T/claude_code_reader.py" --out ~/own-log/rows.jsonl) && cd ~/own-log
+RUN=$(date +%Y%m%d-%H%M%S) OUT=~/own-log-$RUN HOLDER=own-holder-$RUN AUDITOR=own-auditor-$RUN
+mkdir -p "$OUT/packs" && (cd "$PROJECT" && python3 "$T/claude_code_reader.py" --out "$OUT/rows.jsonl") && cd "$OUT"
 ```
 
 **Expect:** `N tool calls from .../<session>.jsonl -> .../rows.jsonl`. The file holds ids, times and tool names: no
-prompt, reply, argument or output. If `~/own-log` is already there, `mkdir` stops: it holds an earlier run's keys and
-books, so move it aside under another name first (and see the note under step 3).
+prompt, reply, argument or output. Each run makes its own folder and its own two profiles, so you can run the page again.
 
 ## 3. Put it in the holder's book
 
 ```bash
 for n in holder auditor; do
-  capsulectl key generate --output "$PWD/$n.seed" > $n.json
-  capsulectl key generate --output "$PWD/$n.cseed" > $n.cjson
-  capsulectl profile create --name own-$n --type jsonl --jsonl-path "$PWD/$n-store" \
+  capsulectl key generate --output "$OUT/$n.seed" > $n.json
+  capsulectl key generate --output "$OUT/$n.cseed" > $n.cjson
+  capsulectl profile create --name own-$n-$RUN --type jsonl --jsonl-path "$OUT/$n-store" \
     --namespace agent --log-id own-$n-log --log book --operator $n \
-    --signing-key-file "$PWD/$n.seed" --trusted-key "$(jq -r .public_key $n.json)" \
-    --checkpoint-signing-key-file "$PWD/$n.cseed" \
+    --signing-key-file "$OUT/$n.seed" --trusted-key "$(jq -r .public_key $n.json)" \
+    --checkpoint-signing-key-file "$OUT/$n.cseed" \
     --checkpoint-trusted-key "$(jq -r .public_key $n.cjson)" > /dev/null
-  capsulectl store init --profile own-$n > /dev/null
+  capsulectl store init --profile own-$n-$RUN > /dev/null
 done
-capsulectl book backfill run --profile own-holder --source rows.jsonl | jq -r .summary
-capsulectl book cll checkpoint create --profile own-holder | jq -c '{checkpoint, log_id}'
+capsulectl book backfill run --profile $HOLDER --source rows.jsonl | jq -r .summary
+capsulectl book cll checkpoint create --profile $HOLDER | jq -c '{checkpoint, log_id}'
 mkdir -p holder-store/book/derivations
-jq -n --slurpfile p "$P/pack.json" '{document: $p[0], recipients: ["own-auditor"], forms: ["full_history"], fields: $p[0].fields}' \
+jq -n --slurpfile p "$P/pack.json" --arg a "$AUDITOR" '{document: $p[0], recipients: [$a], forms: ["full_history"], fields: $p[0].fields}' \
   > holder-store/book/derivations/goose-record-keeping.json
 ```
 
@@ -79,23 +79,22 @@ If the reader could not read part of the log, the `Digested` line counts the gap
 and the report will show "No gap declared" as Missed. If no `Digested` line appears, stop here: the message above says
 why. One import takes at most 12 MiB of rows, about 30,000 tool calls; for a longer session, name a smaller one.
 
-The two `.seed` and two `.cseed` files are private keys: do not send them. To run this page again, move `~/own-log` aside
-and remove the two profiles it made, `own-holder.yaml` and `own-auditor.yaml` under
-`${XDG_CONFIG_HOME:-$HOME/.config}/capsule/profiles/`.
+The two `.seed` and two `.cseed` files are private keys: do not send them. To remove a run, delete its `~/own-log-...`
+folder and its two profiles under `${XDG_CONFIG_HOME:-$HOME/.config}/capsule/profiles/`.
 
 ## 4. Ask, answer, and build the report
 
 ```bash
 D=$(jq -cS . "$P/pack.json" | tr -d '\n' | shasum -a 256 | cut -d' ' -f1); echo "pack digest $D"
 echo "{\"subject\":{\"full_history\":null},\"coverage\":{\"min_freshness\":1},\"derivation\":\"$D\"}" > ask.json
-Q=$(capsulectl book request --profile own-auditor --request ask.json --responder own-holder --output ask.sent | jq -r .record_id)
-capsulectl book respond --profile own-holder --request ask.sent --requester own-auditor --output answer.json | jq -c '{outcome, reason}'
-A=$(capsulectl book request --profile own-auditor --for $Q --response answer.json \
+Q=$(capsulectl book request --profile $AUDITOR --request ask.json --responder $HOLDER --output ask.sent | jq -r .record_id)
+capsulectl book respond --profile $HOLDER --request ask.sent --requester $AUDITOR --output answer.json | jq -c '{outcome, reason}'
+A=$(capsulectl book request --profile $AUDITOR --for $Q --response answer.json \
   --responder-key "$(jq -r .public_key holder.json)" \
   --responder-checkpoint-key "$(jq -r .public_key holder.cjson)" | jq -r .record_id)
-capsulectl book result derived-inputs --profile own-auditor --response $A > inputs.json
+capsulectl book result derived-inputs --profile $AUDITOR --response $A > inputs.json
 python3 "$T/evaluator.py" --pack "$P/pack.json" --inputs inputs.json > result.json
-capsulectl book report derive --profile own-auditor --response $A --pack $D --result result.json --out bundle.json | jq -c '{proven}'
+capsulectl book report derive --profile $AUDITOR --response $A --pack $D --result result.json --out bundle.json | jq -c '{proven}'
 capsulectl verify --bundle bundle.json | jq -c '{verdict}'
 capsulectl book report build --bundle bundle.json --card obligation \
   --wording "$W/goose-record-keeping-own-log-en.json" \
@@ -104,7 +103,7 @@ capsulectl book report build --bundle bundle.json --card obligation \
 ```
 
 **Expect:** `{"outcome":"artifact","reason":null}`, `{"proven":true}`, `{"verdict":"VALID"}`, then
-`{"verdict":"VALID","claims":3,"page":"written"}`. Open `~/own-log/report.html`: each of the three terms reads Met,
+`{"verdict":"VALID","claims":3,"page":"written"}`. Open `report.html` in that folder: each of the three terms reads Met,
 Missed or Could not decide, and the page names the pack and its version.
 
 ## What the report does not show
@@ -117,6 +116,7 @@ and the page says so.
 
 The book imports `backfill-source-record/v0` lines from any host. Write them with your own reader of its log: the fields
 are in [BACKFILL.md, "Input"](../../plugin/go/BACKFILL.md#input-backfill-source-recordv0). Instead of step 2, run
-`mkdir ~/own-log && mkdir ~/own-log/packs && cd ~/own-log`, write your lines to `rows.jsonl` there, and go on at step 3.
+`RUN=$(date +%Y%m%d-%H%M%S) OUT=~/own-log-$RUN HOLDER=own-holder-$RUN AUDITOR=own-auditor-$RUN; mkdir -p "$OUT/packs" && cd "$OUT"`,
+write your lines to `rows.jsonl` there, and go on at step 3.
 
 The same flow between two parties, with a declared gap, is [the sample walk-through](README.md).
