@@ -8,6 +8,7 @@ seller's commitment and its shared History card under ``<home>/stage``, and the 
 record or computes a row's status: each step is a capsulectl verb, and what the screen says is read back from it."""
 from __future__ import annotations
 
+import base64
 import contextlib
 import json
 import os
@@ -145,6 +146,54 @@ def fetch_card(home: Path, reader: pt.Party, seller: str, key_id: str,
     if card.get("derivation") != pt.CARD_DERIVATION:
         raise pt.Refused(f"{label(seller)}'s card is not the kind of History card this buyer reads")
     return CardRead(card, as_of["anchor"], as_of["anchor_time"], signer, out["verdict"], stamp, local, as_of)
+
+
+#: The buyer's own book of evidence requests (``deal node request``): what she asked, and each answer or refusal.
+ASK_BOOK = "maya/asks"
+
+
+def _utc(at: datetime) -> str:
+    return at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def card_request(asked_at: datetime) -> dict:
+    """The request for a History card stamped after she asked to buy (actionstate#2036, Sherlock's ruling of
+    2026-12-25): the card she already reads, with ``asked_at`` as the freshness floor. A card's stamp time is kept to
+    the minute, so only a stamp of a later minute meets it."""
+    return {"profile": "evidence-interop/0", "derivation": pt.CARD_DERIVATION, "subject": {"full_history": None},
+            "coverage": {"min_freshness": _utc(asked_at)}, "nonce": os.urandom(16).hex()}
+
+
+def card_ready(bundle: Path, request: dict) -> bool:
+    """Whether the seller's published card already meets the request's floor: until it does, ``deal respond`` would
+    refuse (``coverage_unsatisfiable``) and record that, so the seller answers only once its scheduled stamp is there."""
+    floor = datetime.fromisoformat(request["coverage"]["min_freshness"])
+    return datetime.fromisoformat(read_card(bundle)[1]["anchor_time"]) >= floor
+
+
+def ask_for_card(maya: pt.Party, seller: str, asked_at: datetime) -> tuple[Path, str]:
+    """Record her request in her own book; the bytes to send the seller, and the request's record id."""
+    source = Path(maya.tmp(f"{seller}-card-request.json"))
+    source.write_text(json.dumps(card_request(asked_at)))
+    out = Path(maya.tmp(f"{seller}-card-request.bin"))
+    got = maya.run("node", "request", "--book", ASK_BOOK, "--request", str(source), "--responder", seller,
+                   "--output", str(out))
+    return out, got["record_id"]
+
+
+def card_answer(maya: pt.Party, seller: str, record_id: str, reply: Path, key_id: str) -> dict:
+    """The card in the seller's reply, once capsulectl verified the reply and its anchor under ``key_id`` (the key the
+    seller's commitment names). A refusal, or a reply that does not verify, stops the purchase with its reason."""
+    try:
+        got = maya.run("node", "request", "--book", ASK_BOOK, "--response", str(reply), "--for", record_id,
+                       "--responder-key", key_id, "--responder-checkpoint-key", key_id)
+    except pt.Refused as exc:
+        raise pt.Refused(f"{label(seller)}'s answer does not verify, so nothing was bought: {exc}") from exc
+    if got.get("outcome") != "artifact":
+        raise pt.Refused(f"{label(seller)} refused to send a History card ({got.get('reason') or got.get('outcome')}), "
+                         "so nothing was bought.")
+    artifact = json.loads(Path(reply).read_text())["artifact"]
+    return json.loads(base64.urlsafe_b64decode(artifact + "=" * (-len(artifact) % 4)))
 
 
 def decided(card: dict) -> dict:
