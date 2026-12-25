@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import flow
+import limits
 import party as pt
 import wire
 
@@ -194,3 +195,49 @@ def test_a_deeply_nested_file_is_dropped_once(tmp_path, monkeypatch):
     agent._card_requests()
     assert (agent.party.dir / "handled" / "deal-0000000000000001.cardrequest").read_text() == "rejected"
     assert agent.active == 0
+
+
+def seller_on_the_wire(tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
+    pt.Party(tmp_path, "alder").create("node", neutral=True, witness=False)
+    maya = pt.Party(tmp_path, "maya").create("node", neutral=True, witness=False)
+    agent = flow.SellerAgent(tmp_path, "alder", start=False)
+    agent.party.stamp()
+    agent.republish()
+    return maya, agent
+
+
+def test_she_gets_the_card_the_sellers_loop_sends(tmp_path, monkeypatch):
+    maya, agent = seller_on_the_wire(tmp_path, monkeypatch)
+    real = flow.link.send_json
+
+    def send_then_answer(*args):
+        real(*args)
+        agent._card_requests()
+
+    monkeypatch.setattr(flow.link, "send_json", send_then_answer)
+    said = []
+    card = flow.fetch_fresh_card(tmp_path, maya, "alder", agent.party.key_id, "deal-0000000000000001",
+                                 datetime.now(timezone.utc) - timedelta(minutes=5), said.append, wait_s=5)
+    assert card["derivation"] == pt.CARD_DERIVATION
+    assert said == ["Waiting for Alder Print Co.'s next scheduled time-stamp, up to 0.1 minutes."]
+
+
+def test_a_seller_that_does_not_answer_buys_nothing(tmp_path, monkeypatch):
+    maya, agent = seller_on_the_wire(tmp_path, monkeypatch)
+    with pytest.raises(pt.Refused, match="did not answer your request for a History card, so nothing was bought"):
+        flow.fetch_fresh_card(tmp_path, maya, "alder", agent.party.key_id, "deal-0000000000000001",
+                              datetime.now(timezone.utc), lambda line: None, wait_s=0.2)
+
+
+def test_the_strict_rule_is_her_last_answer(tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    maya = pt.Party(tmp_path, "maya").create("node", neutral=True, witness=False)
+    assert limits.card_rule(maya) is False
+    limits.seal_card_rule(maya, True, "Require a new card? Yes")
+    assert limits.card_rule(maya) is True
+    limits.seal_card_rule(maya, False, "Require a new card? No")
+    assert limits.card_rule(maya) is False
+    with pytest.raises(limits.LimitError):
+        limits.seal_card_rule(maya, True, " ")

@@ -154,6 +154,9 @@ CARD_REQUEST, CARD_ANSWER = "cardrequest", "cardanswer"
 #: How far ahead of the seller's clock a request's ask time may be, and how long after it a request still waits for a
 #: stamp: past either it is dropped, so a file on the wire is never read every round for good.
 CARD_ASK_SKEW_S, CARD_REQUEST_TTL_S = 60, 600
+#: How long she waits for a seller's card stamped after she asked: a card's time is kept to the minute and the seller
+#: stamps on the schedule, so a seller that answers on time can take two stamp intervals (actionstate#2036).
+CARD_WAIT_S = 150
 #: The buyer's own book of evidence requests (``deal node request``): what she asked, and each answer or refusal.
 ASK_BOOK = "maya/asks"
 
@@ -168,6 +171,21 @@ def card_request(asked_at: datetime) -> dict:
     the minute, so only a stamp of a later minute meets it."""
     return {"profile": "evidence-interop/0", "derivation": pt.CARD_DERIVATION, "subject": {"full_history": None},
             "coverage": {"min_freshness": _utc(asked_at)}, "nonce": os.urandom(16).hex()}
+
+
+def fetch_fresh_card(home: Path, maya: pt.Party, seller: str, key_id: str, deal_id: str, asked_at: datetime,
+                     say: Callable[[str], None], wait_s: float = CARD_WAIT_S) -> dict:
+    """Ask the seller for a card stamped after ``asked_at`` and wait for it: the verified card, or :class:`party.Refused`
+    with why nothing was bought (no answer in time, a refusal, or a reply that does not verify)."""
+    request, record_id = ask_for_card(maya, seller, asked_at)
+    link.send_json(home, maya.name, seller, deal_id, CARD_REQUEST,
+                   {"buyer": maya.name, "key_id": maya.key_id, "request": request.read_text()})
+    say(f"Waiting for {label(seller)}'s next scheduled time-stamp, up to {round(wait_s / 60, 1):g} minutes.")
+    try:
+        reply = link.wait(home, maya.name, seller, deal_id, CARD_ANSWER, wait_s)
+    except (wire.Refused, pt.Refused) as exc:
+        raise pt.Refused(f"{label(seller)} did not answer your request for a History card, so nothing was bought.") from exc
+    return card_answer(maya, seller, record_id, reply, key_id)
 
 
 def read_card_request(sent: str) -> dict:
