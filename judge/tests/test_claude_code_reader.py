@@ -11,12 +11,12 @@ import claude_code_reader as reader  # noqa: E402
 
 # Lines of a real Claude Code 2.1.337 session (a haiku run that listed and read one file), cut to the fields the
 # reader looks at, with the session and call ids replaced and tool inputs and replies emptied.
-SAMPLE = r'''{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-25T13:58:40.318Z","sessionId":"00000000-0000-4000-8000-000000000001"}
-{"type":"assistant","isSidechain":false,"sessionId":"00000000-0000-4000-8000-000000000001","timestamp":"2026-12-25T13:58:41.053Z","version":"2.1.337","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_sample01","name":"Glob","input":{}}]}}
-{"type":"assistant","isSidechain":false,"sessionId":"00000000-0000-4000-8000-000000000001","timestamp":"2026-12-25T13:58:41.986Z","version":"2.1.337","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_sample02","name":"Read","input":{}}]}}
-{"type":"assistant","isSidechain":false,"sessionId":"00000000-0000-4000-8000-000000000001","timestamp":"2026-12-25T13:58:42.797Z","version":"2.1.337","message":{"role":"assistant","content":[{"type":"text","text":"done"}]}}
+SAMPLE = r'''{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-25T13:58:40.318Z","sessionId":"0f3a9c1e-7b2d-4e8a-9d41-c5a2b7e6f0a1"}
+{"type":"assistant","isSidechain":false,"sessionId":"0f3a9c1e-7b2d-4e8a-9d41-c5a2b7e6f0a1","timestamp":"2026-12-25T13:58:41.053Z","version":"2.1.337","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_sample01","name":"Glob","input":{}}]}}
+{"type":"assistant","isSidechain":false,"sessionId":"0f3a9c1e-7b2d-4e8a-9d41-c5a2b7e6f0a1","timestamp":"2026-12-25T13:58:41.986Z","version":"2.1.337","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_sample02","name":"Read","input":{}}]}}
+{"type":"assistant","isSidechain":false,"sessionId":"0f3a9c1e-7b2d-4e8a-9d41-c5a2b7e6f0a1","timestamp":"2026-12-25T13:58:42.797Z","version":"2.1.337","message":{"role":"assistant","content":[{"type":"text","text":"done"}]}}
 '''
-SESSION = "00000000-0000-4000-8000-000000000001"
+SESSION = "0f3a9c1e-7b2d-4e8a-9d41-c5a2b7e6f0a1"
 
 
 def call(call_id, tool, at="2026-12-25T10:00:00Z", session=SESSION):
@@ -51,17 +51,70 @@ def test_subagents_are_their_own_source_and_a_repeated_call_counts_once(tmp_path
     log = write(tmp_path / f"{SESSION}.jsonl", [call("toolu_a", "Agent"), call("toolu_a", "Agent")])
     write(tmp_path / SESSION / "subagents" / "agent-ab12.jsonl", [call("toolu_b", "Read")])
     rows = [x for x in reader.read_session(log) if x["kind"] == "row"]
-    assert [(r["id"], r["record_kind"], r["source"]) for r in rows] == [
-        ("toolu_a", "subtask", f"claude-code.{SESSION}"), ("toolu_b", "tool_call", "claude-code.agent-ab12")]
+    assert [(r["id"], r["record_kind"]) for r in rows] == [("toolu_a", "subtask"), ("toolu_b", "tool_call")]
     assert rows[1]["task"] == "agent-ab12" and rows[1]["parent_task"] == SESSION
+    assert rows[0]["source"] == f"claude-code.{SESSION}" != rows[1]["source"]
 
 
-def test_an_unreadable_line_is_a_declared_gap_and_a_half_written_last_line_is_not(tmp_path):
-    broken = {"type": "assistant", "message": {"content": [{"type": "tool_use"}]}}
-    log = write(tmp_path / "s.jsonl", ["{not json", broken, call("toolu_a", "Read")], tail='{"type":"assist')
+def test_a_source_is_the_sessions_not_the_files_and_a_grown_log_keeps_its_rows(tmp_path):
+    first = reader.read_session(write(tmp_path / "a.jsonl", [call("toolu_a", "Read")]))
+    grown = reader.read_session(write(tmp_path / "copy.jsonl", [call("toolu_a", "Read"), call("toolu_b", "Read")]))
+    assert grown[0] == first[0] and grown[1]["cursor"] == 1
+    # two sessions' subagents of the same file name are two sources
+    other = "0f3a9c1e-7b2d-4e8a-9d41-c5a2b7e6f0a2"
+    sources = set()
+    for n, session in enumerate((SESSION, other)):
+        log = write(tmp_path / f"s{n}.jsonl", [call(f"toolu_{n}", "Agent", session=session)])
+        write(tmp_path / f"s{n}" / "subagents" / "agent-1.jsonl", [call(f"toolu_sub{n}", "Read", session=session)])
+        sources.add(reader.read_session(log)[-2]["source"])
+    assert len(sources) == 2
+
+
+@pytest.mark.parametrize("bad", [
+    "{not json",
+    '{"type":"assist',
+    {"type": "assistant", "message": {"content": [{"type": "tool_use"}]}},
+    {"type": "assistant", "sessionId": SESSION, "message": {"content": {"type": "tool_use"}}},
+    call("toolu_x", "Read", at="yesterday"),
+    call("toolu_x", "Read", at="2026-13-45T10:00:00Z"),
+    call("a@example.com", "Read"),
+])
+def test_what_cannot_be_read_is_a_declared_gap(tmp_path, bad):
+    log = write(tmp_path / "s.jsonl", [call("toolu_a", "Read"), bad])
     lines = reader.read_session(log)
     assert [x["kind"] for x in lines] == ["row", "horizon", "gap"]
-    assert lines[-1]["reason"] == "2 lines of the session log could not be read"
+    assert lines[-1]["reason"] == "1 lines of the session log could not be read"
+
+
+def test_an_id_with_the_shape_of_a_card_number_is_written_without_digits(tmp_path):
+    ids = [f"12345678-9012-4123-8123-abcdefabcde{n}" for n in "ab"]
+    tasks = [reader.read_session(write(tmp_path / f"{n}.jsonl", [call("toolu_a", "Read", session=i)]))[0]["task"]
+             for n, i in enumerate(ids)]
+    assert tasks[0] != tasks[1] and all(not reader.CARD_SHAPE.search(t) for t in tasks)
+
+
+def test_a_complete_last_line_without_a_newline_is_read(tmp_path):
+    log = tmp_path / "s.jsonl"
+    log.write_text(json.dumps(call("toolu_a", "Read")))
+    assert [x["kind"] for x in reader.read_session(log)] == ["row", "horizon"]
+
+
+def test_a_subagent_log_that_cannot_be_read_or_understood_is_a_gap(tmp_path):
+    log = write(tmp_path / "s.jsonl", [call("toolu_a", "Agent")])
+    (tmp_path / "s" / "subagents" / "agent-dir.jsonl").mkdir(parents=True)  # opening it fails
+    write(tmp_path / "s" / "subagents" / "agent-new.jsonl", [{"type": "something-new"}])
+    gaps = sorted(x["reason"] for x in reader.read_session(log) if x["kind"] == "gap")
+    assert gaps == ["a session log could not be opened", "a session log held no reply of the agent that could be read"]
+
+
+def test_a_session_log_is_never_overwritten(tmp_path):
+    log = write(tmp_path / "s.jsonl", [call("toolu_a", "Read")])
+    before = log.read_bytes()
+    (tmp_path / "alias.jsonl").symlink_to(log)
+    for out in (log, tmp_path / "alias.jsonl"):
+        with pytest.raises(SystemExit, match="one of the session logs"):
+            reader.main([str(log), "--out", str(out)])
+    assert log.read_bytes() == before
 
 
 def test_the_newest_session_of_the_directory_is_the_default(tmp_path, monkeypatch, capsys):

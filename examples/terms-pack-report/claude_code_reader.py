@@ -20,6 +20,7 @@ log in which it finds no tool call is an error.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import os
@@ -30,6 +31,11 @@ import sys
 # Tools that start another agent: their row is a subtask.
 SUBTASK_TOOLS = {"Agent", "Task"}
 TOKEN = re.compile(r"[^a-z0-9_.-]+")
+# What capsulectl accepts as an identifier; a value outside it would refuse the whole file.
+IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}")
+CARD_SHAPE = re.compile(r"\d(?:[ -]?\d){12,18}")
+DIGITS_AS_LETTERS = str.maketrans("0123456789", "ghijklmnop")
+RFC3339 = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)")
 
 
 def project_dir(cwd: pathlib.Path, env=os.environ) -> pathlib.Path:
@@ -46,54 +52,108 @@ def newest_session(cwd: pathlib.Path, env=os.environ) -> pathlib.Path:
 
 
 def subagent_logs(session: pathlib.Path) -> list[pathlib.Path]:
-    return sorted((session.parent / session.stem / "subagents").glob("*.jsonl"))
+    """The session's subagent logs; OSError when the folder is there and cannot be listed."""
+    try:
+        with os.scandir(session.parent / session.stem / "subagents") as entries:
+            return sorted(pathlib.Path(e.path) for e in entries if e.name.endswith(".jsonl"))
+    except FileNotFoundError:
+        return []
 
 
-def source_name(log: pathlib.Path) -> str:
-    return ("claude-code." + TOKEN.sub("-", log.stem.lower()))[:64]
+def identifier(value: object) -> str:
+    """value as an identifier capsulectl accepts. It refuses the shape of a card number (13 or more digits, spaces and
+    hyphens allowed), which some session ids have by chance: such a value has its digits written as the letters g to p,
+    which keeps two ids apart and stable from pass to pass."""
+    if not (isinstance(value, str) and IDENTIFIER.fullmatch(value)):
+        raise ValueError("not an identifier")
+    return value.translate(DIGITS_AS_LETTERS) if CARD_SHAPE.search(value) else value
+
+
+def identifier_or_hash(name: str) -> str:
+    """identifier(name) for a file's name, which is this reader's to choose when it is not one."""
+    try:
+        return identifier(name)
+    except ValueError:
+        return identifier(hashlib.sha256(name.encode()).hexdigest()[:32])
+
+
+def calls_of(entry: dict) -> list[tuple[str, str, str, str]]:
+    """(id, tool, time, session) of each tool call in an assistant line; ValueError when the line is not one."""
+    content = entry["message"]["content"]
+    if isinstance(content, str):
+        return []
+    if not (isinstance(content, list) and all(isinstance(b, dict) and isinstance(b.get("type"), str) for b in content)):
+        raise ValueError("an assistant line of another shape")
+    found = []
+    for b in content:
+        if b["type"] != "tool_use":
+            continue
+        at = entry["timestamp"]
+        if not (isinstance(at, str) and RFC3339.fullmatch(at)):
+            raise ValueError("not an RFC 3339 time")
+        dt.datetime.fromisoformat(at[:19])
+        found.append((identifier(b["id"]), identifier(b["name"]), at, identifier(entry["sessionId"])))
+    return found
 
 
 def read_log(log: pathlib.Path, parent: str | None = None) -> list[dict]:
-    """The lines for one log file: one row per tool call, then its horizon, and a gap if any line was unreadable."""
-    source = source_name(log)
-    rows, seen, unreadable = [], set(), 0
-    for raw in log.read_bytes().split(b"\n")[:-1]:  # what follows the last newline is a line still being written
+    """The lines for one log file: one row per tool call, then its horizon, and a gap for what could not be read.
+
+    A source is named for the session the log's own lines give, not for the file: a copy read again under another
+    name adds nothing twice."""
+    calls, seen, unreadable, sessions, reason = [], set(), 0, [], None
+    try:
+        data = log.read_bytes()
+    except OSError:
+        data, reason = b"", "a session log could not be opened"
+    for raw in data.split(b"\n"):  # a last line cut off mid-write does not parse, and is declared like any other
         if not raw.strip():
             continue
         try:
             entry = json.loads(raw)
             if entry.get("type") != "assistant":
                 continue
-            calls = [b for b in entry["message"]["content"] if isinstance(b, dict) and b.get("type") == "tool_use"]
-            found = [(b["id"], b["name"], entry["timestamp"], entry["sessionId"]) for b in calls]
-            if not all(isinstance(v, str) and v for call in found for v in call):
-                raise ValueError("a tool call without an id, name, time or session")
+            found = calls_of(entry)
+            sessions.append(identifier(entry["sessionId"]))
         except (ValueError, KeyError, TypeError, AttributeError):
             unreadable += 1
             continue
-        for call_id, tool, at, session in found:
-            if call_id in seen:
-                continue
-            seen.add(call_id)
-            row = {"kind": "row", "source": source, "cursor": len(rows), "id": call_id, "at": at,
-                   "record_kind": "subtask" if tool in SUBTASK_TOOLS else "tool_call", "tool": tool,
-                   "tool_call_id": call_id, "task": session, "raw_digest": hashlib.sha256(raw).hexdigest()}
-            if parent:
-                row["task"], row["parent_task"] = log.stem, parent
-            rows.append(row)
-    lines = list(rows)
-    if rows:
-        lines.append({"kind": "horizon", "source": source, "cursor": 0, "at": rows[0]["at"]})
+        for call_id, tool, at, _ in found:
+            if call_id not in seen:
+                seen.add(call_id)
+                calls.append((call_id, tool, at, hashlib.sha256(raw).hexdigest()))
+    session = sessions[0] if sessions else (parent or identifier_or_hash(log.stem))
+    name = session if parent is None else hashlib.sha256(f"{parent}/{log.stem}".encode()).hexdigest()[:32]
+    source = ("claude-code." + TOKEN.sub("-", name.lower()))[:64]
+    lines = []
+    for cursor, (call_id, tool, at, digest) in enumerate(calls):
+        row = {"kind": "row", "source": source, "cursor": cursor, "id": call_id, "at": at,
+               "record_kind": "subtask" if tool in SUBTASK_TOOLS else "tool_call", "tool": tool,
+               "tool_call_id": call_id, "task": session, "raw_digest": digest}
+        if parent:
+            row["task"], row["parent_task"] = identifier_or_hash(log.stem), parent
+        lines.append(row)
+    if lines:
+        lines.append({"kind": "horizon", "source": source, "cursor": 0, "at": lines[0]["at"]})
     if unreadable:
-        lines.append({"kind": "gap", "source": source,
-                      "reason": f"{unreadable} lines of the session log could not be read"})
+        reason = f"{unreadable} lines of the session log could not be read"
+    elif not sessions and not reason:
+        reason = "a session log held no reply of the agent that could be read"
+    if reason:
+        lines.append({"kind": "gap", "source": source, "reason": reason})
     return lines
 
 
 def read_session(session: pathlib.Path) -> list[dict]:
     lines = read_log(session)
-    for log in subagent_logs(session):
-        lines += read_log(log, parent=session.stem)
+    parent = next((x["task"] for x in lines if x["kind"] == "row"), identifier_or_hash(session.stem))
+    try:
+        logs = subagent_logs(session)
+    except OSError:
+        return lines + [{"kind": "gap", "source": "claude-code.subagents",
+                         "reason": "the folder of subagent logs could not be listed"}]
+    for log in logs:
+        lines += read_log(log, parent=parent)
     return lines
 
 
@@ -112,6 +172,10 @@ def main(argv: list[str]) -> None:
     if not calls:
         raise SystemExit("no tool call found in " + ", ".join(map(str, sessions)) +
                          ": either the session used no tool, or this Claude Code version writes a log this reader does not know")
+    if a.out.exists():
+        for s in sessions:
+            if any(a.out.samefile(log) for log in [s, *subagent_logs(s)]):
+                raise SystemExit(f"{a.out} is one of the session logs; name another --out")
     a.out.write_text("".join(json.dumps(x, separators=(",", ":")) + "\n" for x in lines))
     print(f"{calls} tool calls from {', '.join(map(str, sessions))} -> {a.out}")
 
