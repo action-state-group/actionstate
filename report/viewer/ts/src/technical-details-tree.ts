@@ -524,17 +524,28 @@ function liftCommand(root: HTMLElement): HTMLElement | undefined {
 
 /** The fingerprint's tile, moved from its label and value row. */
 function liftDigest(root: HTMLElement, rows: string): HTMLElement | undefined {
-  const digest = [...root.querySelectorAll(rows)].find((dd) =>
-    /^[0-9a-f]{64}$/u.test(dd.textContent ?? ""),
+  const digest = [...root.querySelectorAll<HTMLElement>(rows)].find(
+    (dd) =>
+      dd.dataset.bundleDigest !== undefined ||
+      /^[0-9a-f]{64}$/u.test(dd.textContent ?? ""),
   );
   const label = digest?.previousElementSibling;
+  // The line saying what the value identifies stays with it.
+  const hint = digest?.querySelector<HTMLElement>("[data-hint]");
+  hint?.previousElementSibling?.remove();
+  hint?.remove();
+  // A value written as JSON is shown and copied without its quote marks.
+  const value = (digest?.textContent ?? "").replace(/^"(.*)"$/u, "$1");
   if (!digest || !label) return undefined;
   const tile = copyTile(
     root.ownerDocument,
-    word("digest-of", { label: label.textContent ?? "" }),
-    digest.textContent ?? "",
+    digest.dataset.bundleDigest === undefined
+      ? word("digest-of", { label: label.textContent ?? "" })
+      : word("digest"),
+    value,
     "digest",
   );
+  if (hint) tile.append(hint);
   label.remove();
   digest.remove();
   return tile;
@@ -789,7 +800,9 @@ export function layoutLadderOverview(root: HTMLElement): void {
     lift(result, reading);
   }
   box.append(result);
-  if (unchecked.length + partial.length > 0) {
+  // The page's own list of what it did not check, with its pointer and note.
+  const own = root.querySelector('ul[data-checks="not-checked"]');
+  if (unchecked.length + partial.length > 0 || own !== null) {
     const scope = make("div", "cv-over-scope");
     if (unchecked.length > 0)
       scope.append(
@@ -801,6 +814,13 @@ export function layoutLadderOverview(root: HTMLElement): void {
         make("h4", "", word("in-part", { n: partial.length })),
         list(partial, "partial"),
       );
+    if (own !== null) {
+      const after = [own.nextElementSibling];
+      while (after.at(-1)?.matches('[data-checks="full-verifier"]') === true)
+        after.push(after.at(-1)!.nextElementSibling);
+      lift(scope, own);
+      scope.append(...after.slice(0, -1).filter((n) => n !== null));
+    }
     box.append(scope);
   }
   // The fingerprint and the re-check line move up, so each is shown once; a

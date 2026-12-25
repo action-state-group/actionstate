@@ -106,6 +106,10 @@ describe("the opened checked section leads with the result (actionstate#3307)", 
       "example-verifier check.json",
     );
     expect(box.querySelectorAll("button.cv-over-copy").length).toBe(2);
+    // The digest is shown once.
+    const digest = box.querySelector(".cv-over-digest")!.textContent!;
+    expect(digest).toMatch(/^[0-9a-f]{64}$/u);
+    expect(root.textContent!.split(digest)).toHaveLength(2);
     expect(root.querySelectorAll("details.cv-over-group[open]")).toHaveLength(
       0,
     );
@@ -213,6 +217,36 @@ describe("what the overview lifts and counts (actionstate#3307)", () => {
     expect(box.textContent).toContain("For checkers");
     expect(box.textContent).toContain("The tool.");
     expect(root.querySelectorAll("[data-verifier-hint]")).toHaveLength(1);
+  });
+
+  it("keeps the page's not-checked list and its pointer above the folds", () => {
+    const root = dom(
+      "<ol><li data-rung='1' data-rung-status='PASS'></li></ol>" +
+        list("not-checked", "<li>no key</li>") +
+        "<p data-checks='full-verifier'>A full verifier.</p><p>other</p>",
+    );
+    layoutLadderOverview(root);
+    const box = root.querySelector<HTMLElement>("[data-overview]")!;
+    expect(box.querySelector('[data-checks="not-checked"]')).not.toBeNull();
+    expect(box.querySelector('[data-checks="full-verifier"]')).not.toBeNull();
+    expect(box.textContent).not.toContain("other");
+  });
+
+  it("moves a summary row's digest once, unquoted, with its hint", () => {
+    const digest = "a".repeat(64);
+    const page = dom(
+      "<ol><li data-check-status='pass'>a</li></ol>" +
+        `<dl><dt>bundle digest</dt><dd data-bundle-digest>"${digest}"<br><span data-hint="h">What it is.</span></dd></dl>`,
+    );
+    layoutCheckedOverview(page, {
+      digest,
+      command: undefined,
+      pageFailed: 0,
+    });
+    const box = page.querySelector<HTMLElement>("[data-overview]")!;
+    expect(box.querySelector(".cv-over-digest")!.textContent).toBe(digest);
+    expect(box.querySelector('[data-hint="h"]')).not.toBeNull();
+    expect(page.textContent!.split(digest)).toHaveLength(2);
   });
 
   it("offers a deal's page command before the downloaded proof's", () => {

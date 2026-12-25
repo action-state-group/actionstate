@@ -390,11 +390,12 @@ describe("the host's verifier hint", () => {
     });
     const pointer = root.querySelector('[data-checks="full-verifier"]')!;
     const shown = root.querySelector<HTMLElement>("[data-verifier-hint]")!;
-    expect(shown.tagName).toBe("PRE");
+    // The overview moves the command into its Copy tile (actionstate#3307).
+    expect(shown.tagName).toBe("CODE");
     expect(shown.textContent).toBe(hint);
     expect(shown.querySelector("b")).toBeNull();
-    // No "For checkers" heading (Sherlock2 on #693): the command follows the pointer.
-    expect(pointer.nextElementSibling).toBe(shown);
+    // No "For checkers" heading (Sherlock2 on #693); the pointer stays with the not-checked list.
+    expect(pointer.closest("[data-overview]")).not.toBeNull();
   });
 
   it("names no section when the host gives no hint", async () => {
