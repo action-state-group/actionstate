@@ -7,6 +7,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // A replaced ruling stands until the decision's time, and its replacement has
@@ -129,4 +130,45 @@ func TestReplacementsOfDecided(t *testing.T) {
 		decision("a", "c", OutcomeUpheld, ""), decision("a", "c", OutcomeReplaced, "b")}, nil)
 	assert.Empty(t, got.replaced, "a second decision of one challenge")
 	assert.Equal(t, map[string]int{"c": 2}, got.decided)
+}
+
+// The disputes' ruling is chosen as the rows choose it: a challenge's first
+// decision counts even while untimed, so a later timed replacement of the same
+// challenge changes nothing.
+func TestEffectiveRulingKeepsTheFirstDecision(t *testing.T) {
+	_, books := appendixAStatus(t)
+	var ruling StatusRecord
+	for _, r := range books.CaseBook {
+		if rb, ok := r.Record.Body.(*RulingBody); ok && rb.Final && ruling.Record.Body == nil {
+			ruling = r
+		}
+	}
+	require.NotNil(t, ruling.Record.Body)
+	body := *ruling.Record.Body.(*RulingBody)
+	other := body
+	other.Value = ValueMet
+	if body.Value == ValueMet {
+		other.Value = ValueNotMet
+	}
+	a, b := ruling, ruling
+	a.Record.Body, b.Record.Body = &body, &other
+	digestOf := func(r Record) string {
+		d, err := Digest(r)
+		require.NoError(t, err)
+		return d
+	}
+	ref := RefTo(digestOf(b.Record))
+	decision := func(outcome string, replacement *Ref, at StatusTime) StatusRecord {
+		block := journalBlock(TypeChallengeDecision, "2026-11-23T09:00:00Z", true)
+		block.DealID, block.Seq = ruling.Record.Block.DealID, ruling.Record.Block.Seq+1
+		return StatusRecord{Record: Record{Block: block, Body: &ChallengeDecisionBody{Ruling: RefTo(digestOf(a.Record)),
+			Challenge: RefTo(digestOf(a.Record)), Outcome: outcome, Replacement: replacement}}, Time: at}
+	}
+	books.CaseBook = []StatusRecord{a, decision(OutcomeUpheld, nil, StampTime(3)), b,
+		decision(OutcomeReplaced, &ref, KnownTime("2026-11-23T09:00:00Z"))}
+	got := effectiveRuling(books, body.Row, false)
+	require.NotNil(t, got)
+	assert.Equal(t, body.Value, got.Value)
+	books.CaseBook = []StatusRecord{a, b, books.CaseBook[3]}
+	assert.Equal(t, other.Value, effectiveRuling(books, body.Row, false).Value, "without the first decision")
 }

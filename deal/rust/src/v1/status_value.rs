@@ -799,23 +799,39 @@ pub(crate) fn effective_ruling<'a>(
             }
         }
     }
-    let entries: Vec<(&Record, String)> = b
-        .case_book
+    let mut entries: Vec<(&Record, String)> = Vec::new();
+    let mut timed = Vec::new();
+    let mut rulings: Vec<(&'a RulingBody, String)> = Vec::new();
+    for r in &b.case_book {
+        if r.record.block.deal_id != b.offer.block.deal_id {
+            continue;
+        }
+        let Ok(digest) = record_digest(&r.record) else {
+            continue;
+        };
+        if let Body::Ruling(rb) = &r.record.body {
+            if rb.row == row && rb.r#final {
+                rulings.push((rb, digest.clone()));
+            }
+        }
+        entries.push((&r.record, digest));
+        timed.push(matches!(r.time, StatusTime::Known(_)));
+    }
+    let reps = crate::v1::status_rows::replacements_of(&entries, &challenged);
+    // A row with a replaced ruling leaves out every later final ruling that
+    // no decision put in place (Go `dropStray`).
+    let replaced_row = rulings.iter().any(|(_, d)| reps.replaced.contains_key(d));
+    rulings
         .iter()
-        .filter(|r| r.record.block.deal_id == b.offer.block.deal_id)
-        // A decision with no known time yet is not made.
-        .filter(|r| {
-            !matches!(r.record.body, Body::ChallengeDecision(_))
-                || matches!(r.time, StatusTime::Known(_))
+        .enumerate()
+        .find(|(k, (_, d))| {
+            let put = reps.replaces.get(d);
+            let stray = replaced_row && *k > 0 && put.is_none();
+            !stray
+                && put.is_none_or(|&i| timed[i])
+                && !reps.replaced.get(d).is_some_and(|&i| timed[i])
         })
-        .filter_map(|r| Some((&r.record, record_digest(&r.record).ok()?)))
-        .collect();
-    let applied = crate::v1::status_rows::replacements_of(&entries, &challenged);
-    let digest = applied.applied.get(row)?;
-    b.case_book.iter().find_map(|r| match &r.record.body {
-        Body::Ruling(rb) if record_digest(&r.record).ok().as_ref() == Some(digest) => Some(rb),
-        _ => None,
-    })
+        .map(|(_, (rb, _))| *rb)
 }
 
 /// A deal's returns (Go `returnsOf`): the buyer's returns from the buyer's
