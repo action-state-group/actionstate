@@ -1417,37 +1417,46 @@ func exportRecord(ctx context.Context, store recordStore, p cli.Profile, recordI
 
 // olderProfile is why this build does nothing with a request under an
 // evidence-interop version it does not read, and nil for one it reads. A
-// profile this module has never heard of gets the store's own refusal.
-func olderProfile(profile string) error {
+// request that names no profile, or an empty one, is version 0's. A profile
+// this module has never heard of, or one that is no string, gets the store's
+// own refusal. The member is read by its exact name: a request may carry
+// members of its own, "Profile" among them.
+func olderProfile(request json.RawMessage) error {
+	var members map[string]json.RawMessage
+	if json.Unmarshal(request, &members) != nil {
+		return nil
+	}
+	profile := ""
+	if raw, ok := members["profile"]; ok && json.Unmarshal(raw, &profile) != nil {
+		return nil
+	}
+	readBy := ". actionstate v0.45.0 reads it"
 	switch profile {
-	case "evidence-interop/0", "evidence-interop/1", "evidence-interop/2":
+	case "":
+		profile = "evidence-interop/0"
+	case "evidence-interop/0", "evidence-interop/1":
+	case "evidence-interop/2":
+		readBy = "" // no release's book recorded one
 	default:
 		return nil
 	}
 	return cli.InputError("this request asks under " + profile + ", an older version this build does not read; it reads " + evidencerequest.ProfileID +
-		". Nothing was checked or recorded, and this says nothing about whether an answer to it is valid. actionstate v0.45.0 reads " + profile)
+		". Nothing was checked or recorded, and this says nothing about whether an answer to it is valid" + readBy)
 }
 
 // askedUnderOlder is olderProfile for the request recorded as recordID. The
 // store would check its answer as a newer one, and a valid older answer would
-// go on record as one that failed. A request with no profile is version 0's.
+// go on record as one that failed.
 func askedUnderOlder(ctx context.Context, b *evidencebook.Book, recordID string) error {
 	asked, err := b.Get(ctx, recordID)
 	if err != nil || asked.Header.RecordType != evidencebook.RecordTypeRequest {
 		return nil // RecordResponse names what is wrong with it
 	}
-	var st struct {
-		Request struct {
-			Profile *string `json:"profile"`
-		} `json:"request"`
-	}
-	if err = json.Unmarshal(asked.Header.Statement, &st); err != nil {
+	var statement map[string]json.RawMessage
+	if err = json.Unmarshal(asked.Header.Statement, &statement); err != nil {
 		return err
 	}
-	if st.Request.Profile == nil {
-		return olderProfile("evidence-interop/0")
-	}
-	return olderProfile(*st.Request.Profile)
+	return olderProfile(statement["request"])
 }
 
 // requestCommand is `capsulectl book request` on the profile's own book: ask
@@ -1492,17 +1501,10 @@ func requestCommand() *cobra.Command {
 				if e != nil {
 					return e
 				}
-				var named struct {
-					Profile string `json:"profile"`
-				}
-				if json.Unmarshal(octets, &named) == nil {
-					if e = olderProfile(named.Profile); e != nil {
-						return e
-					}
-				}
 				sent, e = book.RequestSent(c.Context(), evidencebook.Message{Octets: octets, MediaType: evidencebook.MediaTypeJSON}, in.Responder)
 				if e != nil {
-					return bookError(e)
+					// The store's refusal, with the version when it is an older one.
+					return errors.Join(olderProfile(octets), bookError(e))
 				}
 			} else {
 				req, e := parseBookRequest("--request "+ask, in.Request)

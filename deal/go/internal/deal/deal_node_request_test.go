@@ -5,8 +5,10 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -367,22 +369,33 @@ func TestDealNodeAnswerToAnOlderRequestIsRefusedByName(t *testing.T) {
 		require.NoError(t, err)
 		return r
 	}
-	for profile, named := range map[string]string{
-		"evidence-interop/0": "evidence-interop/0", "evidence-interop/1": "evidence-interop/1",
-		"evidence-interop/2": "evidence-interop/2", "": "evidence-interop/0",
+	for i, tc := range []struct {
+		extra map[string]any
+		named string // "": this check says nothing, and the store has its say
+	}{
+		{map[string]any{"profile": "evidence-interop/0"}, "evidence-interop/0"},
+		{map[string]any{"profile": "evidence-interop/1"}, "evidence-interop/1"},
+		{map[string]any{"profile": "evidence-interop/2"}, "evidence-interop/2"},
+		{nil, "evidence-interop/0"},
+		{map[string]any{"profile": ""}, "evidence-interop/0"},
+		// A member of the request's own, under another name.
+		{map[string]any{"Profile": evidencerequest.ProfileID}, "evidence-interop/0"},
+		{map[string]any{"profile": evidencerequest.ProfileID, "Profile": map[string]any{}}, ""},
 	} {
-		request := map[string]any{"subject": map[string]any{"checkpoints": nil}, "coverage": map[string]any{"min_freshness": 1}, "nonce": strings.Repeat("ab", 16) + named[len(named)-1:]}
-		if profile != "" {
-			request["profile"] = profile
-		}
+		request := map[string]any{"subject": map[string]any{"checkpoints": nil}, "coverage": map[string]any{"min_freshness": 1}, "nonce": strings.Repeat("ab", 16) + strconv.Itoa(i)}
+		maps.Copy(request, tc.extra)
 		statement, err := json.Marshal(map[string]any{"request": request, "responder_ref": "b"})
 		require.NoError(t, err)
 		asked := appendRequest(statement)
 		_, err = nodeVerb(t, "request", "--for", asked.RecordID, "--response", writeJSON(t, `{}`), "--responder-key", signer, "--responder-checkpoint-key", checkpoint)
-		require.ErrorIs(t, err, cli.ErrInput, profile)
-		assert.Contains(t, err.Error(), "asks under "+named+", an older version this build does not read; it reads "+evidencebook.ProfileID, profile)
-		assert.Contains(t, err.Error(), "actionstate v0.45.0 reads "+named, profile)
+		require.ErrorIs(t, err, cli.ErrInput, "%v", tc.extra)
+		if tc.named == "" {
+			assert.NotContains(t, err.Error(), "asks under", "%v", tc.extra)
+		} else {
+			assert.Contains(t, err.Error(), "asks under "+tc.named+", an older version this build does not read; it reads "+evidencerequest.ProfileID, "%v", tc.extra)
+			assert.Equal(t, tc.named != "evidence-interop/2", strings.Contains(err.Error(), "actionstate v0.45.0 reads it"), "%v", tc.extra)
+		}
 		after := nodeRecords(t, "--book", "goose/node")
-		assert.Equal(t, asked.RecordID, after[len(after)-1].RecordID, "%q left a record", profile)
+		assert.Equal(t, asked.RecordID, after[len(after)-1].RecordID, "%v left a record", tc.extra)
 	}
 }
