@@ -42,7 +42,7 @@ jobs:
     # Whether a pull request touches this workflow's push paths
     # (.github/scripts/paths-changed.sh); every other event runs everything.
     # `contracts` is whether it touches the published contracts (add-only job).
-    # `deal_page` is whether it touches the deal's page or report, or the two demos that draw them: ard-demo and tau2-live
+    # `deal_page` is whether it touches the deal's page or report, its renderer (report/viewer) or the two demos that draw them: ard-demo and tau2-live
     # then run their end-to-end steps on the pull request too, not first on main (#3298).
     name: skills changes
     runs-on: ubuntu-latest
@@ -78,7 +78,7 @@ jobs:
           contracts=false
           if grep -qE '^compiler/contracts/' "$RUNNER_TEMP/changed.txt"; then contracts=true; fi
           deal_page=false
-          deal_page_re='^(deal/go/internal/deal/[^/]*(page|report)[^/]*\.go|deal/go/go\.mod|examples/tau2-live/|examples/ard/tests/test_e2e\.py|examples/deal_page\.py|\.github/workflows/skills\.yml$)'
+          deal_page_re='^(deal/go/internal/deal/[^/]*(page|report)[^/]*\.go|deal/go/go\.mod|examples/tau2-live/|examples/ard/tests/test_e2e\.py|examples/deal_page\.py|report/viewer/(go|ts/src)/|\.github/workflows/skills\.yml$)'
           if grep -qE "$deal_page_re" "$RUNNER_TEMP/changed.txt"; then deal_page=true; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "contracts=$contracts" >> "$GITHUB_OUTPUT"
