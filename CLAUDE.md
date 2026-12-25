@@ -45,7 +45,7 @@ The commands below are what CI runs, by part, for running one by hand:
 (cd test/interop && go vet ./... && go test ./... && go test -race ./...)
 
 # The launcher modules (CI: .github/workflows/capsulectl.yml; the report package alone: report.yml):
-# capsulectl/ (capsulectl-actionstate, internal/check), deal/go (capsulectl-deal, the deal packages),
+# plugin/go/ (capsulectl-actionstate, internal/check), deal/go (capsulectl-deal, the deal packages),
 # report/go (capsulectl-book, the report package) and internal/plugin (their shared helpers).
 # One release embeds one core version, so their capsule-evidence/capsulectl and capsule-cli pins
 # agree (plugin/go/scripts/check-core-pins.sh).

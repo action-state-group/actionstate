@@ -1,4 +1,4 @@
-# evidencebook SDK guide
+# actionstate SDK guide
 
 This guide starts with three calls that cover the common case, then walks the SDK as
 six paths, in the order a developer meets them.

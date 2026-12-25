@@ -50,11 +50,11 @@ Requires Go 1.27 or newer. In a new directory:
 
 ```bash
 go mod init example.com/demo
-go get github.com/action-state-group/capsule-evidence/go/store@v0.11.0
+go get github.com/action-state-group/capsule-evidence/go/store@v0.13.1
 ```
 
 Save this as `main.go` in that directory and run `go run .` (it ran as written
-against `capsule-evidence/go` v0.11.0):
+against `capsule-evidence/go` v0.13.1):
 
 ```go
 package main
@@ -171,7 +171,7 @@ specified for each of their cases.
 ## Development
 
 ```bash
-cd test/interop   # the only Go module at the root level; the others are under deal/, report/, capsulectl/ and internal/plugin/
+cd test/interop   # the only Go module at the root level; the others are under deal/, report/, plugin/go/ and internal/plugin/
 gofmt -l .
 go vet ./...
 go test ./...
@@ -208,11 +208,10 @@ corpus's own test. It does the same for a run that files each step under
   checkpointed-local-log with its history) implements the same evidence-layer
   semantics over the Rust Checkpointed Local Log: records, epistemic types,
   links, disclosure, retention, requests and reconcile/close.
-- **Python:** the `capsule-evidencebook` package in this repository
-  ([`python/`](python/), imported as `evidencebook`) implements the book
-  and the evidence request interaction on both sides of it: asking,
-  receiving and responding, with the same records, checkpoints and reply
-  octets as this module. It is on PyPI: `pip install capsule-evidencebook==0.1.0`.
+- **Python:** the `capsule-evidencebook` package has moved, and 0.1.1 is its final release. Install
+  [`capsule-evidence-store`](https://pypi.org/project/capsule-evidence-store/) for the store and
+  [`actionstate-deal`](https://pypi.org/project/actionstate-deal/) for `evidence` and `row_status`
+  ([`deal/python/`](deal/python/)).
 - **Parity vectors** shared across implementations, all checked in CI:
   - `schemas/vendor/epistemic-types.json`: the epistemic type value set
     (`TestEpistemicTypeThreeWayParity`);

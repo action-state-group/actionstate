@@ -292,21 +292,23 @@ class SetUp(unittest.TestCase):
         run = self.run_setup(QUICKSTART_REPO_URL=url, GIT_CONFIG_GLOBAL=str(cfg))
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
-    def test_a_checkout_of_the_old_repository_moves_to_evidencebook(self):
-        """A checkout made when this code lived in evidencebook-skills: same history, so origin is changed, not refused."""
-        url = "https://github.com/action-state-group/evidencebook"
+    def test_a_checkout_under_an_old_name_moves_to_actionstate(self):
+        """A checkout made under an earlier name of this repository: same history, so origin is changed, not refused."""
+        url = "https://github.com/action-state-group/actionstate"
         git("clone", "-q", str(self.origin), str(self.checkout))
-        git("remote", "set-url", "origin", "https://github.com/action-state-group/evidencebook-skills", cwd=self.checkout)
         cfg = self.t / "gitconfig"
         cfg.write_text(f'[url "{self.origin}"]\n\tinsteadOf = {url}\n')
-        run = self.run_setup(QUICKSTART_REPO_URL=url, GIT_CONFIG_GLOBAL=str(cfg))
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertIn("Moving", run.stdout)
-        self.assertEqual(git("config", "remote.origin.url", cwd=self.checkout), url)
+        for name in ("evidencebook", "evidencebook-skills"):
+            with self.subTest(name=name):
+                git("remote", "set-url", "origin", f"https://github.com/action-state-group/{name}", cwd=self.checkout)
+                run = self.run_setup(QUICKSTART_REPO_URL=url, GIT_CONFIG_GLOBAL=str(cfg))
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertIn("Moving", run.stdout)
+                self.assertEqual(git("config", "remote.origin.url", cwd=self.checkout), url)
 
     def test_an_old_checkout_with_changes_of_its_own_keeps_its_origin(self):
         """The address is changed only in a clean checkout: changes of its own stop set-up before anything is touched."""
-        url = "https://github.com/action-state-group/evidencebook"
+        url = "https://github.com/action-state-group/actionstate"
         old = "https://github.com/action-state-group/evidencebook-skills"
         git("clone", "-q", str(self.origin), str(self.checkout))
         git("remote", "set-url", "origin", old, cwd=self.checkout)
