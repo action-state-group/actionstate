@@ -517,7 +517,7 @@ def build() -> dict[str, bytes]:
         "generator": "python/scripts/generate_judgment_extension_vectors.py",
         "schema": SCHEMA,
         "pending_registrations": {
-            "citation_purpose": ["judged_from", "calibrated_against"],
+            "citation_purpose": ["calibrated_against"],
             "capsule_extension_member": [MEMBER],
         },
         "files": [{"path": name, "sha256": sha256_hex(data), "count": json.loads(data).get("count")}

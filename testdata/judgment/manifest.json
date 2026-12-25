@@ -6,7 +6,6 @@
   "schema": "schemas/judgment/judgment-extension-v1.json",
   "pending_registrations": {
     "citation_purpose": [
-      "judged_from",
       "calibrated_against"
     ],
     "capsule_extension_member": [
