@@ -28,7 +28,9 @@ import {
 import { jcs, jsonDigest } from "@action-state-group/agent-action-capsule";
 import { readdirSync } from "node:fs";
 import { TEST_KEYS, sealEvidenceBundle } from "./sealed-bundle.js";
+import { CHECKUP_MANIFEST } from "../../src/checkup-module.js";
 import { HISTORY_SELECTION_MANIFEST } from "../../src/history-selection-module.js";
+import { checkupBundle, RECORD } from "./checkup-bundle.js";
 import { scopeDisclosures } from "../../src/presentation-fragment.js";
 import {
   DEAL_A,
@@ -756,6 +758,70 @@ async function historySelectionPages(): Promise<PageCase[]> {
   ];
 }
 
+/**
+ * The Checkup module (actionstate.checkup/v0, actionstate#3187), registered by
+ * the page's script as the other opt-in module is. A signature that does not
+ * check is refused by the core before the module draws (checkup-module.test.ts).
+ */
+async function checkupPages(): Promise<PageCase[]> {
+  const ENTRY = "checkup/v0";
+  const code =
+    "EvidenceGraph.registerPresentation(EvidenceGraph.checkupModule);";
+  const module = {
+    code,
+    sha256: hex(code),
+    styleSha256: CHECKUP_MANIFEST.executable?.style_sha256 ?? [],
+  };
+  const page = (
+    name: string,
+    bundle: Obj,
+    region: string,
+    lists: CoreLists | null = { ...none, page: ALL_PAGE },
+  ): PageCase => ({
+    name: `${ENTRY} / ${name}`,
+    entry: ENTRY,
+    shape: "bundle",
+    bundle,
+    region,
+    ...(lists === null ? {} : { core: lists }),
+    async html() {
+      const core = await coreRuntime();
+      return emitEvidenceGraphHtml(bundle, core, {
+        coreRuntimeSha256: hex(core),
+        modules: [module],
+        bootstrap: `const OPTIONS = ${escapeJsonForHtmlScript(JSON.stringify({ depth: "L2", audience: "keep", verifierHint: HOST_HINT }))}; window.__drawn = renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, OPTIONS);`,
+      });
+    },
+  });
+  return [
+    page(
+      "a week's counts",
+      await checkupBundle(),
+      '[data-page="checkup"] .tiles',
+    ),
+    page(
+      "no check counts in the record",
+      await checkupBundle({
+        record: Object.fromEntries(
+          Object.entries(RECORD).filter(([k]) => k !== "checks"),
+        ),
+      }),
+      '[data-page="checkup"]',
+    ),
+    // Negative: a check that did not run. The module draws no count over a
+    // checkpoint nobody signed.
+    {
+      ...page(
+        "a checkpoint nobody signed",
+        await checkupBundle({ unsigned: true }),
+        "[data-checkup-state]",
+        null,
+      ),
+      target: "checkpoint-signature claimed by no one",
+    },
+  ];
+}
+
 export async function allPages(): Promise<PageCase[]> {
   return [
     ...v0Pages(),
@@ -766,5 +832,6 @@ export async function allPages(): Promise<PageCase[]> {
     ...contractReportPages(),
     ...(await outcomePages()),
     ...(await historySelectionPages()),
+    ...(await checkupPages()),
   ];
 }
