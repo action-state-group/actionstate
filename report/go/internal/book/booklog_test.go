@@ -567,6 +567,7 @@ func TestRetiredCheckpointAfterMigrationIsRefused(t *testing.T) {
 	require.NoError(t, err)
 	cfg := checkpoint.DefaultRunnerConfig(p.LogID)
 	cfg.Cadence.CadenceEntries = 1
+	cfg.LeafFormat = mmr.LeafFormatCLL02 // what an earlier capsulectl wrote
 	runner, err := checkpoint.NewRunner(cfg, log, signer)
 	require.NoError(t, err)
 	_, err = runner.RunOnce(t.Context(), time.Now().UTC())
