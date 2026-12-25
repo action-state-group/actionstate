@@ -1,0 +1,12 @@
+# Hand-run findings (#3367): the depth control of a full-width receipt page starts at the
+# page's left edge; the Standard History card sets its agreed total apart from its dot.
+history-card-standalone-1280-light
+history-card-standalone-393-light
+history-card-standalone-v6-1280-light
+history-card-standalone-v6-393-light
+receipt-bilateral-1280-dark
+receipt-bilateral-1280-light
+receipt-seller-1280-dark
+receipt-seller-1280-light
+receipt-unilateral-1280-dark
+receipt-unilateral-1280-light
