@@ -107,7 +107,7 @@
     "overview.copied": "Copied",
     "overview.copy-label": "Copy {label}",
     "overview.fold-passed": " · {passed} passed",
-    "overview.fold-outside": " · {n} more failed, shown above",
+    "overview.fold-outside": " · {n} failed, shown above",
     "overview.fold-verifier": " · the verifier reported a failure",
     "overview.fold-failed": " · {failed} failed, {passed} passed"
   }

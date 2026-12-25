@@ -405,12 +405,6 @@ describe.skipIf(executablePath === undefined)(
           await tab.locator("[data-technical-details] details[open]").count(),
         ).toBe(0);
         expect(await tab.locator("[data-record-page]").count()).toBe(0);
-        // The records are folded under their numbered heading (actionstate#3307).
-        await tab
-          .locator("[data-technical-details] > details.cv-over-group")
-          .filter({ has: tab.locator("details.td-rec") })
-          .locator(":scope > summary")
-          .click();
         await rows.locator(":scope > summary").click();
         await tab.locator("[data-record-page]").waitFor();
         expect(await tab.locator("[data-record-page]").count()).toBe(1);

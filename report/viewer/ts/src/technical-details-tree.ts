@@ -474,6 +474,13 @@ function word(
   );
 }
 
+const holdsToggle = (nodes: readonly ChildNode[]): boolean =>
+  nodes.some(
+    (n) =>
+      (n as Element).matches?.("details") === true ||
+      (n as Element).querySelector?.("details") != null,
+  );
+
 // The verifier's reading with anything but a pass in it (capsulectl's, never
 // counted as this page's own check).
 const verifierFailed = (list: Element | null): boolean =>
@@ -654,7 +661,8 @@ export function layoutCheckedOverview(
       : copyTile(doc, word("check-again"), overview.command, "command"));
   if (command !== undefined) box.append(command);
 
-  // Every heading and what follows it folds, closed.
+  // Every heading and what follows it folds, closed. A part with its own
+  // toggles stays open: a page nests two toggles at most.
   for (const heading of [
     ...page.querySelectorAll<HTMLElement>(":scope > h4"),
   ]) {
@@ -667,6 +675,7 @@ export function layoutCheckedOverview(
       body.push(next);
       next = next.nextSibling;
     }
+    if (holdsToggle(body)) continue;
     heading.before(group);
     summary.append(heading);
     // A fold counts its own list, and never says what passed without what
@@ -683,10 +692,13 @@ export function layoutCheckedOverview(
         make(
           "span",
           "cv-over-count",
-          word(own.failed > 0 ? "fold-failed" : "fold-passed", own) +
-            (failed > own.failed
-              ? word("fold-outside", { n: failed - own.failed })
-              : "") +
+          // A list with no failure of its own, on a failed page, says the
+          // failure and no pass.
+          (own.failed > 0
+            ? word("fold-failed", own)
+            : failed > 0
+              ? word("fold-outside", { n: failed })
+              : word("fold-passed", own)) +
             (readingFailed ? word("fold-verifier") : ""),
         ),
       );
@@ -871,6 +883,7 @@ export function layoutLadderOverview(root: HTMLElement): void {
       body.push(next);
       next = next.nextSibling;
     }
+    if (holdsToggle(body)) continue;
     head.before(group);
     summary.append(head);
     group.append(summary, ...body);

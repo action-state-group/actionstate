@@ -95,7 +95,7 @@ describe("the opened checked section leads with the result (actionstate#3307)", 
     expect(summaries).toHaveLength(1);
     expect(total("failed")).toBeGreaterThan(0);
     expect(summaries[0]!.textContent).toBe(
-      ` · ${total("passed")} passed · ${total("failed")} more failed, shown above`,
+      ` · ${total("failed")} failed, shown above`,
     );
     // The section's heading stays first.
     const title = box.parentElement!.querySelector(":scope > h2")!;
@@ -194,7 +194,7 @@ describe("what the overview lifts and counts (actionstate#3307)", () => {
       pageFailed: 1,
     });
     expect(page.querySelector(".cv-over-count")!.textContent).toBe(
-      " · 2 passed · 1 more failed, shown above · the verifier reported a failure",
+      " · 1 failed, shown above · the verifier reported a failure",
     );
     const box = page.querySelector<HTMLElement>("[data-overview]")!;
     expect(box.dataset.failed).not.toBe("0");

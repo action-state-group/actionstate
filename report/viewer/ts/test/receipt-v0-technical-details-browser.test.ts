@@ -226,7 +226,8 @@ describe.skipIf(executablePath === undefined)(
         const line = tab.locator("[data-checked-detail]");
         expect(
           await line.evaluate(
-            (p) => p.previousElementSibling?.querySelector(".td-h") !== null,
+            (p) =>
+              p.previousElementSibling?.matches(".td-h, :has(.td-h)") === true,
           ),
         ).toBe(true);
         expect(await line.getAttribute("data-checked-detail")).not.toBe("");
