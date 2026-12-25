@@ -482,8 +482,8 @@ export function renderCheckupModel(
   }
   // One money line, over the three-letter codes: the first with money paid
   // out, else the first with a sale price (a price is not money received), in
-  // capsulectl's own order. Of money in any other currency the line only says
-  // where to look.
+  // capsulectl's own order. Of money in any other currency, or in none, the
+  // line only says where to look.
   const coded = r.money.filter((m) => isCode(m.currency));
   const paid = coded.filter((m) => m.spent_out_minor > 0);
   const sold = coded.filter((m) => m.sold_for_minor > 0);
@@ -499,7 +499,6 @@ export function renderCheckupModel(
   }
   const elsewhere = r.money.some(
     (m) =>
-      m.currency !== "" &&
       !isCode(m.currency) &&
       m.spent_out_minor + m.refunded_in_minor + m.sold_for_minor > 0,
   );

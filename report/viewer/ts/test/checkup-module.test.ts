@@ -371,6 +371,12 @@ describe("the page", () => {
     },
   );
 
+  it("says where to look for money sealed with no currency", () => {
+    const { L0 } = draw({ ...RECORD, money: [amounts("", 500, 0, 0)] });
+    expect(L0.querySelector(".money")?.textContent).toBe(SEE);
+    expect(panel(L0, "money")).toContain("5.00");
+  });
+
   it("counts only the codes on the money line, and names no other above the trust section", () => {
     const { L0, text } = draw({
       ...RECORD,
