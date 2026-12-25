@@ -659,7 +659,8 @@ def _machine(doc: dict, verify_out: dict, file: str) -> tuple[dict, dict]:
 
 
 def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: list, built_at: str,
-                        sample_deals: tuple[int, str, float | None] | None = None, listing: tuple | None = None) -> dict:
+                        sample_deals: tuple[int, str, float | None] | None = None, listing: tuple | None = None,
+                        backfilled: bool = False) -> dict:
     """The ``history-view/v0`` card page model of a card someone sent (``reader: recipient``, counts only, no deal rows): the
     signed bundle as capsulectl wrote it and capsulectl's own ``verify`` answer for it, bound by the bundle's digest, which the
     viewer checks. The page runs and counts its own checks on the card; the demo adds none. The heading's name is
@@ -681,12 +682,20 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     shows no outcome counts rather than refusing the page. Sent only for a card capsulectl found VALID with its producer
     signature passing and signed by that key alone; otherwise nothing is sent.
 
+    ``backfilled`` is a backfilled buyer's card (cast.BACKFILL): the count goes only while this card's window can hold the
+    samples, and with no split when the card cannot show that it does.
+
     ``held_from`` None is a hosted seller of this demo: it has no local seed record, so only ``sample`` is sent, never
     ``sample_outcomes``, unless the card's window has been shown to have passed the samples
     (:func:`_samples_may_remain`); the viewer then says the history includes sample deals and shows no outcome or dispute totals (Sherlock2, capsule-viewer#1167).
     """
     doc = json.loads(bundle.read_text())
     machine, checks = _machine(doc, verify_out, "card.json")
+    if backfilled and sample_deals:  # judged on this same ``doc``, the one verify answered for
+        present = _bundle_holds_samples(doc)
+        n, signer, held_from = sample_deals
+        # aged out: no count; unsure: labelled, and never split into real and sample outcomes
+        sample_deals = None if present is False else (n, signer, None if present is None else held_from)
     # a name only for a card capsulectl found VALID with its producer signature passing, and with one signing key: an INVALID
     # card's key id is only what its file claims, and a forged card must not be headed with a seller's name
     keys = {r.get("key_id") for r in doc.get("records", [])}
@@ -837,10 +846,9 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
     that was drawn, only when capsulectl found it VALID with its producer signature passing."""
     out = maya.verify(read.file, report_on_fail=True)
     held_from = None
-    if sample_deals is None and seller in BACKFILL:  # a backfilled buyer's card is labelled too (actionstate#3292)
-        present = _bundle_holds_samples(json.loads(read.file.read_text()))  # the file drawn, not what was read earlier
-        sample_deals = None if present is False else BACKFILL[seller]
-        hosted = hosted or present is None  # unsure: labelled, and never split into real and sample outcomes
+    backfilled = sample_deals is None and seller in BACKFILL  # a backfilled buyer's card is labelled too (actionstate#3292)
+    if backfilled:
+        sample_deals = BACKFILL[seller]
     if sample_deals and not hosted:  # a hosted seller has no seed record here: received_card_input reads its card
         try:
             held_from = _sample_boundary(seller)
@@ -849,7 +857,7 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
     view = received_card_input(read.file, out, seller=seller, deals=deals,
                                sample_deals=((sample_deals, read.signer, held_from)
                                              if sample_deals and (hosted or held_from is not None) else None),
-                               built_at=_card_time(read.file), listing=listing)
+                               built_at=_card_time(read.file), listing=listing, backfilled=backfilled)
     if on_drawn and out["verdict"] == "VALID" and (out.get("producer_signatures") or {}).get("status") == "pass":
         on_drawn(json.loads(view["machine"]["text"]))
     named, listed = view["holder"].get("name"), view["holder"].get("listed_name")
