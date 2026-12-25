@@ -373,8 +373,8 @@ LAYOUT = ["osascript", "-e", 'tell application "System Events" to tell process "
 
 #: What osascript says when the terminal may not script System Events or use Accessibility yet.
 _NOT_ALLOWED = ("-1719", "-1743", "-25211", "not allowed", "assistive access")
-GRANT = ("Turn on your terminal app in System Settings, Privacy & Security, "
-         "Accessibility, and allow it to control System Events when macOS asks. ")
+GRANT = ("Turn on your terminal app in System Settings, Privacy & Security, Accessibility, and under Automation "
+         "(System Events), or allow it to control System Events when macOS asks. ")
 MANUAL = ("Then click {buyer}'s window and run the line below to tile again (no new windows), or tile by hand: "
           "Window, Move & Resize, then Quarters under Arrange (the Quarters above Top Left is only a heading).")
 

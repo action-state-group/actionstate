@@ -1,0 +1,1 @@
+- ARD demo: the message for a failed window tiling names the Automation permission too, and RUNBOOK-B.md gives scenario B's amounts and questions as the screens print them (actionstate#3372, #3376).
