@@ -142,6 +142,7 @@ Runs 2 to 14 are written for the main run (the dollar run, no `--rail` in steps 
 - You have 10 minutes to type an answer (5 minutes if it is a form). After that, no answer counts as no (for a payment, nothing is paid): ask for the step again. A typed question does not tell you it timed out until you type again.
 - Only your own answer counts: the window's agent cannot answer the question for you. Run these steps yourself: an agent with screen control could type an answer itself.
 - Times: the chat and your own pages show this Mac's time zone. A page that is a copy made to send to someone else, such as a seller's card that you received, shows UTC, by the viewer's design, so the same moment can read two ways.
+- Records are time-stamped on a schedule, once a minute. A step that needs its records stamped (ordering, saying you received it, a dispute and the adjudicator's steps, a card or a receipt) waits for the next stamp, so it can take about a minute longer: wait for the answer.
 - A receipt or card page opens in your browser. If Maya prints a file path instead ("written (not opened): <path>", or "written (not opened, because opening pages is turned off here): <path>"), open that path in your browser.
 
 ### Run 1. Maya's window: the opening line
@@ -342,7 +343,7 @@ Show your receipt.
 
 ### Shut down and reset (after Run 16)
 
-Do this even when you stop for now: each open seller window sends Action State's witness a routine time-stamp about once a minute.
+Do this when you are finished, even if you stop for now: each open seller window keeps sending Action State's witness a routine time-stamp about once a minute, however long it sits idle.
 
 ```
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset --end-of-run)
