@@ -7,9 +7,7 @@
 # edited and the downgraded copy (see the deal-receipt-edited case for why
 # the plugin's verb). The deal is the synthetic retail-checkout demo. Until the plugins
 # left capsule-cli (capsule-cli#326) this was the second half of its
-# scripts/check-html-render.sh; the page-check helpers are still capsule-cli's
-# (scripts/lib/page-checks.sh), read from the module this plugin builds
-# against.
+# scripts/check-html-render.sh; the page-check helpers are scripts/lib/page-checks.sh.
 #
 #   scripts/check-deal-pages.sh            # uses CAPSULECTL if set, else builds
 #
@@ -22,15 +20,11 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The x-deal-v0 profile's example materiality predicate: this module's own
 # dealprofile/x-deal-v0 (it was the root module's before evidencebook#1293).
 neutral="$root/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
-# The page-check helpers are in the capsule-cli staging folder of this repository
-# (evidencebook#1917), two levels up from this module.
-core="$(cd "$root/../../capsule-cli" && pwd)"
-[[ -f "$core/scripts/lib/page-checks.sh" ]] || { echo "the page-check helpers were not found in $core" >&2; exit 2; }
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 export XDG_CONFIG_HOME="$work/config"
 # shellcheck source=/dev/null
-source "$core/scripts/lib/page-checks.sh"
+source "$root/scripts/lib/page-checks.sh"
 
 # The reasons the page names for the checks it did not run: the parenthesised
 # codes of its banner detail. A page whose records and checkpoint verify runs

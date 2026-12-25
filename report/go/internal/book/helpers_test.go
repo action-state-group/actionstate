@@ -124,15 +124,13 @@ func writeJSON(t *testing.T, body string) string {
 	return path
 }
 
-// coreDir is the capsule-cli staging folder of this repository (its schemas
-// and vectors are read, never written), found from this file's own path: the
-// folder holds what has not moved yet (evidencebook#1917).
-var coreDir = sync.OnceValue(func() string {
+// reportDir is this module's folder, report/go, found from this file's own path.
+var reportDir = sync.OnceValue(func() string {
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
-		panic("runtime.Caller: no file for coreDir")
+		panic("runtime.Caller: no file for reportDir")
 	}
-	return filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "capsule-cli")
+	return filepath.Join(filepath.Dir(file), "..", "..")
 })
 
 // installed is capsulectl with the book and deal plugins installed, as an operator has

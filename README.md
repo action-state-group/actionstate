@@ -18,7 +18,7 @@ answer for what those agents did. Records are
 ## Install
 
 On macOS (Apple silicon) or Linux (amd64 or arm64), with `git`, `curl`, `jq`,
-`python3` 3.10 or later (with `venv`), `shasum` and `tar`:
+`python3` 3.10 or later (with `venv`), `shasum` and `tar`. Intel Macs and Windows are not planned.
 
 ```bash
 f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"

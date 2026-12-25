@@ -29,7 +29,7 @@ grepcheck() {
 }
 grepcheck -E "$old" -- . "${excl[@]}"
 # capsule-cli's skill folder skills/capsulectl and its links to capsule-evidence's capsulectl/ folder are not this launcher's.
-grepcheck -P "$dir" -- . "${excl[@]}" ':!capsule-cli/cmd/skillgen' ':!capsule-cli/docs/CHECK-PLUGIN.md' ':!capsule-cli/docs/PR-CAPSULE-PROFILE.md' ':!capsule-cli/skills' ':!capsule-cli/README.md'
+grepcheck -P "$dir" -- . "${excl[@]}" ':!capsule-cli/cmd/skillgen' ':!capsule-cli/skills'
 grepcheck -P "$bare" -- '*.sh' '*.yml' '*.yaml' "${excl[@]}"
 if [ -e capsulectl/go.mod ]; then
   echo "capsulectl/go.mod exists: the launcher module lives in plugin/go"

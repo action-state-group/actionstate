@@ -79,7 +79,7 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 var digest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 // validInput holds the contract's required members and types (capsule-cli
-// schemas/check-plugin-input-v0.json); unknown members are refused by the
+// deal/go/checkplugin/check-plugin-input-v0.json); unknown members are refused by the
 // decoder.
 func validInput(in cli.CheckInput) error {
 	switch {

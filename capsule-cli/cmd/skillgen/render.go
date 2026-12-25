@@ -209,7 +209,7 @@ a service or a person. It never touches a real profile or a real CLL. It is a
 contributor check, run after any change to the verb surface or the emission
 mechanism: it builds ` + "`capsulectl`" + ` from a source checkout, so it needs Go
 and this repository. Using the skill needs neither: install a release binary
-and this skill from the same tag (the repository README, "Agent skill").`
+and this skill from the same tag.`
 }
 
 func referenceSection(spec Spec) string {

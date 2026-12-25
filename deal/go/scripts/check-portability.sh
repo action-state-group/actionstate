@@ -32,16 +32,10 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The x-deal-v0 profile's example materiality predicate: this module's own
 # dealprofile/x-deal-v0 (it was the root module's before evidencebook#1293).
 neutral="$root/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
-# The page-check helpers are in the capsule-cli staging folder of this repository
-# (evidencebook#1917), two levels up from this module.
-core="$(cd "$root/../../capsule-cli" && pwd)"
-[[ -f "$core/scripts/lib/page-checks.sh" ]] || { echo "the page-check helpers were not found in $core" >&2; exit 2; }
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-# The page-check helpers are capsule-cli's, read from the module this plugin
-# builds against.
 # shellcheck source=/dev/null
-source "$core/scripts/lib/page-checks.sh"
+source "$root/scripts/lib/page-checks.sh"
 find_chrome || { echo "check-portability: no Chrome or Chromium found (set CHROME)" >&2; exit 2; }
 # render PAGE, in place of page-checks.sh's: a packed page (evidencebook#2102) draws after it has loaded, so a
 # --dump-dom under a time budget can come before it is drawn. judge/tests/dump_dom.py waits for the page's own

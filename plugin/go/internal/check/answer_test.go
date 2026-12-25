@@ -318,9 +318,9 @@ func TestRunCrashesOnWhatIsNotTheContract(t *testing.T) {
 	}
 }
 
-// The contract's own vectors, from the staging folder capsule-cli's code was imported into (evidencebook#1917).
+// The contract's own vectors (deal/go/checkplugin).
 func TestContractInputVectors(t *testing.T) {
-	dir := filepath.Join("..", "..", "..", "..", "capsule-cli", "schemas", "check-plugin-vectors")
+	dir := filepath.Join("..", "..", "..", "..", "deal", "go", "checkplugin", "check-plugin-vectors")
 	for _, name := range []string{"input-minimal.json", "input-with-payload-and-context.json"} {
 		raw, err := os.ReadFile(filepath.Join(dir, name))
 		require.NoError(t, err, name)

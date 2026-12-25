@@ -13,15 +13,13 @@ import (
 	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 )
 
-// coreDir is the capsule-cli staging folder of this repository (its schemas
-// and vectors are read, never written), found from this file's own path: the
-// folder holds what has not moved yet (evidencebook#1917).
-var coreDir = sync.OnceValue(func() string {
+// checkPluginDir is deal/go/checkplugin, the check-plugin schemas and vectors, found from this file's own path.
+var checkPluginDir = sync.OnceValue(func() string {
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
-		panic("runtime.Caller: no file for coreDir")
+		panic("runtime.Caller: no file for checkPluginDir")
 	}
-	return filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "capsule-cli")
+	return filepath.Join(filepath.Dir(file), "..", "..", "checkplugin")
 })
 
 // installed is capsulectl with the deal plugin installed, as an operator has
