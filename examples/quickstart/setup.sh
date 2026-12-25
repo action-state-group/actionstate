@@ -42,7 +42,11 @@ say() { printf '%s\n' "$*"; }
 # equal; any other URL stays as written behind "url:", so no path can read as a GitHub repository (a stand-in in the tests)
 repo_id() {
   local re='^(https://github\.com/|ssh://git@github\.com/|git@github\.com:)([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$'
-  if [[ $1 =~ $re ]]; then printf 'github:%s/%s\n' "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]%.git}"
+  if [[ $1 =~ $re ]]; then
+    local owner=${BASH_REMATCH[2]} name=${BASH_REMATCH[3]%.git}
+    # this repository's earlier name, which GitHub redirects: a checkout under it keeps its own URL
+    [ "$owner/$name" != action-state-group/evidencebook ] || name=actionstate
+    printf 'github:%s/%s\n' "$owner" "$name"
   else printf 'url:%s\n' "$1"; fi
 }
 stop() {
@@ -86,21 +90,16 @@ own_checkout() {
   [ -z "$(git -C "$dir" status --porcelain --untracked-files="$untracked")" ] \
     || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
 }
-# move_origin <folder> <url>: a checkout made when this code lived in evidencebook-skills, or when this repository was
-# named evidencebook, has that name as origin; the history is the same, so only the address changes (the move is said,
-# then own_checkout checks as usual)
+# move_origin <folder> <url>: a checkout made when this code lived in evidencebook-skills has that repository as origin;
+# this repository holds the same history, so only the address changes (the move is said, then own_checkout checks as usual)
 move_origin() {
   local dir=$1 url=$2 origin
   [ -e "$dir/.git" ] || return 0
   origin=$(git -C "$dir" config --get-all remote.origin.url 2>/dev/null) || return 0
-  case $(repo_id "$origin") in
-    github:action-state-group/evidencebook | github:action-state-group/evidencebook-skills) ;;
-    *) return 0 ;;
-  esac
-  [ "$(repo_id "$url")" = "github:action-state-group/actionstate" ] || return 0
+  [ "$(repo_id "$origin")" = "github:action-state-group/evidencebook-skills" ] || return 0
   [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
     || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
-  say "Moving $dir to $url (the repository is named actionstate now) ..."
+  say "Moving $dir to $url (evidencebook-skills is part of actionstate now) ..."
   git -C "$dir" remote set-url origin "$url" || stop "could not change origin of $dir. Move it aside, then run this again."
 }
 checkout_step() {
