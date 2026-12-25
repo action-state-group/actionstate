@@ -5,6 +5,7 @@ package deal
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -57,8 +58,8 @@ func TestDealSample(t *testing.T) {
 		name  string
 		wants []string
 	}{
-		{"pay", []string{"PASSED", "met   r02-ordinary-purchase", "already paid it once", "a shop you have not paid before also asks", "That limit is the sample's, not yours."}},
-		{"over-limit", []string{"NEEDS APPROVAL", "That limit is the sample's, not yours.", "asks  r05-spending-limits#per_purchase: over the sample's $50 per-order limit"}},
+		{"pay", []string{"PASSED", "$30 at Lamp Shop (lamp.example) for a desk lamp: within the sample's limit of $50", "met   r02-ordinary-purchase", "already paid it once", "a shop you have not paid before also asks", "That limit is the sample's, not yours."}},
+		{"over-limit", []string{"NEEDS APPROVAL", "$60 at Lamp Shop (lamp.example) for a desk lamp: over the sample's limit of $50", "That limit is the sample's, not yours.", "asks  r05-spending-limits#per_purchase: over the sample's $50 per-order limit"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			out, err := invoke(t, "", "deal", "sample", c.name)
@@ -105,24 +106,42 @@ func TestDealSampleNotShownWhenNotAsScripted(t *testing.T) {
 	}
 }
 
-// The install is in place only while the program the profile pins is there,
-// unchanged.
+// The install is in place only while the programs the profile pins are there,
+// unchanged: the pinned one, and behind the adapter the inner pin's.
 func TestDealSampleInstalled(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
+	t.Setenv("CAPSULECTL_PLUGIN_ROOTS", "")
 	assert.False(t, sampleInstalled(), "no profile")
-	program := filepath.Join(home, "checker")
-	require.NoError(t, os.WriteFile(program, []byte("one"), 0o700))
+	root := filepath.Join(home, ".local", "lib", "capsulectl", "plugins")
+	require.NoError(t, os.MkdirAll(root, 0o700))
+	write := func(name, body string) (string, string) {
+		path := filepath.Join(root, name)
+		require.NoError(t, os.WriteFile(path, []byte(body), 0o700))
+		sum := sha256.Sum256([]byte(body))
+		return path, hex.EncodeToString(sum[:])
+	}
+	adapter, adapterSum := write("capsulectl-deal", "adapter")
+	inner, innerSum := write("inner", "inner")
+	pinBody, err := json.Marshal(map[string]any{"command": []string{inner}, "sha256": innerSum})
+	require.NoError(t, err)
+	innerPin, innerPinSum := write("rules-check.json", string(pinBody))
 	p, _ := profileFixture(t)
 	p.Name = "deal"
-	p.RulesChecker.Command = []string{program}
-	sum := sha256.Sum256([]byte("one"))
-	p.RulesChecker.SHA256 = hex.EncodeToString(sum[:])
+	p.RulesChecker.Protocol = "check-plugin/v0"
+	p.RulesChecker.Command = []string{adapter, checkAdapterName, "--inner-pin", innerPin, "--inner-pin-sha256", innerPinSum}
+	p.RulesChecker.SHA256 = adapterSum
 	require.NoError(t, cli.SaveProfile(p, false))
 	assert.True(t, sampleInstalled())
-	require.NoError(t, os.WriteFile(program, []byte("two"), 0o700))
-	assert.False(t, sampleInstalled(), "changed")
-	require.NoError(t, os.Remove(program))
-	assert.False(t, sampleInstalled(), "missing")
+
+	for name, change := range map[string][2]string{"the adapter": {"capsulectl-deal", "adapter"}, "the inner program": {"inner", "inner"}, "the inner pin": {"rules-check.json", string(pinBody)}} {
+		path := filepath.Join(root, change[0])
+		write(change[0], "changed")
+		assert.False(t, sampleInstalled(), "%s changed", name)
+		require.NoError(t, os.Remove(path))
+		assert.False(t, sampleInstalled(), "%s missing", name)
+		write(change[0], change[1])
+		require.True(t, sampleInstalled(), "%s restored", name)
+	}
 }

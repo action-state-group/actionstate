@@ -5,9 +5,7 @@ package deal
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	_ "embed"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -107,19 +105,30 @@ func sampleCommand(use, short string, amount int) *cobra.Command {
 }
 
 // sampleInstalled is whether the reader's `deal` profile pins a check, as the
-// install leaves it (skills/deal/references/setup.md), and that program is
-// still the pinned one: a missing or changed one checks nothing.
+// install leaves it (skills/deal/references/setup.md), and the programs it
+// runs are still the pinned ones: the pinned program and, behind
+// `check-adapter`, the inner pin's. A missing or changed one checks nothing.
 func sampleInstalled() bool {
 	p, err := cli.LoadProfile("deal")
-	if err != nil || len(p.RulesChecker.Command) == 0 {
+	if err != nil || !stillPinned(p.RulesChecker) {
 		return false
 	}
-	data, err := os.ReadFile(p.RulesChecker.Command[0])
-	if err != nil {
+	command := p.RulesChecker.Command
+	if len(command) < 2 || command[1] != checkAdapterName {
+		return true
+	}
+	inner, err := adapterInnerPin(command)
+	return err == nil && stillPinned(inner)
+}
+
+// stillPinned is whether the pin's program is one a check would run.
+func stillPinned(pin cli.ProfileRulesChecker) bool {
+	if len(pin.Command) == 0 {
 		return false
 	}
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:]) == p.RulesChecker.SHA256
+	_, sum, cleanup, err := privateExecutableCopy(pin.Command[0])
+	defer cleanup()
+	return err == nil && sum == pin.SHA256
 }
 
 // sampleClosing says what the sample does not do on this computer (the
@@ -342,8 +351,12 @@ func sampleText(amount int, checked sampleChecked, closing string) (string, erro
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "DEMO SAMPLE: no payment is made. Checked by the Terms Pack %s.\n\n", r.RulesetID)
-	fmt.Fprintf(&b, "%s\nThe sample asked to check $%d at Lamp Shop (lamp.example) for a desk lamp, under the sample's limit of $%d per order. That limit is the sample's, not yours.\n\n",
-		result, amount/100, sampleLimit/100)
+	side := "within"
+	if want == "pause" {
+		side = "over"
+	}
+	fmt.Fprintf(&b, "%s\nThe sample asked to check $%d at Lamp Shop (lamp.example) for a desk lamp: %s the sample's limit of $%d per order. That limit is the sample's, not yours.\n\n",
+		result, amount/100, side, sampleLimit/100)
 	for _, f := range r.Findings {
 		switch f.Verdict {
 		case "pass":
