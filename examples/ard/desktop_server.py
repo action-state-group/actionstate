@@ -2391,6 +2391,8 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | 
         deal.price_msat = got.purchase.total_cents  # cents on the dollar run
         _on_rail(s, key, got)
         _open_deal(s, deal, key, product)
+        if hasattr(s.maya, "ordered"):  # a return is of this item
+            s.maya.ordered(deal.deal_id, seller_b.catalog()[key][product or _b_product(key)]["title"])
     print("\n".join(got.lines))
 
 
@@ -2660,9 +2662,10 @@ def ard_claim_warranty(seller: str, battery_pct: int) -> None:
 
 
 @_tool(*_B_BUYER)
-def ard_return_item(seller: str, condition: str) -> None:
-    """Return the item on the deal paid to ``seller``, as ``used`` or ``unused`` (what the person says it is). The
-    return is an event on that deal: the shop records it received, and the two records pair on the History card.
+def ard_return_item(seller: str, condition: str, words: str) -> None:
+    """Return the item on the deal paid to ``seller``, as ``used`` or ``unused`` (what the person says it is).
+    ``words`` is what the person said, copied exactly, never written for them; they must say used or unused: if the
+    person did not, ask them first. The return is an event on that deal: the shop records it received, and the two records pair on the History card.
     Returns stay free; only returns both sides record as used count toward a shop's used-returns rule."""
     s = session()
     key = _seller_key(seller)
@@ -2671,7 +2674,8 @@ def ard_return_item(seller: str, condition: str) -> None:
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is paid in this window. Nothing was sent.")
     try:
         buyer_b.return_item(s.home, s.maya, deal, seller_b.catalog()[key][getattr(deal, "product", None) or _b_product(key)]["title"],
-                            SELLERS[key]["label"], condition, print, payee=buyer.payee(BUYER, key))
+                            SELLERS[key]["label"], condition, print, payee=buyer.payee(BUYER, key),
+                            said=words)
     except pt.Refused as exc:
         raise Said(f"{exc}.") from None
 

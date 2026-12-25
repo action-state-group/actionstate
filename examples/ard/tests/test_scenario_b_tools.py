@@ -26,6 +26,8 @@ def _assessed(price_msat: int, verdict: str = "GO"):
                           "price_msat": price_msat, "verdict": verdict})()
 
 
+WORDS = "Please return it, I used it."
+
 @pytest.fixture
 def becket(world, monkeypatch):  # noqa: F811
     home, p, sellers = world
@@ -528,7 +530,7 @@ def test_a_used_return_on_a_paid_deal_runs_end_to_end(becket, monkeypatch, rail,
     """Run 16 of RUNBOOK-B: the return is checked against the payee the deal was paid to, so it is not held as another shop's."""
     s, _ = becket
     _paid_dock(s, monkeypatch, rail, payee)
-    out = ds.ard_return_item("Tallbrook", "used")
+    out = ds.ard_return_item("Tallbrook", "used", WORDS)
     assert "return sent to the seller, as used" in out and "the seller recorded it received" in out, out
 
 
@@ -536,6 +538,6 @@ def test_a_return_to_a_different_payee_is_still_held_and_sends_nothing(becket, m
     s, _ = becket
     _paid_dock(s, monkeypatch, "fake", _website)
     monkeypatch.setattr(buyer, "payee", lambda me, seller: {"domain": "elsewhere.example", "profile_id": "elsewhere.example"})
-    out = ds.ard_return_item("Tallbrook", "used")
+    out = ds.ard_return_item("Tallbrook", "used", WORDS)
     assert out.startswith("REFUSED:") and "not one of the options the check offered: hold" in out, out
     assert "return sent" not in out and not s.maya.notes(ds.buyer_b.RETURN_SENT)

@@ -11,7 +11,7 @@ import _e2ewitness
 import buyer
 import desktop_server as ds
 import party as pt
-from test_scenario_b_tools import _paid_dock, _website, becket, world  # noqa: F401
+from test_scenario_b_tools import WORDS, _paid_dock, _website, becket, world  # noqa: F401
 
 ARD = Path(__file__).resolve().parents[1]
 
@@ -21,16 +21,17 @@ def test_a_return_under_another_shop_id_is_the_persons_to_answer(becket, monkeyp
     _paid_dock(s, monkeypatch, "fake", _website)
     # another shop on the same main domain: the check still offers to go on, so only the demo's own rule stops it
     monkeypatch.setattr(buyer, "payee", lambda me, seller: {"domain": "tallbrook.yzhang.io", "profile_id": "sparrow.yzhang.io"})
-    out = ds.ard_return_item("Tallbrook", "used")
+    out = ds.ard_return_item("Tallbrook", "used", WORDS)
     assert out.startswith("REFUSED:") and "Nothing was returned" in out and "What changed: " in out, out
     assert "Profile changed since first contact (tallbrook.yzhang.io → sparrow.yzhang.io)" in out and "Confirm your order" not in out and ".." not in out, out
     assert "return sent" not in out
     assert not s.maya.notes(ds.buyer_b.RETURNED) and not s.maya.notes(ds.buyer_b.RETURN_SENT)
 
 
-def test_a_return_of_another_item_is_the_persons_to_answer(becket, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("rail", ["ucp", "fake"])
+def test_a_return_of_another_item_is_the_persons_to_answer(becket, monkeypatch, rail):  # noqa: F811
     s, _ = becket
-    _paid_dock(s, monkeypatch, "fake", _website)
+    _paid_dock(s, monkeypatch, rail, _website)
     deal = s.deals[-1]
     with pytest.raises(pt.Refused, match="Nothing was returned"):
         s.maya.perform_return(deal.deal_id, "return_used", "A different thing", "Tallbrook", "I am returning it.",
@@ -42,16 +43,26 @@ def test_the_page_after_a_return_names_no_change(becket, world, monkeypatch, rai
     """The return's check carries the deal's own price, rail and refundability (#3175)."""
     s, _ = becket
     _paid_dock(s, monkeypatch, rail, _website)
-    assert "return sent to the seller" in ds.ard_return_item("Tallbrook", "used")
+    assert "return sent to the seller" in ds.ard_return_item("Tallbrook", "used", WORDS)
     s.maya.stamp()  # a report rests on a checkpoint
     out = s.maya.tmp("page.html")
     s.maya.run("report", "--deal", s.deals[-1].deal_id, "--html", out)
     assert "changed since it was agreed" not in Path(out).read_text()
+    assert "confirming a commitment" not in Path(out).read_text()  # the return asked for no check, so no pause
     shop = world[2]["tallbrook"].p
     shop.stamp()
     out = shop.tmp("page.html")
     shop.run("report", "--deal", s.deals[-1].deal_id, "--html", out)
     assert "changed since it was agreed" not in Path(out).read_text()
+
+
+def test_a_return_needs_the_persons_words_naming_the_condition(becket, monkeypatch):  # noqa: F811
+    s, _ = becket
+    _paid_dock(s, monkeypatch, "fake", _website)
+    for words in ("", "Please send it back.", "I have not used it, send it back."):
+        out = ds.ard_return_item("Tallbrook", "used", words)
+        assert out.startswith("REFUSED:") and "used" in out and "return sent" not in out, out
+    assert not s.maya.notes(ds.buyer_b.RETURNED) and not s.maya.notes(ds.buyer_b.RETURN_SENT)
 
 
 def test_a_held_check_leaves_the_recorded_terms_until_it_is_approved(becket, monkeypatch):  # noqa: F811

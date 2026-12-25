@@ -213,7 +213,15 @@ answers, as `seen` names a record).
 
 - **A return** is a `perform` on the deal it returns from, sealed after the agreement. Only the
   buyer seals a return, in its deal book: `act` `return_used` or `return_unused`, the condition
-  it states (`observed` keeps its meaning, how the act was observed). Only the seller seals a
+  it states (`observed` keeps its meaning, how the act was observed). A return or a receipt MAY cite no `check`
+  (section 8), except that a buyer's return which changes the shop, the address or a fee cites one. A receipt
+  with no `check` states what the seller found and needs nothing more. A buyer's return with no `check` rests on
+  the buyer's own words: a `message` record of theirs (`from` `user`) in the deal's journal, sealed after the
+  agreement and before the return, that plainly states the condition ("used", "I used it, return it"). For
+  anything less plain, the producer asks again. The return carries that message's `content_commitment` as its
+  `detail_commitment`, and one message covers one return. The producer (`capsulectl deal perform`) checks the
+  message. It cannot see a changed shop, address or fee, so the buyer's agent must run the check for those. The
+  record checks test none of this. Only the seller seals a
   receipt, in its own: `act` `return_received_used` or `return_received_unused`, the condition it
   found (`capsulectl deal perform --act`). Neither changes the agreement or a row. Whichever
   side records second names, in `answers` (`--answers`), the record id of the other side's record
@@ -597,7 +605,8 @@ sender's word.
 ## 8. Authorization of acts
 
 An act is a deal-book `perform` or `settle` that cites, in `check`, the check in its author's
-journal that it rests on. A payer leg always cites one. x-deal-v0's authorization conditions
+journal that it rests on. A payer leg always cites one. A `perform` whose `act` is a return or a
+receipt (section 5, "A return") MAY cite none; every other `perform` a producer writes cites one. x-deal-v0's authorization conditions
 (x-deal-v0 §6, rules 5 and 6) hold unchanged, with that citation in place of v0's
 `authorized_by`: the check is of the act's action (`pay` for a payment leg, `cancel` for a leg
 that `reverses`, `commit` for a `perform`) and serves the act's deal; its verdict does not deny;

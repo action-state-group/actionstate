@@ -1310,6 +1310,24 @@ def test_scenario_b_story(tmp_path_factory):
             out = window("sparrow", ds.ard_seller_activity)
             assert "The adjudicator ruled against you" in out and f"It orders you to make a repair by {shown_due}." in out, out
             assert screens_no_refund() not in out
+            # Act 3, Run 16: the dock goes back on the person's own words, under the real rules that asked at Run 7
+            mp.setattr(ds, "ROLE", "becket")
+            out = tool(ds.ard_return_item, "Tallbrook", "used", "Used. Return it.")
+            assert "return sent to the seller, as used" in out and "the seller recorded it received" in out, out
+            mp.setattr(ds, "ROLE", "tallbrook")
+            out = watch("tallbrook", lambda got: "Becket returned the item" in got)
+            assert "your shop recorded it received, used" in out, out
+            mp.setattr(ds, "ROLE", "becket")
+            # Run 17: Tallbrook's offer changes once Becket's card counts the return: a card states its time to the
+            # minute, so one taken in the minute the return was stamped does not count it yet
+            until = time.monotonic() + 240
+            while True:
+                time.sleep(20)
+                out = tool(ds.ard_ask_offer, "Tallbrook")
+                if "used returns 2" in out or time.monotonic() > until:
+                    break
+            assert "used returns 2" in out and "returns (days) 14" in out, out
+            assert "we refund after inspecting the item, not at drop-off" in out, out
             # two deals with distinct ids, and nothing a person saw scores anyone
             deals = {d.deal_id for d in ds.session().deals}
             assert len(deals) == 2
