@@ -1,9 +1,0 @@
-.planning/
-.env
-.env.*
-*.test
-coverage.out
-/capsulectl
-/capsule
-.DS_Store
-__pycache__/

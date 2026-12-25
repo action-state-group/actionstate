@@ -562,7 +562,7 @@ var (
 	allowlistErr  error
 )
 
-// builtAllowlist is capsule-cli's example check plugin, built once.
+// builtAllowlist is the example check plugin, built once.
 func builtAllowlist(t *testing.T) string {
 	t.Helper()
 	allowlistOnce.Do(func() {
@@ -592,10 +592,10 @@ func runPlugin(t *testing.T, args []string, input []byte) ([]byte, error) {
 	return out.Bytes(), err
 }
 
-// vectorInputs are capsule-cli's check-plugin input vectors (schemas/check-plugin-vectors).
+// vectorInputs are the check-plugin input vectors (checkplugin/check-plugin-vectors).
 func vectorInputs(t *testing.T) map[string][]byte {
 	t.Helper()
-	dir := filepath.Join(coreDir(), "schemas", "check-plugin-vectors")
+	dir := filepath.Join(checkPluginDir(), "check-plugin-vectors")
 	files, err := filepath.Glob(filepath.Join(dir, "input-*.json"))
 	require.NoError(t, err)
 	require.NotEmpty(t, files, "the contract's input vectors")
@@ -621,7 +621,7 @@ func adapterInput(t *testing.T, approved *dealRules) []byte {
 	return in
 }
 
-// Both plugins, capsule-cli's example and the deal's adapter over the existing
+// Both plugins, the example and the deal's adapter over the existing
 // checker, are run as executables on the same check-plugin/v0 inputs, and both
 // answer with a conforming answer.
 func TestBothPluginsAnswerTheSameCases(t *testing.T) {
@@ -682,7 +682,7 @@ func TestBothPluginsAnswerTheSameCases(t *testing.T) {
 	assert.Equal(t, "payload_digest_mismatch", answer.Reasons[0].Code)
 }
 
-// capsule-cli's example plugin gates a real deal send through the contract.
+// The example plugin gates a real deal send through the contract.
 func TestContractAllowlistPluginGatesASend(t *testing.T) {
 	for name, c := range map[string]struct {
 		args    []string

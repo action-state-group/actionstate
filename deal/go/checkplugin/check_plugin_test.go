@@ -80,10 +80,10 @@ func TestCheckPluginVectors(t *testing.T) {
 // own skill.
 func TestCheckPluginBaseSkillCarriesTheOneLine(t *testing.T) {
 	for _, f := range []string{"SKILL.md", "AGENTS.md"} {
-		b, err := os.ReadFile(filepath.Join("..", "skills", "capsulectl", f))
+		b, err := os.ReadFile(filepath.Join("..", "..", "..", "capsule-cli", "skills", "capsulectl", f))
 		require.NoError(t, err)
 		assert.Contains(t, string(b), "it runs the installed check if there is one and records the answer and the action", f)
 	}
-	_, err := os.Stat("../../deal/go/examples/check-allowlist/SKILL.md")
+	_, err := os.Stat("../examples/check-allowlist/SKILL.md")
 	assert.NoError(t, err, "the example plugin ships its own skill")
 }

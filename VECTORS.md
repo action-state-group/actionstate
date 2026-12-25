@@ -36,6 +36,7 @@ repository runs there, over its own copy of the set.
 | Path | What it is | Owning spec | Pinned commit | Read by |
 |---|---|---|---|---|
 | `report/go/testdata/presentation/` | report pages `capsulectl book report build` writes, with their bundles | presentation contract v0 | capsule-cli `cli/testdata/presentation/`, last changed at `62d569d79b23b56a874c8db9ad8f9c1e159095de` | `report/example_test.go` (`ExampleBuild`), `report/report_test.go` |
+| `deal/go/checkplugin/check-plugin-vectors/` | check-plugin inputs, results and invalid results | `check-plugin/v0` (capsule-evidence `capsulectl/docs/CHECK-PLUGIN.md`) | moved from `capsule-cli/schemas/` (#3310) | `check_plugin_test.go`, `answer_test.go` |
 | `report/go/testdata/book-form-bundle.json` | a book-form Result-root bundle as `disclose` writes it | Evidence Bundle v2; Evidence Result v0 | this repository's `report/go/scripts/bookdemo/testdata/own-capsule-bundle.json`, byte for byte | `ExampleSealPage` |
 | `report/go/testdata/incomplete-payload-bundle.json` | a payload-form bundle with no checkpoint or producer signatures | Evidence Bundle v2 | this repository's `report/go/internal/book/testdata/result/result-root-bundle.sealed.json`, byte for byte | `report/report_test.go` (`TestBuildRendersNothingForAnIncompleteBundle`) |
 

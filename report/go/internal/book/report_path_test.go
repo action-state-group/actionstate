@@ -20,7 +20,7 @@ const reportExampleHeading = "## Example: a self-checking report of records you 
 // copies it: the first bash block under its heading.
 func readmeReportScript(t *testing.T) string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(coreDir(), "README.md"))
+	raw, err := os.ReadFile(filepath.Join(reportDir(), "README.md"))
 	require.NoError(t, err)
 	readme := string(raw)
 	start := strings.Index(readme, reportExampleHeading)
