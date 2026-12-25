@@ -706,9 +706,53 @@ def test_a_component_replace_directive_fails(tmp_path):
     assert len(errs) == 1 and "replaced" in errs[0]
 
 
-def test_a_newer_component_pin_off_main_fails(tmp_path):
-    errs = _run(tmp_path, *_component(tmp_path, viewer="v0.33.1", on_main=False))
-    assert len(errs) == 1 and "not on action-state-group/capsule-viewer main" in errs[0]
+def _beside_main(tmp_path, viewer="v0.33.1", tag="go/v0.33.1", tagged=NEW, repo=VIEWER_REPO, url=None):
+    """A viewer pin whose commit is not on main; `repo` has `tag` at `tagged` (None: no tag)."""
+    lister = (lambda m, v: (url, NEW)) if url else None
+    cfg, remote, lister = _component(tmp_path, viewer=viewer, on_main=False, lister=lister)
+    if tagged:
+        remote.tags[(repo, tag)] = tagged
+    return cfg, remote, lister
+
+
+def test_a_patch_release_tagged_beside_main_passes(tmp_path):
+    assert _run(tmp_path, *_beside_main(tmp_path)) == []
+
+
+@pytest.mark.parametrize("kwargs,fragment", [
+    ({"tagged": None}, "is not its tag go/v0.33.1 (no such tag)"),
+    ({"tagged": "b" * 40}, "is not its tag go/v0.33.1 (bbbbbbbbbbbb)"),
+    ({"tag": "v0.33.1"}, "is not its tag go/v0.33.1 (no such tag)"),  # another module's tag of the same number
+    ({"repo": "someone/capsule-viewer"}, "is not its tag go/v0.33.1 (no such tag)"),
+    ({"url": "https://github.com/someone/capsule-viewer"}, "comes from https://github.com/someone/capsule-viewer"),
+    ({"viewer": "v0.32.1", "tag": "go/v0.32.1"}, "older than the set's v0.33.0"),
+    ({"viewer": "v0.34.0-rc1", "tag": "go/v0.34.0-rc1"}, "not on action-state-group/capsule-viewer main"),
+    ({"viewer": "v0.33.1-0.20261209000000-" + NEW[:12], "tag": "go/v0.33.1-0.20261209000000-" + NEW[:12]},
+     "not on action-state-group/capsule-viewer main"),
+    ({"viewer": "v2.0.0+incompatible", "tag": "go/v2.0.0+incompatible"}, "not on action-state-group/capsule-viewer main"),
+])
+def test_a_newer_component_pin_off_main_fails_unless_it_is_that_repositorys_release(tmp_path, kwargs, fragment):
+    errs = _run(tmp_path, *_beside_main(tmp_path, **kwargs))
+    assert len(errs) == 1 and fragment in errs[0]
+
+
+def test_a_tag_beside_main_that_cannot_be_read_never_passes(tmp_path):
+    cfg, remote, lister = _beside_main(tmp_path)
+
+    def offline(repo, tag):
+        raise rsd.Cannot("offline")
+
+    remote.tag_commit = offline
+    with pytest.raises(rsd.Cannot):
+        _run(tmp_path, cfg, remote, lister)
+
+
+def test_a_renamed_modules_release_must_be_on_main(tmp_path):
+    # its new path is not compared with the set's version, so a tag alone does not show it is newer
+    cfg, remote, lister = _renamed(tmp_path, "v0.0.1", on_main=False)
+    remote.tags[(HOME, "engine/go/v0.0.1")] = lister(None, None)[1]
+    errs = _run(tmp_path, cfg, remote, lister)
+    assert len(errs) == 1 and "is not on action-state-group/actionstate main" in errs[0]
 
 
 def test_a_version_go_refuses_is_drift(tmp_path):
@@ -1272,12 +1316,20 @@ def test_a_built_binary_may_link_an_equal_or_newer_module(tmp_path, viewer):
 
 @pytest.mark.parametrize("kwargs,fragment", [
     ({"viewer": "v0.32.0"}, "older than the set"),
-    ({"viewer": "v0.34.0", "on_main": False}, "is not on"),
+    ({"viewer": "v0.34.1-0.20261209000000-" + NEW[:12], "on_main": False}, "is not on"),
     ({"viewer": "(replaced)"}, "not both versions"),
 ])
 def test_deliberate_drift_a_built_binary_behind_off_main_or_replaced_fails(tmp_path, kwargs, fragment):
     errs = _built_errors(*_built(tmp_path, **kwargs))
     assert len(errs) == 1 and fragment in errs[0]
+
+
+def test_a_built_binary_may_link_a_patch_release_tagged_beside_main(tmp_path):
+    p, info, remote = _built(tmp_path, viewer="v0.33.1", on_main=False)
+    errs = _built_errors(p, info, remote)
+    assert len(errs) == 1 and "no such tag" in errs[0]
+    remote.tags[(VIEWER_REPO, "go/v0.33.1")] = NEW
+    assert _built_errors(p, info, remote) == []
 
 
 def test_a_built_binary_whose_newer_module_cannot_be_looked_up_never_passes(tmp_path):
