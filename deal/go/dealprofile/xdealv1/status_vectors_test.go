@@ -167,10 +167,9 @@ func TestStatusVectors(t *testing.T) {
 	}
 
 	// Challenge decisions (PROFILE.md section 5, status value version 4): the
-	// timed challenge of the final ruling is decided "replaced", so the
-	// replacement takes its place from the decision's time; the untimed one
-	// stays undecided, and the challenge of the other ruling is decided
-	// "upheld" at a time not yet known.
+	// timed challenge of the final ruling is decided "replaced", which is not
+	// applied; the untimed one stays undecided, and the challenge of the other
+	// ruling is decided "upheld" at a time not yet known.
 	dec := chal
 	dec.CaseBook = append([]StatusRecord(nil), chal.CaseBook...)
 	var challenged []string
@@ -239,6 +238,30 @@ func TestStatusVectors(t *testing.T) {
 			RecordID: label("decision reverse"), Time: KnownTime("2026-11-23T09:00:00Z")})
 	add("decision-reversed-naming-an-earlier-ruling", reverse, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
 	assert.Equal(t, "not_met@2026-11-21T10:00:00Z", cases[len(cases)-1].Stands["as_described"])
+	// A timed "upheld" or "not_taken" ends a challenge made in time.
+	for _, outcome := range []string{OutcomeUpheld, OutcomeNotTaken} {
+		done := dec
+		done.CaseBook = append(append([]StatusRecord(nil), chal.CaseBook...),
+			StatusRecord{Record: decision("2026-11-23T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), outcome, nil),
+				RecordID: label("decision " + outcome), Time: KnownTime("2026-11-23T09:00:00Z")})
+		add("decision-"+outcome+"-challenge-in-time", done, "2026-12-20T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z"})
+		assert.Equal(t, FinalityFinal, cases[len(cases)-1].Finality["as_described"], outcome)
+	}
+	// A "replaced" after the decision that took the challenge changes nothing:
+	// the ruling it names still applies.
+	late := dec
+	late.CaseBook = append(append([]StatusRecord(nil), chal.CaseBook...),
+		StatusRecord{Record: decision("2026-11-23T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeUpheld, nil),
+			RecordID: label("decision upheld first"), Time: KnownTime("2026-11-23T09:00:00Z")},
+		StatusRecord{Record: replacement, RecordID: label("replacement ruling"), Time: KnownTime("2026-11-23T09:00:00Z")},
+		StatusRecord{Record: decision("2026-11-24T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeReplaced, &replRef),
+			RecordID: label("decision replaced later"), Time: KnownTime("2026-11-24T09:00:00Z")})
+	add("decision-upheld-then-replaced", late, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z"})
+	for _, r := range cases[len(cases)-1].Status.Rows {
+		if r.ID == "as_described" {
+			assert.Len(t, r.Input.Rulings, 3)
+		}
+	}
 	// A challenge made in time and only answered "replaced" keeps the ruling
 	// provisional; a late one does not.
 	for _, c := range []struct{ name, made, want string }{

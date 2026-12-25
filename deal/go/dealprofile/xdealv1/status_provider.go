@@ -563,9 +563,9 @@ func caseBook(ctx context.Context, shelf *evidencebook.Shelf, held []evidenceboo
 	}
 	rulings, decisions := countTypes(records)
 	namedR, namedD := countTypes(out)
-	// A replacement applies to no row, also while the decision naming it is
-	// not named: it is left out after the counts, which it stays in.
-	if out, err = withoutReplacements(records, out); err != nil {
+	// What the decisions discard is read over every record, the unnamed ones
+	// too, and left out after the counts, which it stays in.
+	if out, err = withoutDiscarded(records, out, own, theirs); err != nil {
 		return nil, nil, 0, 0, err
 	}
 	return out, conflicting, rulings - namedR, decisions - namedD, nil
@@ -583,9 +583,10 @@ func countTypes(records []StatusRecord) (rulings, decisions int) {
 	return rulings, decisions
 }
 
-// withoutReplacements is named without the rulings that apply to no row
-// (neverApplies), read over every record of the case books.
-func withoutReplacements(records, named []StatusRecord) ([]StatusRecord, error) {
+// withoutDiscarded is named without what the case books' decisions discard
+// (decisions.never and decisions.later), read over every record of them: a
+// replacement, and a decision on a challenge another one took.
+func withoutDiscarded(records, named, own, theirs []StatusRecord) ([]StatusRecord, error) {
 	entries := make([]caseEntry, len(records))
 	for i, r := range records {
 		d, err := Digest(r.Record)
@@ -594,14 +595,22 @@ func withoutReplacements(records, named []StatusRecord) ([]StatusRecord, error) 
 		}
 		entries[i] = caseEntry{rec: r.Record, digest: d}
 	}
-	never := neverApplies(entries)
+	challenged, err := challengedOf(own, theirs)
+	if err != nil {
+		return nil, err
+	}
+	said := decisionsIn(entries, challenged)
+	drop := map[string]bool{}
+	for i, e := range entries {
+		drop[e.digest] = said.never[e.digest] || said.later[i]
+	}
 	var out []StatusRecord
 	for _, r := range named {
 		d, err := Digest(r.Record)
 		if err != nil {
 			return nil, err
 		}
-		if !never[d] {
+		if !drop[d] {
 			out = append(out, r)
 		}
 	}

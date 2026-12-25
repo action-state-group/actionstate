@@ -20,7 +20,7 @@ from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.errors import BusyError, CorruptError
 from ..names import AUDIENCE_ADJUDICATOR
 from .check import Record, StageError, digest, encode
-from .names import (KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_PROPOSE, TYPE_RULING,
+from .names import (KIND_AGREEMENT, KIND_CHALLENGE, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_DISPUTE, TYPE_PROPOSE, TYPE_RULING,
                     TYPE_STATEMENT)
 from .naming import (_named_by_adjudicator, agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
                      name_all_rulings, named_branch)
@@ -28,7 +28,7 @@ from .payment import PaymentInput, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
 from .sent import SENT_LOG_PREFIX, book_pair, payment_rows, verify_book, verify_sent
-from .status import _never_applies, build_status
+from .status import _decisions_in, build_status
 
 __all__ = ["StatusProvider"]
 
@@ -409,12 +409,21 @@ def _case_book(shelf: Any, held: list, adjudicator: str, own: list[dict],
 
     d, named_d = decisions(records), decisions(out)
     unnamed = (len(records) - d) - (len(out) - named_d)
-    # A replacement applies to no row, also while the decision naming it is not
-    # named: it is left out after the counts, which it stays in (Go
-    # ``withoutReplacements``).
-    never = _never_applies([(r["record"], digest(r["record"])) for r in records])
-    out = [r for r in out if digest(r["record"]) not in never]
+    out = _without_discarded(records, out, own, theirs)
     return out, sorted(conflicting), unnamed, d - named_d
+
+
+def _without_discarded(records: list[dict], named: list[dict], own: list[dict], theirs: list[dict]) -> list[dict]:
+    """``named`` without what the case books' decisions discard, read over
+    every record of them, the unnamed ones too: a replacement, and a decision
+    on a challenge another one took (Go ``withoutDiscarded``)."""
+    entries = [(r["record"], digest(r["record"])) for r in records]
+    challenged = {digest(r["record"]): r["record"].body["ruling"]["digest"] for book in (own, theirs) for r in book
+                  if r["record"].record_type == TYPE_DISPUTE and r["record"].body.get("kind") == KIND_CHALLENGE
+                  and r["record"].body.get("ruling") is not None}
+    _, _, never, later = _decisions_in(entries, challenged, set())
+    drop = never | {entries[i][1] for i in later}
+    return [r for r in named if digest(r["record"]) not in drop]
 
 
 def _named_rulings(rulings: list[dict], own: list[dict], theirs: list[dict]) -> list[dict]:

@@ -406,20 +406,31 @@ fn earlier(a: &StatusTime, b: &StatusTime) -> bool {
     }
 }
 
-/// `named` without the rulings that apply to no row (`never_applies`), read
-/// over every record of the case books (Go `withoutReplacements`).
-fn without_replacements(
+/// `named` without what the case books' decisions discard (`Decisions::never`
+/// and `later`), read over every record of them: a replacement, and a
+/// decision on a challenge another one took (Go `withoutDiscarded`).
+fn without_discarded(
     records: &[StatusRecord],
     named: Vec<StatusRecord>,
+    own: &[StatusRecord],
+    theirs: &[StatusRecord],
 ) -> Result<Vec<StatusRecord>, ShelfError> {
     let mut entries = Vec::with_capacity(records.len());
     for r in records {
         entries.push((&r.record, record_digest(&r.record).map_err(deal_err)?));
     }
-    let never = crate::v1::status_rows::never_applies(&entries);
+    let books = own.iter().chain(theirs).map(|r| &r.record);
+    let challenged = crate::v1::status_rows::challenged_of(books).map_err(deal_err)?;
+    let said = crate::v1::status_rows::decisions_in(&entries, &challenged, &Default::default());
+    let mut drop = HashSet::new();
+    for (i, (_, digest)) in entries.iter().enumerate() {
+        if said.never.contains(digest) || said.later.contains(&i) {
+            drop.insert(digest.clone());
+        }
+    }
     let mut out = Vec::new();
     for r in named {
-        if !never.contains(&record_digest(&r.record).map_err(deal_err)?) {
+        if !drop.contains(&record_digest(&r.record).map_err(deal_err)?) {
             out.push(r);
         }
     }
@@ -562,9 +573,9 @@ fn case_book(
     let decisions = |rs: &[StatusRecord]| rs.iter().filter(|r| is_decision(&r.record)).count();
     let (d, named_d) = (decisions(&records), decisions(&out));
     let unnamed = (records.len() - d) - (out.len() - named_d);
-    // A replacement applies to no row, also while the decision naming it is
-    // not named: it is left out after the counts, which it stays in.
-    let out = without_replacements(&records, out)?;
+    // What the decisions discard is read over every record, the unnamed ones
+    // too, and left out after the counts, which it stays in.
+    let out = without_discarded(&records, out, own, theirs)?;
     Ok((out, conflicting, unnamed, d - named_d))
 }
 

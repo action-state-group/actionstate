@@ -770,7 +770,7 @@ func namedByOther(books map[byte][]StatusRecord, ref recRef) StatusTime {
 }
 
 // effectiveRuling is the adjudicator's first final ruling on the row in the
-// case book that can apply (neverApplies), none when its case book forked
+// case book that can apply (decisions.never), none when its case book forked
 // with different ones.
 func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 	if conflicting {
@@ -787,7 +787,12 @@ func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 		}
 		entries = append(entries, caseEntry{rec: r.Record, digest: d})
 	}
-	never := neverApplies(entries)
+	// A challenge that does not digest is one no decision can name.
+	challenged, err := challengedOf(b.Own, b.Counterpart)
+	if err != nil {
+		return nil
+	}
+	never := decisionsIn(entries, challenged).never
 	for _, e := range entries {
 		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && rb.Row == row && rb.Final && !never[e.digest] {
 			return rb

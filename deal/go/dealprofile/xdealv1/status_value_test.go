@@ -431,3 +431,26 @@ func TestCountedStopsAtARecordNotHeld(t *testing.T) {
 		return ok && a.Kind == KindAgreement
 	}))
 }
+
+// An unnamed first decision still holds its challenge: a named later one is
+// left out, as is a replacement the unnamed one names.
+func TestAnUnnamedDecisionHoldsItsChallenge(t *testing.T) {
+	ruling := func(value string) StatusRecord {
+		return StatusRecord{Record: Record{Block: journalBlock(TypeRuling, "2026-11-20T00:00:00Z", true),
+			Body: &RulingBody{Row: "r", Value: value, Final: true}}}
+	}
+	old, next := ruling(ValueNotMet), ruling(ValueMet)
+	od, err := Digest(old.Record)
+	require.NoError(t, err)
+	nd, err := Digest(next.Record)
+	require.NoError(t, err)
+	decision := func(outcome string, replacement *Ref) StatusRecord {
+		return StatusRecord{Record: Record{Block: journalBlock(TypeChallengeDecision, "2026-11-21T00:00:00Z", true),
+			Body: &ChallengeDecisionBody{Ruling: RefTo(od), Challenge: RefTo(od), Outcome: outcome, Replacement: replacement}}}
+	}
+	ref := RefTo(nd)
+	records := []StatusRecord{old, next, decision(OutcomeReplaced, &ref), decision(OutcomeUpheld, nil)}
+	out, err := withoutDiscarded(records, []StatusRecord{old, next, records[3]}, nil, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []StatusRecord{old}, out)
+}

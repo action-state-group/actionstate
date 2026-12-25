@@ -246,7 +246,7 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 type caseDecisions struct {
 	byChallenge map[string]caseDecision
 	replaced    map[string]*recRef // by ruling digest
-	never       map[string]bool    // rulings that apply to no row (neverApplies)
+	never       map[string]bool    // rulings that apply to no row (decisions.never)
 }
 
 type caseDecision struct {
@@ -298,7 +298,7 @@ func decisionsOf(caseBook []TimedRecord, dealID string, books map[string][]Timed
 		}
 	}
 	said := decisionsIn(entries, challenged)
-	out.never = neverApplies(entries)
+	out.never = said.never
 	for challenge, i := range said.decided {
 		d, _ := bodyOf[ChallengeDecisionBody](entries[i].rec.Body)
 		out.byChallenge[challenge] = caseDecision{ruling: d.Ruling.Digest, ref: recRef{bookCase, at[i]}}

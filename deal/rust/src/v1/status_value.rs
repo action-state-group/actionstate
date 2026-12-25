@@ -800,7 +800,11 @@ pub(crate) fn effective_ruling<'a>(
         }
         entries.push((&r.record, digest));
     }
-    let never = crate::v1::status_rows::never_applies(&entries);
+    // A challenge that does not digest is one no decision can name.
+    let books = b.own.iter().chain(&b.counterpart).map(|r| &r.record);
+    let challenged = crate::v1::status_rows::challenged_of(books).ok()?;
+    let never =
+        crate::v1::status_rows::decisions_in(&entries, &challenged, &Default::default()).never;
     rulings
         .into_iter()
         .find(|(_, d)| !never.contains(d))
