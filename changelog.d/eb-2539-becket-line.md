@@ -1,1 +1,1 @@
-ARD demo: Becket's own History page says how many of the purchases it counts are sample history, backfilled by the demo operator (actionstate#2539).
+ARD demo: Becket's own History page says how many of the purchases it counts are sample history, backfilled by the demo operator (actionstate#2539). A shared copy of his card is drawn with the same sample count, so it is labelled as including sample data (actionstate#3292).

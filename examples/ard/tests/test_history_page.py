@@ -1169,3 +1169,56 @@ def test_the_sample_line_stands_with_the_other_lines_and_marks_nothing_left_out(
     seen, _ = left_out_page(monkeypatch, tmp_path, p)
     assert seen["lag"].startswith("SAMPLE.") and ("incomplete" in seen["view"]) is incomplete
     assert (seen["lag"] == "SAMPLE.") is not incomplete
+
+
+#: A card's window and times: the samples were made as the history began, on 2026-11-29.
+WINDOW = {"window": {"months": 3}, "since": "2026-11"}
+TIMES = {"first_checkpoint_time": "2026-11-29T09:00:00Z", "anchor_time": "2026-11-29T10:05:00Z"}
+PASSED = {**TIMES, "anchor_time": "2027-06-01T10:05:00Z"}
+UNSURE = {"anchor_time": TIMES["anchor_time"]}
+
+
+def backfilled_bundle(as_of, window=WINDOW):
+    """A shared card bundle whose seven held deals are all real purchases as far as its file shows."""
+    return {"records": [{"capsule_id": "c1", "key_id": "k"}],
+            "disclosures": {"c1": {"agent_input": {**window, "outcomes": {"of": 7, "held": 7}}}},
+            "extensions": {"x-standard-history/v0": {"as_of": as_of}}}
+
+
+@pytest.mark.parametrize("holder, given, as_of, sample, split", [
+    ("becket", None, TIMES, 7, True), ("becket", None, PASSED, None, False), ("becket", None, UNSURE, 7, False),
+    ("maya", None, TIMES, None, False), ("alder", 7, TIMES, 7, True)],
+    ids=["in the window", "aged out", "cannot tell", "no samples", "a seller's count as given"])
+def test_a_received_card_from_a_backfilled_book_is_drawn_with_its_sample_count(monkeypatch, tmp_path, holder, given, as_of,
+                                                                               sample, split):
+    """#3292: the shared copy of a backfilled buyer's card gives the viewer the sample count, so it is labelled. Real
+    purchases are split off as samples only when the drawn file shows the samples are still in its window."""
+    seen = {}
+    doc = backfilled_bundle(as_of)
+    file = tmp_path / "card.json"
+    file.write_text(json.dumps(doc))
+    monkeypatch.setattr(pages, "BACKFILL", {"becket": 7})
+    monkeypatch.setattr(pages, "_sample_boundary", lambda name: 100.0)
+    monkeypatch.setattr(pages, "history_page", lambda view, title, lag=None: seen.update(view=view) or "page")
+    monkeypatch.setattr(pages, "write", lambda name, kind, page: tmp_path / "page.html")
+    reader = SimpleNamespace(name="tallbrook",
+                             verify=lambda f, report_on_fail: verified(doc, producer_signatures={"status": "pass"}))
+    pages.received_card_page(reader, SimpleNamespace(file=file, signer="k"), holder, [], given)
+    assert seen["view"].get("sample") == sample
+    assert ("sample_outcomes" in seen["view"]) is split
+
+
+def test_a_backfilled_card_keeps_its_label_with_no_sample_boundary_on_file(monkeypatch, tmp_path):
+    """#3292: no first checkpoint time and no readable sample boundary: still labelled, never split."""
+    seen = {}
+    doc = backfilled_bundle(UNSURE)
+    file = tmp_path / "card.json"
+    file.write_text(json.dumps(doc))
+    monkeypatch.setattr(pages, "BACKFILL", {"becket": 7})
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setattr(pages, "history_page", lambda view, title, lag=None: seen.update(view=view) or "page")
+    monkeypatch.setattr(pages, "write", lambda name, kind, page: tmp_path / "page.html")
+    reader = SimpleNamespace(name="tallbrook",
+                             verify=lambda f, report_on_fail: verified(doc, producer_signatures={"status": "pass"}))
+    pages.received_card_page(reader, SimpleNamespace(file=file, signer="k"), "becket", [])
+    assert seen["view"].get("sample") == 7 and "sample_outcomes" not in seen["view"]

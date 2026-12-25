@@ -659,7 +659,8 @@ def _machine(doc: dict, verify_out: dict, file: str) -> tuple[dict, dict]:
 
 
 def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: list, built_at: str,
-                        sample_deals: tuple[int, str, float | None] | None = None, listing: tuple | None = None) -> dict:
+                        sample_deals: tuple[int, str, float | None] | None = None, listing: tuple | None = None,
+                        backfilled: bool = False) -> dict:
     """The ``history-view/v0`` card page model of a card someone sent (``reader: recipient``, counts only, no deal rows): the
     signed bundle as capsulectl wrote it and capsulectl's own ``verify`` answer for it, bound by the bundle's digest, which the
     viewer checks. The page runs and counts its own checks on the card; the demo adds none. The heading's name is
@@ -681,12 +682,20 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     shows no outcome counts rather than refusing the page. Sent only for a card capsulectl found VALID with its producer
     signature passing and signed by that key alone; otherwise nothing is sent.
 
+    ``backfilled`` is a backfilled buyer's card (cast.BACKFILL): the count goes only while this card's window can hold the
+    samples, and with no split when the card cannot show that it does.
+
     ``held_from`` None is a hosted seller of this demo: it has no local seed record, so only ``sample`` is sent, never
     ``sample_outcomes``, unless the card's window has been shown to have passed the samples
     (:func:`_samples_may_remain`); the viewer then says the history includes sample deals and shows no outcome or dispute totals (Sherlock2, capsule-viewer#1167).
     """
     doc = json.loads(bundle.read_text())
     machine, checks = _machine(doc, verify_out, "card.json")
+    if backfilled and sample_deals:  # judged on this same ``doc``, the one verify answered for
+        present = _bundle_holds_samples(doc)
+        n, signer, held_from = sample_deals
+        # aged out: no count; unsure: labelled, and never split into real and sample outcomes
+        sample_deals = None if present is False else (n, signer, None if present is None else held_from)
     # a name only for a card capsulectl found VALID with its producer signature passing, and with one signing key: an INVALID
     # card's key id is only what its file claims, and a forged card must not be headed with a seller's name
     keys = {r.get("key_id") for r in doc.get("records", [])}
@@ -720,49 +729,60 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     return out
 
 
-def _samples_may_remain(card, as_of: dict, n: int) -> bool:
-    """Whether a hosted seller's card may still count its ``n`` sample deals: False only when it can be shown they have
-    left (Sherlock2 on #1056: unreadable means unsure, and unsure hides the totals, as the page does for a card it cannot
-    split). They are made as the seller's history begins (hosted/server.py ``seed_one``), so they are in the card's window
-    while that window starts no later than the history's first checkpoint, and they leave it together. The window starts
-    ``months`` calendar months before the anchor's time, on that month's last day when it is shorter
-    (standard-history-v0 5.1). The two times are the bundle's own, not signed, so the first checkpoint must fall in the
-    month the signed card gives as ``since``. Anything unreadable is True; the card's own count does not matter, since a
-    card whose window has passed the samples may count fewer than ``n`` deals."""
+def _window_holds_samples(card, as_of: dict) -> bool | None:
+    """Whether the card's window still holds the sample deals made as its history began: True or False only when the card
+    shows it, None when anything is unreadable. The samples are made as the history begins (hosted/server.py
+    ``seed_one``, seed.py), so they are in the card's window while that window starts no later than the history's first
+    checkpoint, and they leave it together. The window starts ``months`` calendar months before the anchor's time, on that
+    month's last day when it is shorter (standard-history-v0 5.1). The two times are the bundle's own, not signed, so the
+    first checkpoint must fall in the month the signed card gives as ``since``."""
     card = card if isinstance(card, dict) else {}
     as_of = as_of if isinstance(as_of, dict) else {}
     window = card.get("window")
     if not isinstance(window, dict):
-        return True
+        return None
     if window.get("all") is True:
         return True
     months, first = window.get("months"), as_of.get("first_checkpoint_time")
     stamps = (first, as_of.get("anchor_time"))
     # whole zero-padded UTC times only, as capsulectl writes them (strptime alone also takes "2027-3-3T6:52:0Z")
     if not all(isinstance(t, str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", t, re.ASCII) for t in stamps):
-        return True
+        return None
     try:
         began, end = (datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ") for t in stamps)
     except ValueError:  # a day or an hour that does not exist
-        return True
+        return None
     if not isinstance(months, int) or isinstance(months, bool) or months <= 0 or began > end or card.get("since") != first[:7]:
-        return True
+        return None
     year, month = divmod(end.year * 12 + end.month - 1 - months, 12)
     if year < 1:
-        return True
+        return None
     start = end.replace(year=year, month=month + 1, day=min(end.day, calendar.monthrange(year, month + 1)[1]))
     return start <= began
+
+
+def _samples_may_remain(card, as_of: dict, n: int) -> bool:
+    """Whether a hosted seller's card may still count its ``n`` sample deals: False only when it can be shown they have
+    left (:func:`_window_holds_samples`; Sherlock2 on #1056: unreadable means unsure, and unsure hides the totals, as the
+    page does for a card it cannot split). The card's own count does not matter, since a card whose window has passed the
+    samples may count fewer than ``n`` deals."""
+    return _window_holds_samples(card, as_of) is not False
+
+
+def _bundle_holds_samples(doc: dict) -> bool | None:
+    """:func:`_window_holds_samples` on a bundle that may be malformed: None for whatever cannot be read."""
+    try:
+        rec = doc["records"][0]
+        card = ((doc.get("disclosures") or {}).get(rec.get("capsule_id")) or {}).get("agent_input") or {}
+        return _window_holds_samples(card, doc["extensions"]["x-standard-history/v0"]["as_of"])
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return None
 
 
 def _hosted_samples_may_remain(doc: dict, n: int) -> bool:
     """:func:`_samples_may_remain` on a bundle that may be malformed (a hosted card is read even when it does not check
     out): whatever cannot be read says the samples may remain."""
-    try:
-        rec = doc["records"][0]
-        card = ((doc.get("disclosures") or {}).get(rec.get("capsule_id")) or {}).get("agent_input") or {}
-        return _samples_may_remain(card, doc["extensions"]["x-standard-history/v0"]["as_of"], n)
-    except (KeyError, IndexError, TypeError, AttributeError):
-        return True
+    return _bundle_holds_samples(doc) is not False
 
 
 def own_hosted_samples(key: str) -> int | None:
@@ -826,6 +846,9 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
     that was drawn, only when capsulectl found it VALID with its producer signature passing."""
     out = maya.verify(read.file, report_on_fail=True)
     held_from = None
+    backfilled = sample_deals is None and seller in BACKFILL  # a backfilled buyer's card is labelled too (actionstate#3292)
+    if backfilled:
+        sample_deals = BACKFILL[seller]
     if sample_deals and not hosted:  # a hosted seller has no seed record here: received_card_input reads its card
         try:
             held_from = _sample_boundary(seller)
@@ -833,8 +856,8 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
             pass
     view = received_card_input(read.file, out, seller=seller, deals=deals,
                                sample_deals=((sample_deals, read.signer, held_from)
-                                             if sample_deals and (hosted or held_from is not None) else None),
-                               built_at=_card_time(read.file), listing=listing)
+                                             if sample_deals and (hosted or backfilled or held_from is not None) else None),
+                               built_at=_card_time(read.file), listing=listing, backfilled=backfilled)
     if on_drawn and out["verdict"] == "VALID" and (out.get("producer_signatures") or {}).get("status") == "pass":
         on_drawn(json.loads(view["machine"]["text"]))
     named, listed = view["holder"].get("name"), view["holder"].get("listed_name")
