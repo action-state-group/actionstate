@@ -65,7 +65,7 @@ prerequisites() {
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1 \
     || stop "python3 is older than 3.10, which the runbook's packages need. Install a newer Python 3 and put its folder first on PATH, then run this again. On a Mac with Homebrew: brew install python@3.12, then run: PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\" $RETRY_ENV/bin/bash $RETRY"
   python3 -c 'import venv, ensurepip' >/dev/null 2>&1 \
-    || stop "python3 cannot make a virtual environment (its venv module is missing). Install it, then run this again."
+    || stop "python3 cannot make a virtual environment (its venv module is missing). Install it (on Debian or Ubuntu: sudo apt install python3-venv), then run this again."
 }
 
 # clone_history <url> <dir>: the whole history without old file contents, which git fetches if ever asked for
