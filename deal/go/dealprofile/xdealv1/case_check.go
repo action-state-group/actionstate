@@ -420,56 +420,73 @@ type caseEntry struct {
 }
 
 // decisions is what a case book's challenge_decisions say, read in case book
-// order: the first one on each challenge, where the challenge, if the reader
-// holds it, names its ruling. One with no known time takes its challenge but
-// is not made. A "replaced" one is not applied by this version (#3279): its
-// challenge stays undecided and no ruling that applies changes; it is only
-// said, and the ruling it names as replacement never applies (neverApplies).
-// Only here is that decided.
+// order. The one that counts for a challenge is the first on it, where the
+// challenge, if the reader holds it, names its ruling: one with no known time
+// takes its challenge but is not made. A "replaced" one is not applied by this
+// version (#3279): its challenge stays undecided and no ruling that applies
+// changes; it is only said, and the ruling it names as replacement never
+// applies. Only here is that decided.
 type decisions struct {
 	decided  map[string]int // challenge digest -> its "upheld" or "not_taken" decision's entry
 	replaced map[string]int // ruling digest -> its first "replaced" decision's entry
+	// never is the rulings that apply to no row, whatever their time: the
+	// replacement a counting "replaced" decision names, on the challenged
+	// ruling's row and sealed after it.
+	never map[string]bool
+	// later is the entries of the decisions on a challenge that another
+	// entry already took: they change nothing.
+	later map[int]bool
 }
 
-// neverApplies is the rulings a "replaced" decision of entries names as
-// replacement that were sealed after the ruling it is to replace (#3279):
-// they apply to no row, whatever their time, whether or not the decision has
-// its own. One naming an earlier ruling hides nothing.
-func neverApplies(entries []caseEntry) map[string]bool {
-	sealed := map[string]int{} // ruling digest -> its entry
-	for i, e := range entries {
-		if _, ok := bodyOf[RulingBody](e.rec.Body); ok {
-			sealed[e.digest] = i
+// challengedOf is the ruling digest each challenge of records names, by the
+// challenge's record digest.
+func challengedOf(records ...[]StatusRecord) (map[string]string, error) {
+	out := map[string]string{}
+	for _, book := range records {
+		for _, r := range book {
+			if db, ok := bodyOf[DisputeBody](r.Record.Body); ok && db.Kind == KindChallenge && db.Ruling != nil {
+				d, err := Digest(r.Record)
+				if err != nil {
+					return nil, err
+				}
+				out[d] = db.Ruling.Digest
+			}
 		}
 	}
-	out := map[string]bool{}
-	for _, e := range entries {
-		d, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
-		if !ok || d.Outcome != OutcomeReplaced || d.Replacement == nil {
-			continue
-		}
-		old, held := sealed[d.Ruling.Digest]
-		if next, ok := sealed[d.Replacement.Digest]; held && ok && next > old {
-			out[d.Replacement.Digest] = true
-		}
-	}
-	return out
+	return out, nil
 }
 
 // decisionsIn reads entries. challenged is the ruling digest each held
 // challenge names, by the challenge's record digest.
 func decisionsIn(entries []caseEntry, challenged map[string]string) decisions {
-	out := decisions{decided: map[string]int{}, replaced: map[string]int{}}
+	out := decisions{decided: map[string]int{}, replaced: map[string]int{}, never: map[string]bool{}, later: map[int]bool{}}
+	rulings := map[string]*RulingBody{}
+	sealed := map[string]int{} // ruling digest -> its entry
+	for i, e := range entries {
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok {
+			rulings[e.digest], sealed[e.digest] = rb, i
+		}
+	}
 	taken := map[string]bool{} // challenge digest -> it has its decision
 	for i, e := range entries {
 		d, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
-		if !ok || taken[d.Challenge.Digest] {
+		if !ok {
 			continue
 		}
 		if named, held := challenged[d.Challenge.Digest]; held && named != d.Ruling.Digest {
 			continue
 		}
+		if taken[d.Challenge.Digest] {
+			out.later[i] = true
+			continue
+		}
 		taken[d.Challenge.Digest] = true
+		if d.Outcome == OutcomeReplaced && d.Replacement != nil {
+			old, next := rulings[d.Ruling.Digest], rulings[d.Replacement.Digest]
+			if old != nil && next != nil && next.Row == old.Row && sealed[d.Replacement.Digest] > sealed[d.Ruling.Digest] {
+				out.never[d.Replacement.Digest] = true
+			}
+		}
 		switch {
 		case e.untimed:
 		case d.Outcome != OutcomeReplaced:
@@ -539,7 +556,8 @@ func SealDecision(ctx context.Context, shelf *evidencebook.Shelf, c Case, d Deci
 	out.Decision, err = appendCase(ctx, book, c, TypeChallengeDecision, &body, at, func(entries []caseEntry) (*caseEntry, error) {
 		for _, e := range entries {
 			x, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
-			if !ok || x.Challenge.Digest != challenge {
+			// One naming another ruling than the challenge's does not count.
+			if !ok || x.Challenge.Digest != challenge || x.Ruling.Digest != db.Ruling.Digest {
 				continue
 			}
 			if x.Outcome != d.Outcome {

@@ -123,44 +123,36 @@ struct CaseDecisions {
     never: BTreeSet<String>,
 }
 
-/// What a case book's challenge decisions say (Go `decisions`): the first one
-/// on each challenge, where the challenge, if held, names its ruling. One
-/// with no known time takes its challenge but is not made. A "replaced" one
-/// is not applied by this version (#3279).
+/// What a case book's challenge decisions say (Go `decisions`). The one that
+/// counts for a challenge is the first on it, where the challenge, if held,
+/// names its ruling: one with no known time takes its challenge but is not
+/// made. A "replaced" one is not applied by this version (#3279).
 #[derive(Default)]
 pub(crate) struct Decisions {
     pub(crate) decided: BTreeMap<String, usize>,
     pub(crate) replaced: BTreeMap<String, usize>,
+    /// Rulings that apply to no row, whatever their time: the replacement a
+    /// counting "replaced" decision names, on the challenged ruling's row and
+    /// sealed after it.
+    pub(crate) never: BTreeSet<String>,
+    /// Entries of the decisions on a challenge another entry already took.
+    pub(crate) later: BTreeSet<usize>,
 }
 
-/// The rulings a "replaced" decision names as replacement that were sealed
-/// after the ruling it is to replace (Go `neverApplies`): they apply to no
-/// row, whatever their time.
-pub(crate) fn never_applies(entries: &[(&Record, String)]) -> BTreeSet<String> {
-    let mut sealed = BTreeMap::new();
-    for (i, (record, digest)) in entries.iter().enumerate() {
-        if matches!(record.body, Body::Ruling(_)) {
-            sealed.insert(digest.as_str(), i);
-        }
-    }
-    let mut out = BTreeSet::new();
-    for (record, _) in entries {
-        let Body::ChallengeDecision(d) = &record.body else {
-            continue;
-        };
-        let (true, Some(new)) = (d.outcome == "replaced", &d.replacement) else {
-            continue;
-        };
-        if let (Some(old), Some(next)) = (
-            sealed.get(d.ruling.digest.as_str()),
-            sealed.get(new.digest.as_str()),
-        ) {
-            if next > old {
-                out.insert(new.digest.clone());
+/// The ruling digest each challenge of `records` names, by the challenge's
+/// record digest (Go `challengedOf`).
+pub(crate) fn challenged_of<'a>(
+    records: impl Iterator<Item = &'a Record>,
+) -> Result<BTreeMap<String, String>, Error> {
+    let mut out = BTreeMap::new();
+    for record in records {
+        if let Body::Dispute(d) = &record.body {
+            if let (true, Some(ruling)) = (d.kind == KIND_CHALLENGE, &d.ruling) {
+                out.insert(record_digest(record)?, ruling.digest.clone());
             }
         }
     }
-    out
+    Ok(out)
 }
 
 /// Go `decisionsIn`: read in book order; `entries` is each record with its
@@ -172,19 +164,37 @@ pub(crate) fn decisions_in(
     untimed: &BTreeSet<usize>,
 ) -> Decisions {
     let mut out = Decisions::default();
+    let mut rulings = BTreeMap::new(); // digest -> (row, entry)
+    for (i, (record, digest)) in entries.iter().enumerate() {
+        if let Body::Ruling(rb) = &record.body {
+            rulings.insert(digest.as_str(), (&rb.row, i));
+        }
+    }
     let mut taken = BTreeSet::new(); // challenges that have their decision
     for (i, (record, _)) in entries.iter().enumerate() {
         let Body::ChallengeDecision(d) = &record.body else {
             continue;
         };
-        if taken.contains(&d.challenge.digest)
-            || challenged
-                .get(&d.challenge.digest)
-                .is_some_and(|named| *named != d.ruling.digest)
+        if challenged
+            .get(&d.challenge.digest)
+            .is_some_and(|named| *named != d.ruling.digest)
         {
             continue;
         }
-        taken.insert(d.challenge.digest.clone());
+        if !taken.insert(&d.challenge.digest) {
+            out.later.insert(i);
+            continue;
+        }
+        if let (true, Some(new)) = (d.outcome == "replaced", &d.replacement) {
+            if let (Some((old_row, old)), Some((row, next))) = (
+                rulings.get(d.ruling.digest.as_str()),
+                rulings.get(new.digest.as_str()),
+            ) {
+                if row == old_row && next > old {
+                    out.never.insert(new.digest.clone());
+                }
+            }
+        }
         if untimed.contains(&i) {
             continue;
         }
@@ -221,16 +231,9 @@ fn decisions_of(
     if !decisions {
         return Ok(out);
     }
-    let mut challenged = BTreeMap::new();
-    for r in books.into_iter().flatten() {
-        if let Body::Dispute(d) = &r.record.body {
-            if let (true, Some(ruling)) = (d.kind == KIND_CHALLENGE, &d.ruling) {
-                challenged.insert(record_digest(&r.record)?, ruling.digest.clone());
-            }
-        }
-    }
+    let challenged = challenged_of(books.into_iter().flatten().map(|r| &r.record))?;
     let said = decisions_in(&entries, &challenged, &untimed);
-    out.never = never_applies(&entries);
+    out.never = said.never;
     let case = |i: usize| RecRef {
         book: BookKind::Case,
         i: at[i],
