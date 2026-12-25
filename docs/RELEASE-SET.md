@@ -120,9 +120,12 @@ A product keeps one JSON file for `pins`:
 capsule-cli is itself in the set, and this repository builds `capsulectl`, which is too. Both are built from the set's Go
 modules, so their main moves to a newer module before any set can carry it. Their pin file says `"component": "capsule-cli"`
 or `"component": "capsulectl"`, and then each `gomod` pin passes when it equals the set, or when it is newer by semantic
-version, `go list` accepts it from the source repository (which checks a pseudo-version's base and timestamp) and its commit
-is on that repository's `main`. No other component name is accepted. A version behind the set, a replaced module, one module
-required at two versions, a branch name, a missing tag or a commit off `main` exits 1; a lookup that cannot be read exits 2.
+version, `go list` accepts it from the source repository (which checks a pseudo-version's base and timestamp) and its
+commit is on that repository's `main`, or is the one that repository's own tag of a plain `vX.Y.Z` names (a patch release
+tagged beside `main`; not for a module on its renamed path, which is not compared with the set's version). No other
+component name is accepted. A version behind the set, a replaced module, one module required at two versions, a branch
+name, a missing or different tag, or a pseudo-version or prerelease whose commit is off `main` exits 1; a lookup that
+cannot be read exits 2.
 Each `gomod` pin names its own component's `go_module`, with no `field`, and the set is the manifest file as a release
 publishes it (a `resolve` output is refused). `artifacts --pins` applies the same rule to the modules a built binary links;
 a listed asset still needs its sha256. Regex pins and the other products stay strict. This mode needs `go` and `git` as well

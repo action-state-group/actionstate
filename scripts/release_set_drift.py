@@ -158,6 +158,12 @@ def semver_key(version: str):
     return int(m.group(1)), int(m.group(2)), int(m.group(3)), ids
 
 
+def is_release(version: str) -> bool:
+    """Whether the string is a plain release version: vX.Y.Z, with no prerelease part (every pseudo-version has one)."""
+    m = SEMVER.match(version)
+    return m is not None and m.group(4) is None
+
+
 GO_REFUSALS = ("invalid version:", "invalid pseudo-version:", "unknown revision", "resolves to version")
 READ_FAILURES = ("exit status", "fatal:", "dial tcp", "i/o timeout", "TLS ", "connection ", "HTTP ", "reading https://")
 
@@ -771,8 +777,8 @@ def check_component(doc: dict, cfg: dict) -> str | None:
 
 
 def ahead_error(doc: dict, pin: dict, got: str, want: str, remote: Remote, lister) -> str | None:
-    """Why a component's go.mod version that differs from the set is drift, or None when it is a newer released tag or a
-    newer commit on the module's main."""
+    """Why a component's go.mod version that differs from the set is drift, or None when it is a newer commit on the
+    module's main or a newer release the module's repository has tagged, on main or beside it (a patch release)."""
     module = pin["module"]
     repo = RENAMED_HOME.get(module)
     if repo is None:
@@ -788,8 +794,15 @@ def ahead_error(doc: dict, pin: dict, got: str, want: str, remote: Remote, liste
         return f"is {got}, which Go refuses: {exc}"
     if url != f"https://github.com/{repo}":
         return f"is {got}, which comes from {url}, not {repo}"
-    if not remote.on_branch(repo, commit, "main"):
+    if remote.on_branch(repo, commit, "main"):
+        return None
+    if module in RENAMED_HOME or not is_release(got):
         return f"is {got}, whose commit {commit[:12]} is not on {repo} main"
+    tag = f"{module.removeprefix(f'github.com/{repo}').strip('/')}/{got}".lstrip("/")
+    tagged = remote.tag_commit(repo, tag)
+    if tagged != commit:
+        return (f"is {got}, whose commit {commit[:12]} is not on {repo} main and is not its tag {tag}"
+                f" ({tagged[:12] if tagged else 'no such tag'})")
     return None
 
 
