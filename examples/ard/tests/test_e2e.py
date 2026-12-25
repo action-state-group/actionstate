@@ -16,6 +16,7 @@ import contextlib
 import json
 import os
 import re
+import sys
 import threading
 import time
 from pathlib import Path
@@ -24,6 +25,9 @@ import pytest
 import _e2ewitness
 import _ports
 from _stampwait import stamp_wait, try_tick
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # examples/, for deal_page
+from deal_page import render_options  # noqa: E402
 
 pytestmark = pytest.mark.skipif(os.environ.get("ARD_E2E") != "1" or not all(
     os.environ.get(v) for v in ("CAPSULECTL_DEAL", "CAPSULE_ENGINE", "CAPSULECTL_ACTIONSTATE", "ARD_EVIDENCEBOOK")),
@@ -547,8 +551,8 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # says, and finds the same bundle the page's own verify report names.
     checked = w["maya"].verify(page)
     assert checked["verdict"] == "VALID", checked
-    carried = json.loads(re.search(r"capsulectlDealPage = Object\.freeze\((.*?)\);\n", html).group(1))
-    assert checked["bundle_digest"] == carried["verifier_report"]["bundle_digest"]
+    carried = render_options(html)
+    assert checked["bundle_digest"] == carried["verifierReport"]["bundle_digest"]
     # #990: the same deal's page offers a dispute to the local demo's Maya, and a guest run's page offers and announces none
     # the offer is the viewer's problem row (data-surface="problem"), whatever its heading says (capsule-viewer#1583 renamed
     # "Raise a problem" to "Dispute a term"; evidencebook#2013)
@@ -595,11 +599,9 @@ def test_the_countersign_upgrade_after_deal_2(world, tmp_path):
         # itself is drawn by the page's script, which the hand run reads in a browser), and it still verifies.
         page = receipt.receipt_page(maya, "Maya", deal2.deal_id, rail="simulated", seller=False)
         html = page.read_text()
-        boot = json.loads(re.search(r"capsulectlDealPage = Object\.freeze\((.*?)\);\n", html).group(1))
-        copy = boot["countersigned_copy"]
+        copy = render_options(html)["countersignedCopy"]
         assert [r["name"] for r in copy["countersigners"]] == [cs.NAME], copy["countersigners"]
         assert copy["bundle"]["countersignatures"], "the copy carries the countersignature"
-        assert "countersignedCopy: capsulectlDealPage.countersigned_copy" in html
         assert maya.verify(page)["verdict"] == "VALID"
         # a restart keeps its key, so the countersignature still resolves (Codex, plan review)
         cs.stop(d)

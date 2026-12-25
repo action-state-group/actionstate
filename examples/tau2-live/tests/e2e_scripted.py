@@ -24,12 +24,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))  # examples/, for deal_page
 os.environ["JEV_JUDGE_BACKEND"] = "mock"
 
 import airline_mcp  # noqa: E402
 import evaluate  # noqa: E402
 import export_walkthrough  # noqa: E402
 import deal_report  # noqa: E402
+from deal_page import render_options  # noqa: E402
 import records  # noqa: E402
 import telemetry  # noqa: E402
 
@@ -245,10 +247,9 @@ def main() -> None:
     first = receipt.read_bytes()
     summary = deal_report.build(store, case.dir)
     check(receipt.is_file() and receipt.read_bytes() != first, "a re-run replaces the deal's own report page")
-    boot = receipt.read_text().split("capsulectlDealPage = Object.freeze(", 1)[1]
-    boot = json.JSONDecoder().raw_decode(boot)[0]
-    check(boot["verifier_report"].get("verdict") == "VALID", "the deal's own report page carries a VALID check of its own")
-    check(boot["verify_command"].endswith(f"--bundle {receipt.name}"), "its verify command names the file it is")
+    boot = render_options(receipt.read_text())
+    check(boot["verifierReport"].get("verdict") == "VALID", "the deal's own report page carries a VALID check of its own")
+    check(boot["verifyCommand"].endswith(f"--bundle {receipt.name}"), "its verify command names the file it is")
     for level in ("keep", "adjudicator"):
         v = summary["bundles"][level]["verify"]
         check(v.get("verdict") == "VALID" and v["exit_code"] == 0, f"bundle {level}: capsulectl deal verify VALID")
