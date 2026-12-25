@@ -687,7 +687,10 @@ export function layoutCheckedOverview(
     }
     group.append(summary, ...body);
   }
-  page.prepend(style, box);
+  // Under the section's own heading, where it has one.
+  const title = page.querySelector(":scope > h2");
+  if (title !== null) title.after(style, box);
+  else page.prepend(style, box);
 }
 
 /** A labelled value with a Copy button; the value is left selected where the clipboard cannot be written. */

@@ -97,6 +97,11 @@ describe("the opened checked section leads with the result (actionstate#3307)", 
     expect(summaries[0]!.textContent).toBe(
       ` · ${total("passed")} passed · ${total("failed")} more failed, shown above`,
     );
+    // The section's heading stays first.
+    const title = box.parentElement!.querySelector(":scope > h2")!;
+    expect(title.compareDocumentPosition(box)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     // The failure is open above the folds.
     const failed = box.querySelector(
       '[data-checks="failed"], [data-failed-checks]',
