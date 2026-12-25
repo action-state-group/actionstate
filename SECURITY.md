@@ -15,7 +15,8 @@ A maintainer acknowledges each report as soon as they can.
 
 - A check that allows an act it should have held or refused.
 - A record, bundle or report that verifies, or reads as verified, but should not.
-- Content that leaves the machine when it should not (only digests are meant to reach a witness).
+- Content that leaves the machine when it should not. A witness is meant to see hashes, sizes and times, never
+  content.
 - A release asset or install step that could run or install something other than what was published.
 
 A flaw in the capsule format itself or in its verification belongs to

@@ -1,12 +1,14 @@
 # Contributing to actionstate
 
-Contributions are welcome. All contributions are licensed under the Apache License 2.0 (see [`LICENSE`](LICENSE)).
+Contributions are welcome. Contributions are licensed under the Apache License 2.0 (see [`LICENSE`](LICENSE)), except
+changes to the files whose SPDX header says BSD-3-Clause, which stay under that license
+([README.md, "License"](README.md#license)).
 
 ## Before you write code
 
 - Open or find an issue that says what is wrong or missing.
 - A new kind of thing (a component, page, pack, format or pin) needs the product owner's approval first. Name the
-  existing one your change extends; if none fits, say why on the issue.
+  existing one your change extends; if none fits, say why in the pull request.
 
 ## A change
 
