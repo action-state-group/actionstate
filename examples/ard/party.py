@@ -303,6 +303,8 @@ def writes(args) -> bool:
 class Party:
     """A party's directory under the demo home (its profile's ``HOME``)."""
 
+    deadline: float | None = None  # a request's own end (hosted/server.py): no wait for a checkpoint passes it
+
     wrote_at = float("-inf")  # never (not 0.0: time.monotonic can be small just after a boot); ``time.monotonic`` of the last deal verb that wrote to this party's book (:data:`WRITING`)
 
     def __init__(self, home: Path, name: str) -> None:
