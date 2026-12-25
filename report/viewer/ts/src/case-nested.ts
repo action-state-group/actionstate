@@ -109,6 +109,60 @@ export const caseNotCarried = (claim: ResultClaim | undefined): boolean =>
   claim !== undefined && notCarriedClaims.has(claim);
 
 const ambiguousClaims = new WeakSet<ResultClaim>();
+const contradictedClaims = new WeakSet<ResultClaim>();
+
+/**
+ * Whether the one report shown for the claim's case says another verdict, or
+ * was reached the other way (judged or recomputed): the report stays, so the
+ * page marks the mismatch, but the copy every reader of the page gets has no
+ * reason, and for the other way no type or judge pin (actionstate#3264).
+ */
+export const reportContradicts = (claim: ResultClaim | undefined): boolean =>
+  claim !== undefined && contradictedClaims.has(claim);
+
+/** The record without the payload members a contradicting report may not lend. */
+export function withoutLent(
+  record: CitedRecord,
+  report: Obj,
+  claim: Pick<ResultClaim, "tier">,
+): CitedRecord {
+  // The other way round: judged or recomputed, the verdict aside.
+  const type = str(report.epistemic_type);
+  const otherWay =
+    (type === "semantic_judgment" && claim.tier === "recomputed") ||
+    (type === "recomputed_determination" && claim.tier === "judged");
+  const strip = (input: unknown): unknown => {
+    if (!isObject(input) || !isObject(input.payload)) return input;
+    const payload = { ...input.payload };
+    delete payload.rationale;
+    if (otherWay) {
+      delete payload.epistemic_type;
+      delete payload.judge_pin_digest;
+      delete payload.judge_pin;
+    }
+    return { ...input, payload };
+  };
+  return {
+    ...record,
+    agentInput: strip(record.agentInput),
+    ...(record.carriedInput === undefined
+      ? {}
+      : { carriedInput: strip(record.carriedInput) }),
+  } as CitedRecord;
+}
+
+export function contradicts(
+  report: Obj,
+  claim: Pick<ResultClaim, "verdict" | "tier">,
+): boolean {
+  const verdict = str(report.verdict);
+  const type = str(report.epistemic_type);
+  return (
+    (verdict !== undefined && verdict !== claim.verdict) ||
+    (type === "semantic_judgment" && claim.tier === "recomputed") ||
+    (type === "recomputed_determination" && claim.tier === "judged")
+  );
+}
 
 /**
  * Whether the claim's case holds several judgments of its rule and the page
@@ -490,6 +544,8 @@ export async function withNestedCases(
   let changed = false;
   let anyNotCarried = false;
   const claims: ResultClaim[] = [];
+  const strippedPages = new Set<string>();
+  const citing: [ResultClaim, string][] = [];
   for (const claim of root.claims) {
     // One case bundle, sealed with its text: a claim citing more than one,
     // or a withheld one, is left as it was.
@@ -553,7 +609,13 @@ export async function withNestedCases(
       claims.push(claim);
       continue;
     }
-    records.set(reportPage, reportRecord);
+    // Claims citing one report share its copy: once one of them is contradicted
+    // nothing is lent to any, and a later claim never puts it back.
+    const held = records.get(reportPage) ?? reportRecord;
+    records.set(
+      reportPage,
+      contradicts(report, claim) ? withoutLent(held, report, claim) : held,
+    );
     const keys = [reportPage];
     // The conversation only when the log binds it and its own case fields
     // say it is this case's.
@@ -572,7 +634,7 @@ export async function withNestedCases(
       conversation.agentInput.state === "disclosed" &&
       caseIdsOf(conversation.agentInput.payload).includes(caseId)
     ) {
-      records.set(sourcePage, conversation);
+      records.set(sourcePage, records.get(sourcePage) ?? conversation);
       keys.push(sourcePage);
     }
     const next: ResultClaim = {
@@ -583,9 +645,13 @@ export async function withNestedCases(
       ],
     };
     derived.set(next, claim.evidence);
+    if (contradicts(report, claim)) strippedPages.add(reportPage);
+    citing.push([next, reportPage]);
     claims.push(next);
     changed = true;
   }
+  for (const [claim, page] of citing)
+    if (strippedPages.has(page)) contradictedClaims.add(claim);
   const out = changed ? { ...root, claims, records } : root;
   if (anyNotCarried) notCarriedRoots.add(out);
   const committed = committedContacts(found, conflicted);

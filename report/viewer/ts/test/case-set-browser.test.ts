@@ -24,6 +24,11 @@ import {
   type NestedOptions,
   type StatedPin,
 } from "./helpers/case-set.js";
+import {
+  buildResultRoot,
+  buildVerifiedBundleContext,
+} from "@action-state-group/agent-action-capsule";
+import { reportContradicts, withNestedCases } from "../src/case-nested.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { openAll } from "./helpers/layout-checks.js";
@@ -894,6 +899,30 @@ describe.skipIf(executablePath === undefined)(
       expect(
         has(seen.proofs[cases[2]!], "(its contents are withheld in this copy)"),
       ).toBe(true);
+    });
+
+    it("marks the claim whose case's one report says another verdict (actionstate#3264)", async () => {
+      const { bundle } = await nested({ cases: 1 });
+      const root = await buildResultRoot(
+        await buildVerifiedBundleContext(bundle),
+      );
+      const flipped = root!.claims.find((c) => c.verdict === "met")!;
+      const out = await withNestedCases(
+        {
+          ...root!,
+          claims: root!.claims.map((c) =>
+            c === flipped ? { ...c, verdict: "not_met" } : c,
+          ),
+        },
+        bundle,
+      );
+      const marked = out!.claims.filter(reportContradicts);
+      expect(marked.map((c) => c.id)).toEqual([flipped.id]);
+      // No reader of the page finds the reason in the record the claim cites.
+      const cited = out!.records.get(marked[0]!.evidence[0]!.digest)!;
+      const input = JSON.stringify(cited.carriedInput ?? cited.agentInput);
+      expect(input).toContain('"verdict"');
+      expect(input).not.toContain("the reasons of");
     });
 
     it("tells a pin read from a report apart from the one the producer states on the claim", async () => {

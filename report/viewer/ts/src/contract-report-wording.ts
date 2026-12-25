@@ -1142,6 +1142,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "card.gap.notes.none",
   "card.gap.notes.case-withheld",
   "card.gap.notes.ambiguous",
+  "card.gap.notes.contradicted",
   "card.pf.case-record.not-stated",
   "card.pf.case-record.withheld",
   "card.pf.judged-sealed.case-record",
@@ -1262,6 +1263,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.no-note.none",
   "lines.no-note.case-withheld",
   "lines.no-note.ambiguous",
+  "lines.no-note.contradicted",
   "lines.line.unverified.help",
   "lines.sentence.unverified.unsupported",
   "lines.sentence.unverified.failed",
@@ -1856,9 +1858,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "7f88bf660390ee16efad43a6b71e1e82340b3be87ecb449d487eaa8cb837fb38",
-  groups: "383f6fa608e8edc9c469d0334f3f5d116b57343d6e59f0a8d59258f3722ff14e",
-  generic: "d87816fc4bd21c6a570a75b05de7b236b282a31146b4c9b42fbb645fd92cd987",
+  lines: "837fd05768fd667ae3bf6312326bc8f5311506feee15fef8c8826da3c41f9546",
+  groups: "aba9f974f46833bd3a40806861f89a6dbd99ae52250e2a3616eabf2bbbfbc825",
+  generic: "c9d422ec3a7553b1aff3ed16979e7ee16bf844b56ef5c59e12c4bb45d386d29f",
 });
 
 export interface Words {

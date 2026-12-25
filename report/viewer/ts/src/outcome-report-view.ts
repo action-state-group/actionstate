@@ -79,7 +79,7 @@ import type {
   ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import { renderLegend, tagSource } from "./report-legend.js";
-import { idText, reasonAmbiguous } from "./case-nested.js";
+import { idText, reasonAmbiguous, reportContradicts } from "./case-nested.js";
 import {
   placeholderClaims,
   headlinePlaceholder,
@@ -603,6 +603,8 @@ function criterionWord(c: DrawnCriterion, w: Words): Worded {
 
 /** The plain note for a rule whose report carries no rationale: why there is none. */
 function noNoteText(c: DrawnCriterion, w: Words): string {
+  // A report that contradicts the claim is said for either tier.
+  if (reportContradicts(c.claim)) return w.t("lines.no-note.contradicted");
   // A recomputed rule has no judge whose notes could be missing (#1353).
   if (c.claim?.tier === "recomputed") return "";
   if (reasonAmbiguous(c.claim)) return w.t("lines.no-note.ambiguous");
@@ -1088,7 +1090,10 @@ function conversationBody(
           reportState: criterion.reportState,
           wordingWithheld: caseTextWithheld(criterion.claim),
           ...(criterion.claim.tier === "recomputed"
-            ? { recomputed: true, noNote: "" }
+            ? {
+                recomputed: true,
+                ...(reportContradicts(criterion.claim) ? {} : { noNote: "" }),
+              }
             : {}),
         },
       ];
@@ -1100,7 +1105,9 @@ function conversationBody(
     !anyWording &&
     !wordings.includes("mixed") &&
     !hasNotes &&
-    !conversation.criteria.some((c) => reasonAmbiguous(c.claim));
+    !conversation.criteria.some(
+      (c) => reasonAmbiguous(c.claim) || reportContradicts(c.claim),
+    );
   const gaps: string[] = [];
   // A recomputed rule has no judge wording or notes to be missing (#1353).
   const judgedCriteria = conversation.criteria.filter(
@@ -1177,6 +1184,8 @@ export function notesGap(
     return w.t("card.gap.notes.case-withheld");
   if (own.some((c) => reasonAmbiguous(c)))
     return w.t("card.gap.notes.ambiguous");
+  if (own.some((c) => reportContradicts(c)))
+    return w.t("card.gap.notes.contradicted");
   const set = new Set(states);
   return w.t(
     set.size === 1 && set.has("withheld")
