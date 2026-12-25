@@ -7,6 +7,7 @@ import inspect
 import re
 from pathlib import Path
 
+import adjudicator
 import flow
 import screens
 
@@ -28,6 +29,14 @@ def test_maya_opens_her_kestrel_receipt_after_the_ruling_before_ordering_again()
     page, order = step.index("Show your receipt."), step.index("Order 200 more badges.")
     assert page < order
     assert "Didn't go as agreed" in step and "Provisionally ruled: Delivery not met" in step
+
+
+def test_the_runbook_says_what_a_provisional_ruling_means_where_it_shows_one():
+    """actionstate#3390: the window is the adjudicator's own (adjudicator.py CHALLENGE_DAYS)."""
+    note = (f'"Provisionally" means either side may still challenge the ruling for {adjudicator.CHALLENGE_DAYS} days; '
+            "nothing is asked of you.")
+    shown = [line for line in RUNBOOK.splitlines() if "Provisionally ruled: Delivery not met" in line]
+    assert len(shown) == 2 and all(note in line for line in shown), shown
 
 
 def test_before_you_type_gives_no_time_bound_and_says_what_to_do_when_a_card_cannot_be_read():
