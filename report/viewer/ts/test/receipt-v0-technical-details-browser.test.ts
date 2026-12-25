@@ -55,6 +55,13 @@ describe.skipIf(executablePath === undefined)(
       await tab
         .locator('[data-level="L2"] > details')
         .evaluate((d) => ((d as HTMLDetailsElement).open = true));
+      // The numbered parts fold under the overview (actionstate#3307); the checks below read inside them.
+      await tab.evaluate(() => {
+        for (const d of document.querySelectorAll<HTMLDetailsElement>(
+          "[data-technical-details] > details.cv-over-group",
+        ))
+          d.open = true;
+      });
       return tab;
     }
 
@@ -219,7 +226,7 @@ describe.skipIf(executablePath === undefined)(
         const line = tab.locator("[data-checked-detail]");
         expect(
           await line.evaluate(
-            (p) => p.previousElementSibling?.matches(".td-h") === true,
+            (p) => p.previousElementSibling?.querySelector(".td-h") !== null,
           ),
         ).toBe(true);
         expect(await line.getAttribute("data-checked-detail")).not.toBe("");

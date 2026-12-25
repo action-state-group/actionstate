@@ -6,6 +6,7 @@
  * holds no verifier, can draw the same section.
  */
 import type { RungStatus } from "./record-page.js";
+import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
 
 /** How a status is written in the pill's class: v15's three colours, and red for a failure. */
 const PILL: Readonly<Record<RungStatus, string>> = {
@@ -415,6 +416,24 @@ html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-field
 @media (max-width:360px){.td-rec>summary,.td-head{column-gap:4px}.td-rung>summary{gap:0 4px}.td-rung>summary{grid-template-columns:20px minmax(0,1fr) 14px}.td-rung>summary>.td-rn{grid-column:1;grid-row:1/3}.td-rung>summary>.td-t{grid-column:2;grid-row:1}.td-rung>summary>.td-pills{grid-column:2;grid-row:2;justify-self:start;margin-top:4px}.td-rung>summary>.td-chev{grid-column:3;grid-row:1/3}.td-rung>summary>.td-pills{align-items:flex-start}}
 `;
 
+// The result block wears the failure color when something failed, and never
+// the pass color: what was not checked sits open under it (actionstate#3307).
+const CHECKED_OVERVIEW_CSS = `
+.cv-over{--tone:#225969;--wash:#eef3f6;border:1px solid #d3dfe4;border-top:4px solid var(--tone);border-radius:6px;margin:0 0 12px;overflow:hidden}
+.cv-over:not([data-failed="0"]){--tone:#9f321d;--wash:#fff1eb}
+.cv-over-result,.cv-over-scope,.cv-over-tile{padding:10px 14px}
+.cv-over-result{background:var(--wash);color:var(--tone)}
+.cv-over-scope,.cv-over-tile{border-top:1px solid #d3dfe4}
+.cv-over-totals{display:flex;gap:24px}
+.cv-over-totals strong{display:block;font-size:23px}
+.cv-over-bar{display:flex;justify-content:space-between;align-items:center}
+.cv-over-copy{min-width:60px;padding:6px 10px;cursor:pointer}
+.cv-over code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.cv-over-group{border-bottom:1px solid #d3dfe4;padding:8px 0}
+.cv-over-group>summary{cursor:pointer}
+.cv-over-group>summary h4,.cv-over-group>summary h3{display:inline}
+`;
+
 /**
  * The stylesheet a report page carries: the section's own, then its dark values (capsule-viewer#1275). The History page
  * embeds TECHNICAL_DETAILS_CSS alone and keeps its own tokens. Inside @supports, so a browser without light-dark() keeps
@@ -422,7 +441,7 @@ html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-field
  * receipt that embeds the section under a host's declared scheme keeps its light colours. A record page's
  * .cv-l3 declares its own --l3-* tokens and keeps them.
  */
-export const TECHNICAL_DETAILS_REPORT_CSS = `${TECHNICAL_DETAILS_CSS}@supports (color: light-dark(#000, #fff)){
+export const TECHNICAL_DETAILS_REPORT_CSS = `${TECHNICAL_DETAILS_CSS}${CHECKED_OVERVIEW_CSS}@supports (color: light-dark(#000, #fff)){
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td:not(.cv-l3 *){--l3-line:light-dark(#e8e8ed,#3d4954);--l3-muted:light-dark(#8e8e93,#c2cad1);--l3-sunken:light-dark(#f5f5f7,#2c353e);--l3-neutral-bg:light-dark(#f5f5f7,#2c353e);--l3-ok-bg:light-dark(#eef8f0,#243b2d);--l3-ok:light-dark(#1e7d3a,#7fd8a2);--l3-bad-bg:light-dark(#fdf1f0,#46271f);--l3-bad:light-dark(#c4271b,#ff9a92);--l3-caution-bg:light-dark(#fff7e8,#3a3122);--l3-caution:light-dark(#a05a00,#e8a33d);--td-foot:light-dark(#6e6e73,#c2cad1);--td-label:light-dark(#8e8e93,#c2cad1);--td-ink:light-dark(#1d1d1f,#dee3e7);--td-ink-fg:light-dark(#fff,#121212)}
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td h3.td-h{color:var(--td-label)}
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td-n{background:var(--td-ink);color:var(--td-ink-fg)}
@@ -430,3 +449,315 @@ html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td 
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) [data-technical-details] .cv-record-body :is(h4,h5){color:var(--td-label)}
 }
 `;
+
+/** What the opened section of a page without the ladder leads with (actionstate#3307). */
+export interface CheckedOverview {
+  /** The bundle's digest, or undefined when none could be computed. */
+  readonly digest?: string | undefined;
+  /** The host's re-check command, naming the file the reader has open. */
+  readonly command?: string | undefined;
+  /** Failures the page's lists hold beyond the numbered checks. */
+  readonly pageFailed: number;
+}
+
+/** The overview's words (the report page's wording pack). */
+function word(
+  name: string,
+  vars: Readonly<Record<string, string | number>> = {},
+): string {
+  const key = `overview.${name}`;
+  const text = (REPORT_PAGE_PACK.entries as Record<string, string>)[key];
+  if (text === undefined) throw new Error(`overview wording: no entry ${key}`);
+  return text.replace(/\{([a-z]+)\}/gu, (_whole, v: string) =>
+    String(vars[v] ?? ""),
+  );
+}
+
+/**
+ * Rearranges the core's checked page into the layout of climb 3, round 2
+ * (actionstate#3307): the result first (what failed, then run, passed and
+ * failed), what was not checked, the digest and the re-check command with
+ * Copy, and every other part folded under its own heading. No value is
+ * dropped or changed: the parts are moved, not redrawn.
+ */
+export function layoutCheckedOverview(
+  page: HTMLElement,
+  overview: CheckedOverview,
+): void {
+  const doc = page.ownerDocument;
+  const make = (tag: string, className: string, text?: string): HTMLElement => {
+    const node = doc.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const checks = page.querySelectorAll<HTMLElement>(
+    "ol > li[data-check-status]",
+  );
+  if (checks.length === 0) return;
+  const count = (status: string): number =>
+    [...checks].filter((li) => li.dataset.checkStatus === status).length;
+  const passed = count("pass");
+  const failed = count("fail") + overview.pageFailed;
+
+  const style = make("style", "");
+  style.textContent = TECHNICAL_DETAILS_REPORT_CSS;
+  const box = make("div", "cv-over");
+  box.dataset.overview = "";
+  box.dataset.failed = String(failed);
+  const result = make("div", "cv-over-result");
+  // The failed checks are open above the folds: the failed list, and any
+  // failed numbered check.
+  const failedList = page.querySelector<HTMLElement>(
+    'ul[data-checks="failed"]',
+  );
+  if (failedList !== null) {
+    const heading = failedList.previousElementSibling;
+    if (heading?.tagName === "H4") result.append(heading);
+    result.append(failedList);
+  }
+  const failedChecks = [...checks].filter(
+    (li) => li.dataset.checkStatus === "fail",
+  );
+  if (failedChecks.length > 0) {
+    const list = make("ul", "cv-over-failed");
+    list.dataset.failedChecks = "";
+    for (const li of failedChecks) {
+      const item = make("li", "", li.textContent ?? "");
+      list.append(item);
+    }
+    result.append(list);
+  }
+  const totals = make("div", "cv-over-totals");
+  for (const [key, value, label] of [
+    ["run", passed + failed, word("run")],
+    ["passed", passed, word("passed")],
+    ["failed", failed, word("failed")],
+  ] as const) {
+    const part = make("div", "");
+    part.dataset.total = key;
+    part.append(make("strong", "", String(value)), make("span", "", label));
+    totals.append(part);
+  }
+  result.append(totals);
+  box.append(result);
+
+  const notChecked = page.querySelector<HTMLElement>(
+    'ul[data-checks="not-checked"]',
+  );
+  if (notChecked !== null) {
+    const scope = make("div", "cv-over-scope");
+    const heading = notChecked.previousElementSibling;
+    if (heading?.tagName === "H4") scope.append(heading);
+    scope.append(notChecked);
+    box.append(scope);
+  }
+
+  if (overview.digest !== undefined)
+    box.append(copyTile(doc, word("digest"), overview.digest, "digest"));
+  if (overview.command !== undefined && overview.command !== "")
+    box.append(copyTile(doc, word("check-again"), overview.command, "command"));
+
+  // Every heading and what follows it folds, closed.
+  for (const heading of [
+    ...page.querySelectorAll<HTMLElement>(":scope > h4"),
+  ]) {
+    const group = make("details", "cv-over-group");
+    const summary = make("summary", "");
+    const body: ChildNode[] = [];
+    let next = heading.nextSibling;
+    while (next !== null && (next as Element).tagName !== "H4") {
+      if ((next as Element).tagName === "SECTION") break;
+      body.push(next);
+      next = next.nextSibling;
+    }
+    heading.before(group);
+    summary.append(heading);
+    // A fold never says what passed without what failed.
+    if (body.some((n) => n instanceof doc.defaultView!.HTMLOListElement))
+      summary.append(
+        make(
+          "span",
+          "cv-over-count",
+          word(failed > 0 ? "fold-failed" : "fold-passed", { failed, passed }),
+        ),
+      );
+    group.append(summary, ...body);
+  }
+  page.prepend(style, box);
+}
+
+/** A labelled value with a Copy button; the value is left selected where the clipboard cannot be written. */
+function copyTile(
+  doc: Document,
+  label: string,
+  value: string,
+  kind: string,
+): HTMLElement {
+  const make = (tag: string, className: string, text?: string): HTMLElement => {
+    const node = doc.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const node = make("div", "cv-over-tile");
+  const bar = make("div", "cv-over-bar");
+  const copy = make(
+    "button",
+    "cv-over-copy",
+    word("copy"),
+  ) as HTMLButtonElement;
+  copy.type = "button";
+  copy.setAttribute(
+    "aria-label",
+    word("copy-label", { label: label.toLowerCase() }),
+  );
+  const code = make("code", `cv-over-${kind}`, value);
+  copy.addEventListener("click", () => {
+    const view = doc.defaultView;
+    const range = doc.createRange();
+    range.selectNodeContents(code);
+    const selection = view?.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    void view?.navigator.clipboard?.writeText(value).then(
+      () => (copy.textContent = word("copied")),
+      () => undefined,
+    );
+  });
+  bar.append(make("b", "", label), copy);
+  node.append(bar, code);
+  return node;
+}
+
+/**
+ * The same layout over the ladder's section (actionstate#3307). Every count is
+ * the number of rows listed or numbered under it: a rung that passed for some
+ * records and not for others is listed as partial, not counted as passed or
+ * not checked. No value is dropped: each numbered part folds under its own
+ * heading, and the re-check line moves up with its Copy button.
+ */
+export function layoutLadderOverview(root: HTMLElement): void {
+  const doc = root.ownerDocument;
+  const make = (tag: string, className: string, text?: string): HTMLElement => {
+    const node = doc.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const rows = [...root.querySelectorAll<HTMLElement>("li[data-rung]")];
+  if (rows.length === 0) return;
+  const states = (li: HTMLElement): string[] =>
+    (li.dataset.rungStatus ?? "").split(" ");
+  const title = (li: HTMLElement): string =>
+    li.querySelector(".td-t")?.firstChild?.textContent ?? "";
+  const open = (li: HTMLElement): boolean =>
+    states(li).some((s) => s === "NOT_CHECKED" || s === "INCONCLUSIVE");
+  const failed = rows.filter((li) => states(li).includes("FAIL"));
+  const rest = rows.filter((li) => !states(li).includes("FAIL"));
+  const passed = rest.filter((li) => states(li).includes("PASS") && !open(li));
+  const partial = rest.filter((li) => states(li).includes("PASS") && open(li));
+  const unchecked = rest.filter(
+    (li) => !states(li).includes("PASS") && open(li),
+  );
+
+  const box = make("div", "cv-over");
+  box.dataset.overview = "";
+  box.dataset.failed = String(failed.length);
+  const result = make("div", "cv-over-result");
+  const list = (items: readonly HTMLElement[], name: string): HTMLElement => {
+    const ul = make("ul", "cv-over-list");
+    ul.dataset.list = name;
+    for (const li of items) ul.append(make("li", "", title(li)));
+    return ul;
+  };
+  if (failed.length > 0)
+    result.append(make("h4", "", word("failed-here")), list(failed, "failed"));
+  const totals = make("div", "cv-over-totals");
+  for (const [key, value, label] of [
+    ["run", passed.length + partial.length + failed.length, word("run")],
+    ["passed", passed.length, word("passed")],
+    ["partial", partial.length, word("partial")],
+    ["failed", failed.length, word("failed")],
+  ] as const) {
+    if (key === "partial" && value === 0) continue;
+    const part = make("div", "");
+    part.dataset.total = key;
+    part.append(make("strong", "", String(value)), make("span", "", label));
+    totals.append(part);
+  }
+  result.append(totals);
+  box.append(result);
+  if (unchecked.length + partial.length > 0) {
+    const scope = make("div", "cv-over-scope");
+    if (unchecked.length > 0)
+      scope.append(
+        make("h4", "", word("not-checked", { n: unchecked.length })),
+        list(unchecked, "not-checked"),
+      );
+    if (partial.length > 0)
+      scope.append(
+        make("h4", "", word("in-part", { n: partial.length })),
+        list(partial, "partial"),
+      );
+    box.append(scope);
+  }
+  // The fingerprint moves up, under its own label: it is shown once.
+  const digest = [...root.querySelectorAll("dl.td-foot > dd")].find((dd) =>
+    /^[0-9a-f]{64}$/u.test(dd.textContent ?? ""),
+  );
+  const label = digest?.previousElementSibling;
+  if (digest && label) {
+    box.append(
+      copyTile(
+        doc,
+        word("digest-of", { label: label.textContent ?? "" }),
+        digest.textContent ?? "",
+        "digest",
+      ),
+    );
+    label.remove();
+    digest.remove();
+  }
+  // So does a report's one re-check line; a deal's own block of commands stays.
+  const line = root.querySelector("p[data-recheck]");
+  const command = line?.querySelector("code")?.textContent;
+  if (line && command) {
+    const tile = copyTile(
+      doc,
+      line.querySelector("b")?.textContent ?? word("check-again"),
+      command,
+      "command",
+    );
+    tile.dataset.recheck = "";
+    tile.querySelector("code")!.dataset.verifierHint = "";
+    box.append(tile);
+    line.remove();
+  }
+  // A deal's block of commands stays where it is; its command is also offered here.
+  const download = root.querySelector('[data-verify-command="download"]');
+  if (!line && download?.textContent)
+    box.append(
+      copyTile(doc, word("check-again"), download.textContent, "command"),
+    );
+
+  for (const head of [
+    ...root.querySelectorAll<HTMLElement>(":scope > h3.td-h"),
+  ]) {
+    const group = make("details", "cv-over-group");
+    const summary = make("summary", "");
+    const body: ChildNode[] = [];
+    let next = head.nextSibling;
+    while (
+      next !== null &&
+      !(next as Element).matches?.("h3.td-h, [data-closing]")
+    ) {
+      body.push(next);
+      next = next.nextSibling;
+    }
+    head.before(group);
+    summary.append(head);
+    group.append(summary, ...body);
+  }
+  root.prepend(box);
+}

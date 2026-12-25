@@ -852,6 +852,13 @@ describe.skipIf(executablePath === undefined)(
             ? null
             : await page.$('[data-proof-download], a[data-history="download"]');
         if (link !== null) {
+          await page.evaluate(() => {
+            // The numbered parts fold under the overview (actionstate#3307).
+            for (const d of document.querySelectorAll<HTMLDetailsElement>(
+              "details.cv-over-group",
+            ))
+              d.open = true;
+          });
           const [download] = await Promise.all([
             page.waitForEvent("download"),
             link.click(),

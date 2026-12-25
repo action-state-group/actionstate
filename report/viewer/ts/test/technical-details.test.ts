@@ -136,7 +136,7 @@ describe.each(WEEKS)("%s: Technical details", (name) => {
     const tail = section(root);
     // Shown items: everything a reader sees with the record rows closed, the ladder rows and the About rows open.
     for (const d of tail.querySelectorAll<HTMLDetailsElement>(
-      "details.td-rung",
+      "details.td-rung, details.cv-over-group",
     ))
       d.open = true;
     const shown = (e: Element): boolean => {

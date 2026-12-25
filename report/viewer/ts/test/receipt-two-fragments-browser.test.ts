@@ -75,6 +75,15 @@ describe.skipIf(executablePath === undefined)(
       if (dir) rmSync(dir, { recursive: true, force: true });
     });
 
+    // The numbered parts fold under the overview (actionstate#3307); these tests read inside them.
+    const unfold = (tab: { evaluate: (fn: () => void) => Promise<unknown> }) =>
+      tab.evaluate(() => {
+        for (const d of document.querySelectorAll<HTMLDetailsElement>(
+          "details.cv-over-group",
+        ))
+          d.open = true;
+      });
+
     it("keeps one record open in each, independently", async () => {
       const tab = await browser.newPage();
       await tab.goto(url);
@@ -96,6 +105,7 @@ describe.skipIf(executablePath === undefined)(
           .locator('[data-level="L2"] > details > summary')
           .click();
       }
+      await unfold(tab);
       const open = (h: number, i: number) =>
         rows[h]!.nth(i).evaluate((d) => (d as HTMLDetailsElement).open);
       const click = (h: number, i: number) =>
@@ -131,6 +141,7 @@ describe.skipIf(executablePath === undefined)(
         );
       });
       await host.locator('[data-level="L2"] > details > summary').click();
+      await unfold(tab);
       await host
         .locator(".td-deal [data-records=coverage] > li > details > summary")
         .first()

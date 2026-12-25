@@ -213,6 +213,8 @@ import {
   renderLadderRows,
   renderTechnicalDetails,
   TECHNICAL_DETAILS_REPORT_CSS,
+  layoutCheckedOverview,
+  layoutLadderOverview,
   type TechnicalDetailsSections,
 } from "./technical-details.js";
 import { allowBreaks } from "./technical-details-tree.js";
@@ -3744,6 +3746,24 @@ async function renderVerificationPage(
     );
     independentLine.className = "cv-muted";
     page.append(independentLine);
+    if (receipt === undefined)
+      layoutCheckedOverview(page, {
+        digest: model.bundleDigest,
+        command: verifierHint,
+        pageFailed: countChecks({
+          ...model,
+          checks: pageChecks,
+          checkLists: {
+            ...model.checkLists,
+            failed: [
+              ...model.checkLists.failed,
+              ...reportFailed
+                .filter((f) => !isCapsulectlReading(f))
+                .map((f) => `${STANDALONE_REPORT_CHECK}${f}`),
+            ],
+          },
+        }).pageFailed,
+      });
   }
   // Folded into one section, closed for a bundle that verified; its summary
   // line keeps the counts and what was not checked in view.
@@ -9514,6 +9534,11 @@ async function drawVerifiedContext(
     cardPanel.closest('[data-depth="L2"]')?.remove();
   }
   keyVerifierHint(root, options.verifierHint);
+  // Last, so everything that reads the section's parts has run (actionstate#3307).
+  for (const drawn of root.querySelectorAll<HTMLElement>(
+    "[data-technical-details]",
+  ))
+    layoutLadderOverview(drawn);
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);
