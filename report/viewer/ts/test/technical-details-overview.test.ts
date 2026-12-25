@@ -249,6 +249,20 @@ describe("what the overview lifts and counts (actionstate#3307)", () => {
     expect(page.textContent!.split(digest)).toHaveLength(2);
   });
 
+  it("offers no Copy for a digest that could not be computed", () => {
+    const page = dom(
+      "<ol><li data-check-status='pass'>a</li></ol>" +
+        '<dl><dt>bundle digest</dt><dd data-bundle-digest>uncomputable<br><span data-hint="h">What it is.</span></dd></dl>',
+    );
+    layoutCheckedOverview(page, {
+      digest: "uncomputable",
+      command: undefined,
+      pageFailed: 0,
+    });
+    expect(page.querySelector(".cv-over-digest")).toBeNull();
+    expect(page.querySelector("dd[data-bundle-digest]")).not.toBeNull();
+  });
+
   it("offers a deal's page command before the downloaded proof's", () => {
     const root = dom(
       "<ol><li data-rung='1' data-rung-status='PASS'></li></ol>" +

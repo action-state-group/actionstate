@@ -3233,8 +3233,6 @@ async function renderVerificationPage(
   );
   // The overview moves this row by its mark (actionstate#3307).
   summary.lastElementChild?.setAttribute("data-bundle-digest", "");
-  // The overview moves this row by its mark (actionstate#3307).
-  summary.lastElementChild?.setAttribute("data-bundle-digest", "");
   identifier(
     "checkpoint root",
     model.checkpointRoot,

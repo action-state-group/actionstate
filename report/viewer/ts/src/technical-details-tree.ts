@@ -524,19 +524,24 @@ function liftCommand(root: HTMLElement): HTMLElement | undefined {
 
 /** The fingerprint's tile, moved from its label and value row. */
 function liftDigest(root: HTMLElement, rows: string): HTMLElement | undefined {
+  // Only a computed digest gets a Copy button: a row saying it could not be
+  // computed stays as it is.
+  const hex = (dd: HTMLElement): string | undefined => {
+    const copy = dd.cloneNode(true) as HTMLElement;
+    for (const n of copy.querySelectorAll("[data-hint], br")) n.remove();
+    const own = (copy.textContent ?? "").replace(/^"(.*)"$/u, "$1");
+    return /^[0-9a-f]{64}$/u.test(own) ? own : undefined;
+  };
   const digest = [...root.querySelectorAll<HTMLElement>(rows)].find(
-    (dd) =>
-      dd.dataset.bundleDigest !== undefined ||
-      /^[0-9a-f]{64}$/u.test(dd.textContent ?? ""),
+    (dd) => hex(dd) !== undefined,
   );
   const label = digest?.previousElementSibling;
   // The line saying what the value identifies stays with it.
+  const value = digest === undefined ? undefined : hex(digest);
   const hint = digest?.querySelector<HTMLElement>("[data-hint]");
   hint?.previousElementSibling?.remove();
   hint?.remove();
-  // A value written as JSON is shown and copied without its quote marks.
-  const value = (digest?.textContent ?? "").replace(/^"(.*)"$/u, "$1");
-  if (!digest || !label) return undefined;
+  if (!digest || !label || value === undefined) return undefined;
   const tile = copyTile(
     root.ownerDocument,
     digest.dataset.bundleDigest === undefined
@@ -632,9 +637,9 @@ export function layoutCheckedOverview(
 
   const digest =
     liftDigest(page, ":scope > dl > dd") ??
-    (overview.digest === undefined
+    (!/^[0-9a-f]{64}$/u.test(overview.digest ?? "")
       ? undefined
-      : copyTile(doc, word("digest"), overview.digest, "digest"));
+      : copyTile(doc, word("digest"), overview.digest!, "digest"));
   if (digest !== undefined) box.append(digest);
   const command =
     liftCommand(page) ??
