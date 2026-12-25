@@ -86,7 +86,7 @@ capsule-emit ledger (`--ledger`).
 - `folds/` — append-only fold compute, consuming `capsule_emit.account`'s
   neutral semantics through its public interface (never re-forking them).
 - `packs/` — the packs runtime (loader, schema, corpus verification,
-  measurability report) plus the catalog packs (`packs/catalog/`, below).
+  measurability report) plus the catalog packs (`packs/catalog/`, below: generated copies of the repository's `packs/<name>/`).
 - `policy/` — the policy manifest: a lockfile of active fold/wicket
   definitions cited by digest, never by copy.
 - `report/` — the dry-run report and the Evidence Result, as data (no rendering).
@@ -118,6 +118,8 @@ capsule-emit ledger (`--ledger`).
   tau2 simulation sealed as one conversation-exchange capsule.
 
 ### Catalog packs (`python/capsule_engine/packs/catalog/`)
+
+These are authored under the repository's `packs/<name>/`; `scripts/generate_go_packs.py` writes the copies here.
 
 | Pack | `pack_id` | What it is |
 |---|---|---|

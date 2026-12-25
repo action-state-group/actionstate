@@ -12,7 +12,7 @@ name: engine
 on:
   push:
     branches: [main]
-    paths: ["engine/**", "vectors/engine/**", "compiler/**", "python/countersign/**", "python/evidencebook/failure.py", ".github/workflows/engine.yml", ".github/scripts/report-failure.sh", ".github/scripts/paths-changed.sh"]
+    paths: ["engine/**", "vectors/engine/**", "compiler/**", "packs/airline-engagement/**", "packs/everyday/**", "packs/inference/**", "packs/payments-safety/**", "packs/seller/**", "packs/standard-vendor/**", "python/countersign/**", "python/evidencebook/failure.py", ".github/workflows/engine.yml", ".github/scripts/report-failure.sh", ".github/scripts/paths-changed.sh"]
   pull_request:
   schedule:
     - cron: "0 8 * * *"

@@ -5,7 +5,8 @@ One pack format (capsule-engine#252, evidencebook-skills SEAMS ruling 1): a
 live pack is authored as ``pack-source.yaml`` with ``scope: {kind: live}``,
 and this repository's ``compiler/pack_compile.py`` compiles it to an
 Evidence Contract (``contract.json``) and to the engine's pack definition
-(``pack-definition.json``). For each ``pack-source.yaml`` under the catalog,
+(``pack-definition.json``). For each ``pack-source.yaml`` of the engine's packs
+(``packs/<name>/``),
 ``go/packs`` and ``python/tests/fixtures/packs`` this compiles it with the
 in-tree compiler and fails unless
 
@@ -35,27 +36,42 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import jsonschema  # noqa: E402
-from generate_go_packs import pack_digest  # noqa: E402
+from generate_go_packs import AUTHORED, CATALOG, PACK_HOME, SERVED, pack_digest  # noqa: E402
 
 from capsule_engine.packs.contract_validate import validate_evidence_contract  # noqa: E402
-from capsule_engine.packs.loader import PACK_SOURCE_FILE  # noqa: E402
+from capsule_engine.packs.loader import PACK_SOURCE_FILE, load_pack_dir  # noqa: E402
 
 REPO = ROOT.parent
 COMPILER = REPO / "compiler"
 
 SOURCE_ROOTS = (
-    ROOT / "python" / "capsule_engine" / "packs" / "catalog",
     ROOT / "go" / "packs",
     ROOT / "python" / "tests" / "fixtures" / "packs",
 )
 
 
 def sources() -> list[Path]:
-    return sorted(p for root in SOURCE_ROOTS for p in root.glob(f"*/{PACK_SOURCE_FILE}"))
+    found = [p for root in SOURCE_ROOTS for p in root.glob(f"*/{PACK_SOURCE_FILE}")]
+    return sorted(found + [PACK_HOME / name / PACK_SOURCE_FILE for name in AUTHORED])
+
+
+def check_compiled(name: str) -> list[str]:
+    """The committed compiled/ of an engine pack pins the pack each embedded copy holds."""
+    compiled = json.loads((PACK_HOME / name / "compiled" / "pack-definition.json").read_text())["definition_digest"]
+    copies = [CATALOG / name]
+    if name in SERVED:
+        version = load_pack_dir(PACK_HOME / name).pack_id.rsplit("/", 1)[1]
+        copies.append(ROOT / "go" / "packs" / f"{name}-{version}")
+    return [
+        f"packs/{name}/compiled: definition_digest {compiled} is not the engine's {pack_digest(copy)} "
+        f"for {copy.relative_to(REPO)}"
+        for copy in copies
+        if pack_digest(copy) != compiled
+    ]
 
 
 def check(source: Path, compiler: Path, out: Path) -> list[str]:
-    name = source.parent.relative_to(ROOT)
+    name = source.parent.relative_to(REPO)
     result = subprocess.run(
         [sys.executable, str(compiler / "pack_compile.py"), "compile", str(source), "--out", str(out)],
         capture_output=True,

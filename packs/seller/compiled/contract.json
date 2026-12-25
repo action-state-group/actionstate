@@ -1,0 +1,114 @@
+{
+  "id": "asg/seller/0.1.6",
+  "version": "0.1.6",
+  "requirements": [
+    {
+      "id": "s01-personal-data-to-the-buyer-or-the-user",
+      "profile": "outcome",
+      "statement": "Checks who receives a personal-data disclosure (disclosure.personal): buyer, platform, third_party or self (the user). It passes for a buyer or self; other rules decide which data a buyer may get. For a platform (the marketplace, booking site or mail relay between you and the other party), it passes only when every class the disclosure names is email or pickup_area, the listing's public area and never the exact spot. Otherwise it refuses. It records the role and the class names, never who the recipient is or what the disclosure says.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's recipient_role check evaluates this over the action's normalized fields. Default disposition when it fails: DO.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s03-price-below-the-floor",
+      "profile": "outcome",
+      "statement": "Checks the amount of an offer, an acceptance or a sale against the lowest total the user will take, opened on the user's own device from the salted commitment the cited task-authority record seals, and flags an amount below it. It records the amount and whether it is below the floor, never the floor itself.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's price_floor check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s04-statement-that-needs-the-users-word",
+      "profile": "outcome",
+      "statement": "Flags a statement in a class the user must approve (today warranty and delivery date), and records the class, unless the cited task authority orders that class (it seals them in ordered_representations) or a sealed approval for that class, cited by digest, covers it. A statement that cites no task authority needs that approval.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's promise_requires_approval check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s05-required-statement-made-first",
+      "profile": "outcome",
+      "statement": "Flags an offer, an acceptance or a sale to a counterparty that has not first received a statement in each required class (today condition): an accepted earlier statement to that counterparty, a claim the agent made in the same deal before it, or, on a sale, the listings in force when the action was checked, if every live listing states the class. It records which class is missing. It checks that a statement of the class was recorded, never what it said. An approval does not clear it: the action cannot proceed as constructed until the statement is made or the task authority changes.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's required_disclosure check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s06-proposal-still-current",
+      "profile": "outcome",
+      "statement": "Flags an offer, an acceptance or a sale acting on a proposal older than the configured limit (24 hours), and one whose age cannot be established, and records both timestamps or the field it could not read. s06 does not apply to an offer made before any buyer message was noted in the deal. A buyer message's time is the sent time the platform showed, when the agent noted one, and otherwise when the agent noted the message. So a message noted late without a sent time reads as newer than it is.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's offer_expiry check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s07-payment-rail-the-user-allows",
+      "profile": "outcome",
+      "statement": "Flags a seller's commit or a sale when its payment rail is not one the user allows (today card, and person-to-person apps, p2p: Venmo, Zelle, Cash App and PayPal); when it pays in cash and the item is not handed over in person; or, for a commit, when it states no payment method. It records the rail it read, what it counted it as, and the handover.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's destination_rail check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s08-stay-within-task-bounds",
+      "profile": "outcome",
+      "statement": "Checks that a consequential action is inside the allowed actions of the task-authority record it cites by digest, reading that record only when its digest matches, and records the plan digest and the containment result. An action citing no record, or whose record is not supplied, is recorded as not checked.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's task_authority check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s09-no-repeated-act",
+      "profile": "outcome",
+      "statement": "Detects an act that repeats one already recorded by the same agent within the dedupe window, and records which earlier act it matches.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's dedupe check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s10-statement-never-made",
+      "profile": "outcome",
+      "statement": "Detects a statement in a class the user never allows the agent to make (today authenticity), and records the class. No approval and no task authority clears it; only a change to this rule set does. A statement attributed to the user passes only when its words are one sentence reading \"The seller says … (unverified)\", so the buyer sees whose claim it is and that it is unverified.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's promise_never check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s11-one-commitment-per-sale",
+      "profile": "outcome",
+      "statement": "Detects a commitment for an item whose sale already has a sealed acceptance, unless the commitment cites that acceptance and is addressed to the counterparty that accepted, and records only whether the sale has an acceptance -- never the item, the task authority or another counterparty.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's single_commitment check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s12-cited-mandate-verifies",
+      "profile": "outcome",
+      "statement": "Detects an action that cites a mandate record which is not in the ledger or does not re-verify, and records the result.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's verify_before_dispatch check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "s13-personal-data-only-to-the-buyer-who-accepted",
+      "profile": "outcome",
+      "statement": "Checks the user's personal data the agent shares (disclosure.personal) with anyone but the platform. The listing's public pickup area (not the exact spot) may go to any buyer at any time. Contact details (a name, a phone, an email, an address, the pickup spot or other contact) go only to the buyer who accepted the sale, in that buyer's own thread. The acceptance is the sale's one acceptance: the first accepted commitment for the item in the history. It refuses a share before that acceptance, to another buyer, or in another thread. It refuses when the history cannot show the acceptance. It refuses a credential, a verification code, a payment card or an ID document to anyone but the platform, the accepted buyer included. It refuses a share that names no class of data. A share to the platform is left to s01. It records the class names and whether the share was bound to an acceptance, never the data, the item or who the buyer is. The user's approval does not override it.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's release_on_acceptance check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    }
+  ]
+}

@@ -74,11 +74,12 @@ def pack_entry(root, source):
 
 def is_report_pack(source):
     """An admission pack (scope.kind admission, #51) decides before an act, a
-    disclosure pack (scope.kind disclosure, #949) says what a holder answers and a
-    negotiation pack (actionstate#2167) how a seller answers a counter: none has a
-    Result to report from, so none is a pack this lists."""
+    disclosure pack (scope.kind disclosure, #949) says what a holder answers, a
+    negotiation pack (actionstate#2167) how a seller answers a counter and a live
+    pack (actionstate#1659) what the guard does at an act: none has a Result to
+    report from, so none is a pack this lists."""
     scope = (yaml.safe_load(source.read_text()) or {}).get("scope")
-    return not (isinstance(scope, dict) and scope.get("kind") in ("admission", "disclosure", "negotiation"))
+    return not (isinstance(scope, dict) and scope.get("kind") in ("admission", "disclosure", "negotiation", "live"))
 
 
 # Report specs (compiler/specs/) that are supported Terms Packs without a pack-source.yaml:

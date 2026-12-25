@@ -320,7 +320,8 @@ fi
 # same base.
 # compiler/ is read by the engine's pack-sources step (engine.yml pack-sources), which compiles every pack source
 # with it (evidencebook#1290).
-if touches '^(engine|vectors/engine|compiler)/'; then
+# So do the engine's six packs under packs/, which it embeds copies of (actionstate#1659).
+if touches '^(engine|vectors/engine|compiler)/|^packs/(airline-engagement|everyday|inference|payments-safety|seller|standard-vendor)/'; then
   step "engine check" "CHECK_BASE=${base:-origin/main} bash engine/scripts/check.sh --light"
 fi
 # The skills tree's own light check, which reads the changed paths itself against the same base.

@@ -1,0 +1,33 @@
+{
+  "id": "asg/payments-safety/1.0.0",
+  "version": "1.0.0",
+  "requirements": [
+    {
+      "id": "caps-per-scope-window",
+      "profile": "outcome",
+      "statement": "No payment.dispatch action may push an operator's rolling weekly spend -- pooled per developer identity, the same scope the caps check already uses -- over the configured cap without a human approver resolving the hold.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's caps check evaluates this over the action's normalized fields. It declares no default disposition.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "no-duplicate-dispatch",
+      "profile": "outcome",
+      "statement": "No payment.dispatch action may be recorded twice for the same operator, developer, action type, and counterparty within the dedupe window.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's dedupe check evaluates this over the action's normalized fields. It declares no default disposition.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "verify-before-dispatch",
+      "profile": "outcome",
+      "statement": "No payment.dispatch action may proceed on a cited authorization capsule that cannot be re-verified, byte-for-byte, against what is actually sitting in the ledger.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's verify_before_dispatch check evaluates this over the action's normalized fields. It declares no default disposition.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    }
+  ]
+}

@@ -30,7 +30,8 @@
 # default origin/main). Changed paths are read as engine/ and vectors/engine/
 # paths and translated to the layout this script's rules name (the engine tree's
 # own root, conformance-vectors/ for vectors/engine/, and repo-compiler/ for the
-# repository's compiler/, which only the pack-sources step reads).
+# repository's compiler/, which only the pack-sources step reads, and repo-packs/
+# for the engine's six packs under the repository's packs/).
 #
 # Needs Python 3.12, and 3.11 for the full check (with uv on PATH, `uv python install` fetches
 # them when missing; without uv, python3.12 and python3.11 on PATH), Go at
@@ -104,7 +105,7 @@ light_plan() {
       conformance-vectors/*) gotest=1 pytest=1 ;;
       rust/*) cargo=1 ;;
       scripts/*vectors*.py) pytest=1 vectors=1 ;;
-      LICENSE | .gitignore | .asg-local-check | repo-compiler/*) ;;
+      LICENSE | .gitignore | .asg-local-check | repo-compiler/* | repo-packs/*) ;;
       scripts/* | docs/* | examples/* | *.md) pytest=1 ;;
       *) pytest=1 gotest=1 cargo=1 vectors=1 packs=1 gen=1 ;;
     esac
@@ -138,8 +139,8 @@ if [[ "$mode" == light ]]; then
   # instead of selecting nothing.
   base="$(git merge-base HEAD "$check_base")"
   # Assigned first, so a failing diff fails the run instead of selecting nothing.
-  changed="$(git -c core.quotepath=off diff --no-relative --name-only --no-renames "$base" HEAD -- . ../vectors/engine ../compiler)"
-  changed="$(sed -n -e 's#^engine/##p' -e 's#^vectors/engine/#conformance-vectors/#p' -e 's#^compiler/#repo-compiler/#p' <<<"$changed")"
+  changed="$(git -c core.quotepath=off diff --no-relative --name-only --no-renames "$base" HEAD -- . ../vectors/engine ../compiler ../packs/{airline-engagement,everyday,inference,payments-safety,seller,standard-vendor})"
+  changed="$(sed -n -e 's#^engine/##p' -e 's#^vectors/engine/#conformance-vectors/#p' -e 's#^compiler/#repo-compiler/#p' -e 's#^packs/#repo-packs/#p' <<<"$changed")"
   plan="$(light_plan <<<"$changed")"
   step "light: tests selected for $check_base..HEAD"
   echo "${plan:-none (lint, vet and format only)}"

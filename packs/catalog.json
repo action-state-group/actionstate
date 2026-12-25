@@ -52,6 +52,16 @@
       "label": "example"
     },
     {
+      "path": "packs/airline-engagement",
+      "id": "asg/airline-engagement/1.0.1",
+      "version": "1.0.1",
+      "scope": "live",
+      "definition_digest": "ea74a099524b5f7a82047cc883e211a25ef230a29c34438e68bfac22c9169277",
+      "source": "packs/airline-engagement/pack-source.yaml",
+      "compiled": "packs/airline-engagement/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/airline-support-admission",
       "id": "demo/airline_support_admission/0.1.0",
       "version": "0.1.0",
@@ -172,6 +182,16 @@
       "label": "example"
     },
     {
+      "path": "packs/everyday",
+      "id": "asg/everyday/0.3.11",
+      "version": "0.3.11",
+      "scope": "live",
+      "definition_digest": "b751ab9cb10a1625ed9b9cd7d70a038ddc3810d94740ae61764ffe7cbcc3a92b",
+      "source": "packs/everyday/pack-source.yaml",
+      "compiled": "packs/everyday/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/everyday-rules",
       "id": "asg/everyday-rules",
       "version": "0.3.0",
@@ -189,6 +209,16 @@
       "definition_digest": "6f9866750bae33a8cb02a834cd63d0ad61c5e053a5865545e021f1335f5ef382",
       "source": null,
       "compiled": "packs/goose-record-keeping/pack.json",
+      "label": "example"
+    },
+    {
+      "path": "packs/inference",
+      "id": "asg/inference/0.1.0",
+      "version": "0.1.0",
+      "scope": "live",
+      "definition_digest": "b8410fcf29faa0c027012a76bd275d397e210b788a6aa64098e96c4cd09098ed",
+      "source": "packs/inference/pack-source.yaml",
+      "compiled": "packs/inference/compiled",
       "label": "example"
     },
     {
@@ -229,6 +259,36 @@
       "definition_digest": "db6a3a967f38266234a453bf03c7da39cbca6dc17e4c168b9febdb0f4c3234e9",
       "source": "packs/muse-default-disclosure/pack-source.yaml",
       "compiled": "packs/muse-default-disclosure/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/payments-safety",
+      "id": "asg/payments-safety/1.0.0",
+      "version": "1.0.0",
+      "scope": "live",
+      "definition_digest": "81278051db5ca3755956b7adeaea727d333d12a0c14c51c7e030f15ea8b9666f",
+      "source": "packs/payments-safety/pack-source.yaml",
+      "compiled": "packs/payments-safety/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/seller",
+      "id": "asg/seller/0.1.6",
+      "version": "0.1.6",
+      "scope": "live",
+      "definition_digest": "5e112a7f5136e2193adb177605dfad10b7b0753a2de93ed72e446695b7acc56a",
+      "source": "packs/seller/pack-source.yaml",
+      "compiled": "packs/seller/compiled",
+      "label": "example"
+    },
+    {
+      "path": "packs/standard-vendor",
+      "id": "asg/standard-vendor/1.0.1",
+      "version": "1.0.1",
+      "scope": "live",
+      "definition_digest": "9ae420d59ebfb1f87ecd740c948be4d0df16cefac97d8640da24934302359ae2",
+      "source": "packs/standard-vendor/pack-source.yaml",
+      "compiled": "packs/standard-vendor/compiled",
       "label": "example"
     },
     {
