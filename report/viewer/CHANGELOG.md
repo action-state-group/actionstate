@@ -14,6 +14,7 @@ here. The format follows
 ### Fixed
 
 - The Evidence result's claims table no longer scrolls a wide screen sideways for an identifier no line can break (#3104).
+- A deal copy signed with an ML-DSA key draws its receipt; it showed the status and record list only, with no receipt (#3306).
 - On a phone, an opened conversation's rules stack instead of scrolling sideways, and the conversations counts stay inside the page.
 - A report's section links are spaced apart, a Checkup's sections are no longer boxed against their own text, and a settlement report's notice sits in the report's column; the Evidence-status line's labels and a conversation's counts are spaced apart.
 

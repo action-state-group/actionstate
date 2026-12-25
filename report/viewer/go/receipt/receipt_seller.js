@@ -1802,7 +1802,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (this.headers.has(named)) return null;
     var block = map(get(map(get(this.v.bundle, "extensions")), STANDALONE_EXTENSION));
     var record = map(get(block, "record"));
-    if (get(record, "capsule_id") !== named || Object.keys(block).sort().join() !== "agent_input,record" || get(record, "action_id") !== REPORT_ACTION_ID) {
+    // An x-deal-v1 report signed with an ML-DSA key carries that key beside it (public_key), as capsulectl writes it.
+    var keys = Object.keys(block).sort().join();
+    var shaped = keys === "agent_input,record" || (keys === "agent_input,public_key,record" && own(map(get(this.v.bundle, "extensions")), EXTENSION_V1));
+    if (get(record, "capsule_id") !== named || !shaped || get(record, "action_id") !== REPORT_ACTION_ID) {
       throw new Unavailable("the named report " + named + " is neither a record in the bundle nor the one in " + STANDALONE_EXTENSION);
     }
     if (this.v.assurance.report_checked !== "pass") throw new Unavailable("the verifier did not report a passing check of the standalone report");

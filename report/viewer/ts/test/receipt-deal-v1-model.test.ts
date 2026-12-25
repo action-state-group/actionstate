@@ -139,6 +139,42 @@ async function page(
 const ruledBundle = (): Obj => read("ruled-dispute.bundle.json");
 const ruledReport = (): Obj => read("ruled-dispute.verify.json");
 
+// A copy signed with an ML-DSA key carries the key beside its report
+// (deal_v1_report.go writes x-deal-report/v0 as record, agent_input,
+// public_key); the receipt still draws (#3306).
+describe("a standalone report that carries its ML-DSA public key", () => {
+  const keyed = (): Obj => {
+    const bundle = read("keep-copy.bundle.json");
+    ((bundle["extensions"] as Obj)["x-deal-report/v0"] as Obj)["public_key"] =
+      "00".repeat(32);
+    return bundle;
+  };
+
+  it("builds the same model", async () => {
+    // proof_file is the whole bundle, the key included.
+    const drop = async (b: Obj): Promise<Obj> => ({
+      ...((await model(b)) as unknown as Obj),
+      proof_file: null,
+    });
+    expect(await drop(keyed())).toEqual(
+      await drop(read("keep-copy.bundle.json")),
+    );
+  });
+
+  it("draws the deal receipt on the page", async () => {
+    // capsulectl's report names the bundle it verified.
+    const bundle = keyed();
+    const report = read("keep-copy.verify.json");
+    report["bundle_digest"] = await bundleDigest(bundle);
+    const root = await page(bundle, report);
+    expect(
+      root.querySelector(
+        '[data-receipt-module="capsuleviewer.receipt.deal/v1"]',
+      ),
+    ).not.toBeNull();
+  });
+});
+
 describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
   it("draws every record once, the ruling held only in relied_on a step, in causal order", async () => {
     const root = await page(ruledBundle(), ruledReport());
