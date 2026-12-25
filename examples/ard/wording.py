@@ -51,7 +51,8 @@ def sample_clause(n: int, of: int, split: bool) -> str:
 #: A holder's own card page (the deals page) counts the deals made in this run and keeps the operator's sample deals in
 #: a tile of their own (#814, #816), so the owner's chat line does the same, naming who made them.
 def sample_deals_not_counted(n: int) -> str:
-    return f"(plus the operator's {n} sample deal{'' if n == 1 else 's'}, not counted)"
+    return (f"(plus the operator's {n} sample deal{'' if n == 1 else 's'}, not counted here; "
+            f"the buyer's page counts {'it' if n == 1 else 'them'}, labelled as sample data)")
 
 
 def outcomes_not_shown(n: int) -> str:
