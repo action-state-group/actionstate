@@ -93,6 +93,10 @@ def terms_words(terms: dict) -> str:
     return "; ".join(term_text(k, v) for k, v in terms.items())
 
 
+#: What a buyer is told when the seller's negotiation pack declines its counter.
+DECLINED = "The seller declined. Its offer still stands."
+
+
 def reason_words(reason: str) -> str:
     for k, w in TERM_WORDS.items():
         reason = reason.replace(k, w)
@@ -428,17 +432,20 @@ class SellerB:
                                        "why": {"reason": "the seller is asking its owner"}})
             self.tell_as(f"asked you about {who}'s counter: {terms_words(asked)}", f"{asked_words} I asked my owner.")
         else:
-            self._decline(th, deal_id, digest, d.reason,
+            # one sentence to the buyer whatever the pack's reason: a reason that changes with the ask would show
+            # where a limit is (actionstate#2167). The reason stays in the seller's own log and window.
+            self._decline(th, deal_id, digest, d.reason, told=DECLINED,
                           narrated=f"{asked_words} I declined because {reason_words(d.reason)}; my offer stands.")
         self._save(th)
 
-    def _decline(self, th: Thread, deal_id: str, digest: str, reason: str, narrated: str = "") -> None:
+    def _decline(self, th: Thread, deal_id: str, digest: str, reason: str, narrated: str = "",
+                 told: str = "") -> None:
         out = self.p.tmp("decline.json")
         self.p.run("offer", "decline", digest, "--reason", "other", "--out", out)
         stands = th.offers[th.standing]
         self._answer(th, deal_id, {"kind": "decline", "file": json.loads(Path(out).read_text()), "deal_id": deal_id,
                                    "stands": {"deal_id": th.standing, "digest": stands["digest"], "terms": stands["terms"]},
-                                   "why": {"reason": reason}})
+                                   "why": {"reason": told or reason}})
         self.tell_as(f"declined {cast.label(th.buyer)}'s counter ({reason_words(reason)}); the offer stands: "
                      f"{terms_words(stands['terms'])}",
                      narrated or f"I declined because {reason_words(reason)}; my offer stands.")

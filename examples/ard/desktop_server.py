@@ -2165,7 +2165,8 @@ def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
         print(a.why["rule"])
     if a.why.get("standing") and a.kind == "agree":  # why the standing approval covers this buyer (Sherlock2, Buzz ec7aa63c)
         print(f"It agreed on your record: {a.why['standing']}.")
-    if a.why.get("reason") and a.kind == "decline":
+    # a decline by the seller's pack says only seller_b.DECLINED, which the line above the offer already says
+    if a.why.get("reason") not in (None, "", seller_b.DECLINED) and a.kind == "decline":
         print(f"Why: {seller_b.reason_words(a.why['reason'])}.")
 
 
