@@ -3410,7 +3410,10 @@ async function renderVerificationPage(
   const ladderWords = {
     lede: (n: number) => receiptWord("receipt_page.ladder.lede", { n }),
     count: (k: number, n: number) =>
-      receiptWord(n === 1 ? "receipt_page.ladder.count.one" : "receipt_page.ladder.count", { k, n }),
+      receiptWord(
+        n === 1 ? "receipt_page.ladder.count.one" : "receipt_page.ladder.count",
+        { k, n },
+      ),
     records: (list: string) =>
       receiptWord("receipt_page.ladder.records", { ids: list }),
     inclusionSub: () => receiptWord("receipt_page.ladder.inclusion"),

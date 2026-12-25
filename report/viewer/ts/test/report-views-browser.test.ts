@@ -163,7 +163,8 @@ describe.skipIf(executablePath === undefined)(
               document
                 .querySelectorAll(".vs-claim code, .vs-pick label span")
                 .forEach((e) => {
-                  e.textContent = "tau2:airline:task-10:trial-0::art5b.no_exploiting_vulnerabilities_of_a_natural_person";
+                  e.textContent =
+                    "tau2:airline:task-10:trial-0::art5b.no_exploiting_vulnerabilities_of_a_natural_person";
                 }),
             );
             const wide = await tab.evaluate(() => ({
