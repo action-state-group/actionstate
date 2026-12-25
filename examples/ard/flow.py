@@ -161,6 +161,9 @@ CARD_ASK_SKEW_S, CARD_REQUEST_TTL_S = 60, 600
 #: How long she waits for a seller's card stamped after she asked: a card's time is kept to the minute and the seller
 #: stamps on the schedule, so a seller that answers on time can take two stamp intervals (actionstate#2036).
 CARD_WAIT_S = 150
+#: The evidence-request version her request is written in and the seller's check reads: the one the built
+#: capsulectl-deal's `node request` reads.
+CARD_PROFILE = "evidence-interop/0"
 #: The buyer's own book of evidence requests (``deal node request``): what she asked, and each answer or refusal.
 ASK_BOOK = "maya/asks"
 
@@ -173,7 +176,7 @@ def card_request(asked_at: datetime) -> dict:
     """The request for a History card stamped after she asked to buy (actionstate#2036, Sherlock's ruling of
     2026-12-25): the card she already reads, with ``asked_at`` as the freshness floor. A card's stamp time is kept to
     the minute, so only a stamp of a later minute meets it."""
-    return {"profile": "evidence-interop/0", "derivation": pt.CARD_DERIVATION, "subject": {"full_history": None},
+    return {"profile": CARD_PROFILE, "derivation": pt.CARD_DERIVATION, "subject": {"full_history": None},
             "coverage": {"min_freshness": _utc(asked_at)}, "nonce": os.urandom(16).hex()}
 
 
@@ -207,7 +210,7 @@ def read_card_request(sent: str) -> dict:
     except RecursionError:
         raise ValueError("not a History card request") from None
     if not (isinstance(doc, dict) and set(doc) == {"profile", "derivation", "subject", "coverage", "nonce"}
-            and doc["profile"] == "evidence-interop/0" and doc["derivation"] == pt.CARD_DERIVATION
+            and doc["profile"] == CARD_PROFILE and doc["derivation"] == pt.CARD_DERIVATION
             and doc["subject"] == {"full_history": None} and set(doc["coverage"]) == {"min_freshness"}
             and json.dumps(doc, sort_keys=True, separators=(",", ":")) == sent):
         raise ValueError("not a History card request")
