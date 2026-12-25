@@ -117,12 +117,13 @@ def test_an_answer_that_is_not_whole_is_a_decline(tallbrook, tmp_path, monkeypat
 @pytest.mark.parametrize("answer", [
     {"kind": "counter", "action": "agree", "terms": {}, "reason": "", "counter": False, "cites": "D"},
     {"kind": "offer", "needs_owner": False, "used_returns_rule": False, "per_buyer": {"return_days": 1}, "cites": "D"},
-    {"kind": "offer", "needs_owner": False, "used_returns_rule": False, "per_buyer": {"price_msat": 1}, "cites": "D"}])
+    {"kind": "offer", "needs_owner": False, "used_returns_rule": False, "per_buyer": {"price_msat": 1}, "cites": "D"},
+    {"kind": "counter", "action": "agree", "terms": {"price_msat": 1500}, "reason": "", "counter": False, "cites": "D"}])
 def test_an_answer_the_sealed_digest_or_the_listing_does_not_allow_is_refused(tallbrook, monkeypatch, answer):
     said = {k: tallbrook.digest if v == "D" else v for k, v in answer.items()} | {"definition_digest": tallbrook.digest}
     monkeypatch.setattr(ot, "_engine", lambda *a, **k: said)
     r = ot.record_of(_card(7, 5), "verified")
-    sealed = tallbrook.digest if "price_msat" in str(answer) else None
+    sealed = tallbrook.digest if "price_msat" in str(answer) else None  # the last two are sealed, and short or wrong
     if answer["kind"] == "counter":
         assert ot.decide_counter(tallbrook, r, "dock-usb4", STANDING, {"delivery_days": 2}, 0, sealed, True).action == "decline"
     else:
