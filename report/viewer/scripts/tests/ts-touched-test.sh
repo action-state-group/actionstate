@@ -9,6 +9,8 @@ script="$root/scripts/ts-touched.sh"
 # A space in the path, as a worktree may have.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+# The check that runs this test may have set it for its own repository.
+unset ASG_CHECK_BASE
 work="$tmp/a work tree"
 mkdir "$work"
 git -C "$work" init -q
@@ -79,6 +81,42 @@ suite py "the release helper" .github/release.py ".github/test_release.py"
 suite go "the package check builds no runtime" ts/scripts/check-package.mjs ""
 suite go "a module file change runs everything" go/go.mod ALL
 suite go "an unread file selects nothing" scripts/other.sh ""
+
+# A release's version bump of the package files (actionstate#3333).
+rel="$tmp/a release"
+mkdir -p "$rel/ts/test" "$rel/go/pageruntime"
+git -C "$rel" init -q
+pkg() { # package version, dependency version
+  printf '{"name":"v","version":"%s","dependencies":{"d":"%s"}}\n' "$1" "$2" > "$rel/ts/package.json"
+  printf '{"version":"%s","packages":{"":{"version":"%s"},"node_modules/d":{"version":"%s"}}}\n' "$1" "$1" "$2" > "$rel/ts/package-lock.json"
+}
+pkg 1.0.0 1.0.0
+echo 'readFileSync("package.json")' > "$rel/ts/test/version.test.ts"
+echo 'package pageruntime' > "$rel/go/pageruntime/p.go"
+printf 'module example.test/m\n\ngo 1.22\n' > "$rel/go/go.mod"
+git -C "$rel" add -A
+git -C "$rel" -c user.name=t -c user.email=t@example.test commit -qm base
+released="$(git -C "$rel" rev-parse HEAD)"
+
+bump() { # suite, name, expected output
+  local got
+  got="$(cd "$rel" && printf '%s\n' ts/package.json ts/package-lock.json | ASG_CHECK_BASE="$released" "$script" "$1")"
+  [ "$got" = "$3" ] || { printf 'ts-touched-test: %s %s: got [%s], want [%s]\n' "$1" "$2" "$got" "$3" >&2; exit 1; }
+}
+pkg 1.1.0 1.0.0
+bump ts "a version bump selects only the files that name the package files" "test/version.test.ts"
+bump js "a version bump" ""
+bump go "a version bump still reaches the page runtime" "./pageruntime"
+bump ts-direct "a version bump" "test/version.test.ts"
+pkg 1.1.0 1.0.1
+bump ts "a bump with a dependency change runs everything" ALL
+bump js "a bump with a dependency change runs everything" ALL
+pkg 1.1.0 1.0.0
+printf '{"version":"1.1.0","packages":{"":{"version":"1.1.0"},"node_modules/d":{"version":"1.0.1"}}}\n' > "$rel/ts/package-lock.json"
+bump ts "a bump with only a locked dependency change runs everything" ALL
+pkg 1.1.0 1.0.0
+released=0000000
+bump ts "an unreadable base runs everything" ALL
 
 # ts-direct: the test files that changed, name a changed file or import one.
 mkdir -p "$work/ts/test/helpers"
