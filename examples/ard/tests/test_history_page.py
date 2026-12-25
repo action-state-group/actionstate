@@ -1206,3 +1206,19 @@ def test_a_received_card_from_a_backfilled_book_is_drawn_with_its_sample_count(m
     pages.received_card_page(reader, SimpleNamespace(file=file, signer="k"), holder, [], given)
     assert seen["view"].get("sample") == sample
     assert ("sample_outcomes" in seen["view"]) is split
+
+
+def test_a_backfilled_card_keeps_its_label_with_no_sample_boundary_on_file(monkeypatch, tmp_path):
+    """#3292: no first checkpoint time and no readable sample boundary: still labelled, never split."""
+    seen = {}
+    doc = backfilled_bundle(UNSURE)
+    file = tmp_path / "card.json"
+    file.write_text(json.dumps(doc))
+    monkeypatch.setattr(pages, "BACKFILL", {"becket": 7})
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setattr(pages, "history_page", lambda view, title, lag=None: seen.update(view=view) or "page")
+    monkeypatch.setattr(pages, "write", lambda name, kind, page: tmp_path / "page.html")
+    reader = SimpleNamespace(name="tallbrook",
+                             verify=lambda f, report_on_fail: verified(doc, producer_signatures={"status": "pass"}))
+    pages.received_card_page(reader, SimpleNamespace(file=file, signer="k"), "becket", [])
+    assert seen["view"].get("sample") == 7 and "sample_outcomes" not in seen["view"]

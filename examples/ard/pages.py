@@ -856,7 +856,7 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
             pass
     view = received_card_input(read.file, out, seller=seller, deals=deals,
                                sample_deals=((sample_deals, read.signer, held_from)
-                                             if sample_deals and (hosted or held_from is not None) else None),
+                                             if sample_deals and (hosted or backfilled or held_from is not None) else None),
                                built_at=_card_time(read.file), listing=listing, backfilled=backfilled)
     if on_drawn and out["verdict"] == "VALID" and (out.get("producer_signatures") or {}).get("status") == "pass":
         on_drawn(json.loads(view["machine"]["text"]))
