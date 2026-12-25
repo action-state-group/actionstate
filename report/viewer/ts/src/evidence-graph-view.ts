@@ -150,6 +150,7 @@ import {
   FOR_CHECKERS_HEADING,
   forCheckersToolLine,
   toolOfHint,
+  commandForOpenedFile,
 } from "./for-checkers.js";
 import type {
   PresentationDepth,
@@ -6680,18 +6681,32 @@ export async function renderEvidenceGraph(
     addRecordScope(root);
     return;
   }
+  // The re-check command names the file the reader has open (actionstate#3331).
+  const hint = options.verifierHint;
+  const opened =
+    typeof hint === "string"
+      ? commandForOpenedFile(hint, root.ownerDocument.defaultView?.location)
+      : hint;
   const candidateKeys = snapshotCandidateKeys(options.candidateKeys);
   // Everything below, the half check and an embedded receipt included, reads this snapshot, never the caller's array.
   // The options with the snapshot in place of the caller's array. Own properties are copied as descriptors, not read, so a
   // getter (guestRun's, read once above) is not called again; guestRun itself travels as the argument.
-  if (candidateKeys !== undefined) {
+  if (candidateKeys !== undefined || opened !== hint) {
     const { guestRun: _read, ...own } =
       Object.getOwnPropertyDescriptors(options);
     options = Object.defineProperties(
       Object.create(
         Object.getPrototypeOf(options),
       ) as RenderEvidenceGraphOptions,
-      { ...own, candidateKeys: { value: candidateKeys, enumerable: true } },
+      {
+        ...own,
+        ...(candidateKeys === undefined
+          ? {}
+          : { candidateKeys: { value: candidateKeys, enumerable: true } }),
+        ...(opened === hint
+          ? {}
+          : { verifierHint: { value: opened, enumerable: true } }),
+      },
     );
   }
   if (isVerifiedBundleContext(input)) {
