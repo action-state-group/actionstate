@@ -226,7 +226,7 @@ class SellerEndpoint:
         if not isinstance(doc, dict):
             raise Refused("a file is a JSON object")
         buyer = None
-        if kind in ("from", "ask"):  # an unsigned claim of where the seller answers: only a party name can name a folder
+        if kind in ("from", "ask", "cardrequest"):  # an unsigned claim of where the seller answers: only a party name can name a folder
             if not isinstance(doc.get("buyer"), str):
                 raise Refused(f"a {kind} file names its buyer")
             wire.check_names(deal_id, name=doc["buyer"])
@@ -236,11 +236,11 @@ class SellerEndpoint:
                 raise Refused("the offer is not signed under the key that signed the request")
             # scenario B (seller_b): the ask names the key the seller's offer goes to, and a counter or an acceptance
             # is the buyer's own file, under that key
-            if kind == "ask" and doc.get("key_id") != caller:
+            if kind in ("ask", "cardrequest") and doc.get("key_id") != caller:
                 raise Refused("the ask names another key than the one that signed the request")
             if kind in ("counter", "accept") and offer_signer(doc.get("file") or {}) != caller:
                 raise Refused(f"the {kind} is not signed under the key that signed the request")
-            if kind in ("from", "offer", "ask"):
+            if kind in ("from", "offer", "ask", "cardrequest"):
                 b = self._bind(deal_id, caller, buyer)
                 if b["key"] != caller or (buyer is not None and b.get("buyer") != buyer):
                     raise Refused("this deal is bound to another key or buyer name")

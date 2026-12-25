@@ -8,9 +8,11 @@ seller's commitment and its shared History card under ``<home>/stage``, and the 
 record or computes a row's status: each step is a capsulectl verb, and what the screen says is read back from it."""
 from __future__ import annotations
 
+import base64
 import contextlib
 import json
 import os
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -145,6 +147,88 @@ def fetch_card(home: Path, reader: pt.Party, seller: str, key_id: str,
     if card.get("derivation") != pt.CARD_DERIVATION:
         raise pt.Refused(f"{label(seller)}'s card is not the kind of History card this buyer reads")
     return CardRead(card, as_of["anchor"], as_of["anchor_time"], signer, out["verdict"], stamp, local, as_of)
+
+
+#: The wire kinds of the request before buying: hers to the seller, and its reply.
+CARD_REQUEST, CARD_ANSWER = "cardrequest", "cardanswer"
+#: How far ahead of the seller's clock a request's ask time may be, and how long after it a request still waits for a
+#: stamp: past either it is dropped, so a file on the wire is never read every round for good.
+CARD_ASK_SKEW_S, CARD_REQUEST_TTL_S = 60, 600
+#: The buyer's own book of evidence requests (``deal node request``): what she asked, and each answer or refusal.
+ASK_BOOK = "maya/asks"
+
+
+def _utc(at: datetime) -> str:
+    return at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def card_request(asked_at: datetime) -> dict:
+    """The request for a History card stamped after she asked to buy (actionstate#2036, Sherlock's ruling of
+    2026-12-25): the card she already reads, with ``asked_at`` as the freshness floor. A card's stamp time is kept to
+    the minute, so only a stamp of a later minute meets it."""
+    return {"profile": "evidence-interop/0", "derivation": pt.CARD_DERIVATION, "subject": {"full_history": None},
+            "coverage": {"min_freshness": _utc(asked_at)}, "nonce": os.urandom(16).hex()}
+
+
+def read_card_request(sent: str) -> dict:
+    """The request a buyer handed the seller, only when it is exactly the one :func:`card_request` asks, in the
+    canonical bytes ``deal node request`` writes. ``deal respond`` answers other requests too (a deal's records, the
+    adjudicator's copy) and this wire kind asks for none of them, so anything else is a ValueError."""
+    try:
+        doc = json.loads(sent)
+    except RecursionError:
+        raise ValueError("not a History card request") from None
+    if not (isinstance(doc, dict) and set(doc) == {"profile", "derivation", "subject", "coverage", "nonce"}
+            and doc["profile"] == "evidence-interop/0" and doc["derivation"] == pt.CARD_DERIVATION
+            and doc["subject"] == {"full_history": None} and set(doc["coverage"]) == {"min_freshness"}
+            and json.dumps(doc, sort_keys=True, separators=(",", ":")) == sent):
+        raise ValueError("not a History card request")
+    asked, nonce = doc["coverage"]["min_freshness"], doc["nonce"]
+    try:
+        written = _utc(datetime.fromisoformat(asked))
+    except OverflowError:  # a time whose UTC form is past the calendar
+        written = None
+    if written != asked or not (isinstance(nonce, str) and re.fullmatch("[0-9a-f]{32}", nonce)):
+        raise ValueError("not a History card request")
+    return doc
+
+
+def card_ready(bundle: Path, request: dict) -> bool:
+    """Whether the seller's published card already meets the request's floor: until it does, ``deal respond`` would
+    refuse (``coverage_unsatisfiable``) and record that, so the seller answers only once its scheduled stamp is there."""
+    floor = datetime.fromisoformat(request["coverage"]["min_freshness"])
+    # strictly later: the floor is cut to the second and the card's time to the minute, so an equal pair may be a
+    # stamp taken just before she asked
+    return datetime.fromisoformat(read_card(bundle)[1]["anchor_time"]) > floor
+
+
+def ask_for_card(maya: pt.Party, seller: str, asked_at: datetime) -> tuple[Path, str]:
+    """Record her request in her own book; the bytes to send the seller, and the request's record id."""
+    source = Path(maya.tmp(f"{seller}-card-request.json"))
+    source.write_text(json.dumps(card_request(asked_at)))
+    out = Path(maya.tmp(f"{seller}-card-request.bin"))
+    got = maya.run("node", "request", "--book", ASK_BOOK, "--request", str(source), "--responder", seller,
+                   "--output", str(out))
+    return out, got["record_id"]
+
+
+def card_answer(maya: pt.Party, seller: str, record_id: str, reply: Path, key_id: str) -> dict:
+    """The card in the seller's reply, once capsulectl verified the reply and its anchor under ``key_id`` (the key the
+    seller's commitment names). A refusal, or a reply that does not verify, stops the purchase with its reason."""
+    # a file from the wire can be replaced at any time: what is verified and what is read are one private copy
+    reply_copy = Path(maya.tmp(f"{seller}-card-reply.json"))
+    reply_copy.write_bytes(Path(reply).read_bytes())
+    reply = reply_copy
+    try:
+        got = maya.run("node", "request", "--book", ASK_BOOK, "--response", str(reply), "--for", record_id,
+                       "--responder-key", key_id, "--responder-checkpoint-key", key_id)
+    except pt.Refused as exc:
+        raise pt.Refused(f"{label(seller)}'s answer does not verify, so nothing was bought: {exc}") from exc
+    if got.get("outcome") != "artifact":
+        raise pt.Refused(f"{label(seller)} refused to send a History card ({got.get('reason') or got.get('outcome')}), "
+                         "so nothing was bought.")
+    artifact = json.loads(Path(reply).read_text())["artifact"]
+    return json.loads(base64.urlsafe_b64decode(artifact + "=" * (-len(artifact) % 4)))
 
 
 def decided(card: dict) -> dict:
@@ -401,6 +485,7 @@ class SellerAgent:
                                ("taking the payment and delivering", self._payments),
                                ("keeping the buyer's statement", self._statements), ("keeping the dispute", self._disputes),
                                ("answering the adjudicator's request for your books", self._requests),
+                               ("answering a History card request", self._card_requests),
                                ("entering the adjudicator's ruling", self._rulings), ("keeping the buyer's copy of the ruling", self._named),
                                *((("answering the buyer's ask or counter", self.b.step),) if self.b is not None else ())):
                 try:
@@ -414,6 +499,41 @@ class SellerAgent:
                     self.failed("publishing your History card", exc)
                 last_card = time.monotonic()
             self._stop.wait(0.5)
+
+    def _card_requests(self) -> None:
+        """Answer each buyer's request for a card stamped after they asked (actionstate#2036), once the published card
+        is that new: the next scheduled stamp brings it, so none is cut on demand."""
+        for deal_id, f in wire.pending(self.home, self.name, CARD_REQUEST):
+            if self._done(deal_id, CARD_REQUEST):
+                continue
+            with self._guard("answering a History card request", deal_id, CARD_REQUEST):
+                try:
+                    doc = json.loads(f.read_text())
+                except RecursionError:
+                    raise ValueError("nested too deeply") from None
+                buyer, key, sent = doc["buyer"], doc["key_id"], doc["request"]
+                # the local wire checked nothing: a party name and a key, before this counts as a buyer waiting
+                if not (isinstance(buyer, str) and isinstance(key, str) and re.fullmatch("[0-9a-f]{64}", key)):
+                    raise ValueError("no buyer name or key")
+                wire.check_names(deal_id, name=buyer)
+                asked = read_card_request(sent)
+                age = (datetime.now(timezone.utc) - datetime.fromisoformat(asked["coverage"]["min_freshness"])).total_seconds()
+                if age < -CARD_ASK_SKEW_S:
+                    raise ValueError("asked in the future")
+                published = stage_dir(self.home) / "cards" / f"{self.name}.json"
+                if not published.is_file() or not card_ready(published, asked):
+                    if age > CARD_REQUEST_TTL_S:
+                        self._mark(deal_id, CARD_REQUEST, "expired")
+                    else:  # a buyer waiting for a stamp is a deal step: routine stamps that had stopped start again
+                        self.active = time.monotonic()
+                    continue
+                request, reply = Path(self.party.tmp("card-request.json")), Path(self.party.tmp("card-reply.json"))
+                request.write_text(sent)
+                got = self.party.run("respond", "--request", str(request), "--requester", key, "--output", str(reply))
+                wire.hand_to_buyer(self.home, self.name, buyer, deal_id, CARD_ANSWER, reply)
+                self._mark(deal_id, CARD_REQUEST)
+                self.say("sent the buyer your History card, stamped after they asked" if got.get("outcome") == "artifact"
+                         else "refused the buyer's request for your History card")
 
     def _agreed_line(self, deal_id: str) -> str:
         # said at the time the buyer's agreement arrived, as every line of this log is, while the card keeps the time the
@@ -452,7 +572,8 @@ class SellerAgent:
     def _mark(self, deal_id: str, kind: str, value: str = "") -> None:
         # whole or not at all: a reader never sees a "rejected" mark while it is still empty (Codex on PR 831)
         wire.write_atomic(self.party.dir / "handled" / f"{deal_id}.{kind}", value.encode())
-        self.active = time.monotonic()  # a deal step: the routine ticks go on (routine_ticks)
+        if kind != CARD_REQUEST:  # a deal step: the routine ticks go on (routine_ticks); a card request says so itself
+            self.active = time.monotonic()
 
     def _step(self, deal_id: str, kind: str, make: Callable[[], str]) -> str:
         """One step of a deal, once: the file it wrote, made now or by an earlier round. A step is marked only after it
@@ -651,7 +772,7 @@ class SellerAgent:
 
 #: What an incoming file is called to the seller, for a line saying it was not taken.
 REJECTED_WORDS = {"offer": "offer", "agree": "agreement", "paid": "payment", "statement": "statement",
-                  "dispute": "dispute", "named": "copy of the ruling"}
+                  "dispute": "dispute", "named": "copy of the ruling", "cardrequest": "request for your History card"}
 
 #: Where a seller's folder keeps its activity lines, one ``[line, step]`` per line (:meth:`SellerAgent.say`). A display
 #: log only: unsigned and editable, so nothing that counts, assesses, rules or builds a card may read it.

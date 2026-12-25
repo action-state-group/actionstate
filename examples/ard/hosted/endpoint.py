@@ -251,6 +251,8 @@ class HostedEndpoint(SellerEndpoint):
     def put(self, deal_id, kind, content, caller=None):
         if kind in ("from", "offer") and cast.SCENARIO == "b":  # scenario B sells only by negotiation, under its sealed terms file
             raise Refused("This seller takes an ask for its offer, not an offer of yours.")
+        if kind == "cardrequest":  # no round here takes it and no new-deal limit counts it: ask at /evidence/request
+            raise Refused("This demo seller does not take a card request here.")
         if kind in ("claim", "return") or (kind == "dispute" and not adj.public_url()):  # the guest run ends at the deal
             raise Refused(HOSTED_NO_AFTER_DEAL if cast.SCENARIO == "b" else screens_HOSTED_NO_DISPUTE)
         binding = kind in ("from", "offer", "ask")
