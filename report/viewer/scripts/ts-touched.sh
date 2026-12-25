@@ -18,6 +18,11 @@
 # sees. A README.md outside ts/, vectors/ and testdata selects nothing. A file
 # reached only by a computed name can be missed here; ci.yml runs every suite on
 # every pull request.
+#
+# A change to ts/package.json or ts/package-lock.json that is only the package's
+# own version, as a release makes, selects the files that name them and not ALL
+# (actionstate#3333). The base is ASG_CHECK_BASE, else the merge base with
+# origin/main, as in ci-local.sh; with neither, the change selects ALL.
 set -euo pipefail
 # Paths on stdin are relative to the git root. The viewer is the repository root
 # in a standalone clone and report/viewer/ in evidencebook, so work from the
@@ -35,6 +40,24 @@ case "$suite" in
 esac
 
 all() { echo ALL; exit 0; }
+
+# Whether $1, a package.json or lock file under the viewer, differs from the
+# base only in the package's own version.
+version_only() {
+  local base
+  [ -f "$1" ] || return 1
+  base="${ASG_CHECK_BASE:-$(git merge-base HEAD origin/main 2>/dev/null)}" || return 1
+  git show "$base:$prefix$1" 2>/dev/null | node -e '
+    const fs = require("fs");
+    const rest = (text) => {
+      const o = JSON.parse(text);
+      delete o.version;
+      delete o.packages?.[""]?.version;
+      return JSON.stringify(o);
+    };
+    process.exit(rest(fs.readFileSync(0, "utf8")) === rest(fs.readFileSync(process.argv[1], "utf8")) ? 0 : 1);
+  ' "$1" 2>/dev/null
+}
 
 # The suite's files that name $1 outside a comment.
 naming() {
@@ -59,8 +82,13 @@ add() { [ -z "$1" ] || out+="$1"$'\n'; }
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   base="$(basename "$path")"
-  # Changes that reach a suite by more than a file name run all of it.
+  bumped=false
   case "$suite:$path" in
+    ts:ts/package.json | ts:ts/package-lock.json | js:ts/package.json)
+      ! version_only "$path" || bumped=true ;;
+  esac
+  # Changes that reach a suite by more than a file name run all of it.
+  $bumped || case "$suite:$path" in
     ts:ts/package.json | ts:ts/package-lock.json | ts:ts/vitest.config.ts | ts:ts/tsconfig*.json) all ;;
     js:package.json | js:package-lock.json | js:vitest.config.* | js:src/*) all ;;
     # Names the agent-action-capsule version the shape comparisons read.
@@ -82,7 +110,9 @@ while IFS= read -r path; do
   esac
 
   case "$suite:$path" in
-    ts:ts/* | ts-direct:ts/test/*) [ ! -f "$path" ] || add "$path" ;;
+    # A bumped package file is not handed to `vitest related`, which reruns
+    # everything for a package.json.
+    ts:ts/* | ts-direct:ts/test/*) $bumped || [ ! -f "$path" ] || add "$path" ;;
     js:js-tests/*) [ ! -f "$path" ] || add "$path" ;;
     py:tests/test_*.py | py:.github/test_*.py) [ ! -f "$path" ] || add "$path" ;;
     # pytest's testpaths do not collect .github/, whose tests import by module.
