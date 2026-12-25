@@ -394,7 +394,8 @@ func TestVersionIsPrinted(t *testing.T) {
 	if code := run([]string{"--version"}, strings.NewReader(""), &stdout, &stderr); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr.String())
 	}
-	if out := stdout.String(); !strings.HasPrefix(out, "capsule-engine ") || strings.Count(out, "\n") != 1 || stderr.Len() != 0 {
+	// A test binary is a build from the checkout.
+	if out := stdout.String(); out != "capsule-engine (devel)\n" || stderr.Len() != 0 {
 		t.Fatalf("stdout %q, stderr %q", out, stderr.String())
 	}
 }
