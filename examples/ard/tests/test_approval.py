@@ -638,11 +638,12 @@ def test_the_first_pick_asks_the_payment_question_and_a_no_pays_nothing(monkeypa
     """evidencebook-skills#1133: ard_pick alone, with no ard_pay, shows the pick line and the question. The pick line, the
     "Going with" line and the question take the unit her sealed limit is set in (#1783, Sherlock a56238a7)."""
     import buyer
+    import limits
     no_form(monkeypatch)
     _typed_pay_setup(monkeypatch, False)
     s = ds.session()
     sealed = [] if limit is None else [{"statement": {"period": "per_order", "limit_msat": limit, "said": "Set limit"}}]
-    s.maya, s.picked = types.SimpleNamespace(notes=lambda kind: sealed), {}
+    s.maya, s.picked = types.SimpleNamespace(notes=lambda kind: sealed if kind == limits.LIMIT_SET else []), {}
     s.assessed["alder"] = types.SimpleNamespace(price_msat=2000, verdict="GO")
     monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: None)
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
@@ -1152,6 +1153,7 @@ def test_an_assessment_another_deal_used_pays_and_seals_nothing(monkeypatch, rec
     """evidencebook#2589: scenario A's seller signs before the admit, so the refusal comes before the pick is sealed, the
     question is asked or anything is sent."""
     import buyer
+    import limits
     no_form(monkeypatch)
     _typed_pay_setup(monkeypatch, False)
     s = ds.session()
@@ -1169,6 +1171,7 @@ def test_a_payment_that_waited_for_another_checks_the_assessment_again_under_the
     """Two payments at once on one assessment: both pass the first check; the one that waits for the payment lock finds
     the decision used and sends nothing (evidencebook#2589)."""
     import buyer
+    import limits
     no_form(monkeypatch)
     _typed_pay_setup(monkeypatch, False)
     s = ds.session()

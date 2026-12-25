@@ -281,4 +281,30 @@ def test_a_hosted_seller_cannot_be_asked_yet_so_nothing_is_bought(monkeypatch):
 
     monkeypatch.setattr(ds.link, "hosted", lambda *a: True)
     with pytest.raises(pt.Refused, match="cannot be asked for a new History card yet, so nothing was bought"):
-        ds._fresh_card(type("S", (), {"maya": type("M", (), {"name": "maya"})()})(), "alder", "0" * 64)
+        ds._fresh_card(type("S", (), {"maya": type("M", (), {"name": "maya"})()})(), "alder", "0" * 64, datetime.now(timezone.utc))
+
+
+@pytest.mark.parametrize("tool", ["ard_ucp_buy", "ard_acp_buy"])
+def test_a_way_of_buying_that_cannot_ask_buys_nothing_under_the_strict_rule(monkeypatch, tool):
+    import desktop_server as ds
+
+    monkeypatch.setattr(ds, "session", lambda: type("S", (), {"maya": None})())
+    monkeypatch.setattr(ds.limits, "card_rule", lambda buyer: True)
+    assert "nothing was ordered" in getattr(ds, tool)("alder")
+
+
+def report(status, *receipts):
+    return {"verdict": "VALID", "reader_witnesses": {"status": status, "receipts": list(receipts)}}
+
+
+@pytest.mark.parametrize("out, at", [
+    (report("pass", {"status": "pass", "registration_time": 1700000007}, {"status": "pass", "registration_time": 1700000005}), 1700000005),
+    (report("pass", {"status": "pass", "registration_time": None}), None),
+    (report("withheld", {"status": "pass", "registration_time": 1700000005}), None),
+    (report("pass", {"status": "withheld", "registration_time": 1700000005}), None),
+    ({"verdict": "VALID"}, None)])
+def test_the_stamp_time_is_the_witnesss_only_when_its_receipt_checks(tmp_path, monkeypatch, out, at):
+    monkeypatch.setattr(flow, "read_card", lambda b: ({"derivation": pt.CARD_DERIVATION},
+                                                      {"anchor": "a", "anchor_time": "2020-01-01T00:00:00Z"}, "k"))
+    reader = type("R", (), {"tmp": lambda self, n: str(tmp_path / n), "verify": lambda self, *a, **k: out})()
+    assert flow.fetch_card(tmp_path, reader, "alder", "k", remote=lambda: b"{}").witnessed_at == at
