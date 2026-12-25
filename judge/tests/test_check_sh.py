@@ -758,6 +758,7 @@ class CapsulectlBuild(Stubbed):
     STUBS = r"""
 jobs=(unit hosted-unit)
 root=$OUT/root; mkdir -p "$root/plugin/go"; echo "module x" >"$root/plugin/go/go.mod"; : >"$root/plugin/go/go.sum"
+[ -z "${CORE_REF:-}" ] || { mkdir -p "$root/.github"; printf '# why\n%s\n' "$CORE_REF" >"$root/.github/core-ref"; }
 gobuild() { echo "gobuild $2 $3 GOFLAGS=$GOFLAGS" >>"$OUT/builds"; head -1 "${GOFLAGS##*-modfile=}" >>"$OUT/modfiles"; printf '%s\n' "$deps/bin/x"; }
 # a module file another run or job left behind, read-only, before either job starts: resolving over it must not fail (evidencebook#2613)
 [ -z "${STALE_MODFILE:-}" ] || { mkdir -p "$tmp/ce-main"; echo stale >"$tmp/ce-main/cli.mod"; chmod 444 "$tmp/ce-main/cli.mod"; }
@@ -831,10 +832,19 @@ exec "{shutil.which("git")}" "$@"
         keys = {line.split()[2].split("-")[0] for line in self.builds()}
         self.assertEqual(keys, {self.HASH, "f" * 40})
 
+    def test_core_ref_is_built_and_named_in_place_of_main(self):
+        ref = "d" * 40
+        run = self.run_check(CE_HASH=ref, CORE_REF=ref)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn(f".github/core-ref names it, at {ref}", run.stdout)
+        run = self.run_check(CORE_REF=ref)  # go takes another commit than the one named
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn(f".github/core-ref names it, is at {ref} and go took no full commit of it ({self.HASH})", run.stdout)
+
     def test_a_main_that_does_not_resolve_builds_nothing(self):
         run = self.run_check(GO_GET_RC="1")
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-        self.assertIn("could not resolve capsule-evidence's capsulectl module at main", run.stdout)
+        self.assertIn(f"could not resolve the capsulectl module of capsule-evidence main at {self.HASH}", run.stdout)
         self.assertFalse((self.dir / "builds").exists())
 
     def test_a_commit_that_is_not_a_full_sha_builds_nothing(self):

@@ -661,6 +661,17 @@ class InstallFromMain(unittest.TestCase):
         self.assertIn("-modfile=", download)
         self.assertEqual(git("status", "--porcelain", cwd=self.dir / "evidencebook"), "")
 
+    def test_core_ref_is_built_and_named_in_place_of_main(self):
+        ref = "7ccc962fbc768f4e1cd48b1038f36f9979743834"
+        self.stub_main("1" * 40)
+        core_ref = self.dir / "evidencebook" / ".github" / "core-ref"
+        core_ref.parent.mkdir()
+        core_ref.write_text(f"# why\n{ref}\n")
+        self.assertIn(f"capsule-evidence as .github/core-ref names it at {ref}", self.install().stdout)
+        self.assertNotIn("ls-remote", (self.t / "log").read_text())
+        core_ref.write_text("# why\nmain\n")
+        self.assert_failed(self.install(), ".github/core-ref holds no commit")
+
     def test_a_go_that_takes_another_commit_than_main_stops_the_install(self):
         self.stub_main("1" * 40)
         self.assert_failed(self.install(), f"capsule-evidence main is {'1' * 40} and go took")

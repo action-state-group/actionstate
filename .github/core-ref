@@ -1,0 +1,6 @@
+# The capsule-evidence commit our own runs build capsulectl from, in place of its main: main as it was before
+# capsule-evidence#1183, whose capsulectl speaks evidence-interop/3 only, which this repository's plugins do not yet.
+# actionstate#3289 moves it to a commit with evidence-interop/3. After that this file, the lines that read it in
+# scripts/build-core-main.sh, scripts/skills-check.sh and examples/quickstart/install_capsulectl.sh,
+# and their tests go: https://github.com/action-state-group/capsule-evidence/issues/1167
+75dc14e93acc78972268753741b5f5f79701795a

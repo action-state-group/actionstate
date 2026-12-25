@@ -572,7 +572,7 @@ gobuild() {
 # files, never in the checkout. Prints "<full commit> <modfile>" and, to stderr, the commit. One run resolves it once
 # ($tmp/ce-main, the folder lock main_sha uses), so every job builds the same capsulectl. Any failure fails the call.
 ce_main() {
-  local ce=github.com/action-state-group/capsule-evidence/capsulectl dir="$tmp/ce-main" version json commit head waited=0 work
+  local ce=github.com/action-state-group/capsule-evidence/capsulectl dir="$tmp/ce-main" version json commit head waited=0 work from="capsule-evidence main"
   mkdir -p "$dir"
   until mkdir "$dir/lock" 2>/dev/null; do
     sleep 0.1
@@ -586,13 +586,14 @@ ce_main() {
     work=$(mktemp -d "$tmp/ce-work.XXXXXX") || { echo "check.sh: could not make a folder to resolve capsule-evidence's main in" >&2; return 1; }
     cp "$root/plugin/go/go.mod" "$work/cli.mod" && cp "$root/plugin/go/go.sum" "$work/cli.sum" || { echo "check.sh: could not copy capsulectl's module files" >&2; return 1; }
     # main by git ls-remote (main_sha): go's own `@main` goes through the module proxy, which caches it (actionstate#3068)
-    head=$(main_sha capsule-evidence) || return 1
-    (cd "$root/plugin/go" && go get -modfile="$work/cli.mod" "$ce/cmd/capsulectl@$head") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
+    # .github/core-ref, while it exists, names the commit to build in place of main's, as in scripts/build-core-main.sh
+    if [[ -f "$root/.github/core-ref" ]]; then head=$(grep -v '^#' "$root/.github/core-ref"); from="capsule-evidence, not at main but as .github/core-ref names it,"; else head=$(main_sha capsule-evidence) || return 1; fi
+    (cd "$root/plugin/go" && go get -modfile="$work/cli.mod" "$ce/cmd/capsulectl@$head") >&2 || { echo "check.sh: could not resolve the capsulectl module of $from at $head" >&2; return 1; }
     version=$(cd "$root/plugin/go" && go list -modfile="$work/cli.mod" -m -f '{{.Version}}' "$ce") || { echo "check.sh: could not read the capsule-evidence version it resolved" >&2; return 1; }
     json=$(cd "$root/plugin/go" && go mod download -modfile="$work/cli.mod" -json "$ce@$version") || { echo "check.sh: could not download capsule-evidence $version" >&2; return 1; }
     commit=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["Origin"]["Hash"])' <<<"$json") || commit=
-    [[ "$commit" == "$head" ]] || { echo "check.sh: capsule-evidence main is $head and go took no full commit of it ($commit)" >&2; return 1; }
-    echo "check.sh: capsule-evidence main at $commit (capsulectl $version)" >&2
+    [[ "$commit" == "$head" ]] || { echo "check.sh: $from is at $head and go took no full commit of it ($commit)" >&2; return 1; }
+    echo "check.sh: $from at $commit (capsulectl $version)" >&2
     printf '%s\n' "$commit" >"$work/commit"
     mv -f "$work/cli.sum" "$dir/cli.sum" && mv -f "$work/cli.mod" "$dir/cli.mod" && mv -f "$work/commit" "$dir/commit" && rmdir "$work" \
       || { echo "check.sh: could not publish the resolved capsule-evidence main" >&2; return 1; }
