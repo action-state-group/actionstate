@@ -1,0 +1,1 @@
+- The user's yes to a payment on an x-deal-v1 deal now lifts the hold on its website; it was never counted (actionstate#3255).

@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -133,4 +134,36 @@ func TestAShopNamedAsThePayeeIsStillCompared(t *testing.T) {
 	}
 	assert.Equal(t, []string{"Name changed since first contact (Sticker Shop → Other Shop)"}, changedWho(check("Other Shop")))
 	assert.Empty(t, changedWho(check("sticker shop")))
+}
+
+// On x-deal-v1 deals a yes names its check by local event id: it lifts the hold another deal put
+// on the website (actionstate#3255).
+func TestAYesOnAV1DealLiftsAHeldWebsite(t *testing.T) {
+	dealFixture(t)
+	withSession(t, func(s *dealSession) {
+		_, err := s.dealStore(t.Context()) // makes the v1 tables
+		require.NoError(t, err)
+		const site = "shop.example"
+		held, paid, third := "deal-1111111111111111", "deal-2222222222222222", "deal-3333333333333333"
+		put := func(id string, n int, kind, at string, ev dealEvent) {
+			ev.DealID, ev.N, ev.Kind, ev.At = id, int64(n), kind, at
+			local, err := json.Marshal(ev)
+			require.NoError(t, err)
+			_, err = s.db.ExecContext(t.Context(), `INSERT INTO deal_v1_events (deal_id, n, kind, local, record_digest, payload) VALUES (?, ?, ?, ?, ?, ?)`,
+				id, n, kind, string(local), strings.Repeat(id[5:6], 60)+fmt.Sprintf("%04d", n), []byte{})
+			require.NoError(t, err)
+		}
+		put(held, 1, "check", "2026-10-01T10:00:00Z", dealEvent{Check: &dealCheckResult{Site: site, Verdict: "pause",
+			Differences: []dealDifference{{Rule: "payee_or_contact_changed", Field: "domain"}}}})
+		put(paid, 1, "check", "2026-10-02T10:00:00Z", dealEvent{Check: &dealCheckResult{Site: site, Verdict: "pause"}})
+
+		m, err := s.counterpartyMemory(t.Context(), third)
+		require.NoError(t, err)
+		require.Equal(t, held, m.heldOn(site))
+
+		put(paid, 2, "approval", "2026-10-02T10:01:00Z", dealEvent{Approval: &dealApproval{Check: v1EventID(paid, 1), Choice: "proceed", Approver: "user", Proceed: true}})
+		m, err = s.counterpartyMemory(t.Context(), third)
+		require.NoError(t, err)
+		assert.Empty(t, m.heldOn(site))
+	})
 }
