@@ -289,7 +289,18 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 			return err
 		}
 	}
+	// A replacement is read and not applied (#3279): say it, so the ruling
+	// shown does not read as confirmed.
+	if info != nil && info.book != nil && replaces(info.book.Record) {
+		cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("say.replacement_not_applied", nil)) })
+	}
 	return cli.Output(c, out)
+}
+
+// replaces says whether r is a challenge decision of outcome "replaced".
+func replaces(r xdealv1.Record) bool {
+	d, ok := r.Body.(*xdealv1.ChallengeDecisionBody)
+	return ok && d.Outcome == xdealv1.OutcomeReplaced
 }
 
 // writeNaming writes the statement this holder's book holds naming the

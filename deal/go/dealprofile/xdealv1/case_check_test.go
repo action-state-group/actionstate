@@ -310,8 +310,8 @@ func mustOpen(t *testing.T, p *party, logID string) *evidencebook.Book {
 	return book
 }
 
-// SealDecision seals a decision on a challenge once; "replaced" seals the new
-// ruling just before it, and the book then rules out a second decision.
+// SealDecision seals a decision on a challenge once, and seals no "replaced"
+// one: this version does not apply a replacement (#3279).
 func TestSealDecision(t *testing.T) {
 	ctx := context.Background()
 	h, adjudicator, dispute, buyerCopy := caseFixture(t)
@@ -344,44 +344,24 @@ func TestSealDecision(t *testing.T) {
 	_, err = SealDecision(ctx, stranger.shelf, c, Decide{Challenge: one, Outcome: OutcomeUpheld}, at)
 	assert.ErrorIs(t, err, ErrAdjudicatorKey)
 
-	other := c.RulingOf(ValueMet, NullOf[string](), nil, true, "")
-	nonFinal := other
-	nonFinal.Final = false
-	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: one, Outcome: OutcomeReplaced, Replacement: &nonFinal}, at)
-	assert.ErrorContains(t, err, "a replacement is a final ruling")
 	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: one, Outcome: OutcomeReplaced}, at)
-	assert.ErrorContains(t, err, "names a replacement exactly when")
+	assert.ErrorContains(t, err, "a decision is sealed upheld or not_taken")
 
-	decide := Decide{Challenge: one, Outcome: OutcomeReplaced, Replacement: &other}
+	decide := Decide{Challenge: one, Outcome: OutcomeUpheld}
 	got, err := SealDecision(ctx, adjudicator.shelf, c, decide, at)
 	require.NoError(t, err)
-	assert.Equal(t, uint64(2), got.Replacement.Seq)
-	assert.Equal(t, uint64(3), got.Decision.Seq)
+	assert.Equal(t, uint64(2), got.Decision.Seq)
 	body := got.Decision.Record.Body.(*ChallengeDecisionBody)
-	assert.Equal(t, got.Replacement.Digest, body.Replacement.Digest)
 	assert.Equal(t, first.Digest, body.Ruling.Digest)
+	assert.Nil(t, body.Replacement)
 
 	again, err := SealDecision(ctx, adjudicator.shelf, c, decide, at.Add(time.Hour))
 	require.NoError(t, err)
 	assert.True(t, again.Decision.Existing)
 	assert.Equal(t, got.Decision.Digest, again.Decision.Digest)
 
-	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: one, Outcome: OutcomeUpheld}, at)
+	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: one, Outcome: OutcomeNotTaken}, at)
 	assert.ErrorIs(t, err, ErrDecisionConflict, "a second decision on one challenge")
-	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: two, Outcome: OutcomeUpheld}, at)
-	assert.ErrorIs(t, err, ErrDecisionConflict, "after a replacement only not_taken")
 	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: two, Outcome: OutcomeNotTaken}, at)
 	assert.NoError(t, err)
-
-	// The replacement replaced in turn by a ruling worded as the first one:
-	// a new record, never the replaced one again.
-	three := challengeOf(got.Replacement.Digest, '3')
-	wordedAsFirst := c.RulingOf(ValueNotMet, Some(RoleSeller), nil, true, "")
-	back, err := SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: three, Outcome: OutcomeReplaced, Replacement: &wordedAsFirst}, at)
-	require.NoError(t, err)
-	assert.False(t, back.Replacement.Existing)
-	assert.NotEqual(t, first.Digest, back.Replacement.Digest)
-	entries, err := caseEntries(ctx, mustOpen(t, adjudicator, c.LogID), c.DealID)
-	require.NoError(t, err)
-	assert.Equal(t, back.Replacement.Digest, replacementsOf(entries, nil).applied[c.Row])
 }

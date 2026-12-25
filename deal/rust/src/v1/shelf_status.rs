@@ -378,13 +378,16 @@ fn is_decision(r: &Record) -> bool {
     r.block.record_type == TYPE_CHALLENGE_DECISION
 }
 
-fn named_by_adjudicator(r: &Record) -> Option<&str> {
+fn named_by_adjudicator(r: &Record) -> Option<(bool, &str)> {
     match &r.body {
-        Body::Statement(s) => s
-            .names
-            .as_ref()
-            .and_then(|n| n.ruling.as_ref().or(n.challenge_decision.as_ref()))
-            .map(|d| d.digest.as_str()),
+        Body::Statement(s) => s.names.as_ref().and_then(|n| {
+            let ruling = n.ruling.as_ref().map(|d| (false, d.digest.as_str()));
+            ruling.or_else(|| {
+                n.challenge_decision
+                    .as_ref()
+                    .map(|d| (true, d.digest.as_str()))
+            })
+        }),
         _ => None,
     }
 }
@@ -403,6 +406,26 @@ fn earlier(a: &StatusTime, b: &StatusTime) -> bool {
     }
 }
 
+/// `named` without the rulings that apply to no row (`never_applies`), read
+/// over every record of the case books (Go `withoutReplacements`).
+fn without_replacements(
+    records: &[StatusRecord],
+    named: Vec<StatusRecord>,
+) -> Result<Vec<StatusRecord>, ShelfError> {
+    let mut entries = Vec::with_capacity(records.len());
+    for r in records {
+        entries.push((&r.record, record_digest(&r.record).map_err(deal_err)?));
+    }
+    let never = crate::v1::status_rows::never_applies(&entries);
+    let mut out = Vec::new();
+    for r in named {
+        if !never.contains(&record_digest(&r.record).map_err(deal_err)?) {
+            out.push(r);
+        }
+    }
+    Ok(out)
+}
+
 /// The rulings either book names arriving, in case book order, each timed
 /// by the earliest naming (Go `namedRulings`).
 fn named_rulings(
@@ -410,19 +433,22 @@ fn named_rulings(
     own: &[StatusRecord],
     theirs: &[StatusRecord],
 ) -> Result<Vec<StatusRecord>, ShelfError> {
-    let mut named_at: HashMap<String, StatusTime> = HashMap::new();
+    // By the kind named and the digest: a naming times only a record of its
+    // kind.
+    let mut named_at: HashMap<(bool, String), StatusTime> = HashMap::new();
     for r in own.iter().chain(theirs) {
-        if let Some(d) = named_by_adjudicator(&r.record) {
-            let keep = named_at.get(d).is_some_and(|t| !earlier(&r.time, t));
+        if let Some((decision, d)) = named_by_adjudicator(&r.record) {
+            let key = (decision, d.to_string());
+            let keep = named_at.get(&key).is_some_and(|t| !earlier(&r.time, t));
             if !keep {
-                named_at.insert(d.to_string(), r.time.clone());
+                named_at.insert(key, r.time.clone());
             }
         }
     }
     let mut out = Vec::new();
     for r in rulings {
         let d = record_digest(&r.record).map_err(deal_err)?;
-        if let Some(t) = named_at.get(&d) {
+        if let Some(t) = named_at.get(&(is_decision(&r.record), d)) {
             let mut r = r.clone();
             r.time = t.clone();
             out.push(r);
@@ -536,6 +562,9 @@ fn case_book(
     let decisions = |rs: &[StatusRecord]| rs.iter().filter(|r| is_decision(&r.record)).count();
     let (d, named_d) = (decisions(&records), decisions(&out));
     let unnamed = (records.len() - d) - (out.len() - named_d);
+    // A replacement applies to no row, also while the decision naming it is
+    // not named: it is left out after the counts, which it stays in.
+    let out = without_replacements(&records, out)?;
     Ok((out, conflicting, unnamed, d - named_d))
 }
 
@@ -566,7 +595,7 @@ fn first_unnamed(
     deal: &str,
     own: &[StatusRecord],
 ) -> Result<Option<Value>, ShelfError> {
-    let named: HashSet<&str> = own
+    let named: HashSet<(bool, &str)> = own
         .iter()
         .filter_map(|r| named_by_adjudicator(&r.record))
         .collect();
@@ -577,7 +606,7 @@ fn first_unnamed(
                 continue;
             }
             let d = record_digest(&r.rec.record).map_err(deal_err)?;
-            if !named.contains(d.as_str()) {
+            if !named.contains(&(decision, d.as_str())) {
                 let member = if decision {
                     "challenge_decision"
                 } else {

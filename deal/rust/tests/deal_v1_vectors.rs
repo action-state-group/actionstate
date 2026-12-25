@@ -979,17 +979,17 @@ fn mldsa_payment_vector() {
     assert!(err.to_string().contains("neither party's key"), "{err}");
 }
 
-/// A decision's stamp is never resolved for a report, so a replacement decided
-/// only at a stamp is not made there either (Go's
-/// TestReportDoesNotResolveADecisionsStamp).
+/// A "replaced" decision is not applied (#3279), timed or only stamped: the
+/// report's ruling stays the challenged one (Go's
+/// TestReportDoesNotApplyAReplacement).
 #[test]
-fn report_does_not_resolve_a_decisions_stamp() {
+fn report_does_not_apply_a_replacement() {
     let report = vectors("report/vectors.json").remove(0);
     let status = vectors("status/vectors.json")
         .into_iter()
         .find(|c| c["name"] == "decisions")
         .unwrap();
-    for (stamped, want) in [(false, "met"), (true, "not_met")] {
+    for (stamped, want) in [(false, "not_met"), (true, "not_met")] {
         let mut books = report["books"].clone();
         books["Books"] = status["books"].clone();
         books["Stamps"] = serde_json::json!({"12": "2026-11-22T10:00:00Z",

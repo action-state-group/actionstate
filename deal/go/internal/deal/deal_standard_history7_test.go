@@ -231,17 +231,9 @@ func TestTheV7CardCountsChallengeDecisions(t *testing.T) {
 	}
 }
 
-// A replacement decided after the time asked about leaves the ruling it
-// replaces standing.
-func TestStandingRulingsAsOf(t *testing.T) {
-	old := f7Final(f7By)
-	next := f7Final("")
-	next.Value = "met"
-	decided := "2026-11-16T00:00:00Z"
-	old.ReplacedAt, next.EffectiveFrom = &decided, &decided
-	for at, want := range map[string]string{"2026-11-15T00:00:00Z": "not_met", "2026-11-25T00:00:00Z": "met"} {
-		got := standingRulings([]xdealv1.StatusRuling{old, next}, at)
-		require.Len(t, got, 1, at)
-		assert.Equal(t, want, got[0].Value, at)
-	}
+// A received "replaced" decision is one the holder is told is not applied.
+func TestReplacesSaysOnlyAReplacedDecision(t *testing.T) {
+	assert.True(t, replaces(xdealv1.Record{Body: &xdealv1.ChallengeDecisionBody{Outcome: xdealv1.OutcomeReplaced}}))
+	assert.False(t, replaces(xdealv1.Record{Body: &xdealv1.ChallengeDecisionBody{Outcome: xdealv1.OutcomeUpheld}}))
+	assert.False(t, replaces(xdealv1.Record{Body: &xdealv1.RulingBody{}}))
 }

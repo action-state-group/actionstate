@@ -24,7 +24,7 @@ from .gotypes import NIL_RAW
 from .names import PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_CHALLENGE_DECISION, VALUE_NOT_MET
 from .start import STATE_STARTED, FirstAct, StartInput, start
 from .status import (
-    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _row_inputs, _rulings_at, _Sources, _times_of, build_status,
+    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _row_inputs, _Sources, build_status,
     resolve_time,
 )
 
@@ -163,9 +163,6 @@ def build_report_rows(books: dict, copy: dict) -> tuple[dict, list[dict]]:
     if referee:
         r["referee"] = referee
     legs = _payment_legs(rb)
-    times = _times_of(rb)
-    at_as_of = [_rulings_at(i, s, times, as_of) for i, s in zip(ins, srcs)]
-    ins, srcs = [i for i, _ in at_as_of], [s for _, s in at_as_of]
     rows = [_report_row(rb, agreed, inp, src, legs.get(agreed["id"], []), as_of)
             for agreed, inp, src in zip(sb.offer.body["terms_rows"]["rows"] or [], ins, srcs)]
     r["settled"] = settled(r["start"], rows)

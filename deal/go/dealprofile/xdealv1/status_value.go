@@ -115,7 +115,7 @@ type StatusBooks struct {
 // agreed forum classes and the times of each dispute's valid answers (SH
 // §17); a version 1 or 2 value carries neither, so a /8 card cannot be
 // derived from it. Version 4 adds the adjudicator's challenge decisions: when
-// each challenge was decided, when a ruling was replaced or took effect, and
+// each challenge was decided, when a replacement that is not applied was decided, and
 // challenge_decisions_unnamed.
 const StatusVersion = 4
 
@@ -307,22 +307,18 @@ type StatusRuling struct {
 	ChallengeBy string       `json:"challenge_by,omitempty"`
 	Challenges  []StatusTime `json:"challenges,omitempty"`
 	// ChallengesDecided is, in the order of Challenges, the time of the
-	// decision made on each (null for none), omitted when none is made.
-	// ReplacedAt is the time of the decision that replaced the ruling,
-	// EffectiveFrom of the one that put it in place; each is omitted when
-	// there is none. A decision with no known time is not made and is not
-	// carried, so each is a time, never a stamp. Version 4 and later.
-	ChallengesDecided []*string `json:"challenges_decided,omitempty"`
-	ReplacedAt        *string   `json:"replaced_at,omitempty"`
-	EffectiveFrom     *string   `json:"effective_from,omitempty"`
+	// "upheld" or "not_taken" decision made on each (null for none), omitted
+	// when none is made. ReplacementDecidedAt says that a "replaced" decision
+	// was made on the ruling, and when: it is not applied by this version
+	// (#3279), so the ruling stays as it was and does not become final. Each
+	// is a time, never a stamp. Version 4 and later.
+	ChallengesDecided    []*string `json:"challenges_decided,omitempty"`
+	ReplacementDecidedAt *string   `json:"replacement_decided_at,omitempty"`
 }
 
 // StatusTimeOnly is a remedy's time.
 type StatusTimeOnly struct {
 	Time StatusTime `json:"time"`
-	// Rulings are, for a remedy on a row whose ruling a decision replaced, the
-	// indexes in the row's rulings of those it performs the remedy of.
-	Rulings []int `json:"rulings,omitempty"`
 }
 
 // StatusDispute is one dispute record of either side (design §8.1, "Card
@@ -478,19 +474,12 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 				sr.ChallengesDecided = decided
 			}
 			if d := src.replaced[i]; d != nil {
-				sr.ReplacedAt = made(*d)
-			}
-			if d := src.replaces[i]; d != nil {
-				sr.EffectiveFrom = made(*d)
+				sr.ReplacementDecidedAt = made(*d)
 			}
 			row.Input.Rulings = append(row.Input.Rulings, sr)
 		}
 		for i := range in.Remedies {
-			m := StatusTimeOnly{Time: timeOf(src.remedies[i])}
-			if src.remedyFor != nil {
-				m.Rulings = src.remedyFor[i]
-			}
-			row.Input.Remedies = append(row.Input.Remedies, m)
+			row.Input.Remedies = append(row.Input.Remedies, StatusTimeOnly{Time: timeOf(src.remedies[i])})
 		}
 		effective := effectiveRuling(b, in.Row.ID, in.ConflictingFinalRulings)
 		if effective != nil && effective.Against.V != nil {
@@ -780,10 +769,9 @@ func namedByOther(books map[byte][]StatusRecord, ref recRef) StatusTime {
 	return NoTime
 }
 
-// effectiveRuling is the ruling that applies to the row in the case book once
-// every decision made is applied, chosen as the rows choose it
-// (replacementsOf, dropStray): the first final one that stands. None when the
-// case book forked with different ones.
+// effectiveRuling is the adjudicator's first final ruling on the row in the
+// case book that can apply (neverApplies), none when its case book forked
+// with different ones.
 func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 	if conflicting {
 		return nil
@@ -797,45 +785,13 @@ func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 		if err != nil {
 			continue
 		}
-		entries = append(entries, caseEntry{rec: r.Record, digest: d, untimed: r.Time.Known == ""})
+		entries = append(entries, caseEntry{rec: r.Record, digest: d})
 	}
-	challenged := map[string]string{}
-	for _, book := range [][]StatusRecord{b.Own, b.Counterpart} {
-		for _, r := range book {
-			if d, ok := bodyOf[DisputeBody](r.Record.Body); ok && d.Kind == KindChallenge && d.Ruling != nil {
-				if digest, err := Digest(r.Record); err == nil {
-					challenged[digest] = d.Ruling.Digest
-				}
-			}
-		}
-	}
-	reps := replacementsOf(entries, challenged)
-	// A row with a replaced ruling leaves out every later final ruling that
-	// no decision put in place (dropStray).
-	replacedRow := false
+	never := neverApplies(entries)
 	for _, e := range entries {
-		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && rb.Row == row {
-			if _, ok := reps.replaced[e.digest]; ok {
-				replacedRow = true
-			}
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && rb.Row == row && rb.Final && !never[e.digest] {
+			return rb
 		}
-	}
-	first := true
-	for _, e := range entries {
-		rb, ok := bodyOf[RulingBody](e.rec.Body)
-		if !ok || rb.Row != row || !rb.Final || reps.pending[e.digest] {
-			continue
-		}
-		_, put := reps.replaces[e.digest]
-		stray := replacedRow && !first && !put
-		first = false
-		if stray {
-			continue
-		}
-		if _, gone := reps.replaced[e.digest]; gone {
-			continue
-		}
-		return rb
 	}
 	return nil
 }
@@ -925,21 +881,10 @@ func ResolveRow(row StatusRow, at string, stamps map[uint64]string) (rowstatus.I
 	for _, w := range in.Withdrawals {
 		out.Withdrawals = append(out.Withdrawals, rowstatus.Withdrawal{Side: w.Side, Time: r(w.Time)})
 	}
-	// A replacement counts once its decision's time is not after at.
-	made := func(t *string) bool { return t != nil && *t <= at }
-	var kept []int
-	for k, ru := range in.Rulings {
-		if made(ru.ReplacedAt) || (ru.EffectiveFrom != nil && !made(ru.EffectiveFrom)) {
-			continue
-		}
-		kept = append(kept, k)
+	for _, ru := range in.Rulings {
 		out.Rulings = append(out.Rulings, rowstatus.Ruling{Final: ru.Final, Value: ru.Value, Time: r(ru.Time), RemedyDue: ru.RemedyDue})
 	}
-	by := standing(kept, func(k int) bool { return in.Rulings[k].Final })
 	for _, m := range in.Remedies {
-		if m.Rulings != nil && !slices.Contains(m.Rulings, by) {
-			continue
-		}
 		out.Remedies = append(out.Remedies, rowstatus.Remedy{Time: r(m.Time)})
 	}
 	if len(in.Disputes) == 0 {

@@ -10,8 +10,6 @@ read as :func:`.check.decode` reads it. A refusal raises
 """
 from __future__ import annotations
 
-import dataclasses
-
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -211,71 +209,55 @@ class _Sources:
     # (SH 17.1): see ``_answers_to``.
     dispute_answers: list[list[tuple[str, int]]] = field(default_factory=list)
     # The adjudicator's challenge decisions (PROFILE.md section 5), in the
-    # order of ``rulings``: the decision on each of a ruling's challenges, the
-    # one that replaced the ruling and the one that put it in place, each None
-    # for none.
+    # order of ``rulings``: the decision on each of a ruling's challenges, and
+    # the "replaced" decision on the ruling, which is not applied; None for none.
     decided: list[list[tuple[str, int] | None]] = field(default_factory=list)
     replaced: list[tuple[str, int] | None] = field(default_factory=list)
-    replaces: list[tuple[str, int] | None] = field(default_factory=list)
-    # For each remedy of a row with a replaced ruling, the indexes in
-    # ``rulings`` of those it performs the remedy of; empty on any other row.
-    remedy_for: list[list[int]] = field(default_factory=list)
 
 
-def _replacements_of(entries: list[tuple[Record, str]],
-                     challenged: dict[str, str], untimed: set[int]) -> tuple[dict, dict, dict, dict, set]:
-    """Which of a case book's decisions of one deal count (Go
-    ``replacementsOf``), read in book order over (record, digest): the digest
-    of the ruling that applies per row, by ruling digest the entry of the
-    decision that replaced it or put it in place, and by challenge digest the
-    entry of its decision. ``challenged`` is the ruling each held challenge
-    names."""
-    applied: dict[str, str] = {}
-    replaced: dict[str, int] = {}
-    replaces: dict[str, int] = {}
-    decided: dict[str, int] = {}
-    held: set[str] = set()  # challenges that have their decision
-    taken: set[str] = set()  # rulings a "replaced" decision holds for
-    pending: set[str] = set()  # rulings only a decision not made names
-    rulings: dict[str, dict] = {}
-    sealed: dict[str, int] = {}
-    for i, (record, digest) in enumerate(entries):
+def _never_applies(entries: list[tuple[Record, str]]) -> set[str]:
+    """The rulings a "replaced" decision names as replacement that were sealed
+    after the ruling it is to replace (Go ``neverApplies``): they apply to no
+    row, whatever their time."""
+    sealed = {digest: i for i, (record, digest) in enumerate(entries) if record.record_type == TYPE_RULING}
+    out = set()
+    for record, _ in entries:
         body = record.body
-        if record.record_type == TYPE_RULING:
-            rulings[digest], sealed[digest] = body, i
-            if body["final"] and body["row"] not in applied:
-                applied[body["row"]] = digest
+        if record.record_type != TYPE_CHALLENGE_DECISION or body["outcome"] != "replaced" \
+                or body.get("replacement") is None:
             continue
+        old, new = body["ruling"]["digest"], body["replacement"]["digest"]
+        if old in sealed and new in sealed and sealed[new] > sealed[old]:
+            out.add(new)
+    return out
+
+
+def _decisions_in(entries: list[tuple[Record, str]], challenged: dict[str, str],
+                  untimed: set[int]) -> tuple[dict[str, int], dict[str, int]]:
+    """What a case book's decisions of one deal say (Go ``decisionsIn``), read
+    in book order over (record, digest): the first one on each challenge, where
+    the challenge, if held, names its ruling. One with no known time takes its
+    challenge but is not made. By challenge digest the entry of an "upheld" or
+    "not_taken" one, and by ruling digest that of a "replaced" one, which this
+    version does not apply (#3279)."""
+    decided: dict[str, int] = {}
+    replaced: dict[str, int] = {}
+    taken: set[str] = set()  # challenges that have their decision
+    for i, (record, _) in enumerate(entries):
+        body = record.body
         if record.record_type != TYPE_CHALLENGE_DECISION:
             continue
         challenge = body["challenge"]["digest"]
-        if challenge in held or challenged.get(challenge, body["ruling"]["digest"]) != body["ruling"]["digest"]:
+        if challenge in taken or challenged.get(challenge, body["ruling"]["digest"]) != body["ruling"]["digest"]:
             continue
-        if body["outcome"] != "replaced":
-            held.add(challenge)
-            if i not in untimed:
-                decided[challenge] = i
-            continue
-        if body.get("replacement") is None:
-            continue
-        old, new = body["ruling"]["digest"], body["replacement"]["digest"]
-        was, nxt = rulings.get(old), rulings.get(new)
-        if was is None or nxt is None or sealed[new] <= sealed[old] or not was["final"] or not nxt["final"] \
-                or any(nxt.get(k) != was.get(k) for k in ("row", "keys", "forum", "rules_digest")):
-            continue
-        # SealDecision's rules: only the ruling that applies is replaced, and once;
-        # a decision with no known time takes that one place too.
-        if applied.get(was["row"]) != old or old in taken:
-            continue
-        held.add(challenge)
-        taken.add(old)
+        taken.add(challenge)
         if i in untimed:
-            pending.add(new)
             continue
-        replaced[old] = replaces[new] = i
-        applied[was["row"]] = new
-        decided[challenge] = i
-    return applied, replaced, replaces, decided, pending - replaces.keys()
+        if body["outcome"] == "replaced":
+            replaced.setdefault(body["ruling"]["digest"], i)
+        else:
+            decided[challenge] = i
+    return decided, replaced
 
 
 def _challenged_of(books: list[list]) -> dict[str, str]:
@@ -289,71 +271,18 @@ def _challenged_of(books: list[list]) -> dict[str, str]:
     return out
 
 
-def _decisions_of(case_book: list, deal_id: str, books: list[list]) -> tuple[dict, dict, dict, set]:
-    """By challenge digest the (ruling digest, record) of the first decision on
-    it, and by ruling digest the decision that replaced it and the one that put
-    it in place (Go ``decisionsOf``)."""
+def _decisions_of(case_book: list, deal_id: str, books: list[list]) -> tuple[dict, dict, set]:
+    """By challenge digest the (ruling digest, record) of its decision, by
+    ruling digest the "replaced" decision on it, and the rulings that apply to
+    no row (Go ``decisionsOf``)."""
     at = [i for i, r in enumerate(case_book) if r.record.block["deal_id"] == deal_id]
     if not any(case_book[i].record.record_type == TYPE_CHALLENGE_DECISION for i in at):
-        return {}, {}, {}, set()
+        return {}, {}, set()
     entries = [(case_book[i].record, _record_digest(case_book[i].record)) for i in at]
     untimed = {k for k, i in enumerate(at) if case_book[i].time is None}
-    _, replaced, replaces, decided, pending = _replacements_of(entries, _challenged_of(books), untimed)
+    decided, replaced = _decisions_in(entries, _challenged_of(books), untimed)
     by_challenge = {c: (entries[i][0].body["ruling"]["digest"], (_CASE, at[i])) for c, i in decided.items()}
-    return (by_challenge, {d: (_CASE, at[i]) for d, i in replaced.items()},
-            {d: (_CASE, at[i]) for d, i in replaces.items()}, pending)
-
-
-def _times_of(b: _Books) -> Any:
-    books = {_OWN: b.own, _COUNTERPART: b.counterpart, _CASE: b.case_book}
-    return lambda ref: books[ref[0]][ref[1]].time
-
-
-def _rulings_at(inp: dict, src: _Sources, time: Any, at: str) -> tuple[dict, _Sources]:
-    """``inp`` and ``src`` with the rulings that do not stand at ``at`` left
-    out: one a decision made by then replaced, and a replacement whose
-    decision is not made by then (Go ``rulingsAt``)."""
-    def made(ref: tuple[str, int] | None) -> bool:
-        if ref is None:
-            return False
-        t = time(ref)
-        return t is not None and t <= at
-
-    keep = [k for k in range(len(src.rulings))
-            if not (made(src.replaced[k]) or (src.replaces[k] is not None and not made(src.replaces[k])))]
-    rulings = inp.get("rulings", [])
-    changed: dict[str, list] = {}
-    if src.remedy_for:
-        # The remedies that count are those of the ruling that then stands.
-        by = next((k for k in keep if rulings[k]["final"]), None)
-        performs = [i for i, of in enumerate(src.remedy_for) if by in of]
-        changed = {"remedies": [inp["remedies"][i] for i in performs]}
-        src = dataclasses.replace(src, remedies=[src.remedies[i] for i in performs],
-                                  remedy_for=[src.remedy_for[i] for i in performs])
-    if len(keep) != len(src.rulings):
-        changed["rulings"] = [rulings[k] for k in keep]
-    if not changed:
-        return inp, src
-    inp = {k: v for k, v in inp.items() if k not in changed}
-    inp.update({k: v for k, v in changed.items() if v})
-    return inp, _keep_rulings(src, keep)
-
-
-def _keep_rulings(src: _Sources, keep: list[int]) -> _Sources:
-    fields = ("rulings", "ruling_challenge_by", "ruling_challenges", "decided", "replaced", "replaces")
-    return dataclasses.replace(src, **{f: [getattr(src, f)[k] for k in keep] for f in fields})
-
-
-def _drop_stray(rulings: list[dict], src: _Sources, bodies: list[dict]) -> tuple[list[dict], _Sources, list[dict]]:
-    """A row with a replaced ruling without every final ruling that is neither
-    the first one nor a replacement (Go ``dropStray``)."""
-    keep, first = [], True
-    for k, ru in enumerate(rulings):
-        if ru["final"] and not first and src.replaces[k] is None:
-            continue
-        first = first and not ru["final"]
-        keep.append(k)
-    return [rulings[k] for k in keep], _keep_rulings(src, keep), [bodies[k] for k in keep]
+    return by_challenge, {d: (_CASE, at[i]) for d, i in replaced.items()}, _never_applies(entries)
 
 
 def _statement_items(r: Record) -> list[dict]:
@@ -428,9 +357,7 @@ def row_inputs(books: Any, at: str) -> list[dict]:
     b = _Books(d["offer"] if d["offer"] is not None else _zero_record(), _records(d["own"]),
                _records(d["counterpart"]), _records(d["case_book"]), d["conflicting_final_rulings"] or [], {},
                d["checks"] or {})
-    ins, srcs = _row_inputs(b, at)
-    time = _times_of(b)
-    return [_rulings_at(i, s, time, at)[0] for i, s in zip(ins, srcs)]
+    return _row_inputs(b, at)[0]
 
 
 def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
@@ -447,7 +374,7 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
     books = {own_role: b.own, other_role: b.counterpart}
     book_of = {own_role: _OWN, other_role: _COUNTERPART}
     tr = b.offer.body["terms_rows"]
-    by_challenge, replaced, replaces, pending = _decisions_of(b.case_book, b.offer.block["deal_id"], [b.own, b.counterpart])
+    by_challenge, replaced, never = _decisions_of(b.case_book, b.offer.block["deal_id"], [b.own, b.counterpart])
 
     named: dict[str, dict] = {}
     named_src: dict[str, tuple[str, int]] = {}
@@ -502,19 +429,17 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
                         src.withdrawals.append(ref)
         rul: list[dict] = []
         effective = None
-        bodies: list[dict] = []  # of rul
         for r, k in rulings:
             rb = r.record.body
             if rb["row"] != row["id"]:
                 continue
             rd = _record_digest(r.record)
-            if rd in pending:
+            if rd in never:
                 continue
             ru: dict[str, Any] = {"final": rb["final"], "value": rb["value"], "time": r.time}
             if rb["remedy"] is not None:
                 ru["remedy_due"] = rb["remedy"]["due"]
             rul.append(ru)
-            bodies.append(rb)
             src.rulings.append((_CASE, k))
             src.ruling_challenge_by.append(rb.get("challenge_by") or "")
             challenges = _challenges_to(rd, books, book_of)
@@ -529,27 +454,9 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
                 decided.append(x)
             src.decided.append(decided)
             src.replaced.append(replaced.get(rd))
-            src.replaces.append(replaces.get(rd))
-            # The ruling that applies: the first final one, moved on by each
-            # replacement.
-            if rb["final"] and not conflicting and rd not in replaced and (effective is None or rd in replaces):
+            if rb["final"] and effective is None and not conflicting:
                 effective = rb
         remedies: list[dict] = []
-        if any(ref is not None for ref in src.replaced):
-            effective = None
-            rul, src, bodies = _drop_stray(rul, src, bodies)
-            for side in (ROLE_BUYER, ROLE_SELLER):
-                for i, r in enumerate(books.get(side, [])):
-                    p = r.record.body
-                    if r.record.record_type != TYPE_PERFORM or p["remedy_for"] is None \
-                            or p["remedy_for"]["row"] != row["id"]:
-                        continue
-                    of = [k for k, x in enumerate(bodies) if x["final"] and x["against"] == side
-                          and x["remedy"] is not None and p["act"] == x["remedy"]["kind"]]
-                    if of:
-                        remedies.append({"time": r.time})
-                        src.remedies.append((book_of[side], i))
-                        src.remedy_for.append(of)
         against = effective["against"] if effective is not None else None
         if isinstance(against, str) and effective["remedy"] is not None:
             for i, r in enumerate(books.get(against, [])):
@@ -803,15 +710,12 @@ def build_status(books: Any) -> dict:
                 if any(d is not None for d in src.decided[i]):
                     ru["challenges_decided"] = [None if d is None else time_of(d) for d in src.decided[i]]
                 if src.replaced[i] is not None:
-                    ru["replaced_at"] = time_of(src.replaced[i])
-                if src.replaces[i] is not None:
-                    ru["effective_from"] = time_of(src.replaces[i])
+                    ru["replacement_decided_at"] = time_of(src.replaced[i])
                 rin["rulings"].append(ru)
         if inp.get("conflicting_final_rulings"):
             rin["conflicting_final_rulings"] = True
         if inp.get("remedies"):
-            rin["remedies"] = [{"time": time_of(src.remedies[i])} | ({"rulings": src.remedy_for[i]} if src.remedy_for else {})
-                               for i in range(len(inp["remedies"]))]
+            rin["remedies"] = [{"time": time_of(src.remedies[i])} for i in range(len(inp["remedies"]))]
         row_id = inp["row"]["id"]
         effective = _effective_ruling(b, row_id, bool(inp.get("conflicting_final_rulings")))
         against = effective["against"] if effective is not None else None
@@ -979,23 +883,17 @@ def _forum_classes(forums: Any) -> list[str]:
 
 
 def _effective_ruling(b: _Books, row: str, conflicting: bool) -> dict | None:
-    """The ruling that applies to the row in the case book: the first final
-    one, moved on by each replacement (Go ``effectiveRuling``)."""
+    """The adjudicator's first final ruling on the row in the case book that
+    can apply (``_never_applies``), none when its case book forked with
+    different ones (Go ``effectiveRuling``)."""
     if conflicting:
         return None
-    records = [r for r in b.case_book if r.record.block["deal_id"] == b.offer.block["deal_id"]]
-    entries = [(r.record, _record_digest(r.record)) for r in records]
-    untimed = {k for k, r in enumerate(records) if not isinstance(r.time, str)}
-    _, replaced, replaces, _, pending = _replacements_of(entries, _challenged_of([b.own, b.counterpart]), untimed)
-    rulings = [(r.body, d) for r, d in entries
-               if r.record_type == TYPE_RULING and r.body["row"] == row and r.body["final"] and d not in pending]
-    # A row with a replaced ruling leaves out every later final ruling that no
-    # decision put in place (Go ``dropStray``).
-    replaced_row = any(d in replaced for _, d in rulings)
-    for k, (body, d) in enumerate(rulings):
-        stray = replaced_row and k > 0 and d not in replaces
-        if not stray and d not in replaced:
-            return body
+    entries = [(r.record, _record_digest(r.record)) for r in b.case_book
+               if r.record.block["deal_id"] == b.offer.block["deal_id"]]
+    never = _never_applies(entries)
+    for r, d in entries:
+        if r.record_type == TYPE_RULING and r.body["row"] == row and r.body["final"] and d not in never:
+            return r.body
     return None
 
 
@@ -1049,7 +947,6 @@ def resolve_row(row: dict, at: str, stamps: dict[int, str]) -> dict:
         return resolve_time(status_time(t), stamps)
 
     rin = row["input"]
-    standing_by = None
     out: dict[str, Any] = {"at": at, "parties": rin["parties"], "row": rin["row"]}
     if rin.get("check"):
         out["check"] = rin["check"]
@@ -1063,26 +960,13 @@ def resolve_row(row: dict, at: str, stamps: dict[int, str]) -> dict:
         out["withdrawals"] = [{"side": w["side"], "time": r(w["time"])} for w in rin["withdrawals"]]
     if rin.get("rulings"):
         out["rulings"] = []
-        # A replacement counts once its decision's time is not after at.
-        def made(t: str | None) -> bool:
-            return t is not None and t <= at
-
-        standing_by = None
-        for k, ru in enumerate(rin["rulings"]):
-            if made(ru.get("replaced_at")) or (ru.get("effective_from") is not None and not made(ru["effective_from"])):
-                continue
-            if ru["final"] and standing_by is None:
-                standing_by = k
+        for ru in rin["rulings"]:
             v = {"final": ru["final"], "value": ru["value"], "time": r(ru["time"])}
             if ru.get("remedy_due") is not None:
                 v["remedy_due"] = ru["remedy_due"]
             out["rulings"].append(v)
-        if not out["rulings"]:
-            del out["rulings"]
-    performed = [{"time": r(m["time"])} for m in rin.get("remedies") or []
-                 if not m.get("rulings") or standing_by in m["rulings"]]
-    if performed:
-        out["remedies"] = performed
+    if rin.get("remedies"):
+        out["remedies"] = [{"time": r(m["time"])} for m in rin["remedies"]]
     if not rin.get("disputes"):
         return out
     plain = {k: v for k, v in out.items() if k not in ("withdrawals", "rulings", "remedies")}

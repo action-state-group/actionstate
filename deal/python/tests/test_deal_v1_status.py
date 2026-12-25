@@ -382,8 +382,8 @@ def test_forum_classes(forums, want):
     assert status._forum_classes(forums) == want
 
 
-@pytest.mark.parametrize("stamped, want", [(False, "met"), (True, "not_met")])
-def test_report_does_not_resolve_a_decisions_stamp(stamped, want):
+@pytest.mark.parametrize("stamped, want", [(False, "not_met"), (True, "not_met")])
+def test_report_does_not_apply_a_replacement(stamped, want):
     from actionstate_deal.v1 import report
 
     books = _copy.deepcopy(next(c for c in CASES if c["name"] == "decisions")["books"])

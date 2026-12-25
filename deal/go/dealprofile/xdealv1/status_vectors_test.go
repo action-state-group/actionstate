@@ -5,13 +5,12 @@ package xdealv1
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
+	"github.com/action-state-group/actionstate/internal/plugin/standardhistory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -62,6 +61,9 @@ func TestStatusVectors(t *testing.T) {
 		// Stands is, per row with one, the ruling that stands as the reader
 		// resolves it: its value and time.
 		Stands map[string]string `json:"stands,omitempty"`
+		// Finality is, for each row with one, the finality of that ruling as
+		// of At (SH §16.1), from the value's challenges and decisions.
+		Finality map[string]string `json:"finality,omitempty"`
 	}
 	a, base := appendixAStatus(t)
 	var cases []vcase
@@ -87,7 +89,7 @@ func TestStatusVectors(t *testing.T) {
 		ins, err := RowInputs(RowBooks{Offer: full.Offer, Own: retime(full.Own), Counterpart: retime(full.Counterpart), CaseBook: retime(full.CaseBook),
 			ConflictingFinalRulings: full.ConflictingFinalRulings, Checks: paymentChecks(full.Payments)}, at)
 		require.NoError(t, err, name)
-		rows, stands := map[string]string{}, map[string]string{}
+		rows, stands, finality := map[string]string{}, map[string]string{}, map[string]string{}
 		for i, row := range v.Rows {
 			want, err := rowstatus.Compute(ins[i])
 			require.NoError(t, err, name)
@@ -104,8 +106,11 @@ func TestStatusVectors(t *testing.T) {
 			if s := standsIn(resolve(t, row, at, stamps)); s != "" {
 				stands[row.ID] = s
 			}
+			if f := finalityOf(t, row, at, stamps); f != "" {
+				finality[row.ID] = f
+			}
 		}
-		cases = append(cases, vcase{Name: name, Books: b, Status: v, At: at, Stamps: stamps, Rows: rows, Stands: stands})
+		cases = append(cases, vcase{Name: name, Books: b, Status: v, At: at, Stamps: stamps, Rows: rows, Stands: stands, Finality: finality})
 	}
 
 	add("appendix-a", base, "2026-11-26T12:00:00Z", nil)
@@ -206,177 +211,53 @@ func TestStatusVectors(t *testing.T) {
 	dec.ChallengeDecisionsUnnamed = 1
 	add("decisions", dec, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
 	decStatus := cases[len(cases)-1].Status
-	// The class of a decision with no known time (status, disputes and rows):
-	// a replacement decided only at a stamp is not made; a challenge's first
-	// decision holds even while untimed, so a later timed replacement of it
-	// changes nothing.
+	// A "replaced" decision is said, not applied (#3279). With only a stamp it
+	// is not made, so nothing is said; and it takes its challenge, so a later
+	// "upheld" of the same one does not count.
+	replacedAt := len(chal.CaseBook) + 1 // the decision replaced
 	stamped := dec
 	stamped.CaseBook = append([]StatusRecord(nil), dec.CaseBook...)
-	at := len(chal.CaseBook) + 1 // the decision replaced
-	stamped.CaseBook[at].Time = StampTime(14)
+	stamped.CaseBook[replacedAt].Time = StampTime(14)
 	add("decision-replaced-only-stamped", stamped, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
-	early := dec
-	early.CaseBook = append([]StatusRecord(nil), dec.CaseBook[:at]...)
-	early.CaseBook = append(early.CaseBook,
-		StatusRecord{Record: decision("2026-11-23T08:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeUpheld, nil),
-			RecordID: label("decision upheld first"), Time: StampTime(14)})
-	early.CaseBook = append(early.CaseBook, dec.CaseBook[at:]...)
-	add("decision-first-only-stamped", early, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
-	// The same with no time at all.
-	untimed := dec
-	untimed.CaseBook = append([]StatusRecord(nil), dec.CaseBook...)
-	untimed.CaseBook[at].Time = NoTime
-	add("decision-replaced-without-time", untimed, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
-	// A stamped decision that would replace the replacement (B) with the
-	// ruling sealed before it (A): the ruling that applies stays.
+	after := dec
+	after.CaseBook = append(append([]StatusRecord(nil), dec.CaseBook...),
+		StatusRecord{Record: decision("2026-11-25T09:00:00Z", challenged[1], digestOf(chal.Own[len(base.Own)+1].Record), OutcomeUpheld, nil),
+			RecordID: label("decision upheld after replaced"), Time: KnownTime("2026-11-25T09:00:00Z")})
+	add("decision-replaced-then-upheld", after, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
+	// The replacement never applies, even timed before the ruling it was to
+	// replace; a reversed decision naming an earlier ruling hides nothing.
+	sooner := dec
+	sooner.CaseBook = append([]StatusRecord(nil), dec.CaseBook...)
+	sooner.CaseBook[replacedAt-1].Time = KnownTime("2026-11-21T09:00:00Z")
+	add("decision-replaced-by-an-earlier-timed-ruling", sooner, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
+	assert.Equal(t, "not_met@2026-11-21T10:00:00Z", cases[len(cases)-1].Stands["as_described"])
 	reverse := dec
-	reverse.CaseBook = append([]StatusRecord(nil), dec.CaseBook[:at]...)
+	reverse.CaseBook = append([]StatusRecord(nil), dec.CaseBook[:replacedAt]...)
 	aRef := RefTo(challenged[1])
 	reverse.CaseBook = append(reverse.CaseBook,
 		StatusRecord{Record: decision("2026-11-23T09:00:00Z", repl, repl, OutcomeReplaced, &aRef),
-			RecordID: label("decision reverse"), Time: StampTime(14)})
-	add("decision-reverse-only-stamped", reverse, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
-	// A replacement sealed before the ruling it would replace holds nothing:
-	// the first final ruling stays.
-	before := dec
-	before.CaseBook = append([]StatusRecord{dec.CaseBook[0], dec.CaseBook[at-1]}, dec.CaseBook[1:at-1]...)
-	before.CaseBook = append(before.CaseBook, dec.CaseBook[at])
-	add("decision-replacement-sealed-first", before, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
-	// The table of a row's states against each event (PROFILE.md section 5).
-	// Rulings are sealed in the order A, X, B; A and X say not_met, B says
-	// met. Each cell is a case: the ruling that stands, and when B took
-	// effect.
-	rulingOf := func(seq int64, value, by string) Record {
-		body := *rb
-		body.Final, body.Value, body.ChallengeBy = true, value, by
-		rec := Record{Block: first.Block, Body: &body}
-		rec.Block.Seq = seq
-		return rec
-	}
-	tableA, x, bee := chal.CaseBook[1].Record, rulingOf(21, ValueNotMet, "2026-11-29T10:00:00Z"), rulingOf(22, ValueMet, "")
-	ad, xd, bd := digestOf(tableA), digestOf(x), digestOf(bee)
-	at1, at2 := "2026-11-22T09:00:00Z", "2026-11-24T09:00:00Z"
-	// Challenges no book holds, so each decision's own links decide.
-	c1, c2 := digestOf(rulingOf(31, ValueMet, "")), digestOf(rulingOf(32, ValueMet, ""))
-	decide := func(seq int64, at string, time StatusTime, old, challenge, outcome, next string) StatusRecord {
-		r := decision(at, old, challenge, outcome, nil)
-		r.Block.Seq = seq
-		if next != "" {
-			ref := RefTo(next)
-			r.Body.(*ChallengeDecisionBody).Replacement = &ref
-		}
-		return StatusRecord{Record: r, RecordID: label(fmt.Sprintf("table decision %d %s", seq, at)), Time: time}
-	}
-	// A, X and B differ by time, so the one that stands is told apart.
-	ruled := func(r Record, name string) StatusRecord {
-		hour := map[string]string{"table ruling x": "11", "table ruling b": "12"}[name]
-		return StatusRecord{Record: r, RecordID: label(name), Time: KnownTime("2026-11-21T" + hour + ":00:00Z")}
-	}
-	type cell struct {
-		event string
-		add   []StatusRecord
-		// stands is the value of the ruling that stands, "" for none.
-		stands string
-		// from is B's effective_from, "" when B was not put in place.
-		from string
-	}
-	replace := func(seq int64, at string, old, challenge, next string) StatusRecord {
-		return decide(seq, at, KnownTime(at), old, challenge, OutcomeReplaced, next)
-	}
-	for _, state := range []struct {
-		name  string
-		book  []StatusRecord
-		cells []cell
-	}{
-		{"no-ruling", []StatusRecord{chal.CaseBook[0]}, []cell{
-			{"a-to-b", []StatusRecord{replace(41, at2, ad, c2, bd)}, "", ""},
-			{"b-to-a", []StatusRecord{replace(42, at2, bd, c2, ad)}, "", ""},
-			{"x-to-b", []StatusRecord{replace(43, at2, xd, c2, bd)}, "", ""},
-			{"duplicate", []StatusRecord{replace(44, at1, ad, c1, bd), replace(45, at2, ad, c1, bd)}, "", ""},
-			{"not-made", []StatusRecord{decide(46, at2, StampTime(21), ad, c2, OutcomeReplaced, bd)}, "", ""},
-			{"without-a-time", []StatusRecord{decide(47, at2, NoTime, ad, c2, OutcomeReplaced, bd)}, "", ""},
-		}},
-		{"a-applies", []StatusRecord{chal.CaseBook[0], chal.CaseBook[1], ruled(x, "table ruling x"), ruled(bee, "table ruling b")}, []cell{
-			{"a-to-b", []StatusRecord{replace(51, at2, ad, c2, bd)}, ValueMet, at2},
-			{"b-to-a", []StatusRecord{replace(52, at2, bd, c2, ad)}, ValueNotMet, ""},
-			{"x-to-b", []StatusRecord{replace(53, at2, xd, c2, bd)}, ValueNotMet, ""},
-			{"duplicate", []StatusRecord{decide(54, at1, KnownTime(at1), ad, c1, OutcomeUpheld, ""), replace(55, at2, ad, c1, bd)}, ValueNotMet, ""},
-			{"not-made", []StatusRecord{decide(56, at2, StampTime(21), ad, c2, OutcomeReplaced, bd)}, ValueNotMet, ""},
-			{"without-a-time", []StatusRecord{decide(57, at2, NoTime, ad, c2, OutcomeReplaced, bd)}, ValueNotMet, ""},
-		}},
-		{"b-applies", []StatusRecord{chal.CaseBook[0], chal.CaseBook[1], ruled(x, "table ruling x"), ruled(bee, "table ruling b"), replace(60, at1, ad, c1, bd)}, []cell{
-			{"a-to-b", []StatusRecord{replace(61, at2, ad, c2, bd)}, ValueMet, at1},
-			{"b-to-a", []StatusRecord{replace(62, at2, bd, c2, ad)}, ValueMet, at1},
-			{"x-to-b", []StatusRecord{replace(63, at2, xd, c2, bd)}, ValueMet, at1},
-			{"duplicate", []StatusRecord{replace(64, at2, xd, c1, bd)}, ValueMet, at1},
-			{"not-made", []StatusRecord{decide(66, at2, StampTime(21), ad, c2, OutcomeReplaced, bd)}, ValueMet, at1},
-			{"without-a-time", []StatusRecord{decide(67, at2, NoTime, ad, c2, OutcomeReplaced, bd)}, ValueMet, at1},
-			{"a-to-x", []StatusRecord{replace(68, at2, ad, c2, xd)}, ValueMet, at1},
-		}},
-		// A to B decided with no time yet: it already takes A's one
-		// replacement, so no later one moves the row before B does (the
-		// b-applies cells are the same book once it has its time).
-		{"a-held", []StatusRecord{chal.CaseBook[0], chal.CaseBook[1], ruled(x, "table ruling x"), ruled(bee, "table ruling b"), decide(80, at1, NoTime, ad, c1, OutcomeReplaced, bd)}, []cell{
-			{"a-to-x", []StatusRecord{replace(81, at2, ad, c2, xd)}, ValueNotMet, ""},
-			{"a-to-b", []StatusRecord{replace(82, at2, ad, c2, bd)}, ValueNotMet, ""},
-			{"x-to-b", []StatusRecord{replace(83, at2, xd, c2, bd)}, ValueNotMet, ""},
-		}},
-		{"x-applies", []StatusRecord{chal.CaseBook[0], chal.CaseBook[1], ruled(x, "table ruling x"), ruled(bee, "table ruling b"), replace(70, at1, ad, c1, xd)}, []cell{
-			{"x-to-b", []StatusRecord{replace(71, at2, xd, c2, bd)}, ValueMet, at2},
-			{"a-to-b", []StatusRecord{replace(72, at2, ad, c2, bd)}, ValueNotMet, ""},
-		}},
+			RecordID: label("decision reverse"), Time: KnownTime("2026-11-23T09:00:00Z")})
+	add("decision-reversed-naming-an-earlier-ruling", reverse, "2026-11-26T12:00:00Z", map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"})
+	assert.Equal(t, "not_met@2026-11-21T10:00:00Z", cases[len(cases)-1].Stands["as_described"])
+	// A challenge made in time and only answered "replaced" keeps the ruling
+	// provisional; a late one does not.
+	for _, c := range []struct{ name, made, want string }{
+		{"decision-replaced-challenge-in-time", "2026-11-22T10:00:00Z", FinalityProvisional},
+		{"decision-replaced-challenge-late", "2026-11-29T10:00:00Z", FinalityFinal},
 	} {
-		for _, c := range state.cells {
-			name := "table-" + state.name + "-" + c.event
-			books := dec
-			books.ChallengeDecisionsUnnamed = 0
-			books.CaseBook = append(append([]StatusRecord(nil), state.book...), c.add...)
-			add(name, books, "2026-11-26T12:00:00Z", nil)
-			for _, r := range cases[len(cases)-1].Status.Rows {
-				if r.ID != "as_described" {
-					continue
-				}
-				in, err := ResolveRow(r, "2026-11-26T12:00:00Z", nil)
-				require.NoError(t, err, name)
-				stands, from := "", ""
-				if i := slices.IndexFunc(in.Rulings, func(r rowstatus.Ruling) bool { return r.Final }); i >= 0 {
-					stands = in.Rulings[i].Value
-				}
-				for _, ru := range r.Input.Rulings {
-					if ru.Value == ValueMet && ru.EffectiveFrom != nil { // B
-						from = *ru.EffectiveFrom
-					}
-				}
-				assert.Equal(t, c.stands, stands, name)
-				assert.Equal(t, c.from, from, name)
-				effective := effectiveRuling(books, r.ID, false)
-				if c.stands == "" {
-					assert.Nil(t, effective, name)
-				} else if assert.NotNil(t, effective, name) {
-					assert.Equal(t, c.stands, effective.Value, name)
-				}
-			}
-		}
-	}
-	// A and X both say not_met; their times tell them apart.
-	for _, c := range cases {
-		if c.Name == "table-a-held-a-to-x" {
-			assert.Equal(t, "not_met@2026-11-21T10:00:00Z", c.Stands["as_described"])
-		}
+		add(c.name, dec, "2026-12-20T12:00:00Z", map[uint64]string{12: c.made, 13: "2026-11-24T09:00:00Z"})
+		assert.Equal(t, c.want, cases[len(cases)-1].Finality["as_described"], c.name)
 	}
 	for _, c := range cases {
-		if c.Name != "table-x-applies-x-to-b" {
+		if c.Name != "decision-replaced-only-stamped" && c.Name != "decision-replaced-then-upheld" {
 			continue
 		}
 		for _, r := range c.Status.Rows {
 			if r.ID != "as_described" {
 				continue
 			}
-			for at, want := range map[string]string{"2026-11-23T09:00:00Z": "not_met@2026-11-21T11:00:00Z", "2026-11-26T12:00:00Z": "met@2026-11-21T12:00:00Z"} {
-				in, err := ResolveRow(r, at, nil)
-				require.NoError(t, err)
-				assert.Equal(t, want, standsIn(in), at)
-			}
+			assert.Equal(t, c.Name == "decision-replaced-then-upheld", r.Input.Rulings[1].ReplacementDecidedAt != nil, c.Name)
+			assert.Nil(t, r.Input.Rulings[1].ChallengesDecided, c.Name)
 		}
 	}
 	assert.Equal(t, 1, decStatus.ChallengeDecisionsUnnamed)
@@ -384,17 +265,14 @@ func TestStatusVectors(t *testing.T) {
 		if r.ID != "as_described" {
 			continue
 		}
-		require.Len(t, r.Input.Rulings, 3)
+		require.Len(t, r.Input.Rulings, 2, "the replacement applies to no row")
 		decided := "2026-11-23T09:00:00Z"
 		assert.Nil(t, r.Input.Rulings[0].ChallengesDecided, "a stamped decision is not made")
-		assert.Equal(t, &decided, r.Input.Rulings[1].ReplacedAt)
-		assert.Equal(t, []*string{nil, &decided}, r.Input.Rulings[1].ChallengesDecided)
-		assert.Equal(t, &decided, r.Input.Rulings[2].EffectiveFrom)
-		for at, want := range map[string]int{"2026-11-22T00:00:00Z": 2, "2026-11-26T12:00:00Z": 2} {
-			in, err := ResolveRow(r, at, map[uint64]string{13: "2026-11-24T09:00:00Z"})
-			require.NoError(t, err)
-			assert.Len(t, in.Rulings, want, at)
-		}
+		assert.Equal(t, &decided, r.Input.Rulings[1].ReplacementDecidedAt)
+		assert.Nil(t, r.Input.Rulings[1].ChallengesDecided, "a replacement leaves its challenge undecided")
+		in, err := ResolveRow(r, "2026-11-26T12:00:00Z", nil)
+		require.NoError(t, err)
+		assert.Equal(t, "not_met@2026-11-21T10:00:00Z", standsIn(in), "the ruling that applies does not change")
 	}
 
 	// Answers (SH §17.1, status value version 3): each dispute carries the
@@ -836,6 +714,33 @@ func standsIn(in rowstatus.Input) string {
 		if r.Final && r.Time != nil {
 			return r.Value + "@" + *r.Time
 		}
+	}
+	return ""
+}
+
+// finalityOf is the finality of the ruling that stands on row as of at, "" for
+// none.
+func finalityOf(t *testing.T, row StatusRow, at string, stamps map[uint64]string) string {
+	t.Helper()
+	for _, ru := range row.Input.Rulings {
+		if at0 := resolveTime(ru.Time, stamps); !ru.Final || at0 == nil || *at0 > at {
+			continue
+		}
+		var made []standardhistory.Challenge
+		for i, c := range ru.Challenges {
+			when := resolveTime(c, stamps)
+			if when == nil || *when > at {
+				continue
+			}
+			ch := standardhistory.Challenge{At: *when}
+			if i < len(ru.ChallengesDecided) {
+				ch.DecidedAt = ru.ChallengesDecided[i]
+			}
+			made = append(made, ch)
+		}
+		f, err := rulingFinality(true, ru.ChallengeBy, made, at)
+		require.NoError(t, err)
+		return f
 	}
 	return ""
 }

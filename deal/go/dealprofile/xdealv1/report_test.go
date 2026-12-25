@@ -795,32 +795,18 @@ func twoProvisionalRulings(t *testing.T, cases []StatusRecord) []StatusRecord {
 	return []StatusRecord{first, second}
 }
 
-// A report from the status vectors' decisions case: with the replacement's
-// decision timed, the replacement is the ruling; with it only stamped, it is
-// not made, even though the report has the stamp's time, so the rows agree
-// with the disputes.
-func TestReportDoesNotResolveADecisionsStamp(t *testing.T) {
-	for _, c := range []struct {
-		name    string
-		stamped bool
-		want    string
-	}{{"timed", false, ValueMet}, {"only stamped", true, ValueNotMet}} {
-		dec := statusVectorBooks(t, "decisions")
-		if c.stamped {
-			for i, r := range dec.CaseBook {
-				if d, ok := bodyOf[ChallengeDecisionBody](r.Record.Body); ok && d.Outcome == OutcomeReplaced {
-					dec.CaseBook[i].Time = StampTime(15)
-				}
-			}
-		}
-		rb := reportBooks(t, dec)
-		rb.Stamps = map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z", 15: "2026-11-23T09:00:00Z"}
-		r, err := BuildReport(rb, keepCopy("2026-11-26T12:00:00Z"))
-		require.NoError(t, err, c.name)
-		row := rowByID(t, r, "as_described")
-		require.NotNil(t, row.Ruling, c.name)
-		assert.Equal(t, c.want, row.Ruling.Value, c.name)
-	}
+// A "replaced" decision is not applied (#3279): the report's ruling stays the
+// challenged one, and its challenge, made in time and undecided, leaves it
+// provisional.
+func TestReportDoesNotApplyAReplacement(t *testing.T) {
+	rb := reportBooks(t, statusVectorBooks(t, "decisions"))
+	rb.Stamps = map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"}
+	r, err := BuildReport(rb, keepCopy("2026-12-20T12:00:00Z"))
+	require.NoError(t, err)
+	row := rowByID(t, r, "as_described")
+	require.NotNil(t, row.Ruling)
+	assert.Equal(t, ValueNotMet, row.Ruling.Value)
+	assert.Equal(t, FinalityProvisional, row.Ruling.Finality)
 }
 
 // statusVectorBooks is the books of the status vectors' case name.

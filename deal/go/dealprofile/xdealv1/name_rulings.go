@@ -198,10 +198,10 @@ func readOwnBook(ctx context.Context, book *evidencebook.Book) ([]StatusRecord, 
 // challenge decision of the deal by the adjudicator, over every case book,
 // that own does not name; nil for none.
 func firstUnnamed(ctx context.Context, shelf *evidencebook.Shelf, held []evidencebook.HeldRecord, adjudicator, deal string, own []StatusRecord) (*StatementNames, error) {
-	named := map[string]bool{}
+	named := map[naming]bool{}
 	for _, r := range own {
-		if d := namedByAdjudicator(r.Record); d != "" {
-			named[d] = true
+		if n := namedByAdjudicator(r.Record); n.digest != "" {
+			named[n] = true
 		}
 	}
 	for _, logID := range logsOf(held, adjudicator, func(r Record) bool { return r.Block.RecordType == TypeRuling }) {
@@ -218,7 +218,7 @@ func firstUnnamed(ctx context.Context, shelf *evidencebook.Shelf, held []evidenc
 			if err != nil {
 				return nil, err
 			}
-			if named[d] {
+			if named[naming{t, d}] {
 				continue
 			}
 			ref := RefTo(d)
@@ -231,18 +231,22 @@ func firstUnnamed(ctx context.Context, shelf *evidencebook.Shelf, held []evidenc
 	return nil, nil
 }
 
-// namedByAdjudicator is the digest of the adjudicator's record (a ruling or a
-// challenge decision) a statement names arriving, "" when r names none.
-func namedByAdjudicator(r Record) string {
+// naming is one record of the adjudicator a statement names arriving: its
+// record type and digest. A naming times only a record of the type it names.
+type naming struct{ recordType, digest string }
+
+// namedByAdjudicator is the adjudicator's record (a ruling or a challenge
+// decision) a statement names arriving, the zero naming when r names none.
+func namedByAdjudicator(r Record) naming {
 	s, ok := bodyOf[StatementBody](r.Body)
 	switch {
 	case !ok || s.Names == nil:
 	case s.Names.Ruling != nil:
-		return s.Names.Ruling.Digest
+		return naming{TypeRuling, s.Names.Ruling.Digest}
 	case s.Names.ChallengeDecision != nil:
-		return s.Names.ChallengeDecision.Digest
+		return naming{TypeChallengeDecision, s.Names.ChallengeDecision.Digest}
 	}
-	return ""
+	return naming{}
 }
 
 // namingStatement is the statement naming names as own's next record, and
