@@ -1213,6 +1213,7 @@
         // One sentence (9b frame 1): the agreed count leads, the other two buckets follow in bold.
         el(doc, "p", { class: "cv-sh__headline" }, [
           el(doc, "span", { class: "cv-sh__bucket", "data-outcome": "held" }, [dot(doc, "held")]),
+          " ",
           el(doc, "span", { class: "cv-sh__total", "data-sh-total": "held" }, [words("total.of", { n: o.held, of: o.of })]),
           " " + (countsAll(c.derivation) ? counted("total.lead.v5", o.of) : words("total.lead." + v)) + " ",
           el(doc, "strong", { class: "cv-sh__bucket", "data-outcome": "did_not_hold" }, [dot(doc, "did_not_hold"), words("sentence.did_not_hold", { n: o.did_not_hold })]),
