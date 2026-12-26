@@ -1,7 +1,0 @@
-# The capsule-evidence commit our own runs build capsulectl from, in place of its main: the commit of
-# capsule-evidence#1183 that this repository's go.mod files pin too, so its capsulectl and our plugins both speak
-# evidence-interop/3. This file, the lines that read it in scripts/build-core-main.sh, scripts/skills-check.sh,
-# examples/quickstart/install_capsulectl.sh and examples/ard/setup.sh, the paths that name it in
-# .github/workflows/skills.yml and capsulectl-core-main.yml, and their tests go in the next pull request:
-# https://github.com/action-state-group/capsule-evidence/issues/1167
-748aac278e9e5b0e4b636c53c36b9aa5f8ad0edb
