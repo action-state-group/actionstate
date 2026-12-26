@@ -3039,7 +3039,7 @@
       // domain or a payment reference (#691).
       var rail = shown && leg !== null ? str(get(body, "rail")) : null;
       var names = map(get(body, "names"));
-      var named = ["ruling", "cancellation"].find(function (k) { return isMap(get(names, k)); });
+      var named = ["ruling", "cancellation", "dispute"].find(function (k) { return isMap(get(names, k)); });
       var step = {
         record: id,
         // Where the copy holds the record: a bundle record, or a book pair of the x-deal-v1 extension.
@@ -6664,7 +6664,12 @@
         var named = names.record !== null ? model.sealed_steps.find(function (o) { return o.record === names.record; }) : null;
         var ruling = named ? vof(named.ruling) : null;
         var term = ruling !== null ? this.termWord(ruling.row, at(named.ruling.src, "/row")) : null;
-        var key = "deal.step.names." + names.kind + (names.kind === "ruling" && term === null ? ".unread" : "");
+        // An answer names the claim it answers (#3401): the term is the named dispute's, when the copy carries it.
+        if (names.kind === "dispute") {
+          var claimed = named ? vof(named.dispute) : null;
+          term = claimed !== null ? this.termWord(claimed.row, at(named.dispute.src, "/row")) : null;
+        }
+        var key = "deal.step.names." + names.kind + (names.kind !== "cancellation" && term === null ? ".unread" : "");
         parts.push(this.stepSay(model, step, key, { term: term }));
       }
       var said = (vof(step.statements) || []).map(function (st) {
@@ -7021,7 +7026,7 @@
         d.el("details", {}, [
           d.el("summary", {}, [
             d.el("span", { class: "cv-rcpt-step__icon", "aria-hidden": "true" }, [self.stepMark(model, book, step)]),
-            d.el("span", { class: "cv-rcpt-step__text" }, (who !== null ? [d.el("span", { class: "cv-rcpt-step__who" }, [who])] : []).concat([d.el("span", { class: "cv-rcpt-step__title" }, [self.stepTitle(model, step)])])),
+            d.el("span", { class: "cv-rcpt-step__text" }, (who !== null ? [d.el("span", { class: "cv-rcpt-step__who" }, [who])] : []).concat([d.el("span", { class: "cv-rcpt-step__title" }, [self.stepTitle(model, step)])]).concat(self.otherBookMark(model, step))),
             d.el("span", { class: "cv-rcpt-step__time" }, [vof(step.time) !== null && own ? self.v1Time(vof(step.time), step.time.src) : ""]),
           ]),
           d.el("div", { class: "cv-rcpt-step__drawer" }, self.stepDrawer(model, step)),
@@ -7035,6 +7040,44 @@
       self.heldEntries(h).forEach(function (entry) { list.insertBefore(entry, before); });
     });
     return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([list]));
+  };
+  // What the other side's book in this file says of a line (#3401): "agrees", "differs" or "absent" (not in this file), for
+  // a payment matched by its reference and a statement matched by its term. Null where nothing can be matched: a file holding
+  // one book (said once at the top), another kind of record, or a payment with no reference.
+  function otherBook(model, step) {
+    var book = vof(step.book);
+    if (book !== "holder" && book !== "other") return null;
+    if (!model.sealed_steps.some(function (s) { return vof(s.book) === "other"; })) return null;
+    var against = model.sealed_steps.filter(function (s) { return vof(s.book) === (book === "holder" ? "other" : "holder"); });
+    var leg = step.leg !== null && !step.refund ? vof(step.leg) : null;
+    var amount = function (s) {
+      var m = own(s.money, "amount") ? s.money.amount.value : own(s.money, "received") ? s.money.received.value : null;
+      return m !== null && isMap(m) ? [get(m, "value"), get(m, "assetCode"), get(m, "assetScale")].join("|") : null;
+    };
+    if (leg !== null) {
+      if (leg.payment_ref === null || leg.payment_ref.value === "") return null;
+      var twin = against.find(function (s) {
+        var l = s.leg !== null && !s.refund ? vof(s.leg) : null;
+        return l !== null && l.payment_ref !== null && l.payment_ref.type === leg.payment_ref.type && l.payment_ref.value === leg.payment_ref.value;
+      });
+      if (!twin) return "absent";
+      return amount(twin) === amount(step) && vof(twin.leg).status === leg.status ? "agrees" : "differs";
+    }
+    var said = vof(step.statements) || [];
+    if (!said.length) return null;
+    var states = said.map(function (st) {
+      var theirs = null;
+      against.forEach(function (s) { (vof(s.statements) || []).forEach(function (o) { if (o.row === st.row) theirs = o.value; }); });
+      return theirs === null ? "absent" : theirs === st.value ? "agrees" : "differs";
+    });
+    return states.indexOf("differs") >= 0 ? "differs" : states.indexOf("absent") >= 0 ? "absent" : "agrees";
+  }
+  P.otherBookMark = function (model, step) {
+    var d = this.d, out = [], state = otherBook(model, step), kind = vof(step.kind);
+    if (state !== null) out.push(d.el("span", { class: "cv-rcpt-step__who", "data-step-other": state }, [w("deal.step.other_book." + state)]));
+    // Where the other side signed nothing, its offer is one side's account of it, never a quotation (#3401).
+    if (model.shop_unsigned && vof(step.book) === "holder" && kind === "agree") out.push(d.el("span", { class: "cv-rcpt-step__who", "data-as-recorded": "" }, [this.say(model, "deal.step.as_recorded")]));
+    return out;
   };
   // A held order as two entries: the pause, with its reasons and its one limit's figures, and the answer.
   P.heldEntries = function (h) {
