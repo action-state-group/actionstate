@@ -43,16 +43,16 @@ const closing = (el: HTMLElement) =>
 describe("a deposit", () => {
   it("is headed as a deposit, on the own copy and the copy made for the buyer", async () => {
     expect(headline(await draw("seller"))).toBe(
-      "Your agent recorded a deposit of $40.00 received. No record shows the rest of the $240.00 price paid.",
+      "Your agent recorded a deposit of $40.00 received. No record shows that the rest of the $240.00 price was paid.",
     );
     expect(headline(await draw("seller-shared"))).toBe(
-      "The seller's agent recorded a deposit of $40.00 received. No record shows the rest of the $240.00 price paid.",
+      "The seller's agent recorded a deposit of $40.00 received. No record shows that the rest of the $240.00 price was paid.",
     );
   });
 
   it("closes as a deposit, never as the price settled", async () => {
     expect(closing(await draw("seller"))).toBe(
-      "A deposit is recorded as settled; this page checks no payment proof.",
+      "A deposit is recorded as paid; this page checks no proof of payment.",
     );
   });
 });
@@ -75,7 +75,7 @@ describe("a deposit on a signed sale, or in cash", () => {
       model.shop_unsigned = false;
     });
     expect(headline(el)).toBe(
-      "Your agent recorded a deposit of $40.00 received. No record shows the rest of the $240.00 price paid.",
+      "Your agent recorded a deposit of $40.00 received. No record shows that the rest of the $240.00 price was paid.",
     );
   });
 
@@ -84,7 +84,7 @@ describe("a deposit on a signed sale, or in cash", () => {
       (model.price as Price).value.minor = 24000;
     });
     expect(headline(el)).toBe(
-      "Your agent recorded a deposit of $40.00 received in cash. No record shows the rest of the $240.00 price paid.",
+      "Your agent recorded a deposit of $40.00 received in cash. No record shows that the rest of the $240.00 price was paid.",
     );
     // Cash received keeps its own closing line (#3433), deposit or not.
     expect(closing(el)).toBe(
@@ -162,5 +162,39 @@ describe("the deposit line says only what the records leave", () => {
     );
     expect(headline(el)).not.toContain("$240.00");
     expect(closing(el)).not.toContain("deposit");
+  });
+});
+
+describe("a payment to a shop that signed nothing, once the buyer has said how it went (#3413)", () => {
+  it.each([
+    [false, "Your agent recorded the payment. You've said how it went."],
+    [
+      true,
+      "The buyer's agent recorded the payment. The buyer has said how it went.",
+    ],
+  ])("shown to others: %s", async (others, lead) => {
+    const el = await editedDealPage(
+      {
+        name: "shop-unsigned/ucp",
+        bundle: () => read("shop-unsigned", "ucp.bundle.json"),
+        report: () => read("shop-unsigned", "ucp.verify.json"),
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (model: any) => {
+        const step = model.sealed_steps.find(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (s: any) => s.shown && s.book.value === "holder",
+        );
+        step.statements = model.rows.map((r: { id: string }) => ({
+          row: r.id,
+          value: "met",
+        }));
+        if (others) model.report.audience = "share";
+      },
+    );
+    expect(el.textContent).toContain(
+      lead +
+        " No signed records from the shop are part of this purchase, so no answer from it will appear here.",
+    );
   });
 });
