@@ -3,8 +3,10 @@ package emitter
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -59,9 +61,9 @@ func TestBuildEmbeddedHTMLMatchesTypeScript(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			require.True(t, built.HTML == c.HTML, "Go snippet differs from TypeScript's")
-			require.Equal(t, c.ScriptSources, built.ScriptSources)
-			require.Equal(t, c.StyleSources, built.StyleSources)
+			requireSameAsTypeScript(t, built.HTML == c.HTML, "Go snippet differs from TypeScript's")
+			requireSameAsTypeScript(t, slices.Equal(c.ScriptSources, built.ScriptSources), fmt.Sprintf("Go ScriptSources %q differ from TypeScript's %q", built.ScriptSources, c.ScriptSources))
+			requireSameAsTypeScript(t, slices.Equal(c.StyleSources, built.StyleSources), fmt.Sprintf("Go StyleSources %q differ from TypeScript's %q", built.StyleSources, c.StyleSources))
 		})
 	}
 }

@@ -113,7 +113,7 @@ func TestBuildPresentationFragmentRebuildsTheGolden(t *testing.T) {
 	require.True(t, built.Fragment == token)
 	html, err := OfflineHTMLFromFragment(built.Fragment, []byte(marker), nil)
 	require.NoError(t, err)
-	require.True(t, html == readTestdata(t, "expected-offline.html"))
+	requireSameAsTypeScript(t, html == readTestdata(t, "expected-offline.html"), "Go offline file differs from TypeScript's")
 }
 
 func TestBuildPresentationFragmentRefusals(t *testing.T) {
