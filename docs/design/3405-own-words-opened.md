@@ -6,7 +6,7 @@ Sources: [the item](https://github.com/action-state-group/actionstate/issues/340
 [sizing](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8079976776) and
 [Sherlock's answers](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8080001486).
 Code read at `3ab295611`. `P` is `deal/go/dealprofile/x-deal-v1/PROFILE.md`, `I/` is
-`deal/go/internal/deal/`.
+`deal/go/internal/deal/`, `X/` is `deal/go/dealprofile/xdealv1/`.
 
 ## 1. Why new records are needed
 
@@ -26,7 +26,7 @@ the yes alone**.
 
 | | How the yes is given | Meets "an agent cannot set it alone" |
 |---|---|---|
-| A | A confirmation surface outside the agent's control, holding the person's key: it displays the reader and the exact text itself and signs what it displayed: the `deal_id`, the reader, each words record's digest and its text, and a one-time value | Yes |
+| A | A confirmation surface outside the agent's control, holding the person's key: it displays the reader and the exact text itself and signs what it displayed: the `deal_id`, the reader, the digest of every record it opens (words records and, for a bank, the check-result record) and its text, and a one-time value | Yes |
 | B | The host's own confirmation prompt, recorded by the agent as the person's yes | No: the reader and the holder rely on the host |
 
 A key that only needs the person's presence (a plain passkey prompt) is not enough: the agent would
@@ -65,23 +65,23 @@ whose clock. Nothing about limits, and nothing about what the intent allows.
 conditions are that it is sealed by the holder's record key in a log that cannot be rewritten
 unseen, and that the holder's own copy can show it. The share record is kept in a local table and
 its bare digest is appended to the disclosure log under that log's signed checkpoint (`I/deal_share.go:1940-1975`), is not a Capsule the record key signed, and is in
-no copy. The new record holds the reader's name, the words records' digests, the file's SHA-256 and
+no copy. The new record holds the reader's name, the digest of every record opened (words and check-result), the file's SHA-256 and
 the person's yes. It is appended before the file is written.
 
 **Own copy (part a).** For a new deal it uses the words records' signed Capsules. For an old deal it
 carries journal records with their inclusion proofs under the journal's signed checkpoint. An
-inclusion proof does not say which deal a record is of, and an intent or a `confirm_limits`
-approval has no `deal_id` (`P:91-94`). So a line is opened only when something sealed ties it to
-this deal: the intent by the agreement's `intent` ref; an approval by the chain the act cites
-(check, verdict, approval, all three carried); a `confirm_limits` approval by the cited intent.
-Any other old line (an intent sealed after the agreement, `I/deal_v1_agree.go:104-108`; a refusal
-with no act) reads "committed and not opened". **Open for Sherlock**, since requirement a asks for
-each approval and refusal. The first PR proves with
+inclusion proof does not say which deal a record is of, so the record itself or something sealed
+must. Every approval but `confirm_limits` carries `deal_id` (`X/check.go:415-425`), so each answer,
+refusals included, opens on its proof. An intent and a `confirm_limits` approval carry none
+(`P:91-94`): the intent is tied by the agreement's `intent` ref, and a `confirm_limits` approval by
+that cited intent. An intent sealed after the agreement (`I/deal_v1_agree.go:104-108`) is not tied,
+and reads "committed and not opened". **Open for Sherlock.** The first PR proves with
 a test that a journal bundle can carry such a record before anything else is built.
 
-**Names.** A shared copy with opened lines carries `book.opened`, a list of
-`{pair, nonce, text}` with the list of lines of section 5; absent, never empty, when no line is chosen. `report/go/receipts.go` refuses
-a nested receipt that carries it, as it refuses `opening`.
+**Names.** A shared copy with opened lines carries `book.opened`, an object `{records, lines}`:
+`records` is a list of `{pair, nonce, text}` (a check-result record has its pair only) and `lines`
+is section 5's list. It is absent, never empty, when no line is chosen. `report/go/receipts.go`
+refuses a nested receipt that carries it, as it refuses `opening`.
 
 **Byte for byte (requirement 9).** The bundle and the report of a shared copy with no line chosen
 equal those made before the change. Tests: the `testdata/deal-v1` vectors stay unchanged in Go,
@@ -118,11 +118,12 @@ Rust and Python, and a command-level test compares both files with a fixed nonce
    in `book.opened`'s list of lines as "not opened to you". The bundle holds no intent, no limit
    and no other text.
 
-`book.opened` therefore has two members: the opened pairs, and `lines`, one `{of, check}` for every
-words record of the deal, so a reader can place each unopened line. It holds no text, commitment or
-answer; it does tell the reader how many messages and answers exist, and is the holder's own list.
-A copy with nothing opened has neither (byte for byte today's), so there the page draws "not opened
-to you" only on the request and on an approval for each act that cites a check.
+`lines` holds one `{of, record, check?}` for every words record of the deal, in journal order,
+where `record` is that record's digest, so two messages or two answers to one check stay apart and
+an opened pair is matched to its place. It holds no text, commitment or answer; it does tell the
+reader how many messages and answers exist, and is the holder's own list. A copy with nothing
+opened has no `book.opened` (byte for byte today's), so there the page draws "not opened to you"
+only on the request and on an approval for each act that cites a check.
 
 ## 6. #3406 part 1 and the sealed contact
 
@@ -147,10 +148,13 @@ part 1) and loosens nothing above.
   included: it needs both yeses, and the screen says the limit goes with it. **Open for Sherlock:**
   does that meet "its own line"?
 
-**The sealed contact** (#3406 part 4). A private seller's contact is a salted commitment in the
-offer or agreement, opened to a named reader by the same `{nonce, text}` and yes. Whether the buyer
-is always sent the opening is with Sherlock on #3406, as is splitting off the carrier's signed
-event. No profile pull request for parts 2 to 5 of #3406 starts before that answer.
+**The sealed contact** (#3406 part 4, [ruled](https://github.com/action-state-group/actionstate/issues/3406#issuecomment-8080069552)).
+The contact is committed with `sha256-jcs-nonce256` in the offer or agreement, for a business too,
+so the signed offer stays in an audit copy. The seller's side sends the buyer the opening no later
+than the agreement; a bare offer need not carry it. Its `{nonce, text}` is the opening shape of
+section 5: a business's travels on every copy where an opening may, a private seller's only to the
+buyer and to a named reader on their yes. A buyer's copy of an agreed deal with none reads "the
+seller's contact was not sent".
 
 ## 7. Open for Sherlock
 
@@ -162,7 +166,7 @@ event. No profile pull request for parts 2 to 5 of #3406 starts before that answ
 3. The bank copy's limit on an old deal (section 6).
 4. Requirement 7: on a copy with nothing opened, is "not opened to you" on the request and the
    acts' approvals enough? Byte identity (requirement 9) leaves no room for a list there.
-5. Old deals on the own copy (section 3): lines nothing sealed ties to the deal stay unopened.
+5. Old deals on the own copy (section 3): an intent sealed after the agreement stays unopened.
 
 ## 8. Pull requests
 
@@ -170,4 +174,5 @@ event. No profile pull request for parts 2 to 5 of #3406 starts before that answ
 3. The words record, sealed at intent, approval and message. 4. Opening on share, with the yes and
 the opening record. 5. The reader's page. 4 stacks on 1 and 3; 5 on 2 and 4. Each profile change
 needs Steven's approval at its exact head.
-#3406 part 1 follows 3 and 4; the sealed contact follows 4.
+#3406 part 1 follows 3 and 4; the sealed contact follows 4. The first profile PR of #3406 (parts
+2, 3 and 5) does not wait for this note.
