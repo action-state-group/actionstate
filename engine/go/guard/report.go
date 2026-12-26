@@ -727,9 +727,9 @@ func failReason(c Constraint, currency *string) string {
 	case "refundability":
 		return "the payment is not refundable"
 	case "counterparty_seen_before":
-		return "a first-time counterparty for this operator"
+		return "a first-time counterparty"
 	case "recipient_seen_before":
-		return "a first-time recipient for this operator"
+		return "a first-time recipient"
 	case "action_class_gate":
 		return "the action's class is one the pack asks about"
 	case "channel_change":
@@ -737,7 +737,7 @@ func failReason(c Constraint, currency *string) string {
 	case "material_fields_changed":
 		return "material terms changed from what was agreed"
 	case "offer_fields_changed":
-		return "the offer differs from what the user stated"
+		return "the offer differs from what was asked for"
 	}
 	return c.ID + " failed"
 }
