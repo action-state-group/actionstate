@@ -972,6 +972,9 @@ async function ruleReportFirstScreen(
     readonly seal: FirstScreenModel["seal"];
     readonly copy: "private" | "shared";
     readonly notice: string | undefined;
+    /** The headline's opening where every judged verdict is a placeholder's. */
+    readonly qualifier: string | undefined;
+    readonly imported: string | undefined;
     readonly notes: readonly string[];
     /** The page verified a countersignature by a key that signed no record. */
     readonly countersigned: boolean;
@@ -1028,7 +1031,12 @@ async function ruleReportFirstScreen(
     ),
   ];
   const tiles = stripTiles(root);
-  const headline = ruleHeadline(tiles);
+  const plain = ruleHeadline(tiles);
+  // A placeholder judge's counts never read as findings (evidencebook-skills#965).
+  const headline =
+    plain === undefined || input.qualifier === undefined
+      ? plain
+      : `${input.qualifier} ${plain}`;
   const generated = new Date(result.generatedAt);
   const failed = input.failed || totals.failed > 0;
   return {
@@ -1037,6 +1045,7 @@ async function ruleReportFirstScreen(
     limits,
     counts: tiles,
     ...(input.notice === undefined ? {} : { story: input.notice }),
+    ...(input.imported === undefined ? {} : { imported: input.imported }),
     notes: input.notes,
     ...(alone === undefined ? {} : { alone }),
     ...(models.length === 0
@@ -9961,9 +9970,21 @@ async function drawVerifiedContext(
         strip.notice === undefined
           ? undefined
           : strip.words.t(`front.${strip.notice}`),
-      notes: [strip.unitsNote, strip.sealedNote].filter(
-        (note): note is string => note !== undefined,
-      ),
+      qualifier:
+        strip.judge === undefined
+          ? undefined
+          : strip.words.t(`front.headline.${strip.judge}`),
+      imported: strip.imported
+        ? strip.words.t("front.agg.imported")
+        : undefined,
+      notes: [
+        strip.unitsNote,
+        strip.sealedNote,
+        // A count in the line above the tiles that the claims give otherwise.
+        root.querySelector(".cv-strip .agg-line [data-count-mismatch]") === null
+          ? undefined
+          : root.querySelector(".cv-strip .agg-line")!.textContent!,
+      ].filter((note): note is string => note !== undefined),
       countersigned: stamps.some(
         (stamp) =>
           stamp.kind === "resolved" || stamp.kind === "unresolved_signer",

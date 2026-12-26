@@ -237,4 +237,97 @@ describe("a rule report's page (actionstate#3307)", () => {
     expect(root.querySelector(".cv-first")).not.toBeNull();
     expect(said(root)).toBeUndefined();
   });
+
+  const resultDoc = (input: Obj): Obj =>
+    (input["disclosures"] as Record<string, Obj>)["result"]![
+      "agent_input"
+    ] as Obj;
+
+  it("marks a count the claims give otherwise, under that count", async () => {
+    const source = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), "test", "testdata", "result-root-bundle.json"),
+        "utf8",
+      ),
+    ) as Obj;
+    // A Close the claim's evidence does not list fails verification (#1383).
+    const claim = (resultOf(source)["claims"] as Obj[])[2]!;
+    claim["type"] = "close";
+    claim["close"] = {
+      close_state: "AGREED",
+      close_ref: { digest: "a".repeat(64) },
+    };
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = document.createElement("main");
+    await renderEvidenceGraph(
+      {
+        ...bundle,
+        extensions: {
+          ...(bundle["extensions"] as Obj),
+          "contract-report/v1": {},
+        },
+      },
+      root,
+    );
+    expect(root.querySelector(".cv-first")).not.toBeNull();
+    const marks = [...root.querySelectorAll(".cv-first-mismatch")];
+    expect(marks.map((m) => m.textContent)).toEqual([
+      expect.stringContaining("count mismatch"),
+    ]);
+  });
+
+  /** The Result document wherever the bundle carries it. */
+  function resultOf(source: Obj): Obj {
+    const seen: unknown[] = [source];
+    while (seen.length > 0) {
+      const at = seen.pop();
+      if (typeof at !== "object" || at === null) continue;
+      if ("aggregate" in at && "claims" in at) return at as Obj;
+      seen.push(...Object.values(at));
+    }
+    throw new Error("no Result document");
+  }
+
+  it("says the records were all backfilled, before the counts", async () => {
+    const root = await page((input) => {
+      resultDoc(input)["coverage_report"] = {
+        contract_ref: "ec:example:2026-09-21@1",
+        requirements: [
+          {
+            requirement_ref: "req-0",
+            claim_ids: [],
+            gaps: [],
+            sources: [
+              {
+                backfilled_count: 2,
+                contemporaneous_count: 0,
+                duplicates_collapsed: 0,
+                record_count: 2,
+              },
+            ],
+          },
+        ],
+      };
+    });
+    expect(root.querySelector(".cv-first")!.textContent).toContain(
+      "all backfilled after the fact",
+    );
+  });
+
+  it("opens a mock judge's headline with that", async () => {
+    const data = (name: string): Obj =>
+      JSON.parse(
+        readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
+      ) as Obj;
+    const root = document.createElement("main");
+    await renderEvidenceGraph(
+      data("eu-case-set-week.bundle.json"),
+      root,
+      undefined,
+      data("eu-case-set-week.options.json"),
+    );
+    expect(root.querySelector(".cv-first-headline")!.textContent).toMatch(
+      /^Mock judge: [\d,]+ of [\d,]+ rule checks/u,
+    );
+  });
 });
