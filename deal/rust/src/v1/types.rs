@@ -427,7 +427,7 @@ pub struct StatementBody {
     pub statements: Vec<StatementItem>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub names: Option<StatementNames>,
-    /// On a claim: how the other side was reached.
+    /// On a claim: how the claimant says it will reach the other side.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reached_by: String,
     /// On a claim: the date the claimant looks for an answer by.

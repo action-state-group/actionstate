@@ -1,0 +1,1 @@
+- x-deal-v1: PROFILE.md and the schema describe a claim's `reached_by` as how the claimant says it will reach the other side (the record is made before the sending). No change of behaviour or of the values allowed (#3416).

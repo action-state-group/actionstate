@@ -370,8 +370,8 @@ and rebuilt on `ErrBusy`; a host writing its own deal-book records does the same
 and a host write never seal two records for one place.
 
 - **A claim and its answer** (evidencebook#3406). A statement with a `not_met` row and no `names`
-  is a claim, and so is a `dispute`. It MAY carry `reached_by`, how the other side was
-  reached: `deal_channel` (agent to agent, through the deal itself) or x-deal-v0's `channel` list
+  is a claim, and so is a `dispute`. It MAY carry `reached_by`, how the claimant says it
+  will reach the other side: `deal_channel` (agent to agent, through the deal itself) or x-deal-v0's `channel` list
   (`marketplace`, `web`, `email`, `phone_call`, `sms`, `app_chat`, `whatsapp`, `telegram`,
   `signal`, `in_person`, `other`), anything else namespaced as v0 has it (`com.example.ticket`); `other` has no free text beside it. A
   reader draws a namespaced value it does not know as another way and does not refuse the record;

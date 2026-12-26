@@ -357,7 +357,7 @@ type StatementNames struct {
 type StatementBody struct {
 	Statements []StatementItem `json:"statements"`
 	Names      *StatementNames `json:"names,omitzero"`
-	// On a claim (a not_met row, no Names): how the other side was reached,
+	// On a claim (a not_met row, no Names): how the claimant says it will reach the other side,
 	// and the claimant's own date by which they look for an answer.
 	ReachedBy string `json:"reached_by,omitzero"`
 	AnswerBy  string `json:"answer_by,omitzero"`

@@ -626,7 +626,7 @@
       "description": "RFC 3339 UTC to the second, written with Z."
     },
     "reached_by": {
-      "description": "How the other side was reached: deal_channel (agent to agent, through the deal itself) or v0's channel list; anything else MUST be namespaced.",
+      "description": "How the claimant says it will reach the other side: deal_channel (agent to agent, through the deal itself) or v0's channel list; anything else MUST be namespaced.",
       "anyOf": [
         { "enum": ["deal_channel", "marketplace", "web", "email", "phone_call", "sms", "app_chat", "whatsapp", "telegram", "signal", "in_person", "other"] },
         { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+\\.[a-z][a-z0-9_]{0,63}$" }
@@ -1518,7 +1518,7 @@
         },
         "reached_by": {
           "$ref": "#/$defs/reached_by",
-          "description": "On a claim: how the other side was reached."
+          "description": "On a claim: how the claimant says it will reach the other side."
         },
         "answer_by": {
           "$ref": "#/$defs/utc",
