@@ -7,6 +7,7 @@ package pack
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -61,6 +62,9 @@ var transactionCheckNames = []string{"delivered_within_days", "paid_before_deliv
 
 const disputeEvaluator = "dispute_readiness"
 
+// lineBreaks is compiler/deal_pack.py's LINE_BREAKS.
+const lineBreaks = "\n\r\v\f\x1c\x1d\x1e\u0085\u2028\u2029"
+
 func isDispute(source *pyMap) bool { return source.get("evaluator") == disputeEvaluator }
 
 // disputeRowIssues is _dispute_row_issues, after the checks every row has.
@@ -82,7 +86,7 @@ func disputeRowIssues(where string, row *pyMap) issueList {
 			issues.add("%s.%s must be a non-empty string", where, key)
 		}
 	}
-	if s, ok := str(row.get("rule_text")); ok && strings.ContainsAny(strings.TrimSpace(s), "\r\n") {
+	if s, ok := str(row.get("rule_text")); ok && strings.ContainsAny(strip(s), lineBreaks) {
 		issues.add("%s.rule_text must be one line, our own summary of the rule", where)
 	}
 	if check, ok := str(row.get("check")); ok {
@@ -629,6 +633,12 @@ func (c Compiled) writeDeal(dir, rel string) (CompileSummary, error) {
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return CompileSummary{}, err
+	}
+	if isDispute(s) {
+		// A directory compiled before as a sale pack keeps no stale frame.
+		if err := os.Remove(filepath.Join(dir, "history-frame.json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return CompileSummary{}, err
+		}
 	}
 	var names []string
 	for _, f := range files {

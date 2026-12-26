@@ -58,6 +58,8 @@ ROW_KEYS = {"id", "statement", "tier", "check", "proves", "ask"}
 DISPUTE_TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
 DISPUTE_ROW_KEYS = {"id", "statement", "tier", "check", "proves", "reason", "side", "rule", "rule_text", "get", "limits"}
 TIERS = ("recomputed", "judged")
+# What ends a line in Python's str.splitlines; engine/go/pack/compile_deal.go holds the same set.
+LINE_BREAKS = "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"
 JUDGE_KEYS = {"model_id", "min_confidence"}
 SAMPLE_KEYS = {"sales", "seed"}
 FIELDS = ("offered_price", "accepted_price", "paid_at", "delivered_at")
@@ -157,7 +159,7 @@ def _dispute_row_issues(where, row):
     for key in ("rule", "rule_text", "get"):
         if not _nonempty(row.get(key)):
             issues.append(f"{where}.{key} must be a non-empty string")
-    if _nonempty(row.get("rule_text")) and any(c in row["rule_text"].strip() for c in "\r\n"):
+    if _nonempty(row.get("rule_text")) and any(c in LINE_BREAKS for c in row["rule_text"].strip()):
         issues.append(f"{where}.rule_text must be one line, our own summary of the rule")
     if isinstance(row.get("check"), str) and row.get("proves") != [row["check"]]:
         issues.append(f"{where}.proves must be the one fact its check names")
