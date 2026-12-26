@@ -1,6 +1,9 @@
 package deal
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -652,4 +655,72 @@ func TestAMatchedCapsuleIDIsAcceptedAndNeverKept(t *testing.T) {
 	raw, err := json.Marshal(events)
 	require.NoError(t, err)
 	assert.NotContains(t, string(raw), matched)
+}
+
+func TestPrivateExecutableCopyStreamsAndMatchesDigest(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.Chmod(root, 0o700))
+	t.Setenv("CAPSULECTL_PLUGIN_ROOTS", root)
+
+	src := filepath.Join(root, "checker-stream")
+	payload := bytes.Repeat([]byte("rules-checker-bytes-"), 128*1024) // ~2.5 MiB
+	require.NoError(t, os.WriteFile(src, payload, 0o700))
+	wantDigest := sha256.Sum256(payload)
+
+	copied, sum, cleanup, err := privateExecutableCopy(src)
+	require.NoError(t, err)
+	assert.NotEqual(t, src, copied)
+	assert.Equal(t, hex.EncodeToString(wantDigest[:]), sum)
+
+	got, err := os.ReadFile(copied)
+	require.NoError(t, err)
+	assert.Equal(t, payload, got)
+
+	info, err := os.Stat(copied)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o700), info.Mode().Perm())
+
+	copyDir := filepath.Dir(copied)
+	cleanup()
+	_, err = os.Stat(copyDir)
+	assert.True(t, os.IsNotExist(err), "cleanup removes the private copy directory")
+
+	_, _, cleanupMissing, err := privateExecutableCopy(filepath.Join(root, "missing"))
+	require.Error(t, err)
+	cleanupMissing()
+}
+
+func TestPrivateExecutableCopyRejectsOversizedAndCleansUp(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.Chmod(root, 0o700))
+	t.Setenv("CAPSULECTL_PLUGIN_ROOTS", root)
+
+	cacheHome := t.TempDir()
+	t.Setenv("HOME", cacheHome)
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(cacheHome, "xdg-cache"))
+	t.Setenv("LocalAppData", filepath.Join(cacheHome, "local-app-data"))
+	cacheDir, err := os.UserCacheDir()
+	require.NoError(t, err)
+	capsulectlCache := filepath.Join(cacheDir, "capsulectl")
+
+	src := filepath.Join(root, "checker-oversized")
+	f, err := os.OpenFile(src, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o700)
+	require.NoError(t, err)
+	require.NoError(t, f.Truncate(cli.RulesMaxExecutable+1))
+	require.NoError(t, f.Close())
+
+	copied, sum, cleanup, err := privateExecutableCopy(src)
+	require.Error(t, err)
+	assert.EqualError(t, err, "the rules checker is larger than 256 MiB")
+	assert.Empty(t, copied)
+	assert.Empty(t, sum)
+
+	beforeEntries, err := os.ReadDir(capsulectlCache)
+	require.NoError(t, err)
+	assert.Len(t, beforeEntries, 1, "oversized copy creates a temp dir in the isolated cache before cleanup")
+
+	cleanup()
+	afterEntries, err := os.ReadDir(capsulectlCache)
+	require.NoError(t, err)
+	assert.Empty(t, afterEntries, "cleanup removes the partial private copy after size rejection")
 }
