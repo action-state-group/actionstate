@@ -65,9 +65,9 @@ pub use book::{book_pair, verify_book, BookRead, STAGE_BOOK};
 pub use case_book::held_ruling;
 pub use case_book::{case_log_id, CASE_LOG_PREFIX};
 pub use check::{
-    check, check_agreement, check_dispute, check_ruling, check_sealed, digest, encode,
-    placement_of, profile_schema, record_digest, ref_to, rows_digest, Placement, SealContext,
-    STAGE_AGREEMENT, STAGE_RECORD,
+    ask_signing_bytes, check, check_agreement, check_dispute, check_ruling, check_sealed, digest,
+    distinct_asks, encode, match_ask, placement_of, profile_schema, record_digest, ref_to,
+    rows_digest, AskMatch, Placement, SealContext, SharedAsk, STAGE_AGREEMENT, STAGE_RECORD,
 };
 #[cfg(feature = "shelf")]
 pub use holder::{

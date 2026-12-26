@@ -1,0 +1,6495 @@
+{
+ "match": [
+  {
+   "name": "the counterparty, signed",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "inside",
+    "rows": [
+     "s1"
+    ],
+    "unchecked_rows": [],
+    "reason": ""
+   }
+  },
+  {
+   "name": "no signature",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_unauthenticated"
+   }
+  },
+  {
+   "name": "signed by another key",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "f6b208b67a17e14f2c6bbea1d0401e4509b93253a20a9f456392d1f353d5584ac350e7986155d6485524ace1d7264eb87bd6e7c7975dc2433489b631c805380f"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_unauthenticated"
+   }
+  },
+  {
+   "name": "a signature over another deal's request",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "0317d4780ff09299f5ba35f24f80e46fa5f54a59c4b1dcde1385799c1e8f7fba2c48cdc9f60b6e38bdfe111b24b5495e681cdcc3872895017147ed2e4b40dc0c"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_unauthenticated"
+   }
+  },
+  {
+   "name": "a request of another deal",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cd0606a468db74cadfc27606f7121f6156330f9f1ae9f13d789cfd0422283948"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "0317d4780ff09299f5ba35f24f80e46fa5f54a59c4b1dcde1385799c1e8f7fba2c48cdc9f60b6e38bdfe111b24b5495e681cdcc3872895017147ed2e4b40dc0c"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"another\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "no_such_subject"
+   }
+  },
+  {
+   "name": "an ask that names another request",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_messages/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_mismatch"
+   }
+  },
+  {
+   "name": "a derivation that shares nothing",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "34b3fa43feea20829b455366e01b6f4572567b3d561c88e2e7d5c17bd23a26fc"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "derivation_unsupported"
+   }
+  },
+  {
+   "name": "a thing the entry does not give",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "c98d4e7a0ad035fdd4f4b37c65fc743f2e987e3d912eb21b74c86ff0be5e5a68"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "cacdf25ea77f742ca1151555fffc5d3a83b09e4a46520d7e7c9a5ec219bf2122c4f7fe2dec9c161336e5f427406d5c79b455b182e3c4d9cab9237052deaf1e0a"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_messages/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "not_covered"
+   }
+  },
+  {
+   "name": "after the fixed time",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2027-01-01T00:00:01Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "expired"
+   }
+  },
+  {
+   "name": "a citation of another row changes nothing",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "term": {
+      "row": "s3"
+     },
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "inside",
+    "rows": [
+     "s1"
+    ],
+    "unchecked_rows": [],
+    "reason": ""
+   }
+  },
+  {
+   "name": "a counterparty with no key is unchecked",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "unchecked",
+    "rows": [],
+    "unchecked_rows": [
+     "s1"
+    ],
+    "reason": ""
+   }
+  },
+  {
+   "name": "a role nothing checks",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "c98d4e7a0ad035fdd4f4b37c65fc743f2e987e3d912eb21b74c86ff0be5e5a68"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "carrier"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_messages/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "unchecked",
+    "rows": [],
+    "unchecked_rows": [
+     "s2"
+    ],
+    "reason": ""
+   }
+  },
+  {
+   "name": "the adjudicator, as before",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "adjudicator"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "inside",
+    "rows": [
+     "s4"
+    ],
+    "unchecked_rows": [],
+    "reason": ""
+   }
+  },
+  {
+   "name": "a named key, signed",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "b04f98bbb8993e32f0c6c8b96a9b711cbde26e1bc73430fc75a2b24fbf196e4b"
+     },
+     "to": "holder",
+     "asker": {
+      "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+     },
+     "signature": "f935dd59e3c8917695eac430ec9d020c404b0a27c03abba5e2755ec6f28383349e9a8c98c63d7c73bd381ab6c2842c7e2479a07f684aaadc3757945424c8b200"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_inputs/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "inside",
+    "rows": [
+     "s3"
+    ],
+    "unchecked_rows": [],
+    "reason": ""
+   }
+  },
+  {
+   "name": "a named key, not signed",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "b04f98bbb8993e32f0c6c8b96a9b711cbde26e1bc73430fc75a2b24fbf196e4b"
+     },
+     "to": "holder",
+     "asker": {
+      "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_inputs/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_unauthenticated"
+   }
+  },
+  {
+   "name": "before the event, within its latest date",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "c98d4e7a0ad035fdd4f4b37c65fc743f2e987e3d912eb21b74c86ff0be5e5a68"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "carrier"
+     }
+    },
+    "at": "2026-12-02T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_messages/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "unchecked",
+    "rows": [],
+    "unchecked_rows": [
+     "s2"
+    ],
+    "reason": ""
+   }
+  },
+  {
+   "name": "an event that never happened closes the entry",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "c98d4e7a0ad035fdd4f4b37c65fc743f2e987e3d912eb21b74c86ff0be5e5a68"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "carrier"
+     }
+    },
+    "at": "2026-12-02T00:00:01Z",
+    "request": "{\"derivation\":\"deal_shared_messages/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "expired"
+   }
+  },
+  {
+   "name": "counted from the event",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "c98d4e7a0ad035fdd4f4b37c65fc743f2e987e3d912eb21b74c86ff0be5e5a68"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "carrier"
+     }
+    },
+    "at": "2026-11-03T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_messages/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {
+     "delivery": "2026-11-01T00:00:00Z"
+    }
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "expired"
+   }
+  },
+  {
+   "name": "an event after its latest date counts as that date",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "c98d4e7a0ad035fdd4f4b37c65fc743f2e987e3d912eb21b74c86ff0be5e5a68"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "carrier"
+     }
+    },
+    "at": "2026-12-02T00:00:01Z",
+    "request": "{\"derivation\":\"deal_shared_messages/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {
+     "delivery": "2026-12-20T00:00:00Z"
+    }
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "expired"
+   }
+  },
+  {
+   "name": "the other side's row is its own to answer",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "seller",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "inside",
+    "rows": [
+     "s5"
+    ],
+    "unchecked_rows": [],
+    "reason": ""
+   }
+  },
+  {
+   "name": "a signed key claiming the adjudicator's role",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "adjudicator",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_unauthenticated"
+   }
+  },
+  {
+   "name": "a signed key claiming the holder's own side",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "buyer"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "buyer"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "buyer",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_unauthenticated"
+   }
+  },
+  {
+   "name": "a named key is read as itself whatever role it claims",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "b04f98bbb8993e32f0c6c8b96a9b711cbde26e1bc73430fc75a2b24fbf196e4b"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "adjudicator",
+      "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+     },
+     "signature": "f935dd59e3c8917695eac430ec9d020c404b0a27c03abba5e2755ec6f28383349e9a8c98c63d7c73bd381ab6c2842c7e2479a07f684aaadc3757945424c8b200"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_inputs/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "inside",
+    "rows": [
+     "s3"
+    ],
+    "unchecked_rows": [],
+    "reason": ""
+   }
+  },
+  {
+   "name": "another key claiming the other side",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "seller"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "seller"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "seller",
+      "key_id": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394"
+     },
+     "signature": "f6b208b67a17e14f2c6bbea1d0401e4509b93253a20a9f456392d1f353d5584ac350e7986155d6485524ace1d7264eb87bd6e7c7975dc2433489b631c805380f"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_unauthenticated"
+   }
+  },
+  {
+   "name": "the other side by its name, signed",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "seller"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "seller"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "seller",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "inside",
+    "rows": [
+     "s1"
+    ],
+    "unchecked_rows": [],
+    "reason": ""
+   }
+  },
+  {
+   "name": "a member spelled another way",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cd1acf7e515e226b6add383ad31be6b3ba5bd50af57a677c98b075b0bd175ddc"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"Correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "no_such_subject"
+   }
+  },
+  {
+   "name": "a request that is not an object",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "null",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_mismatch"
+   }
+  },
+  {
+   "name": "an end past the year 9999",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "9999-12-31T23:59:59Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "c98d4e7a0ad035fdd4f4b37c65fc743f2e987e3d912eb21b74c86ff0be5e5a68"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "carrier"
+     }
+    },
+    "at": "9999-12-31T23:59:59Z",
+    "request": "{\"derivation\":\"deal_shared_messages/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "unchecked",
+    "rows": [],
+    "unchecked_rows": [
+     "s2"
+    ],
+    "reason": ""
+   }
+  }
+ ],
+ "distinct": [
+  {
+   "name": "the same request again is one ask",
+   "asks": [
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    }
+   ],
+   "at": [
+    "2026-11-15T00:00:00Z",
+    "2026-11-16T00:00:00Z"
+   ],
+   "want": [
+    0
+   ]
+  },
+  {
+   "name": "two keys, one request, two asks",
+   "asks": [
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394"
+     }
+    }
+   ],
+   "at": [
+    "2026-11-15T00:00:00Z",
+    "2026-11-16T00:00:00Z"
+   ],
+   "want": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "another request is another ask",
+   "asks": [
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "c98d4e7a0ad035fdd4f4b37c65fc743f2e987e3d912eb21b74c86ff0be5e5a68"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    }
+   ],
+   "at": [
+    "2026-11-15T00:00:00Z",
+    "2026-11-16T00:00:00Z"
+   ],
+   "want": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "an unsigned record first does not stand for the signed one",
+   "asks": [
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    }
+   ],
+   "at": [
+    "2026-11-15T00:00:00Z",
+    "2026-11-16T00:00:00Z"
+   ],
+   "want": [
+    1
+   ],
+   "match": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "result": "inside"
+  },
+  {
+   "name": "another key's signature first does not stand for the signed one",
+   "asks": [
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "f6b208b67a17e14f2c6bbea1d0401e4509b93253a20a9f456392d1f353d5584ac350e7986155d6485524ace1d7264eb87bd6e7c7975dc2433489b631c805380f"
+    },
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    }
+   ],
+   "at": [
+    "2026-11-15T00:00:00Z",
+    "2026-11-16T00:00:00Z"
+   ],
+   "want": [
+    1
+   ],
+   "match": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "result": "inside"
+  },
+  {
+   "name": "a wrong role claimed first is another ask",
+   "asks": [
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "carrier",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    }
+   ],
+   "at": [
+    "2026-11-15T00:00:00Z",
+    "2026-11-16T00:00:00Z"
+   ],
+   "want": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "a record that differs only in its term: the earliest stands",
+   "asks": [
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "term": {
+      "row": "s1"
+     },
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "",
+     "term": {
+      "row": "s3"
+     },
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    }
+   ],
+   "at": [
+    "2026-11-16T00:00:00Z",
+    "2026-11-15T00:00:00Z"
+   ],
+   "want": [
+    1
+   ],
+   "match": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book",
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "result": "inside"
+  }
+ ],
+ "records": [
+  {
+   "name": "an offer with a sharing term",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "forums": [
+      "auto:ref"
+     ],
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "sharing": [
+      {
+       "row": "share_book",
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "who": {
+        "role": "carrier"
+       }
+      }
+     ],
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       },
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "share_book",
+        "kind": "sharing",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "a sharing row with no entry",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "forums": [
+      "auto:ref"
+     ],
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       },
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "share_book",
+        "kind": "sharing",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "an entry with no sharing row",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "forums": [
+      "auto:ref"
+     ],
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "sharing": [
+      {
+       "row": "share_book",
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "who": {
+        "role": "carrier"
+       }
+      }
+     ],
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "two entries of one row",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "forums": [
+      "auto:ref"
+     ],
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "sharing": [
+      {
+       "row": "share_book",
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "who": {
+        "role": "carrier"
+       }
+      },
+      {
+       "row": "share_book",
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "who": {
+        "role": "carrier"
+       }
+      }
+     ],
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       },
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "share_book",
+        "kind": "sharing",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "an entry naming a role and a key",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "forums": [
+      "auto:ref"
+     ],
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "sharing": [
+      {
+       "row": "share_book",
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1",
+        "role": "carrier"
+       }
+      }
+     ],
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       },
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "share_book",
+        "kind": "sharing",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "an entry until an event not named",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "forums": [
+      "auto:ref"
+     ],
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "sharing": [
+      {
+       "row": "share_book",
+       "until": {
+        "after": "nothing"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "who": {
+        "role": "carrier"
+       }
+      }
+     ],
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       },
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "share_book",
+        "kind": "sharing",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "private records asked for",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "forums": [
+      "auto:ref"
+     ],
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "sharing": [
+      {
+       "row": "share_book",
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       },
+       "what": [
+        "private"
+       ],
+       "who": {
+        "role": "carrier"
+       }
+      }
+     ],
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       },
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "share_book",
+        "kind": "sharing",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": false,
+   "stage": "schema"
+  },
+  {
+   "name": "an ask received",
+   "record": {
+    "body": {
+     "asker": {
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+      "role": "counterparty"
+     },
+     "request": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "signature": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "term": {
+      "row": "share_book"
+     },
+     "to": "holder"
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "ask"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "an ask received with no asker",
+   "record": {
+    "body": {
+     "request": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "to": "holder"
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "ask"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "an ask sent with an asker",
+   "record": {
+    "body": {
+     "asker": {
+      "role": "carrier"
+     },
+     "request": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "to": "counterparty"
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "ask"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "a signature with no key",
+   "record": {
+    "body": {
+     "asker": {
+      "role": "carrier"
+     },
+     "request": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "signature": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "to": "holder"
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "ask"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  }
+ ]
+}

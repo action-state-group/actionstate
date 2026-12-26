@@ -244,6 +244,9 @@ pub struct ProposeBody {
     /// The offerer's own agreement this offer ends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces: Option<Ref>,
+    /// The sharing term: who may ask for which records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sharing: Option<Vec<SharingEntry>>,
 }
 
 /// The author's own last sent message and the last one held from the other
@@ -515,6 +518,41 @@ pub struct RulingBody {
 pub struct AskBody {
     pub request: Ref,
     pub to: String,
+    /// Of a request the holder received (`to` is holder): the entry it
+    /// cites, who asked, and the asker's signature over the request digest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub term: Option<AskTerm>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asker: Option<Party>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub signature: String,
+}
+
+/// Who may ask, or who asked: a role, or an Ed25519 key in lowercase hex.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Party {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub role: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub key_id: String,
+}
+
+/// The entry an ask cites: a pointer only.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AskTerm {
+    pub row: String,
+}
+
+/// One entry of an offer's sharing term (actionstate#3416).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SharingEntry {
+    pub row: String,
+    pub who: Party,
+    pub what: Vec<String>,
+    pub until: Date,
 }
 
 /// An answer record's body (§3.3).

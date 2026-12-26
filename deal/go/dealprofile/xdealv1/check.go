@@ -453,7 +453,21 @@ func checkBody(r Record) error {
 		if err := checkMessages(body.Messages); err != nil {
 			return err
 		}
+		if err := checkSharing(body.Sharing, body.TermsRows); err != nil {
+			return err
+		}
 		return checkRows(body.TermsRows)
+	case *AskBody:
+		received := body.Term != nil || body.Asker != nil || body.Signature != ""
+		if received != (body.To == AskToHolder) || received && body.Asker == nil {
+			return bad("an ask the holder received, and only it, carries to holder with its asker")
+		}
+		if a := body.Asker; a != nil && a.Role == "" && a.KeyID == "" {
+			return bad("an asker names a role or a key")
+		}
+		if body.Signature != "" && body.Asker.KeyID == "" {
+			return bad("a signature goes with the asker's key")
+		}
 	case *AgreeBody:
 		if err := checkMessages(body.Messages); err != nil {
 			return err

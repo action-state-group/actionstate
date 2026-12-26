@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
@@ -959,4 +960,17 @@ func TestOtherDigestAlwaysDiffers(t *testing.T) {
 		assert.NotEqual(t, d, got)
 		assert.Len(t, got, len(d))
 	}
+}
+
+// A history card counts no sharing row and no dispute of one (#3416).
+func TestCountedRowsLeavesSharingOut(t *testing.T) {
+	v := xdealv1.StatusValue{
+		Rows:     []xdealv1.StatusRow{{ID: "goods"}, {ID: "share_book", Kind: xdealv1.RowKindSharing}},
+		Disputes: []xdealv1.StatusDispute{{Row: "share_book"}, {Row: "goods"}},
+	}
+	got := countedRows(v)
+	assert.Equal(t, []xdealv1.StatusRow{{ID: "goods"}}, got.Rows)
+	assert.Equal(t, []xdealv1.StatusDispute{{Row: "goods"}}, got.Disputes)
+	assert.Len(t, v.Rows, 2, "the status value is not changed")
+	assert.Equal(t, "share_book", v.Disputes[0].Row)
 }

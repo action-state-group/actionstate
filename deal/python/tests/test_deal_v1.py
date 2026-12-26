@@ -526,3 +526,45 @@ def test_the_counterparty_log_of_one_agreement_has_no_others(monkeypatch):
     monkeypatch.setattr(naming, "agreement_logs", lambda held, sender: sorted({h.received.log_id for h in held}))
     assert naming.counterparty_agreement_log([], "s", []) == ("", [])
     assert naming.counterparty_agreement_log([_held("deal/aa", "d", 1)], "s", []) == ("deal/aa", [])
+
+
+# -- the sharing term (actionstate#3416) ----------------------------------------------
+
+_SHARING = json.loads((Path(__file__).parents[3] / "testdata/deal-v1/sharing/vectors.json").read_text())
+
+
+@pytest.mark.parametrize("case", _SHARING["match"], ids=[c["name"] for c in _SHARING["match"]])
+def test_sharing_match_vectors(case):
+    from actionstate_deal.v1.check import match_ask
+
+    given = dict(case["input"])
+    given["request"] = given["request"].encode()
+    assert match_ask(**given) == case["want"]
+
+
+def test_sharing_replay_vectors():
+    from actionstate_deal.v1.check import distinct_asks, match_ask
+
+    for case in _SHARING["distinct"]:
+        got = distinct_asks(case["asks"], case["at"])
+        assert got == case["want"], case["name"]
+        i = case.get("match")
+        if not i:
+            continue
+        read = match_ask(deal_id=i["deal_id"], offer=i["offer"], counterparty=i["counterparty"],
+                         adjudicator=i["adjudicator"], holder=i["holder"], ask=case["asks"][got[0]],
+                         at=case["at"][got[0]], request=i["request"].encode(), named=i["named"])
+        assert read["result"] == case["result"], case["name"]
+
+
+@pytest.mark.parametrize("case", _SHARING["records"], ids=[c["name"] for c in _SHARING["records"]])
+def test_sharing_record_vectors(case):
+    from actionstate_deal.v1.check import StageError, check
+
+    raw = json.dumps(case["record"]).encode()
+    if case["valid"]:
+        check(raw)
+        return
+    with pytest.raises(StageError) as refused:
+        check(raw)
+    assert refused.value.stage == case["stage"]

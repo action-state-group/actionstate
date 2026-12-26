@@ -219,6 +219,8 @@ type ProposeBody struct {
 	// Replaces is the offerer's own agreement this offer ends, one that can
 	// no longer act.
 	Replaces *Ref `json:"replaces,omitzero"`
+	// Sharing is the sharing term: who may ask for which records (#3416).
+	Sharing []SharingEntry `json:"sharing,omitzero"`
 }
 
 // Messages are the two ends of the conversation its author holds when it
@@ -452,6 +454,11 @@ type RulingBody struct {
 type AskBody struct {
 	Request Ref    `json:"request"`
 	To      string `json:"to"`
+	// Of a request the holder received (To is holder, #3416): the entry it
+	// cites, who asked, and the asker's signature over the request digest.
+	Term      *AskTerm `json:"term,omitzero"`
+	Asker     *Party   `json:"asker,omitzero"`
+	Signature string   `json:"signature,omitzero"`
 }
 
 // AnswerBody is an answer record's body (§3.3).

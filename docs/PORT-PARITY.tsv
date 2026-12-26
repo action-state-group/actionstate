@@ -149,6 +149,7 @@ dealprofile	var	ErrUnknownVersion	x-deal-v0	not needed	not needed
 dealprofile	var	ErrUnpriced	x-deal-v0	not needed	not needed
 dealprofile/xdealv1	func	AgreementLogs	x-deal-v1	frozen #882	ported
 dealprofile/xdealv1	func	ApprovalAnswer	x-deal-v1	frozen #2969	frozen #2969
+dealprofile/xdealv1	func	AskSigningBytes	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	BookEntry	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	BookPair	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	BuildReport	x-deal-v1	ported	ported
@@ -176,6 +177,7 @@ dealprofile/xdealv1	func	DecideCase	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	func	DecideCaseOwedBy	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	func	Decode	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	Digest	x-deal-v1	ported	ported
+dealprofile/xdealv1	func	DistinctAsks	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	Encode	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	EntryOf	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	func	GatherCase	x-deal-v1	frozen #875	frozen #876
@@ -186,6 +188,7 @@ dealprofile/xdealv1	func	HeldDispute	x-deal-v1	frozen #2190	frozen #2191
 dealprofile/xdealv1	func	HeldRuling	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	KnownTime	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	MakeCounterpartyHalf	x-deal-v1	frozen #882	frozen #883
+dealprofile/xdealv1	func	MatchAsk	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NameAllRulings	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NameRulings	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	NewNonce	x-deal-v1	ported	frozen #653
@@ -241,6 +244,8 @@ dealprofile/xdealv1	type	AnswerBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ApprovalBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AskAddress	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AskBody	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	AskMatch	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	AskTerm	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Block	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Body	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	BookRead	x-deal-v1	ported	ported
@@ -278,6 +283,7 @@ dealprofile/xdealv1	type	Null	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	OfferContext	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	Opened	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	OpeningTexts	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	Party	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	PaymentInput	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	PaymentResult	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	PerformBody	x-deal-v1	ported	not needed
@@ -326,6 +332,8 @@ dealprofile/xdealv1	type	SellerSources	x-deal-v1	frozen #875	not needed
 dealprofile/xdealv1	type	Sent	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	SentMessageBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	SettleBody	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	SharedAsk	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	SharingEntry	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	SideTimes	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	StageError	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	StartBooks	x-deal-v1	ported	ported
