@@ -569,3 +569,18 @@ To check a timeout, do not wait it out: set `ARD_DIALOG_GIVE_UP_S=30` (seconds, 
 ## Versions
 
 This guide runs evidencebook-skills main. The other repositories are not pinned here: for a person outside Action State the set-up installs the newest published release set when it runs (capsulectl, its plugins, the evidencebook checkout, capsule-engine, the capsulectl-actionstate launcher that runs a spending limit's rules check, and the History page's script of capsule-viewer, each file checked against the digest the set names, nothing cloned or built beyond evidencebook), and records what it resolved in `~/ard-demo/resolved.txt`. The page descriptions above are for the viewer built from evidencebook's `report/viewer/`, the build `--main` installs; the release set-up's pages word and lay out the same facts differently. Versions the guide was checked at: capsule-anchor e117b23 (the demo's countersigner), Goose Desktop 1.59.2, Claude Code ACP adapter 0.108.0 (Claude Code ACP only), real rail: ln-pay-local 4b936bb.
+
+## The strict History card rule (optional run)
+
+A normal run sends no request to a seller before paying. To run the strict rule, with sellers on this
+computer (not hosted ones), and buy the usual way (search, assess, pick, pay). Buying from a UCP or
+ACP product list (`ard_ucp_buy`, `ard_acp_buy`) orders nothing while the rule is on.
+
+1. In Maya's window type: "Require a History card stamped after I ask to buy." Answer `Require it` (type it, or select it and submit if a form appears).
+2. Buy as usual. Before the payment question a "Strict History card rule" dialog says why the purchase will wait,
+   up to 2.5 minutes. Answer `Wait for it` the same way: the step then waits for the seller's next scheduled time-stamp.
+3. The purchase goes on once the seller has that card. If none comes, or its time-stamp cannot be
+   checked, nothing is bought and the step says why.
+4. To turn it off, type "Stop requiring a new History card." and answer `Stop requiring it` the same way.
+
+The witness must be on (`ARD_WITNESS` unset): without it no stamp can be checked, so nothing is bought.

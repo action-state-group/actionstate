@@ -317,6 +317,7 @@ def test_the_request_context_is_no_input_of_any_tool():
 TOOLS = {
     "maya": {"ard_find_sellers": ["ask", "per_order_msat", "weekly_msat"],
              "ard_set_limit": ["per_order_msat", "weekly_msat"], "ard_show_listing": ["seller"],
+             "ard_set_card_rule": ["require_new_card"],
              "ard_show_history": [], "ard_assess": [], "ard_pick": ["said", "seller"], "ard_pay": ["seller"],
              "ard_confirm_received": ["seller", "deal"], "ard_countersign": ["seller", "deal"],
              "ard_dispute": ["seller", "deal"], "ard_show_limit": [], "ard_open_card_page": ["seller"],
@@ -637,11 +638,12 @@ def test_the_first_pick_asks_the_payment_question_and_a_no_pays_nothing(monkeypa
     """evidencebook-skills#1133: ard_pick alone, with no ard_pay, shows the pick line and the question. The pick line, the
     "Going with" line and the question take the unit her sealed limit is set in (#1783, Sherlock a56238a7)."""
     import buyer
+    import limits
     no_form(monkeypatch)
     _typed_pay_setup(monkeypatch, False)
     s = ds.session()
     sealed = [] if limit is None else [{"statement": {"period": "per_order", "limit_msat": limit, "said": "Set limit"}}]
-    s.maya, s.picked = types.SimpleNamespace(notes=lambda kind: sealed), {}
+    s.maya, s.picked = types.SimpleNamespace(notes=lambda kind: sealed if kind == limits.LIMIT_SET else []), {}
     s.assessed["alder"] = types.SimpleNamespace(price_msat=2000, verdict="GO")
     monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: None)
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)

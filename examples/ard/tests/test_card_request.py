@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import flow
+import limits
 import party as pt
 import wire
 
@@ -194,3 +195,143 @@ def test_a_deeply_nested_file_is_dropped_once(tmp_path, monkeypatch):
     agent._card_requests()
     assert (agent.party.dir / "handled" / "deal-0000000000000001.cardrequest").read_text() == "rejected"
     assert agent.active == 0
+
+
+def seller_on_the_wire(tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
+    pt.Party(tmp_path, "alder").create("node", neutral=True, witness=False)
+    maya = pt.Party(tmp_path, "maya").create("node", neutral=True, witness=False)
+    agent = flow.SellerAgent(tmp_path, "alder", start=False)
+    agent.party.stamp()
+    agent.republish()
+    return maya, agent
+
+
+def witnessed_at(when):
+    return flow.CardRead({}, "", "", "", "VALID", "pass" if when else "", Path("x"), witnessed_at=when)
+
+
+@pytest.mark.parametrize("after", [None, 0, -60])
+def test_a_stamp_not_checked_as_after_she_asked_buys_nothing(tmp_path, monkeypatch, after):
+    maya, agent = seller_on_the_wire(tmp_path, monkeypatch)
+    real = flow.link.send_json
+    monkeypatch.setattr(flow.link, "send_json", lambda *a: (real(*a), agent._card_requests()))
+    asked = datetime.now(timezone.utc) - timedelta(minutes=5)
+    stamp = None if after is None else int(asked.timestamp()) + after
+    monkeypatch.setattr(flow, "fetch_card", lambda *a, **k: witnessed_at(stamp))
+    with pytest.raises(pt.Refused, match="could be checked as after you asked to buy, so nothing was bought"):
+        flow.fetch_fresh_card(tmp_path, maya, "alder", agent.party.key_id, "deal-0000000000000001", asked, print, wait_s=5)
+
+
+def test_she_gets_the_card_the_sellers_loop_sends(tmp_path, monkeypatch):
+    maya, agent = seller_on_the_wire(tmp_path, monkeypatch)
+    real = flow.link.send_json
+
+    def send_then_answer(*args):
+        real(*args)
+        agent._card_requests()
+
+    monkeypatch.setattr(flow.link, "send_json", send_then_answer)
+    said = []
+    asked = datetime.now(timezone.utc) - timedelta(minutes=5)
+    monkeypatch.setattr(flow, "fetch_card", lambda *a, **k: witnessed_at(int(asked.timestamp()) + 60))
+    flow.fetch_fresh_card(tmp_path, maya, "alder", agent.party.key_id, "deal-0000000000000001", asked, said.append, wait_s=5)
+    assert said == ["Waiting for Alder Print Co.'s next scheduled time-stamp, up to 0.1 minutes."]
+
+
+def test_a_seller_that_does_not_answer_buys_nothing(tmp_path, monkeypatch):
+    maya, agent = seller_on_the_wire(tmp_path, monkeypatch)
+    with pytest.raises(pt.Refused, match="did not answer your request for a History card, so nothing was bought"):
+        flow.fetch_fresh_card(tmp_path, maya, "alder", agent.party.key_id, "deal-0000000000000001",
+                              datetime.now(timezone.utc), lambda line: None, wait_s=0.2)
+
+
+def test_the_strict_rule_is_her_last_answer(tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    maya = pt.Party(tmp_path, "maya").create("node", neutral=True, witness=False)
+    assert limits.card_rule(maya) is False
+    limits.seal_card_rule(maya, True, "Require a new card? Yes")
+    assert limits.card_rule(maya) is True
+    limits.seal_card_rule(maya, False, "Require a new card? No")
+    assert limits.card_rule(maya) is False
+    with pytest.raises(limits.LimitError):
+        limits.seal_card_rule(maya, True, " ")
+
+
+@pytest.mark.parametrize("answer, on", [("yes", True), ("no", False)])
+def test_only_her_yes_in_the_dialog_sets_the_strict_rule(tmp_path, monkeypatch, answer, on):
+    import threading
+
+    import desktop_server as ds
+
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    maya = pt.Party(tmp_path, "maya").create("node", neutral=True, witness=False)
+    session = type("S", (), {"maya": maya, "pay_lock": threading.Lock()})()
+    monkeypatch.setattr(ds, "session", lambda: session)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: answer)
+    out = ds.ard_set_card_rule(True)
+    assert limits.card_rule(maya) is on
+    assert ("is on" in out) is on and not session.pay_lock.locked()
+
+
+def test_a_hosted_seller_cannot_be_asked_yet_so_nothing_is_bought(monkeypatch):
+    import desktop_server as ds
+
+    monkeypatch.setattr(ds.link, "hosted", lambda *a: True)
+    with pytest.raises(pt.Refused, match="cannot be asked for a new History card yet, so nothing was bought"):
+        ds._fresh_card(type("S", (), {"maya": type("M", (), {"name": "maya"})()})(), "alder", "0" * 64, datetime.now(timezone.utc))
+
+
+@pytest.mark.parametrize("tool", ["ard_ucp_buy", "ard_acp_buy"])
+def test_a_way_of_buying_that_cannot_ask_buys_nothing_under_the_strict_rule(monkeypatch, tool):
+    import desktop_server as ds
+
+    monkeypatch.setattr(ds, "session", lambda: type("S", (), {"maya": None})())
+    monkeypatch.setattr(ds.limits, "card_rule", lambda buyer: True)
+    assert "nothing was ordered" in getattr(ds, tool)("alder")
+
+
+def report(status, *receipts):
+    return {"verdict": "VALID", "reader_witnesses": {"status": status, "receipts": list(receipts)}}
+
+
+@pytest.mark.parametrize("out, at", [
+    (report("pass", {"status": "pass", "registration_time": 1700000007}, {"status": "pass", "registration_time": 1700000005}), 1700000005),
+    (report("pass", {"status": "pass", "registration_time": None}), None),
+    (report("withheld", {"status": "pass", "registration_time": 1700000005}), None),
+    (report("pass", {"status": "withheld", "registration_time": 1700000005}), None),
+    ({"verdict": "VALID"}, None)])
+def test_the_stamp_time_is_the_witnesss_only_when_its_receipt_checks(tmp_path, monkeypatch, out, at):
+    monkeypatch.setattr(flow, "read_card", lambda b: ({"derivation": pt.CARD_DERIVATION},
+                                                      {"anchor": "a", "anchor_time": "2020-01-01T00:00:00Z"}, "k"))
+    reader = type("R", (), {"tmp": lambda self, n: str(tmp_path / n), "verify": lambda self, *a, **k: out})()
+    assert flow.fetch_card(tmp_path, reader, "alder", "k", remote=lambda: b"{}").witnessed_at == at
+
+
+def test_the_rule_cannot_be_set_where_the_payment_would_not_ask(monkeypatch):
+    import desktop_server as ds
+
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    assert "nothing was changed" in ds.ard_set_card_rule(True)
+
+
+@pytest.mark.parametrize("answer, asked", [("yes", True), ("no", False), ("no_answer", False)])
+def test_the_wait_is_said_before_it_starts(monkeypatch, answer, asked):
+    import desktop_server as ds
+
+    seen = []
+    monkeypatch.setattr(ds.link, "hosted", lambda *a: False)
+    monkeypatch.setattr(ds, "gate_off", lambda: False)
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes: seen.append(text) or
+                        {"yes": "yes", "no": ds.NO, "no_answer": ds.NO_ANSWER}[answer])
+    monkeypatch.setattr(ds.flow, "fetch_fresh_card", lambda *a, **k: seen.append("asked the seller"))
+    s = type("S", (), {"maya": type("M", (), {"name": "maya"})(), "home": None})()
+    if asked:
+        ds._fresh_card(s, "alder", "0" * 64, datetime.now(timezone.utc))
+    else:
+        with pytest.raises(ds.Said, match="nothing was bought"):
+            ds._fresh_card(s, "alder", "0" * 64, datetime.now(timezone.utc))
+    assert seen[0].startswith("Your strict rule asks for a History card") and "up to 2.5 minutes" in seen[0]
+    assert ("asked the seller" in seen) is asked

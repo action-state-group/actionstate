@@ -120,6 +120,24 @@ def sealed(buyer: pt.Party) -> Limits:
     return Limits(per_order=got.get(PER_ORDER), weekly=got.get(WEEKLY))
 
 
+#: The record of her strict rule (actionstate#2036), in the buyer's own book.
+CARD_RULE = "fresh_card_rule"
+
+
+def seal_card_rule(buyer: pt.Party, on: bool, said: str) -> None:
+    """Seal the person's own yes (or no) to the strict rule, with ``said``, the question and answer as shown: from then
+    on a purchase first asks the seller for a card stamped after she asked."""
+    if not said.strip():
+        raise LimitError("the strict rule is set only with the person's answer: nothing was set")
+    buyer.note(CARD_RULE, {"on": on, "said": said})
+
+
+def card_rule(buyer: pt.Party) -> bool:
+    """Whether her last answer set the strict rule."""
+    notes = buyer.notes(CARD_RULE)
+    return bool(notes) and notes[-1]["statement"]["on"] is True
+
+
 def limits_profile(limits: Limits) -> dict:
     """The person's limits as capsule-engine's ``policy-profile/v0``: ``per_action_minor`` is the most for one order and
     ``caps_minor`` the most over 7 days. A limit the person has not set has no key here: the checker is told to leave
