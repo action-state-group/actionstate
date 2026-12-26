@@ -50,6 +50,8 @@ github.com/action-state-group/agent-action-capsule/go v0.34.1-0.20261224042334-8
 github.com/action-state-group/agent-action-capsule/go v0.34.1/go.mod h1:t0zQo8miRbiSZCZyxtGX1+E5EYtV4Ne7yCrz/s55YGo=
 github.com/action-state-group/agent-action-capsule/go v0.35.0 h1:e3JquDX6wjBZShrqYfWtcMyivYSwjqS7JgBHz7mBEZE=
 github.com/action-state-group/agent-action-capsule/go v0.35.0/go.mod h1:SmSr0jCCd3GCpEsFD2w2YXqXve29W+b1kSVCGlZrhtw=
+github.com/action-state-group/agent-action-capsule/go v0.36.0 h1:/k5Fi9IT6byfPeEi1QCBenU+FJi8y30iP3OtoMWsVNw=
+github.com/action-state-group/agent-action-capsule/go v0.36.0/go.mod h1:SmSr0jCCd3GCpEsFD2w2YXqXve29W+b1kSVCGlZrhtw=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.27 h1:X4aVQexhcWJPHnbe7g24jAvhjKmGQ17Fg1dMHTjcwCs=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224072946-ed1191f4be88 h1:FAuA+gNF2qACsENlGxofaaseXMGnuvOFHiQ2PYrSCSo=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224072946-ed1191f4be88/go.mod h1:dbeWw7+gRmwmZYLU2CmHINll6iqCjC+qr8Eb45gZzkM=
@@ -66,6 +68,8 @@ github.com/action-state-group/capsule-evidence/go v0.13.1-0.20261224164017-ab24e
 github.com/action-state-group/capsule-evidence/go v0.13.1-0.20261224223503-748aac278e9e h1:0F6EjA6W6T/D1rUDk7IOrMzXgw7JL69N5U5+ZBB1hXM=
 github.com/action-state-group/capsule-evidence/go v0.13.1-0.20261224223503-748aac278e9e/go.mod h1:tz8a5R/BtypVA/jnQoF3zUXvTx2BGd7SH0je7xtDQzA=
 github.com/action-state-group/capsule-evidence/go v0.13.1/go.mod h1:XCSfArVpHCGLFqZ6Vi1xicIfr4l1dvufdEKJL/0Tq/U=
+github.com/action-state-group/capsule-evidence/go v0.14.0 h1:Uiczgvvo/IsmryBlFo/ogyf8KplTAXPf+xGZCNISZ3M=
+github.com/action-state-group/capsule-evidence/go v0.14.0/go.mod h1:M+kuj3sEdU1A5Og9pte04zu9qaqORSV+jSV2wnHOEo8=
 github.com/action-state-group/checkpointed-local-log/go v0.11.1-0.20261224033646-e84e41b5784e h1:iRLDvWF6oICwdwhhT4nF842zQGvFSAxX1PYZNgPFwF4=
 github.com/action-state-group/checkpointed-local-log/go v0.11.1-0.20261224033646-e84e41b5784e/go.mod h1:EyxKl2HTyBBFyXiwypVlgbeAZXJlyvTXxmSQbmqtbZk=
 github.com/action-state-group/checkpointed-local-log/go v0.12.0 h1:L2P5+IXy6mYC2IdMLDorqaRRpcJYY+pLstNF3eclPaM=
