@@ -106,3 +106,23 @@ func TestASecondRefundPaidBack(t *testing.T) {
 	second := dealRun(t, result(two)...)["digest"]
 	assert.NotEqual(t, first, second)
 }
+
+// A refund observed again is credited once, and a confirmation naming an
+// observation already replaced does not repeat a later refund.
+func TestASecondRefundAfterAReplacedObservation(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	paid := dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))["digest"].(string)
+	refund := func(ref string, extra ...string) []string {
+		return append([]string{"settle", "--deal", h.dealID, "--reverses", paid, "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat(ref, 32),
+			"--received", "2000", "--receive-fee", "0", "--status", "settled", "--out", filepath.Join(t.TempDir(), "r.json")}, extra...)
+	}
+	first := dealRun(t, refund("71")...)["digest"].(string)
+	replaced := dealRun(t, refund("71", "--supersedes", first)...)["digest"].(string)
+	require.NotEqual(t, first, replaced)
+	assert.Equal(t, []int64{2000}, credited(t, h), "one refund, observed twice")
+
+	dealRun(t, refund("72", "--second-refund-after", replaced)...)
+	assert.Contains(t, v1Err(t, refund("72", "--second-refund-after", first)...), "--second-refund-after")
+	assert.Equal(t, []int64{2000, 2000}, credited(t, h))
+}

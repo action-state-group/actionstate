@@ -927,6 +927,9 @@ func (s *Store) refundRecordedAfter(ctx context.Context, a *actDeal, body xdealv
 		return 0, nil
 	}
 	for i := from + 1; i < len(a.book); i++ {
+		if b, isSettle := settleOf(a.book[i]); isSettle && b.Supersedes != nil && b.Supersedes.Digest == after {
+			return 0, nil // the one named was already replaced when a later refund was recorded
+		}
 		if b, refund := ofChain(a.book[i]); !refund || b.Supersedes != nil {
 			continue
 		}

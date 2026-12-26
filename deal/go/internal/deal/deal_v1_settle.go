@@ -1013,6 +1013,10 @@ func (s *dealSession) creditRefund(ctx context.Context, dealID string, book []xd
 			observed[d] = rb.Supersedes.Digest
 		}
 	}
+	// The book may be the one read before this record was sealed.
+	if b.Supersedes != nil {
+		observed[digest] = b.Supersedes.Digest
+	}
 	for d := digest; d != ""; d = observed[d] {
 		if v1EventByDigest(events, d) != "" {
 			return false, nil
