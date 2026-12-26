@@ -414,9 +414,7 @@ func caseBundleKey(st report.CaseBundleStatement) string {
 	return fmt.Sprintf("%s\x00%d\x00%s\x00%s", st.LogID, st.Entries, st.Root, st.Payloads)
 }
 
-// heldCaseBundles is every case_bundle record the profile's book holds, by
-// caseBundleKey.
-func heldCaseBundles(ctx context.Context, book *evidencebook.Book) (map[string]string, error) {
+func heldCaseBundlesBy(ctx context.Context, book *evidencebook.Book, key func(report.CaseBundleStatement) string) (map[string]string, error) {
 	records, err := book.Query(ctx, evidencebook.Filter{RecordType: report.RecordTypeCaseBundle})
 	if err != nil {
 		return nil, err
@@ -425,10 +423,16 @@ func heldCaseBundles(ctx context.Context, book *evidencebook.Book) (map[string]s
 	for _, r := range records {
 		var st report.CaseBundleStatement
 		if json.Unmarshal(r.Header.Statement, &st) == nil {
-			out[caseBundleKey(st)] = r.RecordID
+			out[key(st)] = r.RecordID
 		}
 	}
 	return out, nil
+}
+
+// heldCaseBundles is every case_bundle record the profile's book holds, by
+// caseBundleKey.
+func heldCaseBundles(ctx context.Context, book *evidencebook.Book) (map[string]string, error) {
+	return heldCaseBundlesBy(ctx, book, caseBundleKey)
 }
 
 // heldCaseSet finds a case_set the book already holds with this statement
@@ -528,18 +532,7 @@ func refuseCaseBookCitations(ctx context.Context, p cli.Profile, book *evidenceb
 // heldCaseBundlesByLog is the newest case_bundle record of each case book
 // the profile's book holds.
 func heldCaseBundlesByLog(ctx context.Context, book *evidencebook.Book) (map[string]string, error) {
-	records, err := book.Query(ctx, evidencebook.Filter{RecordType: report.RecordTypeCaseBundle})
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]string, len(records))
-	for _, r := range records {
-		var st report.CaseBundleStatement
-		if json.Unmarshal(r.Header.Statement, &st) == nil {
-			out[st.LogID] = r.RecordID
-		}
-	}
-	return out, nil
+	return heldCaseBundlesBy(ctx, book, func(st report.CaseBundleStatement) string { return st.LogID })
 }
 
 // checkCaseSetResult runs report.CheckCaseSet over a Result that cites a
