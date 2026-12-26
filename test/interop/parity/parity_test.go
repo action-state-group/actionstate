@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	. "github.com/action-state-group/capsule-evidence/go/store"
-	store "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -121,13 +120,13 @@ func TestAJoinedBooksPolicyListsNoStandardHistory(t *testing.T) {
 		if s.Name != joined {
 			continue
 		}
-		silent, err := ReadEarlierPolicy(s.Policy, store.EarlierDefinitions{})
+		silent, err := ReadEarlierPolicy(s.Policy, EarlierDefinitions{})
 		require.NoError(t, err)
 		require.NotNil(t, silent.Identified)
 		assert.Empty(t, *silent.Identified)
 		assert.Equal(t, s.Reads.Identified, *silent.Identified, "the shared vector")
 
-		answering, err := ReadEarlierPolicy(s.Policy, store.EarlierDefinitions{StandardHistory: true})
+		answering, err := ReadEarlierPolicy(s.Policy, EarlierDefinitions{StandardHistory: true})
 		require.NoError(t, err)
 		require.NotNil(t, answering.Identified)
 		assert.Equal(t, []string{"standard_history/5"}, *answering.Identified)
@@ -167,7 +166,7 @@ func TestServiceHistoryShapesAreReadPerServedRevision(t *testing.T) {
 		require.Len(t, s.Served, 2, s.Name)
 		byName[s.Name] = s.Served
 		digests = append(digests, s.PolicyDigest)
-		read, err := ReadEarlierPolicy(s.Policy, store.EarlierDefinitions{
+		read, err := ReadEarlierPolicy(s.Policy, EarlierDefinitions{
 			StandardHistory: true, ExchangeCorroboration: corroboration, ServiceHistory: s.Served})
 		require.NoError(t, err, s.Name)
 		require.NotNil(t, read.Identified, s.Name)

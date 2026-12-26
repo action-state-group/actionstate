@@ -29,8 +29,7 @@ import (
 
 type windowExchange struct {
 	*packExchange
-	set   func(time.Time)
-	chain string
+	set func(time.Time)
 }
 
 func newWindowExchange(t *testing.T) *windowExchange {

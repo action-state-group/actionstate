@@ -98,12 +98,6 @@ type recordAppendResult struct {
 	AlreadyRecorded bool   `json:"already_recorded,omitempty"`
 }
 
-// requiredPack reads --pack of a daily-run or case append.
-func requiredPack(c *cobra.Command) (string, error) {
-	pack, _ := c.Flags().GetString("pack")
-	return requirePack(pack)
-}
-
 // requirePack refuses a missing or blank pack: a row without statement.pack
 // makes every pack-filtered plan over its day refuse (evidencebook#1284). The
 // pack is sealed as given, not trimmed, so a repeat of a row sealed before

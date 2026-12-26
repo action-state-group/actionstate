@@ -35,7 +35,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: bookdemo seed|aac-verify ...")
+		return errors.New("usage: bookdemo seed|aac-verify [ARGS]")
 	}
 	switch args[0] {
 	case "seed":

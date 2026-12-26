@@ -21,8 +21,7 @@ import (
 	report "github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
-	store "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -141,12 +140,12 @@ func pinOf(t *testing.T, cp casePage) string {
 // payloadRequest is a record_payload/1 request for record under pin.
 func payloadRequest(t *testing.T, record, pin string) []byte {
 	t.Helper()
-	octets, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{
-		Profile:    evidencebook.ProfileIDv1,
-		Subject:    evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: record},
+	octets, err := store.EncodeRequest(store.EvidenceRequest{
+		Profile:    store.ProfileIDv1,
+		Subject:    store.Subject{Kind: store.SubjectRecord, Digest: record},
 		Derivation: store.DerivationRecordPayload,
-		Coverage:   evidencebook.Coverage{ExpectedPin: pin},
-	}, evidencebook.MediaTypeJSON)
+		Coverage:   store.Coverage{ExpectedPin: pin},
+	}, store.MediaTypeJSON)
 	require.NoError(t, err)
 	return octets
 }
@@ -166,9 +165,9 @@ func post(t *testing.T, srv *httptest.Server, media string, body []byte) (int, s
 func ask(t *testing.T, srv *httptest.Server, cp casePage, record, pin string) store.RecordPayloadReply {
 	t.Helper()
 	req := payloadRequest(t, record, pin)
-	status, media, body := post(t, srv, evidencebook.MediaTypeJSON, req)
+	status, media, body := post(t, srv, store.MediaTypeJSON, req)
 	require.Equal(t, http.StatusOK, status, string(body))
-	require.Equal(t, evidencebook.MediaTypeJSON, media)
+	require.Equal(t, store.MediaTypeJSON, media)
 	tp, err := trustPage(mustRead(t, cp.page), cp.checkpointKey)
 	require.NoError(t, err)
 	header := []byte(`{}`)
@@ -177,9 +176,9 @@ func ask(t *testing.T, srv *httptest.Server, cp casePage, record, pin string) st
 			header = c.header
 		}
 	}
-	got, err := store.VerifyRecordPayloadReply(evidencebook.Message{Octets: req, MediaType: evidencebook.MediaTypeJSON},
-		evidencebook.Message{Octets: body, MediaType: evidencebook.MediaTypeJSON},
-		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, pin, header)
+	got, err := store.VerifyRecordPayloadReply(store.Message{Octets: req, MediaType: store.MediaTypeJSON},
+		store.Message{Octets: body, MediaType: store.MediaTypeJSON},
+		store.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, pin, header)
 	require.NoError(t, err)
 	return got
 }
@@ -195,7 +194,7 @@ func TestServeManifest(t *testing.T) {
 	raw, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	assert.Equal(t, evidencebook.MediaTypeJSON, resp.Header.Get("Content-Type"))
+	assert.Equal(t, store.MediaTypeJSON, resp.Header.Get("Content-Type"))
 	assert.JSONEq(t, `{"bindings":["http"],"derivations":["record_payload/1"],"drafts":["draft-mih-agent-evidence-request-05"],"profiles":["evidence-interop/1"],"request_url":"/evidence-request","subject_forms":["record"]}`, string(raw))
 	assert.NotContains(t, string(raw), " ", "JCS has no whitespace")
 }
@@ -227,7 +226,7 @@ func TestServeKeepsAPayloadsNoneCaseWithheld(t *testing.T) {
 	srv := serveCases(t, cp.p, cp.page)
 	got := ask(t, srv, cp, cp.sealed.Cases[0].Record, pinOf(t, cp))
 	require.Nil(t, got.Refusal)
-	verified, err := evidencebook.VerifyBundle(got.Payload)
+	verified, err := store.VerifyBundle(got.Payload)
 	require.NoError(t, err)
 	assert.Empty(t, verified.Payloads, "no conversation text travels in a payloads-none case")
 }
@@ -282,7 +281,7 @@ func TestServeRefusesWhatIsNotARequest(t *testing.T) {
 	status, media, _ := post(t, srv, "application/cbor", []byte{0xa0})
 	assert.Equal(t, http.StatusUnsupportedMediaType, status)
 	assert.Equal(t, "application/problem+json", media)
-	status, _, _ = post(t, srv, evidencebook.MediaTypeJSON, bytes.Repeat([]byte(" "), store.DefaultMaxRequestBytes+1))
+	status, _, _ = post(t, srv, store.MediaTypeJSON, bytes.Repeat([]byte(" "), store.DefaultMaxRequestBytes+1))
 	assert.Equal(t, http.StatusRequestEntityTooLarge, status)
 	resp, err := http.Get(srv.URL + serveRequestPath)
 	require.NoError(t, err)
@@ -421,7 +420,7 @@ func TestServeOpensAnMLDSAStoresPageAndNoOtherStores(t *testing.T) {
 
 	srv := serveCases(t, cp.p, cp.page)
 	got, failed, open, err := fetchCases(context.Background(), trustedOf(t, cp), fetchSelection{all: true}, mustURL(t, srv.URL), true,
-		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, producerKeysOf(t, cp.p))
+		store.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, producerKeysOf(t, cp.p))
 	require.NoError(t, err)
 	assert.False(t, failed)
 	assert.False(t, open)
@@ -460,7 +459,7 @@ func TestNothingAnMLDSAStoreHandsOutCarriesItsSeed(t *testing.T) {
 		return reply
 	})
 	_, _, _, err = fetchCases(context.Background(), trustedOf(t, cp), fetchSelection{all: true}, mustURL(t, srv.URL), true,
-		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, producerKeysOf(t, cp.p))
+		store.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey}, producerKeysOf(t, cp.p))
 	require.NoError(t, err)
 	require.NotEmpty(t, replies)
 	handedOut["serve's replies"] = bytes.Join(replies, nil)

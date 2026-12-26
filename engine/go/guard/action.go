@@ -387,7 +387,7 @@ func decodeAction(given []byte, checkTimestamp bool) (Action, error) {
 		// action.py Action.__post_init__ raises on any other value.
 		return Action{}, errors.New("action: listing_classes must be class names, sorted and each named once")
 	}
-	if a.RepeatDisclosures != nil && len(a.RepeatDisclosures) > 0 && !isDisclosedClasses(a.RepeatDisclosures) {
+	if len(a.RepeatDisclosures) > 0 && !isDisclosedClasses(a.RepeatDisclosures) {
 		// action.py Action.__post_init__ raises on any other value.
 		return Action{}, fmt.Errorf("action: repeat_disclosures must be %s names, sorted and each named once",
 			strings.Join(DisclosedClassNames, ", "))

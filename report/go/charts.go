@@ -10,10 +10,6 @@ import (
 	"github.com/action-state-group/actionstate/report/viewer/go/chartspec"
 )
 
-// runRecordType is the record type of a daily run, which dates a day as run
-// (capsule-viewer docs/design/chart-spec.md section 4).
-const runRecordType = "daily_run"
-
 // fillCharts completes the view entries of a pack's chart-views/v1 `charts`
 // from the sealed dataset (capsule-viewer docs/design/chart-spec.md section
 // 3): every chart spec in them gets the `range` filter on the sealed window

@@ -26,17 +26,6 @@ func readTestdata(t *testing.T, name string) string {
 	return string(raw)
 }
 
-func loadJSON(t *testing.T, path string) map[string]interface{} {
-	t.Helper()
-	raw, err := os.ReadFile(path)
-	require.NoError(t, err)
-	decoder := json.NewDecoder(strings.NewReader(string(raw)))
-	decoder.UseNumber()
-	var value map[string]interface{}
-	require.NoError(t, decoder.Decode(&value))
-	return value
-}
-
 func wordingOf(text string) *Wording {
 	sum := sha256.Sum256([]byte(text))
 	return &Wording{Pack: text, SHA256: hex.EncodeToString(sum[:])}

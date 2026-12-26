@@ -2,7 +2,6 @@ package presentationplugin
 
 import (
 	"bufio"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -489,16 +488,6 @@ func (c *headlessChrome) externalRequests(session string) []string {
 	return out
 }
 
-// version is the browser's product string, e.g. "Chrome/155.0.8059.39".
-func (c *headlessChrome) version(t *testing.T) string {
-	t.Helper()
-	var v struct {
-		Product string `json:"product"`
-	}
-	require.NoError(t, c.call("", "Browser.getVersion", map[string]any{}, &v))
-	return v.Product
-}
-
 func (c *headlessChrome) waitFor(t *testing.T, session, method string) {
 	t.Helper()
 	deadline := time.After(60 * time.Second)
@@ -539,21 +528,4 @@ func (p openedPage) eval(t *testing.T, expression string, out any) {
 		t.Fatalf("page script threw: %s", detail)
 	}
 	require.NoError(t, json.Unmarshal(reply.Result.Value, out))
-}
-
-// capture writes the view as a full-page PNG, or a PDF for print media.
-func (p openedPage) capture(t *testing.T, view pageView, path string) {
-	t.Helper()
-	var shot struct {
-		Data string `json:"data"`
-	}
-	if view.media == "print" {
-		require.NoError(t, p.c.call(p.session, "Page.printToPDF", map[string]any{"printBackground": true}, &shot))
-	} else {
-		require.NoError(t, p.c.call(p.session, "Page.captureScreenshot", map[string]any{
-			"format": "png", "captureBeyondViewport": true}, &shot))
-	}
-	raw, err := base64.StdEncoding.DecodeString(shot.Data)
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(path, raw, 0o600))
 }

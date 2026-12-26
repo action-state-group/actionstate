@@ -58,13 +58,6 @@ type dealExecutionRecord struct {
 	at time.Time
 }
 
-// dealExecutionReader yields the execution records of one period. The JSONL
-// reader below is the only one in this repository; a host's own store is read
-// by converting it to that format.
-type dealExecutionReader interface {
-	Read(ctx context.Context) ([]dealExecutionRecord, error)
-}
-
 // jsonlExecutionReader reads deal-execution-record/v0 lines: one JSON object
 // per line, blank lines ignored, unknown fields refused.
 type jsonlExecutionReader struct{ path string }

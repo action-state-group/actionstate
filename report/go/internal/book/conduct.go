@@ -161,9 +161,7 @@ func citesConductPack(h evidencebook.Header, packs []string) bool {
 			return false
 		}
 	}
-	for _, ref := range contractRefs(statement) {
-		refs = append(refs, ref)
-	}
+	refs = append(refs, contractRefs(statement)...)
 	for _, ref := range refs {
 		pack, _, _ := strings.Cut(ref, "@")
 		if slices.Contains(packs, pack) {

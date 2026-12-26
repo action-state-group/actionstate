@@ -3,7 +3,6 @@ package guard
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"testing"
 
 	"github.com/action-state-group/actionstate/engine/go/pack"
@@ -129,7 +128,7 @@ func testFoldMatchesPython(t *testing.T, e *Engine, corpusFile, totalsFile strin
 		if got != want.WeeklySpendMinor || gotRev != wantRev {
 			t.Errorf("%s (%s): Go %d %v, Python %d %v", c.Name, c.Expect, got, gotRev, want.WeeklySpendMinor, wantRev)
 		}
-		t.Log(fmt.Sprintf("%-40s Go %5d  Python %5d", c.Name, got, want.WeeklySpendMinor))
+		t.Logf("%-40s Go %5d  Python %5d", c.Name, got, want.WeeklySpendMinor)
 	}
 }
 

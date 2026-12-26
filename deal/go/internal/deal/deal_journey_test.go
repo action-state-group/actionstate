@@ -348,7 +348,7 @@ func TestCalledOffIsItsOwnClose(t *testing.T) {
 	out, err := invoke(t, "", "--profile", "deal", "deal", "close", "--deal", paid, "--input", writeJSON(t, `{"status":"called_off"}`))
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, out+err.Error(), "called_off closes a deal where nothing was done")
-	out, err = invoke(t, "", "--profile", "deal", "deal", "close", "--deal", paid, "--input", writeJSON(t, `{"status":"called_off","actor":"agent"}`))
+	_, err = invoke(t, "", "--profile", "deal", "deal", "close", "--deal", paid, "--input", writeJSON(t, `{"status":"called_off","actor":"agent"}`))
 	require.ErrorIs(t, err, cli.ErrInput)
 }
 

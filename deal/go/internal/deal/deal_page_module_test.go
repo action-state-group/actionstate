@@ -3,7 +3,6 @@ package deal
 import (
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -83,20 +82,6 @@ func TestTheDealPageIsBuiltThroughTheEmittersSlots(t *testing.T) {
 	}
 	assert.NotContains(t, page, `id="deal-countersign"`, "nothing beside the emitter's slots")
 	assert.Regexp(t, `<title>Receipt report: “[^<]+”</title>`, page, "the user's own copy is titled with the words they asked")
-}
-
-type pageOpenings struct {
-	Asked           bool   `json:"asked"`
-	Representations []bool `json:"representations"`
-}
-
-func pageOpeningsOf(t *testing.T, path string) pageOpenings {
-	t.Helper()
-	var data struct {
-		Openings pageOpenings `json:"openings"`
-	}
-	require.NoError(t, json.Unmarshal(pageData(t, mustRead(t, path)), &data))
-	return data.Openings
 }
 
 func sellerWithRepresentations(t *testing.T) string {

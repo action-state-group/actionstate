@@ -92,13 +92,6 @@ func hostSource() StandardHistorySource {
 	}}
 }
 
-func askHostBook(t *testing.T, book *Book, derivation string) Reply {
-	t.Helper()
-	cp, err := book.Checkpoint(context.Background())
-	require.NoError(t, err)
-	return askHostBookAt(t, book, derivation, cp)
-}
-
 // askHostBookAt asks for the card pinned at the checkpoint cp.
 func askHostBookAt(t *testing.T, book *Book, derivation string, cp Checkpoint) Reply {
 	t.Helper()
@@ -459,10 +452,7 @@ func TestCheckStandardHistoryMaterialRecountsHandedBundles(t *testing.T) {
 	require.NoError(t, err)
 	records, err := book.Query(ctx, Filter{})
 	require.NoError(t, err)
-	var all []Record
-	for _, r := range records[:cp.Entries] {
-		all = append(all, r)
-	}
+	all := append([]Record(nil), records[:cp.Entries]...)
 	asOf := standardhistory.AsOf{Anchor: anchorOf(cp), AnchorTime: evidencerequest.ProfileTime(cp.IssuedAt), FirstCheckpointTime: evidencerequest.ProfileTime(cp.IssuedAt)}
 	card, err := DeriveStandardHistory("person", asOf, hostPolicy, hostDeals(all))
 	require.NoError(t, err)
