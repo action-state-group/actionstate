@@ -127,12 +127,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			f.Held["expected_date_or_address"] = Held
 		}
 	}
-	replaced := map[string]bool{} // a leg a later observation supersedes
-	for _, e := range entries {
-		if b, ok := e.rec.Body.(*xdealv1.SettleBody); ok && b.Supersedes != nil {
-			replaced[b.Supersedes.Digest] = true
-		}
-	}
+	replaced := supersededLegs(entries)
 	claims := map[string]bool{} // a claim's or a dispute's digest
 	cancels := map[string]bool{}
 	for _, e := range entries {
@@ -140,9 +135,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		switch b := e.rec.Body.(type) {
 		case *xdealv1.SettleBody:
 			// Money going back that the seller signed, a refund or a remedy
-			// paid: any such leg says it is owed; only a settled one that
-			// nothing supersedes says it was paid.
-			if !buyer && (b.Reverses != nil || b.RemedyFor != nil) {
+			// paid: a leg the seller pays. Any such leg says it is owed;
+			// only a settled one that nothing supersedes says it was paid.
+			if !buyer && b.Leg == xdealv1.LegPayer && (b.Reverses != nil || b.RemedyFor != nil) {
 				f.Held["credit_due"] = Held
 				if e.status == statusSettled && !replaced[e.digest] {
 					f.Held["credit_issued"] = Held
@@ -151,7 +146,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			if b.Reverses != nil {
 				continue
 			}
-			if b.Leg == "payer" && b.RemedyFor == nil {
+			if buyer && b.Leg == xdealv1.LegPayer && b.RemedyFor == nil && !replaced[e.digest] {
 				if b.Rail != "" {
 					f.Rails = append(f.Rails, b.Rail)
 				}
@@ -163,6 +158,10 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				f.Held["date_received"] = Held
 			}
 		case *xdealv1.PerformBody:
+			// A return may state the delivery row too.
+			if buyer && metAny(b.Statements, delivery) {
+				f.Held["date_received"] = Held
+			}
 			switch {
 			case buyer && (b.Act == "return_used" || b.Act == "return_unused"):
 				f.Held["return_made"] = Held
@@ -170,8 +169,6 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					f.Held["return_details"] = Held
 					f.Notes["return_details"] = "as the buyer states it: " + shipment(b)
 				}
-			case buyer && metAny(b.Statements, delivery):
-				f.Held["date_received"] = Held
 			case !buyer && b.Carrier != "" && b.Tracking != "":
 				f.Notes["delivery_proof"] = "the seller states " + shipment(b) + "; not confirmed by the carrier"
 			}
@@ -219,6 +216,24 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		}
 	}
 	return f
+}
+
+// supersededLegs are the legs a later leg of the same side replaces
+// (PROFILE section 8): another side's record replaces nothing.
+func supersededLegs(entries []entry) map[string]bool {
+	out := map[string]bool{}
+	for _, later := range entries {
+		b, ok := later.rec.Body.(*xdealv1.SettleBody)
+		if !ok || b.Supersedes == nil {
+			continue
+		}
+		for _, e := range entries {
+			if e.digest == b.Supersedes.Digest && e.role == later.role && e.rec.Block.Seq < later.rec.Block.Seq {
+				out[e.digest] = true
+			}
+		}
+	}
+	return out
 }
 
 func shipment(b *xdealv1.PerformBody) string {

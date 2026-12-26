@@ -81,7 +81,7 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 }
 
 func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
-	seller, refund := xdealv1.RoleSeller, &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}}
+	buyer, seller, refund := xdealv1.RoleBuyer, xdealv1.RoleSeller, &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}}
 	read := func(entries ...entry) Facts { return factsOf(&xdealv1.AgreeBody{}, nil, entries) }
 	for _, status := range []string{"pending", "failed", ""} {
 		leg := sealed(seller, "refund", refund)
@@ -91,8 +91,20 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 		assert.Equal(t, Absent, f.Held["credit_issued"], status)
 	}
 	later := sealed(seller, "later", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}, Supersedes: &xdealv1.Ref{Digest: "refund"}})
-	later.status = "failed"
+	later.status, later.rec.Block.Seq = "failed", 2
 	assert.Equal(t, Absent, read(sealed(seller, "refund", refund), later).Held["credit_issued"], "a superseded leg")
+	other := later
+	other.role = xdealv1.RoleBuyer
+	assert.Equal(t, Held, read(sealed(seller, "refund", refund), other).Held["credit_issued"], "another side replaces nothing")
+	received := read(sealed(seller, "got", &xdealv1.SettleBody{Leg: "payee", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}))
+	assert.Equal(t, Absent, received.Held["credit_due"], "a leg the seller received on")
+	paidAgain := sealed(buyer, "again", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Supersedes: &xdealv1.Ref{Digest: "pay"}})
+	paidAgain.rec.Block.Seq = 2
+	assert.Equal(t, []string{"lightning"}, read(sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"}), paidAgain).Rails)
+	returned := factsOf(&xdealv1.AgreeBody{}, deliveryRows, []entry{sealed(buyer, "back",
+		&xdealv1.PerformBody{Act: "return_unused", Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}})})
+	assert.Equal(t, Held, returned.Held["return_made"])
+	assert.Equal(t, Held, returned.Held["date_received"])
 	remedy := read(sealed(seller, "remedy", &xdealv1.SettleBody{Leg: "payer", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}))
 	assert.Equal(t, Held, remedy.Held["credit_issued"])
 	assert.Empty(t, remedy.Rails, "a remedy's rail is not the payment's")

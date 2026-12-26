@@ -86,6 +86,8 @@ func TestOnlyACardPaymentRunsTheRows(t *testing.T) {
 		{[]string{"simulated"}, NotEvaluable},
 		{[]string{"test"}, NotEvaluable},
 		{[]string{"card", "lightning"}, NotEvaluable},
+		{[]string{"lightning", "ach"}, NotEvaluable},
+		{[]string{"x402", "x402:base-sepolia"}, DoesNotApply},
 	} {
 		f := card(full)
 		f.Rails = c.rails

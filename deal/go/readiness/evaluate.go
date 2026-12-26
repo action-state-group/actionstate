@@ -127,9 +127,10 @@ var otherRails = []string{
 	"ach", "bank_transfer", "sepa", "wire", "zelle", // bank transfers
 }
 
-// method is "card", "other" or "" when the file does not say, or says two things.
+// method is "card", "other" or "" when the file does not say, or says two
+// things: two rails that are not one (a network after ":" aside).
 func method(rails []string) string {
-	found := ""
+	found, first := "", ""
 	for _, rail := range rails {
 		name, _, _ := strings.Cut(rail, ":")
 		var m string
@@ -141,10 +142,10 @@ func method(rails []string) string {
 		default:
 			return ""
 		}
-		if found != "" && found != m {
+		if first != "" && first != name {
 			return ""
 		}
-		found = m
+		found, first = m, name
 	}
 	return found
 }
