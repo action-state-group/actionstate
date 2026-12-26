@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -487,7 +488,11 @@ func runV1Report(c *cobra.Command) (err error) {
 			// is a rail reference, not a personal detail (evidencebook#1120).
 			// The deal's own id is taken out as for a v0 deal: a v1 deal may
 			// have no journey event to carry it (evidencebook#787).
-			if err := v1GateScrubbed(file, events, share, v1OwnIDs(dealID, snap.Book)...); err != nil {
+			gated := file
+			if share == dealprofile.AudienceCounterparty {
+				gated = v1WithoutAgreedPlace(file, snap.Book)
+			}
+			if err := v1GateScrubbed(gated, events, share, v1OwnIDs(dealID, snap.Book)...); err != nil {
 				if share == dealprofile.AudienceAudit && strings.Contains(err.Error(), "would carry a private value") {
 					// A signed record cannot be cut: when one the copy must
 					// carry holds a personal detail, no audit copy of this
@@ -1044,6 +1049,56 @@ func v1OwnIDs(dealID string, book xdealv1.ReportBook) []string {
 		}
 	}
 	return ids
+}
+
+// v1WithoutAgreedPlace is the counterparty's copy as the share gate reads it
+// (actionstate#3418): the other side signed the agreed offer, so that
+// offer's own terms.place is no secret from them. Only that member is
+// blanked, by structure, and only when it is the place of the offer the
+// copy's agreement names, read from
+// the signed records the copy holds: the same words
+// anywhere else, or in a longer address, are still read. The file written is
+// the copy as it is; data with no such member is returned as it is.
+func v1WithoutAgreedPlace(data []byte, book xdealv1.ReportBook) []byte {
+	read, err := xdealv1.VerifyBook(book.Agreement)
+	if err != nil {
+		return data
+	}
+	ag, ok := agreeOf(read.Record)
+	if !ok || ag.Kind != xdealv1.KindAgreement {
+		return data
+	}
+	offer, err := xdealv1.VerifySent(book.Offer, nil)
+	if err != nil || offer.Digest != ag.Offer.Digest {
+		return data
+	}
+	prop, ok := proposeOf(offer.Record)
+	if !ok || prop.Terms.Place == "" {
+		return data
+	}
+	var doc map[string]any
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	if dec.Decode(&doc) != nil {
+		return data
+	}
+	terms := doc
+	for _, name := range []string{"extensions", "x-deal-v1", "book", "offer", "agent_input", "body", "terms"} {
+		if terms, ok = terms[name].(map[string]any); !ok {
+			return data
+		}
+	}
+	if place, _ := terms["place"].(string); place != prop.Terms.Place {
+		return data
+	}
+	terms["place"] = ""
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	if enc.Encode(doc) != nil {
+		return data
+	}
+	return bytes.TrimRight(out.Bytes(), "\n")
 }
 
 // v1CopyNamesItem is whether the bytes of an x-deal-v1 copy name an item: a
