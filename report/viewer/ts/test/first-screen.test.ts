@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // @vitest-environment jsdom
-import { citedCase } from "../src/report-levels.js";
+import { citedCase, evidenceAction } from "../src/report-levels.js";
 import { onlyWitnessMissing } from "../src/evidence-graph-view.js";
 import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
 import { sign } from "node:crypto";
@@ -208,6 +208,41 @@ describe("a rule report's page (actionstate#3307)", () => {
         toggle.querySelectorAll(".cv-ev-list li").length - 1,
       );
     }
+  });
+
+  it("never names a withheld case list as the only conversation's (#3307)", () => {
+    const record = (agentInput: unknown) => ({ agentInput });
+    const result = {
+      records: new Map([
+        [
+          "a",
+          record({
+            state: "disclosed",
+            payload: { record_type: "case_bundle" },
+          }),
+        ],
+        ["b", record({ state: "withheld" })],
+      ]),
+      claims: [],
+    } as unknown as Parameters<typeof evidenceAction>[3];
+    const claim = {
+      id: "tau2:airline:task-3:trial-0::rule",
+      evidence: [
+        { digest: "a", resolved: true },
+        { digest: "b", resolved: true },
+      ],
+    } as unknown as NonNullable<Parameters<typeof evidenceAction>[2][number]>;
+    const words = {
+      t: (key: string) => key,
+      p: (_: string, n: number) => `Show ${n} record`,
+    } as unknown as Parameters<typeof evidenceAction>[4];
+    const toggle = evidenceAction("k", "rule", [claim], result, words)!;
+    expect(toggle.querySelector("summary")!.textContent).toBe(
+      "Show 1 record, and a record whose content is withheld",
+    );
+    expect(toggle.querySelectorAll(".cv-ev-list li")[1]!.textContent).toBe(
+      "A record whose content is withheld",
+    );
   });
 
   it("reads no one case where a cited record cannot be read (#3307)", () => {
