@@ -133,6 +133,45 @@ describe("a rule report's page (actionstate#3307)", () => {
     );
   });
 
+  const week = async (
+    change: (result: Obj) => void = () => undefined,
+  ): Promise<HTMLElement> => {
+    const data = (name: string): Obj =>
+      JSON.parse(
+        readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
+      ) as Obj;
+    const bundle = data("eu-case-set-week.bundle.json");
+    change(bundle);
+    const root = document.createElement("main");
+    await renderEvidenceGraph(
+      bundle,
+      root,
+      undefined,
+      data("eu-case-set-week.options.json"),
+    );
+    return root;
+  };
+
+  it("counts a number's own records, and names the case list apart (#3307)", async () => {
+    const root = await week();
+    const lists = [...root.querySelectorAll("details.cv-ev")].filter((d) =>
+      d.querySelector("summary")!.textContent!.includes("the case list"),
+    );
+    expect(lists.length).toBeGreaterThan(0);
+    for (const list of lists) {
+      const said = Number(
+        /Show (\d+) record/u.exec(
+          list.querySelector("summary")!.textContent!,
+        )![1],
+      );
+      const items = [
+        ...list.querySelectorAll(".cv-ev-list li[data-cited]"),
+      ].map((li) => li.textContent);
+      expect(items.at(-1)).toBe("The case list (not a conversation)");
+      expect(items.length).toBe(said + 1);
+    }
+  });
+
   it("opens on the first screen with the whole page behind a fold", async () => {
     const root = await page();
     expect([...root.children].map((n) => n.className)).toEqual([

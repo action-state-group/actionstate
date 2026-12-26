@@ -343,6 +343,31 @@ it("a claim citing a case_bundle with payloads none says its conversation text i
   ).toBeNull();
 });
 
+// actionstate#3307: these words draw no conversation, so a claim about one says
+// so; and one check is called one rule on one case only where records show it.
+it("says a claim's conversation is not shown, and what one check is, only where the claim cites its case", async () => {
+  const ONE = "(each is one rule checked on one case)";
+  const cases = source();
+  citeCaseBundle(cases, "selected");
+  const shown = await draw(cases);
+  const said = [...shown.querySelectorAll("[data-no-conversation]")];
+  expect(said.length).toBe(shown.querySelectorAll("li[data-claim-ref]").length);
+  expect(said[0]!.textContent).toBe(
+    "This page does not show the conversation for this claim.",
+  );
+  expect(shown.querySelector(".cv-first")!.textContent).toContain(ONE);
+
+  const none = await draw(source());
+  expect(none.querySelector("[data-no-conversation]")).toBeNull();
+  expect(none.querySelector(".cv-first")!.textContent).not.toContain(ONE);
+
+  const withheld = source();
+  citeCaseBundle(withheld, "none");
+  expect(
+    (await draw(withheld)).querySelector("[data-no-conversation]"),
+  ).toBeNull();
+});
+
 // A host that builds the Result with the exported buildResultRoot and calls
 // the exported renderContractReport never passes renderEvidenceGraph's own
 // marking step: the renderer marks the claims itself.

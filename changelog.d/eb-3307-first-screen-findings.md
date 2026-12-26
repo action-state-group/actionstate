@@ -2,3 +2,4 @@
 - On a phone, a conversation's name sits beside its icon, not at the far right (#3447).
 - The first screen names the judge's model once, as reported by the producer, writes "Passed, with limits" beside the pause mark, and calls an absent item "Not in this file".
 - On a phone, a long rule name wraps instead of making the report scroll sideways (#3461).
+- A rule report's "Show records" counts each case's own records and names the set's case list apart; a claim on a page with no conversation view says the conversation is not shown; and, where the records show it, the first screen says each check is one rule on one case.
