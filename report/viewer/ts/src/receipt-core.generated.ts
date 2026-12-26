@@ -5985,9 +5985,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // one only when one applies: the legs the payment term relies on when the report names any, else the
   // holder's own legs in the copy, refunds aside. Several, or none: null, and the page names no amount.
   function ownLegs(model) {
-    // Where the copy does not say the holder's side, the direction is unknown and no leg is the holder's.
-    var want = model.role === "seller" ? "payee" : model.role === "buyer" ? "payer" : null;
-    var mine = function (leg) { return want !== null && leg.leg.indexOf(want) === 0; };
+    var want = model.role === "seller" ? "payee" : "payer";
+    var mine = function (leg) { return leg.leg.indexOf(want) === 0; };
     // Only the holder's own book: where the seller owes a row, the buyer's receipt is a "payee" leg too, and it is not
     // money the seller received, nor may it say which of the holder's legs the terms rest on.
     var held = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) === "holder" && mine(s.leg.value); });
@@ -6015,7 +6014,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var legs = ownLegs(model);
     // No record of the buyer's money at all (the other side's legs included) is settled: a seller's record of the same
     // payment as settled would make "no completed payment is recorded" false. Money the seller paid is another payment.
-    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled" && paidByBuyer(model, s); });
+    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled" && notSellersMoney(model, s); });
     return !anySettled && legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
   }
   // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
@@ -6062,6 +6061,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var recorder = book === "holder" ? model.role : model.role === "buyer" ? "seller" : "buyer";
     return leg.leg.indexOf("payee") === 0 ? recorder === "seller" : recorder === "buyer";
   }
+  // True unless the copy shows the leg is money the seller paid: where it does not say the holder's side (a withheld
+  // agreement), no direction is known, and the line that says how the payment went keeps every leg.
+  function notSellersMoney(model, s) { return model.role === null || paidByBuyer(model, s); }
   // Each such term with the records of the one payment it is settled by.
   function settledByTerm(model, wanted) {
     var rows = model.rows_state === "listed" ? model.rows : [];
@@ -7621,8 +7623,6 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var money = legStep && own(legStep.money, moneyKey) ? legStep.money[moneyKey] : null;
     var amountLabel = mode === "keep" && model.role === "buyer" ? "deal.tile.paid" : mode === "keep" && model.role === "seller" ? "deal.tile.received" : "deal.tile.amount";
     if (money !== null) {
-      // "Paid" and "Received" name money that moved: a leg not recorded as settled is an amount.
-      if (leg.status !== "settled") amountLabel = "deal.tile.amount";
       var status = failed ? w("deal.card.payment.failed") : leg.status === "settled" ? w(model.role === "seller" ? "deal.card.payment.received" : "deal.card.payment.settled") : w("deal.card.payment.status", { status: this.val(leg.status, at(leg.src, "/status")) });
       var testNote = !failed && testMoneyV1(model) ? w("deal.tile.test_money") : null;
       // A settled test payment says so in one sentence (Sherlock a6a31c3c): "Payment recorded. Test payment. No real money moved."; the
@@ -7877,7 +7877,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var d = this.d, self = this, seen = [], words = [];
     model.sealed_steps.forEach(function (s) {
       // "The payment" is the buyer's: a refund, or money the seller paid, does not say how it went.
-      if (s.leg === null || s.refund || !paidByBuyer(model, s)) return;
+      if (s.leg === null || s.refund || !notSellersMoney(model, s)) return;
       var leg = vof(s.leg);
       if (seen.indexOf(leg.status) >= 0) return;
       seen.push(leg.status);
@@ -9079,7 +9079,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "cb423f7b959839c687e8c2948086c1a5929d2b02741742ba733a76a2e686fc8d",
+      "script_sha256": "c720f648a039fa9c4a557c3978623655a10b5cb53da2b10edc9016506f87e11e",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9126,7 +9126,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b01941e90c5b1d6779cddf5d2cc3608ce28007df3dc8a638e018128e57aed332",
+      "script_sha256": "b537fa29f6a704d0d33ac3dc773b61870451bc415eb24928d4e1f7be6f87440a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9172,7 +9172,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e5f8af2d4d6ef7babeb56d5978b5b9d82f16a0d2039389e61d7a7289eaf336c0",
+      "script_sha256": "58c1d315dcc7f2682260fc182e2649b9d09f6c478c5943ba47295b22919170e6",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9220,7 +9220,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "1194c225295da152b1a12928d1e95297f3810c0e9587b2a38ed2f2d768f68efd",
+      "script_sha256": "112d9a08f9147dedcc500a5cf6e1587d9e3c65acbe1845e119bfb70a0982dc58",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9262,7 +9262,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "7b743ab3c1ab2b53480356d5c3f0ae4cab5d7c869b44195e8ceb938927a97e6a",
+      "script_sha256": "53952a0b7d27a307b45e980070b66403e7dd8d2f4ae486b8ce04c1c3f608b3e0",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

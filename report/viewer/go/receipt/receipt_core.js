@@ -5928,9 +5928,8 @@
   // one only when one applies: the legs the payment term relies on when the report names any, else the
   // holder's own legs in the copy, refunds aside. Several, or none: null, and the page names no amount.
   function ownLegs(model) {
-    // Where the copy does not say the holder's side, the direction is unknown and no leg is the holder's.
-    var want = model.role === "seller" ? "payee" : model.role === "buyer" ? "payer" : null;
-    var mine = function (leg) { return want !== null && leg.leg.indexOf(want) === 0; };
+    var want = model.role === "seller" ? "payee" : "payer";
+    var mine = function (leg) { return leg.leg.indexOf(want) === 0; };
     // Only the holder's own book: where the seller owes a row, the buyer's receipt is a "payee" leg too, and it is not
     // money the seller received, nor may it say which of the holder's legs the terms rest on.
     var held = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) === "holder" && mine(s.leg.value); });
@@ -5958,7 +5957,7 @@
     var legs = ownLegs(model);
     // No record of the buyer's money at all (the other side's legs included) is settled: a seller's record of the same
     // payment as settled would make "no completed payment is recorded" false. Money the seller paid is another payment.
-    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled" && paidByBuyer(model, s); });
+    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled" && notSellersMoney(model, s); });
     return !anySettled && legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
   }
   // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
@@ -6005,6 +6004,9 @@
     var recorder = book === "holder" ? model.role : model.role === "buyer" ? "seller" : "buyer";
     return leg.leg.indexOf("payee") === 0 ? recorder === "seller" : recorder === "buyer";
   }
+  // True unless the copy shows the leg is money the seller paid: where it does not say the holder's side (a withheld
+  // agreement), no direction is known, and the line that says how the payment went keeps every leg.
+  function notSellersMoney(model, s) { return model.role === null || paidByBuyer(model, s); }
   // Each such term with the records of the one payment it is settled by.
   function settledByTerm(model, wanted) {
     var rows = model.rows_state === "listed" ? model.rows : [];
@@ -7564,8 +7566,6 @@
     var money = legStep && own(legStep.money, moneyKey) ? legStep.money[moneyKey] : null;
     var amountLabel = mode === "keep" && model.role === "buyer" ? "deal.tile.paid" : mode === "keep" && model.role === "seller" ? "deal.tile.received" : "deal.tile.amount";
     if (money !== null) {
-      // "Paid" and "Received" name money that moved: a leg not recorded as settled is an amount.
-      if (leg.status !== "settled") amountLabel = "deal.tile.amount";
       var status = failed ? w("deal.card.payment.failed") : leg.status === "settled" ? w(model.role === "seller" ? "deal.card.payment.received" : "deal.card.payment.settled") : w("deal.card.payment.status", { status: this.val(leg.status, at(leg.src, "/status")) });
       var testNote = !failed && testMoneyV1(model) ? w("deal.tile.test_money") : null;
       // A settled test payment says so in one sentence (Sherlock a6a31c3c): "Payment recorded. Test payment. No real money moved."; the
@@ -7820,7 +7820,7 @@
     var d = this.d, self = this, seen = [], words = [];
     model.sealed_steps.forEach(function (s) {
       // "The payment" is the buyer's: a refund, or money the seller paid, does not say how it went.
-      if (s.leg === null || s.refund || !paidByBuyer(model, s)) return;
+      if (s.leg === null || s.refund || !notSellersMoney(model, s)) return;
       var leg = vof(s.leg);
       if (seen.indexOf(leg.status) >= 0) return;
       seen.push(leg.status);

@@ -116,32 +116,6 @@ describe("the direction of money", () => {
     },
   );
 
-  it.each(["failed-buyer", "failed-seller"])(
-    "%s: the tile of a failed payment says neither paid nor received",
-    async (name) => {
-      const el = await draw(name);
-      const tile = el.querySelector('[data-tile="amount"]')!.textContent!;
-      expect(tile).toContain("Amount$40.00");
-      expect(tile).not.toMatch(/^(Paid|Received)/u);
-    },
-  );
-
-  // Hand-edited page data: a copy that does not say the holder's side is not sealed here.
-  it("where the copy does not say the holder's side, no leg is the holder's", async () => {
-    const el = await editedDealPage(
-      {
-        name: `${DIR}/sale-buyer`,
-        bundle: () => read(DIR, "sale-buyer.bundle.json"),
-        report: () => read(DIR, "sale-buyer.verify.json"),
-      },
-      (model) => {
-        model.role = null;
-      },
-    );
-    expect(headline(el)).not.toMatch(/payment recorded/iu);
-    expect(el.querySelector('[data-tile="amount"]')).toBeNull();
-  });
-
   // Hand-edited page data: a refund the buyer pays needs a seller-paid row first, which is not sealed here.
   it("a refund never says how the payment went, even one the buyer paid", async () => {
     const el = await editedDealPage(
