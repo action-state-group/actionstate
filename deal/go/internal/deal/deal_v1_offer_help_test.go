@@ -56,8 +56,8 @@ func TestDealOfferRefusalPointsAtTheHelpThatNamesTheMembers(t *testing.T) {
 		if name == "stated_at" { // the store sets it from the clock (deal/open.go)
 			continue
 		}
-		// Read by this release, written by none of its tools (#3410): refused below.
-		if name == "conversation" || name == "messages" || name == "replaces" {
+		// Read by this release, written by none of its tools (#3410, #3416): refused below.
+		if name == "conversation" || name == "messages" || name == "replaces" || name == "sharing" {
 			continue
 		}
 		if name == "counter_to" {
@@ -72,6 +72,7 @@ func TestDealOfferRefusalPointsAtTheHelpThatNamesTheMembers(t *testing.T) {
 		`"conversation": "` + digest + `"`,
 		`"messages": {"sent": "` + digest + `", "seen": null}`,
 		`"replaces": {"type": "record", "digest_alg": null, "digest": "` + digest + `"}`,
+		`"sharing": [{"row": "s1", "who": {"role": "buyer"}, "what": ["handover"], "until": {"at": "2027-01-01T00:00:00Z"}}]`,
 	} {
 		with := strings.Replace(v1OfferInput, `"role": "buyer",`, `"role": "buyer", `+member+`,`, 1)
 		assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, with)), "conversation", member)
