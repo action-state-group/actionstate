@@ -6,7 +6,6 @@ package pack
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 )
 
@@ -18,21 +17,9 @@ var (
 	preconditions   = []string{"intended_purpose", "classification", "basis", "changes_if", "declared_by", "declared_at"}
 )
 
-// extraKeys is m's keys that are not in known, sorted.
 // euAIActHeading is the heading the obligations layout's default words give
 // (report/viewer contract-report-eu-ai-act.en.json).
 const euAIActHeading = "EU AI Act obligations report"
-
-func extraKeys(m *pyMap, known []string) []string {
-	var extra []string
-	for _, k := range m.keys {
-		if !slices.Contains(known, k) {
-			extra = append(extra, k)
-		}
-	}
-	slices.Sort(extra)
-	return extra
-}
 
 func validatePrecondition(source *pyMap, issues *issueList) {
 	v := source.get("precondition")
@@ -49,7 +36,7 @@ func validatePrecondition(source *pyMap, issues *issueList) {
 			issues.add("precondition.%s must be a non-empty string", key)
 		}
 	}
-	for _, extra := range extraKeys(pre, preconditions) {
+	for _, extra := range unknownKeys(pre, preconditions) {
 		issues.add("precondition.%s is not a precondition member", extra)
 	}
 	if !oneOfValue(pre.get("classification"), classifications) {
@@ -207,7 +194,7 @@ func validateFinding(v any, at string, issues *issueList) {
 			issues.add("%s.finding.%s must be a non-empty string", at, key)
 		}
 	}
-	for _, key := range extraKeys(finding, findingKeys) {
+	for _, key := range unknownKeys(finding, findingKeys) {
 		issues.add("%s.finding.%s is not a finding member (allowed: %s)", at, key, strings.Join(findingKeys, ", "))
 	}
 }
