@@ -332,12 +332,16 @@ def which_return(deals: list[tuple[str, str, str]], named: str) -> int | None:
     marks = [(seller.split()[0].lower(), title.split()[-1].lower(), deal_id[5:13]) for seller, title, deal_id in deals]
     allowed = _NAMING_WORDS | {w for seller, title, _ in deals for w in re.findall(r"[a-z0-9]+", f"{seller} {title}".lower())}
     allowed |= {m[2] for m in marks}
+    text = named.lower().replace("\u2019", "'").replace("n't", " not")
+    if re.search(r"[^a-z0-9\s,.;:!?'-]", text):  # "dock & laptop", "dock/laptop": two things
+        return None
+    phrases = [" ".join(re.findall(r"[a-z0-9]+", title.lower())) for _, title, _ in deals]
     words: set[str] = set()
-    for part in re.split(r"[,.;:!?]+", named.lower().replace("\u2019", "'").replace("n't", " not")):
+    for part in re.split(r"[,.;:!?]+", text):
         said = " " + " ".join(re.findall(r"[a-z0-9]+", part)) + " "
         for modifier in {noun for _, noun, _ in marks}:  # "the laptop dock" names a dock, not a laptop
             for _, noun, _ in marks:
-                if modifier != noun:
+                if modifier != noun and any(f" {modifier} {noun} " in f" {p} " for p in phrases):
                     said = said.replace(f" {modifier} {noun} ", f" {noun} ")
         words |= set(said.split())
     named_kinds = [{m[i] for m in marks} & words for i in range(3)]
@@ -348,10 +352,12 @@ def which_return(deals: list[tuple[str, str, str]], named: str) -> int | None:
 
 
 def which_question(deals: list[tuple[str, str, str]], returned: frozenset[str] = frozenset()) -> str:
-    """The question for a return that does not say which item, naming each of ``deals`` not yet ``returned`` (all, when
-    all are); a deal id only where two read the same."""
+    """The question for a return that does not say which item, naming each of ``deals`` not yet ``returned``, a deal id
+    only where two read the same; when all are returned, that."""
     names = [f"the {title} from {seller}" for seller, title, _ in deals]
-    listed = [n for n, (_, _, d) in enumerate(deals) if d not in returned] or list(range(len(deals)))
+    listed = [n for n, (_, _, d) in enumerate(deals) if d not in returned]
+    if not listed:
+        return "Nothing was returned. Every item bought here was already returned"
     each = [f"{names[n]} (deal {deals[n][2][5:13]})" if names.count(names[n]) > 1 else names[n] for n in listed]
     return f"Nothing was returned. Which one should go back: {', or '.join(each)}? Say which one"
 
