@@ -394,7 +394,11 @@ func runV1Report(c *cobra.Command) (err error) {
 	if err != nil {
 		return err
 	}
-	if notes = v1RowStateNotes(notes, snap.Report.Rows, snap.Report.RestsOn.Counterparty != nil, snap.Payments, snap.PaymentsNotRun); len(notes) > 0 {
+	notes = v1RowStateNotes(notes, snap.Report.Rows, snap.Report.RestsOn.Counterparty != nil, snap.Payments, snap.PaymentsNotRun)
+	if agreementRole(snap.Book.Agreement) == xdealv1.RoleSeller {
+		sellerRowNotes(notes)
+	}
+	if len(notes) > 0 {
 		result["row_notes"] = notes
 	}
 	if withheld, _ := c.Flags().GetBool("withheld"); withheld {
@@ -594,6 +598,34 @@ const personSignatureNote = "No act on this deal carries the person's own signat
 // shopSignedNothingNote is what a row says where the shop keeps no signed records (Sherlock,
 // Muse 3adf6971): it is the person's own record, never a claim the shop left uncontested.
 const shopSignedNothingNote = "Only you have said how this went. The shop keeps no signed records, so no answer from it will appear here."
+
+// buyerSignedNothingNote is that note on the seller's side, where the other side is
+// the buyer (actionstate#3411; Sherlock's words).
+const buyerSignedNothingNote = "Only you have said how this went. No signed records from the buyer are part of this sale, so no answer from them will appear here."
+
+// agreementRole is the holder's side as their agreement record states it.
+func agreementRole(agreement json.RawMessage) string {
+	var rec struct {
+		Payload struct {
+			Body struct {
+				Role string `json:"role"`
+			} `json:"body"`
+		} `json:"payload"`
+	}
+	_ = json.Unmarshal(agreement, &rec)
+	return rec.Payload.Body.Role
+}
+
+// sellerRowNotes gives a seller's row notes the seller's words.
+func sellerRowNotes(notes map[string][]string) {
+	for _, row := range notes {
+		for i, note := range row {
+			if note == shopSignedNothingNote {
+				row[i] = buyerSignedNothingNote
+			}
+		}
+	}
+}
 
 // v1RowStateNotes adds to notes, for each row the report leaves open or
 // unchecked, why: a waiting row (evidencebook#1491) and a payment check that

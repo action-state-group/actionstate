@@ -5673,7 +5673,7 @@
   P.shopUnsignedLines = function (model) {
     if (!model.shop_unsigned) return [];
     var own_ = this.ownPage(model), sfx = own_ ? "" : ".other", out = [];
-    if (own_) out.push(this.p(w("deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" }));
+    if (own_) out.push(this.p(this.say(model, "deal.unsigned"), { class: "cv-rcpt-mood", "data-shop-unsigned": "" }));
     if (model.delivery_from !== null && (model.delivery_from === "shop" ? model.delivery_text !== null || model.delivery_by !== null : model.delivery_by !== null)) {
       // The shop's own date text when the offer carries it (quoted, plain), else the date as this page formats it.
       var date = model.delivery_from === "shop" && model.delivery_text !== null ? this.val(model.delivery_text.value, model.delivery_text.src, "text") : this.dateText(model.delivery_by.value, model.delivery_by.src);
@@ -5683,8 +5683,8 @@
       // The link as the agent recorded it, its own full text shown (the page cannot show it came from the shop), and where
       // it is not on the shop's own site, or that site is not known to this page, a line saying so.
       var url = model.refund_url.value, domain = model.seller !== null && model.seller.domain !== null ? siteName(model.seller.domain.value) : null;
-      var d = this.d, parts = [w("deal.unsigned.refund" + sfx), " ", d.el("a", { href: url, rel: "noopener noreferrer", target: "_blank", "data-shop-refund": "" }, [url])];
-      if (!onSite(url, domain)) parts.push(" ", domain === null ? w("deal.unsigned.link.nosite") : w("deal.unsigned.link.offsite", { site: domain }));
+      var d = this.d, parts = [this.say(model, "deal.unsigned.refund" + sfx), " ", d.el("a", { href: url, rel: "noopener noreferrer", target: "_blank", "data-shop-refund": "" }, [url])];
+      if (!onSite(url, domain)) parts.push(" ", domain === null ? this.say(model, "deal.unsigned.link.nosite") : w("deal.unsigned.link.offsite", { site: domain }));
       out.push(d.el("p", { class: "cv-rcpt-mood", "data-shop-refund-line": "" }, parts));
     }
     return out;
@@ -6305,7 +6305,7 @@
         values.count = theirs.count;
       }
     }
-    var text = unsignedTop !== null ? w(unsignedTop) : verdict.line === "state.not_started" && this.termsOnly(model) ? w("deal.top.terms_recorded") : this.say(model, key + form, values);
+    var text = unsignedTop !== null ? this.say(model, unsignedTop, values) : verdict.line === "state.not_started" && this.termsOnly(model) ? w("deal.top.terms_recorded") : this.say(model, key + form, values);
     var tone = verdict.mood === "done" ? "done" : verdict.mood === "not_as_agreed" ? "against" : "plain";
     var headlineAttrs = { class: "cv-rcpt-headline cv-rcpt-headline--" + tone, "data-top-line": verdict.line, "data-headline": "" };
     // The outcome the headline states, as the issue words it (V7): only where the copy's own facts give one.
@@ -6678,7 +6678,7 @@
     var explain = kind === "agree" ? (model.counterparty_half === "verified" ? "deal.drawer.explain.agree" : model.shop_unsigned ? "deal.drawer.explain.agree.unsigned" + (this.ownPage(model) ? "" : ".other") : "deal.drawer.explain.agree.one") : leg !== null ? "deal.drawer.explain.settle" : dispute !== null ? "deal.drawer.explain.dispute"
       : ruling !== null ? "deal.drawer.explain.ruling" : names !== null ? "deal.drawer.explain.names"
       : (vof(step.statements) || []).length ? (book === "holder" ? (this.ownPage(model) ? "deal.drawer.explain.statement.holder" : "deal.drawer.explain.statement.holder.shared") : "deal.drawer.explain.statement.other") : null;
-    if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [w(explain)]));
+    if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [explain.indexOf("deal.drawer.explain.agree.unsigned") === 0 ? this.say(model, explain) : w(explain)]));
     if (ruling !== null) out.push(this.rulingLine(model, step, ruling));
     // The agreement: both halves, and the checks of one against the other as the verifier reported them.
     if (kind === "agree") out = out.concat(this.halves(model));
@@ -7180,8 +7180,8 @@
       halfRow.stamp = "agent_only";
       halfRow.detail = "agent_only";
       halfRow.badge = null;
-      halfRow.text = w(this.ownPage(model) ? "deal.row.agent_only" : "deal.row.agent_only.other");
-      halfRow.note = w("deal.row.agent_only.note");
+      halfRow.text = this.say(model, this.ownPage(model) ? "deal.row.agent_only" : "deal.row.agent_only.other");
+      halfRow.note = this.say(model, "deal.row.agent_only.note");
       halfRow.stated = false;
       halfRow.quiet = false;
     }
