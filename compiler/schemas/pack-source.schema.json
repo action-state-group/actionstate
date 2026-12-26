@@ -748,6 +748,12 @@
                 "minLength": 1,
                 "pattern": "\\S"
               },
+              "answer": {
+                "description": "Rows of one reason and side that name an answer are alternatives by that name: the side holds one answer whole.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
               "limits": {
                 "type": "object",
                 "minProperties": 1,

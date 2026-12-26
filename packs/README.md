@@ -14,3 +14,6 @@ Two pairs have alike names:
   (`everyday-rules/`) is an after-the-fact report over what was done.
 - `asg/inference` (`inference/`) is the live rules at a model call; `inference-deals` (`inference-deals/`)
   is an after-the-fact report over inference deals.
+
+`dispute-readiness` (`scope: deal`, `evaluator: dispute_readiness`) is read by `deal/go/readiness`; its scripted deals
+are `testdata/dispute-readiness/cases.json`.

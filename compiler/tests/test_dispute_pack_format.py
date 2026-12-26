@@ -46,7 +46,7 @@ class DisputePackFormat(unittest.TestCase):
     def test_a_good_source_passes_both(self):
         limited = row(id="earlier", check="authenticated_or_earlier_purchases", side="merchant", reason="10.4",
                       proves=["authenticated_or_earlier_purchases"], statement="2 purchases, 120 to 365 days before",
-                      limits={"min_prior_purchases": 2, "min_age_days": 120, "max_age_days": 365})
+                      limits={"min_prior_purchases": 2, "min_age_days": 120, "max_age_days": 365}, answer="earlier")
         self.assertEqual(self.both(pack([row(), limited])), ([], []))
 
     def test_each_bad_source_is_refused_by_both(self):
@@ -62,6 +62,7 @@ class DisputePackFormat(unittest.TestCase):
             "get": pack([row(get=None)]),
             "ask": pack([row(ask={"derivation": "d"})]),
             "limits": pack([row(limits={"days": 3})]),
+            "answer": pack([row(answer=" ")]),
             "whole number": pack([row(limits={"min_age_days": 0})]),
         }
         for word, source in cases.items():
@@ -91,7 +92,7 @@ class DisputePackFormat(unittest.TestCase):
     def test_a_sale_pack_takes_none_of_the_new_members(self):
         source = pack_compile.load_source((ROOT / "packs" / "coffee-beans-sale" / "pack-source.yaml").read_text())
         self.assertTrue(deal_pack.validate_deal({**source, "rulebook_edition": "e"}))
-        for key in ("reason", "side", "rule", "rule_text", "get", "limits"):
+        for key in ("reason", "side", "rule", "rule_text", "get", "limits", "answer"):
             bad = copy.deepcopy(source)
             bad["rows"][0][key] = "x"
             with self.subTest(key):
@@ -107,6 +108,14 @@ class DisputePackFormat(unittest.TestCase):
         self.assertNotEqual(compiled["rows"][0]["row_digest"],
                             deal_pack.compiled(pack([row(rule="9.9")]))["rows"][0]["row_digest"])
         self.assertIn("edition test edition", deal_pack.from_deal(source)["requirements"][0]["evidence_rule"])
+
+    def test_an_alternative_row_is_not_required_on_its_own(self):
+        requirement = deal_pack.from_deal(pack([row(answer="refunded")]))["requirements"][0]
+        self.assertEqual(requirement["tier"], "informational")
+        self.assertIn("Part of the answer 'refunded'", requirement["evidence_rule"])
+        self.assertEqual(deal_pack.from_deal(pack())["requirements"][0]["tier"], "must_have")
+        optional = pack([row(check="return_details", proves=["return_details"])])
+        self.assertEqual(deal_pack.from_deal(optional)["requirements"][0]["tier"], "informational")
 
     def test_the_vocabulary_matches_the_schema(self):
         defs = pack_schema.schema()["$defs"]["dispute_readiness"]["properties"]["rows"]["items"]["properties"]

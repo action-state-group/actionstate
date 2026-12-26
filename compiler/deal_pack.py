@@ -56,7 +56,7 @@ TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "evaluator
 ROW_KEYS = {"id", "statement", "tier", "check", "proves", "ask"}
 # A dispute readiness pack (actionstate#3420) has its own members, and every row is recomputed.
 DISPUTE_TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
-DISPUTE_ROW_KEYS = {"id", "statement", "tier", "check", "proves", "reason", "side", "rule", "rule_text", "get", "limits"}
+DISPUTE_ROW_KEYS = {"id", "statement", "tier", "check", "proves", "reason", "side", "rule", "rule_text", "get", "limits", "answer"}
 TIERS = ("recomputed", "judged")
 # What ends a line in Python's str.splitlines; engine/go/pack/compile_deal.go holds the same set.
 LINE_BREAKS = "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"
@@ -163,6 +163,8 @@ def _dispute_row_issues(where, row):
         issues.append(f"{where}.rule_text must be one line, our own summary of the rule")
     if isinstance(row.get("check"), str) and row.get("proves") != [row["check"]]:
         issues.append(f"{where}.proves must be the one fact its check names")
+    if "answer" in row and not _nonempty(row["answer"]):
+        issues.append(f"{where}.answer must be a non-empty string")
     if "limits" not in row:
         return issues
     limits = row["limits"]
@@ -265,10 +267,15 @@ def from_deal(source):
     requirements = []
     for r in source["rows"]:
         if source["evaluator"] == DISPUTE:
+            # No one row of an alternative answer is required on its own.
+            # Nor is the row on how a return was sent: it never blocks.
+            answer = r.get("answer")
+            part = f" Part of the answer '{answer}': one whole answer of this reason and side is enough." if answer else ""
             requirements.append({
-                "id": r["id"], "profile": "outcome", "statement": r["statement"], "tier": "must_have",
+                "id": r["id"], "profile": "outcome", "statement": r["statement"],
+                "tier": "informational" if answer or r["check"] == dispute_readiness.OPTIONAL else "must_have",
                 "evidence_rule": f"Recomputed with no model from the deal's own records: {r['check']}, for reason "
-                                 f"{r['reason']}, {r['side']} side (rule {r['rule']}, edition {source['rulebook_edition']}).",
+                                 f"{r['reason']}, {r['side']} side (rule {r['rule']}, edition {source['rulebook_edition']}).{part}",
                 "forward_verdict": "DETERMINISTIC", "backward_verdict": "DETERMINISTIC"})
             continue
         if r["tier"] == "judged":

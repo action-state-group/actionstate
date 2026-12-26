@@ -108,10 +108,10 @@ func TestAuthenticationOrEarlierPurchases(t *testing.T) {
 		}
 	}
 	at := func(daysBefore int) Purchase {
-		return Purchase{At: paid.Add(-days(daysBefore)), Identifiers: ids(OwnerCardholder)}
+		return Purchase{At: paid.Add(-days(daysBefore)), Described: true, SameCard: true, Identifiers: ids(OwnerCardholder)}
 	}
 	eval := func(auth string, earlier ...Purchase) Answer {
-		f := card(nil)
+		f := card(map[string]State{"purchase_description": Held})
 		f.Authentication, f.Earlier = auth, earlier
 		return Evaluate(p, f, "10.4", "merchant")
 	}
@@ -125,15 +125,31 @@ func TestAuthenticationOrEarlierPurchases(t *testing.T) {
 	unstated.Identifiers = ids("")
 	oneKind := at(15)
 	oneKind.Identifiers = oneKind.Identifiers[:1]
+	undescribed, otherCard, twoDeviceForms := at(15), at(15), at(15)
+	undescribed.Described = false
+	otherCard.SameCard = false
+	twoDeviceForms.Identifiers = []Identifier{twoDeviceForms.Identifiers[0], twoDeviceForms.Identifiers[0]}
+	twoDeviceForms.Identifiers[1].Kind = "device_fingerprint"
 	for name, second := range map[string]Purchase{
 		"too young": at(9), "too old": at(21), "disputed": disputed, "the agent host's": host,
-		"nobody's": unstated, "one identifier": oneKind,
+		"nobody's": unstated, "one identifier": oneKind, "no description": undescribed,
+		"another card": otherCard, "a device id and its fingerprint": twoDeviceForms,
 	} {
 		got := eval("", at(15), second)
 		assert.Equal(t, Missing, got.State, name)
 		assert.Contains(t, got.Rows[0].Say, SayNoAuth, name)
 	}
 	assert.NotContains(t, eval("attempted", at(15)).Rows[0].Say, SayNoAuth)
+
+	bare := card(nil)
+	bare.Earlier = []Purchase{at(10), at(20)}
+	got := Evaluate(p, bare, "10.4", "merchant")
+	assert.Equal(t, Missing, got.State, "this purchase is not described")
+	bare = card(map[string]State{"purchase_description": NotOpened})
+	bare.Earlier = []Purchase{at(10), at(20)}
+	got = Evaluate(p, bare, "10.4", "merchant")
+	assert.Equal(t, NotEvaluable, got.State, "described, and the file does not open it")
+	assert.Contains(t, got.Rows[0].Say, SayNotOpened)
 
 	p.Rows[3].Limits = nil
 	assert.Equal(t, NotEvaluable, eval("", at(15), at(16)).State, "no number is written in code")

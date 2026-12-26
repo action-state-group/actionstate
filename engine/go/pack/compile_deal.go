@@ -30,11 +30,12 @@ var (
 
 	// A dispute readiness pack (actionstate#3420) has its own members, and
 	// every row is recomputed. These are compiler/evaluators/dispute_readiness.py.
-	disputeTopKeys = []string{"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
-	disputeRowKeys = []string{"check", "get", "id", "limits", "proves", "reason", "rule", "rule_text", "side", "statement", "tier"} // sorted
-	disputeReasons = []string{"10.4", "13.1", "13.3", "13.6", "13.7"}
-	disputeSides   = []string{"cardholder", "merchant"}
-	disputeFacts   = []string{
+	disputeTopKeys      = []string{"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
+	disputeOptionalFact = "return_details"
+	disputeRowKeys      = []string{"answer", "check", "get", "id", "limits", "proves", "reason", "rule", "rule_text", "side", "statement", "tier"} // sorted
+	disputeReasons      = []string{"10.4", "13.1", "13.3", "13.6", "13.7"}
+	disputeSides        = []string{"cardholder", "merchant"}
+	disputeFacts        = []string{
 		"attempt_to_resolve", "authenticated_or_earlier_purchases", "cancellation_date", "claim_answered", "credit_due",
 		"credit_issued", "date_received", "delivery_proof", "expected_date_or_address", "item_description",
 		"item_not_received", "limited_policy_shown", "matched_description", "participation_denied",
@@ -93,6 +94,9 @@ func disputeRowIssues(where string, row *pyMap) issueList {
 		if proves, _ := row.get("proves").([]any); len(proves) != 1 || proves[0] != check {
 			issues.add("%s.proves must be the one fact its check names", where)
 		}
+	}
+	if row.has("answer") && !nonempty(row.get("answer")) {
+		issues.add("%s.answer must be a non-empty string", where)
 	}
 	if !row.has("limits") {
 		return issues
@@ -530,10 +534,20 @@ func dealRequirements(source *pyMap) []any {
 		}
 		list := strings.Join(reads, ", ")
 		var rule, forward, backward string
+		tier := "must_have"
 		if isDispute(source) {
 			rule = fmt.Sprintf("Recomputed with no model from the deal's own records: %s, for reason %s, %s side (rule %s, edition %s).",
 				text(r, "check"), text(r, "reason"), text(r, "side"), text(r, "rule"), text(source, "rulebook_edition"))
 			forward, backward = "DETERMINISTIC", "DETERMINISTIC"
+			// How a return was sent never blocks, and no one row of an
+			// alternative answer is required on its own.
+			if text(r, "check") == disputeOptionalFact {
+				tier = "informational"
+			}
+			if r.has("answer") {
+				tier = "informational"
+				rule += fmt.Sprintf(" Part of the answer '%s': one whole answer of this reason and side is enough.", text(r, "answer"))
+			}
 		} else if r.get("tier") == "judged" {
 			model := text(source.get("judge").(*pyMap), "model_id")
 			rule = fmt.Sprintf("Judged by %s from the sale's own records (%s).", model, list)
@@ -547,7 +561,7 @@ func dealRequirements(source *pyMap) []any {
 			rule += "."
 			forward, backward = "DETERMINISTIC", "DETERMINISTIC"
 		}
-		out = append(out, newMap("id", r.get("id"), "profile", "outcome", "statement", r.get("statement"), "tier", "must_have",
+		out = append(out, newMap("id", r.get("id"), "profile", "outcome", "statement", r.get("statement"), "tier", tier,
 			"evidence_rule", rule, "forward_verdict", forward, "backward_verdict", backward))
 	}
 	return out

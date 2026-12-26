@@ -37,7 +37,7 @@ ADMISSION_REFUSALS = REFUSALS.with_name("refusals_admission.json")
 AFTER_THE_FACT_PACKS = ["airline-support-outcomes", "buzz-moderation-rules", "claims-outcomes", "eu-ai-act-obligations",
                         "everyday-rules", "inference-deals",
                         "uk-fca-handbook-obligations"]
-DEAL_PACKS = ["ard-demo-deal-terms", "coffee-beans-sale", "sticker-sale"]
+DEAL_PACKS = ["ard-demo-deal-terms", "coffee-beans-sale", "dispute-readiness", "sticker-sale"]
 ADMISSION_PACKS = ["admission-baseline", "admission-muse-buyer", "admission-node-baseline", "admission-retail",
                    "airline-support-admission", "ard-demo-buyer", "ard-demo-seller", "mesh-admission-base"]
 # Compiled by the Go compiler only (actionstate#2167): no Python writer ever existed for them.

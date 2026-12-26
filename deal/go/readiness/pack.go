@@ -43,6 +43,9 @@ type Row struct {
 	RuleText  string         `json:"rule_text"`
 	Get       string         `json:"get"`
 	Limits    map[string]int `json:"limits"`
+	// Answer names the answer the row is part of. A reason and side needs
+	// every row without one, and every row of any one answer.
+	Answer string `json:"answer"`
 }
 
 // Load reads a compiled pack. The sources' validators are the compilers'
