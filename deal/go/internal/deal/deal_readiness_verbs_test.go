@@ -46,8 +46,11 @@ func TestTheDisputeCommandsFillTheirRows(t *testing.T) {
 	assert.Contains(t, claimed, "you tried to resolve it with the seller first: in your file, you recorded a claim and how you sent it; no answer recorded.")
 
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "message", "--input", writeJSON(t, `{"from":"user","text":"it is unused"}`))
-	dealRun(t, "perform", "--deal", h.dealID, "--act", "return_unused", "--observed", "carrier_scan",
-		"--carrier", "Post", "--tracking", "R123", "--out", filepath.Join(dir, "return.json"))
+	back := []string{"perform", "--deal", h.dealID, "--act", "return_unused", "--observed", "carrier_scan",
+		"--carrier", "Post", "--tracking", "R123", "--out", filepath.Join(dir, "return.json")}
+	assert.Contains(t, v1Err(t, back...), trackingNeedsConfirm)
+	assert.NoFileExists(t, filepath.Join(dir, "return.json"))
+	dealRun(t, append(back, "--confirm")...)
 	checkpointDeals(t)
 	returned := readinessRun(t, "--deal", h.dealID, "--dispute-readiness", "13.7")
 	assert.Contains(t, returned, "how you returned the goods: in your file, as your own record states carrier and tracking; not confirmed by the carrier.")

@@ -467,7 +467,7 @@ capsulectl --profile deal deal statement --deal ID --statement ROW=not_met --rea
 capsulectl --profile deal deal statement --deal ID --cancel-request --out cancel.json
 capsulectl --profile deal deal statement --deal ID --answer-cancel DIGEST=accepted --out answer.json
 capsulectl --profile deal deal note --deal ID --kind message --input msg.json   # the user's own "it is unused", before a return
-capsulectl --profile deal deal perform --deal ID --act return_unused --observed carrier_scan --carrier NAME --tracking NUMBER --out return.json
+capsulectl --profile deal deal perform --deal ID --act return_unused --observed carrier_scan --carrier NAME --tracking NUMBER --confirm --out return.json   # --confirm once they agree
 ```
 
 `msg.json` is `{"from":"user","text":"THEIR WORDS"}`. Record a return once, with

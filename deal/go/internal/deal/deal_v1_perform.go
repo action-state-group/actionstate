@@ -386,6 +386,14 @@ func dealPerformCommand() *cobra.Command {
 			if out == "" {
 				return cli.InputError("--out is required: the file to send, so the output can say which of the person's signatures the act still waits on")
 			}
+			// A tracking number can identify a person and cannot be taken out
+			// of a signed record: it is said before anything is sealed.
+			if confirm, _ := c.Flags().GetBool("confirm"); confirm != (tracking != "") {
+				if confirm {
+					return cli.InputError("--confirm goes with --tracking")
+				}
+				return cli.InputError(trackingNeedsConfirm)
+			}
 			v1ReceiveContext(c)
 			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				st, events, _, err := s.v1ActSession(ctx, dealID)
@@ -448,7 +456,8 @@ func dealPerformCommand() *cobra.Command {
 	cmd.Flags().StringArray("mark", nil, "A named record of the offer that this act is (repeatable)")
 	cmd.Flags().String("remedy-row", "", "Make the act a remedy for this row")
 	cmd.Flags().String("carrier", "", "The carrier's name, as you state it; never read as the carrier's confirmation")
-	cmd.Flags().String("tracking", "", "The shipment's tracking number, as you state it; it is sealed in the record and travels with every copy that carries the record")
+	cmd.Flags().String("tracking", "", "The shipment's tracking number, as you state it; needs --confirm: it stays in the record and goes along with every copy that carries the record, copies made for someone else included")
+	cmd.Flags().Bool("confirm", false, "With --tracking: the person has been told where the number goes and agrees")
 	cmd.Flags().String("answers", "", "On a return or a receipt: the record_id of the other side's return or receipt this one answers")
 	cmd.Flags().String("out", "", "Where to write the file to send (required)")
 	return cmd
@@ -592,3 +601,5 @@ func statementNames(r xdealv1.Record) *xdealv1.StatementNames {
 	}
 	return nil
 }
+
+const trackingNeedsConfirm = "nothing was sealed. A tracking number stays in the record and goes along with every copy that carries the record, copies made for someone else included, and it can identify a person: tell the person, and if they agree run it again with --confirm"
