@@ -1815,6 +1815,55 @@ def test_a_checkout_just_downloaded_is_not_said_to_be_already_at_its_commit(tmp_
     assert again.returncode == 0 and f"origin: already at {tip[:7]}" in again.stdout, again.stdout + again.stderr
 
 
+@pytest.mark.parametrize("name", ["evidencebook-skills", "evidencebook"])
+def test_both_checkouts_are_cloned_without_the_historys_files(mac, name):
+    """#3371: each of the two clones is blobless. (The run after the first clone stops: the stand-in clone is empty.)"""
+    shutil.rmtree(mac.demo / name)
+    out = mac.run()
+    clones = [c for c in mac.calls() if c.startswith("git clone")]
+    assert [c.rsplit("/", 1)[1] for c in clones] == [name], out.stdout + out.stderr
+    assert clones[0].startswith("git clone -q --filter=blob:none ") and "/evidencebook " in clones[0], clones
+
+
+def test_a_blobless_checkout_still_moves_to_a_branch_and_to_a_commit(tmp_path):
+    """#3371: what --update and a ref override do (at_commit), on a checkout cloned without the history's files."""
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+    def git(where, *args):
+        return subprocess.run(["git", "-C", str(where), *args], env=env, check=True, capture_output=True, text=True).stdout.strip()
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    git(origin, "init", "-q", "-b", "main")
+    git(origin, "config", "uploadpack.allowFilter", "true")
+    git(origin, "config", "uploadpack.allowAnySHA1InWant", "true")
+
+    def commit(text):
+        (origin / "f").write_text(text)
+        git(origin, "add", "f")
+        git(origin, "commit", "-q", "-m", text)
+        return git(origin, "rev-parse", "HEAD")
+    first, second = commit("one"), commit("two")
+    text = (HERE / "setup.sh").read_text()
+    at_commit = text[text.index("at_commit() {"):]
+    at_commit = at_commit[:at_commit.index("\n}\n") + 3]
+    script = ('set -eu\nsay() { :; }\nalready() { :; }\nstop() { echo "$*" >&2; exit 1; }\nrun() { "$@"; }\n'
+              f'DEMO={shlex.quote(str(tmp_path / "examples"))}\nORG={shlex.quote("file://" + str(tmp_path))}\n{at_commit}\n'
+              'at_commit origin "$1"\n')
+    checkout = tmp_path / "examples" / "origin"
+
+    def move(ref):
+        done = subprocess.run(["bash", "-c", script, "bash", ref], env=env, capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr
+        return git(checkout, "rev-parse", "HEAD"), (checkout / "f").read_text()
+    assert move("origin/main") == (second, "two")
+    assert git(checkout, "config", "remote.origin.partialclonefilter") == "blob:none"
+    assert move(first) == (first, "one")  # a ref override to an older commit: its files are fetched then
+    git(origin, "checkout", "-q", "-b", "claude/a-branch")
+    third = commit("three")
+    assert move("claude/a-branch") == (third, "three")  # --update to what a branch now holds
+
+
 def test_the_viewers_words_command_is_installed_at_the_sets_npm_version_and_only_once(mac):
     shutil.rmtree(mac.demo / "viewer-words")
     run = mac.run()

@@ -287,7 +287,8 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit, or with --main at main or the ref ARD_EVIDENCEBOOK_REF names) ..."; else say "  Downloading $name ..."; fi
     DOING="downloading $name"
     # evidencebook-skills now lives in evidencebook (its examples/ folder); the checkout keeps its folder name
-    run git clone -q "$ORG/$([ "$name" = evidencebook-skills ] && echo evidencebook || echo "$name")" "$dir"
+    # blobless (#3371): the history's files are fetched when a checkout needs them, not all 1.7 GB up front, twice
+    run git clone -q --filter=blob:none "$ORG/$([ "$name" = evidencebook-skills ] && echo evidencebook || echo "$name")" "$dir"
   fi
   if [ "$name" = evidencebook-skills ]; then  # a checkout from before the move: the same history, a new address
     case $(git -C "$dir" config --get remote.origin.url 2>/dev/null) in
