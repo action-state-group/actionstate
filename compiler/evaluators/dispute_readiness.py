@@ -33,3 +33,6 @@ FACTS = (
 )
 # The whole numbers a row's `limits` may carry, so an eligibility number is read from the pack, never written in code.
 LIMITS = ("max_age_days", "min_age_days", "min_matching_identifiers", "min_prior_purchases")
+
+# Asked of a return that was sent, and never a reason for a side to be missing.
+OPTIONAL = "return_details"

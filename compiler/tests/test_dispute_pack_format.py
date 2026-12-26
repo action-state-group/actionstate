@@ -114,6 +114,8 @@ class DisputePackFormat(unittest.TestCase):
         self.assertEqual(requirement["tier"], "informational")
         self.assertIn("Part of the answer 'refunded'", requirement["evidence_rule"])
         self.assertEqual(deal_pack.from_deal(pack())["requirements"][0]["tier"], "must_have")
+        optional = pack([row(check="return_details", proves=["return_details"])])
+        self.assertEqual(deal_pack.from_deal(optional)["requirements"][0]["tier"], "informational")
 
     def test_the_vocabulary_matches_the_schema(self):
         defs = pack_schema.schema()["$defs"]["dispute_readiness"]["properties"]["rows"]["items"]["properties"]

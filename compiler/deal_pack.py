@@ -268,11 +268,12 @@ def from_deal(source):
     for r in source["rows"]:
         if source["evaluator"] == DISPUTE:
             # No one row of an alternative answer is required on its own.
+            # Nor is the row on how a return was sent: it never blocks.
             answer = r.get("answer")
             part = f" Part of the answer '{answer}': one whole answer of this reason and side is enough." if answer else ""
             requirements.append({
                 "id": r["id"], "profile": "outcome", "statement": r["statement"],
-                "tier": "informational" if answer else "must_have",
+                "tier": "informational" if answer or r["check"] == dispute_readiness.OPTIONAL else "must_have",
                 "evidence_rule": f"Recomputed with no model from the deal's own records: {r['check']}, for reason "
                                  f"{r['reason']}, {r['side']} side (rule {r['rule']}, edition {source['rulebook_edition']}).{part}",
                 "forward_verdict": "DETERMINISTIC", "backward_verdict": "DETERMINISTIC"})

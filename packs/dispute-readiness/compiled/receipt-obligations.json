@@ -125,7 +125,7 @@
       "id": "r13_3_cardholder_return_details",
       "profile": "outcome",
       "statement": "The file says how the return was sent",
-      "tier": "must_have",
+      "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: return_details, for reason 13.3, cardholder side (rule 11.11.4.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
       "backward_verdict": "DETERMINISTIC"
@@ -197,7 +197,7 @@
       "id": "r13_7_cardholder_return_details",
       "profile": "outcome",
       "statement": "The file says how the goods were returned",
-      "tier": "must_have",
+      "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: return_details, for reason 13.7, cardholder side (rule 11.11.8.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
       "backward_verdict": "DETERMINISTIC"

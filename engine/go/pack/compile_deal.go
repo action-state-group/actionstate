@@ -30,11 +30,12 @@ var (
 
 	// A dispute readiness pack (actionstate#3420) has its own members, and
 	// every row is recomputed. These are compiler/evaluators/dispute_readiness.py.
-	disputeTopKeys = []string{"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
-	disputeRowKeys = []string{"answer", "check", "get", "id", "limits", "proves", "reason", "rule", "rule_text", "side", "statement", "tier"} // sorted
-	disputeReasons = []string{"10.4", "13.1", "13.3", "13.6", "13.7"}
-	disputeSides   = []string{"cardholder", "merchant"}
-	disputeFacts   = []string{
+	disputeTopKeys      = []string{"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
+	disputeOptionalFact = "return_details"
+	disputeRowKeys      = []string{"answer", "check", "get", "id", "limits", "proves", "reason", "rule", "rule_text", "side", "statement", "tier"} // sorted
+	disputeReasons      = []string{"10.4", "13.1", "13.3", "13.6", "13.7"}
+	disputeSides        = []string{"cardholder", "merchant"}
+	disputeFacts        = []string{
 		"attempt_to_resolve", "authenticated_or_earlier_purchases", "cancellation_date", "claim_answered", "credit_due",
 		"credit_issued", "date_received", "delivery_proof", "expected_date_or_address", "item_description",
 		"item_not_received", "limited_policy_shown", "matched_description", "participation_denied",
@@ -539,6 +540,10 @@ func dealRequirements(source *pyMap) []any {
 				text(r, "check"), text(r, "reason"), text(r, "side"), text(r, "rule"), text(source, "rulebook_edition"))
 			forward, backward = "DETERMINISTIC", "DETERMINISTIC"
 			// No one row of an alternative answer is required on its own.
+			// Nor is the row on how a return was sent: it never blocks.
+			if text(r, "check") == disputeOptionalFact {
+				tier = "informational"
+			}
 			if r.has("answer") {
 				tier = "informational"
 				rule += fmt.Sprintf(" Part of the answer '%s': one whole answer of this reason and side is enough.", text(r, "answer"))
