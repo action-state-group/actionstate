@@ -2003,6 +2003,23 @@ def test_go_origin_believes_a_missing_go_mod_only_from_a_whole_fetch(monkeypatch
         assert filtered == [True, False] and not answers
 
 
+@pytest.mark.parametrize("first", [subprocess.TimeoutExpired("go", 150),
+                                   subprocess.CompletedProcess([], 1, "", "git fetch: exit status 128: unexpected EOF")])
+def test_go_origin_cannot_compare_when_the_retry_could_not_fetch_go_mod(monkeypatch, first):
+    missing = subprocess.CompletedProcess([], 1, "", "go: m@v9: invalid version: missing go.mod at revision v9")
+    answers = [first, missing]
+
+    def run(*args, **kwargs):
+        answer = answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(rsd.subprocess, "run", run)
+    with pytest.raises(rsd.Cannot, match="missing go.mod"):
+        rsd.go_origin("example.com/r", "v1.0.0")
+
+
 def test_go_origin_cannot_compare_under_a_broken_git_setting(monkeypatch):
     monkeypatch.setenv("GIT_CONFIG_COUNT", "bad")
     with pytest.raises(rsd.Cannot, match="GIT_CONFIG_COUNT"):

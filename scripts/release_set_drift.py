@@ -232,10 +232,11 @@ def go_origin(module: str, version: str) -> tuple[str, str]:
         refused = any(v in why for v in GO_REFUSALS) and not any(f in why for f in READ_FAILURES)
         # Go reads any failed `git cat-file` as a file that is not there, a blob not fetched on demand included,
         # so a missing go.mod is a verdict only from a whole fetch.
-        unfetched = attempt == 1 and refused and "missing" in why and "go.mod" in why
-        if unfetched:
-            env = whole
-        elif r.returncode == 0 or refused or attempt == 2:
+        if env is not whole and refused and "missing" in why and "go.mod" in why:
+            env, refused = whole, False  # no verdict: ask again whole, and a second attempt leaves none
+            if attempt == 1:
+                continue
+        if r.returncode == 0 or refused or attempt == 2:
             break
     if r.returncode != 0:
         # Go words its verdicts on a version this way, and wraps a failed git or network read in the same words, so a
