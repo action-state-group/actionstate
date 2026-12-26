@@ -1,7 +1,9 @@
 package deal
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"slices"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
@@ -13,8 +15,8 @@ const trackingNotShared = "This copy was not written. A record in it holds a tra
 
 // v1GateTracking refuses a copy for someone other than the other side that
 // carries a tracking number a record holds, unless the person said yes. It
-// reads the bytes that would be written, by structure: a "tracking" member
-// with a value, wherever a record sits in them.
+// reads the bytes that would be written, by structure, wherever a record sits
+// in them and however it is carried.
 func v1GateTracking(c *cobra.Command, data []byte) error {
 	if with, _ := c.Flags().GetBool(includeTrackingFlag); with {
 		return nil
@@ -29,12 +31,18 @@ func v1GateTracking(c *cobra.Command, data []byte) error {
 	return nil
 }
 
-// holdsTracking is whether v has a "tracking" member with a value.
+// holdsTracking is whether v holds a perform record that states a tracking
+// number: a "body" with its act and a "tracking" value. A bundle carries its
+// records' payloads as base64url, so a string that decodes to JSON is read
+// too. A member of that name anywhere else is someone's own word.
 func holdsTracking(v any) bool {
 	switch t := v.(type) {
 	case map[string]any:
-		if s, ok := t["tracking"].(string); ok && s != "" {
-			return true
+		if body, ok := t["body"].(map[string]any); ok {
+			act, _ := body["act"].(string)
+			if number, _ := body["tracking"].(string); act != "" && number != "" {
+				return true
+			}
 		}
 		for _, member := range t {
 			if holdsTracking(member) {
@@ -42,10 +50,12 @@ func holdsTracking(v any) bool {
 			}
 		}
 	case []any:
-		for _, member := range t {
-			if holdsTracking(member) {
-				return true
-			}
+		return slices.ContainsFunc(t, holdsTracking)
+	case string:
+		raw, err := base64.RawURLEncoding.DecodeString(t)
+		var inner any
+		if err == nil && json.Unmarshal(raw, &inner) == nil {
+			return holdsTracking(inner)
 		}
 	}
 	return false

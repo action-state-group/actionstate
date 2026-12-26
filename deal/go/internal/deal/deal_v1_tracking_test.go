@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/base64"
 	"path/filepath"
 	"testing"
 
@@ -12,12 +13,13 @@ import (
 func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 	h, adj := adjudicatedDeal(t)
 	dir := t.TempDir()
-	// The seller's receipt states it; the buyer holds that record, so the
+	// The receipt states no row, so only its encoded payload carries it in the
+	// seller's shared copies. The seller's receipt states it; the buyer holds that record, so the
 	// buyer's copies carry it. A number JSON escapes is found as well.
 	h.seller.act(t)
 	receipt := filepath.Join(dir, "receipt.json")
 	dealRun(t, "perform", "--deal", h.dealID, "--act", "return_received_unused", "--observed", "carrier_scan",
-		"--carrier", "Post", "--tracking", `R"1\2`, "--statement", "paid_as_agreed=met", "--confirm", "--out", receipt)
+		"--carrier", "Post", "--tracking", `R"1\2`, "--confirm", "--out", receipt)
 	checkpointDeals(t)
 	h.buyer.act(t)
 	dealRun(t, "receive", receipt)
@@ -44,4 +46,11 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 	h.buyer.act(t)
 	dealRun(t, append(respond, "--include-tracking-numbers")...)
 	assert.FileExists(t, answer)
+}
+
+func TestOnlyARecordsOwnTrackingNumberCounts(t *testing.T) {
+	record := []byte(`{"body":{"act":"return_unused","tracking":"R1"}}`)
+	assert.True(t, holdsTracking(map[string]any{"payloads": []any{base64.RawURLEncoding.EncodeToString(record)}}))
+	// An offer's own term of that name is no number.
+	assert.False(t, holdsTracking(map[string]any{"owed": map[string]any{"tracking": "required"}}))
 }
