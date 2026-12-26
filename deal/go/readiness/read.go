@@ -397,7 +397,8 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	// carrier cannot take one.
 	if f.Held["return_made"] == Held && f.Held["return_details"] != Held {
 		f.Held["return_details"] = Unseen
-		f.Why["return_details"] = "the return is recorded without them, and nothing can add them to it"
+		f.Notes["return_details"] = "the return is recorded without them, and nothing can add them to it"
+		f.Gets["return_details"] = "the carrier, the tracking number and the day the seller received the return"
 	}
 	// Without a key of the seller's, no answer of theirs can arrive.
 	if agreement.Role == xdealv1.RoleBuyer && agreement.CounterpartyKey.V == nil && f.Held["attempt_to_resolve"] != Held {

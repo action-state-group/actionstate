@@ -391,6 +391,20 @@ func TestAnAnsweredClaimAndAReturnWithoutItsCarrier(t *testing.T) {
 		sealed(xdealv1.RoleBuyer, "back", &xdealv1.PerformBody{Act: "return_unused"}),
 	})
 	assert.Equal(t, Unseen, f.Held["return_details"])
-	assert.Contains(t, f.Why["return_details"], "recorded without them")
+	f.Rails = []string{"card"}
+	pack, err := Embedded()
+	require.NoError(t, err)
+	for _, reason := range []string{"13.3", "13.7"} {
+		found := false
+		for _, r := range Evaluate(pack, f, reason, "cardholder").Rows {
+			if strings.HasSuffix(r.ID, "_return_details") {
+				found = true
+				assert.Equal(t, NotEvaluable, r.Verdict)
+				assert.Contains(t, r.Say, "recorded without them")
+				assert.Equal(t, "the carrier, the tracking number and the day the seller received the return", r.Get)
+			}
+		}
+		assert.True(t, found, reason)
+	}
 	assert.Equal(t, "say it in a claim on this deal, with how you reached the seller", f.Gets["attempt_to_resolve"], "no key of the seller's")
 }
