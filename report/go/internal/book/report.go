@@ -430,7 +430,11 @@ func reportCommands() *cobra.Command {
 		} else if err != nil {
 			return err
 		}
-		result.ReaderNotice = sayOlderReaders(c, raw)
+		// An invalid bundle's diagnostic page gets no notice: it would say the
+		// file is not invalid.
+		if page.Verdict != "INVALID" {
+			result.ReaderNotice = sayOlderReaders(c, append([][]byte{raw}, carriedReceipts(view.Receipts, page.IgnoredReceipts)...)...)
+		}
 		if sealProfile != nil {
 			// The page is on disk from here on: a failure sealing it still
 			// reports the page, so the caller never loses it.

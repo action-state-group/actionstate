@@ -473,5 +473,7 @@ func (s *dealSession) shareTermsResult(c *cobra.Command, dealID string, events [
 	if err != nil {
 		return err
 	}
-	return cli.Output(c, map[string]any{"deal_id": dealID, "record_id": chosen.RecordID, "bundle": out, "share": share, "state": state})
+	result := map[string]any{"deal_id": dealID, "record_id": chosen.RecordID, "bundle": out, "share": share, "state": state}
+	addReaderNotice(c, result, encoded)
+	return cli.Output(c, result)
 }

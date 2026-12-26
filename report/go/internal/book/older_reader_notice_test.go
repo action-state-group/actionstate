@@ -3,11 +3,17 @@ package book
 import (
 	"encoding/base64"
 	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -24,7 +30,7 @@ func TestOlderReaderNoticeAsksEveryBundleInside(t *testing.T) {
 		raw, err := json.Marshal(statedLeaf(leaf))
 		require.NoError(t, err)
 		b := statedLeaf("cll-02")
-		b["records"] = []any{map[string]any{"payload": base64.StdEncoding.EncodeToString(raw)}}
+		b["records"] = []any{map[string]any{"payload": base64.RawURLEncoding.EncodeToString(raw)}}
 		return b
 	}
 	assert.Equal(t, newerFormatNotice, olderReaderNotice(statedLeaf("mmr-profile-01")))
@@ -90,4 +96,109 @@ func TestBookFilesWarnAboutOlderReaders(t *testing.T) {
 		assert.NotContains(t, stderr, newerFormatNotice)
 		assert.NotContains(t, stdout, "reader_notice")
 	})
+}
+
+// The notice says the file is not invalid, so a page of an invalid bundle does
+// not carry it.
+func TestADiagnosticPageOfAnInvalidBundleGetsNoNotice(t *testing.T) {
+	tampered := rewriteBundle(t, "../../testdata/derived-report/bundle.json", func(value map[string]interface{}) {
+		record := value["records"].([]interface{})[0].(map[string]interface{})
+		record["signature"] = strings.Repeat("0", len(record["signature"].(string)))
+	})
+	stdout, stderr, err := invokeSplit(t, "report", "build", "--bundle", tampered, "--card", "outcome", "--diagnostic", "--out", filepath.Join(t.TempDir(), "report.html"))
+	require.ErrorIs(t, err, cli.ErrBundleInvalid)
+	assert.Contains(t, stdout, `"page":"diagnostic"`)
+	assert.Contains(t, stdout, `"verdict":"INVALID"`)
+	assert.NotContains(t, stdout+stderr, newerFormatNotice)
+}
+
+// A report in the older format can carry deal receipts in the newer one.
+func TestTheNoticeReadsTheReceiptsAPageCarries(t *testing.T) {
+	newer, err := json.Marshal(statedLeaf("mmr-profile-01"))
+	require.NoError(t, err)
+	older, err := json.Marshal(statedLeaf("cll-02"))
+	require.NoError(t, err)
+	receipts := &report.Receipts{Deals: []report.Receipt{{Exchange: "a", Bundle: string(newer)}, {Exchange: "b", Held: true}}}
+	say := func(ignored ...string) string {
+		c := &cobra.Command{}
+		c.SetErr(io.Discard)
+		return sayOlderReaders(c, append([][]byte{older}, carriedReceipts(receipts, ignored)...)...)
+	}
+	assert.Equal(t, newerFormatNotice, say())
+	assert.Empty(t, say("a"), "an ignored receipt is not on the page")
+	assert.Empty(t, carriedReceipts(nil, nil))
+}
+
+// fileWritersWithoutNotice are the functions that write a file or print bytes
+// and say no notice, each with its reason. A new writer fails the test below
+// until it says the notice or is listed here.
+var fileWritersWithoutNotice = map[string]string{
+	"book.go requestCommand":               "a request, no bundle",
+	"book.go respondCommand":               "a reply: who asks under evidence-interop/3 has a reader that knows the format",
+	"booklog.go save":                      "the migration's own state",
+	"card.go cardRegisterCommand":          "a card registration, no bundle",
+	"history_check.go historyCheckCommand": "a verdict on stdout",
+	"holder_pages.go holderPageCommand":    "the holder's own page, no bundle",
+	"recordkey.go recordKeyCommands":       "a key file",
+	"report_receipts.go dealVerify":        "temporary: only this process reads it",
+	"window_cmd.go windowCommands":         "a window chain, no bundle",
+}
+
+// Every function that writes bytes out says the older reader notice or states
+// why its file needs none, so a new command cannot write a bundle silently.
+func TestEveryFileWriterSaysTheNoticeOrWhyNot(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	require.NoError(t, err)
+	excused := map[string]bool{}
+	for _, path := range files {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		require.NoError(t, err)
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Body == nil {
+				continue
+			}
+			writes, says := false, false
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok {
+					return true
+				}
+				switch calledName(call.Fun) {
+				case "AtomicFile", "WriteFile", "writeNewFile", "writeNewFileAfter", "OutOrStdout().Write":
+					writes = true
+				case "sayOlderReaders", "addReaderNotice", "olderReaderNotice":
+					says = true
+				}
+				return true
+			})
+			name := path + " " + fn.Name.Name
+			reason, listed := fileWritersWithoutNotice[name]
+			excused[name] = listed && writes && !says
+			if writes && !says {
+				assert.NotEmpty(t, reason, "%s writes a file: say the older reader notice when it can hold a bundle, or list why not", name)
+			}
+		}
+	}
+	for name := range fileWritersWithoutNotice {
+		assert.True(t, excused[name], "%s is listed and needs no excuse any more", name)
+	}
+}
+
+// calledName is the function a call names, without its package or receiver;
+// a Write is named only on the command's output.
+func calledName(fun ast.Expr) string {
+	switch f := fun.(type) {
+	case *ast.Ident:
+		return f.Name
+	case *ast.SelectorExpr:
+		if on, ok := f.X.(*ast.CallExpr); ok && f.Sel.Name == "Write" {
+			return calledName(on.Fun) + "().Write"
+		}
+		return f.Sel.Name
+	}
+	return ""
 }

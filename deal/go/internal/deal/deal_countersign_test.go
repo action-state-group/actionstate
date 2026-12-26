@@ -128,6 +128,9 @@ func TestDealCountersignAttachesAndRendersTheSigner(t *testing.T) {
 	directory := countersignerDirectoryFile(t, "Example Countersigner", signerKey)
 
 	attached := dealRun(t, "countersign", "--deal", dealID, "--bundle", bundlePath, "--entry", writeEntry(t, entry), "--directory", directory)
+	assert.Equal(t, newerFormatNotice, attached["reader_notice"], "the bundle was written again")
+	onlyRead := dealRun(t, "countersign", "--deal", dealID, "--bundle", bundlePath, "--directory", directory)
+	assert.NotContains(t, onlyRead, "reader_notice", "no file written, no notice")
 	assert.Equal(t, true, attached["attached"])
 	view := asView(t, attached["countersign"])
 	assert.Equal(t, "countersigned", view.Rung)

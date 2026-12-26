@@ -12,11 +12,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
+	"github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
@@ -1856,8 +1858,8 @@ func olderReaderNotice(value any) string {
 	case []any:
 		inside = v
 	case string:
-		// "eyJ" is how the base64 of a JSON object starts.
-		if raw, err := base64.StdEncoding.DecodeString(v); strings.HasPrefix(v, "eyJ") && err == nil {
+		// The store's encoding of a payload; "eyJ" is how a JSON object starts in it.
+		if raw, err := base64.RawURLEncoding.DecodeString(v); strings.HasPrefix(v, "eyJ") && err == nil {
 			var decoded any
 			if json.Unmarshal(raw, &decoded) == nil {
 				inside = []any{decoded}
@@ -1872,16 +1874,32 @@ func olderReaderNotice(value any) string {
 	return ""
 }
 
-// sayOlderReaders prints that notice, once a file with bundle is written, and
+// sayOlderReaders prints that notice, once a file with bundles is written, and
 // returns it for the command's result.
-func sayOlderReaders(c *cobra.Command, bundle []byte) string {
-	var value any
-	if json.Unmarshal(bundle, &value) != nil {
-		return ""
+func sayOlderReaders(c *cobra.Command, bundles ...[]byte) string {
+	for _, bundle := range bundles {
+		var value any
+		if json.Unmarshal(bundle, &value) != nil {
+			continue
+		}
+		if notice := olderReaderNotice(value); notice != "" {
+			fmt.Fprintln(c.ErrOrStderr(), notice)
+			return notice
+		}
 	}
-	notice := olderReaderNotice(value)
-	if notice != "" {
-		fmt.Fprintln(c.ErrOrStderr(), notice)
+	return ""
+}
+
+// carriedReceipts are the receipt bundles a report page carries: those of
+// receipts but the ones it ignored.
+func carriedReceipts(receipts *report.Receipts, ignored []string) (bundles [][]byte) {
+	if receipts == nil {
+		return nil
 	}
-	return notice
+	for _, r := range receipts.Deals {
+		if r.Bundle != "" && !slices.Contains(ignored, r.Exchange) {
+			bundles = append(bundles, []byte(r.Bundle))
+		}
+	}
+	return bundles
 }

@@ -149,8 +149,8 @@ func olderReaderNotice(value any) string {
 	case []any:
 		inside = v
 	case string:
-		// "eyJ" is how the base64 of a JSON object starts.
-		if raw, err := base64.StdEncoding.DecodeString(v); strings.HasPrefix(v, "eyJ") && err == nil {
+		// The store's encoding of a payload; "eyJ" is how a JSON object starts in it.
+		if raw, err := base64.RawURLEncoding.DecodeString(v); strings.HasPrefix(v, "eyJ") && err == nil {
 			var decoded any
 			if json.Unmarshal(raw, &decoded) == nil {
 				inside = []any{decoded}
