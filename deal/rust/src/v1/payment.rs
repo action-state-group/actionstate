@@ -369,13 +369,13 @@ pub fn payment_check(input: &PaymentInput) -> Result<PaymentResult, Error> {
 /// `""`; `None` when the member is not an object, spells one of these
 /// otherwise (Go's `exactObject`, evidencebook#559), or holds one that is
 /// not a string (Go's unmarshal fails).
-struct Member {
+pub(crate) struct Member {
     leg: String,
     sealer_role: String,
-    terms_ref: String,
+    pub(crate) terms_ref: String,
 }
 
-fn member_of(v: &Value) -> Option<Member> {
+pub(crate) fn member_of(v: &Value) -> Option<Member> {
     if v.is_null() {
         return Some(Member {
             leg: String::new(),

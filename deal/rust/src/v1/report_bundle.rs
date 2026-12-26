@@ -10,15 +10,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
-use super::book::verify_book;
+use super::book::{verify_book, BookRead};
 use super::check::{check, check_text, record_digest, stage_err};
 use super::exact::{exact_object, Spec};
 use super::gotime;
 use super::names::*;
 use super::record::{decode, Body};
-use super::report::{ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR};
+use super::report::{ReportRow, ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR};
 use super::report_verify::{verify_report, ReportRead, STAGE_REPORT};
-use super::sent::verify_sent;
+use super::payment::member_of;
+use super::sent::{verify_sent, SETTLEMENT_MEMBER};
 use super::start::STATE_STARTED;
 use super::types::{AgreeBody, Null, Seller};
 use crate::keys::commit_text;
@@ -417,6 +418,8 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
     }
     let mut sides: BTreeMap<&str, &str> = BTreeMap::new();
     let mut counterpart_log = String::new();
+    // Each relied-on record by its digest, with its pair's id and terms leg.
+    let mut carried: BTreeMap<String, (BookRead, String)> = BTreeMap::new();
     for (id, pair) in &relied_on {
         let b = verify_book(&to_bytes(pair)?)?;
         if &b.record_id != id {
@@ -468,6 +471,16 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
             counterpart_log = b.log_id.clone();
         }
         sides.insert(id, side);
+        let terms_ref = pair
+            .get("record")
+            .and_then(|record| record.get(SETTLEMENT_MEMBER))
+            .and_then(member_of)
+            .map(|m| m.terms_ref)
+            .unwrap_or_default();
+        carried.insert(b.digest.clone(), (b, terms_ref));
+    }
+    if listed {
+        verify_unchecked_legs(&carried, &r.rows)?;
     }
     if !listed {
         return Ok(read);
@@ -498,6 +511,68 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
         }
     }
     Ok(read)
+}
+
+/// The checks of the relied-on refunds and remedy payments, which the payment
+/// check read none of (actionstate#3473; Go `verifyUncheckedLegs`): a refund
+/// reverses a payment leg the copy carries, of its signer's own book and the
+/// same terms leg, and a remedy names a row of the report. A row that a refund
+/// states or is a remedy for relied on it before this rule and is not held to
+/// it.
+fn verify_unchecked_legs(
+    carried: &BTreeMap<String, (BookRead, String)>,
+    rows: &[ReportRow],
+) -> Result<(), Error> {
+    let by_id: BTreeMap<&str, &(BookRead, String)> = carried
+        .values()
+        .map(|c| (c.0.record_id.as_str(), c))
+        .collect();
+    for row in rows {
+        for src in &row.relied_on {
+            let Some((leg, terms_ref)) = by_id.get(src.record.as_str()).copied() else {
+                continue;
+            };
+            let Body::Settle(body) = &leg.record.body else {
+                continue;
+            };
+            if let Some(remedy) = &body.remedy_for {
+                if !rows.iter().any(|r| r.id == remedy.row) {
+                    return Err(bad(format!(
+                        "relied_on {} is a remedy for {:?}, which is no row of the report",
+                        leg.record_id, remedy.row
+                    )));
+                }
+            }
+            let Some(reverses) = &body.reverses else {
+                continue;
+            };
+            if body.remedy_for.as_ref().is_some_and(|r| r.row == row.id)
+                || body.statements.iter().any(|s| s.row == row.id)
+            {
+                continue;
+            }
+            let refused = || {
+                bad(format!(
+                    "the refund {} reverses {}, which this copy does not carry as a payment leg of the same side",
+                    leg.record_id, reverses.digest
+                ))
+            };
+            let Some((target, paid_ref)) = carried.get(&reverses.digest) else {
+                return Err(refused());
+            };
+            if target.key_id != leg.key_id || target.log_id != leg.log_id {
+                return Err(refused());
+            }
+            match &target.record.body {
+                Body::Settle(t) if t.reverses.is_none() && t.remedy_for.is_none() => {}
+                _ => return Err(refused()),
+            }
+            if terms_ref.is_empty() || terms_ref != paid_ref {
+                return Err(refused());
+            }
+        }
+    }
+    Ok(())
 }
 
 fn to_bytes(v: &Value) -> Result<Vec<u8>, Error> {

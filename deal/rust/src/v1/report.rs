@@ -492,7 +492,86 @@ fn payment_legs(b: &StatusBooks, rb: &RowBooks) -> Result<BTreeMap<String, Vec<R
             };
             refs.push(*rf);
         }
+        refs.extend(unchecked_legs(b, rb, &held, res)?);
         out.insert(row.clone(), refs);
+    }
+    Ok(out)
+}
+
+/// The refunds and remedy payments a row's payment check lists in
+/// `not_checked` that the row relies on too (actionstate#3473), in that order
+/// (Go `uncheckedLegs`). A refund is listed only when it reverses a payment
+/// leg of its signer's own book that the check read, or that one it read
+/// supersedes; that leg is listed with it. A remedy payment is listed only
+/// when it names a row of the agreed terms.
+fn unchecked_legs(
+    b: &StatusBooks,
+    rb: &RowBooks,
+    held: &BTreeMap<String, RecRef>,
+    res: &super::status_value::PaymentResult,
+) -> Result<Vec<RecRef>, Error> {
+    let settle = |rf: RecRef| -> Option<&SettleBody> {
+        let recs = match rf.book {
+            BookKind::Own => &rb.own,
+            _ => &rb.counterpart,
+        };
+        match &recs[rf.i].record.body {
+            Body::Settle(s) => Some(s),
+            _ => None,
+        }
+    };
+    let Body::Propose(offer) = &b.offer.body else {
+        return Err(report_err("the offer is not a propose".to_string()));
+    };
+    // A leg the check read, or one such a leg supersedes, by its book.
+    let mut paid: Vec<RecRef> = Vec::new();
+    for d in res.checked_over.iter().skip(1) {
+        let mut rf = held[d];
+        while !paid.iter().any(|p| p.book == rf.book && p.i == rf.i) {
+            paid.push(rf);
+            let Some(older) = settle(rf)
+                .and_then(|s| s.supersedes.as_ref())
+                .and_then(|r| held.get(&r.digest))
+            else {
+                break;
+            };
+            if older.book != rf.book {
+                break;
+            }
+            rf = *older;
+        }
+    }
+    let mut out = Vec::new();
+    for d in &res.not_checked {
+        let Some(&rf) = held.get(d) else {
+            return Err(report_err(format!(
+                "the payment check lists record {d}, which the books given do not hold"
+            )));
+        };
+        let Some(body) = settle(rf) else {
+            return Err(report_err(format!(
+                "the payment check lists record {d}, which is no settle"
+            )));
+        };
+        if let Some(remedy) = &body.remedy_for {
+            if !offer.terms_rows.rows.iter().any(|r| r.id == remedy.row) {
+                continue;
+            }
+        }
+        if let Some(reverses) = &body.reverses {
+            let Some(&target) = held.get(&reverses.digest) else {
+                continue;
+            };
+            if target.book != rf.book || !paid.iter().any(|p| p.book == target.book && p.i == target.i)
+            {
+                continue;
+            }
+            match settle(target) {
+                Some(t) if t.reverses.is_none() && t.remedy_for.is_none() => out.push(target),
+                _ => continue,
+            }
+        }
+        out.push(rf);
     }
     Ok(out)
 }

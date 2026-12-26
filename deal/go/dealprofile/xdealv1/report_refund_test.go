@@ -3,6 +3,7 @@ package xdealv1
 import (
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"slices"
 	"testing"
 
@@ -114,6 +115,47 @@ func TestARefundThatReversesNothingPaidIsNotCarried(t *testing.T) {
 	require.NoError(t, err)
 }
 
+// A refund of the other side's leg, or one signed by no party, is refused.
+func TestARefundOfTheOtherSidesLegIsRefused(t *testing.T) {
+	d := newBundleDeal(t)
+	theirs := d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, d.payer)))},
+		d.payerMember("settled", "6000"))
+	d.buyer.receive(theirs, nil)
+	_, err := d.buyer.recStampTick()
+	require.NoError(t, err)
+	r, pair, x := d.bundle(t, keepCopy(d.at))
+	assert.NotContains(t, reliedIDs(r), idOfPair(t, theirs), "the producer lists it nowhere")
+	_, err = VerifyReportBundle(pair, extJSON(t, x))
+	require.NoError(t, err)
+
+	// A report listing it all the same, sealed again.
+	bad := r
+	bad.Rows = slices.Clone(r.Rows)
+	for i := range bad.Rows {
+		if bad.Rows[i].ID == "paid_as_agreed" {
+			srcs := slices.Clone(bad.Rows[i].ReliedOn)
+			bad.Rows[i].ReliedOn = append(srcs, ReportSource{Record: idOfPair(t, theirs), Side: RoleSeller})
+		}
+	}
+	payload, err := ReportPayload(bad)
+	require.NoError(t, err)
+	p := sealReport(t, "buyer", payload, "")
+	sealed, err := VerifyReport(p, x.Book.Agreement)
+	require.NoError(t, err)
+	bx := x
+	bx.SealedReport = sealed.CapsuleID
+	bx.Book.ReliedOn = maps.Clone(x.Book.ReliedOn)
+	bx.Book.ReliedOn[idOfPair(t, theirs)] = theirs
+	_, err = VerifyReportBundle(p, extJSON(t, bx))
+	require.ErrorContains(t, err, "as a payment leg of the same side")
+
+	stranger := newParty(t, "stranger")
+	_, forged := stranger.seal(d.sellerLog, d.sellerAg)
+	bx.Book.ReliedOn[idOfPair(t, forged)] = forged
+	_, err = VerifyReportBundle(p, extJSON(t, bx))
+	require.ErrorContains(t, err, "signed by no party")
+}
+
 // refundBundleCases are the shared vectors of the refunds and remedies.
 func refundBundleCases(t *testing.T) []bundleCase {
 	t.Helper()
@@ -153,5 +195,31 @@ func refundBundleCases(t *testing.T) []bundleCase {
 	require.ErrorAs(t, err, &se)
 	bad := bundleCase{Name: "a-refund-without-the-payment-it-reverses", Report: hex.EncodeToString(p), Extension: extJSON(t, bx)}
 	bad.Want.Stage, bad.Want.Error = se.Stage, want
-	return append(cases, bad)
+	return append(cases, bad, earlierRefundCopy(t))
+}
+
+// An earlier release relies on a refund that is its row's first remedy, or
+// that states the row, without the payment it reverses (here one the check
+// excluded): such a copy still passes.
+func TestACopyOfAnEarlierReleaseWithARefundStillPasses(t *testing.T) {
+	earlierRefundCopy(t)
+}
+
+// earlierRefundCopy is that copy, as a shared vector.
+func earlierRefundCopy(t *testing.T) bundleCase {
+	t.Helper()
+	d := newBundleDeal(t)
+	remedy := d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, d.excluded))),
+		RemedyFor: &RemedyFor{Row: "as_described"}}, d.payerMember("settled", "6000"))
+	d.buyer.receive(remedy, nil)
+	_, err := d.buyer.recStampTick()
+	require.NoError(t, err)
+	_, pair, x := d.bundle(t, keepCopy(d.at))
+	require.Contains(t, x.Book.ReliedOn, idOfPair(t, remedy), "the row's first remedy")
+	require.NotContains(t, x.Book.ReliedOn, idOfPair(t, d.excluded))
+	read, err := VerifyReportBundle(pair, extJSON(t, x))
+	require.NoError(t, err)
+	c := bundleCase{Name: "a-first-remedy-refund-without-the-leg-it-reverses", Report: hex.EncodeToString(pair), Extension: extJSON(t, x)}
+	c.Want.KeyID = read.KeyID
+	return c
 }
