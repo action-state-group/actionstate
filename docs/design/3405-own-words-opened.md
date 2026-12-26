@@ -156,6 +156,24 @@ section 5: a business's travels on every copy where an opening may, a private se
 buyer and to a named reader on their yes. A buyer's copy of an agreed deal with none reads "the
 seller's contact was not sent".
 
+## The pin at agreement (awaiting Steven)
+
+Today the stamp proof the other side holds is of the sender's deal book only
+(`deal/go/open.go:480`), and the journal's facts are proved to nobody (capsule-evidence
+`store/shelf_stamp_proof.go:129,178`, `go/v0.13.1`). The deal book fixes only the journal records
+it cites: the intent and each act's check. So an opened line is checked against nothing the other
+side held at the time.
+
+A yes adds an optional `journal_pin: {count, digest}` on `agree` (kind `agreement`): the count of
+this deal's journal records so far and the SHA-256 of the JCS array of their record digests in
+journal order. An opened line then travels with that list; the reader checks the list against the
+pin and finds the record in it. It shows nothing was added, dropped or reordered since the
+agreement, not that the list was complete then, and nothing about later records, which would need
+later pins. It tells every reader of the agreement the count. It is a one-way door: an older reader
+refuses the agreement, and no deal made before it can gain a pin. A no changes nothing else here,
+and the page then says the line is this side's own record.
+[Answer in full](https://github.com/action-state-group/actionstate/issues/3405).
+
 ## 7. Open for Sherlock
 
 1. Section 2: A or B.
