@@ -509,6 +509,10 @@ func checkDates(r Record) error {
 			times = append(times, body.Remedy.Due)
 		}
 		times = append(times, body.ChallengeBy)
+	case *StatementBody:
+		times = append(times, body.AnswerBy)
+	case *DisputeBody:
+		times = append(times, body.AnswerBy)
 	}
 	for _, s := range times {
 		if s == "" {

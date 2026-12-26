@@ -601,6 +601,13 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
       "description": "RFC 3339 UTC to the second, written with Z."
     },
+    "reached_by": {
+      "description": "How the other side was reached: deal_channel (agent to agent, through the deal itself) or v0's channel list; anything else MUST be namespaced.",
+      "anyOf": [
+        { "enum": ["deal_channel", "marketplace", "web", "email", "phone_call", "sms", "app_chat", "whatsapp", "telegram", "signal", "in_person", "other"] },
+        { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+\\.[a-z][a-z0-9_]{0,63}$" }
+      ]
+    },
     "token": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]{0,63}(:[a-z][a-z0-9_.-]{0,63})?$",
@@ -1208,6 +1215,18 @@
         "remedy_for": {
           "$ref": "#/$defs/remedy_for"
         },
+        "carrier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "The carrier's name, as the side that shipped states it."
+        },
+        "tracking": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "The shipment's tracking number, as the side that shipped states it."
+        },
         "answers": {
           "$ref": "#/$defs/record_id",
           "description": "On a return or a receipt only: the record id of the other side's return or receipt this one answers, which pairs them."
@@ -1329,14 +1348,62 @@
                   "$ref": "#/$defs/digest_ref"
                 }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "claim"
+              ],
+              "properties": {
+                "claim": {
+                  "$ref": "#/$defs/digest_ref"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cancel_request"
+              ],
+              "properties": {
+                "cancel_request": {
+                  "$ref": "#/$defs/digest_ref"
+                }
+              }
             }
           ]
+        },
+        "reached_by": {
+          "$ref": "#/$defs/reached_by",
+          "description": "On a claim: how the other side was reached."
+        },
+        "answer_by": {
+          "$ref": "#/$defs/utc",
+          "description": "On a claim: the claimant's own date by which they look for an answer."
+        },
+        "cancel_request": {
+          "const": true,
+          "description": "The author asks to cancel the placed order."
+        },
+        "answer": {
+          "enum": [
+            "accepted",
+            "refused"
+          ],
+          "description": "The answer to the cancel request names.cancel_request names."
         }
       },
       "anyOf": [
         {
           "required": [
             "names"
+          ]
+        },
+        {
+          "required": [
+            "cancel_request"
           ]
         },
         {
@@ -1347,25 +1414,128 @@
           }
         }
       ],
-      "if": {
-        "required": [
-          "names"
-        ],
-        "properties": {
-          "names": {
+      "allOf": [
+        {
+          "if": {
             "required": [
-              "dispute"
+              "names"
+            ],
+            "properties": {
+              "names": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "dispute"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "claim"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "statements": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "names"
+            ],
+            "properties": {
+              "names": {
+                "required": [
+                  "cancel_request"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "answer"
             ]
           }
-        }
-      },
-      "then": {
-        "properties": {
-          "statements": {
-            "minItems": 1
+        },
+        {
+          "if": {
+            "required": [
+              "answer"
+            ]
+          },
+          "then": {
+            "required": [
+              "names"
+            ],
+            "properties": {
+              "names": {
+                "required": [
+                  "cancel_request"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "cancel_request"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "names"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "reached_by"
+                ]
+              },
+              {
+                "required": [
+                  "answer_by"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "names"
+              ]
+            },
+            "properties": {
+              "statements": {
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "value"
+                  ],
+                  "properties": {
+                    "value": {
+                      "const": "not_met"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
-      }
+      ]
     },
     "body_dispute": {
       "oneOf": [
@@ -1398,6 +1568,12 @@
             },
             "forum": {
               "$ref": "#/$defs/forum"
+            },
+            "reached_by": {
+              "$ref": "#/$defs/reached_by"
+            },
+            "answer_by": {
+              "$ref": "#/$defs/utc"
             }
           }
         },

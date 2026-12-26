@@ -263,6 +263,10 @@ type PerformBody struct {
 	// side's return or receipt this one answers, which pairs them (PROFILE
 	// "A return").
 	Answers string `json:"answers,omitzero"`
+	// Carrier and Tracking are the carrier's name and the tracking number,
+	// as the side that shipped states them.
+	Carrier  string `json:"carrier,omitzero"`
+	Tracking string `json:"tracking,omitzero"`
 }
 
 // SettleBody is a settle record's body: a payment leg, a refund or another
@@ -294,19 +298,32 @@ var railToken = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}(:[a-z][a-z0-9_.-]{0,63
 func ValidRail(rail string) bool { return railToken.MatchString(rail) }
 
 // StatementNames is the arrived record a statement names: a cancellation, a
-// ruling or a dispute, exactly one. A statement naming a dispute is the other
+// ruling, a dispute, a claim statement or a cancel request, exactly one. A statement naming a dispute is the other
 // side's answer to it: its statements are that side's own words on the
 // disputed row (evidencebook#404).
 type StatementNames struct {
 	Cancellation *Ref `json:"cancellation,omitzero"`
 	Ruling       *Ref `json:"ruling,omitzero"`
 	Dispute      *Ref `json:"dispute,omitzero"`
+	// Claim is the other side's claim statement this one answers.
+	Claim *Ref `json:"claim,omitzero"`
+	// CancelRequest is the other side's cancel request this one answers,
+	// with Answer.
+	CancelRequest *Ref `json:"cancel_request,omitzero"`
 }
 
 // StatementBody is a statement record's body (§3.3).
 type StatementBody struct {
 	Statements []StatementItem `json:"statements"`
 	Names      *StatementNames `json:"names,omitzero"`
+	// On a claim (a not_met row, no Names): how the other side was reached,
+	// and the claimant's own date by which they look for an answer.
+	ReachedBy string `json:"reached_by,omitzero"`
+	AnswerBy  string `json:"answer_by,omitzero"`
+	// CancelRequest asks to cancel the placed order.
+	CancelRequest bool `json:"cancel_request,omitzero"`
+	// Answer is "accepted" or "refused", only with Names.CancelRequest.
+	Answer string `json:"answer,omitzero"`
 }
 
 // DisputeBody is a dispute record's body: a dispute, a withdrawal or a
@@ -320,6 +337,9 @@ type DisputeBody struct {
 	Statements  []Ref  `json:"statements,omitzero"`
 	Adjudicator string `json:"adjudicator,omitzero"`
 	Forum       string `json:"forum,omitzero"`
+	// A dispute's, as on a claim statement.
+	ReachedBy string `json:"reached_by,omitzero"`
+	AnswerBy  string `json:"answer_by,omitzero"`
 	// A challenge's.
 	Ruling            *Ref   `json:"ruling,omitzero"`
 	GroundsCommitment string `json:"grounds_commitment,omitzero"`

@@ -316,6 +316,12 @@ pub struct PerformBody {
     /// return or receipt this one answers (Go `PerformBody.Answers`).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub answers: String,
+    /// The carrier's name, as the side that shipped states it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub carrier: String,
+    /// The tracking number, as the side that shipped states it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub tracking: String,
 }
 
 /// Whether `act` is a return act, whether it is the buyer's return (else
@@ -362,6 +368,12 @@ pub struct StatementNames {
     pub ruling: Option<Ref>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dispute: Option<Ref>,
+    /// The other side's claim statement this one answers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claim: Option<Ref>,
+    /// The other side's cancel request this one answers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancel_request: Option<Ref>,
 }
 
 /// A statement record's body (§3.3).
@@ -371,6 +383,18 @@ pub struct StatementBody {
     pub statements: Vec<StatementItem>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub names: Option<StatementNames>,
+    /// On a claim: how the other side was reached.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reached_by: String,
+    /// On a claim: the date the claimant looks for an answer by.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub answer_by: String,
+    /// Asks to cancel the placed order.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cancel_request: bool,
+    /// `accepted` or `refused`, only with `names.cancel_request`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub answer: String,
 }
 
 /// A dispute record's body: a dispute, a withdrawal or a challenge (§3.3).
@@ -386,6 +410,11 @@ pub struct DisputeBody {
     pub adjudicator: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub forum: String,
+    /// On a dispute, as on a claim statement.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reached_by: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub answer_by: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ruling: Option<Ref>,
     #[serde(default, skip_serializing_if = "String::is_empty")]

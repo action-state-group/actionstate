@@ -209,7 +209,12 @@ key the offer was sent `to`; a cancellation by the offer's signer (section 7).
 
 **`perform`.** `act`, `observed`, `detail_commitment`, `statements`, `check` (the passing journal
 check it rests on), `remedy_for`, `answers` (OPTIONAL, a return or receipt only: the record id of the record it
-answers, as `seen` names a record).
+answers, as `seen` names a record), `carrier`, `tracking` (OPTIONAL, below).
+
+- **Carrier and tracking** (evidencebook#3406). `carrier` is the carrier's name and `tracking` the
+  shipment's tracking number, each 1 to 128 characters, as the side that shipped states them. A
+  reader shows them as that side's statement, never as confirmed by the carrier; absent, it says
+  they are not in this file. A carrier's own signed event is not part of this profile.
 
 - **A return** is a `perform` on the deal it returns from, sealed after the agreement. Only the
   buyer seals a return, in its deal book: `act` `return_used` or `return_unused`, the condition
@@ -269,10 +274,11 @@ when the holder is the buyer, the counted prefix of the counterparty's when it i
 record the seller signs is not read, so a seller reads the buyer's counted records only; none, or two or more records (by record digest), whatever classes they state, give `null`. `counterparty_kind` is the existing status and report member name; it carries the value of `counterparty_class`.
 
 **`statement`.** `statements` and `names`, which names one arrived record: a `cancellation`, a
-`ruling` or a `dispute`, never more than one. A statement naming a dispute is the other side's answer to it
+`ruling`, a `dispute`, a `claim` or a `cancel_request`, never more than one (the last two
+evidencebook#3406). A statement naming a dispute is the other side's answer to it
 (evidencebook#404): it carries at least one statement, each on the disputed row, and it is sent to the
 other side (the adjudicator reads it in the deal book when it gathers the case); `deal statement --answer` seals it, and `xdealv1.HeldDispute` finds the
-held dispute by the digest it names. No new record type: the answer is the existing statement. A statement with empty `statements` and no `names` is invalid. An implementation that
+held dispute by the digest it names. No new record type: the answer is the existing statement. A statement with empty `statements`, no `names` and no `cancel_request` is invalid. An implementation that
 receives a deal's records MUST seal a statement naming each counted ruling of one of the holder's
 deals from that deal's adjudicator, so the holder's own status reads it whether or not the ruling
 went its way (evidencebook#527). This library's `Shelf.Receive` does it before it returns:
@@ -293,8 +299,32 @@ not hold as unavailable, never as no ruling. Each record is sealed through
 and rebuilt on `ErrBusy`; a host writing its own deal-book records does the same, so a naming
 and a host write never seal two records for one place.
 
+- **A claim and its answer** (evidencebook#3406). A statement with a `not_met` row and no `names`
+  is a claim, and so is a `dispute`. It MAY carry `reached_by`, how the other side was
+  reached: `deal_channel` (agent to agent, through the deal itself) or x-deal-v0's `channel` list
+  (`marketplace`, `web`, `email`, `phone_call`, `sms`, `app_chat`, `whatsapp`, `telegram`,
+  `signal`, `in_person`, `other`), anything else namespaced as v0 has it (`com.example.ticket`); `other` has no free text beside it. A
+  reader draws a namespaced value it does not know as another way and does not refuse the record;
+  an unknown bare value is refused, so a new bare value is a breaking change. It draws every value as what this side states; absent, it says it is not in this file. It MAY carry `answer_by`, the claimant's own date (RFC 3339 UTC to the
+  second with `Z`) by which they look for an answer. `answer_by` binds no one, and a reader never
+  presents it as a period to wait before going to a bank or anyone else. The other side answers a
+  claim statement with a statement whose `names.claim` is the claim's record digest and which
+  carries at least one statement, so a claim is answered on a deal with no adjudicator. The claim's
+  date is its `at`, the claimant's clock. No outcome is the answer's rows; no answer by `answer_by`
+  is the reader's own finding from what it holds. An absent `answer_by` reads as not in this file.
+- **A request to cancel** (evidencebook#3406). The buyer asks to cancel a placed order with a
+  statement carrying `cancel_request: true`, empty `statements` allowed, in its deal book, which
+  begins at the agreement, so none is sealed before it. It is not the withdrawal of an offer
+  (`agree` `cancellation`) and authorizes no refund (a `cancel` check does). The seller answers
+  with a statement whose `names.cancel_request` is its record digest and whose `answer` is
+  `accepted` or `refused`. `accepted` is never presented as refunded (a refund is its own record),
+  and a request with no answer held reads as no answer in this file. A statement with `cancel_request` carries no `names`, and `answer`
+  appears only with `names.cancel_request`. A reader reads no request from a statement the seller's
+  book carries with `cancel_request`.
+
 **`dispute`.** Kind `dispute`: `row`, `statements` (the record digests of the statements on that
-row when it is sealed), `adjudicator` and `forum`. Read against its book's agreement
+row when it is sealed), `adjudicator`, `forum`, and OPTIONAL `reached_by` and `answer_by` (a claim,
+above). Read against its book's agreement
 (`xdealv1.CheckDispute`): its `agreement_ref` cites that agreement, the agreement names an
 adjudicator, `adjudicator` is that adjudicator's key id, and `forum` is one of the agreement's
 `forums`. Kind `withdrawal`: `row`. Kind `challenge`: `ruling` and `grounds_commitment`.
