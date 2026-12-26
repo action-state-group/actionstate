@@ -1,0 +1,28 @@
+# #3307: a rule report opens on its first screen, with the judge and limit words on it, and the
+# visual harness draws the page with "Full record" open; #3447: the phone conversation rows.
+first-screen-report-eu-week-1280-dark
+first-screen-report-eu-week-1280-light
+first-screen-report-eu-week-393-dark
+first-screen-report-eu-week-393-light
+report-eu-1280-dark
+report-eu-1280-light
+report-eu-1440-dark
+report-eu-1440-light
+report-eu-393-dark
+report-eu-393-light
+report-eu-week-1280-dark
+report-eu-week-1280-light
+report-eu-week-1440-dark
+report-eu-week-1440-light
+report-eu-week-393-dark
+report-eu-week-393-light
+report-generic-1280-dark
+report-generic-1280-light
+report-generic-1440-dark
+report-generic-1440-light
+report-generic-393-dark
+report-generic-393-light
+report-outcomes-393-dark
+report-outcomes-393-light
+report-outcomes-witnessed-393-dark
+report-outcomes-witnessed-393-light
