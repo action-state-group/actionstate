@@ -1853,6 +1853,15 @@ ARD demo: Becket's own History page says how many of the purchases it counts are
   in capsulectl v0.1.28
   (https://github.com/action-state-group/capsule-evidence/issues/1218).
 
+- `deal report --share counterparty` is no longer refused when the agreed offer
+  names a place: the other side signed that offer. Only the offer's own place is
+  read past; the same words anywhere else still refuse the copy, and audit and
+  adjudicator copies are unchanged (#3418).
+
+- A deal pack source can now be a dispute readiness pack (`evaluator: dispute_readiness`, actionstate#3420): each
+  row names one fact the card rules ask for, its dispute reason, side, rule and what to go and get, and the pack
+  names the rulebook edition. `capsule-engine pack compile` compiles it. Sale packs compile to the same bytes.
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:

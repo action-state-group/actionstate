@@ -5,6 +5,13 @@ and `portedDefinitions` (`guard/engine.go`).
 
 ## Unreleased
 
+## 0.47.0 — 2026-12-26
+
+Pack list: unchanged. Definition list: unchanged.
+
+- A deal pack source can be a dispute readiness pack (`evaluator: dispute_readiness`), and `capsule-engine pack compile` compiles it; sale packs compile to the same bytes (actionstate#3420, #3437).
+- Three guard reasons no longer name the reader (actionstate#3376, #3381).
+
 ## 0.46.0 — 2026-12-24
 
 Pack list: adds `everyday` 0.3.11 (`packs/everyday-0.3.11`). Definition list: unchanged.
