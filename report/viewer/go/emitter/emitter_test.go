@@ -44,9 +44,7 @@ func TestEmitEvidenceGraphHTMLMatchesTypeScript(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal([]byte(got), want) {
-		t.Fatal("Go HTML differs from TypeScript HTML")
-	}
+	requireSameAsTypeScript(t, bytes.Equal([]byte(got), want), "Go HTML differs from TypeScript HTML")
 }
 
 func TestEmitEvidenceGraphHTMLEscapesScriptBreakingBundleContent(t *testing.T) {
@@ -83,7 +81,5 @@ func TestEmitWithModuleStylesMatchesTypeScript(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal([]byte(got), want) {
-		t.Fatal("Go HTML with module styles differs from TypeScript HTML")
-	}
+	requireSameAsTypeScript(t, bytes.Equal([]byte(got), want), "Go HTML with module styles differs from TypeScript HTML")
 }

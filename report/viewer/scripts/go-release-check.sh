@@ -14,7 +14,7 @@
 # HEAD's ts/ tree, the runtime's recorded Release and viewerVersion are <version>, the runtime rebuilds
 # byte for byte from HEAD's ts/ stating the recorded Commit
 # (scripts/pageruntime.sh --release; the rebuild never uses an ancestor), and the
-# Go module's vet and tests pass. See RELEASING.md.
+# Go module's vet and tests pass. See the root RELEASING.md.
 #
 # --print-pin prints the recorded page runtime Commit alone on stdout, which the
 # npm build sets as CAPSULE_VIEWER_PIN_COMMIT so its dist/evidence-graph.iife.js
@@ -74,7 +74,7 @@ fi
 
 if [ "$(recorded TsTree)" != "$head_tree" ]; then
   echo "go-release-check: go/pageruntime was built from ts/ tree $(recorded TsTree), not HEAD's $head_tree; run scripts/pageruntime.sh --write" >&2
-  # After the release's prep merge the runtime is not rewritten on main: the change to ts/ waits instead (RELEASING.md).
+  # After the release's prep merge the runtime is not rewritten on main: the change to ts/ waits instead (the root RELEASING.md).
   echo "go-release-check: these files of report/viewer/ts differ:" >&2
   git diff --name-only "$(recorded TsTree)" "$head_tree" 2>/dev/null | sed 's/^/  /' >&2 \
     || echo "  (the recorded tree is not in this clone)" >&2

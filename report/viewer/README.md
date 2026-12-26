@@ -657,12 +657,10 @@ whole suite on every pull request.
 Besides the Python package above, the repository holds the npm package
 `@action-state-group/capsule-viewer` (`ts/`) and the Go module
 `github.com/action-state-group/actionstate/report/viewer/go` (`go/`).
-A viewer release `X` is `ts/vX`, then `go/vX` on the `main` commit that ships
-the page runtime built at `ts/vX`, so the Go tag can come later than the npm
-tag: check the tags for the newest of each. The page runtime states `X`. Go consumers pin `go/vX`, npm consumers pin `X`; both carry the
-same runtime. The `go/vX` GitHub Release also carries the runtime, its SHA-256
-and the hashes of the styles it inserts, with a build provenance attestation. [RELEASING.md](RELEASING.md) says how each is released
-and pinned.
+A viewer release `X` is part of the company release: the tags `report/viewer/ts/vX` (npm) and `report/viewer/go/vX`
+on the commit that ships the page runtime, which states `X`. Go consumers pin `report/viewer/go vX`, npm consumers pin
+`X`; both carry the same runtime. [RELEASING.md](../../RELEASING.md#the-viewers-packages) says how each is released and
+pinned.
 
 ## Boundary
 

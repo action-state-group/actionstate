@@ -36,7 +36,5 @@ func TestEmitResultRootHTMLMatchesTypeScript(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal([]byte(got), want) {
-		t.Fatal("Go HTML for the Result-root bundle differs from TypeScript HTML")
-	}
+	requireSameAsTypeScript(t, bytes.Equal([]byte(got), want), "Go HTML for the Result-root bundle differs from TypeScript HTML")
 }

@@ -83,10 +83,10 @@ them (capsule-viewer#623): CI builds a runtime from your tree for the Go and
 `ts/` tests (`scripts/pageruntime.sh --stage`), and after a merge that changed
 `ts/` nothing is refreshed: the release flow refreshes the runtime once per
 release (`scripts/pageruntime.sh --write`), so between releases `main`'s runtime is
-older than `ts/` and the plain check still passes (RELEASING.md). If your branch still carries them and a rebase conflicts
+older than `ts/` and the plain check still passes (the root `RELEASING.md`). If your branch still carries them and a rebase conflicts
 there, run `scripts/pageruntime.sh --reset`, `git add go/pageruntime go/emitter/runtime-style-hashes.txt`, and
 continue the rebase. Run `scripts/pageruntime.sh --stage` only to test locally,
 and never commit what it writes. Only a refresh pull request, one that
 changes nothing but `go/pageruntime/` and `go/emitter/runtime-style-hashes.txt` (the by-hand refresh above, or the release
-refresh in `RELEASING.md`), commits the runtime; a page-code pull request never
+refresh in the root `RELEASING.md`), commits the runtime; a page-code pull request never
 does.

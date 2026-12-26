@@ -49,7 +49,7 @@ func TestOfflineHTMLFromFragmentMatchesTypeScript(t *testing.T) {
 	token := strings.TrimSpace(readTestdata(t, "offline-fragment.txt"))
 	got, err := OfflineHTMLFromFragment(token, []byte(marker), nil)
 	require.NoError(t, err)
-	require.True(t, got == readTestdata(t, "expected-offline.html"), "Go offline file differs from TypeScript's")
+	requireSameAsTypeScript(t, got == readTestdata(t, "expected-offline.html"), "Go offline file differs from TypeScript's")
 }
 
 func TestBuildOfflineHTMLMatchesTypeScript(t *testing.T) {
@@ -63,7 +63,7 @@ func TestBuildOfflineHTMLMatchesTypeScript(t *testing.T) {
 		Wording:  payload.Wording,
 	})
 	require.NoError(t, err)
-	require.True(t, got == readTestdata(t, "expected-offline.html"), "Go offline file differs from TypeScript's")
+	requireSameAsTypeScript(t, got == readTestdata(t, "expected-offline.html"), "Go offline file differs from TypeScript's")
 	require.Contains(t, got, "<title>Résumé &lt;/script&gt; &amp; co</title>")
 	require.NotContains(t, got, "</script> & co")
 }
@@ -75,7 +75,7 @@ func TestBuildOfflineHTMLDefaultIsTheEmitterPage(t *testing.T) {
 	want, err := EmitEvidenceGraphHTML(week, []byte(marker))
 	require.NoError(t, err)
 	require.True(t, got == want)
-	require.True(t, got == readTestdata(t, "expected.html"))
+	requireSameAsTypeScript(t, got == readTestdata(t, "expected.html"), "Go offline file differs from TypeScript's")
 }
 
 func TestOfflineHTMLFromFragmentRefusesOtherCode(t *testing.T) {
@@ -300,7 +300,7 @@ func TestOfflineHTMLWithContractMatchesTypeScript(t *testing.T) {
 	want := readTestdata(t, "expected-offline-contract.html")
 	got, err := OfflineHTMLFromFragment(token, []byte(marker), nil)
 	require.NoError(t, err)
-	require.True(t, got == want, "Go offline file from the fragment differs from TypeScript's")
+	requireSameAsTypeScript(t, got == want, "Go offline file from the fragment differs from TypeScript's")
 
 	payload, err := DecodePresentationFragment(token, 0)
 	require.NoError(t, err)
@@ -313,7 +313,7 @@ func TestOfflineHTMLWithContractMatchesTypeScript(t *testing.T) {
 		Contract: payload.Contract,
 	})
 	require.NoError(t, err)
-	require.True(t, got == want, "Go offline file differs from TypeScript's")
+	requireSameAsTypeScript(t, got == want, "Go offline file differs from TypeScript's")
 	require.Contains(t, got, `"contract":{"sha256":"`+payload.Contract.SHA256)
 
 	rebuilt, err := BuildPresentationFragment(payload.Bundle, []byte(marker), FragmentOptions{
