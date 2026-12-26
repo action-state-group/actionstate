@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package readiness
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// asked is what each reason asks of each side and the rule it rests on, held
+// apart from the pack and the cases so a dropped row, a dropped case or a
+// wrong citation fails here.
+var asked = map[[2]string]map[string]string{
+	{"13.1", "cardholder"}: {"item_not_received": "11.11.2.5", "expected_date_or_address": "11.11.2.5", "purchase_description": "11.11.2.5", "attempt_to_resolve": "11.11.2.5"},
+	{"13.1", "merchant"}:   {"delivery_proof": "11.11.2.6"},
+	{"13.3", "cardholder"}: {"problem_described": "11.11.4.5", "date_received": "11.11.4.5", "item_description": "11.11.4.5", "attempt_to_resolve": "11.11.4.5", "return_made": "11.11.4.2", "return_details": "11.11.4.5"},
+	{"13.3", "merchant"}:   {"matched_description": "11.11.4.6", "claim_answered": "11.11.4.6"},
+	{"13.6", "cardholder"}: {"credit_due": "11.11.7.5"},
+	{"13.6", "merchant"}:   {"credit_issued": "11.11.7.6"},
+	{"13.7", "cardholder"}: {"cancellation_date": "11.11.8.5", "purchase_description": "11.11.8.5", "date_received": "11.11.8.5", "return_details": "11.11.8.5", "attempt_to_resolve": "11.11.8.2"},
+	{"13.7", "merchant"}:   {"limited_policy_shown": "11.11.8.6", "policy_not_followed": "11.11.8.6"},
+	{"10.4", "cardholder"}: {"participation_denied": "11.8.5.5"},
+	{"10.4", "merchant"}:   {"authenticated_or_earlier_purchases": "11.8.5.3"},
+}
+
+func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
+	data, err := os.ReadFile("../../../packs/dispute-readiness/compiled/compiled.json")
+	require.NoError(t, err)
+	pack, err := Load(data)
+	require.NoError(t, err)
+	var scripted struct {
+		Edition string `json:"rulebook_edition"`
+		Cases   []struct {
+			Name   string `json:"name"`
+			Reason string `json:"reason"`
+			Side   string `json:"side"`
+			Facts  Facts  `json:"facts"`
+			Want   struct {
+				State   string            `json:"state"`
+				Missing [][2]string       `json:"missing"`
+				Say     map[string]string `json:"say"`
+			} `json:"want"`
+		} `json:"cases"`
+	}
+	raw, err := os.ReadFile("../../../testdata/dispute-readiness/cases.json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &scripted))
+	assert.Equal(t, scripted.Edition, pack.Edition)
+
+	inPack := map[[2]string]map[string]string{}
+	check := map[string]string{} // row id -> its check
+	for _, r := range pack.Rows {
+		cell := [2]string{r.Reason, r.Side}
+		if inPack[cell] == nil {
+			inPack[cell] = map[string]string{}
+		}
+		inPack[cell][r.Check], check[r.ID] = r.Rule, r.Check
+	}
+	assert.Equal(t, asked, inPack)
+
+	ready, lacking := map[[2]string]bool{}, map[string]bool{}
+	for _, c := range scripted.Cases {
+		cell := [2]string{c.Reason, c.Side}
+		got := Evaluate(pack, c.Facts, c.Reason, c.Side)
+		assert.Equal(t, got, Evaluate(pack, c.Facts, c.Reason, c.Side), c.Name)
+		assert.Equal(t, c.Want.State, got.State, c.Name)
+		assert.Equal(t, scripted.Edition, got.Edition, c.Name)
+		missing := [][2]string{}
+		for _, row := range got.Rows {
+			assert.Equal(t, asked[cell][check[row.ID]], row.Rule, c.Name)
+			if say, ok := c.Want.Say[check[row.ID]]; ok {
+				assert.Equal(t, say, row.Say, c.Name)
+			}
+			if row.Verdict == Met {
+				continue
+			}
+			assert.NotEmpty(t, row.Get, c.Name)
+			missing = append(missing, [2]string{check[row.ID], row.Rule})
+		}
+		assert.ElementsMatch(t, c.Want.Missing, missing, c.Name)
+		ready[cell] = ready[cell] || got.State == Ready
+		if len(missing) == 1 {
+			lacking[c.Reason+c.Side+missing[0][0]] = true
+		}
+		out, err := json.Marshal(got)
+		require.NoError(t, err)
+		noVerdictWords(t, string(out), c.Name)
+	}
+	for cell, facts := range asked {
+		assert.True(t, ready[cell], "no ready case for %v", cell)
+		for fact := range facts {
+			assert.True(t, lacking[cell[0]+cell[1]+fact], "no case lacks only %s for %v", fact, cell)
+		}
+	}
+	noVerdictWords(t, string(data), "the pack")
+}
+
+func noVerdictWords(t *testing.T, text, where string) {
+	t.Helper()
+	for _, word := range []string{"compliant", "will win"} {
+		assert.NotContains(t, strings.ToLower(text), word, where)
+	}
+}

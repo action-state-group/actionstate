@@ -1,0 +1,1562 @@
+{
+ "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026",
+ "cases": [
+  {
+   "name": "13.1 cardholder: ready",
+   "reason": "13.1",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "item_not_received": 1,
+     "expected_date_or_address": 1,
+     "purchase_description": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.1 cardholder: missing item_not_received",
+   "reason": "13.1",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "expected_date_or_address": 1,
+     "purchase_description": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "item_not_received",
+      "11.11.2.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.1 cardholder: missing expected_date_or_address",
+   "reason": "13.1",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "item_not_received": 1,
+     "purchase_description": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "expected_date_or_address",
+      "11.11.2.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.1 cardholder: missing purchase_description",
+   "reason": "13.1",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "item_not_received": 1,
+     "expected_date_or_address": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "purchase_description",
+      "11.11.2.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.1 cardholder: missing attempt_to_resolve",
+   "reason": "13.1",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "item_not_received": 1,
+     "expected_date_or_address": 1,
+     "purchase_description": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "attempt_to_resolve",
+      "11.11.2.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.1 cardholder: on a real file the words are not opened",
+   "reason": "13.1",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "item_not_received": 2,
+     "expected_date_or_address": 1,
+     "purchase_description": 2,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "item_not_received",
+      "11.11.2.5"
+     ],
+     [
+      "purchase_description",
+      "11.11.2.5"
+     ]
+    ],
+    "say": {
+     "item_not_received": "held on the device, not opened in this file",
+     "purchase_description": "held on the device, not opened in this file"
+    }
+   }
+  },
+  {
+   "name": "13.1 merchant: ready",
+   "reason": "13.1",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "delivery_proof": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.1 merchant: missing delivery_proof",
+   "reason": "13.1",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "delivery_proof",
+      "11.11.2.6"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "13.3 cardholder: ready",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "problem_described": 1,
+     "date_received": 1,
+     "item_description": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.3 cardholder: missing problem_described",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "date_received": 1,
+     "item_description": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "problem_described",
+      "11.11.4.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.3 cardholder: missing date_received",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "problem_described": 1,
+     "item_description": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "date_received",
+      "11.11.4.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.3 cardholder: missing item_description",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "problem_described": 1,
+     "date_received": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "item_description",
+      "11.11.4.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.3 cardholder: missing attempt_to_resolve",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "problem_described": 1,
+     "date_received": 1,
+     "item_description": 1,
+     "return_made": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "attempt_to_resolve",
+      "11.11.4.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.3 cardholder: missing return_made",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "problem_described": 1,
+     "date_received": 1,
+     "item_description": 1,
+     "attempt_to_resolve": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "return_made",
+      "11.11.4.2"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.3 cardholder: missing return_details",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "problem_described": 1,
+     "date_received": 1,
+     "item_description": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "return_details",
+      "11.11.4.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.3 cardholder: on a real file the words are not opened",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "problem_described": 2,
+     "date_received": 1,
+     "item_description": 2,
+     "attempt_to_resolve": 1,
+     "return_made": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "problem_described",
+      "11.11.4.5"
+     ],
+     [
+      "item_description",
+      "11.11.4.5"
+     ]
+    ],
+    "say": {
+     "item_description": "held on the device, not opened in this file",
+     "problem_described": "held on the device, not opened in this file"
+    }
+   }
+  },
+  {
+   "name": "13.3 merchant: ready",
+   "reason": "13.3",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "matched_description": 1,
+     "claim_answered": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.3 merchant: not evaluable, no field for matched_description",
+   "reason": "13.3",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "claim_answered": 1,
+     "matched_description": 3
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": [
+     [
+      "matched_description",
+      "11.11.4.6"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "13.3 merchant: missing claim_answered",
+   "reason": "13.3",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "matched_description": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "claim_answered",
+      "11.11.4.6"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.6 cardholder: ready",
+   "reason": "13.6",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "credit_due": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.6 cardholder: missing credit_due",
+   "reason": "13.6",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "credit_due",
+      "11.11.7.5"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "13.6 merchant: ready",
+   "reason": "13.6",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "credit_issued": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.6 merchant: missing credit_issued",
+   "reason": "13.6",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "credit_issued",
+      "11.11.7.6"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "13.7 cardholder: ready",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "date_received": 1,
+     "return_details": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 cardholder: missing cancellation_date",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "purchase_description": 1,
+     "date_received": 1,
+     "return_details": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "cancellation_date",
+      "11.11.8.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 cardholder: missing purchase_description",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "date_received": 1,
+     "return_details": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "purchase_description",
+      "11.11.8.5"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "13.7 cardholder: missing date_received",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "return_details": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "date_received",
+      "11.11.8.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 cardholder: missing return_details",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "date_received": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "return_details",
+      "11.11.8.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 cardholder: missing attempt_to_resolve",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "date_received": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "attempt_to_resolve",
+      "11.11.8.2"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 cardholder: on a real file the words are not opened",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 2,
+     "date_received": 1,
+     "return_details": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "purchase_description",
+      "11.11.8.5"
+     ]
+    ],
+    "say": {
+     "purchase_description": "held on the device, not opened in this file"
+    }
+   }
+  },
+  {
+   "name": "13.7 merchant: ready",
+   "reason": "13.7",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "limited_policy_shown": 1,
+     "policy_not_followed": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 merchant: not evaluable, no field for limited_policy_shown",
+   "reason": "13.7",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "policy_not_followed": 1,
+     "limited_policy_shown": 3
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": [
+     [
+      "limited_policy_shown",
+      "11.11.8.6"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 merchant: not evaluable, no field for policy_not_followed",
+   "reason": "13.7",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "limited_policy_shown": 1,
+     "policy_not_followed": 3
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": [
+     [
+      "policy_not_followed",
+      "11.11.8.6"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "10.4 cardholder: ready",
+   "reason": "10.4",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "participation_denied": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "10.4 cardholder: not evaluable, no field for participation_denied",
+   "reason": "10.4",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "participation_denied": 3
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": [
+     [
+      "participation_denied",
+      "11.8.5.5"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "10.4 merchant: ready, the payment was authenticated",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Authentication": "authenticated"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "10.4 merchant: ready, two earlier purchases",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-05-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "10.4 merchant: missing, one earlier purchase only",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "10.4 merchant: trap: an earlier purchase 61 days old",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-10-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "10.4 merchant: trap: an earlier purchase past the window",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2025-10-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "10.4 merchant: trap: an earlier purchase with no date",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ]
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "10.4 merchant: trap: an earlier purchase that was disputed",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": true,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-05-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "10.4 merchant: trap: one matching identifier",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-05-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "10.4 merchant: trap: the identifiers are the agent host's",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "agent_host"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "agent_host"
+       }
+      ],
+      "At": "2026-05-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "10.4 cardholder: another rail",
+   "reason": "10.4",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "lightning"
+    ],
+    "held": {
+     "participation_denied": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "does_not_apply",
+    "missing": []
+   }
+  },
+  {
+   "name": "10.4 cardholder: payment method not recorded",
+   "reason": "10.4",
+   "side": "cardholder",
+   "facts": {
+    "rails": [],
+    "held": {
+     "participation_denied": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.1 cardholder: another rail",
+   "reason": "13.1",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "lightning"
+    ],
+    "held": {
+     "item_not_received": 1,
+     "expected_date_or_address": 1,
+     "purchase_description": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "does_not_apply",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.1 cardholder: payment method not recorded",
+   "reason": "13.1",
+   "side": "cardholder",
+   "facts": {
+    "rails": [],
+    "held": {
+     "item_not_received": 1,
+     "expected_date_or_address": 1,
+     "purchase_description": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.3 cardholder: another rail",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "lightning"
+    ],
+    "held": {
+     "problem_described": 1,
+     "date_received": 1,
+     "item_description": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "does_not_apply",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.3 cardholder: payment method not recorded",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [],
+    "held": {
+     "problem_described": 1,
+     "date_received": 1,
+     "item_description": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.6 cardholder: another rail",
+   "reason": "13.6",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "lightning"
+    ],
+    "held": {
+     "credit_due": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "does_not_apply",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.6 cardholder: payment method not recorded",
+   "reason": "13.6",
+   "side": "cardholder",
+   "facts": {
+    "rails": [],
+    "held": {
+     "credit_due": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.7 cardholder: another rail",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "lightning"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "date_received": 1,
+     "return_details": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "does_not_apply",
+    "missing": []
+   }
+  },
+  {
+   "name": "13.7 cardholder: payment method not recorded",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "date_received": 1,
+     "return_details": 1,
+     "attempt_to_resolve": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": []
+   }
+  }
+ ]
+}

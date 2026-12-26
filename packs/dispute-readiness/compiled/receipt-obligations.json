@@ -1,0 +1,224 @@
+{
+  "kind": "receipt-obligations/v0",
+  "pack_id": "dispute-readiness",
+  "pack_version": "0.1.0",
+  "definition_digest": "ae7ecce3e4ccac6735db10d20c9b331323feb40fe427e088fd0f7fae0c7ec777",
+  "obligations": [
+    {
+      "id": "r13_1_cardholder_item_not_received",
+      "profile": "outcome",
+      "statement": "The file says what did not arrive",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: item_not_received, for reason 13.1, cardholder side (rule 11.11.2.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_1_cardholder_expected_date_or_address",
+      "profile": "outcome",
+      "statement": "The file says when or where it was due",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: expected_date_or_address, for reason 13.1, cardholder side (rule 11.11.2.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_1_cardholder_purchase_description",
+      "profile": "outcome",
+      "statement": "The file says what was bought",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: purchase_description, for reason 13.1, cardholder side (rule 11.11.2.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_1_cardholder_attempt_to_resolve",
+      "profile": "outcome",
+      "statement": "The buyer tried to resolve it with the seller first",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: attempt_to_resolve, for reason 13.1, cardholder side (rule 11.11.2.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_1_merchant_delivery_proof",
+      "profile": "outcome",
+      "statement": "There is proof the goods or service were received",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: delivery_proof, for reason 13.1, merchant side (rule 11.11.2.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_3_cardholder_problem_described",
+      "profile": "outcome",
+      "statement": "The file says what was wrong",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: problem_described, for reason 13.3, cardholder side (rule 11.11.4.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_3_cardholder_date_received",
+      "profile": "outcome",
+      "statement": "The file says when it arrived",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: date_received, for reason 13.3, cardholder side (rule 11.11.4.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_3_cardholder_item_description",
+      "profile": "outcome",
+      "statement": "The file says what was bought",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: item_description, for reason 13.3, cardholder side (rule 11.11.4.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_3_cardholder_attempt_to_resolve",
+      "profile": "outcome",
+      "statement": "The buyer tried to resolve it with the seller first",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: attempt_to_resolve, for reason 13.3, cardholder side (rule 11.11.4.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_3_cardholder_return_made",
+      "profile": "outcome",
+      "statement": "The buyer returned the goods or cancelled the service, or tried to",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: return_made, for reason 13.3, cardholder side (rule 11.11.4.2, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_3_cardholder_return_details",
+      "profile": "outcome",
+      "statement": "The file says how the return was sent",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: return_details, for reason 13.3, cardholder side (rule 11.11.4.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_3_merchant_matched_description",
+      "profile": "outcome",
+      "statement": "The goods matched what was described",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: matched_description, for reason 13.3, merchant side (rule 11.11.4.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_3_merchant_claim_answered",
+      "profile": "outcome",
+      "statement": "The seller answered the claim",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: claim_answered, for reason 13.3, merchant side (rule 11.11.4.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_6_cardholder_credit_due",
+      "profile": "outcome",
+      "statement": "A record says money is owed back",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: credit_due, for reason 13.6, cardholder side (rule 11.11.7.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_6_merchant_credit_issued",
+      "profile": "outcome",
+      "statement": "The refund was paid",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: credit_issued, for reason 13.6, merchant side (rule 11.11.7.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_7_cardholder_cancellation_date",
+      "profile": "outcome",
+      "statement": "The file says when it was cancelled or returned",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: cancellation_date, for reason 13.7, cardholder side (rule 11.11.8.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_7_cardholder_purchase_description",
+      "profile": "outcome",
+      "statement": "The file says what was bought",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: purchase_description, for reason 13.7, cardholder side (rule 11.11.8.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_7_cardholder_date_received",
+      "profile": "outcome",
+      "statement": "The file says when it was expected or arrived",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: date_received, for reason 13.7, cardholder side (rule 11.11.8.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_7_cardholder_return_details",
+      "profile": "outcome",
+      "statement": "The file says how the goods were returned",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: return_details, for reason 13.7, cardholder side (rule 11.11.8.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_7_cardholder_attempt_to_resolve",
+      "profile": "outcome",
+      "statement": "The buyer tried to resolve it with the seller first",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: attempt_to_resolve, for reason 13.7, cardholder side (rule 11.11.8.2, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_7_merchant_limited_policy_shown",
+      "profile": "outcome",
+      "statement": "The limited return policy was shown before purchase",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: limited_policy_shown, for reason 13.7, merchant side (rule 11.11.8.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r13_7_merchant_policy_not_followed",
+      "profile": "outcome",
+      "statement": "The buyer did not follow that policy",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: policy_not_followed, for reason 13.7, merchant side (rule 11.11.8.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r10_4_cardholder_participation_denied",
+      "profile": "outcome",
+      "statement": "The cardholder denies the purchase",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: participation_denied, for reason 10.4, cardholder side (rule 11.8.5.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r10_4_merchant_authenticated_or_earlier_purchases",
+      "profile": "outcome",
+      "statement": "The payment was authenticated, or 2 earlier purchases, 120 to 365 days old, match at least 2 of the cardholder's identifiers",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the deal's own records: authenticated_or_earlier_purchases, for reason 10.4, merchant side (rule 11.8.5.3, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    }
+  ]
+}
