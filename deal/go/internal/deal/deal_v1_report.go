@@ -931,6 +931,11 @@ func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xde
 	if book.Words, err = s.v1Words(ctx, snap.Report.DealID, snap.Report.Audience, book); err != nil {
 		return nil, err
 	}
+	if ownPage {
+		if book.Words, err = pageWords(book.Words); err != nil {
+			return nil, err
+		}
+	}
 	v1Ext, err := json.Marshal(xdealv1.ReportBundle{SealedReport: sealed, Book: book})
 	if err != nil {
 		return nil, err

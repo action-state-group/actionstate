@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -193,6 +194,30 @@ func (s *dealSession) v1Words(ctx context.Context, dealID string, audience strin
 		return nil, nil
 	}
 	return words, nil
+}
+
+// pageWords is the words a page's bundle carries. A record is free text, and
+// the page writer refuses a bundle that holds the mark of one of its own
+// slots, so a line that holds one is left off the page; a --bundle file
+// carries it.
+func pageWords(words *xdealv1.ReportWords) (*xdealv1.ReportWords, error) {
+	if words == nil {
+		return nil, nil
+	}
+	kept := &xdealv1.ReportWords{Checkpoints: words.Checkpoints}
+	for _, line := range words.Lines {
+		raw, err := json.Marshal(line)
+		if err != nil {
+			return nil, err
+		}
+		if !bytes.Contains(raw, []byte("_SLOT__")) {
+			kept.Lines = append(kept.Lines, line)
+		}
+	}
+	if len(kept.Lines) == 0 {
+		return nil, nil
+	}
+	return kept, nil
 }
 
 // journalBooks are the books that are the shelf's journal, oldest first: the
