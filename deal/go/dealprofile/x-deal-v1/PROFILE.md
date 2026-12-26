@@ -780,6 +780,29 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   leg the check excluded, or a check not run over legs, adds none. A page shows each leg's
   settlement member as recorded, found by its `relied_on` id in the bundle extension below; it
   picks no leg, and `check` stays the only verdict.
+- **The legs the payment check does not read** (actionstate#3473). A payment row's `relied_on`
+  also lists, after the legs `xdealv1.PaymentCheck` read and once each, every refund and every
+  remedy that is a payment of that row: each `settle` record of either side's book the check
+  lists in `not_checked` (section 7: a leg with `reverses` or `remedy_for` that cites the offer's
+  terms leg and is not superseded). A leg is listed only when it is signed by the key the
+  agreement names for its side and is of this deal, and, for a refund, when its `reverses` names
+  a payment leg of its signer's own book under the same terms leg, which the row then also
+  lists; any other such leg is listed nowhere.
+  A refund that the row already relies on as its remedy, because it states the row, or because
+  it is a named record of the terms, stays listed for that reason, with or without the payment
+  leg it reverses; a verifier does not refuse it, and a reader shows it as it did before this
+  rule, not as "not checked". In a copy that carries no offer, a verifier cannot read the
+  terms' names: there the first carried record with a mark that every row lists is read as a
+  named record. A listed leg is the record of the side that signed
+  it: a reader shows it as that side's own statement and as not checked; the copy carries no mark
+  for this, the record's `reverses` or `remedy_for` says it. The payment check read none of it
+  and `check` is unchanged. It never counts as money returned to the holder, and no status,
+  headline or total reads it as such, until the holder's own book holds its own record of
+  receiving it (a payee leg that reverses the holder's payer leg, `creditRefund`). Because
+  `relied_on` is the same on every copy (the bundle extension below), the counterparty's, audit
+  and adjudicator's copies carry or withhold such a leg, and the parts of it each copy shows,
+  by the same rules as the holder's other relied-on records. A verifier from before this rule
+  reads a copy that carries such a leg as valid, since the leg is an ordinary relied-on pair.
 - **What a page must not misread** (Sherlock2, evidencebook#526 and #528):
   - `rests_on.counterparty_kind` is the status value's, the class the one payer `settle` record
     that carries `counterparty_class` states, as the buyer's own statement and not as checked by

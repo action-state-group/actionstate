@@ -401,6 +401,7 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 			return bad("%v", err)
 		}
 	}
+	var termNames map[string]Named // the terms', nil when the copy carries no offer
 	sideOf := map[string]string{first.KeyID: ag.Role}
 	if ag.CounterpartyKey.V != nil {
 		sideOf[*ag.CounterpartyKey.V] = other
@@ -432,6 +433,12 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 		case sent.KeyID != offerer:
 			return bad("the offer is not signed by the deal's offerer")
 		}
+		if of, ok := asPropose(sent.Record.Body); ok {
+			termNames = of.TermsRows.Named
+			if termNames == nil {
+				termNames = map[string]Named{}
+			}
+		}
 		if of, _ := asPropose(sent.Record.Body); r.Audience == dealprofile.AudienceAudit && of.Ask != nil {
 			// The offer travels whole, and an ask is a way to reach the
 			// offerer: an audit copy never carries such an offer
@@ -440,6 +447,7 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 		}
 	}
 	sides := map[string]string{}
+	carried := map[string]BookRead{} // record digest -> its pair
 	counterpartLog := ""
 	for _, id := range slices.Sorted(maps.Keys(x.Book.ReliedOn)) {
 		b, err := VerifyBook(x.Book.ReliedOn[id])
@@ -473,6 +481,12 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 			counterpartLog = b.LogID
 		}
 		sides[id] = side
+		carried[b.Digest] = b
+	}
+	if r.RowsState == RowsListed {
+		if err := verifyUncheckedLegs(x.Book.ReliedOn, carried, r.Rows, sideOf, termNames); err != nil {
+			return bad("%v", err)
+		}
 	}
 	var full *FullCopy
 	if x.Book.Records != nil {
@@ -575,4 +589,108 @@ func verifyOpening(op ReportOpening, audience string, ag AgreeBody) error {
 		return open("domain", *d, c)
 	}
 	return nil
+}
+
+// verifyUncheckedLegs is the checks of the relied-on refunds and remedy
+// payments, which the payment check read none of (actionstate#3473): a refund
+// reverses a payment leg the copy carries, of its signer's own book and the
+// under the refund's terms leg one is carried, and a remedy names a row of
+// the report. A row that a refund
+// states or whose first remedy it is, and every row for a named record of the
+// terms, relied on it before this rule, with or without the leg it reverses,
+// and is not held to it.
+func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]BookRead, rows []ReportRow,
+	sideOf map[string]string, named map[string]Named) error {
+	byID := map[string]BookRead{}
+	for _, leg := range carried {
+		byID[leg.RecordID] = leg
+	}
+	for _, row := range rows {
+		for _, src := range row.ReliedOn {
+			leg, ok := byID[src.Record]
+			if !ok {
+				continue
+			}
+			body, ok := bodyOf[SettleBody](leg.Record.Body)
+			if !ok || body == nil {
+				continue
+			}
+			// Relied on before this rule, and read as it was then.
+			if isNamedRecord(leg, carried, rows, sideOf, named) || slices.ContainsFunc(body.Statements, func(s StatementItem) bool { return s.Row == row.ID }) {
+				continue
+			}
+			if body.RemedyFor != nil && !slices.ContainsFunc(rows, func(r ReportRow) bool { return r.ID == body.RemedyFor.Row }) {
+				return fmt.Errorf("relied_on %s is a remedy for %q, which is no row of the report", leg.RecordID, body.RemedyFor.Row)
+			}
+			if body.Reverses == nil || isFirstRemedyOf(leg, carried, sideOf, row) {
+				continue
+			}
+			bad := fmt.Errorf("the refund %s reverses %s, which this copy does not carry as a payment leg of the same side", leg.RecordID, body.Reverses.Digest)
+			target, ok := carried[body.Reverses.Digest]
+			if !ok || target.KeyID != leg.KeyID || target.LogID != leg.LogID {
+				return bad
+			}
+			paid, ok := bodyOf[SettleBody](target.Record.Body)
+			if !ok || paid == nil || paid.Reverses != nil || paid.RemedyFor != nil {
+				return bad
+			}
+			if ref := termsRefOf(pairs[leg.RecordID]); ref == "" || ref != termsRefOf(pairs[target.RecordID]) {
+				return bad
+			}
+		}
+	}
+	return nil
+}
+
+// isNamedRecord says leg is a named record of the terms (§4.4), which every
+// row lists: the first carried record of the named side's book with the
+// name's mark. A copy that carries no offer (named nil) names none, so any
+// mark is read as a name there.
+func isNamedRecord(leg BookRead, carried map[string]BookRead, rows []ReportRow, sideOf map[string]string, named map[string]Named) bool {
+	for _, row := range rows {
+		if !slices.ContainsFunc(row.ReliedOn, func(s ReportSource) bool { return s.Record == leg.RecordID }) {
+			return false
+		}
+	}
+	return slices.ContainsFunc(leg.Record.Block.Marks, func(mark string) bool {
+		if n, ok := named[mark]; named != nil && (!ok || n.Side != sideOf[leg.KeyID]) {
+			return false
+		}
+		for _, other := range carried {
+			if other.KeyID == leg.KeyID && other.LogID == leg.LogID && other.Seq < leg.Seq && slices.Contains(other.Record.Block.Marks, mark) {
+				return false
+			}
+		}
+		return true
+	})
+}
+
+// isFirstRemedyOf says leg is row's first remedy, which the row lists: of
+// the owing side, and no carried record of its book before it is a remedy for
+// the row.
+func isFirstRemedyOf(leg BookRead, carried map[string]BookRead, sideOf map[string]string, row ReportRow) bool {
+	if sideOf[leg.KeyID] != row.OwedBy || firstRemedy(1, func(int) Record { return leg.Record }, row.ID) != 0 {
+		return false
+	}
+	for _, other := range carried {
+		if other.KeyID == leg.KeyID && other.LogID == leg.LogID && other.Seq < leg.Seq &&
+			firstRemedy(1, func(int) Record { return other.Record }, row.ID) == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// termsRefOf is the terms leg a book pair's settlement member answers, ""
+// when it carries none.
+func termsRefOf(pair json.RawMessage) string {
+	var p struct {
+		Record map[string]json.RawMessage `json:"record"`
+	}
+	var member settlementWire
+	if json.Unmarshal(pair, &p) != nil || exactObject(p.Record[SettlementMember], reflect.TypeOf(member), true, "the settlement member") != nil ||
+		json.Unmarshal(p.Record[SettlementMember], &member) != nil {
+		return ""
+	}
+	return member.TermsRef
 }

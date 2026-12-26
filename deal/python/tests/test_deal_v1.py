@@ -14,7 +14,7 @@ from actionstate_deal.v1 import (
     check_dispute, check_ruling, check_sealed, decode, digest, encode, placement_of, profile_schema, ref_to,
     rows_digest, start, start_from_books,
 )
-from actionstate_deal.v1 import gotypes
+from actionstate_deal.v1 import gotypes, payment
 
 REPO = Path(__file__).resolve().parents[3]
 FIXTURES = REPO / "deal" / "go" / "dealprofile" / "x-deal-v1" / "fixtures"
@@ -541,3 +541,12 @@ def test_own_words_vectors(case):
         return
     with pytest.raises(ValueError):
         verify_words(*args)
+
+
+def test_a_refund_across_terms_is_not_listed():
+    """The shared vector of a hand-built chain across terms legs (actionstate#3473)."""
+    v = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "deal-v1" / "report" / "other-terms.json").read_text())
+    res = payment.payment_check(payment.PaymentInput(
+        offer=bytes.fromhex(v["offer"]), offer_digest=v["offer_digest"], acceptor_key=v["acceptor_key"], row=v["row"],
+        legs=[bytes.fromhex(leg) for leg in v["legs"]]))
+    assert res.value() == v["result"]

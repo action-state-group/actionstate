@@ -27,10 +27,11 @@ from . import exact, gotime, rawjson
 from .check import check as _check_record, decode as _decode_record, digest as _record_digest
 from ..keys import commit_text
 from ..names import AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP
-from .names import ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_PROPOSE
+from .names import ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE
 from .report import ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR
 from .report_verify import STAGE_REPORT, ReportRead, verify_report
-from .sent import _compact, _err, _raw_message, verify_book, verify_sent
+from .payment import _settlement_member
+from .sent import SETTLEMENT_MEMBER, _compact, _err, _raw_message, _record_members, verify_book, verify_sent
 from .start import STATE_STARTED
 
 __all__ = ["ReportBook", "ReportBundle", "verify_report_bundle", "verify_words"]
@@ -226,6 +227,7 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
         except ValueError as exc:
             raise _bad(str(exc)) from None
     other = ROLE_SELLER if ag["role"] == ROLE_BUYER else ROLE_BUYER
+    term_names = None  # the terms', None when the copy carries no offer
     side_of = {first.key_id: ag["role"]}
     if isinstance(ag.get("counterparty_key"), str):
         side_of[ag["counterparty_key"]] = other
@@ -245,12 +247,15 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
             raise _bad(f"the offer {sent.digest} is not the offer {ag['offer']['digest']} the agreement cites")
         if sent.key_id != offerer:
             raise _bad("the offer is not signed by the deal's offerer")
+        if sent.record.record_type == TYPE_PROPOSE:
+            term_names = sent.record.body["terms_rows"].get("named") or {}
         # The offer travels whole, and an ask is a way to reach the offerer: an
         # audit copy never carries such an offer (evidencebook#1058).
         if r["audience"] == AUDIENCE_AUDIT and sent.record.body.get("ask") is not None:
             raise _bad("an audit copy carries no offer that names an ask")
     own, cp = r["rests_on"]["own"], r["rests_on"].get("counterparty")
     sides: dict[str, str] = {}
+    carried = {}  # record digest -> its pair
     counterpart_log = ""
     for rid in sorted(relied_on, key=lambda k: k.encode("utf-8", "surrogateescape")):
         b = verify_book(rawjson._b(relied_on[rid]))
@@ -275,6 +280,9 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
         if theirs:
             counterpart_log = b.log_id
         sides[rid] = side
+        carried[b.digest] = b
+    if listed:
+        _verify_unchecked_legs(relied_on, carried, r["rows"], side_of, term_names)
     if not listed:
         return read
     named: set[str] = set()
@@ -291,6 +299,78 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
         if rid not in named:
             raise _bad(f"relied_on carries {rid}, on which no row relies")
     return read
+
+
+def _is_named_record(leg, carried: dict, rows: list, side_of: dict, named: dict | None) -> bool:
+    """Whether leg is a named record of the terms (PROFILE 4.4), which every
+    row lists: the first carried record of the named side's book with the
+    name's mark (Go ``isNamedRecord``). A copy that carries no offer (named
+    None) names none, so any mark is read as a name there."""
+    if not all(any(s["record"] == leg.record_id for s in row["relied_on"]) for row in rows):
+        return False
+    for mark in leg.record.block.get("marks") or []:
+        if named is not None and (mark not in named or named[mark]["side"] != side_of.get(leg.key_id)):
+            continue
+        if not any(o.key_id == leg.key_id and o.log_id == leg.log_id and o.seq < leg.seq
+                   and mark in (o.record.block.get("marks") or []) for o in carried.values()):
+            return True
+    return False
+
+
+def _is_first_remedy(leg, carried: dict, side_of: dict, row: dict) -> bool:
+    """Whether leg is row's first remedy, which the row lists: of the owing
+    side, and no carried record of its book before it is a remedy for the row
+    (Go ``isFirstRemedyOf``)."""
+    def remedies(read) -> bool:
+        body = read.record.body if read.record.record_type in (TYPE_SETTLE, TYPE_PERFORM) else None
+        return body is not None and body["remedy_for"] is not None and body["remedy_for"]["row"] == row["id"]
+
+    if side_of.get(leg.key_id) != row["owed_by"] or not remedies(leg):
+        return False
+    return not any(o.key_id == leg.key_id and o.log_id == leg.log_id and o.seq < leg.seq and remedies(o)
+                   for o in carried.values())
+
+
+def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list, side_of: dict, named: dict | None) -> None:
+    """The checks of the relied-on refunds and remedy payments, which the
+    payment check read none of (actionstate#3473; Go
+    ``verifyUncheckedLegs``): a refund reverses a payment leg the copy
+    carries, of its signer's own book and the same terms leg, and a remedy
+    names a row of the report. A row that a refund states or is a remedy for
+    relied on it before this rule and is not held to it; nor is a named
+    record of the terms."""
+    def terms_ref(rid: str) -> str:
+        member = _settlement_member(_record_members(rawjson._b(pairs[rid])).get(SETTLEMENT_MEMBER))
+        return "" if member is None else member["terms_ref"]
+
+    ids = {row["id"] for row in rows}
+    by_id = {leg.record_id: leg for leg in carried.values()}
+    for row in rows:
+        for src in row["relied_on"]:
+            leg = by_id.get(src["record"])
+            if leg is None or leg.record.record_type != TYPE_SETTLE:
+                continue
+            body = leg.record.body
+            remedy = body["remedy_for"]
+            # Relied on before this rule, and read as it was then.
+            if _is_named_record(leg, carried, rows, side_of, named) or any(s["row"] == row["id"] for s in body["statements"] or []):
+                continue
+            if remedy is not None and remedy["row"] not in ids:
+                raise _bad(f"relied_on {leg.record_id} is a remedy for {_go_quote(remedy['row'])}, "
+                           f"which is no row of the report")
+            if body["reverses"] is None or _is_first_remedy(leg, carried, side_of, row):
+                continue
+            refusal = (f"the refund {leg.record_id} reverses {body['reverses']['digest']}, "
+                       f"which this copy does not carry as a payment leg of the same side")
+            target = carried.get(body["reverses"]["digest"])
+            if target is None or target.key_id != leg.key_id or target.log_id != leg.log_id:
+                raise _bad(refusal)
+            paid = target.record.body if target.record.record_type == TYPE_SETTLE else None
+            if paid is None or paid["reverses"] is not None or paid["remedy_for"] is not None:
+                raise _bad(refusal)
+            ref = terms_ref(leg.record_id)
+            if ref == "" or ref != terms_ref(target.record_id):
+                raise _bad(refusal)
 
 
 def _opened(text: str | None) -> tuple[str, str]:

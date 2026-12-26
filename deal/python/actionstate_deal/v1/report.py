@@ -21,7 +21,7 @@ from ..report import normalize_referee
 from .check import digest, utc_second
 from . import golenient
 from .gotypes import NIL_RAW
-from .names import PROFILE, ROLE_BUYER, ROLE_SELLER, VALUE_NOT_MET
+from .names import PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_SETTLE, VALUE_NOT_MET
 from .start import STATE_STARTED, FirstAct, StartInput, start
 from .status import (
     StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _row_inputs, _Sources, build_status,
@@ -247,7 +247,61 @@ def _payment_legs(b: _Books) -> dict[str, list[tuple[str, int]]]:
             if d not in held:
                 raise _bad(f"row {row}'s payment check read record {d}, which the books given do not hold")
             refs.append(held[d])
-        out[row] = refs
+        out[row] = refs + _unchecked_legs(b, held, over, b.payments[row].get("not_checked") or [])
+    return out
+
+
+def _unchecked_legs(b: _Books, held: dict[str, tuple[str, int]], over: list[str],
+                    not_checked: list[str]) -> list[tuple[str, int]]:
+    """The refunds and remedy payments a row's payment check lists in
+    ``not_checked`` that the row relies on too (actionstate#3473), in that
+    order (Go ``uncheckedLegs``). A refund is listed only when it reverses a
+    payment leg of its signer's own book that the check read, or that one it
+    read supersedes; that leg is listed with it. A remedy payment is listed
+    only when it names a row of the agreed terms."""
+    books = {"o": b.own, "c": b.counterpart}
+
+    def body_of(ref: tuple[str, int]) -> dict | None:
+        record = books[ref[0]][ref[1]].record
+        return record.body if record.record_type == TYPE_SETTLE else None
+
+    rows = {row["id"] for row in b.offer.body["terms_rows"]["rows"] or []}
+    # A leg the check read, or one such a leg supersedes, by its book.
+    paid: set[tuple[str, int]] = set()
+    for d in over[1:]:
+        ref = held[d]
+        while ref not in paid:
+            paid.add(ref)
+            body = body_of(ref)
+            if body is None or body["supersedes"] is None:
+                break
+            older = held.get(body["supersedes"]["digest"])
+            if older is None or older[0] != ref[0]:
+                break
+            # Only a payment leg replaces, or is replaced (PaymentCheck).
+            replaced = body_of(older)
+            if replaced is None or replaced["reverses"] is not None or replaced["remedy_for"] is not None:
+                break
+            ref = older
+    out: list[tuple[str, int]] = []
+    for d in not_checked:
+        if d not in held:
+            raise _bad(f"the payment check lists record {d}, which the books given do not hold")
+        ref = held[d]
+        body = body_of(ref)
+        if body is None:
+            raise _bad(f"the payment check lists record {d}, which is no settle")
+        if body["remedy_for"] is not None and body["remedy_for"]["row"] not in rows:
+            continue
+        if body["reverses"] is not None:
+            target = held.get(body["reverses"]["digest"])
+            if target is None or target[0] != ref[0] or target not in paid:
+                continue
+            reversed_ = body_of(target)
+            if reversed_ is None or reversed_["reverses"] is not None or reversed_["remedy_for"] is not None:
+                continue
+            out.append(target)
+        out.append(ref)
     return out
 
 

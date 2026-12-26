@@ -111,6 +111,23 @@ def _settlement(s: dict) -> dict:
     return out
 
 
+def _other_terms_refunds(legs: list[bytes], terms: str) -> set[str]:
+    """The record digests of the refunds among legs that reverse a record of
+    their signer's, among legs, that does not answer the terms leg terms: no
+    row lists such a refund, and a verifier refuses one listed
+    (actionstate#3473; Go ``otherTermsRefunds``). Each pair is read once."""
+    outside: set[tuple[str, str]] = set()  # signer key and record digest
+    refunds = []
+    for raw in legs:
+        read = verify_book(raw)
+        member = _settlement_member(_record_members(raw).get(SETTLEMENT_MEMBER))
+        if (member or _MEMBER)["terms_ref"] != terms:
+            outside.add((read.key_id, read.digest))
+        if read.record.record_type == TYPE_SETTLE and read.record.body["reverses"] is not None:
+            refunds.append(read)
+    return {r.digest for r in refunds if (r.key_id, r.record.body["reverses"]["digest"]) in outside}
+
+
 _MEMBER = {"leg": "", "sealer_role": "", "terms_ref": ""}
 
 
@@ -255,7 +272,9 @@ def payment_check(inp: PaymentInput) -> PaymentResult:
     # A refund or remedy that is a payment needs its own terms leg, which
     # this profile does not define: it is not checked, and the payment's
     # own legs are, so a refund never hides a mismatch (evidencebook#722).
-    out.not_checked = [read.digest for read, _, refund in legs if refund and read.digest not in superseded]
+    other_terms = _other_terms_refunds(inp.legs, sent.capsule_id)
+    out.not_checked = [read.digest for read, _, refund in legs
+                       if refund and read.digest not in superseded and read.digest not in other_terms]
     capsules: list[Any] = [offer_capsule]
     digest_of: dict[str, str] = {}
     read_digests: list[str] = []

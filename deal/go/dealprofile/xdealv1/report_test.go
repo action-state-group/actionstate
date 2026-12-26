@@ -541,10 +541,116 @@ func TestReportVectors(t *testing.T) {
 	flagged.ConflictingFinalRulings = []string{"as_described"}
 	add("conflict-flag-over-a-provisional", reportBooks(t, flagged), keepCopy("2026-11-15T12:00:00Z"))
 
+	// The refunds and remedy payments the payment check read none of
+	// (actionstate#3473) follow the legs it did read, both sides'.
+	uncheckedCases(t, b, add)
+
 	writeOrCompare(t, filepath.Join(reportDir, "vectors.json"), map[string]any{
 		"description": "x-deal-v1 reports (evidencebook#461, docs/design/461-deal-profile.md §9): BuildReport(books, copy) must give report. Written by dealprofile/xdealv1's TestReportVectors (EB_WRITE_DEAL_V1_VECTORS=1).",
 		"cases":       cases,
 	})
+}
+
+// uncheckedCases are Appendix A's deal at its end, the payment checked over
+// its payment legs and every refund in not_checked: as recorded, with the
+// seller's payment leg superseded after the refund reversed it, and with the
+// check having read no leg of the seller's, whose refund is then listed
+// nowhere.
+func uncheckedCases(t *testing.T, b StatusBooks, add func(string, ReportBooks, ReportCopy)) {
+	t.Helper()
+	const as = "2026-11-28T12:00:00Z"
+	payments := func(b StatusBooks, skip ...StatusRecord) (StatusBooks, []string) {
+		var legs []StatusRecord
+		var unchecked []string
+		for _, book := range [][]StatusRecord{b.Own, b.Counterpart} {
+			for _, r := range book {
+				body, ok := bodyOf[SettleBody](r.Record.Body)
+				switch {
+				case !ok || body == nil || slices.ContainsFunc(skip, func(s StatusRecord) bool { return s.RecordID == r.RecordID }):
+				case body.Reverses != nil || body.RemedyFor != nil:
+					d, err := Digest(r.Record)
+					require.NoError(t, err)
+					unchecked = append(unchecked, d)
+				default:
+					legs = append(legs, r)
+				}
+			}
+		}
+		require.NotEmpty(t, unchecked)
+		b.Payments = paymentsOver(t, b, PaymentPass, "", legs...)
+		for row, res := range b.Payments {
+			res.NotChecked = unchecked
+			b.Payments[row] = res
+		}
+		return b, unchecked
+	}
+	relied := func(name string, b StatusBooks, want int) {
+		t.Helper()
+		rb := reportBooks(t, b)
+		add(name, rb, keepCopy(as))
+		r, err := BuildReport(rb, keepCopy(as))
+		require.NoError(t, err)
+		var refunds int
+		for _, row := range r.Rows {
+			if _, ok := b.Payments[row.ID]; !ok {
+				continue
+			}
+			for _, src := range row.ReliedOn {
+				for _, book := range [][]StatusRecord{b.Own, b.Counterpart} {
+					for _, rec := range book {
+						if body, ok := bodyOf[SettleBody](rec.Record.Body); ok && body != nil && body.Reverses != nil && rec.RecordID == src.Record {
+							refunds++
+						}
+					}
+				}
+			}
+		}
+		assert.Equal(t, want, refunds, name)
+	}
+	recorded, unchecked := payments(heldAt(b, as))
+	relied("appendix-a-refunds", recorded, len(unchecked))
+
+	// The seller's payment leg, superseded after the refund named it.
+	base := heldAt(b, as)
+	var paid StatusRecord
+	for _, r := range base.Counterpart {
+		if body, ok := bodyOf[SettleBody](r.Record.Body); ok && body != nil && body.Reverses == nil && body.RemedyFor == nil {
+			paid = r
+		}
+	}
+	require.NotEmpty(t, paid.RecordID)
+	d, err := Digest(paid.Record)
+	require.NoError(t, err)
+	again := paid.Record
+	body := *again.Body.(*SettleBody)
+	body.Supersedes = ptr(RefTo(d))
+	again.Body = &body
+	again.Block.Seq, again.Block.At = base.Counterpart[len(base.Counterpart)-1].Record.Block.Seq+1, "2026-11-27T10:00:00Z"
+	superseded := base
+	superseded.Counterpart = append(append([]StatusRecord(nil), base.Counterpart...),
+		StatusRecord{Record: again, RecordID: label("the seller's payment leg again"), Time: KnownTime("2026-11-27T10:00:00Z")})
+	superseded, unchecked = payments(superseded, paid)
+	relied("appendix-a-refunds-of-a-superseded-leg", superseded, len(unchecked))
+
+	// Superseded twice: the refund still names the first observation.
+	d1, err := Digest(again)
+	require.NoError(t, err)
+	third := again
+	thirdBody := body
+	thirdBody.Supersedes = ptr(RefTo(d1))
+	third.Body = &thirdBody
+	third.Block.Seq, third.Block.At = again.Block.Seq+1, "2026-11-27T11:00:00Z"
+	twice := heldAt(b, as)
+	twice.Counterpart = append(append([]StatusRecord(nil), base.Counterpart...),
+		StatusRecord{Record: again, RecordID: label("the seller's payment leg again"), Time: KnownTime("2026-11-27T10:00:00Z")},
+		StatusRecord{Record: third, RecordID: label("the seller's payment leg a third time"), Time: KnownTime("2026-11-27T11:00:00Z")})
+	var older []StatusRecord
+	older = append(older, paid, twice.Counterpart[len(twice.Counterpart)-2])
+	twice, unchecked = payments(twice, older...)
+	relied("appendix-a-refunds-of-a-twice-superseded-leg", twice, len(unchecked))
+
+	unread, unchecked := payments(heldAt(b, as), paid)
+	relied("appendix-a-refund-of-a-leg-not-read", unread, len(unchecked)-1)
 }
 
 // reportCopy is ReportCopy as a vector file holds it.

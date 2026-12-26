@@ -10,15 +10,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
-use super::book::verify_book;
+use super::book::{verify_book, BookRead};
 use super::check::{check, check_text, record_digest, stage_err};
 use super::exact::{exact_object, Spec};
 use super::gotime;
 use super::names::*;
+use super::payment::member_of;
 use super::record::{decode, Body};
-use super::report::{ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR};
+use super::report::{ReportRow, ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR};
 use super::report_verify::{verify_report, ReportRead, STAGE_REPORT};
-use super::sent::verify_sent;
+use super::sent::{verify_sent, SETTLEMENT_MEMBER};
 use super::start::STATE_STARTED;
 use super::types::{AgreeBody, Null, Seller};
 use crate::keys::commit_text;
@@ -370,6 +371,8 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
         )
         .map_err(bad)?;
     }
+    // The terms' named records, None when the copy carries no offer.
+    let mut term_names = None;
     let mut side_of: BTreeMap<String, &str> = BTreeMap::new();
     side_of.insert(first.key_id.clone(), ag.role.as_str());
     if let Some(k) = ag.counterparty_key.value() {
@@ -404,6 +407,9 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
                 sent.digest, ag.offer.digest
             )));
         }
+        if let Body::Propose(offer) = &sent.record.body {
+            term_names = Some(offer.terms_rows.named.clone());
+        }
         if sent.key_id != offerer {
             return Err(bad("the offer is not signed by the deal's offerer".into()));
         }
@@ -417,6 +423,8 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
     }
     let mut sides: BTreeMap<&str, &str> = BTreeMap::new();
     let mut counterpart_log = String::new();
+    // Each relied-on record by its digest, with its pair's id and terms leg.
+    let mut carried: BTreeMap<String, (BookRead, String)> = BTreeMap::new();
     for (id, pair) in &relied_on {
         let b = verify_book(&to_bytes(pair)?)?;
         if &b.record_id != id {
@@ -468,6 +476,16 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
             counterpart_log = b.log_id.clone();
         }
         sides.insert(id, side);
+        let terms_ref = pair
+            .get("record")
+            .and_then(|record| record.get(SETTLEMENT_MEMBER))
+            .and_then(member_of)
+            .map(|m| m.terms_ref)
+            .unwrap_or_default();
+        carried.insert(b.digest.clone(), (b, terms_ref));
+    }
+    if listed {
+        verify_unchecked_legs(&carried, &r.rows, &side_of, term_names.as_ref())?;
     }
     if !listed {
         return Ok(read);
@@ -498,6 +516,130 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
         }
     }
     Ok(read)
+}
+
+/// Whether `leg` is a named record of the terms (PROFILE 4.4), which every row
+/// lists: the first carried record of the named side's book with the name's
+/// mark (Go `isNamedRecord`). A copy that carries no offer (`named` None)
+/// names none, so any mark is read as a name there.
+fn is_named_record(
+    leg: &BookRead,
+    carried: &BTreeMap<String, (BookRead, String)>,
+    rows: &[ReportRow],
+    side: Option<&str>,
+    named: Option<&BTreeMap<String, super::types::Named>>,
+) -> bool {
+    if !rows
+        .iter()
+        .all(|row| row.relied_on.iter().any(|s| s.record == leg.record_id))
+    {
+        return false;
+    }
+    leg.record.block.marks.iter().flatten().any(|mark| {
+        if let Some(named) = named {
+            if named
+                .get(mark)
+                .is_none_or(|n| Some(n.side.as_str()) != side)
+            {
+                return false;
+            }
+        }
+        !carried.values().any(|(o, _)| {
+            o.key_id == leg.key_id
+                && o.log_id == leg.log_id
+                && o.seq < leg.seq
+                && o.record.block.marks.iter().flatten().any(|m| m == mark)
+        })
+    })
+}
+
+/// Whether `leg` is `row`'s first remedy, which the row lists: of the owing
+/// side, and no carried record of its book before it is a remedy for the row
+/// (Go `isFirstRemedyOf`).
+fn is_first_remedy(
+    leg: &BookRead,
+    carried: &BTreeMap<String, (BookRead, String)>,
+    side_of: &BTreeMap<String, &str>,
+    row: &ReportRow,
+) -> bool {
+    let remedies = |read: &BookRead| match &read.record.body {
+        Body::Settle(s) => s.remedy_for.as_ref().is_some_and(|r| r.row == row.id),
+        Body::Perform(p) => p.remedy_for.as_ref().is_some_and(|r| r.row == row.id),
+        _ => false,
+    };
+    side_of.get(&leg.key_id).copied() == Some(row.owed_by.as_str())
+        && remedies(leg)
+        && !carried.values().any(|(o, _)| {
+            o.key_id == leg.key_id && o.log_id == leg.log_id && o.seq < leg.seq && remedies(o)
+        })
+}
+
+/// The checks of the relied-on refunds and remedy payments, which the payment
+/// check read none of (actionstate#3473; Go `verifyUncheckedLegs`): a refund
+/// reverses a payment leg the copy carries, of its signer's own book and the
+/// same terms leg, and a remedy names a row of the report. A row that a refund
+/// states or is a remedy for relied on it before this rule and is not held to
+/// it.
+fn verify_unchecked_legs(
+    carried: &BTreeMap<String, (BookRead, String)>,
+    rows: &[ReportRow],
+    side_of: &BTreeMap<String, &str>,
+    named: Option<&BTreeMap<String, super::types::Named>>,
+) -> Result<(), Error> {
+    let by_id: BTreeMap<&str, &(BookRead, String)> = carried
+        .values()
+        .map(|c| (c.0.record_id.as_str(), c))
+        .collect();
+    for row in rows {
+        for src in &row.relied_on {
+            let Some((leg, terms_ref)) = by_id.get(src.record.as_str()).copied() else {
+                continue;
+            };
+            let Body::Settle(body) = &leg.record.body else {
+                continue;
+            };
+            // Relied on before this rule, and read as it was then.
+            if is_named_record(leg, carried, rows, side_of.get(&leg.key_id).copied(), named)
+                || body.statements.iter().any(|s| s.row == row.id)
+            {
+                continue;
+            }
+            if let Some(remedy) = &body.remedy_for {
+                if !rows.iter().any(|r| r.id == remedy.row) {
+                    return Err(bad(format!(
+                        "relied_on {} is a remedy for {:?}, which is no row of the report",
+                        leg.record_id, remedy.row
+                    )));
+                }
+            }
+            let Some(reverses) = &body.reverses else {
+                continue;
+            };
+            if is_first_remedy(leg, carried, side_of, row) {
+                continue;
+            }
+            let refused = || {
+                bad(format!(
+                    "the refund {} reverses {}, which this copy does not carry as a payment leg of the same side",
+                    leg.record_id, reverses.digest
+                ))
+            };
+            let Some((target, paid_ref)) = carried.get(&reverses.digest) else {
+                return Err(refused());
+            };
+            if target.key_id != leg.key_id || target.log_id != leg.log_id {
+                return Err(refused());
+            }
+            match &target.record.body {
+                Body::Settle(t) if t.reverses.is_none() && t.remedy_for.is_none() => {}
+                _ => return Err(refused()),
+            }
+            if terms_ref.is_empty() || terms_ref != paid_ref {
+                return Err(refused());
+            }
+        }
+    }
+    Ok(())
 }
 
 fn to_bytes(v: &Value) -> Result<Vec<u8>, Error> {
@@ -869,4 +1011,30 @@ fn words_inclusion(
         return Err(NOT_INCLUDED.into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod other_terms_tests {
+    use super::super::payment::{payment_check, PaymentInput};
+
+    /// The shared vector of a hand-built chain across terms legs
+    /// (actionstate#3473): the refund is not listed.
+    #[test]
+    fn a_refund_across_terms_is_not_listed() {
+        let v: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../testdata/deal-v1/report/other-terms.json"
+        ))
+        .unwrap();
+        let bytes = |s: &serde_json::Value| hex::decode(s.as_str().unwrap()).unwrap();
+        let text = |k: &str| v[k].as_str().unwrap().to_string();
+        let res = payment_check(&PaymentInput {
+            offer: bytes(&v["offer"]),
+            offer_digest: text("offer_digest"),
+            acceptor_key: text("acceptor_key"),
+            row: text("row"),
+            legs: v["legs"].as_array().unwrap().iter().map(bytes).collect(),
+        })
+        .unwrap();
+        assert_eq!(serde_json::to_value(res).unwrap(), v["result"]);
+    }
 }
