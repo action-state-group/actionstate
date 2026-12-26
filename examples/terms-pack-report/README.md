@@ -6,6 +6,8 @@ Every command below runs offline against the latest released `capsulectl` and it
 
 Status (last run by hand, evidencebook-skills#515): 2026-11-29, capsulectl v0.1.3 (capsule-cli 5db6adb, evidencebook af2a845), on macOS arm64, every command of this page typed in order. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
+To make a report over your own agent's log instead, on your own: [START.md](START.md).
+
 1. [Install](#1-install)
 2. [The holder's book](#2-the-holders-book)
 3. [The auditor asks, by digest](#3-the-auditor-asks-by-digest)
@@ -96,9 +98,9 @@ capsulectl plugin install bin/capsulectl-book | jq -r .version_check
 Get this repository, for the pack, the fixtures, the evaluator and the page wording:
 
 ```sh
-git clone -q https://github.com/action-state-group/evidencebook-skills.git
-T=$QS/evidencebook-skills/demo/terms-pack-report
-P=$QS/evidencebook-skills/packs/goose-record-keeping
+git clone -q https://github.com/action-state-group/actionstate.git
+T=$QS/actionstate/examples/terms-pack-report
+P=$QS/actionstate/packs/goose-record-keeping
 ```
 
 ## 2. The holder's book
@@ -220,8 +222,8 @@ The page is built from that same file. `--wording` lays this example's words ove
 
 ```sh
 capsulectl book report build --bundle $QS/bundle.json --card obligation \
-  --wording $T/../../wording/goose-record-keeping-en.json \
-  --wording-digest "$(cat $T/../../wording/goose-record-keeping-en.sha256)" \
+  --wording $T/../../compiler/wording/goose-record-keeping-en.json \
+  --wording-digest "$(cat $T/../../compiler/wording/goose-record-keeping-en.sha256)" \
   --out $QS/report.html | jq -c '{verdict, claims, unsupported_claims, page}'
 open $QS/report.html
 ```
