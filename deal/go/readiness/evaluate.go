@@ -1,0 +1,251 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package readiness
+
+import (
+	"slices"
+	"strings"
+	"time"
+)
+
+// State is what a deal file says about one fact.
+type State int
+
+const (
+	// Absent: the file does not hold it. The zero value, so a fact nobody
+	// read is never held.
+	Absent State = iota
+	// Held: the file holds it.
+	Held
+	// NotOpened: the file commits to the words and does not open them.
+	NotOpened
+	// Unseen: the pack cannot see this fact in this file.
+	Unseen
+)
+
+// Facts is what was read from one deal file.
+type Facts struct {
+	// Rails are the `rail` values on the payer legs of the deal's original
+	// payment, one per leg that states one; never a refund's or a remedy's.
+	Rails []string
+	// Held is each named fact's state.
+	Held map[string]State
+	// Notes is what a row says beside its verdict: whose statement a fact is,
+	// what the file holds instead, or how a claim was answered.
+	Notes map[string]string
+	// PaidAt is when the disputed payment was made; zero when unknown.
+	PaidAt time.Time
+	// Authentication is the cardholder authentication result the flow gave
+	// ("authenticated" or another word), "" when it gave none.
+	Authentication string
+	// Earlier are earlier purchases between the same two parties.
+	Earlier []Purchase
+}
+
+// Purchase is one earlier purchase.
+type Purchase struct {
+	At          time.Time
+	Disputed    bool
+	Identifiers []Identifier
+}
+
+// Identifier is one device or account identifier compared with the disputed
+// purchase's.
+type Identifier struct {
+	Kind    string
+	Matches bool
+	// SeenBy and Field say who saw the value and by which protocol field.
+	SeenBy, Field string
+	// Owner is whose it is: only OwnerCardholder ever counts. An address seen
+	// from the connection is the agent's host's.
+	Owner string
+}
+
+// Whose an identifier is.
+const (
+	OwnerCardholder = "cardholder"
+	OwnerAgentHost  = "agent_host"
+)
+
+// The answers for one reason and side, and the row verdicts.
+const (
+	Ready        = "ready"
+	Missing      = "missing"
+	NotEvaluable = "not_evaluable"
+	DoesNotApply = "does_not_apply"
+
+	Met    = "met"
+	NotMet = "not_met"
+)
+
+// The words an answer carries.
+const (
+	SayDoesNotApply = "does not apply to this payment"
+	SayNoMethod     = "payment method not recorded; it is noted when the payment is recorded"
+	SayNotOpened    = "held on the device, not opened in this file"
+	SayNotHeld      = "not in this file"
+	SayUnseen       = "this record has no field for it yet"
+	SayNoAuth       = "authentication result: not available in this flow"
+	SayNoRows       = "the pack checks nothing for this reason and side"
+)
+
+// Answer is the pack's answer for one reason and side.
+type Answer struct {
+	Reason  string      `json:"reason"`
+	Side    string      `json:"side"`
+	State   string      `json:"state"`
+	Say     string      `json:"say,omitempty"`
+	Pack    string      `json:"pack"`
+	Edition string      `json:"rulebook_edition"`
+	Rows    []RowAnswer `json:"rows,omitempty"`
+}
+
+// RowAnswer is one row's verdict, with the rule it rests on.
+type RowAnswer struct {
+	ID        string `json:"id"`
+	Statement string `json:"statement"`
+	Verdict   string `json:"verdict"`
+	Say       string `json:"say,omitempty"`
+	Get       string `json:"get,omitempty"`
+	Rule      string `json:"rule"`
+}
+
+// The card gate: `card` is a word the pack reads on a settle record's rail,
+// not a profile value. Another rail named here is not a card payment; any
+// other word, `simulated` among them, says nothing about the method.
+const railCard = "card"
+
+// otherRails is the closed list of rails known not to be a card: the families
+// the pack's requirement names (actionstate#3420). A rail may carry a network
+// after ":" (x402:base-sepolia). Only `lightning` has a writer in this
+// repository (examples/ard/pay.py, through `deal settle --rail`); the others
+// are what a writer would state. PayPal is not listed: it can be paid from a
+// card.
+var otherRails = []string{
+	"lightning", "x402", // agent payment rails
+	"usdc", "usdt", // stablecoins
+	"ach", "bank_transfer", "sepa", "wire", "zelle", // bank transfers
+}
+
+// method is "card", "other" or "" when the file does not say, or says two
+// things: two rails that are not one (a network after ":" aside).
+func method(rails []string) string {
+	found, first := "", ""
+	for _, rail := range rails {
+		name, _, _ := strings.Cut(rail, ":")
+		var m string
+		switch {
+		case rail == railCard:
+			m = "card"
+		case slices.Contains(otherRails, name):
+			m = "other"
+		default:
+			return ""
+		}
+		if first != "" && first != name {
+			return ""
+		}
+		found, first = m, name
+	}
+	return found
+}
+
+// Evaluate answers for one reason and side.
+func Evaluate(p Pack, f Facts, reason, side string) Answer {
+	a := Answer{Reason: reason, Side: side, Pack: p.ContractID, Edition: p.Edition}
+	switch method(f.Rails) {
+	case "other":
+		a.State, a.Say = DoesNotApply, SayDoesNotApply
+		return a
+	case "":
+		a.State, a.Say = NotEvaluable, SayNoMethod
+		return a
+	}
+	rows := p.cell(reason, side)
+	if len(rows) == 0 {
+		a.State, a.Say = NotEvaluable, SayNoRows
+		return a
+	}
+	a.State = Ready
+	for _, row := range rows {
+		verdict, say := answerRow(row, f)
+		say = join(say, f.Notes[row.Check])
+		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule}
+		if verdict != Met {
+			r.Get = row.Get
+		}
+		a.Rows = append(a.Rows, r)
+		switch {
+		case verdict == NotMet:
+			a.State = Missing
+		case verdict != Met && a.State == Ready:
+			a.State = NotEvaluable
+		}
+	}
+	return a
+}
+
+func answerRow(row Row, f Facts) (verdict, say string) {
+	if row.Check == checkAuthenticatedOrEarlier {
+		return authenticatedOrEarlier(row, f)
+	}
+	switch f.Held[row.Check] {
+	case Held:
+		return Met, ""
+	case NotOpened:
+		return NotMet, SayNotOpened
+	case Unseen:
+		return NotEvaluable, SayUnseen
+	}
+	return NotMet, SayNotHeld
+}
+
+// authenticatedOrEarlier is met by an authenticated payment, or by enough
+// earlier undisputed purchases in the row's age window with enough matching
+// identifiers of the cardholder's own. Every number is the row's: a row that
+// states none cannot be answered that way.
+func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
+	if f.Authentication == "authenticated" {
+		return Met, ""
+	}
+	if f.Authentication == "" {
+		say = SayNoAuth
+	}
+	purchases, identifiers := row.Limits["min_prior_purchases"], row.Limits["min_matching_identifiers"]
+	youngest, oldest := row.Limits["min_age_days"], row.Limits["max_age_days"]
+	if purchases < 1 || identifiers < 1 || youngest < 1 || oldest < youngest || f.PaidAt.IsZero() {
+		return NotEvaluable, join(say, SayUnseen)
+	}
+	count := 0
+	for _, p := range f.Earlier {
+		age := f.PaidAt.Sub(p.At)
+		if p.Disputed || p.At.IsZero() || age < days(youngest) || age > days(oldest) {
+			continue
+		}
+		kinds := map[string]bool{}
+		for _, id := range p.Identifiers {
+			if id.Matches && id.Owner == OwnerCardholder && id.SeenBy != "" && id.Field != "" {
+				kinds[id.Kind] = true
+			}
+		}
+		if len(kinds) >= identifiers {
+			count++
+		}
+	}
+	if count >= purchases {
+		return Met, ""
+	}
+	return NotMet, join(say, "not enough earlier purchases with matching identifiers in this file")
+}
+
+func days(n int) time.Duration { return time.Duration(n) * 24 * time.Hour }
+
+func join(a, b string) string {
+	if a == "" {
+		return b
+	}
+	if b == "" {
+		return a
+	}
+	return a + "; " + b
+}

@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package readiness
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"slices"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+)
+
+func sealed(role, digest string, body xdealv1.Body) entry {
+	return entry{rec: xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest: digest, role: role, status: "settled"}
+}
+
+var deliveryRows = []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, Due: xdealv1.Date{At: "2026-12-05T00:00:00Z"}}}
+
+func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
+	buyer, seller := xdealv1.RoleBuyer, xdealv1.RoleSeller
+	claim := &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "not_met"}}, ReachedBy: "email"}
+	cancel := &xdealv1.StatementBody{CancelRequest: true}
+	answer := func(names xdealv1.StatementNames, a string) *xdealv1.StatementBody {
+		return &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}, Names: &names, Answer: a}
+	}
+	f := factsOf(&xdealv1.AgreeBody{Intent: &xdealv1.Ref{}}, deliveryRows, []entry{
+		sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"}),
+		sealed(seller, "refund", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Reverses: &xdealv1.Ref{}}),
+		sealed(seller, "ship", &xdealv1.PerformBody{Act: "delivery", Carrier: "Post", Tracking: "T1"}),
+		sealed(buyer, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}}),
+		sealed(buyer, "back", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "R1"}),
+		sealed(buyer, "claim", claim),
+		sealed(buyer, "cancel", cancel),
+		sealed(seller, "answer", answer(xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}, "")),
+		sealed(seller, "accept", answer(xdealv1.StatementNames{CancelRequest: &xdealv1.Ref{Digest: "cancel"}}, "accepted")),
+	})
+	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_made", "return_details", "date_received",
+		"expected_date_or_address", "claim_answered", "credit_issued", "credit_due"} {
+		assert.Equal(t, Held, f.Held[fact], fact)
+	}
+	assert.Equal(t, []string{"card"}, f.Rails, "a refund leg's rail is not the payment's")
+	assert.Equal(t, Absent, f.Held["delivery_proof"])
+	assert.Equal(t, "the seller states carrier Post and tracking T1; not confirmed by the carrier", f.Notes["delivery_proof"])
+	assert.Equal(t, "as the buyer states it: carrier Post and tracking R1", f.Notes["return_details"])
+	assert.Equal(t, "the seller answered: ship met", f.Notes["attempt_to_resolve"])
+	assert.Equal(t, NotOpened, f.Held["item_description"])
+	assert.Equal(t, Unseen, f.Held["participation_denied"])
+
+	// The same records signed by the other side are none of those facts.
+	swapped := factsOf(&xdealv1.AgreeBody{}, deliveryRows, []entry{
+		sealed(seller, "pay", &xdealv1.SettleBody{Leg: "payee"}),
+		sealed(buyer, "refund", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}}),
+		sealed(seller, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}}),
+		sealed(seller, "back", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "R1"}),
+		sealed(seller, "claim", claim),
+		sealed(seller, "cancel", cancel),
+	})
+	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_made", "return_details", "date_received",
+		"claim_answered", "credit_issued", "credit_due", "item_description"} {
+		assert.Equal(t, Absent, swapped.Held[fact], fact)
+	}
+}
+
+func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
+	buyer, seller := xdealv1.RoleBuyer, xdealv1.RoleSeller
+	f := factsOf(&xdealv1.AgreeBody{}, nil, []entry{
+		sealed(buyer, "claim", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "not_met"}}}),
+		sealed(seller, "cancel-answer", &xdealv1.StatementBody{
+			Names: &xdealv1.StatementNames{CancelRequest: &xdealv1.Ref{Digest: "nobody's"}}, Answer: "accepted"}),
+	})
+	assert.Equal(t, Absent, f.Held["attempt_to_resolve"])
+	assert.Equal(t, Absent, f.Held["credit_due"], "an answer to a request the file does not hold")
+	f = factsOf(&xdealv1.AgreeBody{}, nil, []entry{
+		sealed(buyer, "claim", &xdealv1.DisputeBody{Kind: "dispute", ReachedBy: "deal_channel"}),
+	})
+	assert.Equal(t, "no answer recorded", f.Notes["attempt_to_resolve"])
+}
+
+func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
+	buyer, seller, refund := xdealv1.RoleBuyer, xdealv1.RoleSeller, &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}}
+	read := func(entries ...entry) Facts { return factsOf(&xdealv1.AgreeBody{}, nil, entries) }
+	for _, status := range []string{"pending", "failed", ""} {
+		leg := sealed(seller, "refund", refund)
+		leg.status = status
+		f := read(leg)
+		assert.Equal(t, Held, f.Held["credit_due"], status)
+		assert.Equal(t, Absent, f.Held["credit_issued"], status)
+	}
+	later := sealed(seller, "later", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}, Supersedes: &xdealv1.Ref{Digest: "refund"}})
+	later.status, later.rec.Block.Seq = "failed", 2
+	assert.Equal(t, Absent, read(sealed(seller, "refund", refund), later).Held["credit_issued"], "a superseded leg")
+	other := later
+	other.role = xdealv1.RoleBuyer
+	assert.Equal(t, Held, read(sealed(seller, "refund", refund), other).Held["credit_issued"], "another side replaces nothing")
+	received := read(sealed(seller, "got", &xdealv1.SettleBody{Leg: "payee", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}))
+	assert.Equal(t, Absent, received.Held["credit_due"], "a leg the seller received on")
+	paidAgain := sealed(buyer, "again", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Supersedes: &xdealv1.Ref{Digest: "pay"}})
+	paidAgain.rec.Block.Seq = 2
+	paid := sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"})
+	paid.unread = true
+	assert.Equal(t, []string{"lightning"}, read(paid, paidAgain).Rails)
+	// A refund naming the payment in supersedes replaces no payment leg.
+	undo := sealed(buyer, "undo", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{Digest: "pay"}, Supersedes: &xdealv1.Ref{Digest: "pay"}})
+	undo.rec.Block.Seq = 2
+	assert.Equal(t, []string{"card"}, read(sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"}), undo).Rails)
+	returned := factsOf(&xdealv1.AgreeBody{}, deliveryRows, []entry{sealed(buyer, "back",
+		&xdealv1.PerformBody{Act: "return_unused", Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}})})
+	assert.Equal(t, Held, returned.Held["return_made"])
+	assert.Equal(t, Held, returned.Held["date_received"])
+	remedy := read(sealed(seller, "remedy", &xdealv1.SettleBody{Leg: "payer", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}))
+	assert.Equal(t, Held, remedy.Held["credit_issued"])
+	assert.Empty(t, remedy.Rails, "a remedy's rail is not the payment's")
+	// What states no money owed back: a seller's receipt of a return, a perform remedy, an answer.
+	f := read(
+		sealed(seller, "receipt", &xdealv1.PerformBody{Act: "return_received_unused"}),
+		sealed(seller, "resend", &xdealv1.PerformBody{Act: "delivery", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}),
+		sealed(seller, "answer", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "not_met", Remedy: "refund"}}}),
+	)
+	assert.Equal(t, Absent, f.Held["credit_due"])
+}
+
+func TestReadTakesALegsStatusFromItsCapsule(t *testing.T) {
+	status, err := legStatus([]byte(`{"record":{"settlement":{"status":"pending"}}}`))
+	require.NoError(t, err)
+	assert.Equal(t, "pending", status)
+	_, err = legStatus([]byte(`{`))
+	assert.Error(t, err)
+}
+
+func TestReadVerifiesTheFileAndReadsOnlyWhatItCarries(t *testing.T) {
+	var vectors struct {
+		Cases []struct {
+			Name      string          `json:"name"`
+			Report    string          `json:"report"` // hex
+			Extension json.RawMessage `json:"extension"`
+		} `json:"cases"`
+	}
+	data, err := os.ReadFile("../../../testdata/deal-v1/report-bundle/vectors.json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &vectors))
+	read := map[string]bool{}
+	for _, c := range vectors.Cases {
+		report, err := hex.DecodeString(c.Report)
+		require.NoError(t, err, c.Name)
+		f, err := Read(report, c.Extension)
+		_, verified := xdealv1.VerifyReportBundle(report, c.Extension)
+		if verified != nil {
+			assert.Error(t, err, c.Name)
+			continue
+		}
+		require.NoError(t, err, c.Name)
+		again, err := Read(report, c.Extension)
+		require.NoError(t, err, c.Name)
+		assert.Equal(t, f, again, c.Name)
+		assert.Equal(t, Unseen, f.Held["participation_denied"], c.Name)
+		assert.Equal(t, Absent, f.Held["delivery_proof"], c.Name)
+		read[c.Name] = true
+	}
+	assert.True(t, read["keep-copy"])
+}
+
+// The payment check vectors' own offer and legs: a leg of another terms leg,
+// a superseded one and a refused one are not the payment's.
+func TestOnlyTheLegsThePaymentCheckReadsAreThePayments(t *testing.T) {
+	var vectors struct {
+		Payment []struct {
+			Name  string `json:"name"`
+			Input struct {
+				Offer       json.RawMessage   `json:"offer"`
+				OfferDigest string            `json:"offer_digest"`
+				AcceptorKey string            `json:"acceptor_key"`
+				Row         string            `json:"row"`
+				Legs        []json.RawMessage `json:"legs"`
+			} `json:"input"`
+		} `json:"payment"`
+	}
+	data, err := os.ReadFile("../../../testdata/deal-v1/payment/vectors.json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &vectors))
+	seen := 0
+	for _, c := range vectors.Payment {
+		if c.Name != "other-terms-leg-superseding-short-payment-fails" && c.Name != "superseded-and-other-terms-passed-over" {
+			continue
+		}
+		seen++
+		in := xdealv1.PaymentInput{Offer: c.Input.Offer, OfferDigest: c.Input.OfferDigest, AcceptorKey: c.Input.AcceptorKey, Row: c.Input.Row}
+		var entries []entry
+		for _, leg := range c.Input.Legs {
+			in.Legs = append(in.Legs, leg)
+			read, err := xdealv1.VerifyBook(leg)
+			require.NoError(t, err)
+			entries = append(entries, entry{rec: read.Record, digest: read.Digest})
+		}
+		res, err := xdealv1.PaymentCheck(in)
+		require.NoError(t, err)
+		markUnread(in, entries)
+		unread := 0
+		for _, e := range entries {
+			assert.Equal(t, !slices.Contains(res.CheckedOver, e.digest), e.unread, c.Name)
+			if e.unread {
+				unread++
+			}
+		}
+		assert.Positive(t, unread, c.Name)
+		assert.Less(t, unread, len(entries), c.Name)
+	}
+	assert.Equal(t, 2, seen)
+}
