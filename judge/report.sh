@@ -161,6 +161,44 @@
 # --contract when the pack marks one; with none published (tau2-airline-policy, everyday-rules), or
 # such a capsulectl and no informational rule (a notice says so), the page is built untiered.
 set -euo pipefail
+unset CDPATH  # or a `cd` below prints the directory into the path it resolves
+
+# Every failed run ends its stdout with one failure object (capsule-cli-result/v1, evidencebook#2430), the messages
+# staying on stderr and the exit status unchanged. A capsulectl step's own object is passed on (CHILD_OUT);
+# otherwise the cause is CAUSE, or follows the status: 2 is a refused request.
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PAGE_DIR= CHILD= CAUSE= DONE=
+finish() {
+  local status=$?
+  [[ -z "$PAGE_DIR" ]] || rm -rf "$PAGE_DIR"
+  if [[ "$status" -eq 0 ]]; then
+    [[ -z "$DONE" ]] || return 0
+    status=1  # macOS's bash 3.2 reports 0 here for an unbound variable: not a finished run
+  fi
+  [[ -n "$CAUSE" ]] || { if [[ "$status" -eq 2 ]]; then CAUSE=input; else CAUSE=other; fi; }
+  python3 -I -c '
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import failure_exit
+try:
+    printed = json.loads(sys.argv[3])
+except ValueError:
+    printed = None
+if not (isinstance(printed, dict) and printed.get("spec_version") == "capsule-cli-result/v1"):
+    printed = failure_exit.failure(sys.argv[2])
+print(json.dumps(printed))
+' "$SCRIPT_DIR/../compiler" "$CAUSE" "$CHILD" 2>/dev/null \
+    || echo "report.sh: the failure object could not be printed (python3, or python/evidencebook/failure.py, is missing)" >&2
+  exit "$status"
+}
+trap finish EXIT
+# FILE CMD...: a capsulectl step whose stdout is kept in FILE and printed; a failed one's goes to stderr, so the
+# object it printed is not on stdout twice.
+core() {
+  local out=$1; shift
+  "$@" >"$out" || { local rc=$?; CHILD=$(cat "$out"); cat "$out" >&2; return "$rc"; }
+  cat "$out"
+}
 
 usage() {
   cat >&2 <<'EOF'
@@ -181,6 +219,9 @@ TITLE_OVERRIDE= ATTACH_ORIGINALS=0 SEAL=0 PERIOD_POLICY= NOW= WORDING= WORDING_D
 HOLDER_KEY= JUDGE_CMD_GIVEN=0 CONTRACT_ARGS=() ACCEPT_REFUSED=()
 SUBJECT_TIER= SUBJECT_SALT_FILE= SUBJECT_SHARE_ID= SUBJECT_SHARE_GIVEN=0
 while [[ $# -gt 0 ]]; do
+  case "$1" in --spec|--profile|--date|--to|--period|--out|--work|--capsulectl|--card|--title|--judge-cmd|--holder-checkpoint-key|--judge-model-id|--judge-backend|--period-policy|--now|--wording|--wording-digest|--receipts|--accept-refused-receipt|--subject-tier|--subject-salt-file|--subject-share-id)
+    [[ $# -ge 2 ]] || { echo "report.sh: $1 needs a value" >&2; CAUSE=input; exit 1; } ;;
+  esac
   case "$1" in
     --spec) SPEC=$2; shift 2 ;;
     --profile) PROFILE=$2; shift 2 ;;
@@ -230,7 +271,7 @@ case "$OUT" in *.html|*.htm|/dev/null) ;; *) echo "report.sh: --out $OUT is not 
 # subcommand is in an array so compiler/tests/test_presentation_digest.py still sees one real build call.)
 if [[ "$(jq -r '.evaluator? // empty' "$SPEC" 2>/dev/null)" == "inference_deals" ]]; then
   HELP_CMD=(book report build --help)
-  { OWNER_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}" 2>/dev/null) && grep -q -e '--owner-page' <<<"$OWNER_HELP"; } \
+  { { OWNER_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}" 2>/dev/null) || { CHILD=$OWNER_HELP; false; }; } && grep -q -e '--owner-page' <<<"$OWNER_HELP"; } \
     || { echo "report.sh: this capsulectl ($CAPSULECTL) would put the deals' full records into the settlement page, or did not answer; update it (nothing was written)" >&2; exit 2; }
 fi
 if [[ "$SEAL" -eq 1 ]]; then rm -f "$OUT"; fi
@@ -262,7 +303,7 @@ if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then
   # Captured first: `grep -q` closing the pipe early would fail a pipefail pipeline.
   # (The subcommand is in an array so compiler/tests/test_presentation_digest.py still sees one real build call.)
   HELP_CMD=(book report build --help)
-  BUILD_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}" 2>&1 || true)
+  BUILD_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}") || CHILD=$BUILD_HELP  # help is on stdout; a failure's object too
   grep -q -e '--receipts' <<<"$BUILD_HELP" \
     || { echo "report.sh: --receipts needs a capsulectl whose 'book report build' takes --receipts (this one, $CAPSULECTL, does not)" >&2; exit 2; }
   # A deal with no receipt state must stop the run before any page is written or sealed (evidencebook#2440), so
@@ -285,7 +326,7 @@ if [[ -n "$WORDING" ]]; then
   # capsulectl without the verb may print its parent's help and exit 0, so the answer must name the digest. Only stdout is the
   # answer: the core's warnings (a plugin built for another release) go to stderr, which the person sees and jq never reads.
   WORDING_CHECK=$("$CAPSULECTL" book report check-wording --wording "$WORDING" --wording-digest "$WORDING_DIGEST" </dev/null) \
-    || { printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the wording pack; nothing was written" >&2; exit 2; }
+    || { CHILD=$WORDING_CHECK; printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the wording pack; nothing was written" >&2; exit 2; }
   jq -e --arg d "$WORDING_DIGEST" '.wording_sha256 == $d' <<<"$WORDING_CHECK" >/dev/null 2>&1 \
     || { echo "report.sh: --wording needs a capsulectl that has 'book report check-wording' (this one, $CAPSULECTL, does not)" >&2; exit 2; }
   # The four user words are the shared base layer's (wording/en.json): a pack's wording cannot override them (evidencebook#1725).
@@ -301,7 +342,7 @@ if [[ -z "$WORDING" ]]; then
     read -r DEFAULT_WORDING_DIGEST _ <"$(dirname "$candidate")/wording.en.sha256" || true  # a last line with no newline still sets it
     if [[ -n "$DEFAULT_WORDING_DIGEST" ]]; then
       WORDING_CHECK=$("$CAPSULECTL" book report check-wording --wording "$(dirname "$candidate")/wording.en.json" --wording-digest "$DEFAULT_WORDING_DIGEST" </dev/null) \
-        || { printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the pack's own wording; nothing was written" >&2; exit 2; }
+        || { CHILD=$WORDING_CHECK; printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the pack's own wording; nothing was written" >&2; exit 2; }
       jq -e --arg d "$DEFAULT_WORDING_DIGEST" '.wording_sha256 == $d' <<<"$WORDING_CHECK" >/dev/null 2>&1 \
         || { echo "report.sh: the pack's wording needs a capsulectl that has 'book report check-wording' (this one, $CAPSULECTL, does not)" >&2; exit 2; }
     fi
@@ -336,8 +377,6 @@ write_calendar_record() {
 # build included, never writes a page to --out (#916). The direct build without --seal refuses an existing
 # --out, as `book report build --out` refuses it, and keeps the page it built in the run directory; --seal and
 # the case-shelf path replace it, as they did.
-PAGE_DIR=
-trap '[[ -z "$PAGE_DIR" ]] || rm -rf "$PAGE_DIR"' EXIT
 stage_page() {
   mkdir -p "$(dirname "$OUT")"
   PAGE_DIR=$(mktemp -d "$(dirname "$OUT")/.report-build.XXXXXX")
@@ -361,14 +400,19 @@ except OSError as e:
 # report/caseset.go); a refusal there loses no judgment.
 resolve_holder_key() {
   [[ -n "$HOLDER_KEY" ]] && return 0
-  HOLDER_KEY=$("$CAPSULECTL" profile show "$PROFILE" | jq -r '.Checkpoint.TrustedKeys // [] | if length == 1 then .[0] else empty end')
+  local shown rc
+  shown=$("$CAPSULECTL" profile show "$PROFILE") || { rc=$?; CHILD=$shown; printf '%s\n' "$shown" >&2; exit "$rc"; }
+  HOLDER_KEY=$(printf '%s\n' "$shown" | jq -r '.Checkpoint.TrustedKeys // [] | if length == 1 then .[0] else empty end')
   [[ -n "$HOLDER_KEY" ]] || fail "profile $PROFILE does not trust exactly one checkpoint key: give --holder-checkpoint-key; nothing was reported"
 }
-# case_books_count: how many case books the profile's shelf holds (a store that cannot be read stops the run, never
-# read as no shelf).
-case_books_count() {
-  "$CAPSULECTL" book case list --profile "$PROFILE" | jq -e '.cases | if type == "array" then length else error("no cases array") end' \
-    || fail "capsulectl book case list failed for profile $PROFILE (its output above says why); nothing was reported"
+# count_case_books: sets CASE_BOOKS to how many case books the profile's shelf holds (a store that cannot be read
+# stops the run, never read as no shelf).
+count_case_books() {
+  local listed
+  listed=$("$CAPSULECTL" book case list --profile "$PROFILE") \
+    || { CHILD=$listed; printf '%s\n' "$listed" >&2; fail "capsulectl book case list failed for profile $PROFILE (its output above says why); nothing was reported"; }
+  CASE_BOOKS=$(printf '%s\n' "$listed" | jq -e '.cases | if type == "array" then length else error("no cases array") end') \
+    || fail "capsulectl book case list failed for profile $PROFILE (it gave no case list); nothing was reported"
 }
 # case_set_report ARGS...: a profile with a case shelf (one case book per ticket, evidencebook#1209) is reported over
 # the range by judge/run_case_set.py, which cites each case through its case_bundle; ARGS are the arguments beside the
@@ -397,6 +441,7 @@ case_set_report() {
   write_calendar_record "$(jq -r '.calendar // "none: run_case_set.py recorded no calendar"' "$WORK/case-set/run.json")"
   if [[ "$SEAL" -eq 1 ]]; then printf 'sealed and checked: run_case_set.py checked the page against the book\n'; fi
   printf '\nreport complete -- %s (%s bytes)\n' "$OUT" "$(stat -c%s "$OUT" 2>/dev/null || stat -f%z "$OUT")"
+  DONE=1
   exit 0
 }
 
@@ -406,6 +451,7 @@ case_set_report() {
 # from the Python below) so a bad --date/--to actually stops the script here.
 # --now as a UTC date: a time with an offset is converted, one with none is read as UTC.
 NOW_DAY=
+CAUSE=input  # until the dates and the spec are read, a failure is the request's
 if [[ -n "$NOW" ]]; then
   NOW_DAY=$(python3 -c "
 import datetime as d, sys
@@ -481,6 +527,7 @@ else:
     sys.exit('report.sh: ' + sys.argv[1] + ' is neither a report-spec/v1 YAML nor a compiled pack contract (no clauses+judge or evaluator)')
 " "$SPEC")
 step "spec kind: $MODE ($SPEC)"
+CAUSE=
 [[ ${#SUBJECT_ARGS[@]} -eq 0 || "$MODE" == "judged" ]] \
   || { echo "report.sh: --subject-tier applies to a judged pack: this --spec ($MODE) has no row per conversation to group by contact; nothing was judged" >&2; exit 2; }
 { [[ "$MODE" == "evaluator" || -z "$PERIOD_POLICY" ]] && [[ "$MODE" != "no-judge" || -z "$NOW" ]]; } \
@@ -493,7 +540,7 @@ if [[ "$MODE" == "no-judge" ]]; then
   # A profile with a case shelf keeps its conversations in case books, which report_spec.py's book reader does not
   # see: judge/run_case_set.py reads them (check_spec_reads_a_case_set) and builds the same page, as for a judged pack.
   # A profile without one keeps the legacy log path below.
-  CASE_BOOKS=$(case_books_count)
+  count_case_books
   if [[ "$CASE_BOOKS" -gt 0 ]]; then
     [[ "$ATTACH_ORIGINALS" -eq 0 && "$RECEIPTS_GIVEN" -eq 0 ]] \
       || fail "--attach-input-originals and --receipts do not apply to a report over case books (judge/run_case_set.py builds it); nothing was reported"
@@ -621,7 +668,7 @@ except jev_judge.JudgeError as e:
     || fail "could not read the calendar preflight; nothing was judged"
   # Which way the range is reported, settled before anything is judged or sealed, so a report that cannot be
   # built is refused before a judge is paid. A store that cannot be read stops here, never read as no shelf.
-  CASE_BOOKS=$(case_books_count)
+  count_case_books
   if [[ "$CASE_BOOKS" -gt 0 ]]; then
     [[ "$ATTACH_ORIGINALS" -eq 0 && "$RECEIPTS_GIVEN" -eq 0 ]] \
       || fail "--attach-input-originals and --receipts do not apply to a report over case books (judge/run_case_set.py builds it); nothing was judged"
@@ -765,18 +812,18 @@ if [[ "$MODE" == "judged" && "$CALENDAR_PACK" == "true" ]]; then
 fi
 
 step "capsulectl book result build: seal the Result v0 into the book"
-"$CAPSULECTL" book result build --profile "$PROFILE" --result "$RESULT_V0" --out "$WORK/result-sealed.json" \
-  ${PLAN_ARGS[@]+"${PLAN_ARGS[@]}"} | tee "$WORK/result-build.json"
+core "$WORK/result-build.json" "$CAPSULECTL" book result build --profile "$PROFILE" --result "$RESULT_V0" \
+  --out "$WORK/result-sealed.json" ${PLAN_ARGS[@]+"${PLAN_ARGS[@]}"}
 RESULT_CAPSULE=$(jq -r '.record_id' "$WORK/result-build.json")
 [[ -n "$RESULT_CAPSULE" && "$RESULT_CAPSULE" != "null" ]] || fail "book result build printed no .record_id"
 
 step "cll checkpoint create: a fresh checkpoint covering the just-sealed Result v0"
-"$CAPSULECTL" cll checkpoint create --profile "$PROFILE" | tee "$WORK/checkpoint-create.json"
+core "$WORK/checkpoint-create.json" "$CAPSULECTL" cll checkpoint create --profile "$PROFILE"
 
 step "capsulectl disclose: assemble the Evidence Bundle rooted at the sealed Result v0"
 DISCLOSE_EXTRA=()
 if [[ "$ATTACH_ORIGINALS" -eq 1 ]]; then DISCLOSE_EXTRA+=(--attach-input-originals); fi
-"$CAPSULECTL" disclose --profile "$PROFILE" --root "$RESULT_CAPSULE" --closure-depth 2 \
+core "$WORK/disclose.out" "$CAPSULECTL" disclose --profile "$PROFILE" --root "$RESULT_CAPSULE" --closure-depth 2 \
   ${DISCLOSE_EXTRA[@]+"${DISCLOSE_EXTRA[@]}"} --out "$WORK/bundle.json"
 uncheckpointed=$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d['records']) - len(d.get('completeness_certificate',{}).get('memberships',{})))" "$WORK/bundle.json")
 [[ "$uncheckpointed" -eq 0 ]] || fail "$uncheckpointed records in the disclosed bundle have no membership entry"
@@ -840,11 +887,12 @@ if ! build_page ${CHARTS_ARGS[@]+"${CHARTS_ARGS[@]}"} 2>"$WORK/report-build.err"
   # A build that wrote the page and then failed (sealing it, say) leaves it in the run directory, never handed over.
   NOT_HANDED="no page was handed over to --out"
   if [[ -f "$PAGE" ]]; then
-    mv "$PAGE" "$WORK/report.html"; build_record "$WORK/report.html"
+    mv "$PAGE" "$WORK/report.html"; build_record "$WORK/report.html" >&2
     NOT_HANDED="$NOT_HANDED (the page the build wrote stays in $WORK/report.html)"
   else
-    cat "$WORK/report-build.json"
+    cat "$WORK/report-build.json" >&2
   fi
+  [[ ! -s "$WORK/report-build.json" ]] || CHILD=$(cat "$WORK/report-build.json")
   cat "$WORK/report-build.err" >&2
   # A viewer older than capsule-viewer#819 refuses a week or an open month, and a capsulectl from before
   # evidencebook#1226 refuses a calendar lane with no rows: the run stops (calendar_rows.py refusal names the
@@ -866,12 +914,17 @@ if [[ "$SEAL" -eq 1 ]]; then
   "$CAPSULECTL" book report check --profile "$PROFILE" --page "$PAGE" >"$WORK/report-check.json" 2>"$WORK/report-check.err"
   checked=$?
   set -e
-  cat "$WORK/report-check.json"
+  # The check's answer is stdout's; a failed command's own object is left for finish to print once.
+  if grep -q capsule-cli-result/v1 "$WORK/report-check.json"; then
+    CHILD=$(cat "$WORK/report-check.json"); cat "$WORK/report-check.json" >&2
+  else
+    cat "$WORK/report-check.json"
+  fi
   verdict=$(jq -r '"\(.page) \(.bundle_verification // .verification)"' "$WORK/report-check.json" 2>/dev/null || true)
   if [[ "$checked" -ne 0 || "$verdict" != "match VALID" ]]; then
     cat "$WORK/report-check.err" >&2
     mv "$PAGE" "$WORK/report.html"
-    build_record "$WORK/report.html"
+    build_record "$WORK/report.html" >&2
     write_calendar_record "none: report check did not match; no page was handed over"
     fail "report check did not match (exit $checked, page and verification: ${verdict:-none}); the page is not handed over, it stays in $WORK/report.html"
   fi
@@ -910,3 +963,4 @@ if [[ "$SEAL" -eq 1 ]]; then
 fi
 
 printf '\nreport complete -- %s (%s bytes)\n' "$OUT" "$(stat -c%s "$OUT" 2>/dev/null || stat -f%z "$OUT")"
+DONE=1

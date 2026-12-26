@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import stat
 import subprocess
@@ -100,6 +101,10 @@ def opt(name):
 cap = os.environ["STUB_CAPTURE"]
 with open(os.path.join(cap, "calls.log"), "a") as f:  # every call, a probe or a read included
     f.write(json.dumps(argv) + "\n")
+if os.environ.get("STUB_R1_AT") and " ".join(argv).startswith(os.environ["STUB_R1_AT"]):
+    print(json.dumps({"spec_version": "capsule-cli-result/v1", "error_class": "conflict", "requirement": "conflict",
+                      "reason": "from capsulectl", "retryable": False, "available_actions": []}, indent=2))
+    sys.exit(2)
 if argv[:3] == ["book", "result", "build"]:
     shutil.copy(opt("--result"), os.path.join(cap, "sealed-result.json"))
     if "--plan" in argv:
@@ -205,6 +210,7 @@ def _exe(path, text):
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
 
 
+
 @unittest.skipIf(BASH is None or shutil.which("jq") is None, "needs bash and jq")
 class ReportShJudgedPath(unittest.TestCase):
     bash = BASH
@@ -212,7 +218,7 @@ class ReportShJudgedPath(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-sh-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        for _d in ("compiler", "judge", "wording"):
+        for _d in ("compiler", "judge", "wording", "python/evidencebook"):
             shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         _exe(self.tmp / "judge" / "run_daily.py", STUB_RUN_DAILY)
         _exe(self.tmp / "judge" / "rollup_day.py", STUB_ROLLUP_DAY)
@@ -250,6 +256,103 @@ class ReportShJudgedPath(unittest.TestCase):
     def calls(self, script):
         return [json.loads(line) for line in self.log.read_text().splitlines()
                 if json.loads(line)["script"] == script]
+
+    # Every failed run ends its stdout with one capsule-cli-result/v1 object (evidencebook#2430, R1).
+    # First the refusals before anything reaches capsulectl; the bash 3.2 subclass runs them again.
+    def refuse(self, status, *argv):
+        with tempfile.TemporaryDirectory() as cwd:
+            done = subprocess.run([self.bash, str(ROOT / "judge" / "report.sh"), *argv], capture_output=True, text=True,
+                                  stdin=subprocess.DEVNULL, cwd=cwd)
+        self.assertEqual(done.returncode, status, done.stderr)
+        objects = [json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")]
+        self.assertEqual(len(objects), 1, done.stdout)
+        self.assertTrue(done.stdout.rstrip().splitlines()[-1].startswith("{"), done.stdout)
+        self.assertEqual((objects[0]["spec_version"], objects[0]["error_class"]),
+                         ("capsule-cli-result/v1", "invalid_input"))
+        return done
+
+    def test_missing_malformed_and_refused_input(self):
+        spec = ROOT / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json"
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / "bad.yaml").write_text("just: text\n")
+            (d / "compiled.json").write_bytes(spec.read_bytes())  # alone, so no pack wording is checked first
+
+            def args(spec, out, date="2026-01-05"):
+                return ["--spec", str(spec), "--profile", "p", "--date", date, "--out", str(d / out),
+                        "--capsulectl", "/no/such"]
+
+            for name, status, argv in [("no arguments", 2, []), ("missing spec", 2, args(d / "none.json", "r.html")),
+                                       ("page name", 2, args(spec, "r.txt")), ("not a spec", 1, args(d / "bad.yaml", "r.html")),
+                                       ("bad date", 1, args(d / "compiled.json", "r.html", "yesterday"))]:
+                with self.subTest(name):
+                    self.refuse(status, *argv)
+
+    def test_an_option_with_no_value_keeps_status_1(self):
+        self.refuse(1, "--spec")
+
+    def test_an_option_that_takes_no_value_still_prints_the_usage(self):
+        for option in ("--help", "--no-such-option"):
+            with self.subTest(option):
+                self.assertIn("usage: report.sh", self.refuse(2, option).stderr)
+
+    def objects(self, proc):
+        found, decoder = [], json.JSONDecoder()
+        text = proc.stdout
+        for m in re.finditer(r"(?m)^\{", text):
+            value, _ = decoder.raw_decode(text, m.start())
+            if isinstance(value, dict) and value.get("spec_version") == "capsule-cli-result/v1":
+                found.append(value)
+        return found
+
+    def test_a_capsulectl_steps_own_object_is_passed_on_once(self):
+        for command in ("profile show", "book case list", "book result build", "cll checkpoint create", "disclose"):
+            with self.subTest(command=command):
+                env = {"STUB_R1_AT": command}
+                if command == "profile show":
+                    env["STUB_CASE_BOOKS"] = "a"
+                proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra=env)
+                # The case listing failing stops the run with 1, as before; the others keep capsulectl's own status.
+                self.assertEqual(proc.returncode, 1 if command == "book case list" else 2, proc.stderr)
+                self.assertEqual([o["reason"] for o in self.objects(proc)], ["from capsulectl"], proc.stdout)
+
+    def test_a_failed_capability_probe_passes_capsulectls_object_on(self):
+        receipts = self.tmp / "receipts.json"
+        receipts.write_text("[]")
+        deals = self.tmp / "deals.json"
+        deals.write_text(json.dumps({"evaluator": "inference_deals", "clauses": []}))
+        for name, extra in (("receipts", ("--receipts", str(receipts))), ("settlement", ("--spec", str(deals)))):
+            with self.subTest(name):
+                proc = self.run_report("--date", "2026-10-01", *extra, days="2026-10-01",
+                                       env_extra={"STUB_R1_AT": "book report build --help"})
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+                self.assertEqual([o["reason"] for o in self.objects(proc)], ["from capsulectl"], proc.stdout)
+
+    def test_a_failed_page_build_or_check_passes_capsulectls_object_on(self):
+        for command, args in (("book report build --profile", ()), ("book report check", ("--seal",))):
+            with self.subTest(command):
+                proc = self.run_report("--date", "2026-10-01", *args, days="2026-10-01",
+                                       env_extra={"STUB_R1_AT": command})
+                self.assertEqual(proc.returncode, 1, proc.stderr)
+                self.assertEqual([o["reason"] for o in self.objects(proc)], ["from capsulectl"], proc.stdout)
+
+    def test_an_object_that_cannot_be_printed_is_said_on_stderr(self):
+        (self.tmp / "python" / "evidencebook" / "failure.py").unlink()
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_FAIL_DAY": "2026-10-01"})
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn("the failure object could not be printed", proc.stderr)
+
+    def test_cdpath_does_not_lose_the_object(self):
+        done = subprocess.run([self.bash, "judge/report.sh", "--spec"], cwd=ROOT, env={**os.environ, "CDPATH": "."},
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertEqual([o["error_class"] for o in self.objects(done)], ["invalid_input"], done.stdout)
+
+    def test_a_late_failure_prints_one_object_and_leaves_no_build_folder(self):
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_FAIL_DAY": "2026-10-01"})
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual([o["error_class"] for o in self.objects(proc)], ["operation_failed"], proc.stdout)
+        self.assertEqual(list(self.tmp.rglob(".report-build.*")), [])
 
     def test_a_case_shelf_is_reported_by_run_case_set_over_the_range_after_the_daily_runs(self):
         books = {"STUB_CASE_BOOKS": "urn:a,urn:b"}

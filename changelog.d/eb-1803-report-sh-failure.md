@@ -1,0 +1,1 @@
+- `judge/report.sh`: every failed run now ends its standard output with one `capsule-cli-result/v1` failure object (a capsulectl step's own object is passed on). Messages stay on standard error and exit statuses are unchanged (#3460).
