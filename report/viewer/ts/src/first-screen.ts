@@ -89,11 +89,14 @@ const HEADLINE_PARTS = [
 
 /**
  * "Of 190 rule checks: 26 not met, 2 could not be decided, 162 met.": the form
- * ruled for a set (#3497), over the strip's own tiles.
+ * ruled for a set (#3497), over the strip's own tiles. None where a tile is
+ * marked as differing from what the claims give: a sentence would state it
+ * as fact.
  */
 export function ruleHeadline(
   tiles: readonly FirstScreenTile[],
 ): string | undefined {
+  if (tiles.some((t) => t.mismatch !== undefined)) return undefined;
   const num = (text: string): number => Number(text.replace(/[,\s]/gu, ""));
   const of = (bucket: string): number =>
     tiles

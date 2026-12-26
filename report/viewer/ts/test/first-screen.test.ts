@@ -114,6 +114,10 @@ describe("the first screen's drawing (actionstate#3307)", () => {
     expect(said(["not_evaluable", "1"])).toBe(
       "The one rule check could not be decided.",
     );
+    // Sealed totals the claims give otherwise make no sentence.
+    expect(
+      ruleHeadline([{ ...tile("met", "2"), mismatch: "claims give 1" }]),
+    ).toBeUndefined();
     expect(said(["met", "0"])).toBeUndefined();
     expect(said()).toBeUndefined();
   });
