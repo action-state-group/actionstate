@@ -328,6 +328,20 @@ class ReportShJudgedPath(unittest.TestCase):
                 self.assertEqual(proc.returncode, 2, proc.stderr)
                 self.assertEqual([o["reason"] for o in self.objects(proc)], ["from capsulectl"], proc.stdout)
 
+    def test_a_failed_page_build_or_check_passes_capsulectls_object_on(self):
+        for command, args in (("book report build --profile", ()), ("book report check", ("--seal",))):
+            with self.subTest(command):
+                proc = self.run_report("--date", "2026-10-01", *args, days="2026-10-01",
+                                       env_extra={"STUB_R1_AT": command})
+                self.assertEqual(proc.returncode, 1, proc.stderr)
+                self.assertEqual([o["reason"] for o in self.objects(proc)], ["from capsulectl"], proc.stdout)
+
+    def test_an_object_that_cannot_be_printed_is_said_on_stderr(self):
+        (self.tmp / "python" / "evidencebook" / "failure.py").unlink()
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_FAIL_DAY": "2026-10-01"})
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn("the failure object could not be printed", proc.stderr)
+
     def test_cdpath_does_not_lose_the_object(self):
         done = subprocess.run([self.bash, "judge/report.sh", "--spec"], cwd=ROOT, env={**os.environ, "CDPATH": "."},
                               capture_output=True, text=True, stdin=subprocess.DEVNULL)

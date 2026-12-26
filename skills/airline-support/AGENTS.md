@@ -58,4 +58,4 @@ The demo `examples/tau2-live` judges its live case with this pack's compiled rul
 
 A failed `capsulectl book pack`, `compiler/pack_compile.py`, `compiler/check_catalog.py` or `judge/report.sh` prints
 one `capsule-cli-result/v1` failure object. `judge/report.sh` prints it as the last line of stdout, with the message on
-stderr.
+stderr. Earlier lines of stdout can hold the output of finished steps: read the last line only.

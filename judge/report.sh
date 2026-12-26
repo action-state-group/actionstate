@@ -187,7 +187,8 @@ except ValueError:
 if not (isinstance(printed, dict) and printed.get("spec_version") == "capsule-cli-result/v1"):
     printed = failure_exit.failure(sys.argv[2])
 print(json.dumps(printed))
-' "$SCRIPT_DIR/../compiler" "$CAUSE" "$CHILD" 2>/dev/null || true
+' "$SCRIPT_DIR/../compiler" "$CAUSE" "$CHILD" 2>/dev/null \
+    || echo "report.sh: the failure object could not be printed (python3, or python/evidencebook/failure.py, is missing)" >&2
   exit "$status"
 }
 trap finish EXIT
