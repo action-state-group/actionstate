@@ -231,15 +231,6 @@ func closeStateInBook(ctx context.Context, book *evidencebook.Book, store record
 	return state, linker, ignored, nil
 }
 
-func containsDigest(digests []string, digest string) bool {
-	for _, d := range digests {
-		if d == digest {
-			return true
-		}
-	}
-	return false
-}
-
 // citedClose returns the one Close among a claim's resolved evidence, or
 // refuses: a close or reconcile claim reports exactly one Close.
 func citedClose(claim resultClaim, resolved map[string]evidencebook.Record) (evidencebook.Record, error) {
@@ -430,10 +421,10 @@ func checkClaimPeriod(claim resultClaim, body, closeID string, c *evidencebook.C
 // checkCloseRefs: close_ref -- and peer_close_ref, when present -- is among
 // the claim's evidence[], and close_ref names a Close.
 func checkCloseRefs(claim resultClaim, closeRecordType string) error {
-	if !containsDigest(claim.Evidence, claim.CloseRef) {
+	if !slices.Contains(claim.Evidence, claim.CloseRef) {
 		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s: close.close_ref %s is not among its evidence[]; a claim reports only on a Close it puts in evidence", claim.Label(), claim.CloseRef))
 	}
-	if claim.ClosePeerRef != "" && !containsDigest(claim.Evidence, claim.ClosePeerRef) {
+	if claim.ClosePeerRef != "" && !slices.Contains(claim.Evidence, claim.ClosePeerRef) {
 		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s: close.peer_close_ref %s is not among its evidence[]; a claim cites only a state-making record it puts in evidence", claim.Label(), claim.ClosePeerRef))
 	}
 	if closeRecordType != evidencebook.RecordTypeClose {
