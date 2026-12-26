@@ -969,7 +969,7 @@ function disclosed(
   result: ResultRoot,
   digest: string,
 ): Record<string, unknown> {
-  const input = result.records.get(digest)?.agentInput;
+  const input = result.records?.get(digest)?.agentInput;
   return input?.state === "disclosed" &&
     typeof input.payload === "object" &&
     input.payload !== null
@@ -1133,6 +1133,8 @@ export function evidenceAction(
   for (const digest of [...own, ...apart]) {
     const item = element("li");
     item.dataset.cited = digest;
+    // Named apart, it is not one of the records the list counts.
+    if (apart.has(digest)) item.dataset.caseList = digest;
     const link = caseList.has(digest)
       ? packWord("a", "records.case-list.item")
       : element("a", names.get(digest));

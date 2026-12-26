@@ -174,9 +174,9 @@ describe("a rule report's page (actionstate#3307)", () => {
           list.querySelector("summary")!.textContent!,
         )![1],
       );
-      const items = [
-        ...list.querySelectorAll(".cv-ev-list li[data-cited]"),
-      ].map((li) => li.textContent);
+      const items = [...list.querySelectorAll(".cv-ev-list li")].map(
+        (li) => li.textContent,
+      );
       expect(items.at(-1)).toBe("The case list");
       expect(items.length).toBe(said + 1);
     }
