@@ -109,6 +109,12 @@ class DisputePackFormat(unittest.TestCase):
                             deal_pack.compiled(pack([row(rule="9.9")]))["rows"][0]["row_digest"])
         self.assertIn("edition test edition", deal_pack.from_deal(source)["requirements"][0]["evidence_rule"])
 
+    def test_an_alternative_row_is_not_required_on_its_own(self):
+        requirement = deal_pack.from_deal(pack([row(answer="refunded")]))["requirements"][0]
+        self.assertEqual(requirement["tier"], "informational")
+        self.assertIn("Part of the answer 'refunded'", requirement["evidence_rule"])
+        self.assertEqual(deal_pack.from_deal(pack())["requirements"][0]["tier"], "must_have")
+
     def test_the_vocabulary_matches_the_schema(self):
         defs = pack_schema.schema()["$defs"]["dispute_readiness"]["properties"]["rows"]["items"]["properties"]
         self.assertEqual(tuple(defs["check"]["enum"]), dispute_readiness.FACTS)

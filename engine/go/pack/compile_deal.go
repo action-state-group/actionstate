@@ -533,10 +533,16 @@ func dealRequirements(source *pyMap) []any {
 		}
 		list := strings.Join(reads, ", ")
 		var rule, forward, backward string
+		tier := "must_have"
 		if isDispute(source) {
 			rule = fmt.Sprintf("Recomputed with no model from the deal's own records: %s, for reason %s, %s side (rule %s, edition %s).",
 				text(r, "check"), text(r, "reason"), text(r, "side"), text(r, "rule"), text(source, "rulebook_edition"))
 			forward, backward = "DETERMINISTIC", "DETERMINISTIC"
+			// No one row of an alternative answer is required on its own.
+			if r.has("answer") {
+				tier = "informational"
+				rule += fmt.Sprintf(" Part of the answer '%s': one whole answer of this reason and side is enough.", text(r, "answer"))
+			}
 		} else if r.get("tier") == "judged" {
 			model := text(source.get("judge").(*pyMap), "model_id")
 			rule = fmt.Sprintf("Judged by %s from the sale's own records (%s).", model, list)
@@ -550,7 +556,7 @@ func dealRequirements(source *pyMap) []any {
 			rule += "."
 			forward, backward = "DETERMINISTIC", "DETERMINISTIC"
 		}
-		out = append(out, newMap("id", r.get("id"), "profile", "outcome", "statement", r.get("statement"), "tier", "must_have",
+		out = append(out, newMap("id", r.get("id"), "profile", "outcome", "statement", r.get("statement"), "tier", tier,
 			"evidence_rule", rule, "forward_verdict", forward, "backward_verdict", backward))
 	}
 	return out

@@ -129,6 +129,8 @@ type RowAnswer struct {
 	Say       string `json:"say,omitempty"`
 	Get       string `json:"get,omitempty"`
 	Rule      string `json:"rule"`
+	// Answer names the answer the row is part of: any one answer is enough.
+	Answer string `json:"answer,omitempty"`
 }
 
 // The cancellation counts as the attempt to resolve under these two reasons
@@ -216,7 +218,7 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 			verdict, say = Met, SayCancelAttempt
 		}
 		say = join(say, f.Notes[row.Check])
-		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule}
+		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer}
 		if verdict != Met {
 			r.Get = row.Get
 		}
@@ -251,13 +253,18 @@ func worse(state, verdict string) string {
 }
 
 // oneOf joins the named answers to the rows every answer needs. One whole
-// answer is enough. With none, an answer that lacks nothing the pack can see
+// answer is enough, and then nothing is asked for the others. With none, an answer that lacks nothing the pack can see
 // leaves the side not evaluable, not missing.
 func (a *Answer) oneOf(names []string, answers map[string]string) {
 	best := Missing
 	for _, name := range names {
 		switch answers[name] {
 		case Ready:
+			for i, r := range a.Rows {
+				if r.Answer != "" && r.Answer != name {
+					a.Rows[i].Get = ""
+				}
+			}
 			if a.State == Ready {
 				a.Say = SayAnswer + name
 			}
@@ -330,7 +337,7 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 	if count >= purchases {
 		return Met, ""
 	}
-	return NotMet, join(say, "not enough earlier purchases with matching identifiers in this file")
+	return NotMet, join(say, "not enough earlier purchases in this file that are undisputed, on the same card, described, in the date window and with matching identifiers")
 }
 
 func days(n int) time.Duration { return time.Duration(n) * 24 * time.Hour }

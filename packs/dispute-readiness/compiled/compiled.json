@@ -415,17 +415,17 @@
       "reason": "10.4",
       "side": "merchant",
       "rule": "11.8.5.3",
-      "rule_text": "Two undisputed earlier purchases on the same card, over 120 and within 365 days of the dispute, each described like this one, share the device or network address and one more identifier; authenticated means 3-D Secure with its proof value",
-      "get": "The authentication result, or the two earlier purchases with their identifiers and what was bought (or the order number sent to the cardholder) for them and for this one",
+      "rule_text": "Two undisputed earlier purchases on the same card, over 120 and within 365 days of the dispute, each described like this one, share the device or network address and one more identifier; authenticated means 3-D Secure with its proof value in the authorization",
+      "get": "The authentication result, or the two earlier purchases on the same card with their identifiers and what was bought (or the order number sent to the cardholder) for them and for this one",
       "limits": {
         "min_prior_purchases": 2,
         "min_age_days": 121,
         "max_age_days": 245,
         "min_matching_identifiers": 2
       },
-      "row_digest": "86dc27eba494203cda09cea772ae188adbb43b44897d4a3a3f620fb7c473fa51"
+      "row_digest": "60d16fb7ef2cfb8ae343c41cc71b140422fb3f8f53331f72c31d30b160c97ca1"
     }
   ],
-  "definition_digest": "28867935876819766ed5fbe13262a6d8f4c8f768a83be9668cd73c14c57568bc",
+  "definition_digest": "ad26c1d4ae1825ace13a9e88ae4eb27a750d2629c801bfe85e2d1aa4ff01e1a0",
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
 }

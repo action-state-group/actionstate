@@ -84,7 +84,11 @@ func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
 			if row.Verdict == Met {
 				continue
 			}
-			assert.NotEmpty(t, row.Get, c.Name)
+			if row.Get == "" {
+				// Only a row of an answer the side did not need asks nothing.
+				assert.NotEmpty(t, row.Answer, c.Name)
+				continue
+			}
 			missing = append(missing, [2]string{check[row.ID], row.Rule})
 		}
 		assert.ElementsMatch(t, c.Want.Missing, missing, c.Name)

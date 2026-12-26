@@ -203,12 +203,7 @@
    },
    "want": {
     "state": "ready",
-    "missing": [
-     [
-      "delivery_proof",
-      "11.11.2.6"
-     ]
-    ]
+    "missing": []
    }
   },
   {
@@ -255,12 +250,7 @@
    },
    "want": {
     "state": "ready",
-    "missing": [
-     [
-      "credit_issued",
-      "11.11.2.6"
-     ]
-    ]
+    "missing": []
    },
    "evaluator_only": true
   },
@@ -337,16 +327,7 @@
    },
    "want": {
     "state": "ready",
-    "missing": [
-     [
-      "matched_description",
-      "11.11.4.6"
-     ],
-     [
-      "claim_answered",
-      "11.11.4.6"
-     ]
-    ]
+    "missing": []
    }
   },
   {
@@ -399,12 +380,7 @@
    },
    "want": {
     "state": "ready",
-    "missing": [
-     [
-      "credit_issued",
-      "11.11.4.6"
-     ]
-    ]
+    "missing": []
    },
    "evaluator_only": true
   },
@@ -517,16 +493,7 @@
    },
    "want": {
     "state": "ready",
-    "missing": [
-     [
-      "limited_policy_shown",
-      "11.11.8.6"
-     ],
-     [
-      "policy_not_followed",
-      "11.11.8.6"
-     ]
-    ]
+    "missing": []
    }
   },
   {
@@ -579,16 +546,7 @@
    },
    "want": {
     "state": "ready",
-    "missing": [
-     [
-      "credit_issued",
-      "11.11.8.6"
-     ],
-     [
-      "policy_not_followed",
-      "11.11.8.6"
-     ]
-    ]
+    "missing": []
    },
    "evaluator_only": true
   },
@@ -642,16 +600,7 @@
    },
    "want": {
     "state": "ready",
-    "missing": [
-     [
-      "credit_issued",
-      "11.11.8.6"
-     ],
-     [
-      "limited_policy_shown",
-      "11.11.8.6"
-     ]
-    ]
+    "missing": []
    },
    "evaluator_only": true
   },
