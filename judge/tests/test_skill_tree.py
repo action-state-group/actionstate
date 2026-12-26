@@ -111,12 +111,12 @@ class OneSkillTree(unittest.TestCase):
         # The root AGENTS.md is the repository's page for a coding agent (actionstate#3310 item 6), not a skill's text.
         agents = ROOT / "AGENTS.md"
         if agents.exists():
-            self.assertIsNone(_FRONT_MATTER.match(agents.read_text()), "the root AGENTS.md is a skill's text")
+            self.assertIsNone(skill_name(agents.read_text()), "the root AGENTS.md is a skill's text")
 
     def test_a_change_to_a_root_entry_runs_these_tests_on_a_pull_request(self):
         workflow = (ROOT / ".github" / "workflows" / "skills.yml").read_text()
         paths = re.search(r"^  push:\n(?:    .*\n)*?    paths: \[(.*)\]$", workflow, re.M).group(1)
-        for path in ("AGENTS.md", "SKILL.md", "assets/**", "references/**"):
+        for path in ("AGENTS.md", "SKILL.md", "assets", "assets/**", "references", "references/**"):
             self.assertIn(f'"{path}"', paths)
 
     def test_each_skill_is_named_for_its_directory(self):

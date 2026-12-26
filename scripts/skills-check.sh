@@ -196,7 +196,7 @@ light_select() {
     reads_select "$f"
     case $f in
       # the root entries test_skill_tree refuses or reads (its root AGENTS.md is no skill text)
-      AGENTS.md | SKILL.md | assets/* | references/*) unit_tests[test_skill_tree]=1 ;;
+      AGENTS.md | SKILL.md | assets | assets/* | references | references/*) unit_tests[test_skill_tree]=1 ;;
       # No CI runner has Goose.app, so its four-process test (test_testbed.py) stays here.
       examples/ard/goose/open-windows.py | "$d/test_testbed.py") ard_tests[$d/test_testbed.py]=1 need_goose=1 ;;
       scripts/skills-requirements.txt) all_unit=1 report_touched=1 obligations_touched=1 outcomes_touched=1 guide_touched=1 ;;
