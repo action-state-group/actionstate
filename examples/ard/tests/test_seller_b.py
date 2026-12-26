@@ -53,6 +53,11 @@ def _ask(home, buyer: pt.Party, seller: sb.SellerB, product: str, card=True, lim
     return _answer(home, buyer, thread)
 
 
+def _noted_then_agree(buyer: pt.Party, deal_id: str, digest: str, limit: int) -> dict:
+    """The buyer agrees to a seller's offer: its request is noted first, or nothing is agreed."""
+    return buyer.agree(digest, buyer.intent(deal_id, "buy it on the offered terms", "purchase", ["pay"], limit, "the seller"))
+
+
 def _answer(home, buyer: pt.Party, under: str) -> dict:
     return json.loads(wire.path(home, buyer.name, under, sb.ANSWER).read_text())
 
@@ -247,7 +252,7 @@ def test_the_buyer_agrees_first_to_a_seller_offer_and_the_seller_then_agrees(wor
     becket.receive(f)
     deal_id, digest = opening["deal_id"], flow.digest_of(opening["file"])
     becket.admit(deal_id, flow.sample_buyer_decision(1500))
-    mine = becket.agree(digest)
+    mine = _noted_then_agree(becket, deal_id, digest, 1500)
     yes = az.mandate_yes(becket, THREAD, tallbrook.p.key_id, 1500, 10_000, Path(becket.tmp("yes3.json")))
     wire.send_json(home, "tallbrook", deal_id, sb.ACCEPT, {"file": json.loads(Path(mine["file"]).read_text()),
                                                        "mandate": json.loads(yes.read_text())})
@@ -268,7 +273,7 @@ def test_an_owner_yes_after_the_buyer_accepted_the_standing_offer_agrees_nothing
     becket.receive(f)
     deal_id = opening["deal_id"]
     becket.admit(deal_id, flow.sample_buyer_decision(opening["terms"]["price_msat"]))
-    mine = becket.agree(flow.digest_of(opening["file"]))
+    mine = _noted_then_agree(becket, deal_id, flow.digest_of(opening["file"]), opening["terms"]["price_msat"])
     yes = az.mandate_yes(becket, THREAD, sparrow.p.key_id, opening["terms"]["price_msat"], 10_000,
                          Path(becket.tmp("yes4.json")))
     wire.send_json(home, "sparrow", deal_id, sb.ACCEPT, {"file": json.loads(Path(mine["file"]).read_text()),
@@ -317,7 +322,7 @@ def test_a_buyer_acceptance_after_the_owner_agreed_to_a_counter_agrees_nothing_m
     f.write_text(json.dumps(opening["file"]))
     becket.receive(f)
     becket.admit(opening["deal_id"], flow.sample_buyer_decision(opening["terms"]["price_msat"]))
-    mine = becket.agree(flow.digest_of(opening["file"]))
+    mine = _noted_then_agree(becket, opening["deal_id"], flow.digest_of(opening["file"]), opening["terms"]["price_msat"])
     with pytest.raises(pt.Refused, match="already agreed on other terms"):
         sparrow._accept(opening["deal_id"], {"file": json.loads(Path(mine["file"]).read_text())})
     assert sparrow.thread(THREAD).agreed == c["deal_id"]
