@@ -7784,8 +7784,10 @@
       if (said !== null) tiles.push({ key: "challenge", label: w(passed !== null ? "deal.tile.challenge.ended" : "deal.tile.challenge"), value: this.timeEl(said.challenge_by, at(said.src, "/ruling/challenge_by")), sub: null });
     }
     return d.el("div", { class: "cv-rcpt-tiles", "data-surface": "tiles" }, tiles.map(function (t) {
-      var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [t.label]), d.el("div", { class: "cv-rcpt-card__value" }, [t.value])];
-      if (t.sub) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [t.sub]));
+      // The note sits in the value's cell: tiles side by side share their label and value rows, so a note in a row of its own
+      // would hang below the taller of two values, away from the value it is about.
+      var value = d.el("div", { class: "cv-rcpt-card__value" }, [t.value]);
+      var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [t.label]), t.sub ? d.el("div", {}, [value, d.el("div", { class: "cv-rcpt-card__note" }, [t.sub])]) : value];
       // The term a Due tile is for, so a page check can tell it from a term recorded as settled (#680).
       return d.el("div", t.row ? { class: "cv-rcpt-card", "data-tile": t.key, "data-tile-term": t.row } : { class: "cv-rcpt-card", "data-tile": t.key }, parts);
     }));

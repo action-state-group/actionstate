@@ -107,3 +107,20 @@ describe("a payment the other side signed nothing about", () => {
     },
   );
 });
+
+it("draws a tile's note in the same cell as its value, so a taller neighbour does not push it away", async () => {
+  const el = await drawPage(
+    {
+      name: "shop-unsigned/seller",
+      bundle: () => read("shop-unsigned", "seller.bundle.json"),
+      report: () => read("shop-unsigned", "seller.verify.json"),
+    },
+    null,
+  );
+  const notes = el.querySelectorAll(
+    '[data-surface="tiles"] .cv-rcpt-card__note',
+  );
+  expect(notes.length).toBeGreaterThan(0);
+  for (const note of notes)
+    expect(note.previousElementSibling?.className).toBe("cv-rcpt-card__value");
+});
