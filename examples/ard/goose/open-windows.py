@@ -318,7 +318,10 @@ def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = 
     # the testbed's own witness (ARD_WITNESS=local): its address, its key, and the certificate capsulectl trusts it by
     for var in ("ARD_HOME", "ARD_DEMO_DIR", "ARD_SCENARIO", "ARD_NARRATE", "ARD_SELLERS", "ARD_DNSAID_DOMAIN", "ARD_STAGE_PORT", "ARD_DIALOG_GIVE_UP_S", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE", "ARD_EVENTS_WAKE"):
         if src.get(var):
-            env.append(f"{var}={src[var]}")
+            value = src[var]
+            if var == "ARD_DEMO_DIR":  # a window starts in Goose's work folder, not where this command ran
+                value = os.path.abspath(os.path.expanduser(value))
+            env.append(f"{var}={value}")
     # the page tools open their pages in the browser in a person's run only (opens_pages, #465); 0 is written too, so a
     # window started from a process that carries ARD_OPEN_PAGES=1 (env adds to what it inherits) still opens nothing
     env.append(f"ARD_OPEN_PAGES={1 if open_pages else 0}")
@@ -738,7 +741,7 @@ def launch_goose(root: Path, wait_s: float = 30.0, setup: bool = False, first: s
         subprocess.run(["open", "-a", "Goose", "--env", f"GOOSE_PATH_ROOT={root}",
                         "--env", f"GOOSE_SEARCH_PATHS={json.dumps([str(LOCKED_DIR)])}",
                         "--env", f"ARD_ACP_PREFIX={acp_prefix()}", "--env", f"ARD_PYTHON={sys.executable}",
-                        *(["--env", f"ARD_DEMO_DIR={os.environ['ARD_DEMO_DIR']}"] if os.environ.get("ARD_DEMO_DIR") else []),
+                        *(["--env", f"ARD_DEMO_DIR={os.path.abspath(os.path.expanduser(os.environ['ARD_DEMO_DIR']))}"] if os.environ.get("ARD_DEMO_DIR") else []),
                         # the provider the check above read (#340); Goose takes GOOSE_PROVIDER from its environment first
                         *(["--env", f"GOOSE_PROVIDER={provider}"] if provider else []), *([first] if first else [])],
                        check=True,

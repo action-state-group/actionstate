@@ -511,3 +511,9 @@ def test_goose_is_started_with_the_demo_folder(calls, monkeypatch, tmp_path):
     monkeypatch.setattr(ow.Path, "exists", lambda self: True)
     assert ow.main(["--goose-only"]) == 0
     assert f"ARD_DEMO_DIR={tmp_path / 'demo'}" in calls[0]
+
+
+def test_a_relative_demo_folder_reaches_the_windows_as_a_full_path(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    environ = {"CAPSULE_ENGINE": "/e", "ARD_EVIDENCEBOOK": "/b", "CAPSULECTL_DEAL": "/d", "ARD_DEMO_DIR": "./demo"}
+    assert f"ARD_DEMO_DIR={tmp_path.resolve() / 'demo'}" in json.dumps(ow.recipe("maya", "fake", environ=environ))
