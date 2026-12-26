@@ -182,6 +182,34 @@ describe("a rule report's page (actionstate#3307)", () => {
     }
   });
 
+  it("never names a withheld case list as a conversation (#3307)", async () => {
+    let list = "";
+    const root = await week((bundle) => {
+      const disclosures = bundle.disclosures as Record<string, Obj>;
+      list = Object.keys(disclosures).find(
+        (id) =>
+          (disclosures[id]!.agent_input as Obj | undefined)?.record_type ===
+          "case_set",
+      )!;
+      delete disclosures[list];
+    });
+    const items = [
+      ...root.querySelectorAll<HTMLAnchorElement>(
+        `.cv-ev-list a[href="#record-${list}"]`,
+      ),
+    ];
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.textContent).toBe("A record whose content is withheld");
+      const toggle = item.closest("details.cv-ev")!;
+      const summary = toggle.querySelector("summary")!.textContent!;
+      expect(summary).toMatch(/, and a record whose content is withheld$/u);
+      expect(Number(/^Show (\d+)/u.exec(summary)![1])).toBe(
+        toggle.querySelectorAll(".cv-ev-list li").length - 1,
+      );
+    }
+  });
+
   it("reads no one case where a cited record cannot be read (#3307)", () => {
     const record = (payload: unknown) => ({
       agentInput: { state: "disclosed", payload },

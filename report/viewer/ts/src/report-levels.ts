@@ -978,6 +978,34 @@ function disclosed(
 }
 
 /**
+ * The cited records whose content is withheld and that claims of more than one
+ * session cite: the page cannot know what each is, and none is one
+ * conversation's. A case list the holder withheld is among them.
+ */
+function withheldShared(
+  result: ResultRoot,
+  digests: Iterable<string>,
+): Set<string> {
+  const unread = [...digests].filter(
+    (digest) => result.records?.get(digest)?.agentInput.state === "withheld",
+  );
+  if (unread.length === 0) return new Set();
+  const sessions = new Map<string, Set<string>>();
+  for (const claim of result.claims) {
+    const sep = claim.id.indexOf("::");
+    if (sep <= 0) continue;
+    for (const ref of claim.evidence)
+      sessions.set(
+        ref.digest,
+        (sessions.get(ref.digest) ?? new Set()).add(claim.id.slice(0, sep)),
+      );
+  }
+  return new Set(
+    unread.filter((digest) => (sessions.get(digest)?.size ?? 0) > 1),
+  );
+}
+
+/**
  * The one case `claim` cites by its `case_bundle` records, or nothing where they
  * name none or several, or where any cited record cannot be read: it could be
  * another case's.
@@ -1101,11 +1129,11 @@ export function evidenceAction(
       (digest) => disclosed(result, digest)["record_type"] === "case_set",
     ),
   );
-  // Where the list is all the number cites, it is the record counted.
+  const unknown = withheldShared(result, cited);
+  const aside = new Set([...caseList, ...unknown]);
+  // Where these are all the number cites, they are the records counted.
   const apart =
-    caseList.size < cited.size || missing.size > 0
-      ? caseList
-      : new Set<string>();
+    aside.size < cited.size || missing.size > 0 ? aside : new Set<string>();
   const own = [...cited].filter((digest) => !apart.has(digest));
   const listed = own.length + missing.size;
   const n = claimsDerived(
@@ -1119,8 +1147,18 @@ export function evidenceAction(
       ? w.p("evidence.show", listed, { n })
       : w.p("evidence.show.for", listed, { what, n });
   const summary = element("summary", label);
-  if (apart.size > 0)
+  if ([...apart].some((digest) => caseList.has(digest)))
     summary.append(packWord("span", "records.case-list.suffix"));
+  const unsaid = [...apart].filter((digest) => unknown.has(digest)).length;
+  if (unsaid > 0)
+    summary.append(
+      packWord(
+        "span",
+        unsaid === 1
+          ? "records.withheld.suffix"
+          : "records.withheld.suffix.many",
+      ),
+    );
   summary.setAttribute("aria-label", `${summary.textContent}: ${name}`);
   details.append(summary);
   const body = el("div", "cv-ev-body");
@@ -1137,7 +1175,9 @@ export function evidenceAction(
     if (apart.has(digest)) item.dataset.caseList = digest;
     const link = caseList.has(digest)
       ? packWord("a", "records.case-list.item")
-      : element("a", names.get(digest));
+      : unknown.has(digest)
+        ? packWord("a", "records.withheld.item")
+        : element("a", names.get(digest));
     link.setAttribute("href", `#${recordAddress(digest)}`);
     item.append(link);
     list.append(item);
