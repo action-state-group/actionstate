@@ -65,6 +65,14 @@ function element(tag: string, text?: string): HTMLElement {
   return value;
 }
 
+/** A first-screen word outside the report pack, marked with its key. */
+function packWord(tag: string, key: string): HTMLElement {
+  const value = element(tag, firstScreenWord(key));
+  value.dataset.src = "pack";
+  value.dataset.key = key;
+  return value;
+}
+
 function el(tag: string, className: string, text?: string): HTMLElement {
   const value = element(tag, text);
   value.className = className;
@@ -969,7 +977,11 @@ function disclosed(
     : {};
 }
 
-/** The one case `claim` cites by its `case_bundle` records, or nothing where they name none or several. */
+/**
+ * The one case `claim` cites by its `case_bundle` records, or nothing where they
+ * name none or several, or where any cited record cannot be read: it could be
+ * another case's.
+ */
 export function citedCase(
   claim: ResultClaim,
   result: ResultRoot,
@@ -977,6 +989,8 @@ export function citedCase(
   const cases = new Set<string>();
   for (const ref of claim.evidence) {
     const header = disclosed(result, ref.digest);
+    if (result.records.get(ref.digest)?.agentInput.state !== "disclosed")
+      return undefined;
     if (header["record_type"] !== "case_bundle") continue;
     const statement = header["statement"] as
       | Record<string, unknown>
@@ -1086,7 +1100,11 @@ export function evidenceAction(
       (digest) => disclosed(result, digest)["record_type"] === "case_set",
     ),
   );
-  const apart = caseList.size < cited.size ? caseList : new Set<string>();
+  // Where the list is all the number cites, it is the record counted.
+  const apart =
+    caseList.size < cited.size || missing.size > 0
+      ? caseList
+      : new Set<string>();
   const own = [...cited].filter((digest) => !apart.has(digest));
   const listed = own.length + missing.size;
   const n = claimsDerived(
@@ -1099,10 +1117,9 @@ export function evidenceAction(
     what === undefined
       ? w.p("evidence.show", listed, { n })
       : w.p("evidence.show.for", listed, { what, n });
-  const summary = element(
-    "summary",
-    apart.size === 0 ? label : firstScreenWord("records.case-list", { label }),
-  );
+  const summary = element("summary", label);
+  if (apart.size > 0)
+    summary.append(packWord("span", "records.case-list.suffix"));
   summary.setAttribute("aria-label", `${summary.textContent}: ${name}`);
   details.append(summary);
   const body = el("div", "cv-ev-body");
@@ -1112,12 +1129,12 @@ export function evidenceAction(
   // ("task 1, trial 0"), never by its digest: a digest is printed only in the
   // trust section and the core's records section the link lands on (#594, V5).
   const names = citedNames(claims, [...own, ...missing], w);
-  for (const digest of apart)
-    names.set(digest, firstScreenWord("records.case-list.item"));
   for (const digest of [...own, ...apart]) {
     const item = element("li");
     item.dataset.cited = digest;
-    const link = element("a", names.get(digest));
+    const link = caseList.has(digest)
+      ? packWord("a", "records.case-list.item")
+      : element("a", names.get(digest));
     link.setAttribute("href", `#${recordAddress(digest)}`);
     item.append(link);
     list.append(item);
