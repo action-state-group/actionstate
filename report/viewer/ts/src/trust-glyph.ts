@@ -7,11 +7,16 @@
 import { ballShapes, sealShapes, type SealShape } from "./seal-shapes.js";
 import type { WitnessStatus } from "./report-provenance.js";
 
-export type TrustGlyphState = "sealed" | "incomplete" | "conflicting";
+export type TrustGlyphState =
+  | "sealed"
+  | "checked"
+  | "incomplete"
+  | "conflicting";
 
 /** What the glyph says in words, for the accessible name and the visible word beside it. */
 export const TRUST_GLYPH_WORDS: Readonly<Record<TrustGlyphState, string>> = {
   sealed: "Sealed",
+  checked: "Checks passed",
   incomplete: "Incomplete",
   conflicting: "Conflicting",
 };
@@ -19,25 +24,40 @@ export const TRUST_GLYPH_WORDS: Readonly<Record<TrustGlyphState, string>> = {
 /** The seal character's posture for each state (the sheet's Balance, Waiting and Uh-oh). */
 export const TRUST_GLYPH_MOOD: Readonly<Record<TrustGlyphState, string>> = {
   sealed: "done",
+  checked: "waiting",
   incomplete: "waiting",
   conflicting: "not_as_agreed",
 };
 
+/** The limit line under "Checks passed" (actionstate#3418, Sherlock's words). */
+export const CHECKS_PASSED_LIMIT =
+  "Not checked here: an outside witness. This file carries no witness receipt.";
+
 /**
- * The glyph's state from the facts the banner and the witness line draw from. A failed banner is conflicting; a
- * verified one is sealed only when a witness receipt passed (in the file, or the holder's own ledger on this copy);
- * everything else, an absent or unchecked witness, an unsigned page, a refused file, is incomplete.
+ * The glyph's state from the facts the banner and the witness line draw from (actionstate#3418). A failed banner is
+ * conflicting. Where every check passed (the verdict is `valid`, the banner verified or incomplete only for want of a
+ * witness, and nothing else left open): sealed when a witness check passed (a receipt in the file, or the holder's
+ * verifier on this copy), "Checks passed" when the file carries no witness receipt. Everything else, a receipt carried
+ * but not checked, an unsigned page, a refused file, is incomplete.
  */
 export function trustGlyphState(facts: {
   readonly bannerState: string;
   readonly witness: WitnessStatus | undefined;
   readonly bookWitnessVerified?: boolean;
+  /** The verifier's verdict, `valid` where every check it ran passed. */
+  readonly verdict?: string;
+  /** Something else is not checked: a refusal, records outside the checkpoint, a module that refused the file. */
+  readonly open?: boolean;
 }): TrustGlyphState {
   if (facts.bannerState === "failed") return "conflicting";
-  if (facts.bannerState !== "verified") return "incomplete";
-  return facts.witness === "verified" || facts.bookWitnessVerified === true
-    ? "sealed"
-    : "incomplete";
+  const passed =
+    facts.open !== true &&
+    (facts.bannerState === "verified" ||
+      (facts.bannerState === "incomplete" && facts.verdict === "valid"));
+  if (!passed) return "incomplete";
+  if (facts.witness === "verified" || facts.bookWitnessVerified === true)
+    return "sealed";
+  return facts.witness === "absent" ? "checked" : "incomplete";
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -76,7 +96,12 @@ export function trustBall(
     "data-trust-glyph": state,
   }))
     svg.setAttribute(k, v);
-  return drawn(doc, ballShapes(state), svg);
+  // "Checks passed" is never the sealed ball: it is drawn as the open one (#3418).
+  return drawn(
+    doc,
+    ballShapes(state === "checked" ? "incomplete" : state),
+    svg,
+  );
 }
 
 /** The seal character in the posture that agrees with `state`: decorative, the ball and the words say the state. */

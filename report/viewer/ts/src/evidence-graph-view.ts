@@ -5,6 +5,7 @@ import {
   TRUST_GLYPH_WORDS,
   trustBall,
   trustGlyphState,
+  CHECKS_PASSED_LIMIT,
   trustSeal,
   type TrustGlyphState,
 } from "./trust-glyph.js";
@@ -605,7 +606,11 @@ function renderVerificationBanner(
     word.dataset.trustWord = trust;
     bar.append(word, " ");
   }
-  const banner = element("span", model.line);
+  // Under "Checks passed" the pill says what was not checked (#3418).
+  const banner = element(
+    "span",
+    trust === "checked" ? CHECKS_PASSED_LIMIT : model.line,
+  );
   banner.className = "cv-pill";
   banner.dataset.verify = model.state;
   banner.dataset.verdict = model.verdict;
@@ -8612,6 +8617,11 @@ async function drawVerifiedContext(
     bannerState: bannerModel.state,
     witness: witnessStatus(bundle, withStrict(context)),
     bookWitnessVerified: bannerBook !== undefined,
+    verdict: bannerModel.verdict,
+    open:
+      bannerModel.refusal !== undefined ||
+      moduleRefused ||
+      coverage.uncheckpointed > 0,
   });
   const drawFrame = (): void => {
     root.dataset.trustState = trust;
