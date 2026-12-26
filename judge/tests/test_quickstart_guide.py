@@ -517,6 +517,7 @@ class WriteARule(unittest.TestCase):
 
     def test_the_runbook_steps_it_sends_a_reader_to_exist(self):
         steps = re.search(r"Follow steps ([\d, and]+) of the", self.PAGE).group(1)
+        self.assertEqual(re.findall(r"\d+", steps), ["1", "2", "6", "7"])  # set up, enter it, book, backfill
         for n in re.findall(r"\d+", steps):
             self.assertRegex(GUIDE, rf"(?m)^## {n}\. ")
 
