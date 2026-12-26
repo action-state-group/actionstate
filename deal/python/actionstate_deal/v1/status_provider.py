@@ -20,14 +20,15 @@ from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.errors import BusyError, CorruptError
 from ..names import AUDIENCE_ADJUDICATOR
 from .check import Record, StageError, digest, encode
-from .names import KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_PROPOSE, TYPE_RULING, TYPE_STATEMENT
-from .naming import (agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
+from .names import (KIND_AGREEMENT, KIND_CHALLENGE, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_DISPUTE, TYPE_PROPOSE, TYPE_RULING,
+                    TYPE_STATEMENT)
+from .naming import (_named_by_adjudicator, agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
                      name_all_rulings, named_branch)
 from .payment import PaymentInput, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
 from .sent import SENT_LOG_PREFIX, book_pair, payment_rows, verify_book, verify_sent
-from .status import build_status
+from .status import _decisions_in, build_status
 
 __all__ = ["StatusProvider"]
 
@@ -120,10 +121,10 @@ class StatusProvider:
                 proof_held = proof_covers(self.shelf, key, their_log, theirs[0].record_id, theirs[0].record.body)
         case_book: list[dict] = []
         conflicting: list[str] = []
-        unnamed = 0
+        unnamed, decisions_unnamed = 0, 0
         adj = ag["adjudicator"]
         if isinstance(adj, dict):
-            case_book, conflicting, unnamed = _case_book(self.shelf, held, adj["key_id"], [o.rec for o in own],
+            case_book, conflicting, unnamed, decisions_unnamed = _case_book(self.shelf, held, adj["key_id"], [o.rec for o in own],
                                                          counterpart)
         payments = self._payments(offer, ag, own, theirs)
         over = sorted({d for r in payments.values() for d in r.checked_over})
@@ -137,6 +138,8 @@ class StatusProvider:
             books["payments"] = {row: r.value() for row, r in payments.items()}
         if unnamed:
             books["rulings_unnamed"] = unnamed
+        if decisions_unnamed:
+            books["challenge_decisions_unnamed"] = decisions_unnamed
         cp = None
         # Nothing read of a forked book (the holder names no branch): the fork
         # is still shown, with nothing counted.
@@ -386,39 +389,58 @@ def _status_record(r: dict) -> dict:
     return {"record": _value(r["record"]), "record_id": r["record_id"], "time": r["time"]}
 
 
-def _case_book(shelf: Any, held: list, adjudicator: str, own: list[dict], theirs: list[dict]) -> tuple[list, list, int]:
-    """The adjudicator's rulings either side has named arriving, timed by the
-    earliest naming; the rows whose case book forked with different first
-    final rulings; and how many counted rulings neither book names (Go
-    ``caseBook``)."""
-    rulings: list[dict] = []
+def _case_book(shelf: Any, held: list, adjudicator: str, own: list[dict],
+               theirs: list[dict]) -> tuple[list, list, int, int]:
+    """The adjudicator's rulings and challenge decisions either side has named
+    arriving, timed by the earliest naming; the rows whose case book forked
+    with different first final rulings; and how many counted rulings, and how
+    many decisions, neither book names (Go ``caseBook``)."""
+    records: list[dict] = []
     conflicting: set[str] = set()
     for log_id in logs_of(held, adjudicator, lambda r: r.record_type == TYPE_RULING):
         for h in counted(shelf, held, adjudicator, log_id):
-            rulings.append({"record": h.record, "record_id": h.record_id, "time": None})
+            if h.record.record_type in (TYPE_RULING, TYPE_CHALLENGE_DECISION):
+                records.append({"record": h.record, "record_id": h.record_id, "time": None})
         conflicting.update(_forked_finals(held, adjudicator, log_id))
-    out = _named_rulings(rulings, own, theirs)
-    return out, sorted(conflicting), len(rulings) - len(out)
+    out = _named_rulings(records, own, theirs)
+
+    def decisions(rs: list) -> int:
+        return sum(1 for r in rs if r["record"].record_type == TYPE_CHALLENGE_DECISION)
+
+    d, named_d = decisions(records), decisions(out)
+    unnamed = (len(records) - d) - (len(out) - named_d)
+    out = _without_discarded(records, out, own, theirs)
+    return out, sorted(conflicting), unnamed, d - named_d
+
+
+def _without_discarded(records: list[dict], named: list[dict], own: list[dict], theirs: list[dict]) -> list[dict]:
+    """``named`` without what the case books' decisions discard, read over
+    every record of them, the unnamed ones too: a replacement, and a decision
+    on a challenge another one took (Go ``withoutDiscarded``)."""
+    entries = [(r["record"], digest(r["record"])) for r in records]
+    challenged = {digest(r["record"]): r["record"].body["ruling"]["digest"] for book in (own, theirs) for r in book
+                  if r["record"].record_type == TYPE_DISPUTE and r["record"].body.get("kind") == KIND_CHALLENGE
+                  and r["record"].body.get("ruling") is not None}
+    _, _, never, later = _decisions_in(entries, challenged, set())
+    drop = never | {entries[i][1] for i in later}
+    return [r for r in named if digest(r["record"]) not in drop]
 
 
 def _named_rulings(rulings: list[dict], own: list[dict], theirs: list[dict]) -> list[dict]:
-    """The rulings either book names arriving, in case book order, each
-    timed by the earliest naming (Go ``namedRulings``)."""
-    named_at: dict[str, Any] = {}
+    """The case book records either book names arriving, in case book order,
+    each timed by the earliest naming (Go ``namedRulings``)."""
+    # By the member named and the digest: a naming times only a record of its
+    # kind.
+    named_at: dict[tuple[str, str], Any] = {}
     for book in (own, theirs):
         for r in book:
-            rec = r["record"]
-            if rec.record_type != TYPE_STATEMENT:
-                continue
-            names = rec.body.get("names")
-            ruling = names.get("ruling") if isinstance(names, dict) else None
-            if isinstance(ruling, dict):
-                d = ruling["digest"]
-                if d not in named_at or _earlier(r["time"], named_at[d]):
-                    named_at[d] = r["time"]
+            d = _named_by_adjudicator(r["record"])
+            if d and (d not in named_at or _earlier(r["time"], named_at[d])):
+                named_at[d] = r["time"]
     out = []
     for r in rulings:
-        d = digest(r["record"])
+        member = "ruling" if r["record"].record_type == TYPE_RULING else "challenge_decision"
+        d = (member, digest(r["record"]))
         if d in named_at:
             out.append({**r, "time": named_at[d]})
     return out

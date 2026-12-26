@@ -658,12 +658,12 @@ func challengeTimes(v xdealv1.StatusValue) []xdealv1.StatusTime {
 
 // finality7 is a dispute's finality as of at (SH §16.1, §16.2): none when it
 // is open or withdrawn, and otherwise that of the ruling the host chose, the
-// row's first final ruling held as of at (rowstatus rule 1), read by
-// standardhistory.Finality. Only a challenge whose time is known and held as
-// of at is passed: an untimed one, or one not yet made, never makes a ruling
-// provisional; Finality itself leaves out one made after challenge_by. No
-// record decides a challenge (x-deal-v1 has none, evidencebook#2441), so none
-// is decided.
+// row's first final ruling standing and held as of at (rowstatus rule 1), read
+// by standardhistory.Finality. Only a challenge whose time is known and held
+// as of at is passed: an untimed one, or one not yet made, never makes a
+// ruling provisional; Finality itself leaves out one made after challenge_by.
+// Each challenge carries its decision's time, none while undecided or
+// untimed.
 func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.StatusDispute, at string, stamps map[uint64]string) (string, error) {
 	if d.Outcome == xdealv1.OutcomeOpen || d.Outcome == xdealv1.OutcomeWithdrawn {
 		return "none", nil
@@ -677,13 +677,26 @@ func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.Status
 			return "", fmt.Errorf("a ruled dispute has no held final ruling")
 		}
 		sr := row.Input.Rulings[idx]
-		var made []string
-		for _, c := range sr.Challenges {
-			if t := resolvedTime(c, stamps); t != nil && *t <= at {
-				made = append(made, *t)
-			}
+		ruling := standardhistory.Ruling{Final: true}
+		if sr.ChallengeBy != "" {
+			ruling.ChallengeBy = &sr.ChallengeBy
 		}
-		return xdealv1.RulingFinality(true, sr.ChallengeBy, made, at)
+		for i, c := range sr.Challenges {
+			t := resolvedTime(c, stamps)
+			if t == nil || *t > at {
+				continue
+			}
+			challenge := standardhistory.Challenge{At: *t}
+			if i < len(sr.ChallengesDecided) {
+				challenge.DecidedAt = sr.ChallengesDecided[i]
+			}
+			ruling.Challenges = append(ruling.Challenges, challenge)
+		}
+		asOf, err := time.Parse(time.RFC3339, at)
+		if err != nil {
+			return "", err
+		}
+		return standardhistory.Finality(ruling, asOf)
 	}
 	return "", fmt.Errorf("a dispute names row %s, which the status value does not have", d.Row)
 }

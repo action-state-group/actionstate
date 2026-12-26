@@ -165,7 +165,7 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 		}
 	}
 	if a := ag.Adjudicator.V; a != nil {
-		if b.CaseBook, b.ConflictingFinalRulings, b.RulingsUnnamed, err = caseBook(ctx, p.Shelf, held, a.KeyID, b.Own, b.Counterpart); err != nil {
+		if b.CaseBook, b.ConflictingFinalRulings, b.RulingsUnnamed, b.ChallengeDecisionsUnnamed, err = caseBook(ctx, p.Shelf, held, a.KeyID, b.Own, b.Counterpart); err != nil {
 			return fail(err)
 		}
 	}
@@ -524,7 +524,7 @@ func countedWith(ctx context.Context, shelf *evidencebook.Shelf, held []evidence
 	return out, prefix, nil
 }
 
-// caseBook is the adjudicator's rulings of the deal that either side has
+// caseBook is the adjudicator's rulings and challenge decisions of the deal that either side has
 // named arriving (a statement whose names.ruling cites one, in the holder's
 // book or the counterparty's counted prefix), each timed by the earliest
 // such naming, in case book order; and the rows whose case book forked with
@@ -534,44 +534,98 @@ func countedWith(ctx context.Context, shelf *evidencebook.Shelf, held []evidence
 // ruling neither side has named is not an input yet, and the receive call is
 // to name it (#527). Until it does, the count says one is held, so an open
 // outcome is never shown as unresolved.
-func caseBook(ctx context.Context, shelf *evidencebook.Shelf, held []evidencebook.HeldRecord, adjudicator string, own, theirs []StatusRecord) ([]StatusRecord, []string, int, error) {
-	var rulings []StatusRecord
+func caseBook(ctx context.Context, shelf *evidencebook.Shelf, held []evidencebook.HeldRecord, adjudicator string, own, theirs []StatusRecord) ([]StatusRecord, []string, int, int, error) {
+	var records []StatusRecord
 	var conflicting []string
 	// Every held log of the adjudicator: receive keeps a ruling only on the
 	// deal's one case log (CaseLogID), and this reader stays general.
 	for _, logID := range logsOf(held, adjudicator, func(r Record) bool { return r.Block.RecordType == TypeRuling }) {
 		recs, err := counted(ctx, shelf, held, adjudicator, logID)
 		if err != nil {
-			return nil, nil, 0, err
+			return nil, nil, 0, 0, err
 		}
 		for _, r := range recs {
-			rulings = append(rulings, r.rec)
+			if t := r.rec.Record.Block.RecordType; t == TypeRuling || t == TypeChallengeDecision {
+				records = append(records, r.rec)
+			}
 		}
 		rows, err := forkedFinals(held, adjudicator, logID)
 		if err != nil {
-			return nil, nil, 0, err
+			return nil, nil, 0, 0, err
 		}
 		conflicting = append(conflicting, rows...)
 	}
 	slices.Sort(conflicting)
 	conflicting = slices.Compact(conflicting)
-	out, err := namedRulings(rulings, own, theirs)
+	out, err := namedRulings(records, own, theirs)
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, nil, 0, 0, err
 	}
-	return out, conflicting, len(rulings) - len(out), nil
+	rulings, decisions := countTypes(records)
+	namedR, namedD := countTypes(out)
+	// What the decisions discard is read over every record, the unnamed ones
+	// too, and left out after the counts, which it stays in.
+	if out, err = withoutDiscarded(records, out, own, theirs); err != nil {
+		return nil, nil, 0, 0, err
+	}
+	return out, conflicting, rulings - namedR, decisions - namedD, nil
+}
+
+// countTypes is how many of records are rulings and how many decisions.
+func countTypes(records []StatusRecord) (rulings, decisions int) {
+	for _, r := range records {
+		if r.Record.Block.RecordType == TypeChallengeDecision {
+			decisions++
+		} else {
+			rulings++
+		}
+	}
+	return rulings, decisions
+}
+
+// withoutDiscarded is named without what the case books' decisions discard
+// (decisions.never and decisions.later), read over every record of them: a
+// replacement, and a decision on a challenge another one took.
+func withoutDiscarded(records, named, own, theirs []StatusRecord) ([]StatusRecord, error) {
+	entries := make([]caseEntry, len(records))
+	for i, r := range records {
+		d, err := Digest(r.Record)
+		if err != nil {
+			return nil, err
+		}
+		entries[i] = caseEntry{rec: r.Record, digest: d}
+	}
+	challenged, err := challengedOf(own, theirs)
+	if err != nil {
+		return nil, err
+	}
+	said := decisionsIn(entries, challenged)
+	drop := map[string]bool{}
+	for i, e := range entries {
+		drop[e.digest] = said.never[e.digest] || said.later[i]
+	}
+	var out []StatusRecord
+	for _, r := range named {
+		d, err := Digest(r.Record)
+		if err != nil {
+			return nil, err
+		}
+		if !drop[d] {
+			out = append(out, r)
+		}
+	}
+	return out, nil
 }
 
 // namedRulings is the rulings either book names arriving, in case book
 // order, each timed by the earliest naming.
 func namedRulings(rulings, own, theirs []StatusRecord) ([]StatusRecord, error) {
-	namedAt := map[string]StatusTime{}
+	namedAt := map[naming]StatusTime{}
 	for _, book := range [][]StatusRecord{own, theirs} {
 		for _, r := range book {
-			if s, ok := bodyOf[StatementBody](r.Record.Body); ok && s.Names != nil && s.Names.Ruling != nil {
-				d := s.Names.Ruling.Digest
-				if t, seen := namedAt[d]; !seen || earlier(r.Time, t) {
-					namedAt[d] = r.Time
+			if n := namedByAdjudicator(r.Record); n.digest != "" {
+				if t, seen := namedAt[n]; !seen || earlier(r.Time, t) {
+					namedAt[n] = r.Time
 				}
 			}
 		}
@@ -582,7 +636,7 @@ func namedRulings(rulings, own, theirs []StatusRecord) ([]StatusRecord, error) {
 		if err != nil {
 			return nil, err
 		}
-		if t, ok := namedAt[d]; ok {
+		if t, ok := namedAt[naming{r.Record.Block.RecordType, d}]; ok {
 			r.Time = t
 			out = append(out, r)
 		}

@@ -105,6 +105,8 @@ type StatusBooks struct {
 	// the holder holds that neither book names yet (#527): the receive call
 	// names each, so a nonzero count is a naming that failed or waits.
 	RulingsUnnamed int `json:"rulings_unnamed,omitempty"`
+	// ChallengeDecisionsUnnamed is the same count for challenge decisions.
+	ChallengeDecisionsUnnamed int `json:"challenge_decisions_unnamed,omitempty"`
 }
 
 // StatusVersion is the status value's version. Version 2 adds each ruling's
@@ -112,18 +114,21 @@ type StatusBooks struct {
 // carries neither, so a /7 card cannot be derived from it. Version 3 adds the
 // agreed forum classes and the times of each dispute's valid answers (SH
 // §17); a version 1 or 2 value carries neither, so a /8 card cannot be
-// derived from it.
-const StatusVersion = 3
+// derived from it. Version 4 adds the adjudicator's challenge decisions: when
+// each challenge was decided, when a replacement that is not applied was decided, and
+// challenge_decisions_unnamed.
+const StatusVersion = 4
 
 // The versions a card needs at least: /7 reads challenge times (version 2),
 // /8 reads forums and answers (version 3).
 const (
 	StatusVersionChallenges = 2
 	StatusVersionAnswers    = 3
+	StatusVersionDecisions  = 4
 )
 
 // StatusVersionKnown says whether a reader knows a status value's version: 1,
-// 2, and StatusVersion. A value of any other version is refused, never read
+// 2, 3 and StatusVersion. A value of any other version is refused, never read
 // as one it is not.
 func StatusVersionKnown(v int) bool { return v >= 1 && v <= StatusVersion }
 
@@ -150,6 +155,8 @@ type StatusValue struct {
 	// a dispute whose outcome reads open may have a ruling held unnamed,
 	// so a reader shows it beside the outcome (design §8.1).
 	RulingsUnnamed int `json:"rulings_unnamed,omitempty"`
+	// ChallengeDecisionsUnnamed is the same count for challenge decisions.
+	ChallengeDecisionsUnnamed int `json:"challenge_decisions_unnamed,omitempty"`
 	// Returns are the deal's returns (PROFILE "A return"): each buyer's
 	// return and seller's receipt, a return and a receipt paired when one
 	// names the other in answers. Absent when the deal has none.
@@ -299,6 +306,14 @@ type StatusRuling struct {
 	// §16.1). Times only: no digest, no grounds. Version 2 and later.
 	ChallengeBy string       `json:"challenge_by,omitempty"`
 	Challenges  []StatusTime `json:"challenges,omitempty"`
+	// ChallengesDecided is, in the order of Challenges, the time of the
+	// "upheld" or "not_taken" decision made on each (null for none), omitted
+	// when none is made. ReplacementDecidedAt says that a "replaced" decision
+	// was made on the ruling, and when: it is not applied by this version
+	// (#3279), so the ruling stays as it was and does not become final. Each
+	// is a time, never a stamp. Version 4 and later.
+	ChallengesDecided    []*string `json:"challenges_decided,omitempty"`
+	ReplacementDecidedAt *string   `json:"replacement_decided_at,omitempty"`
 }
 
 // StatusTimeOnly is a remedy's time.
@@ -376,7 +391,8 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 	layer := own.CounterpartyLayer != nil && *own.CounterpartyLayer
 	v := StatusValue{V: StatusVersion, Role: own.Role, Side: own.Side, AgreedAt: agreedAt, CounterpartyLayer: layer,
 		ValueBand: valueBand(of.Terms), Witnesses: own.Witnesses, CounterpartyProofHeld: b.ProofHeld,
-		Rows: []StatusRow{}, Disputes: []StatusDispute{}, Forums: forumClasses(own.Forums), RulingsUnnamed: b.RulingsUnnamed}
+		Rows: []StatusRow{}, Disputes: []StatusDispute{}, Forums: forumClasses(own.Forums), RulingsUnnamed: b.RulingsUnnamed,
+		ChallengeDecisionsUnnamed: b.ChallengeDecisionsUnnamed}
 	if v.Witnesses == nil {
 		v.Witnesses = []Witness{}
 	}
@@ -440,6 +456,25 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 			sr := StatusRuling{Final: r.Final, Value: r.Value, Time: timeOf(src.rulings[i]), RemedyDue: r.RemedyDue, ChallengeBy: src.rulingChallengeBy[i]}
 			for _, c := range src.rulingChallenges[i] {
 				sr.Challenges = append(sr.Challenges, timeOf(c))
+			}
+			made := func(d recRef) *string {
+				t := timeOf(d).Known
+				return &t
+			}
+			var decided []*string
+			anyDecided := false
+			for _, d := range src.decided[i] {
+				var t *string
+				if d != nil {
+					t, anyDecided = made(*d), true
+				}
+				decided = append(decided, t)
+			}
+			if anyDecided {
+				sr.ChallengesDecided = decided
+			}
+			if d := src.replaced[i]; d != nil {
+				sr.ReplacementDecidedAt = made(*d)
 			}
 			row.Input.Rulings = append(row.Input.Rulings, sr)
 		}
@@ -735,13 +770,31 @@ func namedByOther(books map[byte][]StatusRecord, ref recRef) StatusTime {
 }
 
 // effectiveRuling is the adjudicator's first final ruling on the row in the
-// case book, none when its case book forked with different ones.
+// case book that can apply (decisions.never), none when its case book forked
+// with different ones.
 func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 	if conflicting {
 		return nil
 	}
+	var entries []caseEntry
 	for _, r := range b.CaseBook {
-		if rb, ok := bodyOf[RulingBody](r.Record.Body); ok && rb.Row == row && rb.Final && r.Record.Block.DealID == b.Offer.Block.DealID {
+		if r.Record.Block.DealID != b.Offer.Block.DealID {
+			continue
+		}
+		d, err := Digest(r.Record)
+		if err != nil {
+			continue
+		}
+		entries = append(entries, caseEntry{rec: r.Record, digest: d})
+	}
+	// A challenge that does not digest is one no decision can name.
+	challenged, err := challengedOf(b.Own, b.Counterpart)
+	if err != nil {
+		return nil
+	}
+	never := decisionsIn(entries, challenged).never
+	for _, e := range entries {
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && rb.Row == row && rb.Final && !never[e.digest] {
 			return rb
 		}
 	}

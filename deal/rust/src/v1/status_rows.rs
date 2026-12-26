@@ -3,7 +3,7 @@
 //! The two books projected onto one rowstatus input per agreed row (design
 //! §6.1), as Go's `xdealv1.RowInputs` does (`status_rows.go`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -75,6 +75,11 @@ pub(crate) struct RowSources {
     /// name it by record digest, in the order of `rulings` (SH §16.1).
     pub(crate) ruling_challenge_by: Vec<String>,
     pub(crate) ruling_challenges: Vec<Vec<RecRef>>,
+    /// The adjudicator's challenge decisions (PROFILE.md section 5), in the
+    /// order of `rulings`: the decision on each of a ruling's challenges, and
+    /// the "replaced" decision on the ruling, which is not applied.
+    pub(crate) decided: Vec<Vec<Option<RecRef>>>,
+    pub(crate) replaced: Vec<Option<RecRef>>,
     /// For each of `disputes`, in the same order, the records that answer it
     /// (SH §17.1): see `answers_to`.
     pub(crate) dispute_answers: Vec<Vec<RecRef>>,
@@ -105,6 +110,146 @@ fn challenges_to<'a>(
         }
     }
     out
+}
+
+/// A case book's challenge decisions of one deal, as `decisions_in` reads
+/// them.
+#[derive(Default)]
+struct CaseDecisions {
+    by_challenge: BTreeMap<String, (String, RecRef)>,
+    /// By ruling digest.
+    replaced: BTreeMap<String, RecRef>,
+    /// Rulings that apply to no row (`never_applies`).
+    never: BTreeSet<String>,
+}
+
+/// What a case book's challenge decisions say (Go `decisions`). The one that
+/// counts for a challenge is the first on it, where the challenge, if held,
+/// names its ruling: one with no known time takes its challenge but is not
+/// made. A "replaced" one is not applied by this version (#3279).
+#[derive(Default)]
+pub(crate) struct Decisions {
+    pub(crate) decided: BTreeMap<String, usize>,
+    pub(crate) replaced: BTreeMap<String, usize>,
+    /// Rulings that apply to no row, whatever their time: the replacement a
+    /// counting "replaced" decision names, on the challenged ruling's row and
+    /// sealed after it.
+    pub(crate) never: BTreeSet<String>,
+    /// Entries of the decisions on a challenge another entry already took.
+    pub(crate) later: BTreeSet<usize>,
+}
+
+/// The ruling digest each challenge of `records` names, by the challenge's
+/// record digest (Go `challengedOf`).
+pub(crate) fn challenged_of<'a>(
+    records: impl Iterator<Item = &'a Record>,
+) -> Result<BTreeMap<String, String>, Error> {
+    let mut out = BTreeMap::new();
+    for record in records {
+        if let Body::Dispute(d) = &record.body {
+            if let (true, Some(ruling)) = (d.kind == KIND_CHALLENGE, &d.ruling) {
+                out.insert(record_digest(record)?, ruling.digest.clone());
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Go `decisionsIn`: read in book order; `entries` is each record with its
+/// digest, `challenged` the ruling each held challenge names, `untimed` the
+/// entries of the decisions with no known time.
+pub(crate) fn decisions_in(
+    entries: &[(&Record, String)],
+    challenged: &BTreeMap<String, String>,
+    untimed: &BTreeSet<usize>,
+) -> Decisions {
+    let mut out = Decisions::default();
+    let mut rulings = BTreeMap::new(); // digest -> (row, entry)
+    for (i, (record, digest)) in entries.iter().enumerate() {
+        if let Body::Ruling(rb) = &record.body {
+            rulings.insert(digest.as_str(), (&rb.row, i));
+        }
+    }
+    let mut taken = BTreeSet::new(); // challenges that have their decision
+    for (i, (record, _)) in entries.iter().enumerate() {
+        let Body::ChallengeDecision(d) = &record.body else {
+            continue;
+        };
+        if challenged
+            .get(&d.challenge.digest)
+            .is_some_and(|named| *named != d.ruling.digest)
+        {
+            continue;
+        }
+        if !taken.insert(&d.challenge.digest) {
+            out.later.insert(i);
+            continue;
+        }
+        if let (true, Some(new)) = (d.outcome == "replaced", &d.replacement) {
+            if let (Some((old_row, old)), Some((row, next))) = (
+                rulings.get(d.ruling.digest.as_str()),
+                rulings.get(new.digest.as_str()),
+            ) {
+                if row == old_row && next > old {
+                    out.never.insert(new.digest.clone());
+                }
+            }
+        }
+        if untimed.contains(&i) {
+            continue;
+        }
+        if d.outcome == "replaced" {
+            out.replaced.entry(d.ruling.digest.clone()).or_insert(i);
+        } else {
+            out.decided.insert(d.challenge.digest.clone(), i);
+        }
+    }
+    out
+}
+
+fn decisions_of(
+    case_book: &[TimedRecord],
+    deal_id: &str,
+    books: [&[TimedRecord]; 2],
+) -> Result<CaseDecisions, Error> {
+    let mut out = CaseDecisions::default();
+    let mut entries = Vec::new();
+    let mut at = Vec::new();
+    let mut untimed = BTreeSet::new();
+    let mut decisions = false;
+    for (i, r) in case_book.iter().enumerate() {
+        if r.record.block.deal_id != deal_id {
+            continue;
+        }
+        if r.time.is_none() {
+            untimed.insert(entries.len());
+        }
+        entries.push((&r.record, record_digest(&r.record)?));
+        at.push(i);
+        decisions |= matches!(r.record.body, Body::ChallengeDecision(_));
+    }
+    if !decisions {
+        return Ok(out);
+    }
+    let challenged = challenged_of(books.into_iter().flatten().map(|r| &r.record))?;
+    let said = decisions_in(&entries, &challenged, &untimed);
+    out.never = said.never;
+    let case = |i: usize| RecRef {
+        book: BookKind::Case,
+        i: at[i],
+    };
+    for (challenge, i) in said.decided {
+        if let Body::ChallengeDecision(d) = &entries[i].0.body {
+            out.by_challenge
+                .insert(challenge, (d.ruling.digest.clone(), case(i)));
+        }
+    }
+    out.replaced = said
+        .replaced
+        .into_iter()
+        .map(|(k, i)| (k, case(i)))
+        .collect();
+    Ok(out)
 }
 
 /// The records that are a valid answer to the dispute of `side` with record
@@ -260,6 +405,11 @@ pub(crate) fn row_inputs_with(
     }
     let mut out = Vec::new();
     let mut srcs = Vec::new();
+    let decisions = decisions_of(
+        &b.case_book,
+        &b.offer.block.deal_id,
+        [&b.own, &b.counterpart],
+    )?;
     for row in &tr.rows {
         let mut src = RowSources {
             named: named_src.clone(),
@@ -339,6 +489,10 @@ pub(crate) fn row_inputs_with(
             if rb.row != row.id {
                 continue;
             }
+            let rd = record_digest(&r.record)?;
+            if decisions.never.contains(&rd) {
+                continue;
+            }
             input.rulings.push(row_status::Ruling {
                 r#final: rb.r#final,
                 value: rb.value.clone(),
@@ -350,8 +504,28 @@ pub(crate) fn row_inputs_with(
                 i: *i,
             });
             src.ruling_challenge_by.push(rb.challenge_by.clone());
-            src.ruling_challenges
-                .push(challenges_to(&record_digest(&r.record)?, &book));
+            let challenges = challenges_to(&rd, &book);
+            let mut decided = Vec::new();
+            for c in &challenges {
+                let mut x = None;
+                if !decisions.by_challenge.is_empty() {
+                    let side = if book(ROLE_BUYER).1 == c.book {
+                        ROLE_BUYER
+                    } else {
+                        ROLE_SELLER
+                    };
+                    let cd = record_digest(&book(side).0[c.i].record)?;
+                    x = decisions
+                        .by_challenge
+                        .get(&cd)
+                        .filter(|(ruling, _)| *ruling == rd)
+                        .map(|(_, rf)| *rf);
+                }
+                decided.push(x);
+            }
+            src.ruling_challenges.push(challenges);
+            src.decided.push(decided);
+            src.replaced.push(decisions.replaced.get(&rd).copied());
             if rb.r#final && effective.is_none() && !input.conflicting_final_rulings {
                 effective = Some(rb);
             }

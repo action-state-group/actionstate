@@ -21,6 +21,9 @@
   "ask": {
    "struct": "dealprofile/xdealv1.AskBody"
   },
+  "challenge_decision": {
+   "struct": "dealprofile/xdealv1.ChallengeDecisionBody"
+  },
   "check": {
    "struct": "dealprofile/xdealv1.CheckBody"
   },
@@ -1565,6 +1568,33 @@
     "type": "int64"
    }
   ],
+  "dealprofile/xdealv1.ChallengeDecisionBody": [
+   {
+    "name": "ruling",
+    "type": {
+     "struct": "dealprofile.Ref"
+    }
+   },
+   {
+    "name": "challenge",
+    "type": {
+     "struct": "dealprofile.Ref"
+    }
+   },
+   {
+    "name": "outcome",
+    "type": "string"
+   },
+   {
+    "name": "replacement",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile.Ref"
+     }
+    },
+    "omitzero": true
+   }
+  ],
   "dealprofile/xdealv1.CheckBody": [
    {
     "name": "action",
@@ -2321,6 +2351,11 @@
    },
    {
     "name": "rulings_unnamed",
+    "type": "int64",
+    "omitempty": true
+   },
+   {
+    "name": "challenge_decisions_unnamed",
     "type": "int64",
     "omitempty": true
    },
@@ -3139,6 +3174,15 @@
      }
     },
     "omitzero": true
+   },
+   {
+    "name": "challenge_decision",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile.Ref"
+     }
+    },
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.StatusBooks": [
@@ -3192,6 +3236,11 @@
    },
    {
     "name": "rulings_unnamed",
+    "type": "int64",
+    "omitempty": true
+   },
+   {
+    "name": "challenge_decisions_unnamed",
     "type": "int64",
     "omitempty": true
    }

@@ -481,7 +481,8 @@ impl ReceiveProfile {
             }
             return Ok(false);
         }
-        if rec.block.record_type == TYPE_RULING {
+        if rec.block.record_type == TYPE_RULING || rec.block.record_type == TYPE_CHALLENGE_DECISION
+        {
             // From our agreement's adjudicator, on the deal's one case book
             // (case_log_id), whoever carried it: a party forwards the ruling
             // it received, so a judge that gave each side another ruling

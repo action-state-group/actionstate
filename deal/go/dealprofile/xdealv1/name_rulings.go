@@ -142,11 +142,11 @@ func nameRulingsIn(ctx context.Context, shelf *evidencebook.Shelf, book *evidenc
 		if err != nil {
 			return out, err
 		}
-		ruling, err := firstUnnamed(ctx, shelf, held, ag.Adjudicator.V.KeyID, deal, own)
-		if err != nil || ruling == "" {
+		names, err := firstUnnamed(ctx, shelf, held, ag.Adjudicator.V.KeyID, deal, own)
+		if err != nil || names == nil {
 			return out, err
 		}
-		r, prev, err := namingStatement(ctx, shelf, held, ag, deal, own, ruling, at)
+		r, prev, err := namingStatement(ctx, shelf, held, ag, deal, own, *names, at)
 		if err != nil {
 			return out, err
 		}
@@ -194,42 +194,66 @@ func readOwnBook(ctx context.Context, book *evidencebook.Book) ([]StatusRecord, 
 	return own, len(own) > 0, nil
 }
 
-// firstUnnamed is the record digest of the first counted ruling of the
-// deal by the adjudicator, over every case book, that own does not name;
-// "" for none.
-func firstUnnamed(ctx context.Context, shelf *evidencebook.Shelf, held []evidencebook.HeldRecord, adjudicator, deal string, own []StatusRecord) (string, error) {
-	named := map[string]bool{}
+// firstUnnamed is the names member for the first counted ruling or
+// challenge decision of the deal by the adjudicator, over every case book,
+// that own does not name; nil for none.
+func firstUnnamed(ctx context.Context, shelf *evidencebook.Shelf, held []evidencebook.HeldRecord, adjudicator, deal string, own []StatusRecord) (*StatementNames, error) {
+	named := map[naming]bool{}
 	for _, r := range own {
-		if s, ok := bodyOf[StatementBody](r.Record.Body); ok && s.Names != nil && s.Names.Ruling != nil {
-			named[s.Names.Ruling.Digest] = true
+		if n := namedByAdjudicator(r.Record); n.digest != "" {
+			named[n] = true
 		}
 	}
 	for _, logID := range logsOf(held, adjudicator, func(r Record) bool { return r.Block.RecordType == TypeRuling }) {
 		recs, err := counted(ctx, shelf, held, adjudicator, logID)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		for _, r := range recs {
-			if r.rec.Record.Block.DealID != deal {
+			t := r.rec.Record.Block.RecordType
+			if r.rec.Record.Block.DealID != deal || (t != TypeRuling && t != TypeChallengeDecision) {
 				continue
 			}
 			d, err := Digest(r.rec.Record)
 			if err != nil {
-				return "", err
+				return nil, err
 			}
-			if !named[d] {
-				return d, nil
+			if named[naming{t, d}] {
+				continue
 			}
+			ref := RefTo(d)
+			if t == TypeChallengeDecision {
+				return &StatementNames{ChallengeDecision: &ref}, nil
+			}
+			return &StatementNames{Ruling: &ref}, nil
 		}
 	}
-	return "", nil
+	return nil, nil
 }
 
-// namingStatement is the statement naming ruling as own's next record, and
+// naming is one record of the adjudicator a statement names arriving: its
+// record type and digest. A naming times only a record of the type it names.
+type naming struct{ recordType, digest string }
+
+// namedByAdjudicator is the adjudicator's record (a ruling or a challenge
+// decision) a statement names arriving, the zero naming when r names none.
+func namedByAdjudicator(r Record) naming {
+	s, ok := bodyOf[StatementBody](r.Body)
+	switch {
+	case !ok || s.Names == nil:
+	case s.Names.Ruling != nil:
+		return naming{TypeRuling, s.Names.Ruling.Digest}
+	case s.Names.ChallengeDecision != nil:
+		return naming{TypeChallengeDecision, s.Names.ChallengeDecision.Digest}
+	}
+	return naming{}
+}
+
+// namingStatement is the statement naming names as own's next record, and
 // the record id it cites: seq after the book's last, prev that record's
 // digest, agreement_ref the agreement's, and seen the last record of the
 // counterparty's counted prefix held now (PROFILE §6).
-func namingStatement(ctx context.Context, shelf *evidencebook.Shelf, held []evidencebook.HeldRecord, ag AgreeBody, deal string, own []StatusRecord, ruling string, at time.Time) (Record, string, error) {
+func namingStatement(ctx context.Context, shelf *evidencebook.Shelf, held []evidencebook.HeldRecord, ag AgreeBody, deal string, own []StatusRecord, names StatementNames, at time.Time) (Record, string, error) {
 	seen := NullOf[string]()
 	if ag.CounterpartyKey.V != nil {
 		if lg, _ := counterpartyAgreementLog(held, *ag.CounterpartyKey.V, seenOfRecords(own)); lg != "" {
@@ -255,7 +279,7 @@ func namingStatement(ctx context.Context, shelf *evidencebook.Shelf, held []evid
 	b := Block{Profile: Profile, Canonicalization: Canonicalization, RecordType: TypeStatement, DealID: deal,
 		At: at.UTC().Truncate(time.Second).Format(time.RFC3339), Seq: int64(len(own)) + 1,
 		Prev: &prev, AgreementRef: &agRef, Seen: seen}
-	r := Record{Block: b, Body: &StatementBody{Statements: []StatementItem{}, Names: &StatementNames{Ruling: &Ref{Type: RecordRef, DigestAlg: DigestAlg, Digest: ruling}}}}
+	r := Record{Block: b, Body: &StatementBody{Statements: []StatementItem{}, Names: &names}}
 	if err := Check(r); err != nil {
 		return Record{}, "", err
 	}

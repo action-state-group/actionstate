@@ -107,9 +107,10 @@ offer exists and whether the ask is of an admission. `xdealv1.CheckSealed` takes
 | `agree` | `kind` `agreement`; `decline`; `cancellation` | an agreement opens a deal book at `seq` 1; a decline or cancellation is in the journal and sent whole |
 | `perform` | a delivery or other act; a remedy that is not a payment | deal book |
 | `settle` | a payment leg: payment, payment received, refund or another remedy that is a payment | deal book |
-| `statement` | statements with no act; the record that names an arrived cancellation, ruling or dispute | deal book |
+| `statement` | statements with no act; the record that names an arrived cancellation, ruling, challenge decision or dispute | deal book |
 | `dispute` | `kind` `dispute`, `withdrawal` or `challenge` | deal book |
 | `ruling` | the adjudicator's ruling | the adjudicator's case book (no `seen`, no `agreement_ref`) |
+| `challenge_decision` | the adjudicator's decision on one challenge | the adjudicator's case book (no `seen`, no `agreement_ref`) |
 | `ask`, `answer` | an evidence request and its outcome, wrapping the library's documents | the journal, or the deal book when between the two parties (it then has a `seq`) |
 | `admit` | an admission decision | journal |
 
@@ -145,7 +146,8 @@ holder seals a `window_place` record naming the book in that window's journal as
 appended, and the window's close lists the deal with its book's tree then. Nothing in a record
 changes: a deal's records carry the same members whichever window holds them.
 
-**The case book.** The adjudicator seals its rulings of a deal in one case book per deal and
+**The case book.** The adjudicator seals its rulings of a deal, and its decisions on challenges to
+them, in one case book per deal and
 adjudicator, whose log id both parties compute (`xdealv1.CaseLogID`): `case/` followed by the
 first 16 bytes, lowercase hex, of SHA-256 over three UTF-8 strings, each followed by one zero byte:
 `x-deal-v1/case-log`, the record digest of the offer the deal's agreements cite (64 lowercase hex
@@ -298,8 +300,8 @@ when the holder is the buyer, the counted prefix of the counterparty's when it i
 record the seller signs is not read, so a seller reads the buyer's counted records only; none, or two or more records (by record digest), whatever classes they state, give `null`. `counterparty_kind` is the existing status and report member name; it carries the value of `counterparty_class`.
 
 **`statement`.** `statements` and `names`, which names one arrived record: a `cancellation`, a
-`ruling`, a `dispute`, a `claim` or a `cancel_request`, never more than one (the last two
-evidencebook#3406). A statement naming a dispute is the other side's answer to it
+`ruling`, a `dispute`, a `claim`, a `cancel_request` or a `challenge_decision`, never more than
+one (`claim` and `cancel_request` are evidencebook#3406). A statement naming a dispute is the other side's answer to it
 (evidencebook#404): it carries at least one statement, each on the disputed row, and it is sent to the
 other side (the adjudicator reads it in the deal book when it gathers the case); `deal statement --answer` seals it, and `xdealv1.HeldDispute` finds the
 held dispute by the digest it names. No new record type: the answer is the existing statement. A statement with empty `statements`, no `names` and no `cancel_request` is invalid. An implementation that
@@ -392,8 +394,20 @@ before `challenge_by` refuses a ruling that carries it. Implementations accept a
 evidencebook#2006 on; until then `x-deal-v1.schema.json` and the checks refuse it, and no producer
 writes it.
 
+**`challenge_decision`.** The adjudicator's decision on one challenge, sealed in its case book of the deal (no `seen`, no `agreement_ref`): `ruling` (the record digest of the challenged ruling), `challenge` (the record digest of the challenge, which names that same ruling), `outcome` (`upheld`: the ruling stands; `replaced`: a new ruling is to take its place; `not_taken`: the challenge is not heard) and, exactly when `outcome` is `replaced`, `replacement` (the record digest of the new ruling). A decision counts only from the case book, and the adjudicator, of the ruling it names. Its time is read as a ruling's is: the time of the earliest `statement` naming it as a decision, in either side's book, never the `at` it states. Until that time is known, the challenge counts as not decided.
+
+A case book holds one decision per challenge: the first one that counts, whether or not its time is known yet. A later one on the same challenge changes nothing.
+
+**`replaced` is not applied by this version.** The challenged ruling stands as it did, and the challenge counts as not decided, so a ruling challenged in time stays provisional. The ruling named as `replacement`, when it was sealed after the challenged one, does not apply to the row, whatever its time. The status value says that a replacement was decided and is not applied. This version does not seal a `replaced` decision: an adjudicator that finds a ruling should be replaced leaves the challenge undecided.
+
+`upheld` and `not_taken` change nothing in the ruling. A ruling marked final is final once its `challenge_by` has passed and every challenge made in time is decided (standard-history-v0 section 16.1); a decision made before `challenge_by` does not end the time to challenge.
+
+x-deal-v1 records are closed, so a reader from before `challenge_decision` refuses a case book or a statement that carries one.
+
+**Naming.** `statement`'s `names` also names a `challenge_decision`. The holder MUST name each one it receives, as it names rulings. Until one is named, the holder's status value counts it in `challenge_decisions_unnamed` (a count, no ids, absent at zero), apart from `rulings_unnamed`.
+
 **The status value's challenge times (status value version 2).** A status value carries `v`, its
-version, now 3. Version 2 adds two members to each ruling of a row's `input.rulings`, for
+version, now 4. Version 2 adds two members to each ruling of a row's `input.rulings`, for
 `standard_history/7` (spec/standard-history-v0.md section 16.1, evidencebook#2189): `challenge_by`
 (the ruling's, omitted when it states none) and `challenges`, a list of the times of the
 challenges made to that ruling, each a status time as the other records' (a string, `null` or
@@ -403,12 +417,19 @@ none. A challenge belongs to the ruling whose record digest it names (`dispute` 
 relayed by Sherlock: buzz message 7f160654ae2361e0eab99dcabc743d1f361342c4d85d2301320347533812eae0).
 A status value of version 1 has neither member: it stays valid and is read as before, and a
 `standard_history/7` card is never derived from it (the host refuses, and does not guess a ruling
-final). A reader refuses a status value of a version it does not know (not 1, 2 or 3), never reading it as
+final). A reader refuses a status value of a version it does not know (not 1, 2, 3 or 4), never reading it as
 one it is not. A challenge is matched to its ruling by the ruling record's digest (the digest the
 challenge's `ruling` names), not by the ruling's record id in a book. A reader reads a challenge as made in time only when its time is known and is at or before
 the ruling's `challenge_by`; an untimed challenge, or one whose stamp has no time yet, never makes a
-ruling provisional. No x-deal-v1 record yet decides a challenge (evidencebook#2441), so a challenge
-made in time keeps its ruling provisional; the status value carries no decision time.
+ruling provisional. A challenge made in time and not decided keeps its ruling provisional.
+
+**The status value's challenge decisions (status value version 4).** Version 4 adds, to each ruling
+of a row's `input.rulings`, `challenges_decided`, in the order of `challenges` the time of the
+`upheld` or `not_taken` decision on each (`null` for none), omitted when there is none, and
+`replacement_decided_at`, the time of a `replaced` decision on the ruling, which says that a
+replacement was decided and is not applied, omitted when there is none. Both are known times, never
+stamps: a decision with no known time is not carried. The status value itself gains
+`challenge_decisions_unnamed` (section "Naming" above). Times and counts only: no digest, no id.
 
 **The status value's agreed forums and dispute answers (status value version 3).** Version 3 adds
 two members, for `standard_history/8` (spec/standard-history-v0.md section 17,
@@ -826,7 +847,8 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     leg is defined.
   - `disputes` lists one entry per `dispute` record, with its outcome. `rulings_unnamed` (absent
     at zero) counts the adjudicator's counted rulings the holder holds that neither book names; a
-    page shows "ruling held, unnamed" beside an `open` outcome.
+    page shows "ruling held, unnamed" beside an `open` outcome. `challenge_decisions_unnamed` (absent
+    at zero) sits beside it and counts the decisions neither book names.
   - `status_fact` is null before the book's first status fact, else whether that fact is the
     status computed now. A page never presents a fact that is not current as the deal's status.
 - **What it rests on.** A report is computed from what the holder held at `as_of`: no record it
@@ -834,7 +856,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   checkpoint, which covers the whole book; making a report writes nothing, the journal included.
 - **Audiences.** `keep` and `counterparty` copies list the rows. An `adjudicator` copy names its
   `referee`, has `rows_state` `withheld` and no rows, and carries neither the counterparty's
-  prefix, the witnesses, the disputes nor `rulings_unnamed`.
+  prefix, the witnesses, the disputes, `rulings_unnamed` nor `challenge_decisions_unnamed`.
 - **The audit copy** (evidencebook#1058). An `audit` copy is for an outside reader who is not a
   party, such as an external audit. Its report is the `counterparty` copy's with no witness
   evidence (u219): it names no `witnesses` and no `referee`, and every `relied_on` entry has
@@ -865,7 +887,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   `ruling.against` is not `buyer`, `seller` or `null`. A report that passes shows who signed it,
   not that its rows are correct. The vectors are in `testdata/deal-v1/report-verify/`.
 - **A provisional ruling and the ruling digest (`ruling.final`, `ruling.digest`).** A row's
-  `ruling` is the effective ruling of a ruled row, with `final` true, or, on a row that is reached
+  `ruling` is the effective ruling of a ruled row (never a `challenge_decision`'s replacement), with `final` true, or, on a row that is reached
   and not ruled and whose case book holds no final ruling and no conflicting final rulings, the
   latest ruling in case-book order that is not marked final, with `final` false: a provisional
   ruling, which a page labels provisional and never shows as decided. A provisional ruling leaves
@@ -900,7 +922,8 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
 - **The ruling's finality (`ruling.finality`).** A row's `ruling`, final or provisional, carries
   `finality` (`final` or `provisional`): the producer's finding of that ruling's finality as of the
   report's `as_of`, as the History card counts it (standard-history-v0 section 16.1). It is read from
-  the ruling's `final` mark and `challenge_by` and from the time each challenge made to it was
+  the ruling's `final` mark and `challenge_by`, from the decision on each challenge (section 5,
+  `challenge_decision`), and from the time each challenge made to it was
   witnessed or first stamped, which the status value holds and a page is not given; it is not
   recomputed from the challenge's own stated time. It is the finding of whoever made the report,
   as of `as_of`: a reader cannot recompute it from the report alone, so a page shows it and never

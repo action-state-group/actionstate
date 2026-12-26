@@ -22,7 +22,8 @@ from capsule_evidence_store.errors import BusyError
 from capsule_evidence_store.record import CITES, PRODUCER_CLAIM, Entry, Link
 from ..names import STEP_RECORD_TYPE
 from .check import Record, check, decode, digest, encode, ref_to
-from .names import CANONICALIZATION, KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_RULING, TYPE_STATEMENT
+from .names import (CANONICALIZATION, KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_RULING,
+                    TYPE_STATEMENT)
 from .sent import SENT_LOG_PREFIX, verify_book
 
 __all__ = ["book_entry", "name_all_rulings", "name_rulings"]
@@ -116,10 +117,10 @@ def _name_rulings_in(shelf: Any, book: Any, ag: dict, deal: str, at: datetime, o
             return
         _claim(own, kept, out)
         held = shelf.held_by_deal(deal)
-        ruling = _first_unnamed(shelf, held, ag["adjudicator"]["key_id"], deal, own)
-        if not ruling:
+        names = _first_unnamed(shelf, held, ag["adjudicator"]["key_id"], deal, own)
+        if names is None:
             return
-        r, prev = _naming_statement(shelf, held, ag, deal, own, ruling, at)
+        r, prev = _naming_statement(shelf, held, ag, deal, own, names, at)
         e = book_entry(r, prev)
         if _before_append is not None:
             _before_append()
@@ -163,30 +164,40 @@ def _read_own_book(book: Any) -> tuple[list[_Own], bool]:
     return own, bool(own)
 
 
-def _first_unnamed(shelf: Any, held: list, adjudicator: str, deal: str, own: list[_Own]) -> str:
-    """The record digest of the first counted ruling of the deal by the
-    adjudicator, over every case book, that ``own`` does not name; ``""``
-    for none (Go ``firstUnnamed``)."""
-    named = set()
-    for o in own:
-        if o.record.record_type == TYPE_STATEMENT:
-            names = o.record.body.get("names")
-            ruling = names.get("ruling") if isinstance(names, dict) else None
-            if isinstance(ruling, dict):
-                named.add(ruling["digest"])
+def _named_by_adjudicator(r: Record) -> tuple[str, str] | None:
+    """The member and digest of the adjudicator's record (a ruling or a
+    challenge decision) a statement names arriving, None when ``r`` names none (Go
+    ``namedByAdjudicator``)."""
+    if r.record_type != TYPE_STATEMENT:
+        return None
+    names = r.body.get("names")
+    if isinstance(names, dict):
+        for member in ("ruling", "challenge_decision"):
+            if isinstance(names.get(member), dict):
+                return member, names[member]["digest"]
+    return None
+
+
+def _first_unnamed(shelf: Any, held: list, adjudicator: str, deal: str, own: list[_Own]) -> dict | None:
+    """The ``names`` member for the first counted ruling or challenge
+    decision of the deal by the adjudicator, over every case book, that
+    ``own`` does not name; None for none (Go ``firstUnnamed``)."""
+    named = {_named_by_adjudicator(o.record) for o in own}
     for log_id in logs_of(held, adjudicator, lambda r: r.record_type == TYPE_RULING):
         for h in counted(shelf, held, adjudicator, log_id):
-            if h.record.block["deal_id"] != deal:
+            t = h.record.record_type
+            if h.record.block["deal_id"] != deal or t not in (TYPE_RULING, TYPE_CHALLENGE_DECISION):
                 continue
             d = digest(h.record)
-            if d not in named:
-                return d
-    return ""
+            member = "ruling" if t == TYPE_RULING else "challenge_decision"
+            if (member, d) not in named:
+                return {member: ref_to(d)}
+    return None
 
 
-def _naming_statement(shelf: Any, held: list, ag: dict, deal: str, own: list[_Own], ruling: str,
+def _naming_statement(shelf: Any, held: list, ag: dict, deal: str, own: list[_Own], names: dict,
                       at: datetime) -> tuple[Record, str]:
-    """The statement naming ``ruling`` as the book's next record, and the
+    """The statement naming ``names`` as the book's next record, and the
     record id it cites (Go ``namingStatement``): seen is the last record of
     the counterparty's counted prefix held now (PROFILE §6)."""
     seen = None
@@ -201,7 +212,7 @@ def _naming_statement(shelf: Any, held: list, ag: dict, deal: str, own: list[_Ow
     block = {"profile": PROFILE, "canonicalization": CANONICALIZATION, "record_type": TYPE_STATEMENT,
              "deal_id": deal, "at": at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "seq": len(own) + 1,
              "prev": ref_to(digest(last.record)), "agreement_ref": ref_to(digest(own[0].record)), "seen": seen}
-    r = decode(jcs({PROFILE: block, "body": {"statements": [], "names": {"ruling": ref_to(ruling)}}}))
+    r = decode(jcs({PROFILE: block, "body": {"statements": [], "names": names}}))
     check(r)
     return r, last.record_id
 

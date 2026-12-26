@@ -156,10 +156,13 @@ type Report struct {
 	// RulingsUnnamed is the status value's count of counted rulings held and
 	// named by neither book (#527): a page shows "ruling held, unnamed"
 	// beside an open outcome. Absent at zero and from a withheld copy.
-	RulingsUnnamed int            `json:"rulings_unnamed,omitempty"`
-	RestsOn        ReportRestsOn  `json:"rests_on"`
-	StatusFact     *ReportFact    `json:"status_fact"`
-	Text           map[string]any `json:"report"`
+	RulingsUnnamed int `json:"rulings_unnamed,omitempty"`
+	// ChallengeDecisionsUnnamed is the status value's count of challenge
+	// decisions held and not yet named.
+	ChallengeDecisionsUnnamed int            `json:"challenge_decisions_unnamed,omitempty"`
+	RestsOn                   ReportRestsOn  `json:"rests_on"`
+	StatusFact                *ReportFact    `json:"status_fact"`
+	Text                      map[string]any `json:"report"`
 }
 
 // ReportRestsOn is what the whole report rests on (design §9). Counterparty
@@ -263,13 +266,19 @@ const (
 // challenge with no known time is left out, as the card leaves it out). The
 // History card and the report both state it through this one function.
 func RulingFinality(final bool, challengeBy string, challengeTimes []string, asOf string) (string, error) {
-	ruling := standardhistory.Ruling{Final: final}
+	var challenges []standardhistory.Challenge
+	for _, t := range challengeTimes {
+		challenges = append(challenges, standardhistory.Challenge{At: t})
+	}
+	return rulingFinality(final, challengeBy, challenges, asOf)
+}
+
+// rulingFinality is RulingFinality with each challenge's decision time.
+func rulingFinality(final bool, challengeBy string, challenges []standardhistory.Challenge, asOf string) (string, error) {
+	ruling := standardhistory.Ruling{Final: final, Challenges: challenges}
 	if challengeBy != "" {
 		by := challengeBy
 		ruling.ChallengeBy = &by
-	}
-	for _, t := range challengeTimes {
-		ruling.Challenges = append(ruling.Challenges, standardhistory.Challenge{At: t})
 	}
 	at, err := time.Parse(time.RFC3339, asOf)
 	if err != nil {
@@ -343,7 +352,13 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 	resolve := func(rs []StatusRecord) []TimedRecord {
 		out := make([]TimedRecord, len(rs))
 		for i, r := range rs {
-			out[i] = TimedRecord{Record: r.Record, RecordID: r.RecordID, Time: resolveTime(r.Time, b.Stamps)}
+			stamps := b.Stamps
+			// A decision's stamp is never resolved: the status value's disputes
+			// were computed with it not made.
+			if _, decision := bodyOf[ChallengeDecisionBody](r.Record.Body); decision {
+				stamps = nil
+			}
+			out[i] = TimedRecord{Record: r.Record, RecordID: r.RecordID, Time: resolveTime(r.Time, stamps)}
 		}
 		return out
 	}
@@ -388,7 +403,8 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 	}
 	rows := []ReportRow{}
 	for i, in := range ins {
-		row, err := reportRow(rb, of.TermsRows.Rows[i], in, srcs[i], legs[of.TermsRows.Rows[i].ID], c.AsOf)
+		src := srcs[i]
+		row, err := reportRow(rb, of.TermsRows.Rows[i], in, src, legs[of.TermsRows.Rows[i].ID], c.AsOf)
 		if err != nil {
 			return Report{}, nil, err
 		}
@@ -411,7 +427,7 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 			r.RestsOn.Witnesses = []Witness{}
 		}
 		r.Disputes = v.Disputes
-		r.RulingsUnnamed = v.RulingsUnnamed
+		r.RulingsUnnamed, r.ChallengeDecisionsUnnamed = v.RulingsUnnamed, v.ChallengeDecisionsUnnamed
 	}
 	if c.Audience == dealprofile.AudienceAudit {
 		// An audit copy carries no witness evidence (u219, evidencebook#1058):
@@ -569,13 +585,18 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 			return nil, nil, fmt.Errorf("xdealv1: report: row %s's ruling digest: %w", agreed.ID, err)
 		}
 		ru := in.Rulings[k]
-		var made []string
-		for _, ref := range src.rulingChallenges[k] {
+		var made []standardhistory.Challenge
+		for i, ref := range src.rulingChallenges[k] {
 			if cr, _ := rec(ref); cr.Time != nil && *cr.Time <= asOf {
-				made = append(made, *cr.Time)
+				ch := standardhistory.Challenge{At: *cr.Time}
+				if d := src.decided[k][i]; d != nil {
+					dr, _ := rec(*d)
+					ch.DecidedAt = dr.Time
+				}
+				made = append(made, ch)
 			}
 		}
-		fin, err := RulingFinality(final, body.ChallengeBy, made, asOf)
+		fin, err := rulingFinality(final, body.ChallengeBy, made, asOf)
 		if err != nil {
 			return nil, nil, fmt.Errorf("xdealv1: report: row %s's ruling finality: %w", agreed.ID, err)
 		}

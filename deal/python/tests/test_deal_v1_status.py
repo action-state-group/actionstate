@@ -21,8 +21,16 @@ def test_status_vectors(case):
     v = status.build_status(case["books"])
     assert jcs(v) == jcs(case["status"])
     stamps = {int(k): t for k, t in (case.get("stamps") or {}).items()}
-    got = {row["id"]: row_status.compute(status.resolve_row(row, case["at"], stamps)).status for row in v["rows"]}
-    assert got == case["rows"]
+    # The same rows from the value as built and as read from its wire form.
+    for value in (v, case["status"]):
+        inputs = {row["id"]: status.resolve_row(row, case["at"], stamps) for row in value["rows"]}
+        assert {k: row_status.compute(i).status for k, i in inputs.items()} == case["rows"]
+        stands = {}
+        for k, i in inputs.items():
+            r = next((r for r in i.get("rulings", []) if r["final"] and r["time"] is not None), None)
+            if r is not None:
+                stands[k] = r["value"] + "@" + r["time"]
+        assert stands == case.get("stands", {})
 
 
 REPORTS = json.loads((VECTORS.parent.parent / "report" / "vectors.json").read_text())["cases"]
@@ -352,10 +360,10 @@ def test_status_version_three_carries_forums_and_answers():
     """Version 3 (SH 17): the agreement's forum classes, and per dispute the times of
     the valid answers; the shared ``answers`` vector holds Go, Rust and Python to the
     same bytes, so here only the pieces."""
-    assert status.STATUS_VERSION == 3
+    assert status.STATUS_VERSION == 4
     case = next(c for c in CASES if c["name"] == "answers")
     v = status.build_status(case["books"])
-    assert v["v"] == 3
+    assert v["v"] == 4
     assert v["forums"] == ["auto"]
     dispute_rows = [r for r in v["rows"] if r["input"].get("disputes")]
     assert len(dispute_rows) == 1
@@ -372,3 +380,19 @@ def test_status_version_three_carries_forums_and_answers():
 ])
 def test_forum_classes(forums, want):
     assert status._forum_classes(forums) == want
+
+
+@pytest.mark.parametrize("stamped, want", [(False, "not_met"), (True, "not_met")])
+def test_report_does_not_apply_a_replacement(stamped, want):
+    from actionstate_deal.v1 import report
+
+    books = _copy.deepcopy(next(c for c in CASES if c["name"] == "decisions")["books"])
+    if stamped:
+        for r in books["case_book"]:
+            if r["record"]["x-deal-v1"]["record_type"] == "challenge_decision" and r["record"]["body"]["outcome"] == "replaced":
+                r["time"] = {"stamp": 15}
+    rbooks = dict(REPORTS[0]["books"], Books=books,
+                  Stamps={"12": "2026-11-22T10:00:00Z", "13": "2026-11-24T09:00:00Z", "15": "2026-11-23T09:00:00Z"})
+    got = report.build_report(rbooks, dict(REPORTS[0]["copy"], as_of="2026-11-26T12:00:00Z"))
+    row = next(r for r in got["rows"] if r["id"] == "as_described")
+    assert row["ruling"]["value"] == want

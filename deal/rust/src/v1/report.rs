@@ -162,6 +162,8 @@ pub struct Report {
     pub disputes: Vec<StatusDispute>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub rulings_unnamed: usize,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub challenge_decisions_unnamed: usize,
     pub rests_on: ReportRestsOn,
     pub status_fact: Option<ReportFact>,
     #[serde(rename = "report")]
@@ -335,7 +337,12 @@ pub(crate) fn build_report_rows(
             .map(|r| TimedRecord {
                 record: r.record.clone(),
                 record_id: r.record_id.clone(),
-                time: resolve_time(&r.time, &stamps),
+                // A decision's stamp is never resolved: the status value's
+                // disputes were computed with it not made.
+                time: match r.record.body {
+                    Body::ChallengeDecision(_) => resolve_time(&r.time, &Default::default()),
+                    _ => resolve_time(&r.time, &stamps),
+                },
             })
             .collect()
     };
@@ -401,6 +408,7 @@ pub(crate) fn build_report_rows(
         rows: Vec::new(),
         disputes: Vec::new(),
         rulings_unnamed: 0,
+        challenge_decisions_unnamed: 0,
         rests_on: ReportRestsOn {
             own: b.own.clone(),
             counterparty: None,
@@ -425,6 +433,7 @@ pub(crate) fn build_report_rows(
         r.rests_on.witnesses = own.witness_list().to_vec();
         r.disputes = v.disputes.clone();
         r.rulings_unnamed = v.rulings_unnamed;
+        r.challenge_decisions_unnamed = v.challenge_decisions_unnamed;
     }
     if c.audience == AUDIENCE_AUDIT {
         // An audit copy carries no witness evidence (u219,
@@ -577,12 +586,13 @@ fn report_row(
         let by = src.ruling_challenge_by[k].as_str();
         let made: Vec<Challenge> = src.ruling_challenges[k]
             .iter()
-            .filter_map(|c| rec(*c).0.time.clone())
-            .filter(|t| t.as_str() <= as_of)
-            .map(|at| Challenge {
-                at,
-                decided_at: None,
+            .zip(&src.decided[k])
+            .filter_map(|(c, d)| {
+                let at = rec(*c).0.time.clone()?;
+                let decided_at = d.and_then(|d| rec(d).0.time.clone());
+                Some(Challenge { at, decided_at })
             })
+            .filter(|c| c.at.as_str() <= as_of)
             .collect();
         let finality = card_finality(fin, (!by.is_empty()).then_some(by), &made, as_of)
             .map_err(|e| Error::Invalid(format!("xdealv1: report: ruling finality: {e}")))?;

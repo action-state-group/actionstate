@@ -5,6 +5,7 @@ package xdealv1
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -387,6 +388,283 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 	}, placeappend.Tries)
 	if errors.Is(err, placeappend.ErrKeptChanging) {
 		return SealedRuling{}, fmt.Errorf("%w: the case book kept changing while the ruling was sealed", evidencebook.ErrBusy)
+	}
+	return out, err
+}
+
+// ErrDecisionConflict refuses a decision the case book's earlier records
+// rule out (PROFILE.md section 5): a second, different decision on one
+// challenge.
+var ErrDecisionConflict = errors.New("xdealv1: the case book's earlier records rule out this decision")
+
+// Decide is the adjudicator's decision on one challenge: the party's
+// challenge as received (its book pair) and the outcome.
+type Decide struct {
+	Challenge []byte
+	Outcome   string
+}
+
+// SealedDecision is a challenge_decision in the case book.
+type SealedDecision struct {
+	Decision SealedRuling
+}
+
+// caseEntry is one record of a case book as read.
+type caseEntry struct {
+	row    evidencebook.Record
+	rec    Record
+	digest string
+	seq    uint64
+	// untimed marks a decision with no known time, which is not made.
+	untimed bool
+}
+
+// decisions is what a case book's challenge_decisions say, read in case book
+// order. The one that counts for a challenge is the first on it, where the
+// challenge, if the reader holds it, names its ruling: one with no known time
+// takes its challenge but is not made. A "replaced" one is not applied by this
+// version (#3279): its challenge stays undecided and no ruling that applies
+// changes; it is only said, and the ruling it names as replacement never
+// applies. Only here is that decided.
+type decisions struct {
+	decided  map[string]int // challenge digest -> its "upheld" or "not_taken" decision's entry
+	replaced map[string]int // ruling digest -> its first "replaced" decision's entry
+	// never is the rulings that apply to no row, whatever their time: the
+	// replacement a counting "replaced" decision names, on the challenged
+	// ruling's row and sealed after it.
+	never map[string]bool
+	// later is the entries of the decisions on a challenge that another
+	// entry already took: they change nothing.
+	later map[int]bool
+}
+
+// challengedOf is the ruling digest each challenge of records names, by the
+// challenge's record digest.
+func challengedOf(records ...[]StatusRecord) (map[string]string, error) {
+	out := map[string]string{}
+	for _, book := range records {
+		for _, r := range book {
+			if db, ok := bodyOf[DisputeBody](r.Record.Body); ok && db.Kind == KindChallenge && db.Ruling != nil {
+				d, err := Digest(r.Record)
+				if err != nil {
+					return nil, err
+				}
+				out[d] = db.Ruling.Digest
+			}
+		}
+	}
+	return out, nil
+}
+
+// decisionsIn reads entries. challenged is the ruling digest each held
+// challenge names, by the challenge's record digest.
+func decisionsIn(entries []caseEntry, challenged map[string]string) decisions {
+	out := decisions{decided: map[string]int{}, replaced: map[string]int{}, never: map[string]bool{}, later: map[int]bool{}}
+	rulings := map[string]*RulingBody{}
+	sealed := map[string]int{} // ruling digest -> its entry
+	for i, e := range entries {
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok {
+			rulings[e.digest], sealed[e.digest] = rb, i
+		}
+	}
+	taken := map[string]bool{} // challenge digest -> it has its decision
+	for i, e := range entries {
+		d, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
+		if !ok {
+			continue
+		}
+		if named, held := challenged[d.Challenge.Digest]; held && named != d.Ruling.Digest {
+			continue
+		}
+		if taken[d.Challenge.Digest] {
+			out.later[i] = true
+			continue
+		}
+		taken[d.Challenge.Digest] = true
+		if d.Outcome == OutcomeReplaced && d.Replacement != nil {
+			old, next := rulings[d.Ruling.Digest], rulings[d.Replacement.Digest]
+			if old != nil && next != nil && next.Row == old.Row && sealed[d.Replacement.Digest] > sealed[d.Ruling.Digest] {
+				out.never[d.Replacement.Digest] = true
+			}
+		}
+		switch {
+		case e.untimed:
+		case d.Outcome != OutcomeReplaced:
+			out.decided[d.Challenge.Digest] = i
+		default:
+			if _, said := out.replaced[d.Ruling.Digest]; !said {
+				out.replaced[d.Ruling.Digest] = i
+			}
+		}
+	}
+	return out
+}
+
+// SealDecision seals the adjudicator's decision on one challenge in the case
+// book of c, at time at, once: the same decision again is the existing record.
+// The outcome is OutcomeUpheld or OutcomeNotTaken: this version does not
+// apply a replacement, so it seals none (#3279).
+func SealDecision(ctx context.Context, shelf *evidencebook.Shelf, c Case, d Decide, at time.Time) (SealedDecision, error) {
+	var out SealedDecision
+	key := shelf.RecordKey()
+	if key.Alg != cosekey.AlgEdDSA {
+		return out, ErrAdjudicatorKey
+	}
+	// Only the agreement's adjudicator decides: a reader believes no other.
+	if ag, ok := asAgree(c.Agreement.Body); !ok || ag.Adjudicator.V == nil || ag.Adjudicator.V.KeyID != hex.EncodeToString(key.Pub) {
+		return out, ErrAdjudicatorKey
+	}
+	if d.Outcome != OutcomeUpheld && d.Outcome != OutcomeNotTaken {
+		return out, caseErr("a decision is sealed %s or %s", OutcomeUpheld, OutcomeNotTaken)
+	}
+	book, err := shelf.Open(ctx, c.LogID)
+	if err != nil {
+		return out, err
+	}
+	entries, err := caseEntries(ctx, book, c.DealID)
+	if err != nil {
+		return out, err
+	}
+	var rulings []string
+	for _, e := range entries {
+		if _, ok := bodyOf[RulingBody](e.rec.Body); ok {
+			rulings = append(rulings, e.digest)
+		}
+	}
+	read, err := CheckCaseRecord(d.Challenge, c, rulings)
+	if err != nil {
+		return out, err
+	}
+	db, ok := bodyOf[DisputeBody](read.Record.Body)
+	if !ok || db.Kind != KindChallenge {
+		return out, caseErr("the record is not a challenge")
+	}
+	challenge, err := Digest(read.Record)
+	if err != nil {
+		return out, err
+	}
+	var challenged *RulingBody
+	for _, e := range entries {
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && e.digest == db.Ruling.Digest {
+			challenged = rb
+		}
+	}
+	if challenged.Row != c.Row {
+		return out, caseErr("the challenged ruling is on row %s, the case on row %s", challenged.Row, c.Row)
+	}
+	body := ChallengeDecisionBody{Ruling: *db.Ruling, Challenge: RefTo(challenge), Outcome: d.Outcome}
+	out.Decision, err = appendCase(ctx, book, c, TypeChallengeDecision, &body, at, func(entries []caseEntry) (*caseEntry, error) {
+		for _, e := range entries {
+			x, ok := bodyOf[ChallengeDecisionBody](e.rec.Body)
+			// One naming another ruling than the challenge's does not count.
+			if !ok || x.Challenge.Digest != challenge || x.Ruling.Digest != db.Ruling.Digest {
+				continue
+			}
+			if x.Outcome != d.Outcome {
+				return nil, ErrDecisionConflict
+			}
+			return &e, nil
+		}
+		return nil, nil
+	}, nil)
+	return out, err
+}
+
+// caseEntries is every record of the case book, of the deal dealID.
+func caseEntries(ctx context.Context, book *evidencebook.Book, dealID string) ([]caseEntry, error) {
+	size := book.Size()
+	if size == 0 {
+		return nil, nil
+	}
+	rows, err := book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: size})
+	if err != nil {
+		return nil, err
+	}
+	var out []caseEntry
+	for i, r := range rows {
+		rec, kind, err := v1Payload(ctx, book, r)
+		if err != nil {
+			return nil, err
+		}
+		if kind != payloadV1 {
+			return nil, fmt.Errorf("xdealv1: the case book's record %d is not readable", i+1)
+		}
+		if rec.Block.DealID != dealID {
+			continue
+		}
+		digest, err := Digest(rec)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, caseEntry{row: r, rec: rec, digest: digest, seq: uint64(i + 1)})
+	}
+	return out, nil
+}
+
+// appendCase appends one record of type t to the case book at its next place,
+// unless have names the record already there. have runs on every try, over
+// the book as it then is.
+func appendCase(ctx context.Context, book *evidencebook.Book, c Case, t string, body Body, at time.Time,
+	have func([]caseEntry) (*caseEntry, error), check func(Record) error) (SealedRuling, error) {
+	var out SealedRuling
+	err := placeappend.Append(ctx, book, func(size uint64) (placeappend.Try, error) {
+		var rows []evidencebook.Record
+		if size > 0 {
+			var err error
+			if rows, err = book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: size}); err != nil {
+				return placeappend.Try{}, err
+			}
+		}
+		entries, err := caseEntries(ctx, book, c.DealID)
+		if err != nil {
+			return placeappend.Try{}, err
+		}
+		var bookID, prevID string
+		if len(rows) > 0 {
+			bookID, prevID = rows[0].RecordID, rows[len(rows)-1].RecordID
+		}
+		old, err := have(entries)
+		if err != nil {
+			return placeappend.Try{}, err
+		}
+		if old != nil {
+			out, err = sealedAt(ctx, book, old.row, old.rec, old.seq, bookID, true)
+			return placeappend.Try{Skip: true}, err
+		}
+		block := Block{Profile: Profile, Canonicalization: Canonicalization, DealID: c.DealID,
+			RecordType: t, At: at.UTC().Format(time.RFC3339), Seq: int64(size) + 1}
+		if size > 0 {
+			last := rows[len(rows)-1]
+			if len(last.Header.PayloadCommitments) != 1 {
+				return placeappend.Try{}, fmt.Errorf("xdealv1: the case book's last record has no record digest")
+			}
+			prev := RefTo(last.Header.PayloadCommitments[0])
+			block.Prev = &prev
+		}
+		rec := Record{Block: block, Body: body}
+		if err := Check(rec); err != nil {
+			return placeappend.Try{}, err
+		}
+		if check != nil {
+			if err := check(rec); err != nil {
+				return placeappend.Try{}, err
+			}
+		}
+		entry, err := BookEntry(rec, prevID)
+		if err != nil {
+			return placeappend.Try{}, err
+		}
+		return placeappend.Try{Entry: entry, Done: func(stored evidencebook.Record) error {
+			if bookID == "" {
+				bookID = stored.RecordID
+			}
+			var err error
+			out, err = sealedAt(ctx, book, stored, rec, size+1, bookID, false)
+			return err
+		}}, nil
+	}, placeappend.Tries)
+	if errors.Is(err, placeappend.ErrKeptChanging) {
+		return SealedRuling{}, fmt.Errorf("%w: the case book kept changing while the record was sealed", evidencebook.ErrBusy)
 	}
 	return out, err
 }

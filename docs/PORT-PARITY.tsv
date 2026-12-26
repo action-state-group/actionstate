@@ -207,6 +207,7 @@ dealprofile/xdealv1	func	RowInputs	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RowsDigest	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RulesUnevaluated	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RulingFinality	x-deal-v1	not needed	not needed
+dealprofile/xdealv1	func	SealDecision	x-deal-v1	frozen #3266	frozen #3266
 dealprofile/xdealv1	func	SealRuling	x-deal-v1	frozen #774	ported
 dealprofile/xdealv1	func	SealedRulingBody	x-deal-v1	frozen #782	frozen #782
 dealprofile/xdealv1	func	SellerMatches	x-deal-v1	ported	ported
@@ -252,12 +253,14 @@ dealprofile/xdealv1	type	CaseAnswer	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	CaseCopy	x-deal-v1	frozen #774	ported
 dealprofile/xdealv1	type	CaseRecord	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	CaseSide	x-deal-v1	frozen #875	frozen #876
+dealprofile/xdealv1	type	ChallengeDecisionBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	CheckBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	CouldNotCheckError	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	Counterparty	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	CounterpartyChoice	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	CounterpartyHalf	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	type	Date	x-deal-v1	ported	ported
+dealprofile/xdealv1	type	Decide	x-deal-v1	frozen #3266	frozen #3266
 dealprofile/xdealv1	type	DecidingRecord	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	Decision	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	DisputeBody	x-deal-v1	ported	not needed
@@ -320,6 +323,7 @@ dealprofile/xdealv1	type	RulingRead	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	RulingRemedy	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	RulingSources	x-deal-v1	frozen #875	not needed
 dealprofile/xdealv1	type	SealContext	x-deal-v1	ported	ported
+dealprofile/xdealv1	type	SealedDecision	x-deal-v1	frozen #3266	frozen #3266
 dealprofile/xdealv1	type	SealedRuling	x-deal-v1	frozen #774	ported
 dealprofile/xdealv1	type	Seller	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	SellerSources	x-deal-v1	frozen #875	not needed
@@ -362,6 +366,7 @@ dealprofile/xdealv1	type	VerdictBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Witness	x-deal-v1	ported	ported
 dealprofile/xdealv1	var	ErrAdjudicatorKey	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	var	ErrAgreedAfterWitnessed	x-deal-v1	not needed	not needed
+dealprofile/xdealv1	var	ErrDecisionConflict	x-deal-v1	frozen #3266	frozen #3266
 dealprofile/xdealv1	var	ErrRulingConflict	x-deal-v1	frozen #774	ported
 dealprofile/xdealv1	var	NoTime	x-deal-v1	ported	frozen #653
 rowstatus	func	Compute	row-status	ported	ported

@@ -220,6 +220,26 @@
           "x-deal-v1": {
             "properties": {
               "record_type": {
+                "const": "challenge_decision"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body_challenge_decision"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "x-deal-v1": {
+            "properties": {
+              "record_type": {
                 "const": "ask"
               }
             }
@@ -891,6 +911,7 @@
             "ask",
             "answer",
             "admit",
+            "challenge_decision",
             "intent",
             "check",
             "verdict",
@@ -1379,6 +1400,18 @@
               "type": "object",
               "additionalProperties": false,
               "required": [
+                "challenge_decision"
+              ],
+              "properties": {
+                "challenge_decision": {
+                  "$ref": "#/$defs/digest_ref"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
                 "dispute"
               ],
               "properties": {
@@ -1652,6 +1685,52 @@
           }
         }
       ]
+    },
+    "body_challenge_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ruling",
+        "challenge",
+        "outcome"
+      ],
+      "properties": {
+        "ruling": {
+          "$ref": "#/$defs/digest_ref"
+        },
+        "challenge": {
+          "$ref": "#/$defs/digest_ref"
+        },
+        "outcome": {
+          "enum": [
+            "upheld",
+            "replaced",
+            "not_taken"
+          ]
+        },
+        "replacement": {
+          "$ref": "#/$defs/digest_ref"
+        }
+      },
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "replaced"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "replacement"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "replacement"
+          ]
+        }
+      }
     },
     "body_ruling": {
       "type": "object",

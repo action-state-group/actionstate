@@ -77,6 +77,12 @@ type rowSources struct {
 	// disputeAnswers are, for each of disputes in the same order, the records
 	// that answer it (SH §17.1): see answersTo.
 	disputeAnswers [][]recRef
+	// The adjudicator's challenge_decisions (PROFILE.md section 5), in the
+	// order of rulings: decided holds, for each of a ruling's challenges, the
+	// decision on it (nil while undecided); replaced is the "replaced"
+	// decision on the ruling, which is not applied, nil for none.
+	decided  [][]*recRef
+	replaced []*recRef
 }
 
 func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
@@ -133,6 +139,10 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			return nil, nil, fmt.Errorf("xdealv1: row inputs: a check given for row %q, which the terms do not have", id)
 		}
 	}
+	decisions, err := decisionsOf(b.CaseBook, b.Offer.Block.DealID, books)
+	if err != nil {
+		return nil, nil, err
+	}
 	var out []rowstatus.Input
 	var srcs []rowSources
 	for _, row := range tr.Rows {
@@ -178,6 +188,14 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			if rb == nil || rb.Row != row.ID {
 				continue
 			}
+			// A challenge names its ruling by the record's digest (SH §16.1).
+			rd, err := Digest(r.Record)
+			if err != nil {
+				return nil, nil, fmt.Errorf("xdealv1: row inputs: the ruling's digest: %w", err)
+			}
+			if decisions.never[rd] {
+				continue
+			}
 			ru := rowstatus.Ruling{Final: rb.Final, Value: rb.Value, Time: r.Time}
 			if rb.Remedy != nil {
 				due := rb.Remedy.Due
@@ -185,13 +203,23 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			}
 			in.Rulings = append(in.Rulings, ru)
 			src.rulings = append(src.rulings, recRef{bookCase, rulingAt[k]})
-			// A challenge names its ruling by the record's digest (SH §16.1).
-			rd, err := Digest(r.Record)
-			if err != nil {
-				return nil, nil, fmt.Errorf("xdealv1: row inputs: the ruling's digest: %w", err)
-			}
 			src.rulingChallengeBy = append(src.rulingChallengeBy, rb.ChallengeBy)
-			src.rulingChallenges = append(src.rulingChallenges, challengesTo(rd, books, bookOf))
+			challenges := challengesTo(rd, books, bookOf)
+			src.rulingChallenges = append(src.rulingChallenges, challenges)
+			var decided []*recRef
+			for _, ref := range challenges {
+				if len(decisions.byChallenge) == 0 {
+					decided = append(decided, nil)
+					continue
+				}
+				cd, err := Digest(books[sideOf(bookOf, ref.book)][ref.i].Record)
+				if err != nil {
+					return nil, nil, fmt.Errorf("xdealv1: row inputs: the challenge's digest: %w", err)
+				}
+				decided = append(decided, decisions.of(cd, rd))
+			}
+			src.decided = append(src.decided, decided)
+			src.replaced = append(src.replaced, decisions.replaced[rd])
 			if rb.Final && effective == nil && !in.ConflictingFinalRulings {
 				effective = rb
 			}
@@ -211,6 +239,82 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 		srcs = append(srcs, src)
 	}
 	return out, srcs, nil
+}
+
+// caseDecisions are a case book's challenge_decisions of one deal, as
+// decisionsIn reads them.
+type caseDecisions struct {
+	byChallenge map[string]caseDecision
+	replaced    map[string]*recRef // by ruling digest
+	never       map[string]bool    // rulings that apply to no row (decisions.never)
+}
+
+type caseDecision struct {
+	ruling string
+	ref    recRef
+}
+
+// of is the decision on the challenge with record digest challenge of the
+// ruling with record digest ruling, nil while undecided.
+func (d caseDecisions) of(challenge, ruling string) *recRef {
+	if x, ok := d.byChallenge[challenge]; ok && x.ruling == ruling {
+		return &x.ref
+	}
+	return nil
+}
+
+// decisionsOf reads them in case book order.
+func decisionsOf(caseBook []TimedRecord, dealID string, books map[string][]TimedRecord) (caseDecisions, error) {
+	out := caseDecisions{byChallenge: map[string]caseDecision{}, replaced: map[string]*recRef{}}
+	var entries []caseEntry
+	var at []int // entries[i] is the case book's record at[i]
+	decisions := false
+	for i, r := range caseBook {
+		if r.Record.Block.DealID != dealID {
+			continue
+		}
+		digest, err := Digest(r.Record)
+		if err != nil {
+			return out, fmt.Errorf("xdealv1: row inputs: a case record's digest: %w", err)
+		}
+		entries, at = append(entries, caseEntry{rec: r.Record, digest: digest, untimed: r.Time == nil}), append(at, i)
+		if _, ok := bodyOf[ChallengeDecisionBody](r.Record.Body); ok {
+			decisions = true
+		}
+	}
+	if !decisions {
+		return out, nil
+	}
+	challenged := map[string]string{}
+	for _, book := range books {
+		for _, r := range book {
+			if d, ok := bodyOf[DisputeBody](r.Record.Body); ok && d.Kind == KindChallenge && d.Ruling != nil {
+				digest, err := Digest(r.Record)
+				if err != nil {
+					return out, fmt.Errorf("xdealv1: row inputs: the challenge's digest: %w", err)
+				}
+				challenged[digest] = d.Ruling.Digest
+			}
+		}
+	}
+	said := decisionsIn(entries, challenged)
+	out.never = said.never
+	for challenge, i := range said.decided {
+		d, _ := bodyOf[ChallengeDecisionBody](entries[i].rec.Body)
+		out.byChallenge[challenge] = caseDecision{ruling: d.Ruling.Digest, ref: recRef{bookCase, at[i]}}
+	}
+	for ruling, i := range said.replaced {
+		out.replaced[ruling] = &recRef{bookCase, at[i]}
+	}
+	return out, nil
+}
+
+// sideOf is the side whose book bookOf names book.
+func sideOf(bookOf map[string]byte, book byte) string {
+	if bookOf[RoleBuyer] == book {
+		return RoleBuyer
+	}
+	return RoleSeller
 }
 
 // challengesTo is the challenge records, in the order of the buyer's book then

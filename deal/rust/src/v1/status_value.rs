@@ -11,6 +11,7 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
+use super::check::record_digest;
 use super::names::*;
 use super::record::{Body, Record};
 use super::start::{act_check, start_input};
@@ -137,6 +138,8 @@ pub struct StatusBooks {
     pub proof_held: bool,
     #[serde(default, skip_serializing_if = "is_zero_usize")]
     pub rulings_unnamed: usize,
+    #[serde(default, skip_serializing_if = "is_zero_usize")]
+    pub challenge_decisions_unnamed: usize,
 }
 
 fn is_zero_usize(v: &usize) -> bool {
@@ -247,6 +250,15 @@ pub struct StatusRuling {
     pub challenge_by: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub challenges: Vec<StatusTime>,
+    /// In the order of `challenges`, the time of the "upheld" or "not_taken"
+    /// decision made on each (none for none), omitted when none is made; and
+    /// when a "replaced" decision on the ruling was made, which this version
+    /// does not apply (#3279). Each is a time, never a stamp. Version 4 and
+    /// later.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub challenges_decided: Vec<Option<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replacement_decided_at: Option<String>,
 }
 
 /// The status value's version. Version 2 adds each ruling's challenge_by and
@@ -254,7 +266,7 @@ pub struct StatusRuling {
 /// so a /7 card cannot be derived from it. Version 3 adds the agreed forum
 /// classes and the times of each dispute's valid answers (SH §17); a version 1
 /// or 2 value carries neither, so a /8 card cannot be derived from it.
-pub const STATUS_VERSION: i64 = 3;
+pub const STATUS_VERSION: i64 = 4;
 
 /// A remedy's time.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -325,7 +337,7 @@ pub const OUTCOME_AGAINST_CLAIMANT: &str = "against_claimant";
 pub const OUTCOME_NO_FINDING: &str = "no_finding";
 pub const OUTCOME_WITHDRAWN: &str = "withdrawn";
 
-/// Reads a status value's version: 1, 2 or 3 (`STATUS_VERSION`); any other is
+/// Reads a status value's version: 1 to 4 (`STATUS_VERSION`); any other is
 /// refused, so a value of a later version is never read as one it is not.
 fn known_version<'de, D: serde::Deserializer<'de>>(d: D) -> Result<i64, D::Error> {
     let v = i64::deserialize(d)?;
@@ -374,6 +386,8 @@ pub struct StatusValue {
     pub forums: Vec<String>,
     #[serde(default, skip_serializing_if = "is_zero_usize")]
     pub rulings_unnamed: usize,
+    #[serde(default, skip_serializing_if = "is_zero_usize")]
+    pub challenge_decisions_unnamed: usize,
     /// The deal's returns, paired by `answers` (Go `StatusValue.Returns`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub returns: Vec<StatusReturn>,
@@ -490,6 +504,11 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
             BookKind::Case => b.case_book[r.i].time.clone(),
         }
     };
+    // A made decision's time is known.
+    let made_at = |r: RecRef| match time_of(r) {
+        StatusTime::Known(t) => Some(t),
+        _ => None,
+    };
     let rb = RowBooks {
         offer: b.offer.clone(),
         own: timed(&b.own),
@@ -527,6 +546,7 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
         disputes: Vec::new(),
         forums: forum_classes(own.forum_list()),
         rulings_unnamed: b.rulings_unnamed,
+        challenge_decisions_unnamed: b.challenge_decisions_unnamed,
         returns: Vec::new(),
     };
     let own_role = own.role.as_str();
@@ -636,6 +656,12 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
                     .iter()
                     .map(|c| time_of(*c))
                     .collect(),
+                challenges_decided: if src.decided[i].iter().any(Option::is_some) {
+                    src.decided[i].iter().map(|d| d.and_then(made_at)).collect()
+                } else {
+                    Vec::new()
+                },
+                replacement_decided_at: src.replaced[i].and_then(made_at),
             });
         }
         for rf in src.remedies.iter().take(input.remedies.len()) {
@@ -747,8 +773,9 @@ fn named_by_other(own: &[StatusRecord], counterpart: &[StatusRecord], rf: RecRef
     StatusTime::None
 }
 
-/// The adjudicator's first final ruling on the row in the case book, none
-/// when its case book forked with different ones.
+/// The adjudicator's first final ruling on the row in the case book that can
+/// apply (`never_applies`), none when its case book forked with different
+/// ones.
 pub(crate) fn effective_ruling<'a>(
     b: &'a StatusBooks,
     row: &str,
@@ -757,14 +784,31 @@ pub(crate) fn effective_ruling<'a>(
     if conflicting {
         return None;
     }
-    b.case_book.iter().find_map(|r| match &r.record.body {
-        Body::Ruling(rb)
-            if rb.row == row && rb.r#final && r.record.block.deal_id == b.offer.block.deal_id =>
-        {
-            Some(rb)
+    let mut entries: Vec<(&Record, String)> = Vec::new();
+    let mut rulings: Vec<(&'a RulingBody, String)> = Vec::new();
+    for r in &b.case_book {
+        if r.record.block.deal_id != b.offer.block.deal_id {
+            continue;
         }
-        _ => None,
-    })
+        let Ok(digest) = record_digest(&r.record) else {
+            continue;
+        };
+        if let Body::Ruling(rb) = &r.record.body {
+            if rb.row == row && rb.r#final {
+                rulings.push((rb, digest.clone()));
+            }
+        }
+        entries.push((&r.record, digest));
+    }
+    // A challenge that does not digest is one no decision can name.
+    let books = b.own.iter().chain(&b.counterpart).map(|r| &r.record);
+    let challenged = crate::v1::status_rows::challenged_of(books).ok()?;
+    let never =
+        crate::v1::status_rows::decisions_in(&entries, &challenged, &Default::default()).never;
+    rulings
+        .into_iter()
+        .find(|(_, d)| !never.contains(d))
+        .map(|(rb, _)| rb)
 }
 
 /// A deal's returns (Go `returnsOf`): the buyer's returns from the buyer's
@@ -1291,7 +1335,7 @@ mod version_tests {
     /// read as one it is not (evidencebook#2189).
     #[test]
     fn an_unknown_status_version_is_refused() {
-        for v in [0, 4, 99, -1] {
+        for v in [0, 5, 99, -1] {
             let got = serde_json::from_value::<StatusValue>(value(v));
             let err = got
                 .expect_err("a version this reader does not know")

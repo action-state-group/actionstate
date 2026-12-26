@@ -74,7 +74,10 @@ fn status_vectors() {
             Some(s) => serde_json::from_value(s.clone()).unwrap(),
             None => BTreeMap::new(),
         };
-        for row in &got.rows {
+        // The same rows from the value as built and as read from its wire form.
+        let read: v1::StatusValue =
+            serde_json::from_value(c["status"].clone()).unwrap_or_else(|e| panic!("{name}: {e}"));
+        for row in got.rows.iter().chain(&read.rows) {
             let input = v1::resolve_row(row, at, &stamps).unwrap_or_else(|e| panic!("{name}: {e}"));
             let res = actionstate_deal::row_status::compute(&input)
                 .unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -82,6 +85,17 @@ fn status_vectors() {
                 Some(res.status.as_str()),
                 c["rows"][&row.id].as_str(),
                 "{name}, row {}",
+                row.id
+            );
+            let stands = input
+                .rulings
+                .iter()
+                .find(|r| r.r#final && r.time.is_some())
+                .map(|r| format!("{}@{}", r.value, r.time.as_deref().unwrap_or("")));
+            assert_eq!(
+                stands.as_deref(),
+                c["stands"][&row.id].as_str(),
+                "{name}, row {}: the ruling that stands",
                 row.id
             );
         }
@@ -963,4 +977,44 @@ fn mldsa_payment_vector() {
     input.legs = vec![legs[1].clone(), bytes(&v["stranger"])];
     let err = v1::payment_check(&input).expect_err("a leg of a third key");
     assert!(err.to_string().contains("neither party's key"), "{err}");
+}
+
+/// A "replaced" decision is not applied (#3279), timed or only stamped: the
+/// report's ruling stays the challenged one (Go's
+/// TestReportDoesNotApplyAReplacement).
+#[test]
+fn report_does_not_apply_a_replacement() {
+    let report = vectors("report/vectors.json").remove(0);
+    let status = vectors("status/vectors.json")
+        .into_iter()
+        .find(|c| c["name"] == "decisions")
+        .unwrap();
+    for (stamped, want) in [(false, "not_met"), (true, "not_met")] {
+        let mut books = report["books"].clone();
+        books["Books"] = status["books"].clone();
+        books["Stamps"] = serde_json::json!({"12": "2026-11-22T10:00:00Z",
+            "13": "2026-11-24T09:00:00Z", "15": "2026-11-23T09:00:00Z"});
+        for r in books["Books"]["case_book"].as_array_mut().unwrap() {
+            if stamped && r["record"]["body"]["outcome"] == "replaced" {
+                r["time"] = serde_json::json!({"stamp": 15});
+            }
+        }
+        let books: v1::ReportBooks = serde_json::from_value(books).unwrap();
+        let cp = &report["copy"];
+        let copy = v1::ReportCopy {
+            audience: cp["audience"].as_str().unwrap().into(),
+            nonce: cp["nonce"].as_str().unwrap().into(),
+            referee: String::new(),
+            as_of: "2026-11-26T12:00:00Z".into(),
+            text: None,
+        };
+        let got = serde_json::to_value(v1::build_report(&books, &copy).unwrap()).unwrap();
+        let row = got["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == "as_described")
+            .unwrap();
+        assert_eq!(row["ruling"]["value"], want, "stamped {stamped}");
+    }
 }

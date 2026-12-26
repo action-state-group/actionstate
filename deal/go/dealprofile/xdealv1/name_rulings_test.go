@@ -251,7 +251,7 @@ func unnamedCount(t *testing.T, h *handshake, adjudicator *party) int {
 	require.True(t, whole)
 	held, err := h.seller.shelf.HeldByDeal(ctx, fxDealID)
 	require.NoError(t, err)
-	_, _, n, err := caseBook(ctx, h.seller.shelf, held, adjudicator.key(), own, nil)
+	_, _, n, _, err := caseBook(ctx, h.seller.shelf, held, adjudicator.key(), own, nil)
 	require.NoError(t, err)
 	return n
 }
@@ -379,4 +379,42 @@ func testNameRulingsUnreadableBookIsCounted(t *testing.T) {
 	var v StatusValue
 	require.NoError(t, json.Unmarshal(last.StatusOpening.Value, &v))
 	assert.Equal(t, 1, v.RulingsUnnamed, "flagged, not shown open silently")
+}
+
+// A challenge_decision from the deal's adjudicator is admitted on the case
+// log and named by the receive call as a ruling is; until it is, the status
+// value counts it apart from the unnamed rulings (PROFILE.md section 5).
+func TestReceiveNamesChallengeDecision(t *testing.T) {
+	ctx := context.Background()
+	h, adjudicator, ruling, caseLog := rulingCase(t)
+	_, pair := adjudicator.seal(caseLog, ruling)
+	require.True(t, h.seller.receive(pair, nil).Record.Stored)
+
+	rd, err := Digest(ruling)
+	require.NoError(t, err)
+	prev := RefTo(rd)
+	b := journalBlock(TypeChallengeDecision, "2026-11-20T10:00:00Z", true)
+	b.Seq, b.Prev = 2, &prev
+	decision := Record{Block: b, Body: &ChallengeDecisionBody{Ruling: RefTo(rd), Challenge: RefTo(hx('9')), Outcome: OutcomeUpheld}}
+	require.NoError(t, Check(decision))
+	_, pair = adjudicator.seal(caseLog, decision)
+	require.True(t, h.seller.receive(pair, nil).Record.Stored)
+	h.seller.recBook(h.sellerLog)
+
+	book, err := h.seller.shelf.Open(ctx, h.sellerLog)
+	require.NoError(t, err)
+	require.Equal(t, uint64(3), book.Size(), "the ruling and the decision, each named")
+	st, ok := bodyOf[StatementBody](readBack(t, book, 3).Record.Body)
+	require.True(t, ok)
+	dd, err := Digest(decision)
+	require.NoError(t, err)
+	require.NotNil(t, st.Names.ChallengeDecision)
+	assert.Equal(t, dd, st.Names.ChallengeDecision.Digest)
+
+	held, err := h.seller.shelf.HeldByDeal(ctx, fxDealID)
+	require.NoError(t, err)
+	_, _, rulings, decisions, err := caseBook(ctx, h.seller.shelf, held, adjudicator.key(), nil, nil)
+	require.NoError(t, err)
+	assert.Equal(t, 1, rulings)
+	assert.Equal(t, 1, decisions)
 }

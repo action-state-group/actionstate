@@ -794,3 +794,40 @@ func twoProvisionalRulings(t *testing.T, cases []StatusRecord) []StatusRecord {
 	second.RecordID = strings.Repeat("e", 64)
 	return []StatusRecord{first, second}
 }
+
+// A "replaced" decision is not applied (#3279): the report's ruling stays the
+// challenged one, and its challenge, made in time and undecided, leaves it
+// provisional.
+func TestReportDoesNotApplyAReplacement(t *testing.T) {
+	rb := reportBooks(t, statusVectorBooks(t, "decisions"))
+	rb.Stamps = map[uint64]string{12: "2026-11-22T10:00:00Z", 13: "2026-11-24T09:00:00Z"}
+	r, err := BuildReport(rb, keepCopy("2026-12-20T12:00:00Z"))
+	require.NoError(t, err)
+	row := rowByID(t, r, "as_described")
+	require.NotNil(t, row.Ruling)
+	assert.Equal(t, ValueNotMet, row.Ruling.Value)
+	assert.Equal(t, FinalityProvisional, row.Ruling.Finality)
+}
+
+// statusVectorBooks is the books of the status vectors' case name.
+func statusVectorBooks(t *testing.T, name string) StatusBooks {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(statusDir, "vectors.json"))
+	require.NoError(t, err)
+	var v struct {
+		Cases []struct {
+			Name  string          `json:"name"`
+			Books json.RawMessage `json:"books"`
+		} `json:"cases"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &v))
+	for _, c := range v.Cases {
+		if c.Name == name {
+			var b StatusBooks
+			require.NoError(t, json.Unmarshal(c.Books, &b))
+			return b
+		}
+	}
+	require.Fail(t, "no status vector case "+name)
+	return StatusBooks{}
+}

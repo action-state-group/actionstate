@@ -171,31 +171,69 @@ func TestTheV7CardRefusesAMalformedChallengeBy(t *testing.T) {
 func TestAStatusValueOfAnUnknownVersionIsRefused(t *testing.T) {
 	v := f7Deal(f7Final(f7By))
 	for _, derivation := range []string{standardhistory.Derivation3, standardhistory.Derivation6, standardhistory.Derivation7, standardhistory.Derivation8} {
-		v.V = 4
+		v.V = 5
 		_, _, err := (&dealSession{}).dealEntry3(t.Context(), "book", v, "2026-11-25T00:00:00Z", derivation)
 		require.ErrorIs(t, err, evidencebook.ErrCorrupt, derivation)
-		assert.Contains(t, err.Error(), "version 4", derivation)
+		assert.Contains(t, err.Error(), "version 5", derivation)
 	}
 }
 
 // A status value sealed before version 2 (v 1) is still read by /1 to /6 and
 // refused by /7 and /8; version 2 is read by /1 to /7 and refused by /8;
-// version 3 is read by all. The versions are the fixed ones, never the
+// versions 3 and 4 are read by all. The versions are the fixed ones, never the
 // constant a later version moves.
 func TestStatusVersionsAgainstEveryCard(t *testing.T) {
 	for _, d := range []string{standardhistory.Derivation3, standardhistory.Derivation5, standardhistory.Derivation6} {
-		for _, v := range []int{1, 2, 3} {
+		for _, v := range []int{1, 2, 3, 4} {
 			require.NoError(t, checkStatusVersion("book", v, d), d)
 		}
 	}
-	for _, v := range []int{2, 3} {
+	for _, v := range []int{2, 3, 4} {
 		require.NoError(t, checkStatusVersion("book", v, standardhistory.Derivation7))
 	}
 	require.ErrorIs(t, checkStatusVersion("book", 1, standardhistory.Derivation7), errStatusVersion)
-	require.NoError(t, checkStatusVersion("book", 3, standardhistory.Derivation8))
+	for _, v := range []int{3, 4} {
+		require.NoError(t, checkStatusVersion("book", v, standardhistory.Derivation8))
+	}
 	require.ErrorIs(t, checkStatusVersion("book", 2, standardhistory.Derivation8), errStatusVersionAnswers)
 	require.ErrorIs(t, checkStatusVersion("book", 1, standardhistory.Derivation8), errStatusVersionAnswers)
-	assert.Equal(t, 3, xdealv1.StatusVersion)
+	assert.Equal(t, 4, xdealv1.StatusVersion)
 	assert.False(t, xdealv1.StatusVersionKnown(0))
-	assert.False(t, xdealv1.StatusVersionKnown(4))
+	assert.False(t, xdealv1.StatusVersionKnown(5))
+}
+
+// A /7 card counts challenge decisions as of its anchor (SH §16.1;
+// evidencebook#2441): a ruling challenged in time is final once every such
+// challenge is decided and challenge_by has passed.
+func TestTheV7CardCountsChallengeDecisions(t *testing.T) {
+	made := xdealv1.KnownTime("2026-11-14T00:00:00Z")
+	known := func(s string) *string { return &s }
+	after := "2026-11-25T00:00:00Z"
+	for name, c := range map[string]struct {
+		decided []*string
+		at      string
+		want    string
+	}{
+		"decided":                 {[]*string{known("2026-11-16T00:00:00Z")}, after, "final"},
+		"decided, window open":    {[]*string{known("2026-11-16T00:00:00Z")}, "2026-11-17T00:00:00Z", "provisional"},
+		"decision after the card": {[]*string{known("2026-11-27T00:00:00Z")}, after, "provisional"},
+		"one of two decided":      {[]*string{known("2026-11-16T00:00:00Z"), nil}, after, "provisional"},
+		"both decided":            {[]*string{known("2026-11-16T00:00:00Z"), known("2026-11-17T00:00:00Z")}, after, "final"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := f7Final(f7By)
+			for range c.decided {
+				r.Challenges = append(r.Challenges, made)
+			}
+			r.ChallengesDecided = c.decided
+			assert.Equal(t, c.want, f7At(t, f7Deal(r), c.at, nil).Finality)
+		})
+	}
+}
+
+// A received "replaced" decision is one the holder is told is not applied.
+func TestReplacesSaysOnlyAReplacedDecision(t *testing.T) {
+	assert.True(t, replaces(xdealv1.Record{Body: &xdealv1.ChallengeDecisionBody{Outcome: xdealv1.OutcomeReplaced}}))
+	assert.False(t, replaces(xdealv1.Record{Body: &xdealv1.ChallengeDecisionBody{Outcome: xdealv1.OutcomeUpheld}}))
+	assert.False(t, replaces(xdealv1.Record{Body: &xdealv1.RulingBody{}}))
 }

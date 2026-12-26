@@ -309,3 +309,59 @@ func mustOpen(t *testing.T, p *party, logID string) *evidencebook.Book {
 	require.NoError(t, err)
 	return book
 }
+
+// SealDecision seals a decision on a challenge once, and seals no "replaced"
+// one: this version does not apply a replacement (#3279).
+func TestSealDecision(t *testing.T) {
+	ctx := context.Background()
+	h, adjudicator, dispute, buyerCopy := caseFixture(t)
+	c, err := CheckCase(dispute, []CaseCopy{buyerCopy}, adjudicator.key())
+	require.NoError(t, err)
+	at := time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC)
+	first, err := SealRuling(ctx, adjudicator.shelf, c, c.RulingOf(ValueNotMet, Some(RoleSeller), nil, true, ""), at)
+	require.NoError(t, err)
+	log := "deal/" + hex.EncodeToString(seed("challenge log")[:16])
+	h.seller.seal(log, readBack(t, mustOpen(t, h.buyer, caseBuyerLog), 1).Record)
+	challengeOf := func(ruling string, grounds byte) []byte {
+		ref := RefTo(ruling)
+		head, err := mustOpen(t, h.seller, log).Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: mustOpen(t, h.seller, log).Size()})
+		require.NoError(t, err)
+		prev := RefTo(head[len(head)-1].Header.PayloadCommitments[0])
+		agreement := readBack(t, mustOpen(t, h.seller, log), 1).Record
+		ad, err := Digest(agreement)
+		require.NoError(t, err)
+		agr := RefTo(ad)
+		_, pair := h.seller.seal(log, Record{Block: Block{Profile: Profile, Canonicalization: Canonicalization, DealID: c.DealID,
+			RecordType: TypeDispute, At: "2026-11-03T11:00:00Z", Seq: int64(len(head)) + 1, Prev: &prev, AgreementRef: &agr, Seen: NullOf[string]()},
+			Body: &DisputeBody{Kind: KindChallenge, Ruling: &ref, GroundsCommitment: hx(grounds)}})
+		return pair
+	}
+	one, two := challengeOf(first.Digest, '1'), challengeOf(first.Digest, '2')
+
+	// Another key that sealed a ruling in a book of its own for the same case
+	// is not the agreement's adjudicator and decides nothing.
+	stranger := newParty(t, "stranger judge")
+	_, err = SealDecision(ctx, stranger.shelf, c, Decide{Challenge: one, Outcome: OutcomeUpheld}, at)
+	assert.ErrorIs(t, err, ErrAdjudicatorKey)
+
+	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: one, Outcome: OutcomeReplaced}, at)
+	assert.ErrorContains(t, err, "a decision is sealed upheld or not_taken")
+
+	decide := Decide{Challenge: one, Outcome: OutcomeUpheld}
+	got, err := SealDecision(ctx, adjudicator.shelf, c, decide, at)
+	require.NoError(t, err)
+	assert.Equal(t, uint64(2), got.Decision.Seq)
+	body := got.Decision.Record.Body.(*ChallengeDecisionBody)
+	assert.Equal(t, first.Digest, body.Ruling.Digest)
+	assert.Nil(t, body.Replacement)
+
+	again, err := SealDecision(ctx, adjudicator.shelf, c, decide, at.Add(time.Hour))
+	require.NoError(t, err)
+	assert.True(t, again.Decision.Existing)
+	assert.Equal(t, got.Decision.Digest, again.Decision.Digest)
+
+	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: one, Outcome: OutcomeNotTaken}, at)
+	assert.ErrorIs(t, err, ErrDecisionConflict, "a second decision on one challenge")
+	_, err = SealDecision(ctx, adjudicator.shelf, c, Decide{Challenge: two, Outcome: OutcomeNotTaken}, at)
+	assert.NoError(t, err)
+}
