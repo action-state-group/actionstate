@@ -493,7 +493,7 @@ for p in ("cryptography", "pyyaml", "rfc8785"):
     version(p)
 # dns-aid is the DNS-AID client of the discovery step (dns-aid-core 0.28.1, the version its source was read at)
 sys.exit(version("mcp") != "2.3.0" or version("dns-aid") != "0.28.1"
-         or version("agent-action-capsule") != "0.25.0" or version("scitt-cose") != "0.8.0")
+         or version("agent-action-capsule") != "0.26.0" or version("scitt-cose") != "0.8.0")
 PY
 }
 engine_and_venv_step() {
