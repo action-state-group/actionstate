@@ -634,18 +634,18 @@ func (c Compiled) writeDeal(dir, rel string) (CompileSummary, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return CompileSummary{}, err
 	}
-	if isDispute(s) {
-		// A directory compiled before as a sale pack keeps no stale frame.
-		if err := os.Remove(filepath.Join(dir, "history-frame.json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return CompileSummary{}, err
-		}
-	}
 	var names []string
 	for _, f := range files {
 		if err := os.WriteFile(filepath.Join(dir, f.name), f.data, 0o644); err != nil {
 			return CompileSummary{}, err
 		}
 		names = append(names, rel+"/"+f.name)
+	}
+	if isDispute(s) {
+		// A directory compiled before as a sale pack keeps no stale frame.
+		if err := os.Remove(filepath.Join(dir, "history-frame.json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return CompileSummary{}, err
+		}
 	}
 	return CompileSummary{newMap("valid", true, "pack_id", s.get("pack_id"), "pack_version", s.get("pack_version"), "scope", "deal",
 		"out", rel, "files", names, "definition_digest", digest, "contract_digest", contractDigest)}, nil
