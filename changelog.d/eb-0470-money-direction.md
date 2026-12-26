@@ -1,0 +1,1 @@
+- **viewer:** on a deal receipt, a payment counts as the holder's own only when the holder's records hold it, and pays a term only in that term's direction. Where the seller owes a row, the buyer's record of receiving it no longer reads as money the seller received or as the buyer's purchase being paid.

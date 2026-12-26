@@ -5983,11 +5983,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   function ownLegs(model) {
     var want = model.role === "seller" ? "payee" : "payer";
     var mine = function (leg) { return leg.leg.indexOf(want) === 0; };
+    // Only the holder's own book: where the seller owes a row, the buyer's receipt is a "payee" leg too, and it is not
+    // money the seller received, nor may it say which of the holder's legs the terms rest on.
+    var held = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) === "holder" && mine(s.leg.value); });
     var relied = [];
-    if (model.rows_state === "listed") model.rows.forEach(function (r) { seq(r.legs).forEach(function (l) { if (mine(l) && relied.indexOf(l.record) < 0) relied.push(l.record); }); });
-    return model.sealed_steps.filter(function (s) {
-      return s.leg !== null && !s.refund && mine(s.leg.value) && (!relied.length || relied.indexOf(s.record) >= 0);
-    });
+    if (model.rows_state === "listed") model.rows.forEach(function (r) { seq(r.legs).forEach(function (l) { if (held.some(function (s) { return s.record === l.record; })) relied.push(l.record); }); });
+    return held.filter(function (s) { return !relied.length || relied.indexOf(s.record) >= 0; });
   }
   function ownLeg(model) {
     var legs = ownLegs(model);
@@ -6048,6 +6049,14 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   function otherSaidNotMet(model, row) {
     return (row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && spoken(model).other[row.id] === "not_met";
   }
+  // True where the leg records money from the seller: the seller's payer leg, or the buyer's payee leg. False where the
+  // copy does not say whose book holds it.
+  function paidBySeller(model, s) {
+    var book = vof(s.book), leg = vof(s.leg);
+    if (model.role === null || (book !== "holder" && book !== "other")) return false;
+    var recorder = book === "holder" ? model.role : model.role === "buyer" ? "seller" : "buyer";
+    return leg.leg.indexOf("payee") === 0 ? recorder === "buyer" : recorder === "seller";
+  }
   // Each such term with the records of the one payment it is settled by.
   function settledByTerm(model, wanted) {
     var rows = model.rows_state === "listed" ? model.rows : [];
@@ -6057,6 +6066,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     model.sealed_steps.forEach(function (s) {
       var leg = s.leg !== null && !s.refund ? vof(s.leg) : null;
       if (leg === null || leg.status !== (wanted || "settled")) return;
+      // Only money the buyer paid can answer what the buyer owes: where the seller owes a row, the record of that money
+      // (the buyer's receipt, or the seller's payment) is the other direction.
+      if (paidBySeller(model, s)) return;
       // The failed payment is the page's own side's attempts (payer's for a buyer, payee's for a seller), read at their own scale.
       if (wanted === "failed" && ownLegs(model).indexOf(s) < 0) return;
       var money = own(s.money, "amount") ? s.money.amount.value : own(s.money, "received") ? s.money.received.value : null;
