@@ -37,6 +37,7 @@ DOCK_AGAIN = ("Tallbrook", "USB4 laptop dock", "deal-cccccccc-3")
     ("dock/laptop", None),
     ("laptop / dock", None),
     ("dock laptop", None),
+    ("- laptop\n- dock", None),
     ("the laptop-dock", 0),
     ("Used. Return the Tallbrook dock.", 0),
     ("the used business laptop", 1),
