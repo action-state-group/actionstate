@@ -543,10 +543,18 @@ def test_sharing_match_vectors(case):
 
 
 def test_sharing_replay_vectors():
-    from actionstate_deal.v1.check import distinct_asks
+    from actionstate_deal.v1.check import distinct_asks, match_ask
 
     for case in _SHARING["distinct"]:
-        assert distinct_asks(case["asks"], case["at"]) == case["want"], case["name"]
+        got = distinct_asks(case["asks"], case["at"])
+        assert got == case["want"], case["name"]
+        i = case.get("match")
+        if not i:
+            continue
+        read = match_ask(deal_id=i["deal_id"], offer=i["offer"], counterparty=i["counterparty"],
+                         adjudicator=i["adjudicator"], holder=i["holder"], ask=case["asks"][got[0]],
+                         at=case["at"][got[0]], request=i["request"].encode(), named=i["named"])
+        assert read["result"] == case["result"], case["name"]
 
 
 @pytest.mark.parametrize("case", _SHARING["records"], ids=[c["name"] for c in _SHARING["records"]])

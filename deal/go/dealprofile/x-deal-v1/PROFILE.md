@@ -254,8 +254,9 @@ by the holder's role are read: the other side's rows are its own to answer. The 
   adjudicator is recognised as for any request. Only these rows can be stated `not_met` on the ask.
   The signature does not cover the role the record names. A key counts for a role only when
   the agreement gives that role that key: an asker that names the adjudicator, the holder's own
-  side or the other side with a key that is not that role's is `outside` with
-  `request_unauthenticated`.
+  side or the other side with a key that is not that role's gets nothing from an entry for that
+  role (`request_unauthenticated`). An entry that names the key itself still reads it, whatever
+  role the record names.
 - `unchecked`: entries cover it only for a role nothing checks. The holder's agent does not
   answer such an ask without asking its person.
 - `outside`: with the reason. A missing or wrong signature from a role with a key is

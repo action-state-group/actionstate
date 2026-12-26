@@ -91,7 +91,7 @@ func sharingCases(t *testing.T) sharingFile {
 		{Row: "s1", Who: Party{Role: AskerCounterparty}, What: []string{ShareDealBook}, Until: Date{At: "2027-01-01T00:00:00Z"}},
 		{Row: "s2", Who: Party{Role: "carrier"}, What: []string{ShareDealBook, ShareSignedMessages}, Until: Date{After: "delivery", Seconds: &seconds}},
 		{Row: "s3", Who: Party{KeyID: pub(carrier)}, What: []string{ShareSignedInputs}, Until: Date{At: "2027-01-01T00:00:00Z"}},
-		{Row: "s4", Who: Party{Role: AskerAdjudicator}, What: []string{ShareDealBook}, Until: Date{At: "2027-01-01T00:00:00Z"}},
+		{Row: "s4", Who: Party{Role: AskerAdjudicator}, What: []string{ShareDealBook, ShareSignedInputs}, Until: Date{At: "2027-01-01T00:00:00Z"}},
 	}
 	// The other side shares too, on a row of its own.
 	theirs := row("s5")
@@ -173,6 +173,8 @@ func sharingCases(t *testing.T) sharingFile {
 			outside(AskUnauthenticated)),
 		match("a signed key claiming the holder's own side", book, Party{Role: "buyer", KeyID: pub(seller)}, sign(seller, book), now,
 			outside(AskUnauthenticated), entryFor("buyer")),
+		match("a named key is read as itself whatever role it claims", inputs, Party{Role: AskerAdjudicator, KeyID: pub(carrier)}, sign(carrier, inputs),
+			now, inside("s3")),
 		match("another key claiming the other side", book, Party{Role: "seller", KeyID: pub(other)}, sign(other, book), now,
 			outside(AskUnauthenticated), entryFor("seller")),
 		match("the other side by its name, signed", book, Party{Role: "seller", KeyID: pub(seller)}, sign(seller, book), now,
@@ -205,6 +207,11 @@ func sharingCases(t *testing.T) sharingFile {
 		{Name: "another request is another ask", Asks: []AskBody{ask(seller, book), ask(seller, messages)}, At: two, Want: []int{0, 1}},
 		{Name: "an unsigned record first does not stand for the signed one", Asks: []AskBody{ask(seller, book), signedAsk(AskerCounterparty, "")},
 			At: two, Want: []int{1}, Match: &standing, Result: AskInside},
+		{Name: "another key's signature first does not stand for the signed one", Asks: []AskBody{func() AskBody {
+			a := signedAsk(AskerCounterparty, "")
+			a.Signature = sign(other, book)
+			return a
+		}(), signedAsk(AskerCounterparty, "")}, At: two, Want: []int{1}, Match: &standing, Result: AskInside},
 		{Name: "a wrong role claimed first is another ask", Asks: []AskBody{signedAsk("carrier", ""), signedAsk(AskerCounterparty, "")},
 			At: two, Want: []int{0, 1}},
 		{Name: "a record that differs only in its term: the earliest stands", Asks: []AskBody{signedAsk(AskerCounterparty, "s1"), signedAsk(AskerCounterparty, "s3")},
