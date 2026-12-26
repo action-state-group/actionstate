@@ -82,6 +82,9 @@ func disputeRowIssues(where string, row *pyMap) issueList {
 			issues.add("%s.%s must be a non-empty string", where, key)
 		}
 	}
+	if s, ok := str(row.get("rule_text")); ok && strings.ContainsAny(strings.TrimSpace(s), "\r\n") {
+		issues.add("%s.rule_text must be one line, our own summary of the rule", where)
+	}
 	if check, ok := str(row.get("check")); ok {
 		if proves, _ := row.get("proves").([]any); len(proves) != 1 || proves[0] != check {
 			issues.add("%s.proves must be the one fact its check names", where)

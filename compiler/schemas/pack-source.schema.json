@@ -738,6 +738,7 @@
                 "pattern": "\\S"
               },
               "rule_text": {
+                "description": "Our own one-line summary of what the rule asks, never a sentence of the rulebook.",
                 "type": "string",
                 "minLength": 1,
                 "pattern": "\\S"

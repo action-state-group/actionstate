@@ -75,6 +75,11 @@ class DisputePackFormat(unittest.TestCase):
         issues = deal_pack.validate_deal(pack([row(proves=["return_made"])]))
         self.assertTrue(any("proves must be the one fact" in i for i in issues), issues)
 
+    def test_the_rule_summary_is_one_line(self):
+        issues = deal_pack.validate_deal(pack([row(rule_text="one\ntwo")]))
+        self.assertTrue(any("rule_text must be one line" in i for i in issues), issues)
+        self.assertEqual(deal_pack.validate_deal(pack([row(rule_text="one line\n")])), [])
+
     def test_a_statement_says_each_limit(self):
         issues = deal_pack.validate_deal(pack([row(limits={"min_age_days": 120})]))
         self.assertTrue(any("statement must say 120" in i for i in issues), issues)

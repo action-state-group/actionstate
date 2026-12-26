@@ -157,6 +157,8 @@ def _dispute_row_issues(where, row):
     for key in ("rule", "rule_text", "get"):
         if not _nonempty(row.get(key)):
             issues.append(f"{where}.{key} must be a non-empty string")
+    if _nonempty(row.get("rule_text")) and any(c in row["rule_text"].strip() for c in "\r\n"):
+        issues.append(f"{where}.rule_text must be one line, our own summary of the rule")
     if isinstance(row.get("check"), str) and row.get("proves") != [row["check"]]:
         issues.append(f"{where}.proves must be the one fact its check names")
     if "limits" not in row:

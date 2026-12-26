@@ -7,6 +7,8 @@ here: this module is what the two validators (compiler/deal_pack.py, engine/go/p
 
 REASONS = ("10.4", "13.1", "13.3", "13.6", "13.7")
 SIDES = ("cardholder", "merchant")
+# A row's `rule_text` is our own one-line summary of what the rule asks, beside its number and the pack's edition:
+# never a sentence of the rulebook, which is its publisher's text.
 # The fact a row's `check` names, and the one `proves` lists.
 FACTS = (
     "attempt_to_resolve",
