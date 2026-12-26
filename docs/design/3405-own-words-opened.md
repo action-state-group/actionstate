@@ -47,7 +47,7 @@ the block's `deal_id` and `at`; an approval's also has the approval's `choice` a
 `check`, the digest of the check record it answers, which is what an act cites (`P:607-613`); a
 `confirm_limits` approval has no check and has `intent`, that intent's digest, instead. No counterparty fingerprints, amounts or clear limits. It is sealed twice, as an offer is (`P:543-548`): in the
 journal, and as a standalone Capsule signed by the holder's record key, which is what travels.
-Reason: a journal inclusion proof would tell the reader the size of the holder's journal.
+Reason: a journal inclusion proof would tell the reader the size of a journal log of the holder's.
 
 **Same words.** The words record commits with the **same nonce and text** as the intent's
 `verbatim_commitment` (or the approval's `said_commitment`: the nonce of that commitment member, not the record's), so the two commitments are equal. The
