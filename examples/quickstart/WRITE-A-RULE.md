@@ -8,7 +8,7 @@ A rule is one test on recorded conversations. It has a name, a plain description
 
 ## 1. Set up
 
-Follow steps 1, 6 and 7 of the [quickstart runbook](https://github.com/action-state-group/actionstate/blob/actionstate/v0.47.0/examples/quickstart/RUNBOOK.md). They install the tools and put 50 sample airline conversations into a book named `tau2`. Run the commands below in the same folder.
+Follow steps 1, 2, 6 and 7 of the [quickstart runbook](https://github.com/action-state-group/actionstate/blob/actionstate/v0.47.0/examples/quickstart/RUNBOOK.md). They install the tools and put 50 sample airline conversations into a book named `tau2`. Run the commands below in the same folder.
 
 ## 2. Write the rule
 
@@ -38,7 +38,7 @@ presentation:
 EOF
 ```
 
-In `assert`, a condition may read these fields of a conversation: `case_id`, `day`, `tool_call_count` (how many tool calls it made), `task_message_first`, `call_results_in_order` and `final_reply` (each `"yes"`, `"no"`, `"cannot_tell"` or `"not_applicable"`), and any field you name under `fields:`. It may use `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `not in`, `and`, `or`, `not`, `+`, `-`, `*`, `/`, `%`, text, numbers and lists. It cannot call a function.
+In `assert`, a condition may read these fields of a conversation: `case_id`, `day` (the date you pass with `--date`, not when the conversation happened), `tool_call_count` (how many tool calls it made), `task_message_first`, `call_results_in_order` and `final_reply` (each `"yes"`, `"no"`, `"cannot_tell"` or `"not_applicable"`), and any field you name under `fields:`. It may use `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `not in`, `and`, `or`, `not`, `+`, `-`, `*`, `/`, `%`, text, numbers and lists. It cannot call a function.
 
 ## 3. Run it
 
@@ -61,6 +61,6 @@ It prints `"page":"match"` and `"bundle_verification":"VALID"`. Then open `my-re
 
 The page shows one rule check, **Not met**: at least one of the 50 conversations used more than 10 tool calls. A rule of this kind gives one result for the whole set; this way of running has no rule that gives one per conversation. The page does not list which conversations used more than 10.
 
-It shows that the sealed records, as they are in this file, were counted by the rule as written. It does not show that the records are complete, that they were written when things happened (these sample records were added afterwards), or that 10 is the right limit. No outside party has signed or witnessed them.
+It shows the result the rule, as written, gave over the 50 sealed records on your machine, and the check in step 4 confirms this is the page your book sealed. The file leaves out the conversation text, so someone who has only this file cannot count the tool calls again. It does not show that the records are complete, that they were written when things happened (these sample records were added afterwards), or that 10 is the right limit. No outside party has signed or witnessed them.
 
 For rules that a model judges, see step 8a of the runbook.
