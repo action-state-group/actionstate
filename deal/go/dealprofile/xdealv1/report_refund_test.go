@@ -383,3 +383,45 @@ func secondRemedyRefundCase(t *testing.T) bundleCase {
 	c.Want.Stage, c.Want.Error = se.Stage, want
 	return c
 }
+
+const otherTermsVector = "../../../../testdata/deal-v1/report/other-terms.json"
+
+// A chain the other side built by hand, a refund under the terms reversing a
+// record under other terms that a leg under them replaces, is listed nowhere,
+// and the holder's copy still verifies (actionstate#3473).
+func TestAHandBuiltChainAcrossTermsLeavesTheCopyReadable(t *testing.T) {
+	d := newBundleDeal(t)
+	other := d.payerMember("settled", "100")
+	other["terms_ref"] = hex.EncodeToString(make([]byte, 32))
+	old := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: statements()}, other)
+	replaced := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: statements(), Supersedes: ptr(RefTo(digestOfPair(t, old)))},
+		d.payeeMember("settled", "6000"))
+	refund := d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, old)))},
+		d.payerMember("settled", "100"))
+	for _, pair := range [][]byte{old, replaced, refund} {
+		d.buyer.receive(pair, nil)
+	}
+	_, err := d.buyer.recStampTick()
+	require.NoError(t, err)
+
+	legs := [][]byte{d.payer, d.payee, old, replaced, refund}
+	res := d.check(t, legs...)
+	assert.NotContains(t, res.NotChecked, digestOfPair(t, refund))
+	assert.Contains(t, res.CheckedOver, digestOfPair(t, replaced))
+
+	_, pair, x := d.bundle(t, keepCopy(d.at))
+	assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, refund))
+	assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, old))
+	_, err = VerifyReportBundle(pair, extJSON(t, x))
+	require.NoError(t, err)
+
+	hexes := make([]string, len(legs))
+	for i, l := range legs {
+		hexes[i] = hex.EncodeToString(l)
+	}
+	writeOrCompare(t, otherTermsVector, map[string]any{
+		"description": "A payment check over a hand-built chain across terms legs (actionstate#3473): the refund reverses a record under other terms and is not listed. Written by dealprofile/xdealv1's TestAHandBuiltChainAcrossTermsLeavesTheCopyReadable (EB_WRITE_DEAL_V1_VECTORS=1).",
+		"offer":       hex.EncodeToString(d.offerPair), "offer_digest": d.offerDigest, "acceptor_key": d.seller.key(),
+		"row": "paid_as_agreed", "legs": hexes, "result": res,
+	})
+}

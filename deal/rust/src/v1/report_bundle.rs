@@ -1012,3 +1012,29 @@ fn words_inclusion(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod other_terms_tests {
+    use super::super::payment::{payment_check, PaymentInput};
+
+    /// The shared vector of a hand-built chain across terms legs
+    /// (actionstate#3473): the refund is not listed.
+    #[test]
+    fn a_refund_across_terms_is_not_listed() {
+        let v: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../testdata/deal-v1/report/other-terms.json"
+        ))
+        .unwrap();
+        let bytes = |s: &serde_json::Value| hex::decode(s.as_str().unwrap()).unwrap();
+        let text = |k: &str| v[k].as_str().unwrap().to_string();
+        let res = payment_check(&PaymentInput {
+            offer: bytes(&v["offer"]),
+            offer_digest: text("offer_digest"),
+            acceptor_key: text("acceptor_key"),
+            row: text("row"),
+            legs: v["legs"].as_array().unwrap().iter().map(bytes).collect(),
+        })
+        .unwrap();
+        assert_eq!(serde_json::to_value(res).unwrap(), v["result"]);
+    }
+}
