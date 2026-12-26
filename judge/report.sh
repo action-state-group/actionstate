@@ -161,6 +161,7 @@
 # --contract when the pack marks one; with none published (tau2-airline-policy, everyday-rules), or
 # such a capsulectl and no informational rule (a notice says so), the page is built untiered.
 set -euo pipefail
+unset CDPATH  # or a `cd` below prints the directory into the path it resolves
 
 # Every failed run ends its stdout with one failure object (capsule-cli-result/v1, evidencebook#2430), the messages
 # staying on stderr and the exit status unchanged. A capsulectl step's own object is passed on (CHILD_OUT);
@@ -269,7 +270,7 @@ case "$OUT" in *.html|*.htm|/dev/null) ;; *) echo "report.sh: --out $OUT is not 
 # subcommand is in an array so compiler/tests/test_presentation_digest.py still sees one real build call.)
 if [[ "$(jq -r '.evaluator? // empty' "$SPEC" 2>/dev/null)" == "inference_deals" ]]; then
   HELP_CMD=(book report build --help)
-  { OWNER_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}" 2>/dev/null) && grep -q -e '--owner-page' <<<"$OWNER_HELP"; } \
+  { { OWNER_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}" 2>/dev/null) || { CHILD=$OWNER_HELP; false; }; } && grep -q -e '--owner-page' <<<"$OWNER_HELP"; } \
     || { echo "report.sh: this capsulectl ($CAPSULECTL) would put the deals' full records into the settlement page, or did not answer; update it (nothing was written)" >&2; exit 2; }
 fi
 if [[ "$SEAL" -eq 1 ]]; then rm -f "$OUT"; fi
@@ -301,7 +302,7 @@ if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then
   # Captured first: `grep -q` closing the pipe early would fail a pipefail pipeline.
   # (The subcommand is in an array so compiler/tests/test_presentation_digest.py still sees one real build call.)
   HELP_CMD=(book report build --help)
-  BUILD_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}" 2>&1 || true)
+  BUILD_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}") || CHILD=$BUILD_HELP  # help is on stdout; a failure's object too
   grep -q -e '--receipts' <<<"$BUILD_HELP" \
     || { echo "report.sh: --receipts needs a capsulectl whose 'book report build' takes --receipts (this one, $CAPSULECTL, does not)" >&2; exit 2; }
   # A deal with no receipt state must stop the run before any page is written or sealed (evidencebook#2440), so

@@ -316,6 +316,24 @@ class ReportShJudgedPath(unittest.TestCase):
                 self.assertEqual(proc.returncode, 1 if command == "book case list" else 2, proc.stderr)
                 self.assertEqual([o["reason"] for o in self.objects(proc)], ["from capsulectl"], proc.stdout)
 
+    def test_a_failed_capability_probe_passes_capsulectls_object_on(self):
+        receipts = self.tmp / "receipts.json"
+        receipts.write_text("[]")
+        deals = self.tmp / "deals.json"
+        deals.write_text(json.dumps({"evaluator": "inference_deals", "clauses": []}))
+        for name, extra in (("receipts", ("--receipts", str(receipts))), ("settlement", ("--spec", str(deals)))):
+            with self.subTest(name):
+                proc = self.run_report("--date", "2026-10-01", *extra, days="2026-10-01",
+                                       env_extra={"STUB_R1_AT": "book report build --help"})
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+                self.assertEqual([o["reason"] for o in self.objects(proc)], ["from capsulectl"], proc.stdout)
+
+    def test_cdpath_does_not_lose_the_object(self):
+        done = subprocess.run([self.bash, "judge/report.sh", "--spec"], cwd=ROOT, env={**os.environ, "CDPATH": "."},
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertEqual([o["error_class"] for o in self.objects(done)], ["invalid_input"], done.stdout)
+
     def test_a_late_failure_prints_one_object_and_leaves_no_build_folder(self):
         proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_FAIL_DAY": "2026-10-01"})
         self.assertEqual(proc.returncode, 1, proc.stderr)
