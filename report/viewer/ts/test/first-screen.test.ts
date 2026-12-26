@@ -101,9 +101,7 @@ describe("the first screen's drawing (actionstate#3307)", () => {
         ["not_evaluable", "1"],
         ["out_of_scope", "1"],
       ),
-    ).toBe(
-      "Of 6 rule checks: 2 could not be decided, 1 out of scope, 3 met.",
-    );
+    ).toBe("Of 6 rule checks: 2 could not be decided, 1 out of scope, 3 met.");
     expect(said(["met", "190"], ["not_met", "0"])).toBe(
       "All 190 rule checks were met.",
     );

@@ -72,7 +72,9 @@ describe("the EU Proofs block", () => {
     const values = part.querySelectorAll<HTMLElement>("[data-proof-crit] .asv");
     expect(values.length).toBeGreaterThan(100);
     for (const value of values) {
-      expect(value.textContent).toMatch(/^tier .+ · evidence status, as the producer sealed it: /u);
+      expect(value.textContent).toMatch(
+        /^tier .+ · evidence status, as the producer sealed it: /u,
+      );
       expect(value.dataset.grade).toBeDefined();
     }
   });
