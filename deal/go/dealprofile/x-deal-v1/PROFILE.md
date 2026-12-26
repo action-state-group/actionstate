@@ -212,7 +212,7 @@ the record. It is not the overlay's `message`, a note one side writes and never 
 
 **Conversations on offers and agreements.** `conversation` on an offer is the one its messages
 carry. `messages` is `{"sent", "seen"}`: the record digests of the author's own last sent message
-and of the last one held from the other side, each `null` when there is none, not both; an offer
+and of the last one held from the other side, each `null` when there is none, but not both `null`; an offer
 with `messages` carries `conversation`. `replaces`, on an offer, is the ref of the offerer's own
 agreement that the offer ends. `journal_pin`, on an agreement, is `{"root"}`: a root over records
 of the holder's journal, with no count. It does not say the set was complete. A record check reads
