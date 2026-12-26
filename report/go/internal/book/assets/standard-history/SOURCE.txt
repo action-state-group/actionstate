@@ -1,6 +1,6 @@
 capsule-viewer, History card module capsuleviewer.standard-history/v0.
 Files built locally from report/viewer of this repository at commit
-152ea494997c34f4a21a84bd2d757db02e9030fe with
+74a2e27634efe4ed1ccf7e5f08acbbaf2c4ce3b4 with
 `PYTHONPATH=src python3 -m capsule_viewer.standard_history.module_slot --bundle FILE`, ahead of the viewer release 0.47.0
 they are meant for; no published bundle holds them. presentation.json's sha256 of each file says whether a rebuild matches
 (the .tar.gz's own digest varies with the Python that compressed it).
