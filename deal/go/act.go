@@ -502,6 +502,9 @@ type PerformIn struct {
 	// other side's return or receipt this act answers, which pairs them
 	// (x-deal-v1 PROFILE "A return"); empty when it answers none.
 	Answers string
+	// Carrier and Tracking are the carrier's name and the tracking number, as
+	// this side states them; never the carrier's confirmation.
+	Carrier, Tracking string
 	// Note is the record digest of the message record holding the person's own
 	// words, which a buyer's return with no Check rests on (PROFILE "A
 	// return"). The caller checks that the words name the condition: the
@@ -539,7 +542,7 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 	if err != nil {
 		return Acted{}, err
 	}
-	body := xdealv1.PerformBody{Act: in.Act, Observed: in.Observed, Statements: stmts}
+	body := xdealv1.PerformBody{Act: in.Act, Observed: in.Observed, Statements: stmts, Carrier: in.Carrier, Tracking: in.Tracking}
 	isReturn, buyers, _ := xdealv1.ReturnAct(in.Act)
 	if in.Check != "" || !isReturn {
 		ref := xdealv1.RefTo(in.Check)
@@ -694,6 +697,15 @@ type StatementIn struct {
 	// states the holder's own words on the disputed row and nothing else
 	// (evidencebook#404).
 	Dispute string
+	// ReachedBy, on a claim (a not_met row that answers nothing), is how the
+	// other side was reached (PROFILE "A claim and its answer").
+	ReachedBy string
+	// CancelRequest asks to cancel the placed order: the buyer's only.
+	CancelRequest bool
+	// AnswerCancel is the record digest of the buyer's cancel request this
+	// holder received, and CancelAnswer "accepted" or "refused": the
+	// seller's only.
+	AnswerCancel, CancelAnswer string
 	// Before is the caller's own check of the record (nil: none).
 	Before BeforeSeal
 }
@@ -712,26 +724,67 @@ func (s *Store) Statement(ctx context.Context, dealID string, in StatementIn) (A
 	if err != nil {
 		return Acted{}, err
 	}
-	if len(stmts) == 0 {
+	cancels := in.CancelRequest || in.AnswerCancel != ""
+	if len(stmts) == 0 && !cancels {
 		return Acted{}, fieldError("statement", " is required at least once: a statement says how a row went")
 	}
-	body := xdealv1.StatementBody{Statements: stmts}
+	if in.CancelRequest && (in.AnswerCancel != "" || in.Dispute != "") {
+		return Acted{}, inputError("a cancel request answers nothing: seal it on its own")
+	}
+	if in.AnswerCancel != "" && in.Dispute != "" {
+		return Acted{}, inputError("a statement answers one record")
+	}
+	if in.ReachedBy != "" && (in.Dispute != "" || in.AnswerCancel != "" ||
+		!slices.ContainsFunc(stmts, func(it xdealv1.StatementItem) bool { return it.Value == "not_met" })) {
+		return Acted{}, inputError("how the other side was reached goes on a claim: a statement with a not_met row that answers nothing")
+	}
+	body := xdealv1.StatementBody{Statements: stmts, ReachedBy: in.ReachedBy, CancelRequest: in.CancelRequest}
+	if body.Statements == nil {
+		body.Statements = []xdealv1.StatementItem{}
+	}
+	if in.CancelRequest && a.d.Role != xdealv1.RoleBuyer {
+		return Acted{}, inputError("only the buyer asks to cancel, and you are the " + a.d.Role)
+	}
+	if in.AnswerCancel != "" {
+		if a.d.Role != xdealv1.RoleSeller {
+			return Acted{}, inputError("only the seller answers a cancel request, and you are the " + a.d.Role)
+		}
+		if in.CancelAnswer != "accepted" && in.CancelAnswer != "refused" {
+			return Acted{}, inputError("a cancel request is answered accepted or refused")
+		}
+		req, found, err := xdealv1.HeldStatement(ctx, s.cfg.Shelf, dealID, in.AnswerCancel)
+		if err != nil {
+			return Acted{}, err
+		}
+		if !found || !req.CancelRequest {
+			return Acted{}, notHeld("cancel request", in.AnswerCancel, dealID)
+		}
+		ref := xdealv1.RefTo(in.AnswerCancel)
+		body.Names, body.Answer = &xdealv1.StatementNames{CancelRequest: &ref}, in.CancelAnswer
+	}
 	if in.Dispute != "" {
 		disp, found, err := xdealv1.HeldDispute(ctx, s.cfg.Shelf, dealID, in.Dispute)
 		if err != nil {
 			return Acted{}, err
 		}
-		if !found {
-			return Acted{}, inputError("dispute " + in.Dispute + " is unavailable: this profile holds no such dispute of deal " + dealID +
-				" from the other side; receive the other side's record (deal receive) first")
-		}
-		for _, it := range stmts {
-			if it.Row != disp.Row {
-				return Acted{}, fieldError("statement", " "+it.Row+": an answer to a dispute states only the disputed row "+disp.Row)
-			}
-		}
 		ref := xdealv1.RefTo(in.Dispute)
-		body.Names = &xdealv1.StatementNames{Dispute: &ref}
+		if found {
+			for _, it := range stmts {
+				if it.Row != disp.Row {
+					return Acted{}, fieldError("statement", " "+it.Row+": an answer to a dispute states only the disputed row "+disp.Row)
+				}
+			}
+			body.Names = &xdealv1.StatementNames{Dispute: &ref}
+		} else {
+			claim, held, err := xdealv1.HeldStatement(ctx, s.cfg.Shelf, dealID, in.Dispute)
+			if err != nil {
+				return Acted{}, err
+			}
+			if !held || !isClaim(claim) {
+				return Acted{}, notHeld("dispute or claim", in.Dispute, dealID)
+			}
+			body.Names = &xdealv1.StatementNames{Claim: &ref}
+		}
 	}
 	if seq, err := sealedLike(a.book, xdealv1.TypeStatement, body, nil, stmts); err != nil {
 		return Acted{}, err
@@ -739,4 +792,14 @@ func (s *Store) Statement(ctx context.Context, dealID string, in StatementIn) (A
 		return s.again(ctx, a.d, seq, a.book[seq-1])
 	}
 	return s.sealRecord(ctx, dealID, a.book, BookRecord{Body: body}, in.Before)
+}
+
+// isClaim says a statement is a claim: a not_met row that answers nothing.
+func isClaim(b xdealv1.StatementBody) bool {
+	return b.Names == nil && slices.ContainsFunc(b.Statements, func(it xdealv1.StatementItem) bool { return it.Value == "not_met" })
+}
+
+func notHeld(what, digest, dealID string) error {
+	return inputError(what + " " + digest + " is unavailable: this profile holds no such " + what + " of deal " + dealID +
+		" from the other side; receive the other side's record (deal receive) first")
 }

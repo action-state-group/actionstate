@@ -86,6 +86,9 @@ func (s *Store) disputeDeal(ctx context.Context, dealID string) (*Deal, []xdealv
 // one).
 type DisputeIn struct {
 	Row, Forum string
+	// ReachedBy is how the other side was reached (PROFILE "A claim and its
+	// answer").
+	ReachedBy string
 	// Before is the caller's own check of the record (nil: none).
 	Before BeforeSeal
 }
@@ -112,6 +115,9 @@ func (s *Store) Dispute(ctx context.Context, dealID string, in DisputeIn) (Acted
 		if in.Forum != "" && in.Forum != prev.Forum {
 			return Acted{}, coded(CodeDisputeOpen, "", "you already have an open dispute on row "+in.Row+" in forum "+prev.Forum+": take it back with Store.WithdrawDispute first", in.Row, prev.Forum)
 		}
+		if in.ReachedBy != "" && in.ReachedBy != prev.ReachedBy {
+			return Acted{}, inputError("your dispute on row " + in.Row + " is already sealed, and how you sent it cannot be added or changed on it: take it back with Store.WithdrawDispute first")
+		}
 		return s.again(ctx, d, seq, book[seq-1])
 	}
 	forum := in.Forum
@@ -127,7 +133,7 @@ func (s *Store) Dispute(ctx context.Context, dealID string, in DisputeIn) (Acted
 	}
 	body := xdealv1.DisputeBody{
 		Kind: xdealv1.KindDispute, Row: in.Row, Statements: stmts,
-		Adjudicator: ag.Adjudicator.V.KeyID, Forum: forum,
+		Adjudicator: ag.Adjudicator.V.KeyID, Forum: forum, ReachedBy: in.ReachedBy,
 	}
 	agreement := book[0]
 	// The finished record is held to the holder's own agreement before

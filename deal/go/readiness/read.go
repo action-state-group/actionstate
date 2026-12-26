@@ -209,7 +209,7 @@ const referenceGet = "the refund's reference from your payment provider, and rec
 // factsOf is the field table Sherlock accepted (actionstate#3420,
 // issuecomment-8084475558): where it is not plain, a fact is not held.
 func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) Facts {
-	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}, Unwritten: map[string]bool{}, Why: map[string]string{}}
+	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}, Why: map[string]string{}}
 	// Nothing a deal file carries can hold these today: each is a gap in the
 	// format (a statement says a row and met or not, no words; a carrier's
 	// confirmation and an authentication result have no record). The two
@@ -252,7 +252,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		return "the buyer's"
 	}
 	replaced := supersededLegs(entries)
-	claims := map[string]bool{} // a claim's or a dispute's digest
+	claims := map[string]bool{}
+	// asked are the claims that can be answered, sent or not.
+	asked := map[string]bool{} // a claim's or a dispute's digest
 	cancels := map[string]bool{}
 	for _, e := range entries {
 		buyer := e.role == xdealv1.RoleBuyer
@@ -330,18 +332,29 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					f.CancelReached = true
 				}
 			}
-			if buyer && b.Names == nil && b.ReachedBy != "" && slices.ContainsFunc(b.Statements, notMet) {
-				claims[e.digest] = true
+			if buyer && b.Names == nil && slices.ContainsFunc(b.Statements, notMet) {
+				asked[e.digest] = true
+				if b.ReachedBy != "" {
+					claims[e.digest] = true
+				}
 			}
 		case *xdealv1.DisputeBody:
-			if buyer && b.Kind == "dispute" && b.ReachedBy != "" {
-				claims[e.digest] = true
+			if buyer && b.Kind == "dispute" {
+				asked[e.digest] = true
+				if b.ReachedBy != "" {
+					claims[e.digest] = true
+				}
 			}
 		}
 	}
 	if len(claims) > 0 {
 		f.Held["attempt_to_resolve"] = Held
-		f.Notes["attempt_to_resolve"] = "as " + whose(xdealv1.RoleBuyer) + " record of the claim states; no answer recorded"
+		// What a side records about reaching the other is its own statement,
+		// never that the other was reached.
+		f.Notes["attempt_to_resolve"] = "the buyer recorded a claim and how they sent it; no answer recorded"
+		if agreement.Role == xdealv1.RoleBuyer {
+			f.Notes["attempt_to_resolve"] = "you recorded a claim and how you sent it; no answer recorded"
+		}
 	}
 	// The seller's answers, after every claim and request is known.
 	for _, e := range entries {
@@ -350,14 +363,17 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			continue
 		}
 		for _, ref := range []*xdealv1.Ref{b.Names.Claim, b.Names.Dispute} {
-			if ref != nil && claims[ref.Digest] {
+			if ref != nil && asked[ref.Digest] {
 				f.Held["claim_answered"] = Held
 				f.Notes["claim_answered"] = "as " + whose(e.role) + " record states"
 				var values []string
 				for _, s := range b.Statements {
 					values = append(values, s.Value)
 				}
-				f.Notes["attempt_to_resolve"] = "as " + whose(e.role) + " record answers it: " + strings.Join(values, ", ")
+				// The attempt counts only a claim whose sending is recorded.
+				if claims[ref.Digest] {
+					f.Notes["attempt_to_resolve"] = "as " + whose(e.role) + " record answers it: " + strings.Join(values, ", ")
+				}
 			}
 		}
 		if ref := b.Names.CancelRequest; ref != nil && cancels[ref.Digest] {
@@ -370,21 +386,23 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			f.Notes["credit_due"] = "as " + whose(e.role) + " record states"
 		}
 	}
-	// The format has these fields and no command writes them yet: a record's
-	// reach, a cancel request and a return's carrier. A file that holds one is
-	// read; where it does not, there is nothing its owner can do to add it.
-	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_details", "claim_answered"} {
-		if f.Held[fact] != Held {
-			f.Held[fact] = Unseen
-			f.Unwritten[fact] = true
-		}
-	}
 	// A record from the seller is read only under the key the agreement
 	// names: without one, nothing they say can reach this deal.
 	if agreement.Role == xdealv1.RoleBuyer && agreement.CounterpartyKey.V == nil && f.Held["credit_due"] != Held {
 		f.Held["credit_due"] = Unseen
 		f.Notes["credit_due"] = "this deal names no key of the seller's, so no record of theirs can be added"
 		f.Gets["credit_due"] = "the seller's signed word that money is owed back"
+	}
+	// What is added to a sealed record is another record: a return without its
+	// carrier cannot take one.
+	if f.Held["return_made"] == Held && f.Held["return_details"] != Held {
+		f.Held["return_details"] = Unseen
+		f.Notes["return_details"] = "the return is recorded without them, and nothing can add them to it"
+		f.Gets["return_details"] = "the carrier, the tracking number and the day the seller received the return"
+	}
+	// Without a key of the seller's, no answer of theirs can arrive.
+	if agreement.Role == xdealv1.RoleBuyer && agreement.CounterpartyKey.V == nil && f.Held["attempt_to_resolve"] != Held {
+		f.Gets["attempt_to_resolve"] = "say it in a claim on this deal, with how you reached the seller"
 	}
 	// The offer is what both sides signed: a date or address it does not
 	// state cannot be added to this deal.

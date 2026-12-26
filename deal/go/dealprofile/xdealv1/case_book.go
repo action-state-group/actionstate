@@ -113,3 +113,26 @@ func HeldDispute(ctx context.Context, shelf *evidencebook.Shelf, dealID, digest 
 	}
 	return DisputeBody{}, false, nil
 }
+
+// HeldStatement is the statement of the deal dealID whose record digest is
+// digest, as the counterparty sent it and this holder received it. The
+// holder's own records are not held records, so it never finds its own.
+func HeldStatement(ctx context.Context, shelf *evidencebook.Shelf, dealID, digest string) (body StatementBody, found bool, err error) {
+	held, err := shelf.HeldByDeal(ctx, dealID)
+	if err != nil {
+		return StatementBody{}, false, err
+	}
+	for _, h := range held {
+		b, err := VerifyBook(h.Record)
+		if err != nil || b.Record.Block.RecordType != TypeStatement || b.Record.Block.DealID != dealID {
+			continue
+		}
+		if got, err := Digest(b.Record); err != nil || got != digest {
+			continue
+		}
+		if st, ok := bodyOf[StatementBody](b.Record.Body); ok {
+			return *st, true, nil
+		}
+	}
+	return StatementBody{}, false, nil
+}

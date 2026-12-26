@@ -147,7 +147,7 @@ func fromAFile(f Facts) bool {
 			if state != Unseen && state != NotOpened {
 				return false
 			}
-		case "expected_date_or_address", "attempt_to_resolve", "cancellation_date", "return_details", "claim_answered":
+		case "expected_date_or_address":
 			if state != Held && state != Unseen {
 				return false
 			}

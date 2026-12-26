@@ -63,8 +63,8 @@
       "side": "cardholder",
       "rule": "11.11.2.5",
       "rule_text": "The cardholder tried to settle it with the seller first; from 23 October 2027 with the date, the contact used and the outcome",
-      "get": "A dated message from you to the seller, how you reached them and what they answered",
-      "row_digest": "dccdcb070c0abfd5d4b4995021a2554036781a90a4f5e660b66fa59d31a334f3"
+      "get": "Say it in a claim on this deal, with how you reached the seller",
+      "row_digest": "9291dcc5cec0761ebf5d52713743611ff48c0120c47181224802f2ff82dc24c3"
     },
     {
       "id": "r13_1_merchant_credit_issued",
@@ -187,8 +187,8 @@
       "side": "cardholder",
       "rule": "11.11.4.5",
       "rule_text": "The cardholder tried to settle it with the seller first, and cancelling counts as that attempt; from 23 October 2027 with the date, the contact used and the outcome",
-      "get": "A dated message from you to the seller, how you reached them and what they answered",
-      "row_digest": "dea34b1d5ca6f5d41df2f9dd96218d2d733da4efbbde11b1dc4c5dd8396ff4a5"
+      "get": "Say it in a claim on this deal, with how you reached the seller",
+      "row_digest": "38c852b25e2d8d7c88bd75cab176d620dd39a6ecb5c6b9b8b43b90f89ce7eb19"
     },
     {
       "id": "r13_3_cardholder_return_made",
@@ -217,8 +217,8 @@
       "side": "cardholder",
       "rule": "11.11.4.5",
       "rule_text": "For returned goods the bank gives the carrier, the tracking number and the day the seller received them, where there are any; it is not refused without them",
-      "get": "The carrier, the tracking number and the day the seller received the return",
-      "row_digest": "fcfb7599bfdfe48a7b76c193fee7d462a19351ef5b5465076383d9cc64c1aaa6"
+      "get": "Record the return on this deal with its carrier and tracking number",
+      "row_digest": "ff2a0b1a3cdaae1e04d875b40c7de3f3bd87fbdfa85b63771849a81de61954a1"
     },
     {
       "id": "r13_3_merchant_matched_description",
@@ -248,9 +248,9 @@
       "side": "merchant",
       "rule": "11.11.4.6",
       "rule_text": "The seller answers the cardholder's claim",
-      "get": "Your dated answer to the claim",
+      "get": "Answer the buyer's claim on this deal, once you have received it",
       "answer": "as described",
-      "row_digest": "8c0277a24f4251b15d0362aacbe0ffc5d92f95ec9afb5a10e70714fbb9eac898"
+      "row_digest": "a03d6709d4fef9956ac4f139884ac9a7b0d464cdb47af04bc25dd3cfcad53d18"
     },
     {
       "id": "r13_6_cardholder_credit_due",
@@ -264,8 +264,8 @@
       "side": "cardholder",
       "rule": "11.11.7.5",
       "rule_text": "The bank gives a credit slip, a cancelled slip or another record that a refund is due",
-      "get": "Ask the seller to record the refund on this deal and send you the record",
-      "row_digest": "6c9d20f252e39557704edd077a8a4d3f5b379013ff4817b0bc6fcb1cc5b41291"
+      "get": "Ask the seller to accept your cancel request on this deal",
+      "row_digest": "4828a748ac8c5d1d8a6829c1e8b6dcb8dd56e40c1320aeb5a0389056f3635496"
     },
     {
       "id": "r13_6_merchant_credit_issued",
@@ -294,8 +294,8 @@
       "side": "cardholder",
       "rule": "11.11.8.5",
       "rule_text": "The bank states the day of the cancellation or return",
-      "get": "Your dated cancellation request, as you sent it",
-      "row_digest": "f65ee6bcaf15b5286ffb7872f524448c6b216fb9bbe71a06532f1fd878fb390f"
+      "get": "Send your cancel request on this deal",
+      "row_digest": "1e9d65781b652e08abd544a7ab52384cbaac3357b4684ce3e22c33a4b0dd264b"
     },
     {
       "id": "r13_7_cardholder_purchase_description",
@@ -339,8 +339,8 @@
       "side": "cardholder",
       "rule": "11.11.8.5",
       "rule_text": "For goods sent back the bank gives the carrier, the invoice or tracking number and the day the seller received them",
-      "get": "The carrier, the tracking number and the day the seller received the return",
-      "row_digest": "775814aa511ccd43faaade680acff4caf86b54890956f2a8fdef27bf439bc039"
+      "get": "Record the return on this deal with its carrier and tracking number",
+      "row_digest": "a2ad88c3db56a00098ba1591d80146a64c931d8b0e68ccb34720fb50e3804304"
     },
     {
       "id": "r13_7_cardholder_attempt_to_resolve",
@@ -354,8 +354,8 @@
       "side": "cardholder",
       "rule": "11.11.8.2",
       "rule_text": "The cardholder tried to settle it with the seller first, and cancelling counts as that attempt",
-      "get": "The dated cancellation as it reached the seller",
-      "row_digest": "4ac31b03fde6a22a4034c9d84831a0b889c21e66d1e364973e6f44bfc97603f4"
+      "get": "Send your cancel request on this deal and receive the seller's answer to it",
+      "row_digest": "adcd3e592c0f540350e53a11607b42338a22f8625c08c44fba61fc5ba4d96fbc"
     },
     {
       "id": "r13_7_merchant_limited_policy_shown",
@@ -426,6 +426,6 @@
       "row_digest": "60d16fb7ef2cfb8ae343c41cc71b140422fb3f8f53331f72c31d30b160c97ca1"
     }
   ],
-  "definition_digest": "44b68081ab4dcda9e3469fe2d0affc1cd45ebc0b0caae770ae9cf5a6a0958d89",
+  "definition_digest": "6928b9c322852796b3e37173467f9a60045afc940f8b68e0a8234f45910146e2",
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
 }
