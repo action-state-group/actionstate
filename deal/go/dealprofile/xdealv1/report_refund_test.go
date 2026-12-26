@@ -1,0 +1,157 @@
+package xdealv1
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"slices"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+)
+
+// refundDeal is a bundle deal where each side has recorded a refund of the
+// payment (the seller paying it back, the buyer receiving it) and the seller
+// two remedy payments (actionstate#3473).
+type refundDeal struct {
+	bundleDeal
+	paid, received, got, remedy, second []byte
+}
+
+func digestOfPair(t *testing.T, pair []byte) string {
+	t.Helper()
+	read, err := VerifyBook(pair)
+	require.NoError(t, err)
+	return read.Digest
+}
+
+func idOfPair(t *testing.T, pair []byte) string {
+	t.Helper()
+	read, err := VerifyBook(pair)
+	require.NoError(t, err)
+	return read.RecordID
+}
+
+func newRefundDeal(t *testing.T) refundDeal {
+	t.Helper()
+	d := refundDeal{bundleDeal: newBundleDeal(t)}
+	back := func(to []byte, leg string) *SettleBody {
+		return &SettleBody{Leg: leg, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, to)))}
+	}
+	d.paid = d.leg(t, false, back(d.payee, LegPayer), d.payerMember("settled", "6000"))
+	remedy := func(c byte) *SettleBody {
+		return &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref(c), RemedyFor: &RemedyFor{Row: "paid_as_agreed"}}
+	}
+	d.remedy = d.leg(t, false, remedy('3'), d.payerMember("settled", "100"))
+	d.second = d.leg(t, false, remedy('4'), d.payerMember("settled", "200"))
+	for _, pair := range [][]byte{d.paid, d.remedy, d.second} {
+		d.buyer.receive(pair, nil)
+	}
+	d.got = d.leg(t, true, back(d.payer, LegPayee), d.payeeMember("settled", "6000"))
+	_, err := d.buyer.recStampTick()
+	require.NoError(t, err)
+	return d
+}
+
+// reliedIDs is the record ids the paid row relies on.
+func reliedIDs(r Report) []string {
+	var ids []string
+	for _, row := range r.Rows {
+		if row.ID == "paid_as_agreed" {
+			for _, s := range row.ReliedOn {
+				ids = append(ids, s.Record)
+			}
+		}
+	}
+	return ids
+}
+
+// Every copy's payment row relies on the refunds and remedy payments of both
+// sides, the check unchanged, and verifies.
+func TestACopyCarriesBothSidesRefundsAndRemedies(t *testing.T) {
+	d := newRefundDeal(t)
+	for _, audience := range []string{dealprofile.AudienceKeep, dealprofile.AudienceCounterparty, dealprofile.AudienceAudit, dealprofile.AudienceAdjudicator} {
+		c := keepCopy(d.at)
+		c.Audience = audience
+		if audience == dealprofile.AudienceAdjudicator {
+			c.Referee = "Lamp Court"
+		}
+		r, pair, x := d.bundle(t, c)
+		if audience == dealprofile.AudienceAudit {
+			x.Book.Offer = nil
+		}
+		_, err := VerifyReportBundle(pair, extJSON(t, x))
+		require.NoError(t, err, audience)
+		for name, leg := range map[string][]byte{"the seller's refund": d.paid, "the buyer's receipt of it": d.got,
+			"a remedy": d.remedy, "a second remedy": d.second} {
+			assert.Contains(t, x.Book.ReliedOn, idOfPair(t, leg), "%s: %s", audience, name)
+		}
+		if audience != dealprofile.AudienceAdjudicator {
+			assert.Subset(t, reliedIDs(r), []string{idOfPair(t, d.paid), idOfPair(t, d.got), idOfPair(t, d.remedy), idOfPair(t, d.second)}, audience)
+			for _, row := range r.Rows {
+				if row.ID == "paid_as_agreed" {
+					assert.Equal(t, CheckPassed, row.Check, "no refund changes the check")
+				}
+			}
+		}
+	}
+}
+
+// A refund that reverses no payment of this deal is listed nowhere.
+func TestARefundThatReversesNothingPaidIsNotCarried(t *testing.T) {
+	d := newBundleDeal(t)
+	stray := d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(hex.EncodeToString(make([]byte, 32))))},
+		d.payerMember("settled", "6000"))
+	d.buyer.receive(stray, nil)
+	_, err := d.buyer.recStampTick()
+	require.NoError(t, err)
+	r, pair, x := d.bundle(t, keepCopy(d.at))
+	assert.NotContains(t, x.Book.ReliedOn, idOfPair(t, stray))
+	assert.NotContains(t, reliedIDs(r), idOfPair(t, stray))
+	_, err = VerifyReportBundle(pair, extJSON(t, x))
+	require.NoError(t, err)
+}
+
+// refundBundleCases are the shared vectors of the refunds and remedies.
+func refundBundleCases(t *testing.T) []bundleCase {
+	t.Helper()
+	d := newRefundDeal(t)
+	r, pair, x := d.bundle(t, keepCopy(d.at))
+	read, err := VerifyReportBundle(pair, extJSON(t, x))
+	require.NoError(t, err)
+	ok := bundleCase{Name: "refunds-and-remedies-of-both-sides", Report: hex.EncodeToString(pair), Extension: extJSON(t, x)}
+	ok.Want.KeyID = read.KeyID
+	cases := []bundleCase{ok}
+
+	// The report listing, and the copy carrying, a refund without the
+	// payment it reverses.
+	without := r
+	without.Rows = slices.Clone(r.Rows)
+	gone := idOfPair(t, d.payee)
+	for i := range without.Rows {
+		without.Rows[i].ReliedOn = slices.DeleteFunc(slices.Clone(without.Rows[i].ReliedOn), func(s ReportSource) bool { return s.Record == gone })
+	}
+	payload, err := ReportPayload(without)
+	require.NoError(t, err)
+	p := sealReport(t, "buyer", payload, "")
+	sealed, err := VerifyReport(p, x.Book.Agreement)
+	require.NoError(t, err)
+	bx := x
+	bx.SealedReport = sealed.CapsuleID
+	bx.Book.ReliedOn = map[string]json.RawMessage{}
+	for id, v := range x.Book.ReliedOn {
+		if id != gone {
+			bx.Book.ReliedOn[id] = v
+		}
+	}
+	const want = "which this copy does not carry as a payment leg of the same side"
+	_, err = VerifyReportBundle(p, extJSON(t, bx))
+	require.ErrorContains(t, err, want)
+	var se *StageError
+	require.ErrorAs(t, err, &se)
+	bad := bundleCase{Name: "a-refund-without-the-payment-it-reverses", Report: hex.EncodeToString(p), Extension: extJSON(t, bx)}
+	bad.Want.Stage, bad.Want.Error = se.Stage, want
+	return append(cases, bad)
+}

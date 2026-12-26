@@ -510,6 +510,73 @@ func paymentLegs(b StatusBooks, rb RowBooks) (map[string][]recRef, error) {
 			}
 			out[row] = append(out[row], ref)
 		}
+		more, err := uncheckedLegs(b, rb, held, b.Payments[row])
+		if err != nil {
+			return nil, fmt.Errorf("xdealv1: report: row %s: %w", row, err)
+		}
+		out[row] = append(out[row], more...)
+	}
+	return out, nil
+}
+
+// uncheckedLegs are the refunds and remedy payments a row's payment check
+// lists in NotChecked that the row relies on too (actionstate#3473), in that
+// order. A refund is listed only when it reverses a payment leg of its
+// signer's own book that the check read, or that one it read supersedes; that
+// leg is listed with it. A remedy payment is listed only when it names a row
+// of the agreed terms.
+func uncheckedLegs(b StatusBooks, rb RowBooks, held map[string]recRef, res PaymentResult) ([]recRef, error) {
+	at := func(ref recRef) Record {
+		if ref.book == bookOwn {
+			return rb.Own[ref.i].Record
+		}
+		return rb.Counterpart[ref.i].Record
+	}
+	of, ok := asPropose(b.Offer.Body)
+	if !ok {
+		return nil, fmt.Errorf("the offer is not a propose")
+	}
+	// A leg the check read, or one such a leg supersedes, by its book.
+	paid := map[recRef]bool{}
+	for _, d := range res.CheckedOver[1:] {
+		ref := held[d]
+		for !paid[ref] {
+			paid[ref] = true
+			body, ok := bodyOf[SettleBody](at(ref).Body)
+			if !ok || body == nil || body.Supersedes == nil {
+				break
+			}
+			next, ok := held[body.Supersedes.Digest]
+			if !ok || next.book != ref.book {
+				break
+			}
+			ref = next
+		}
+	}
+	var out []recRef
+	for _, d := range res.NotChecked {
+		ref, ok := held[d]
+		if !ok {
+			return nil, fmt.Errorf("the payment check lists record %s, which the books given do not hold", d)
+		}
+		body, ok := bodyOf[SettleBody](at(ref).Body)
+		if !ok || body == nil {
+			return nil, fmt.Errorf("the payment check lists record %s, which is no settle", d)
+		}
+		if body.RemedyFor != nil && !slices.ContainsFunc(of.TermsRows.Rows, func(r Row) bool { return r.ID == body.RemedyFor.Row }) {
+			continue
+		}
+		if body.Reverses != nil {
+			target, ok := held[body.Reverses.Digest]
+			if !ok || target.book != ref.book || !paid[target] {
+				continue
+			}
+			if t, ok := bodyOf[SettleBody](at(target).Body); !ok || t == nil || t.Reverses != nil || t.RemedyFor != nil {
+				continue
+			}
+			out = append(out, target)
+		}
+		out = append(out, ref)
 	}
 	return out, nil
 }

@@ -24,6 +24,7 @@ import (
 // can be made from it.
 type bundleDeal struct {
 	*paymentDeal
+	payer           []byte
 	payee, excluded []byte
 	at              string
 }
@@ -49,7 +50,7 @@ func newBundleDealCiting(t *testing.T, edit func(*ProposeBody), intent func(sell
 			edit(o)
 		}
 	}, true, intent)
-	d.leg(t, true, payerBody(), d.payerMember("settled", "6000"))
+	payer := d.leg(t, true, payerBody(), d.payerMember("settled", "6000"))
 	payee := d.leg(t, false, &SettleBody{Leg: LegPayee, Statements: statements()}, d.payeeMember("settled", "6000"))
 	// A payee leg whose member names the payer's role: the check excludes
 	// it, so no row relies on it.
@@ -61,7 +62,7 @@ func newBundleDealCiting(t *testing.T, edit func(*ProposeBody), intent func(sell
 	d.buyer.receive(excluded, nil)
 	_, err := d.buyer.recStampTick()
 	require.NoError(t, err)
-	return bundleDeal{paymentDeal: d, payee: payee, excluded: excluded, at: d.buyer.now.UTC().Truncate(time.Second).Format(time.RFC3339)}
+	return bundleDeal{paymentDeal: d, payer: payer, payee: payee, excluded: excluded, at: d.buyer.now.UTC().Truncate(time.Second).Format(time.RFC3339)}
 }
 
 // bundle is one copy's report pair, sealed by the buyer, and its extension.
@@ -477,6 +478,8 @@ func TestReportBundleVectors(t *testing.T) {
 	refereed.Referee = "Lamp Court"
 	rp, rx = auditResealed(refereed)
 	refuse("an audit copy naming a referee", rx, rp, "an audit copy names no referee")
+
+	cases = append(cases, refundBundleCases(t)...)
 
 	// The opening member (evidencebook#1174): a keep copy of a buyer whose
 	// agreement cites an intent that names the seller carries the intent and
