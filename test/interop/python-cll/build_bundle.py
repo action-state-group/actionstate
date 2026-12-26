@@ -95,6 +95,7 @@ def build() -> dict:
             "range_root": cp.root,
             "first_seq": 1,
             "last_seq": n,
+            "leaf": mmr.leaf_format,  # a certificate that states none is read as cll-02
             "body_digests": [r["capsule_id"] for r in records],
             "range_proof": range_proof,
             "memberships": {
