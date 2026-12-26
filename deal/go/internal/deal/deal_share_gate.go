@@ -876,9 +876,9 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 	// shorter one never.
 	for _, name := range names {
 		name = strings.TrimSpace(foldText(name))
-		parts := gateNameWord.FindAllString(strings.ToLower(name), -1)
+		parts := nameWord.FindAllString(strings.ToLower(name), -1)
 		switch {
-		case len(parts) == 0 || gateRole(parts):
+		case len(parts) == 0 || roleName(parts):
 		case len(parts) > 1:
 			add(name)
 		case utf8.RuneCountInString(parts[0]) >= 3:
@@ -888,27 +888,6 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 		}
 	}
 	return out, words, placeWords
-}
-
-var gateNameWord = regexp.MustCompile(`[\p{L}\p{N}]+`)
-
-// gateRoleWords name a mailbox's role, not a person.
-var gateRoleWords = map[string]bool{
-	"customer": true, "customers": true, "client": true, "order": true, "orders": true, "sales": true,
-	"support": true, "team": true, "info": true, "billing": true, "accounts": true, "account": true,
-	"service": true, "services": true, "help": true, "helpdesk": true, "noreply": true, "no": true,
-	"reply": true, "notifications": true, "notification": true, "admin": true, "contact": true,
-	"hello": true, "mail": true, "newsletter": true, "shipping": true, "returns": true, "care": true,
-	"payments": true, "receipts": true, "bookings": true, "reservations": true, "dear": true, "valued": true,
-}
-
-func gateRole(parts []string) bool {
-	for _, p := range parts {
-		if !gateRoleWords[p] {
-			return false
-		}
-	}
-	return true
 }
 
 // gateWordDigits are the number words the gate reads as digits.

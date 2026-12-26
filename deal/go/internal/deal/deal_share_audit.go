@@ -84,7 +84,7 @@ func auditShortWords(events []sealedEvent) []string {
 		names = append(names, w.Name)
 	}
 	for _, n := range names {
-		for _, part := range gateNameWord.FindAllString(strings.ToLower(foldText(n)), -1) {
+		for _, part := range nameWord.FindAllString(strings.ToLower(foldText(n)), -1) {
 			if !auditCommonWords[part] {
 				add(part)
 			}
