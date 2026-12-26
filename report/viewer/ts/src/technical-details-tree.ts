@@ -430,6 +430,8 @@ const CHECKED_OVERVIEW_CSS = `
 .cv-over-copy{min-width:60px;padding:6px 10px;cursor:pointer}
 .cv-over code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
 .cv-over code.cv-over-command{overflow-wrap:normal;overflow-x:auto}
+.cv-over-detail-title,.cv-over-detail{font-size:12px}
+.cv-over-detail{list-style:none;padding-inline-start:0}
 .cv-over-command span{white-space:nowrap}
 .cv-over-group{border-bottom:1px solid #d3dfe4;padding:8px 0}
 .cv-over-group>summary{cursor:pointer}
@@ -666,12 +668,15 @@ export function layoutCheckedOverview(
     const split = make(
       "p",
       "cv-over-split",
-      `${word("split-file", { failed: count("fail"), total: checks.length })} · ${word("split-page", { n: overview.pageFailed })}`,
+      `${word("split-file", { failed: count("fail"), total: checks.length })}, ${word("split-page", { n: overview.pageFailed })}`,
     );
     split.dataset.failedSplit = "";
     result.append(split);
   }
-  if (detail.childElementCount > 0) result.append(detail);
+  // These sentences say what the failed checks look at; they are not failures
+  // of their own, so they are led in by a line saying so.
+  if (detail.childElementCount > 0)
+    result.append(make("p", "cv-over-detail-title", word("detail")), detail);
   box.append(result);
 
   const notChecked = page.querySelector<HTMLElement>(
