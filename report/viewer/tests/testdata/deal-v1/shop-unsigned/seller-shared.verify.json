@@ -1,0 +1,83 @@
+{
+ "bundle_digest": "2b4fe2ebe6d82b8c5bd28b90219e74548cb5a71bc88878817cfb2051daabdc23",
+ "checked_against": {
+  "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
+  "checks": "aac-strict"
+ },
+ "checkpoint": {
+  "status": "pass",
+  "findings": []
+ },
+ "countersignatures": [],
+ "disclosures": [
+  {
+   "capsule_id": "5befbfbc9e3faa13bfb3875632a7017a00451475ba40a5332faf3f44af9cf9e7",
+   "member": "agent_input",
+   "status": "disclosure_match"
+  },
+  {
+   "capsule_id": "a139971cbb373b7016e3adfa2d2059366c5f44a94a0e65b8793cc74ca1b23637",
+   "member": "agent_input",
+   "status": "disclosure_match"
+  },
+  {
+   "capsule_id": "e494cbc56f710e300265d29e1a382451a68adb161a8e211538541f7d6a52445c",
+   "member": "agent_input",
+   "status": "disclosure_match"
+  }
+ ],
+ "extensions": [
+  {
+   "kind": "evidencebook/payloads",
+   "status": "uninterpreted"
+  },
+  {
+   "kind": "x-deal-report/v0",
+   "status": "uninterpreted"
+  },
+  {
+   "as_of": "as of 2026-12-26T01:09:14Z (the holder's time, when it computed the report; no witness attests it)",
+   "claims": [],
+   "kind": "x-deal-v1",
+   "read_by": "capsulectl-deal",
+   "report": "standalone",
+   "sealed_report": "11b282c9791bd1b02ae2f318467af2a612a433112fa787c01417343dd73d727a",
+   "status": "pass"
+  }
+ ],
+ "graph_closure": {
+  "status": "pass",
+  "findings": []
+ },
+ "interval_coverage": {
+  "status": "pass",
+  "findings": []
+ },
+ "per_record_membership": {
+  "status": "pass",
+  "findings": []
+ },
+ "producer_signatures": {
+  "status": "pass",
+  "findings": []
+ },
+ "record_identity": {
+  "5befbfbc9e3faa13bfb3875632a7017a00451475ba40a5332faf3f44af9cf9e7": "passed",
+  "a139971cbb373b7016e3adfa2d2059366c5f44a94a0e65b8793cc74ca1b23637": "passed",
+  "e494cbc56f710e300265d29e1a382451a68adb161a8e211538541f7d6a52445c": "passed"
+ },
+ "record_signatures": {
+  "5befbfbc9e3faa13bfb3875632a7017a00451475ba40a5332faf3f44af9cf9e7": "authored",
+  "a139971cbb373b7016e3adfa2d2059366c5f44a94a0e65b8793cc74ca1b23637": "authored",
+  "e494cbc56f710e300265d29e1a382451a68adb161a8e211538541f7d6a52445c": "authored"
+ },
+ "spec_version": "capsule-cli-result/v1",
+ "verdict": "VALID",
+ "witnesses": {
+  "findings": [
+   "witness_receipt_absent"
+  ],
+  "receipts": [],
+  "status": "withheld"
+ }
+}
