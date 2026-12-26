@@ -596,7 +596,7 @@ func verifyOpening(op ReportOpening, audience string, ag AgreeBody) error {
 // reverses a payment leg the copy carries, of its signer's own book and the
 // under the refund's terms leg one is carried, and a remedy names a row of
 // the report. A row that a refund
-// states or is a remedy for, and every row for a named record of the
+// states or whose first remedy it is, and every row for a named record of the
 // terms, relied on it before this rule, with or without the leg it reverses,
 // and is not held to it.
 func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]BookRead, rows []ReportRow,
@@ -622,7 +622,7 @@ func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]Bo
 			if body.RemedyFor != nil && !slices.ContainsFunc(rows, func(r ReportRow) bool { return r.ID == body.RemedyFor.Row }) {
 				return fmt.Errorf("relied_on %s is a remedy for %q, which is no row of the report", leg.RecordID, body.RemedyFor.Row)
 			}
-			if body.Reverses == nil || (body.RemedyFor != nil && body.RemedyFor.Row == row.ID) {
+			if body.Reverses == nil || isFirstRemedyOf(leg, carried, sideOf, row) {
 				continue
 			}
 			bad := fmt.Errorf("the refund %s reverses %s, which this copy does not carry as a payment leg of the same side", leg.RecordID, body.Reverses.Digest)
@@ -634,7 +634,7 @@ func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]Bo
 			if !ok || paid == nil || paid.Reverses != nil || paid.RemedyFor != nil {
 				return bad
 			}
-			if ref := termsRefOf(pairs[leg.RecordID]); ref == "" || (ref != termsRefOf(pairs[target.RecordID]) && !replacedUnder(pairs, carried, leg, ref)) {
+			if ref := termsRefOf(pairs[leg.RecordID]); ref == "" || ref != termsRefOf(pairs[target.RecordID]) {
 				return bad
 			}
 		}
@@ -665,18 +665,20 @@ func isNamedRecord(leg BookRead, carried map[string]BookRead, rows []ReportRow, 
 	})
 }
 
-// replacedUnder says the copy carries a payment leg of refund's signer under
-// the terms leg ref that replaces an earlier one: the reversed leg may then be
-// an earlier observation of its payment, whatever terms that one names.
-func replacedUnder(pairs map[string]json.RawMessage, carried map[string]BookRead, refund BookRead, ref string) bool {
-	for _, leg := range carried {
-		body, ok := bodyOf[SettleBody](leg.Record.Body)
-		if ok && body != nil && body.Reverses == nil && body.RemedyFor == nil && body.Supersedes != nil &&
-			leg.KeyID == refund.KeyID && leg.LogID == refund.LogID && termsRefOf(pairs[leg.RecordID]) == ref {
-			return true
+// isFirstRemedyOf says leg is row's first remedy, which the row lists: of
+// the owing side, and no carried record of its book before it is a remedy for
+// the row.
+func isFirstRemedyOf(leg BookRead, carried map[string]BookRead, sideOf map[string]string, row ReportRow) bool {
+	if sideOf[leg.KeyID] != row.OwedBy || firstRemedy(1, func(int) Record { return leg.Record }, row.ID) != 0 {
+		return false
+	}
+	for _, other := range carried {
+		if other.KeyID == leg.KeyID && other.LogID == leg.LogID && other.Seq < leg.Seq &&
+			firstRemedy(1, func(int) Record { return other.Record }, row.ID) == 0 {
+			return false
 		}
 	}
-	return false
+	return true
 }
 
 // termsRefOf is the terms leg a book pair's settlement member answers, ""

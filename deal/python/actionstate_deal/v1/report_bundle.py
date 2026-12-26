@@ -27,7 +27,7 @@ from . import exact, gotime, rawjson
 from .check import check as _check_record, decode as _decode_record, digest as _record_digest
 from ..keys import commit_text
 from ..names import AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP
-from .names import ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_PROPOSE, TYPE_SETTLE
+from .names import ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE
 from .report import ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR
 from .report_verify import STAGE_REPORT, ReportRead, verify_report
 from .payment import _settlement_member
@@ -317,6 +317,20 @@ def _is_named_record(leg, carried: dict, rows: list, side_of: dict, named: dict 
     return False
 
 
+def _is_first_remedy(leg, carried: dict, side_of: dict, row: dict) -> bool:
+    """Whether leg is row's first remedy, which the row lists: of the owing
+    side, and no carried record of its book before it is a remedy for the row
+    (Go ``isFirstRemedyOf``)."""
+    def remedies(read) -> bool:
+        body = read.record.body if read.record.record_type in (TYPE_SETTLE, TYPE_PERFORM) else None
+        return body is not None and body["remedy_for"] is not None and body["remedy_for"]["row"] == row["id"]
+
+    if side_of.get(leg.key_id) != row["owed_by"] or not remedies(leg):
+        return False
+    return not any(o.key_id == leg.key_id and o.log_id == leg.log_id and o.seq < leg.seq and remedies(o)
+                   for o in carried.values())
+
+
 def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list, side_of: dict, named: dict | None) -> None:
     """The checks of the relied-on refunds and remedy payments, which the
     payment check read none of (actionstate#3473; Go
@@ -344,7 +358,7 @@ def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list, side_of: dict
             if remedy is not None and remedy["row"] not in ids:
                 raise _bad(f"relied_on {leg.record_id} is a remedy for {_go_quote(remedy['row'])}, "
                            f"which is no row of the report")
-            if body["reverses"] is None or (remedy is not None and remedy["row"] == row["id"]):
+            if body["reverses"] is None or _is_first_remedy(leg, carried, side_of, row):
                 continue
             refusal = (f"the refund {leg.record_id} reverses {body['reverses']['digest']}, "
                        f"which this copy does not carry as a payment leg of the same side")
@@ -355,15 +369,7 @@ def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list, side_of: dict
             if paid is None or paid["reverses"] is not None or paid["remedy_for"] is not None:
                 raise _bad(refusal)
             ref = terms_ref(leg.record_id)
-            # The reversed leg is under the refund's terms, or a payment leg
-            # under them replaces an earlier observation of its payment.
-            replaced_under = any(
-                c.record.record_type == TYPE_SETTLE and c.record.body["reverses"] is None
-                and c.record.body["remedy_for"] is None and c.record.body["supersedes"] is not None
-                and c.key_id == leg.key_id and c.log_id == leg.log_id
-                and terms_ref(c.record_id) == ref
-                for c in carried.values())
-            if ref == "" or (ref != terms_ref(target.record_id) and not replaced_under):
+            if ref == "" or ref != terms_ref(target.record_id):
                 raise _bad(refusal)
 
 

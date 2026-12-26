@@ -195,7 +195,7 @@ func refundBundleCases(t *testing.T) []bundleCase {
 	require.ErrorAs(t, err, &se)
 	bad := bundleCase{Name: "a-refund-without-the-payment-it-reverses", Report: hex.EncodeToString(p), Extension: extJSON(t, bx)}
 	bad.Want.Stage, bad.Want.Error = se.Stage, want
-	return append(append(append(cases, bad), earlierRefundCopies(t)...), laterMarkedRefundCase(t), otherTermsRefundCase(t))
+	return append(append(append(cases, bad), earlierRefundCopies(t)...), laterMarkedRefundCase(t), otherTermsRefundCase(t), secondRemedyRefundCase(t))
 }
 
 // An earlier release relies on a refund that is a row's first remedy, that
@@ -332,6 +332,54 @@ func otherTermsRefundCase(t *testing.T) bundleCase {
 	var se *StageError
 	require.ErrorAs(t, err, &se)
 	c := bundleCase{Name: "a-refund-of-a-payment-under-other-terms", Report: hex.EncodeToString(report), Extension: extJSON(t, bx)}
+	c.Want.Stage, c.Want.Error = se.Stage, want
+	return c
+}
+
+// A row lists only its first remedy: a second remedy refund is held to the
+// payment it reverses.
+func TestASecondRemedyRefundWithoutItsPaymentIsRefused(t *testing.T) {
+	secondRemedyRefundCase(t)
+}
+
+// secondRemedyRefundCase is that copy, as a shared vector.
+func secondRemedyRefundCase(t *testing.T) bundleCase {
+	t.Helper()
+	d := newBundleDeal(t)
+	back := func(value string) []byte {
+		return d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, d.excluded))),
+			RemedyFor: &RemedyFor{Row: "as_described"}}, d.payerMember("settled", value))
+	}
+	first, second := back("6000"), back("100")
+	d.buyer.receive(first, nil)
+	d.buyer.receive(second, nil)
+	_, err := d.buyer.recStampTick()
+	require.NoError(t, err)
+	r, _, x := d.bundle(t, keepCopy(d.at))
+	require.Contains(t, x.Book.ReliedOn, idOfPair(t, first))
+	require.NotContains(t, x.Book.ReliedOn, idOfPair(t, second))
+	bad := r
+	bad.Rows = slices.Clone(r.Rows)
+	for i := range bad.Rows {
+		if bad.Rows[i].ID == "as_described" {
+			bad.Rows[i].ReliedOn = append(slices.Clone(bad.Rows[i].ReliedOn), ReportSource{Record: idOfPair(t, second), Side: RoleSeller})
+		}
+	}
+	payload, err := ReportPayload(bad)
+	require.NoError(t, err)
+	report := sealReport(t, "buyer", payload, "")
+	sealed, err := VerifyReport(report, x.Book.Agreement)
+	require.NoError(t, err)
+	bx := x
+	bx.SealedReport = sealed.CapsuleID
+	bx.Book.ReliedOn = maps.Clone(x.Book.ReliedOn)
+	bx.Book.ReliedOn[idOfPair(t, second)] = second
+	const want = "as a payment leg of the same side"
+	_, err = VerifyReportBundle(report, extJSON(t, bx))
+	require.ErrorContains(t, err, want)
+	var se *StageError
+	require.ErrorAs(t, err, &se)
+	c := bundleCase{Name: "a-second-remedy-refund-without-the-leg-it-reverses", Report: hex.EncodeToString(report), Extension: extJSON(t, bx)}
 	c.Want.Stage, c.Want.Error = se.Stage, want
 	return c
 }

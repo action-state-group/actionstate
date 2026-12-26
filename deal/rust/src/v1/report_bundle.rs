@@ -553,6 +553,27 @@ fn is_named_record(
     })
 }
 
+/// Whether `leg` is `row`'s first remedy, which the row lists: of the owing
+/// side, and no carried record of its book before it is a remedy for the row
+/// (Go `isFirstRemedyOf`).
+fn is_first_remedy(
+    leg: &BookRead,
+    carried: &BTreeMap<String, (BookRead, String)>,
+    side_of: &BTreeMap<String, &str>,
+    row: &ReportRow,
+) -> bool {
+    let remedies = |read: &BookRead| match &read.record.body {
+        Body::Settle(s) => s.remedy_for.as_ref().is_some_and(|r| r.row == row.id),
+        Body::Perform(p) => p.remedy_for.as_ref().is_some_and(|r| r.row == row.id),
+        _ => false,
+    };
+    side_of.get(&leg.key_id).copied() == Some(row.owed_by.as_str())
+        && remedies(leg)
+        && !carried.values().any(|(o, _)| {
+            o.key_id == leg.key_id && o.log_id == leg.log_id && o.seq < leg.seq && remedies(o)
+        })
+}
+
 /// The checks of the relied-on refunds and remedy payments, which the payment
 /// check read none of (actionstate#3473; Go `verifyUncheckedLegs`): a refund
 /// reverses a payment leg the copy carries, of its signer's own book and the
@@ -594,7 +615,7 @@ fn verify_unchecked_legs(
             let Some(reverses) = &body.reverses else {
                 continue;
             };
-            if body.remedy_for.as_ref().is_some_and(|r| r.row == row.id) {
+            if is_first_remedy(leg, carried, side_of, row) {
                 continue;
             }
             let refused = || {
@@ -613,15 +634,7 @@ fn verify_unchecked_legs(
                 Body::Settle(t) if t.reverses.is_none() && t.remedy_for.is_none() => {}
                 _ => return Err(refused()),
             }
-            // The reversed leg is under the refund's terms, or a payment leg
-            // under them replaces an earlier observation of its payment.
-            let replaced_under = carried.values().any(|(c, c_ref)| {
-                matches!(&c.record.body, Body::Settle(s) if s.reverses.is_none() && s.remedy_for.is_none() && s.supersedes.is_some())
-                    && c.key_id == leg.key_id
-                    && c.log_id == leg.log_id
-                    && c_ref == terms_ref
-            });
-            if terms_ref.is_empty() || (terms_ref != paid_ref && !replaced_under) {
+            if terms_ref.is_empty() || terms_ref != paid_ref {
                 return Err(refused());
             }
         }
