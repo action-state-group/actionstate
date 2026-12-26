@@ -5,6 +5,7 @@
 //! seal context, the seal-time deal_id rule); each negative is refused by
 //! its check at its stage, with its text past the schema stage.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -488,6 +489,66 @@ fn sent_message_vectors() {
             Some(p) => v1::verify_sent(&serde_json::to_vec(p).unwrap(), None).map(|_| ()),
             None => v1::check(&serde_json::to_vec(&c["record"]).unwrap()),
         };
+        if c["valid"].as_bool().unwrap() {
+            got.unwrap_or_else(|e| panic!("{name}: {e}"));
+        } else {
+            let err = got.expect_err(name);
+            assert_eq!(
+                err.stage().map(|s| s.stage),
+                c["stage"].as_str(),
+                "{name}: {err}"
+            );
+        }
+    }
+}
+
+/// The sharing term (actionstate#3416): what an ask is inside, which asks are
+/// replays, and the records that carry the term.
+#[test]
+fn sharing_vectors() {
+    let v = read(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/sharing/vectors.json"),
+    );
+    let strings =
+        |x: &serde_json::Value| -> Vec<String> { serde_json::from_value(x.clone()).unwrap() };
+    for c in v["match"].as_array().unwrap() {
+        let input = &c["input"];
+        let sharing: Vec<v1::SharingEntry> =
+            serde_json::from_value(input["offer"]["sharing"].clone()).unwrap();
+        let named: BTreeMap<String, v1::Named> =
+            serde_json::from_value(input["offer"]["terms_rows"]["named"].clone()).unwrap();
+        let happened: BTreeMap<String, String> =
+            serde_json::from_value(input["named"].clone()).unwrap();
+        let ask: v1::AskBody = serde_json::from_value(input["ask"].clone()).unwrap();
+        let got = v1::match_ask(&v1::SharedAsk {
+            deal_id: input["deal_id"].as_str().unwrap(),
+            sharing: &sharing,
+            named: &named,
+            counterparty: input["counterparty"].as_str().unwrap(),
+            adjudicator: input["adjudicator"].as_str().unwrap(),
+            ask: &ask,
+            at: input["at"].as_str().unwrap(),
+            request: input["request"].as_str().unwrap().as_bytes(),
+            happened: &happened,
+        });
+        let (name, want) = (c["name"].as_str().unwrap(), &c["want"]);
+        assert_eq!(got.result, want["result"].as_str().unwrap(), "{name}");
+        assert_eq!(got.rows, strings(&want["rows"]), "{name}");
+        assert_eq!(
+            got.unchecked_rows,
+            strings(&want["unchecked_rows"]),
+            "{name}"
+        );
+        assert_eq!(got.reason, want["reason"].as_str().unwrap(), "{name}");
+    }
+    for c in v["distinct"].as_array().unwrap() {
+        let asks: Vec<v1::AskBody> = serde_json::from_value(c["asks"].clone()).unwrap();
+        let want: Vec<usize> = serde_json::from_value(c["want"].clone()).unwrap();
+        assert_eq!(v1::distinct_asks(&asks), want, "{}", c["name"]);
+    }
+    for c in v["records"].as_array().unwrap() {
+        let name = c["name"].as_str().unwrap();
+        let got = v1::check(&serde_json::to_vec(&c["record"]).unwrap());
         if c["valid"].as_bool().unwrap() {
             got.unwrap_or_else(|e| panic!("{name}: {e}"));
         } else {

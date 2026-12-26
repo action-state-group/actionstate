@@ -513,6 +513,7 @@ func rowsAndDisputes(v xdealv1.StatusValue, at string, stamps map[uint64]string,
 // rowsAndDisputesFor is rowsAndDisputes that also fills each dispute's answer
 // when eight (a /8 card, SH §17.1).
 func rowsAndDisputesFor(v xdealv1.StatusValue, at string, stamps map[uint64]string, six, seven, eight bool) ([]standardhistory.Row, []standardhistory.Dispute, error) {
+	v = countedRows(v)
 	rows := make([]standardhistory.Row, 0, len(v.Rows))
 	inputs := make([]rowstatus.Input, 0, len(v.Rows))
 	kinds := make(map[string]string, len(v.Rows))
@@ -686,6 +687,23 @@ func finality7(v xdealv1.StatusValue, inputs []rowstatus.Input, d xdealv1.Status
 		return xdealv1.RulingFinality(true, sr.ChallengeBy, made, at)
 	}
 	return "", fmt.Errorf("a dispute names row %s, which the status value does not have", d.Row)
+}
+
+// countedRows is v without its sharing rows and their disputes, which a
+// history card does not count (#3416).
+func countedRows(v xdealv1.StatusValue) xdealv1.StatusValue {
+	sharing := map[string]bool{}
+	for _, r := range v.Rows {
+		if r.Kind == xdealv1.RowKindSharing {
+			sharing[r.ID] = true
+		}
+	}
+	if len(sharing) == 0 {
+		return v
+	}
+	v.Rows = slices.DeleteFunc(slices.Clone(v.Rows), func(r xdealv1.StatusRow) bool { return sharing[r.ID] })
+	v.Disputes = slices.DeleteFunc(slices.Clone(v.Disputes), func(d xdealv1.StatusDispute) bool { return sharing[d.Row] })
+	return v
 }
 
 // rowKind6 is a row's /6 kind (SH §15.1): the kind its agreed row states,

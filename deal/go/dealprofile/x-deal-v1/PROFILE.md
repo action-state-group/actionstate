@@ -175,10 +175,10 @@ A **statement item** is `{"row", "value", "remedy"?}`; `value` is `met`, `not_me
 **`propose`.** `role` (the offerer's), `to` (the key the offer is addressed to, or `null` for a
 counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `stated_at`,
 `agree_by`, `terms_rows`, `adjudicator` (or `null`), `forums`, `witnesses`, `ask`, `profiles`,
-`listing_digest`, and the OPTIONAL `conversation`, `messages` and `replaces` (below).
+`listing_digest`, and the OPTIONAL `conversation`, `messages`, `replaces` and `sharing` (below).
 
 - `terms_rows` holds `rows` and `named`. A row id is given once. A row MAY carry `kind`, one of
-  `delivery`, `condition`, `warranty`, `payment` or `other`: what the row is about (AAC
+  `delivery`, `condition`, `warranty`, `payment`, `other` or `sharing` (below): what the row is about (AAC
   standard-history-v0 §15.1). It is part of the row, so the rows digest covers it and the
   agreement fixes it; a row without it reads as `not_stated`, which a card counts. A date is an instant (`at`) or
   hangs on a named record (`after`, with `seconds`), and a named record a row hangs on MUST be in
@@ -219,11 +219,47 @@ of the holder's journal, with no count. It does not say the set was complete. A 
 each member's shape only: nothing here checks a link to the message it names, computes a root or
 checks a line against one, and no verifier or page states anything from these members yet.
 
-**Two releases.** This revision lets a reader take these members; no tool of this release writes
+**Two releases.** This revision lets a reader take these members, the sharing term and an ask's new members; no tool of this release writes
 them. Once a release writes them, every offer and agreement it writes differs from today's even
 with no message (`conversation`, `journal_pin`), and a reader of an earlier release refuses such a
 record by name, at the schema, whole: the older side cannot take the offer or agreement until it
 upgrades. So the reading release ships before the writing one.
+
+**The sharing term** (actionstate#3416). `sharing`, on an offer, says who may ask for which of
+the deal's records, until when. Each entry is `{"row", "who", "what", "until"}`. `row` is a
+terms row of kind `sharing`, whose `owed_by` is the side that shares: each entry has its own row
+and each such row its entry, so two sides that both share have two. `who` is a role
+(`{"role"}`) or an Ed25519 key (`{"key_id"}`). `what` names at least one of `deal_book`,
+`signed_messages` and `signed_inputs`; a side's private records are not among them. `until` is a
+row date: a fixed time, or `seconds` after a named record. A date after a named record counts
+from that record's time; while the record has not been made, and when it was made after the
+latest date `named` states for it, it counts from that latest date, so an entry does not stay
+open for want of an event. The agreement fixes the term with the offer it cites. "Not met" is a
+statement on the entry's row, as on any row. A history card counts no `sharing` row and no
+dispute of one.
+
+**An ask the holder received.** `to` is `holder`, `asker` (`role`, `key_id`, or both) says who
+asked, `term` (`{"row"}`, OPTIONAL) is the entry the asker or holder cites, and `signature`
+(OPTIONAL) is the asker's Ed25519 signature over the bytes `x-deal-v1/ask/v1`, a zero byte and
+the request digest in lowercase hex. The request document is unchanged and names the deal in
+its subject, so a signature cannot be moved to another deal. A reader decides what an ask is
+inside from the entries, never from `term`: the request's bytes hash to `request`, its subject
+is this deal, its derivation is one of `deal_shared_book/1` (`deal_book`),
+`deal_shared_messages/1` (`signed_messages`) or `deal_shared_inputs/1` (`signed_inputs`), and an
+entry gives that thing to that asker at the ask record's time. The result is one of:
+
+- `inside`: an entry covers an asker that is checked. A role with a key (the counterparty, whose
+  key the agreement names, or a key the entry names) is that asker only with its signature; the
+  adjudicator is recognised as for any request. Only these rows can be stated `not_met` on the ask.
+- `unchecked`: entries cover it only for a role nothing checks. The holder's agent does not
+  answer such an ask without asking its person.
+- `outside`: with the reason. A missing or wrong signature from a role with a key is
+  `request_unauthenticated`: the holder refuses with that reason, and no row is stated
+  `not_met` on the ask.
+
+The request document need hold no time or nonce, so the same request can be sent again: asks
+of the same asker (its key, else its role) with the same request digest are one ask. Two keys
+that sign one request are two asks.
 
 **`agree`, kinds `decline` and `cancellation`.** `offer`, the digest ref of the offer it answers
 or withdraws; on a decline only, `reason` (`not_selected` or `other`); `reason_commitment`, a
@@ -434,7 +470,8 @@ passed at `T`, when the dispute has no time, or when the dispute was withdrawn w
 withdrawal (a withdrawal after the window, or with no time); otherwise `waiting`.
 
 **`ask`, `answer`.** `ask` holds `request` (the digest ref of the library's request document) and
-`to` (`counterparty` or `adjudicator`); `answer` holds `request`, `outcome` (`evidence`,
+`to` (`counterparty` or `adjudicator`; `holder` on an ask the holder received, section 5, "An ask
+the holder received"); `answer` holds `request`, `outcome` (`evidence`,
 `refusal` or `absence`) and `answer` (the digest ref of the library's answer document).
 
 **`admit`.** `outcome` (`GO`, `ASK`, `LIMIT` or `NO`), `tier`, `rows`, `asks`, `pack_digest`,

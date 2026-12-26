@@ -16,7 +16,9 @@ use std::sync::OnceLock;
 use boon::{Compiler, InstanceToken, SchemaIndex, Schemas, ValidationError};
 use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
+use super::gotime;
 use super::names::*;
 use super::record::{decode_value, Body, Record};
 use super::types::*;
@@ -493,8 +495,13 @@ fn check_body(r: &Record) -> Result<(), Error> {
                 ));
             }
             check_messages(&body.messages)?;
+            check_sharing(
+                body.sharing.as_deref().unwrap_or_default(),
+                &body.terms_rows,
+            )?;
             check_rows(&body.terms_rows)
         }
+        Body::Ask(body) => check_ask(body),
         Body::Agree(body) => {
             check_messages(&body.messages)?;
             check_witnesses(body.witness_list())?;
@@ -633,6 +640,224 @@ fn check_witnesses(ws: &[Witness]) -> Result<(), Error> {
 pub(crate) fn witness_keys(ws: &[Witness]) -> Vec<&str> {
     let mut out: Vec<&str> = ws.iter().map(|w| w.key_id.as_str()).collect();
     out.sort_unstable();
+    out
+}
+
+fn check_sharing(entries: &[SharingEntry], tr: &TermsRows) -> Result<(), Error> {
+    let mut rows: BTreeSet<&str> = tr
+        .rows
+        .iter()
+        .filter(|r| r.kind == ROW_KIND_SHARING)
+        .map(|r| r.id.as_str())
+        .collect();
+    for e in entries {
+        if !rows.remove(e.row.as_str()) {
+            return Err(bad(format!(
+                "a sharing entry names a row of kind sharing that has no other entry: {}",
+                e.row
+            )));
+        }
+        if e.who.role.is_empty() == e.who.key_id.is_empty() {
+            return Err(bad(
+                "a sharing entry names a role or a key, one of them".into()
+            ));
+        }
+        if !e.until.after.is_empty() && !tr.named.contains_key(&e.until.after) {
+            return Err(bad(format!(
+                "a sharing entry hangs on {}, which is not named",
+                e.until.after
+            )));
+        }
+    }
+    if !rows.is_empty() {
+        return Err(bad("every row of kind sharing has its entry".into()));
+    }
+    Ok(())
+}
+
+fn check_ask(body: &AskBody) -> Result<(), Error> {
+    let received = body.term.is_some() || body.asker.is_some() || !body.signature.is_empty();
+    if received != (body.to == ASK_TO_HOLDER) || (received && body.asker.is_none()) {
+        return Err(bad(
+            "an ask the holder received, and only it, carries to holder with its asker".into(),
+        ));
+    }
+    if let Some(a) = &body.asker {
+        if a.role.is_empty() && a.key_id.is_empty() {
+            return Err(bad("an asker names a role or a key".into()));
+        }
+        if !body.signature.is_empty() && a.key_id.is_empty() {
+            return Err(bad("a signature goes with the asker's key".into()));
+        }
+    }
+    Ok(())
+}
+
+/// What an asker's key signs: the domain, a zero byte and the request digest
+/// in lowercase hex.
+pub fn ask_signing_bytes(request_digest: &str) -> Vec<u8> {
+    [
+        ASK_SIGNATURE_DOMAIN.as_bytes(),
+        &[0],
+        request_digest.as_bytes(),
+    ]
+    .concat()
+}
+
+/// What [`match_ask`] reads.
+pub struct SharedAsk<'a> {
+    pub deal_id: &'a str,
+    /// The agreed offer's sharing term and named records.
+    pub sharing: &'a [SharingEntry],
+    pub named: &'a BTreeMap<String, Named>,
+    /// The keys the agreement names, "" when it names none.
+    pub counterparty: &'a str,
+    pub adjudicator: &'a str,
+    pub ask: &'a AskBody,
+    /// The ask record's time.
+    pub at: &'a str,
+    /// The request document's bytes.
+    pub request: &'a [u8],
+    /// The times of the named records that have happened.
+    pub happened: &'a BTreeMap<String, String>,
+}
+
+/// What an ask is inside: only `rows` can be stated not met on it, and the
+/// holder's agent does not answer on `unchecked_rows` without its person.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AskMatch {
+    pub result: &'static str,
+    pub rows: Vec<String>,
+    pub unchecked_rows: Vec<String>,
+    pub reason: &'static str,
+}
+
+fn signed_by(key: &str, signature: &str, digest: &str) -> bool {
+    use agent_action_capsule::cosekey::{verify, Key, ALG_EDDSA, KTY_OKP};
+    let (Ok(public), Ok(signature)) = (hex::decode(key), hex::decode(signature)) else {
+        return false;
+    };
+    let key = Key {
+        kty: KTY_OKP,
+        alg: 0,
+        crv: 6,
+        public,
+    };
+    verify(&key, ALG_EDDSA, &ask_signing_bytes(digest), &signature)
+}
+
+fn still_open(a: &SharedAsk, until: &Date) -> bool {
+    let limit = if until.after.is_empty() {
+        gotime::parse(&until.at).map(|t| t.0)
+    } else {
+        let latest = a.named.get(&until.after).map_or("", |n| n.latest.as_str());
+        let start = match a.happened.get(&until.after) {
+            Some(t) if t.as_str() <= latest => t.as_str(),
+            _ => latest,
+        };
+        gotime::parse(start).map(|t| t.0 + until.seconds.unwrap_or(0))
+    };
+    matches!((gotime::parse(a.at), limit), (Ok(at), Ok(end)) if at.0 <= end)
+}
+
+/// What an ask is inside (Go `MatchAsk`).
+pub fn match_ask(a: &SharedAsk) -> AskMatch {
+    let outside = |reason| AskMatch {
+        result: ASK_OUTSIDE,
+        reason,
+        ..AskMatch::default()
+    };
+    let digest = hex::encode(Sha256::digest(a.request));
+    let req: Option<Value> = check_text(a.request)
+        .ok()
+        .and_then(|()| serde_json::from_slice(a.request).ok());
+    let Some(req) = req.filter(|_| digest == a.ask.request.digest) else {
+        return outside("request_mismatch");
+    };
+    if a.deal_id.is_empty() || req["subject"]["correlation"].as_str() != Some(a.deal_id) {
+        return outside("no_such_subject");
+    }
+    let what = match req["derivation"].as_str() {
+        Some("deal_shared_book/1") => SHARE_DEAL_BOOK,
+        Some("deal_shared_messages/1") => SHARE_SIGNED_MESSAGES,
+        Some("deal_shared_inputs/1") => SHARE_SIGNED_INPUTS,
+        _ => return outside("derivation_unsupported"),
+    };
+    let asker = a.ask.asker.clone().unwrap_or_default();
+    let signed = signed_by(&asker.key_id, &a.ask.signature, &digest);
+    let mut out = outside("");
+    let (mut unauthenticated, mut expired) = (false, false);
+    for e in a.sharing {
+        if !e.what.iter().any(|w| w == what) {
+            continue;
+        }
+        let mut key = e.who.key_id.as_str();
+        let mut unchecked = false;
+        if key.is_empty() {
+            if asker.role != e.who.role {
+                continue;
+            }
+            match e.who.role.as_str() {
+                ASKER_ADJUDICATOR => {
+                    if a.adjudicator.is_empty()
+                        || (!asker.key_id.is_empty() && asker.key_id != a.adjudicator)
+                    {
+                        continue;
+                    }
+                }
+                ASKER_COUNTERPARTY => {
+                    key = a.counterparty;
+                    unchecked = key.is_empty();
+                }
+                _ => unchecked = true,
+            }
+        } else if asker.key_id != key {
+            continue;
+        }
+        if !key.is_empty() && (asker.key_id != key || !signed) {
+            unauthenticated = true;
+            continue;
+        }
+        if !still_open(a, &e.until) {
+            expired = true;
+            continue;
+        }
+        if unchecked {
+            out.unchecked_rows.push(e.row.clone());
+        } else {
+            out.rows.push(e.row.clone());
+        }
+    }
+    if !out.rows.is_empty() {
+        out.result = ASK_INSIDE;
+    } else if !out.unchecked_rows.is_empty() {
+        out.result = ASK_UNCHECKED;
+    } else if unauthenticated {
+        out.reason = "request_unauthenticated";
+    } else if expired {
+        out.reason = "expired";
+    } else {
+        out.reason = "not_covered";
+    }
+    out
+}
+
+/// The indices of the asks that are not a replay of an earlier one: the same
+/// asker (its key, else its role) with the same request digest.
+pub fn distinct_asks(asks: &[AskBody]) -> Vec<usize> {
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::new();
+    for (i, a) in asks.iter().enumerate() {
+        let p = a.asker.clone().unwrap_or_default();
+        let role = if p.key_id.is_empty() {
+            p.role
+        } else {
+            String::new()
+        };
+        if seen.insert((p.key_id, role, a.request.digest.clone())) {
+            out.push(i);
+        }
+    }
     out
 }
 

@@ -44,11 +44,16 @@ func TestNotWrittenYet(t *testing.T) {
 		"an agreement's messages": xdealv1.AgreeBody{Messages: &xdealv1.Messages{}},
 		"an agreement's pin":      &xdealv1.AgreeBody{JournalPin: &xdealv1.JournalPin{}},
 		"a message":               &xdealv1.SentMessageBody{},
+		"a sharing term":          xdealv1.ProposeBody{Sharing: []xdealv1.SharingEntry{{}}},
+		"a sharing row":           xdealv1.ProposeBody{TermsRows: xdealv1.TermsRows{Rows: []xdealv1.Row{{Kind: xdealv1.RowKindSharing}}}},
+		"an ask received":         &xdealv1.AskBody{To: xdealv1.AskToHolder},
+		"an asker":                xdealv1.AskBody{Asker: &xdealv1.Party{Role: "carrier"}},
 	} {
 		assert.Error(t, notWrittenYet(body), name)
 	}
 	assert.NoError(t, notWrittenYet(xdealv1.ProposeBody{}))
 	assert.NoError(t, notWrittenYet(&xdealv1.AgreeBody{}))
+	assert.NoError(t, notWrittenYet(&xdealv1.AskBody{To: "counterparty"}))
 }
 
 // The deal-book writer refuses an agreement's new members.

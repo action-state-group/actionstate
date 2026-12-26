@@ -1453,6 +1453,35 @@
    {
     "name": "to",
     "type": "string"
+   },
+   {
+    "name": "term",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.AskTerm"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "asker",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.Party"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "signature",
+    "type": "string",
+    "omitzero": true
+   }
+  ],
+  "dealprofile/xdealv1.AskTerm": [
+   {
+    "name": "row",
+    "type": "string"
    }
   ],
   "dealprofile/xdealv1.Block": [
@@ -2004,6 +2033,18 @@
     "type": "string"
    }
   ],
+  "dealprofile/xdealv1.Party": [
+   {
+    "name": "role",
+    "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "key_id",
+    "type": "string",
+    "omitzero": true
+   }
+  ],
   "dealprofile/xdealv1.PaymentResult": [
    {
     "name": "check",
@@ -2211,6 +2252,15 @@
     "type": {
      "ptr": {
       "struct": "dealprofile.Ref"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "sharing",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.SharingEntry"
      }
     },
     "omitzero": true
@@ -3022,6 +3072,30 @@
     "name": "rail",
     "type": "string",
     "omitzero": true
+   }
+  ],
+  "dealprofile/xdealv1.SharingEntry": [
+   {
+    "name": "row",
+    "type": "string"
+   },
+   {
+    "name": "who",
+    "type": {
+     "struct": "dealprofile/xdealv1.Party"
+    }
+   },
+   {
+    "name": "what",
+    "type": {
+     "slice": "string"
+    }
+   },
+   {
+    "name": "until",
+    "type": {
+     "struct": "dealprofile/xdealv1.Date"
+    }
    }
   ],
   "dealprofile/xdealv1.StartResult": [

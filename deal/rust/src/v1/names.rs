@@ -118,3 +118,17 @@ pub const CHOICE_CONFIRM: &str = "confirm_limits";
 // Forums (evidencebook#404; #482 Q4).
 pub const FORUM_AUTO_TWIN: &str = "auto:twin";
 pub const FORUM_AUTO_REF: &str = "auto:ref";
+
+/// The sharing term (actionstate#3416): the row kind an entry is tied to,
+/// what an entry may give, the recognised roles and the results of a match.
+pub const ROW_KIND_SHARING: &str = "sharing";
+pub const SHARE_DEAL_BOOK: &str = "deal_book";
+pub const SHARE_SIGNED_MESSAGES: &str = "signed_messages";
+pub const SHARE_SIGNED_INPUTS: &str = "signed_inputs";
+pub const ASKER_ADJUDICATOR: &str = "adjudicator";
+pub const ASKER_COUNTERPARTY: &str = "counterparty";
+pub const ASK_TO_HOLDER: &str = "holder";
+pub const ASK_SIGNATURE_DOMAIN: &str = "x-deal-v1/ask/v1";
+pub const ASK_INSIDE: &str = "inside";
+pub const ASK_UNCHECKED: &str = "unchecked";
+pub const ASK_OUTSIDE: &str = "outside";

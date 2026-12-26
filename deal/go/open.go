@@ -21,18 +21,23 @@ func notWrittenYet(body xdealv1.Body) error {
 	refused := false
 	switch b := body.(type) {
 	case xdealv1.ProposeBody:
-		refused = b.Conversation != "" || b.Messages != nil || b.Replaces != nil
+		refused = b.Conversation != "" || b.Messages != nil || b.Replaces != nil || b.Sharing != nil ||
+			slices.ContainsFunc(b.TermsRows.Rows, func(r xdealv1.Row) bool { return r.Kind == xdealv1.RowKindSharing })
 	case *xdealv1.ProposeBody:
 		return notWrittenYet(*b)
 	case xdealv1.AgreeBody:
 		refused = b.Messages != nil || b.JournalPin != nil
 	case *xdealv1.AgreeBody:
 		return notWrittenYet(*b)
+	case xdealv1.AskBody:
+		refused = b.Term != nil || b.Asker != nil || b.Signature != "" || b.To == xdealv1.AskToHolder
+	case *xdealv1.AskBody:
+		return notWrittenYet(*b)
 	case xdealv1.SentMessageBody, *xdealv1.SentMessageBody:
 		refused = true
 	}
 	if refused {
-		return inputError("conversation, messages, replaces, journal_pin and sent_message are not written by this release")
+		return inputError("conversation, messages, replaces, journal_pin, sent_message and the sharing term are not written by this release")
 	}
 	return nil
 }

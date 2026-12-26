@@ -60,6 +60,24 @@ def record_types() -> list[str]:
     return list(_RECORD_TYPES)
 
 
+# The sharing term (actionstate#3416).
+ROW_KIND_SHARING = "sharing"
+SHARE_DEAL_BOOK = "deal_book"
+SHARE_SIGNED_MESSAGES = "signed_messages"
+SHARE_SIGNED_INPUTS = "signed_inputs"
+ASKER_ADJUDICATOR = "adjudicator"
+ASKER_COUNTERPARTY = "counterparty"
+ASK_TO_HOLDER = "holder"
+ASK_SIGNATURE_DOMAIN = b"x-deal-v1/ask/v1"
+SHARE_DERIVATIONS = {
+    "deal_shared_book/1": SHARE_DEAL_BOOK,
+    "deal_shared_messages/1": SHARE_SIGNED_MESSAGES,
+    "deal_shared_inputs/1": SHARE_SIGNED_INPUTS,
+}
+ASK_INSIDE = "inside"
+ASK_UNCHECKED = "unchecked"
+ASK_OUTSIDE = "outside"
+
 KIND_AGREEMENT = "agreement"
 KIND_DECLINE = "decline"
 KIND_CANCELLATION = "cancellation"

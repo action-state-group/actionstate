@@ -9,6 +9,7 @@ a JCS failure carries the Python JCS implementation's text.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import dataclass
@@ -16,15 +17,18 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from agent_action_capsule import cosekey
 from agent_action_capsule.canonical import jcs, json_digest, loads_bounded
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 from ..check import StageError, _Float, _float, _go_quote, _go_v, _leaves, _refuse_constant
-from . import gotypes
+from . import gotime, gotypes
 from ..re2 import go_patterns as _go_patterns
 from .gotypes import ABSENT, GoTypeError
 from .names import (
+    ASK_INSIDE, ASK_OUTSIDE, ASK_SIGNATURE_DOMAIN, ASK_TO_HOLDER, ASK_UNCHECKED, ASKER_ADJUDICATOR,
+    ASKER_COUNTERPARTY, ROW_KIND_SHARING, SHARE_DERIVATIONS,
     CANONICALIZATION, CHOICE_CONFIRM, DIGEST_ALG, KIND_AGREEMENT, KIND_DISPUTE, PROFILE, RECORD_REF,
     SIDE_ACCEPTOR, SIDE_OFFERER, TYPE_ADMIT, TYPE_AGENT_MOVE, TYPE_AGREE, TYPE_ANSWER, TYPE_APPROVAL, TYPE_ASK,
     TYPE_SENT_MESSAGE, TYPE_CHECK, TYPE_CLAIM, TYPE_COUNTERPARTY_PROFILE, TYPE_DETAIL_CHANGE, TYPE_DISCLOSURE, TYPE_DISPUTE,
@@ -463,7 +467,10 @@ def _check_body(r: Record) -> None:
         if body["messages"] is not None and body["conversation"] == "":
             raise _err(STAGE_RECORD, "an offer that names messages carries their conversation")
         _check_messages(body["messages"])
+        _check_sharing(body.get("sharing") or [], body["terms_rows"])
         _check_rows(body["terms_rows"])
+    elif t == TYPE_ASK:
+        _check_ask(body)
     elif t == TYPE_AGREE:
         _check_messages(body["messages"])
         _check_witnesses(body["witnesses"])
@@ -575,6 +582,150 @@ def _check_rows(tr: dict) -> None:
         for d in (row["due"], row["window_end"]):
             if d["after"] != "" and d["after"] not in named:
                 raise _err(STAGE_RECORD, f"row {row['id']} hangs on {d['after']}, which is not named")
+
+
+# -- the sharing term (actionstate#3416), as Go's sharing.go -------------------------
+
+
+def _check_sharing(entries: list, tr: dict) -> None:
+    rows = {r["id"] for r in tr["rows"] or () if r["kind"] == ROW_KIND_SHARING}
+    named = tr["named"] or {}
+    for e in entries:
+        row, who, after = e["row"], e["who"], e["until"].get("after") or ""
+        if row not in rows:
+            raise _err(STAGE_RECORD, f"a sharing entry names a row of kind sharing that has no other entry: {row}")
+        rows.discard(row)
+        if bool(who.get("role")) == bool(who.get("key_id")):
+            raise _err(STAGE_RECORD, "a sharing entry names a role or a key, one of them")
+        if after and after not in named:
+            raise _err(STAGE_RECORD, f"a sharing entry hangs on {after}, which is not named")
+    if rows:
+        raise _err(STAGE_RECORD, "every row of kind sharing has its entry")
+
+
+def _check_ask(body: dict) -> None:
+    asker, signature = body.get("asker"), body.get("signature") or ""
+    received = bool(body.get("term") or asker or signature)
+    if received != (body["to"] == ASK_TO_HOLDER) or (received and not asker):
+        raise _err(STAGE_RECORD, "an ask the holder received, and only it, carries to holder with its asker")
+    if asker and not asker.get("role") and not asker.get("key_id"):
+        raise _err(STAGE_RECORD, "an asker names a role or a key")
+    if signature and not asker.get("key_id"):
+        raise _err(STAGE_RECORD, "a signature goes with the asker's key")
+
+
+def ask_signing_bytes(request_digest: str) -> bytes:
+    """What an asker's key signs: the domain, a zero byte and the request
+    digest in lowercase hex."""
+    return ASK_SIGNATURE_DOMAIN + b"\x00" + request_digest.encode()
+
+
+def _signed_by(key: str, signature: str, digest: str) -> bool:
+    try:
+        public, sig = bytes.fromhex(key), bytes.fromhex(signature)
+    except ValueError:
+        return False
+    return cosekey.verify(cosekey.Key(kty=cosekey.KTY_OKP, alg=0, crv=6, pub=public), cosekey.ALG_EDDSA,
+                          ask_signing_bytes(digest), sig)
+
+
+def _until(date: dict, named: dict, happened: dict, at: str) -> bool:
+    end = date.get("at") or ""
+    try:
+        if date.get("after"):
+            latest = (named.get(date["after"]) or {}).get("latest", "")
+            start = happened.get(date["after"])
+            if start is None or start > latest:
+                start = latest
+            limit = gotime.parse(start)[0] + (date.get("seconds") or 0)
+        else:
+            limit = gotime.parse(end)[0]
+        return gotime.parse(at)[0] <= limit
+    except ValueError:
+        return False
+
+
+def match_ask(*, deal_id: str, offer: dict, counterparty: str, adjudicator: str, ask: dict, at: str,
+              request: bytes, named: dict) -> dict:
+    """What an ask is inside (Go ``MatchAsk``): ``result`` is inside, unchecked
+    or outside; only ``rows`` can be stated not met on the ask, and the
+    holder's agent does not answer on ``unchecked_rows`` without its person."""
+
+    def outside(reason: str) -> dict:
+        return {"result": ASK_OUTSIDE, "rows": [], "unchecked_rows": [], "reason": reason}
+
+    digest = hashlib.sha256(request).hexdigest()
+    try:
+        _check_text(request)
+        req = loads_bounded(request.decode("utf-8"))
+    except (StageError, ValueError):
+        return outside("request_mismatch")
+    if digest != ask["request"]["digest"] or not isinstance(req, dict):
+        return outside("request_mismatch")
+    subject = req.get("subject")
+    if not deal_id or not isinstance(subject, dict) or subject.get("correlation") != deal_id:
+        return outside("no_such_subject")
+    derivation = req.get("derivation")
+    what = SHARE_DERIVATIONS.get(derivation) if isinstance(derivation, str) else None
+    if what is None:
+        return outside("derivation_unsupported")
+    asker = ask.get("asker") or {}
+    role, asked_key = asker.get("role") or "", asker.get("key_id") or ""
+    signed = _signed_by(asked_key, ask.get("signature") or "", digest)
+    rows: list[str] = []
+    unchecked_rows: list[str] = []
+    unauthenticated = expired = False
+    for e in offer.get("sharing") or ():
+        if what not in e["what"]:
+            continue
+        who = e["who"]
+        key, unchecked = who.get("key_id") or "", False
+        if not key:
+            if role != who.get("role"):
+                continue
+            if who["role"] == ASKER_ADJUDICATOR:
+                if not adjudicator or (asked_key and asked_key != adjudicator):
+                    continue
+            elif who["role"] == ASKER_COUNTERPARTY:
+                key, unchecked = counterparty, not counterparty
+            else:
+                unchecked = True
+        elif asked_key != key:
+            continue
+        if key and (asked_key != key or not signed):
+            unauthenticated = True
+            continue
+        if not _until(e["until"], offer["terms_rows"].get("named") or {}, named, at):
+            expired = True
+            continue
+        (unchecked_rows if unchecked else rows).append(e["row"])
+    out = {"result": ASK_OUTSIDE, "rows": rows, "unchecked_rows": unchecked_rows, "reason": ""}
+    if rows:
+        out["result"] = ASK_INSIDE
+    elif unchecked_rows:
+        out["result"] = ASK_UNCHECKED
+    elif unauthenticated:
+        out["reason"] = "request_unauthenticated"
+    elif expired:
+        out["reason"] = "expired"
+    else:
+        out["reason"] = "not_covered"
+    return out
+
+
+def distinct_asks(asks: list) -> list[int]:
+    """The indices of the asks that are not a replay of an earlier one: the
+    same asker (its key, else its role) with the same request digest."""
+    seen: set = set()
+    out = []
+    for i, a in enumerate(asks):
+        p = a.get("asker") or {}
+        key = p.get("key_id") or ""
+        k = (key, "" if key else p.get("role") or "", a["request"]["digest"])
+        if k not in seen:
+            seen.add(k)
+            out.append(i)
+    return out
 
 
 # -- the seal context ------------------------------------------------------------------

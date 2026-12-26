@@ -744,7 +744,8 @@
             "condition",
             "warranty",
             "payment",
-            "other"
+            "other",
+            "sharing"
           ],
           "description": "What the row is about, fixed at agreement (AAC standard-history §15.1). Absent: not stated."
         },
@@ -1001,6 +1002,31 @@
         "content_commitment": { "$ref": "#/$defs/hex64" }
       }
     },
+    "party": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "role": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+        "key_id": { "$ref": "#/$defs/hex64" }
+      }
+    },
+    "sharing": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["row", "who", "what", "until"],
+        "description": "One entry of the sharing term. The record check pairs entries with rows of kind sharing one to one and takes a role or a key, not both.",
+        "properties": {
+          "row": { "$ref": "#/$defs/row_id" },
+          "who": { "$ref": "#/$defs/party" },
+          "what": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["deal_book", "signed_messages", "signed_inputs"] } },
+          "until": { "$ref": "#/$defs/date" }
+        }
+      }
+    },
     "body_propose": {
       "type": "object",
       "additionalProperties": false,
@@ -1087,6 +1113,7 @@
         "conversation": { "$ref": "#/$defs/hex64" },
         "messages": { "$ref": "#/$defs/conversation_messages" },
         "replaces": { "$ref": "#/$defs/digest_ref" },
+        "sharing": { "$ref": "#/$defs/sharing" },
         "listing_digest": {
           "$ref": "#/$defs/hex64"
         },
@@ -1872,9 +1899,18 @@
         "to": {
           "enum": [
             "counterparty",
-            "adjudicator"
+            "adjudicator",
+            "holder"
           ]
-        }
+        },
+        "term": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["row"],
+          "properties": { "row": { "$ref": "#/$defs/row_id" } }
+        },
+        "asker": { "$ref": "#/$defs/party" },
+        "signature": { "type": "string", "pattern": "^[0-9a-f]{128}$" }
       }
     },
     "body_answer": {

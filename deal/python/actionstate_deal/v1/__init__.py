@@ -18,7 +18,8 @@ random inputs.
 from .check import (
     PLACEMENT_CASE_BOOK, PLACEMENT_DEAL_BOOK, PLACEMENT_JOURNAL, STAGE_AGREEMENT, STAGE_CANONICALIZATION,
     STAGE_DIGEST, STAGE_RECORD, STAGE_SCHEMA, Record, SealContext, StageError, check, check_agreement,
-    check_dispute, check_ruling, check_sealed, decode, digest, encode, placement_of, profile_schema, ref_to,
+    ask_signing_bytes, check_dispute, check_ruling, check_sealed, decode, digest, distinct_asks, encode, match_ask,
+    placement_of, profile_schema, ref_to,
     rows_digest,
 )
 from .gotypes import ABSENT, GoTypeError
