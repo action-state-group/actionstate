@@ -25,6 +25,11 @@ import (
 // one sealed or began, and never seals the same offer twice; once the offer
 // is delivered (MarkWritten), the same request makes a new offer.
 func (s *Store) Offer(ctx context.Context, body xdealv1.ProposeBody, request string) (Sent, error) {
+	// This release reads these members and writes none of them (PROFILE.md,
+	// "Two releases"): an earlier reader refuses a record that carries one.
+	if body.Conversation != "" || body.Messages != nil || body.Replaces != nil {
+		return Sent{}, inputError("conversation, messages and replaces are not written by this release")
+	}
 	var (
 		dealID  string
 		payload []byte

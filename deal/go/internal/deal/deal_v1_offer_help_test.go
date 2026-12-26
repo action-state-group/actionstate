@@ -55,11 +55,25 @@ func TestDealOfferRefusalPointsAtTheHelpThatNamesTheMembers(t *testing.T) {
 		if name == "stated_at" { // the store sets it from the clock (deal/open.go)
 			continue
 		}
+		// Read by this release, written by none of its tools (#3410): refused below.
+		if name == "conversation" || name == "messages" || name == "replaces" {
+			continue
+		}
 		if name == "counter_to" {
 			assert.Contains(t, help, "--counter-to")
 			continue
 		}
 		assert.Contains(t, help, name, "the help names every member of the offer input")
+	}
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
+	digest := strings.Repeat("a", 64)
+	for _, member := range []string{
+		`"conversation": "` + digest + `"`,
+		`"messages": {"sent": "` + digest + `", "seen": null}`,
+		`"replaces": {"type": "record", "digest_alg": null, "digest": "` + digest + `"}`,
+	} {
+		with := strings.Replace(v1OfferInput, `"role": "buyer",`, `"role": "buyer", `+member+`,`, 1)
+		assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, with)), "conversation", member)
 	}
 	for _, member := range []string{"price_minor", "deposit_minor", "handover", "conditions", "quantity"} {
 		assert.Contains(t, help, member, "the help names every member of terms")
