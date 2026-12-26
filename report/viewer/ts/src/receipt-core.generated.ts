@@ -7069,7 +7069,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var notes = own ? seq(model.held) : [];
     head.push(this.note(notes.length ? d.el("span", {}, [sealed, " · ", w(notes.length === 1 ? "deal.steps.notes.one" : "deal.steps.notes", { count: derivedNode(d, "length", notes.length, notes.map(function (h) { return h.at.src; })) })]) : sealed, { "data-step-count": "" }));
     // The place of the person's own words, at the top of the list, though no file carries them yet (#3401).
-    head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
+    // An adjudicator holds neither side's words, so nothing is said to be missing from them.
+    if (model.audience !== "adjudicator") head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
     // A file that holds one side's records says so once, at the top of the list (#3401).
     if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) head.push(this.note(w("deal.happened.one_book"), { "data-one-book": "" }));
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
@@ -7130,6 +7131,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return states.indexOf("differs") >= 0 ? "differs" : states.indexOf("absent") >= 0 ? "absent" : "agrees";
   }
   P.otherBookMark = function (model, step) {
+    // An adjudicator's copy names books by role (bookRows), and has no "other side".
+    if (model.audience === "adjudicator") return [];
     var d = this.d, out = [], state = otherBook(model, step), kind = vof(step.kind);
     if (state !== null) out.push(d.el("span", { class: "cv-rcpt-step__who", "data-step-other": state }, [w("deal.step.other_book." + state)]));
     // Where the other side signed nothing, its offer is one side's account of it, never a quotation (#3401).
@@ -9262,7 +9265,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b26e68ab88c7c06eb5020243992ea311f460c59ba2847e1013a9a566f695ab55",
+      "script_sha256": "ec44d6f455d9cc6f50968612f5f1f646f8c9921d65471b6d6f13c12007cc8b59",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9309,7 +9312,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "915f3707410c018e4be5e626b6d0c088af0a685f3e4b6ae3cb0e4907ac957c0e",
+      "script_sha256": "3fb06a110ab42eef1f4f43f5ee9c8037967120f5b4c5c5b1ed20b58f3cec59dc",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9355,7 +9358,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a646f0e653173522a7439a933da6c7c102d73b0318fa59f52fe1d9c41347a38c",
+      "script_sha256": "611d2e0090504f784fb7105a50c16a033111f6251ef28a18e9453cb4a4aabfff",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9403,7 +9406,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f8f69af95ff163573ac5006f9a49f3c27a9e972295ad6b9558c973cf8d48227e",
+      "script_sha256": "3634923df3d2bbda0921ae7418f7987186e99a776ca1f5e82cabf86169cedcc9",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9445,7 +9448,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "5b7765a7518bfdff7b37bf086b5f072f07dac05b6fb5c5fdab66c562a2c56d52",
+      "script_sha256": "3c209edf7c61b43867fc5865d2a220199cd2c72b0cac0fa14310f0ae49f40851",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

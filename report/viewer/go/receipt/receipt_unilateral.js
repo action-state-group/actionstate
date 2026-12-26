@@ -7065,7 +7065,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var notes = own ? seq(model.held) : [];
     head.push(this.note(notes.length ? d.el("span", {}, [sealed, " · ", w(notes.length === 1 ? "deal.steps.notes.one" : "deal.steps.notes", { count: derivedNode(d, "length", notes.length, notes.map(function (h) { return h.at.src; })) })]) : sealed, { "data-step-count": "" }));
     // The place of the person's own words, at the top of the list, though no file carries them yet (#3401).
-    head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
+    // An adjudicator holds neither side's words, so nothing is said to be missing from them.
+    if (model.audience !== "adjudicator") head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
     // A file that holds one side's records says so once, at the top of the list (#3401).
     if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) head.push(this.note(w("deal.happened.one_book"), { "data-one-book": "" }));
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
@@ -7126,6 +7127,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     return states.indexOf("differs") >= 0 ? "differs" : states.indexOf("absent") >= 0 ? "absent" : "agrees";
   }
   P.otherBookMark = function (model, step) {
+    // An adjudicator's copy names books by role (bookRows), and has no "other side".
+    if (model.audience === "adjudicator") return [];
     var d = this.d, out = [], state = otherBook(model, step), kind = vof(step.kind);
     if (state !== null) out.push(d.el("span", { class: "cv-rcpt-step__who", "data-step-other": state }, [w("deal.step.other_book." + state)]));
     // Where the other side signed nothing, its offer is one side's account of it, never a quotation (#3401).

@@ -155,3 +155,12 @@ describe("the buyer's limit, which the file does not hold", () => {
     }
   });
 });
+
+describe("an adjudicator's copy", () => {
+  it("says nothing about the holder's words or an other side", async () => {
+    const el = await page("view-model", "full-adjudicator-copy");
+    expect(
+      el.querySelectorAll("[data-own-words], [data-step-other]"),
+    ).toHaveLength(0);
+  });
+});
