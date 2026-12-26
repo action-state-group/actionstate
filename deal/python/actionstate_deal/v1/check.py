@@ -685,11 +685,22 @@ def match_ask(*, deal_id: str, offer: dict, counterparty: str, adjudicator: str,
         if not key:
             if role != who.get("role"):
                 continue
+            # The signature does not cover the role: a key counts for a role
+            # only when the agreement gives that role that key.
             if who["role"] == ASKER_ADJUDICATOR:
-                if not adjudicator or (asked_key and asked_key != adjudicator):
+                if asked_key and asked_key != adjudicator:
+                    unauthenticated = True
                     continue
-            elif who["role"] == ASKER_COUNTERPARTY:
+                if not adjudicator:
+                    continue
+            elif who["role"] in (ASKER_COUNTERPARTY, "seller" if holder == "buyer" else "buyer"):
                 key, unchecked = counterparty, not counterparty
+            elif who["role"] == holder:
+                # No asker holds the holder's own role.
+                if asked_key:
+                    unauthenticated = True
+                    continue
+                unchecked = True
             else:
                 unchecked = True
         elif asked_key != key:

@@ -252,6 +252,10 @@ by the holder's role are read: the other side's rows are its own to answer. The 
 - `inside`: an entry covers an asker that is checked. A role with a key (the counterparty, whose
   key the agreement names, or a key the entry names) is that asker only with its signature; the
   adjudicator is recognised as for any request. Only these rows can be stated `not_met` on the ask.
+  The signature does not cover the role the record names. A key counts for a role only when
+  the agreement gives that role that key: an asker that names the adjudicator, the holder's own
+  side or the other side with a key that is not that role's is `outside` with
+  `request_unauthenticated`.
 - `unchecked`: entries cover it only for a role nothing checks. The holder's agent does not
   answer such an ask without asking its person.
 - `outside`: with the reason. A missing or wrong signature from a role with a key is

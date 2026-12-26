@@ -168,13 +168,26 @@ func MatchAsk(a SharedAsk) AskMatch {
 			if asker.Role != e.Who.Role {
 				continue
 			}
+			// The signature does not cover the role: a key counts for a role
+			// only when the agreement gives that role that key.
 			switch e.Who.Role {
 			case AskerAdjudicator:
-				if a.Adjudicator == "" || asker.KeyID != "" && asker.KeyID != a.Adjudicator {
+				if asker.KeyID != "" && asker.KeyID != a.Adjudicator {
+					unauthenticated = true
 					continue
 				}
-			case AskerCounterparty:
+				if a.Adjudicator == "" {
+					continue
+				}
+			case AskerCounterparty, otherSide(a.Holder):
 				key, unchecked = a.Counterparty, a.Counterparty == ""
+			case a.Holder:
+				// No asker holds the holder's own role.
+				if asker.KeyID != "" {
+					unauthenticated = true
+					continue
+				}
+				unchecked = true
 			default:
 				unchecked = true
 			}
@@ -208,6 +221,14 @@ func MatchAsk(a SharedAsk) AskMatch {
 		out.Reason = AskNotCovered
 	}
 	return out
+}
+
+// otherSide is the role across from holder.
+func otherSide(holder string) string {
+	if holder == RoleBuyer {
+		return RoleSeller
+	}
+	return RoleBuyer
 }
 
 // signedBy reports that signature is key's Ed25519 signature of the ask.

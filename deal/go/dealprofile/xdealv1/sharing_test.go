@@ -132,6 +132,13 @@ func sharingCases(t *testing.T) sharingFile {
 		return func(in *sharingInput) { in.Named["delivery"] = at }
 	}
 
+	// entryFor gives the counterparty's entries to the role instead.
+	entryFor := func(role string) func(*sharingInput) {
+		return func(in *sharingInput) {
+			in.Offer = json.RawMessage(strings.ReplaceAll(string(in.Offer), `"role":"counterparty"`, `"role":"`+role+`"`))
+		}
+	}
+
 	f := sharingFile{Match: []sharingMatch{
 		match("the counterparty, signed", book, them, sign(seller, book), now, inside("s1")),
 		match("no signature", book, them, "", now, outside(AskUnauthenticated)),
@@ -162,6 +169,14 @@ func sharingCases(t *testing.T) sharingFile {
 			outside(AskEntryNoLongerHolds), delivered("2026-12-20T00:00:00Z")),
 		match("the other side's row is its own to answer", book, them, sign(seller, book), now, inside("s5"),
 			func(in *sharingInput) { in.Holder = "seller" }),
+		match("a signed key claiming the adjudicator's role", book, Party{Role: AskerAdjudicator, KeyID: pub(seller)}, sign(seller, book), now,
+			outside(AskUnauthenticated)),
+		match("a signed key claiming the holder's own side", book, Party{Role: "buyer", KeyID: pub(seller)}, sign(seller, book), now,
+			outside(AskUnauthenticated), entryFor("buyer")),
+		match("another key claiming the other side", book, Party{Role: "seller", KeyID: pub(other)}, sign(other, book), now,
+			outside(AskUnauthenticated), entryFor("seller")),
+		match("the other side by its name, signed", book, Party{Role: "seller", KeyID: pub(seller)}, sign(seller, book), now,
+			inside("s1"), entryFor("seller")),
 		match("a member spelled another way", `{"derivation":"deal_shared_book/1","subject":{"Correlation":"`+dealID+`"}}`, them, "", now,
 			outside(AskNoSuchSubject)),
 		match("a request that is not an object", `null`, them, "", now, outside(AskRequestMismatch)),

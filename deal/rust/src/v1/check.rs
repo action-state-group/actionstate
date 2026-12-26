@@ -810,17 +810,34 @@ pub fn match_ask(a: &SharedAsk) -> AskMatch {
             if asker.role != e.who.role {
                 continue;
             }
+            // The signature does not cover the role: a key counts for a role
+            // only when the agreement gives that role that key.
+            let other = if a.holder == "buyer" {
+                "seller"
+            } else {
+                "buyer"
+            };
             match e.who.role.as_str() {
                 ASKER_ADJUDICATOR => {
-                    if a.adjudicator.is_empty()
-                        || (!asker.key_id.is_empty() && asker.key_id != a.adjudicator)
-                    {
+                    if !asker.key_id.is_empty() && asker.key_id != a.adjudicator {
+                        unauthenticated = true;
+                        continue;
+                    }
+                    if a.adjudicator.is_empty() {
                         continue;
                     }
                 }
-                ASKER_COUNTERPARTY => {
+                role if role == ASKER_COUNTERPARTY || role == other => {
                     key = a.counterparty;
                     unchecked = key.is_empty();
+                }
+                role if role == a.holder => {
+                    // No asker holds the holder's own role.
+                    if !asker.key_id.is_empty() {
+                        unauthenticated = true;
+                        continue;
+                    }
+                    unchecked = true;
                 }
                 _ => unchecked = true,
             }
