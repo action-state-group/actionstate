@@ -473,7 +473,8 @@ that does not check against the other side's agreement (another adjudicator
 or forum), is refused. --answer also takes a claim's digest: a statement of the
 other side with a not_met row.
 
---reached-by says, on your own claim, how you reached the other side.
+--reached-by says, on your own claim, how you say you sent it to the other side;
+it is your statement, not proof that it arrived.
 --cancel-request is the buyer asking to cancel the placed order (run it once to
 see what it would seal, then again with --confirm after the person agrees), and
 --answer-cancel DIGEST=accepted or DIGEST=refused is the seller's answer to it.
@@ -545,7 +546,7 @@ func dealStatementCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal (required)")
-	cmd.Flags().StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable, required)")
+	cmd.Flags().StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable; required, except with --cancel-request or --answer-cancel)")
 	cmd.Flags().String("answer", "", "Answer the dispute or claim with this record digest (as deal receive printed it); an answer to a dispute states the disputed row only")
 	cmd.Flags().String("reached-by", "", reachedByUsage)
 	cmd.Flags().Bool("cancel-request", false, "Buyer: ask to cancel the placed order. It cancels and refunds nothing by itself; without --confirm it only shows what it would seal")
