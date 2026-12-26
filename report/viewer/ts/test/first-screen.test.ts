@@ -99,6 +99,18 @@ describe("a rule report's page (actionstate#3307)", () => {
     expect(full!.querySelector("[data-technical-details]")).not.toBeNull();
     expect(full!.querySelector(".cv-strip")).not.toBeNull();
     expect(evidence!.textContent).toContain("example-verifier check.json");
+    // The "Not met" count opens the fold and leads to what was not met.
+    const notMet = root.querySelector<HTMLAnchorElement>(
+      '.cv-first-counts li[data-bucket="not_met"] a',
+    )!;
+    const rows = full!.querySelectorAll<HTMLAnchorElement>(
+      "[data-core-counts] [data-failed-rows] a",
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(notMet.getAttribute("href")).toBe(rows[0]!.getAttribute("href"));
+    notMet.click();
+    expect((full as HTMLDetailsElement).open).toBe(true);
+    (full as HTMLDetailsElement).open = false;
     // The counts are the strip's own figures.
     const counts = [...root.querySelectorAll(".cv-first-counts strong")].map(
       (n) => n.textContent,

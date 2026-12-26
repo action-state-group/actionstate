@@ -6,6 +6,7 @@
  * browser colour scheme, with and without a host that declares one, and the real colours
  * of its body, its text and its summary row's seal status are read.
  */
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -90,6 +91,7 @@ describe.skipIf(executablePath === undefined)(
       });
       await context.setOffline(true);
       const tab = await context.newPage();
+      await tab.addInitScript(openFirstFold);
       await tab.goto(`file://${file}`);
       await tab.evaluate(
         () => (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,

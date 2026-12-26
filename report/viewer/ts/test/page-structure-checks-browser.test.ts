@@ -14,6 +14,7 @@
  * (the checks that must apply to it), so losing a marker is a failure.
  * Skipped where there is no Chromium.
  */
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -195,6 +196,7 @@ async function snapshotOf(
   await context.setOffline(true);
   try {
     const page = await context.newPage();
+    await page.addInitScript(openFirstFold);
     // The fixture's browser, as the acceptance test opens it (a capability-negative case).
     if (noWebCrypto)
       await page.addInitScript(() => {
@@ -793,6 +795,7 @@ describe.skipIf(executablePath === undefined)(
             });
             try {
               const page = await context.newPage();
+              await page.addInitScript(openFirstFold);
               await page.goto(`file://${file}`);
               await page.evaluate(
                 () =>
