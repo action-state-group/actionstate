@@ -1,0 +1,38 @@
+{
+  "fixture": "neg-statement-order-with-cancel-request",
+  "expect": "invalid",
+  "description": "a statement that commits to an order asks for no cancellation",
+  "base": "appendix-a/buyer-book/06-ruling-received.json",
+  "check": "record",
+  "expected_stage": "schema",
+  "expected_error_contains": "",
+  "record": {
+    "body": {
+      "cancel_request": true,
+      "order": {
+        "commitment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "protocol": "ucp"
+      },
+      "statements": []
+    },
+    "x-deal-v1": {
+      "agreement_ref": {
+        "digest": "02419989baf62fa35ddfc95b4bf8ee154aaebaf0da7f5b6a558317462b227c85",
+        "digest_alg": "SHA-256",
+        "type": "deal-record"
+      },
+      "at": "2026-11-13T12:00:00Z",
+      "canonicalization": "jcs",
+      "deal_id": "deal-6a1f0c93b27d4e58",
+      "prev": {
+        "digest": "bfccf26cee496120f814cc58c48b23acf695844c975983e006e7158d4c4e1c93",
+        "digest_alg": "SHA-256",
+        "type": "deal-record"
+      },
+      "profile": "x-deal-v1",
+      "record_type": "statement",
+      "seen": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e",
+      "seq": 6
+    }
+  }
+}

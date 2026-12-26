@@ -296,6 +296,13 @@ func negatives() []negative {
 		{name: "neg-statement-order-with-names", description: "a statement that commits to an order names no arrived record", base: nNames, check: "record",
 			stage: StageSchema, contains: "",
 			edit: func(_, b map[string]any) { set(b, "order", orderMember(strings.Repeat("a", 64))) }},
+		{name: "neg-statement-order-with-cancel-request", description: "a statement that commits to an order asks for no cancellation", base: nNames, check: "record",
+			stage: StageSchema, contains: "",
+			edit: func(_, b map[string]any) {
+				delete(b, "names")
+				set(b, "order", orderMember(strings.Repeat("a", 64)))
+				set(b, "cancel_request", true)
+			}},
 		{name: "neg-statement-order-with-rows", description: "a statement that commits to an order states no row", base: nNames, check: "record",
 			stage: StageSchema, contains: "",
 			edit: func(_, b map[string]any) {

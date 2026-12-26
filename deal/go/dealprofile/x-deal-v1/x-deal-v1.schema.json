@@ -1371,8 +1371,17 @@
             }
           },
           "not": {
-            "required": [
-              "names"
+            "anyOf": [
+              {
+                "required": [
+                  "names"
+                ]
+              },
+              {
+                "required": [
+                  "cancel_request"
+                ]
+              }
             ]
           }
         }
