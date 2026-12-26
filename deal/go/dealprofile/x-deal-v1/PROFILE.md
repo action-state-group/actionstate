@@ -87,7 +87,7 @@ digests.
 - REQUIRED on every deal-book record, on `ruling`, and on the journal records that serve one deal:
   `propose`, `agree` of every kind, the journal overlay's `check` and `verdict`, an `approval`
   that answers a verdict, an `ask` or `answer` between the two parties of a deal, and a journey
-  record sealed after its offer exists.
+  record sealed after its offer exists; and `disclosure_yes` (section 10, the dispute copy, proposed).
 - ABSENT on the journal records that predate or span deals: an `approval` whose choice is
   `confirm_limits`, `intent`, `admit`, an `ask` or `answer` of an admission, `sale`, `thread`,
   `thread_opened`, `sale_unpost`, `counterparty_profile`, `disclosure`, and a journey record
@@ -1173,6 +1173,41 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   checkpoint in a fact's evidence times a record only through that fact, so leaving out a fact or
   a receipt can make a time later, never earlier. The vectors are in
   `testdata/deal-v1/case-gather/`.
+
+### The dispute copy (`dispute`; proposed, actionstate#3542)
+
+Nothing reads or writes this yet. The Go, Python and Rust readers ship before anything writes it.
+The rules of this subsection are numbered so that each can be checked. For the `dispute` audience they replace this section's report and bundle rules on which rows are listed, which records every row relies on, when the offer is carried and which payloads the bundle holds.
+
+*The audience and what it can carry*
+1. `dispute` is an audience: a copy the holder makes for one named reader and one reason and side. It is never a full copy and MUST NOT read as complete.
+2. A `dispute` copy carries deal-book records of one deal and, when the yes names it, the sent offer the agreement cites, whole, where copies carry it today. It carries no other journal record than the yes of rule 3, no opening of any commitment, no document, and no `book.words` or `book.opening`. A fact that needs something not carried reads "not evaluable from this copy".
+
+*The yes*
+3. `disclosure_yes` is a journal overlay record type and carries `deal_id` (section 3). An `approval` MUST NOT serve as it, and it MUST NOT serve as an `approval`. It is a journal-only overlay record, in addition to the types of section 4: it travels only as `book.disclosure` of the `dispute` copy it authorizes, an exception to the journal overlay never being sent, and it is inert for act authorization.
+4. The writer MUST show the proposed reader and contents, saying that no approval is recorded yet, and MUST obtain an explicit yes to that proposal before it seals `disclosure_yes`. A refusal, a cancellation or no answer MUST produce neither a yes record nor a `dispute` copy.
+5. It MUST name the deal, the agreement, the reader, the reason and side, the pack's id, version and definition digest, the rule edition, the evidence checkpoints, the time of the yes, a manifest (every record by digest, the offer included when it goes), and `copy_digest`.
+6. The proposed copy is the whole Evidence Bundle JSON object, every extension and disclosure included, with exactly the yes and its proof (`extensions["x-deal-v1"].book.disclosure`) removed. `copy_digest` is SHA-256 over its JCS bytes.
+7. The reader is named by a key or, where the person gives none, a name, and the writer MUST match the destination it writes for to it. With a name only, the match is that the writer shows that name with the destination and obtains the person's confirmation of both before the yes is sealed. The copy is not encrypted: every page MUST say that whoever holds the file can read it, and with a name only MUST also say the reader is identified by a name, not a key.
+8. A yes MUST NOT be widened: another reader, reason or record, or any change to an approved copy, needs a new yes.
+
+*The copy*
+9. `book.disclosure` is `{"checkpoint", "record_id", "record", "header", "capsule", "inclusion"}`: the yes record, the Capsule that commits to it, and its inclusion under a journal checkpoint signed by the agreement's `checkpoint_key`. The checkpoint, record-digest, header, Capsule and inclusion checks are those of `book.words`, without its record-type and opening checks: the header MUST commit to exactly the yes record's digest, and a reader MUST refuse an extra member, an uncommitted Capsule field or a broken link. That checkpoint is apart from the evidence checkpoints the yes names.
+10. The writer and the whole-bundle verifier MUST recompute `copy_digest`, check the yes record's header, Capsule and inclusion, and refuse any mismatch with the yes, any omission and any addition, before reporting success or drawing a page. A check of the report extension alone does not verify a `dispute` copy.
+11. The reader of a `dispute` copy is a decider, not the other party of the deal. The yes MUST state that the named reader is not the other party, as the person's own statement, and the writer MUST refuse the other party's key or a name it holds for them. No copy or page may say this was verified. A record or the offer may be named only when a row of the reason and side uses it as evidence. A copy meant for the other party needs a permission for each row, which no pack states and this text does not add.
+12. The copy MUST contain only the agreement, what the yes names, and the proofs and report members needed to check them, in the outer bundle, disclosures, extensions and pages alike. A record not named MUST NOT be recoverable from anything in the copy.
+13. A `dispute` copy is stand-alone: a settlement receipt, a nested copy and an onward export MUST refuse the audience, and a copy for any other audience MUST NOT carry `book.disclosure`.
+
+*The rows*
+14. When the matching pack definition is available, the reader MUST verify its digest, derive the rows for the reason and side, and refuse a missing, repeated or extra row. Without it, the reader MUST report row coverage and readiness as "not evaluable" and MUST NOT say the row set matches.
+15. The sealed report states the dispute rows apart from the agreement's status rows, and the readiness pack's digest apart from the offer's `pack_digest`. It lists each dispute row once, with the pack's row id, the holder's readiness verdict, what is disclosed and, for a disclosed row, the digests of its evidence records.
+16. "Missing" MUST be shown as the holder's report that the row is unmet at the stated checkpoint; it shows neither absence, completeness, freshness nor a full search.
+17. The reader MUST check what the disclosed evidence decides, MUST refuse a contradiction, and MUST report the rest as "not evaluable from this copy".
+18. Only after the yes is sealed may the holder's page say "your agent recorded your yes to this copy". A page the reader of the copy sees says "the holder's agent recorded the holder's yes to this copy; the person's approval was not independently verified". Both stand until the person's own signature exists. A yes is the holder's record of an answer; it does not prove that a person gave it.
+
+**Older programs.** An older bundle reader refuses the `dispute` audience and does not read the copy; no record a counterparty receives changes. The holder's own store is the other case: an older program reading a store that holds a `disclosure_yes` can treat it as an unreadable record and refuse later acts. So every Go, Python and Rust program that shares a store MUST read the type as disclosure-only and inert for authorization before any program writes it, and the readers of the copy ship before anything writes a copy.
+
+**Not defined** (each needs its own change to this profile): openings of any commitment, documents in the copy, the delivery address and contact used, a copy for the other party, the person's words or approval in a bank's copy, witness receipts, and taking back a yes after it is sealed.
 
 ### The order checks file (actionstate#3185)
 
