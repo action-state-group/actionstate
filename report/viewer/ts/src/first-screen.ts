@@ -379,6 +379,7 @@ export const FIRST_SCREEN_CSS = `
 .cv-first-check .cv-first-mark{margin-left:auto;font-size:13px;font-weight:700;text-align:right;}
 .cv-first-check .cv-first-line{font-size:18px;font-weight:700;}
 .cv-first-check[data-failed="true"] .cv-first-line{color:color-mix(in srgb,#d92d20 75%,currentColor);}
+@media screen and (max-width:600px){.cv-first .cv-first-headline{font-size:28px;}.cv-first-check .cv-first-kicker{letter-spacing:.03em;}}
 .cv-first-fold>summary{padding:16px 18px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(107,114,128,.3);}
 .cv-first-fold>summary::after{content:"+";}
 .cv-first-fold[open]>summary::after{content:"\\2212";}
