@@ -79,18 +79,20 @@ function unusable(
     return unknown;
   const cited = result.records.get(record);
   const input = cited === undefined ? undefined : sealedInput(cited);
+  // A case set's claim cites a case_bundle record. Its own header is what says so, never a payload
+  // it carries; the record is disclosed while the case's payloads are left out of it, and no path of
+  // the case is a path of the header.
+  const header =
+    cited?.agentInput.state === "disclosed" && isObj(cited.agentInput.payload)
+      ? cited.agentInput.payload
+      : {};
+  if (header.record_type === "case_bundle")
+    return isObj(header.statement) && header.statement.payloads === "none"
+      ? { say: "absent", field }
+      : unknown;
   if (input === undefined) return unknown;
   if (input.state === "withheld") return { say: "absent", field };
   if (input.state !== "disclosed") return unknown;
-  // A case set's claim cites a case_bundle record: that record is disclosed while the case's own
-  // payloads are left out of it, and it says so.
-  const header = isObj(input.payload) ? input.payload : {};
-  if (
-    header.record_type === "case_bundle" &&
-    isObj(header.statement) &&
-    header.statement.payloads === "none"
-  )
-    return { say: "absent", field };
   const value = valueAt(input.payload, path);
   return value === undefined ? unknown : { say: "shown", field, value };
 }
