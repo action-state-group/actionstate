@@ -38,9 +38,10 @@ needs neither. **Open for Sherlock.**
 ## 3. Settled
 
 **The words record.** One per request, per answer given in words, and per message the holder's side
-sent. Members: `of` (`request`, `approval` or `message`), `answer` (`proceed` or `hold`, on an
-approval) and `words_commitment`, with the block's `deal_id` and `at`. No counterparty
-fingerprints, amounts, limits or refs. It is sealed twice, as an offer is (`P:543-548`): in the
+sent. Members: `of` (`request`, `approval`, `message` or `limit`) and `words_commitment`, with
+the block's `deal_id` and `at`; an approval's also has the approval's `choice` and `proceed` and
+`check`, the digest of the check it answers, so a reader can tell what was approved. No
+counterparty fingerprints, amounts or clear limits. It is sealed twice, as an offer is (`P:543-548`): in the
 journal, and as a standalone Capsule signed by the holder's record key, which is what travels.
 Reason: a journal inclusion proof would tell the reader the size of the holder's journal.
 
@@ -61,8 +62,8 @@ whose clock. Nothing about limits, and nothing about what the intent allows.
 
 **The opening record** is a journal record, not the existing share record. Sherlock's two
 conditions are that it is sealed by the holder's record key in a log that cannot be rewritten
-unseen, and that the holder's own copy can show it. The share record is a bare digest appended to
-the disclosure log (`I/deal_share.go:1940-1975`), is not a Capsule the record key signed, and is in
+unseen, and that the holder's own copy can show it. The share record is kept in a local table and
+its bare digest is appended to the disclosure log under that log's signed checkpoint (`I/deal_share.go:1940-1975`), is not a Capsule the record key signed, and is in
 no copy. The new record holds the reader's name, the words records' digests, the file's SHA-256 and
 the person's yes. It is appended before the file is written.
 
@@ -108,23 +109,44 @@ Rust and Python, and a command-level test compares both files with a fixed nonce
 7. The page draws the line, marked as what the buyer's side recorded saying. The request line and
    every other reads "not opened to you". The bundle holds no intent, no limit and no other text.
 
-**The bank copy is another case** ([#3406](https://github.com/action-state-group/actionstate/issues/3406) part 1)
-and loosens nothing above. There the limit is opened only as its own line with its own yes. On an
-old deal the request cannot be separated from the limit: the whole intent travels only when the
-person gave both yeses. **Open for Sherlock:** does that count as "its own line"?
+## 6. #3406 part 1 and the sealed contact
 
-## 6. Open for Sherlock
+**The bank copy is another case** ([#3406](https://github.com/action-state-group/actionstate/issues/3406)
+part 1) and loosens nothing above.
+
+- **A new audience**, a named outside reader, beside keep, counterparty, adjudicator and audit
+  (`deal/go/dealprofile/names.go:108-116`). One-way door: once a release writes it, readers keep
+  accepting it.
+- **What it opens**, each on the person's yes for that reader: the request, the approval (its words
+  record above) and the check made before paying. The verdict travels whole: its differences are
+  question, rule and field, with no amounts (`I/deal_profile.go:471-484`). The check record holds
+  the payment's amount in the clear, not the limit. The share gate refuses a card number or home
+  address in any opened text.
+- **The limit is its own committed record** (`of: limit`, the limit as text), opened only as its
+  own line with its own yes. It commits to the text the person was shown, not to the intent's
+  numbers.
+- **Old deals.** There is no words record, so the request travels only as the whole intent, limit
+  included: it needs both yeses, and the screen says the limit goes with it. **Open for Sherlock:**
+  does that meet "its own line"?
+
+**The sealed contact** (#3406 part 4). A private seller's contact is a salted commitment in the
+offer or agreement, opened to a named reader by the same `{nonce, text}` and yes. Whether the buyer
+is always sent the opening is with Sherlock on #3406, as is splitting off the carrier's signed
+event. No profile pull request for parts 2 to 5 of #3406 starts before that answer.
+
+## 7. Open for Sherlock
 
 1. Section 2: A or B.
 2. "The page says so in place" for old deals, and "answered without words", cannot reach a reader
    of a copy with no opened line: that copy is byte-for-byte today's, so its page cannot tell an old
    deal, a wordless answer and a line not opened apart. Proposed: the reader's page reads "not
    opened to you" for all three, and the holder's own copy and the consent step say which it is.
-3. The bank copy's limit on an old deal (section 5).
+3. The bank copy's limit on an old deal (section 6).
 
-## 7. Pull requests
+## 8. Pull requests
 
 1. Own copy: profile text, verifiers in Go, Rust and Python, vectors. 2. Own copy on the page.
 3. The words record, sealed at intent, approval and message. 4. Opening on share, with the yes and
 the opening record. 5. The reader's page. 4 stacks on 1 and 3; 5 on 2 and 4. Each profile change
 needs Steven's approval at its exact head.
+#3406 part 1 follows 3 and 4; the sealed contact follows 4.
