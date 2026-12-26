@@ -14,6 +14,10 @@ module has its own changelog, `go/CHANGELOG.md`.
 
 - The vendored `external-check-input/v0` schema is the deal profile's current one: as shipped, it now has `offer`, `received_cards` and `rules_pin` (#1661).
 
+### Changed
+
+- The seen-before checks' notes no longer say "for this operator", which the person an agent repeats them to could read as themselves (actionstate#3382): "first-time counterparty: no accepted prior action" and "repeat counterparty: N accepted prior action(s)", and the same for a recipient. No record or digest changes.
+
 ## 0.4.0 — 2026-11-19
 
 Python 0.4.0, a minor release with breaking changes: live packs are authored as `pack-source.yaml` (#252), the leftover capsule-ledger names are gone (#177), and the contract-named referee, the countersign pack module and `packs evaluate` are new. Reading `pack.yaml` and the `CAPSULE_LEDGER_*` variables are deprecated and will be removed in 0.5.0.

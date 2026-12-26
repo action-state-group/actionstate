@@ -54,8 +54,9 @@ registry). The old names get a final pointer release each (see "Final releases o
    that merge commit. To keep it short, run the hand runs, the review and the full checks on the two stacked, before
    the prep merge; afterwards change only the pin's SHA and check that the tree is equal.
 
-   The dry run of step 4 is used twice for this. Run it on the stacked pair before the prep merge, to catch a
-   drift early; run it again on the pin pull request's merge commit, and **tag only if it passes**. It refuses a
+   The dry run of step 4 is used twice for this. Run it on the stacked pair before the prep merge: there the `plan`
+   job refuses the viewer pins of `deal/go` and `report/go` as `commit ... is not on origin/main` and the later jobs are skipped, which is
+   expected when nothing else is refused (the runtime is checked by `scripts/pageruntime.sh`). Run it again on the pin pull request's merge commit, and **tag only if it passes**. It refuses a
    `ts/` that changed since the runtime was built, naming the files, before any tag exists.
 
    **Check what the launchers actually ship.** A pin PR can leave a module on an old viewer, and a new module with

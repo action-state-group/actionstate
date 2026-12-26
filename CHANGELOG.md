@@ -1791,6 +1791,79 @@ ARD demo: Becket's own History page says how many of the purchases it counts are
   "Seal PR Capsule"). Only the skill generator (`cmd/skillgen`) and its skills remain under that name. The check-plugin
   schemas and vectors are now in `deal/go/checkplugin/` (#3310).
 
+- The six engine packs (airline-engagement, everyday, inference, payments-safety, seller, standard-vendor) are
+  authored under `packs/<name>/` and listed in `packs/catalog.json` with their compiled form. The engine's
+  copies are generated from there; no pack digest changed. The report picker leaves out live packs (actionstate#1659).
+
+- `capsulectl-deal`, `capsulectl-book` and `capsulectl-actionstate` build with `engine/go` v0.46.0, so the everyday pack is
+  `asg/everyday/0.3.11`: a rule whose fact nobody stated says so and asks only when the pack says to (actionstate#3164).
+
+- Deals (#3175): `deal perform` of a return or a receipt needs no `--check`. A buyer's return then rests on the person's
+  own words, sealed first as their message (`deal note --kind message`, from user) a plain answer that it is used or
+  unused (anything else is asked again); one message covers one return, and the return record commits to its words. A seller's receipt needs neither.
+  The ARD demo returns this way (`ard_return_item` takes the person's words), so a receipt no longer shows a pause
+  or a "Confirm" about a return the person asked for.
+
+- `examples/terms-pack-report/claude_code_reader.py` reads a Claude Code session log into backfill lines (ids, times
+  and tool names only), so a report can be made over an agent's own tool calls (#3310).
+
+- `capsulectl deal sample pay` and `capsulectl deal sample over-limit` show one check result without a purchase: a scripted DEMO sample that passes, and one over the sample's limit that asks for approval. They use no network or model, keep nothing, and name the Terms Pack that decided ([actionstate#3310](https://github.com/action-state-group/actionstate/issues/3310)).
+
+- The quickstart install tries a failed release download or plugin load once more, and its stop message says that
+  running it again is safe; a missing `venv` module names the package to install (#3310).
+
+- Start pages for the library with OpenTelemetry, Claude Code and Goose (`docs/start/`), each ending in
+  `capsulectl verify --bundle`, with the README naming where the MCP and Mesh-LLM ways live (#3310).
+
+- A start page, `examples/terms-pack-report/START.md`, goes from your own Claude Code session's log to a report that
+  shows each term of the record-keeping pack; the sample walk-through's clone and wording paths are fixed (#3310).
+
+- The ARD demo set-up clones its two checkouts without the history's files (`--filter=blob:none`), which git
+  fetches as they are needed: a fresh set-up no longer downloads about 1.7 GB twice (#3371).
+
+- The ARD demo runbook says what "Provisionally ruled" means where the receipt shows it: either side may still
+  challenge the ruling for 7 days, and the reader has nothing to do (#3390).
+
+### Added
+
+- x-deal-v1 records can carry what a dispute needs: `carrier` and `tracking` on `perform`; `reached_by` and `answer_by` on a claim (a `not_met` statement or a dispute); `names.claim` for the answer to a claim; `cancel_request` and its `accepted` or `refused` answer on `statement`. A reader from before refuses a record that carries any of them; a record without them is unchanged (evidencebook#3406).
+
+- x-deal-v1 readers (Go, Rust, Python) take a signed message sent to the other side
+  (`sent_message`), `conversation`, `messages` and `replaces` on an offer, and `messages` and
+  `journal_pin` on an agreement (actionstate#3410). Nothing writes them yet. A release that reads
+  them ships before one that writes them: an earlier reader refuses a record that carries them.
+
+- A private seller's page no longer speaks to them as a buyer: where the buyer signed nothing, the headline, the own-record line, the dates, the opened agreement, the signature row and the report's row notes name the buyer and the sale (actionstate#3411).
+
+### Fixed: the release set check no longer times out reading a Go module's source ([#3417](https://github.com/action-state-group/actionstate/issues/3417))
+
+`scripts/release_set_drift.py` gave every module version it asked about a new, empty Go module cache, so each one cloned the whole repository again. One run now shares one cache, empty when it starts and removed when it ends.
+
+### Changed
+
+- Three reasons in the guard's rule report no longer name the reader, who may be the buyer: "the offer differs from what was asked for", "a first-time counterparty" and "a first-time recipient" (actionstate#3376). The launchers show them once they pin an engine with this change.
+
+- Receipt pages (the viewer): five fixes from the 0.47.0 hand run. A long name
+  or id in a report's claims no longer makes a phone page scroll sideways; a
+  copy of one record says so in the singular; a command in the sealed "may
+  change" line is drawn as code, without backticks; the depth control of a
+  full-width receipt page starts at the page's left edge; and the Standard
+  History card sets its agreed total apart from its dot.
+- Known issue: a reply that fails verification is recorded as no reply; fixed
+  in capsulectl v0.1.28
+  (https://github.com/action-state-group/capsule-evidence/issues/1218).
+
+- `deal report --share counterparty` is no longer refused when the agreed offer
+  names a place: the other side signed that offer. Only the offer's own place is
+  read past; the same words anywhere else still refuse the copy, and audit and
+  adjudicator copies are unchanged (#3418).
+
+- A deal pack source can now be a dispute readiness pack (`evaluator: dispute_readiness`, actionstate#3420): each
+  row names one fact the card rules ask for, its dispute reason, side, rule and what to go and get, and the pack
+  names the rulebook edition. `capsule-engine pack compile` compiles it. Sale packs compile to the same bytes.
+
+- **viewer:** on a deal receipt, a payment counts as the holder's own only when the holder's records hold it, and pays a term only in that term's direction. Where the seller owes a row, the buyer's record of receiving it no longer reads as money the seller received or as the buyer's purchase being paid. A failed payment's headline says it is the purchase or the sale that has no completed payment. v0.44.0, v0.45.0 and capsulectl from v0.1.2 have this error, and a receipt page saved with them keeps it: build it again with this version (`deal report --html`).
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:

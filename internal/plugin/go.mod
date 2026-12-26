@@ -3,7 +3,7 @@ module github.com/action-state-group/actionstate/internal/plugin
 go 1.27.5
 
 require (
-	github.com/action-state-group/actionstate/report/viewer/go v0.45.1-0.20261225135446-d77ee4aec0ba
+	github.com/action-state-group/actionstate/report/viewer/go v0.45.1-0.20261226112829-1494151bc049
 	github.com/action-state-group/agent-action-capsule/go v0.34.1
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.27
 	github.com/action-state-group/capsule-evidence/go v0.13.1
