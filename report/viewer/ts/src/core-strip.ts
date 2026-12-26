@@ -759,6 +759,24 @@ function renderAggregate(
   }
   out.append(buckets);
   if (fact !== undefined) out.append(fact);
+  if (buckets.querySelector('[data-bucket="not_checked"]') !== null)
+    out.append(el("p", "agg-note", w.t("front.agg.unchecked.note")));
+  const decided = [...buckets.children]
+    .filter((b) =>
+      ["met", "not_met"].includes((b as HTMLElement).dataset.bucket!),
+    )
+    .map((b) => Number((b as HTMLElement).dataset.count));
+  const total = stated.evaluatedPopulation;
+  if (decided.length === 2 && total > 0) {
+    const n = decided[0]! + decided[1]!;
+    const words = [w.t("front.agg.decided", { n: fmt(n), total: fmt(total) })];
+    // Out of scope is in the total, so say where the rest are (Sherlock, #2995).
+    if ((result.buckets.outOfScope?.length ?? 0) > 0 && total > n)
+      words.push(w.t("front.agg.decided.rest", { m: fmt(total - n) }));
+    const note = el("p", "agg-note", words.join(" "));
+    note.dataset.decided = String(n);
+    out.append(note);
+  }
 
   if (asOfShown) {
     // Module spec section 2, "Copied facts": the as-of date and

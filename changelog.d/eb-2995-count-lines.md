@@ -1,0 +1,1 @@
+- Rule report pages say under the counts how many rule checks have a result of Met or Not met, and what "Could not be checked" is; the trust section says what "reported, not checked here" means (#2995).

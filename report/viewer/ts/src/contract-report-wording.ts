@@ -700,6 +700,11 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.row.part.unverified",
   "front.trust.reported.judge",
   "front.trust.reported.witness",
+  "front.trust.reported.note",
+  // What the tiles count, and what "Could not be checked" is (#2995 B).
+  "front.agg.unchecked.note",
+  "front.agg.decided",
+  "front.agg.decided.rest",
   // What a result label means, by how the rule was decided (#2995 B): the
   // page's own account of its records, which a pack cannot reword.
   "lines.help.judged.met",

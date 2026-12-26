@@ -379,6 +379,9 @@ export function renderTrustSection(
     list.append(row);
   }
   section.append(list);
+  // What the chip means, said once where a row shows it (#2995 B).
+  if (checks.some((c) => c.state === "reported"))
+    section.append(el("p", "trust-text", w.t("front.trust.reported.note")));
   // The digests a withheld claim cites: a hash is printed here only.
   const cites = withheldCitations(claims, w);
   if (cites !== undefined) section.append(cites);

@@ -746,6 +746,51 @@ describe("calibration claims are cited on their own line, not counted as evaluat
 // backfill-only opens its strip with "imported", in the rehearsal form and on
 // the record alike (the strip does not tell them apart); one contemporaneous
 // source, a missing report, or counts that do not add up draw nothing.
+describe("the lines under the tiles say what was decided and what could not be checked (#2995 B)", () => {
+  const notes = (s: HTMLElement): string[] =>
+    [...s.querySelectorAll(".agg-buckets ~ .agg-note")].map(
+      (n) => n.textContent ?? "",
+    );
+  const count = (s: HTMLElement, bucket: string): number =>
+    Number(
+      s.querySelector<HTMLElement>(`[data-bucket="${bucket}"]`)!.dataset.count,
+    );
+  const UNCHECKED =
+    "Could not be checked: these rules are worked out by code from the records, and the code could not work them out from these records. No judge was asked, so nobody decided them.";
+
+  it("counts Met and Not met over the sealed population, and explains the unchecked tile", async () => {
+    const s = strip(await render(fixture("result-root-bundle.json")))!;
+    const n = count(s, "met") + count(s, "not_met");
+    expect(notes(s)).toContain(UNCHECKED);
+    expect(notes(s)).toContain(
+      `${n} of 3 rule checks have a result of Met or Not met.`,
+    );
+  });
+
+  it("says where the rest are when out of scope is in the total", async () => {
+    const source = fixture("eu-case-set-week.bundle.json");
+    const s = strip(await render(source))!;
+    expect(count(s, "out_of_scope")).toBeGreaterThan(0);
+    const total = Number(
+      s.querySelector<HTMLElement>(".agg-line")!.dataset.evaluated,
+    );
+    const n = count(s, "met") + count(s, "not_met");
+    const num = (v: number): string => v.toLocaleString("en-US");
+    expect(notes(s)).toContain(
+      `${num(n)} of ${num(total)} rule checks have a result of Met or Not met. The other ${num(total - n)} are counted in the tiles beside it.`,
+    );
+  });
+
+  it("says nothing of unchecked rules when there are none", async () => {
+    const source = fixture("result-root-bundle.json");
+    for (const claim of resultDoc(source).claims as Obj[])
+      if (claim.tier === "recomputed") claim.tier = "judged";
+    const s = strip(await render(source))!;
+    expect(s.querySelector('[data-bucket="not_checked"]')).toBeNull();
+    expect(notes(s)).not.toContain(UNCHECKED);
+  });
+});
+
 describe("the strip says imported for a backfill-only Result", () => {
   const source = (backfilled: number, live: number, total: number): Obj => ({
     backfilled_count: backfilled,
