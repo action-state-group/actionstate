@@ -252,6 +252,7 @@ import {
   revealDepth,
   revealRecord,
   revealRecordsByHash,
+  citedCase,
 } from "./report-levels.js";
 import { readPresentationBlock } from "@action-state-group/agent-action-capsule";
 import {
@@ -958,6 +959,17 @@ function bundleRecord(
   return (Array.isArray(records) ? records : [])
     .map((r) => object(r))
     .find((r) => r["capsule_id"] === capsuleId);
+}
+
+/** Whether each rule check is one rule on one case: every claim cites one case, and no rule that case twice. */
+function oneRuleOneCase(result: ResultRoot): boolean {
+  const seen = new Set<string>();
+  for (const claim of result.claims) {
+    const name = citedCase(claim, result);
+    if (name === undefined) return false;
+    seen.add(JSON.stringify([claim.requirementRef, name]));
+  }
+  return result.claims.length > 0 && seen.size === result.claims.length;
 }
 
 /** A rule report's first-screen model, from the Result and what the page's own checks said. */
@@ -9978,7 +9990,12 @@ async function drawVerifiedContext(
         ? strip.words.t("front.agg.imported")
         : undefined,
       notes: [
-        strip.unitsNote,
+        // A pack's own words say what one check is; else this page does, where
+        // the records show it (#3307).
+        strip.unitsNote ??
+          (oneRuleOneCase(strip.result)
+            ? firstScreenWord("units.case")
+            : undefined),
         strip.sealedNote,
         // A count in the line above the tiles that the claims give otherwise.
         root.querySelector(".cv-strip .agg-line [data-count-mismatch]") === null

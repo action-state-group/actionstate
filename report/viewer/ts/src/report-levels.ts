@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { firstScreenWord } from "./first-screen-wording.js";
 import { trustBall, type TrustGlyphState } from "./trust-glyph.js";
 import { recordTarget } from "./record-scope.js";
 import {
@@ -955,6 +956,51 @@ function citedNames(
   return names;
 }
 
+/** The disclosed payload of the record `digest`, or nothing. */
+function disclosed(
+  result: ResultRoot,
+  digest: string,
+): Record<string, unknown> {
+  const input = result.records.get(digest)?.agentInput;
+  return input?.state === "disclosed" &&
+    typeof input.payload === "object" &&
+    input.payload !== null
+    ? (input.payload as Record<string, unknown>)
+    : {};
+}
+
+/** The one case `claim` cites by its `case_bundle` records, or nothing where they name none or several. */
+export function citedCase(
+  claim: ResultClaim,
+  result: ResultRoot,
+): string | undefined {
+  const cases = new Set<string>();
+  for (const ref of claim.evidence) {
+    const header = disclosed(result, ref.digest);
+    if (header["record_type"] !== "case_bundle") continue;
+    const statement = header["statement"] as
+      | Record<string, unknown>
+      | undefined;
+    const name = statement?.["case"];
+    if (typeof name === "string") cases.add(name);
+  }
+  return cases.size === 1 ? [...cases][0] : undefined;
+}
+
+const claimCases = new WeakMap<ResultClaim, string>();
+
+/** Note each claim's case where the Result is at hand, for a row drawn without it. */
+export function noteClaimCases(result: ResultRoot): void {
+  for (const claim of result.claims) {
+    const name = citedCase(claim, result);
+    if (name !== undefined) claimCases.set(claim, name);
+  }
+}
+
+export function claimCase(claim: ResultClaim): string | undefined {
+  return claimCases.get(claim);
+}
+
 /**
  * Show evidence for one number: what a count counts, as records.
  * `counted` holds one entry per thing the number counts: the claim behind
@@ -1033,18 +1079,29 @@ export function evidenceAction(
   // The toggle names what it opens: the records it lists (cited here plus
   // those the bundle does not carry) and, where the cell holds more than
   // one number, which one (capsule-viewer#1283).
-  const listed = cited.size + missing.size;
+  // The list of a set's cases is cited beside each case's own record. It is no
+  // conversation's, so it is neither counted with them nor named as one.
+  const caseList = new Set(
+    [...cited].filter(
+      (digest) => disclosed(result, digest)["record_type"] === "case_set",
+    ),
+  );
+  const apart = caseList.size < cited.size ? caseList : new Set<string>();
+  const own = [...cited].filter((digest) => !apart.has(digest));
+  const listed = own.length + missing.size;
   const n = claimsDerived(
     w,
     "evidence-records",
     claims,
     listed.toLocaleString(),
   );
-  const summary = element(
-    "summary",
+  const label =
     what === undefined
       ? w.p("evidence.show", listed, { n })
-      : w.p("evidence.show.for", listed, { what, n }),
+      : w.p("evidence.show.for", listed, { what, n });
+  const summary = element(
+    "summary",
+    apart.size === 0 ? label : firstScreenWord("records.case-list", { label }),
   );
   summary.setAttribute("aria-label", `${summary.textContent}: ${name}`);
   details.append(summary);
@@ -1054,8 +1111,10 @@ export function evidenceAction(
   // A record is named as the reader knows it, the session it belongs to
   // ("task 1, trial 0"), never by its digest: a digest is printed only in the
   // trust section and the core's records section the link lands on (#594, V5).
-  const names = citedNames(claims, [...cited, ...missing], w);
-  for (const digest of cited) {
+  const names = citedNames(claims, [...own, ...missing], w);
+  for (const digest of apart)
+    names.set(digest, firstScreenWord("records.case-list.item"));
+  for (const digest of [...own, ...apart]) {
     const item = element("li");
     item.dataset.cited = digest;
     const link = element("a", names.get(digest));
@@ -1089,14 +1148,19 @@ export function evidenceAction(
   // One line for the extra record, read from how the counted claims cite the
   // records (never assumed): a record cited by several of them is the shared
   // one, else a claim that cites more than one record has its own.
-  if (explainExtra && cited.size + missing.size > counted.length) {
+  if (explainExtra && listed > counted.length) {
     const cites = new Map<string, number>();
     for (const claim of claims)
       for (const ref of new Set(signedEvidence(claim).map((r) => r.digest)))
-        cites.set(ref, (cites.get(ref) ?? 0) + 1);
+        if (!apart.has(ref)) cites.set(ref, (cites.get(ref) ?? 0) + 1);
     const shared = [...cites.values()].some((n) => n > 1);
     const own = claims.some(
-      (c) => new Set(signedEvidence(c).map((r) => r.digest)).size > 1,
+      (c) =>
+        new Set(
+          signedEvidence(c)
+            .map((r) => r.digest)
+            .filter((digest) => !apart.has(digest)),
+        ).size > 1,
     );
     if (shared || own) {
       const why = el(
