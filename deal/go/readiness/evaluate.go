@@ -229,6 +229,9 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		if own, ok := f.Gets[row.Check]; ok && verdict != Met {
 			// The file says why it is short, in place of the pack's words.
 			say, get = f.Notes[row.Check], own
+			if row.Check == checkDateReceived && reason == reasonCancelled {
+				get += ", " + neverArrived
+			}
 		}
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer}
 		if verdict != Met {
@@ -289,6 +292,13 @@ func (a *Answer) oneOf(names []string, answers map[string]string) {
 		a.State = best
 	}
 }
+
+// A cancelled order may never have arrived: its day is then the one expected.
+const (
+	checkDateReceived = "date_received"
+	reasonCancelled   = "13.7"
+	neverArrived      = "or, if it never did, the date you expected it"
+)
 
 func answerRow(row Row, f Facts) (verdict, say string) {
 	if row.Check == checkAuthenticatedOrEarlier {

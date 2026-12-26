@@ -86,7 +86,20 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	bare := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil, nil)
 	assert.Equal(t, Unseen, bare.Held["expected_date_or_address"])
 	assert.Equal(t, Unseen, bare.Held["date_received"])
-	assert.Equal(t, "your own record of the day it arrived, or, if it never did, the date you expected it", bare.Gets["date_received"])
+	assert.Equal(t, "your own record of the day it arrived", bare.Gets["date_received"])
+	// Only a cancelled order may never have arrived (13.7).
+	pack, err := Embedded()
+	require.NoError(t, err)
+	bare.Rails = []string{"card"}
+	for reason, want := range map[string]string{"13.3": "your own record of the day it arrived", "13.7": "your own record of the day it arrived, " + neverArrived} {
+		var gets []string
+		for _, r := range Evaluate(pack, bare, reason, "cardholder").Rows {
+			if strings.HasPrefix(r.Get, "your own record of the day") {
+				gets = append(gets, r.Get)
+			}
+		}
+		assert.Equal(t, []string{want}, gets, reason)
+	}
 	assert.True(t, bare.Unwritten["cancellation_date"])
 	assert.Equal(t, Unseen, bare.Held["credit_due"], "no key names the seller")
 	key := strings.Repeat("ab", 32)

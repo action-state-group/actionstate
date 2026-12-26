@@ -379,7 +379,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	if agreement.Role == xdealv1.RoleBuyer && len(delivery) == 0 && f.Held["date_received"] != Held {
 		f.Held["date_received"] = Unseen
 		f.Notes["date_received"] = "this record has no field for it yet: the offer has no delivery row"
-		f.Gets["date_received"] = "your own record of the day it arrived, or, if it never did, the date you expected it"
+		f.Gets["date_received"] = "your own record of the day it arrived"
 	}
 	return f
 }
