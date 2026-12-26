@@ -52,12 +52,13 @@ every message the author holds.
 
 The ruling says each offer and agreement "names the last crossed message its author holds"; this
 is that, with both ends of a crossing. A deal with no signed message carries no `messages` and no
-`conversation`: its records are byte for byte today's.
+`conversation`. (Its agreements still carry `journal_pin`, section 6.)
 
 ## 4. What a reader concludes
 
-First, each link is checked: `previous` names a message of the same signer and conversation, and
-`seen` and a head name one of the other signer. A link that fails refuses the copy.
+First, each link is checked: it names a message of the same conversation; `previous` and
+`messages.sent` one of the same signer as the record that carries them, `seen` and `messages.seen`
+one of the other signer. A link that fails refuses the copy.
 
 | Case | Reads |
 |---|---|
@@ -72,16 +73,21 @@ received. No case reads that the conversation is complete. The page says: "Only 
 through this tool are here." A message one side noted and never received signed stays that side's
 note.
 
-**Before the first act.** The first-act gate (`P:670-677`) also refuses when the other side's
-agreement names a message the holder does not hold, or either chain has two next messages after one.
-A difference that is only a message still in flight does not refuse, since an agreement is sealed
-once; the person is shown it before the act. **Open for Sherlock** (section 10).
+**Before the first act.** The ruling wants both sides to have signed the same conversation, so the
+first-act gate (`P:670-677`) also refuses unless both agreements' heads reach the same set of
+messages, the holder holds all of them, and no message has two different next messages. An
+agreement is sealed once, so a message in flight at signing leaves the deal unable to act: the
+sides cancel it and make a new offer, which cites the conversation. To make that rare, the tool
+sends no message of a conversation between signing and receiving the other side's agreement. With a
+counterparty that runs no layer this check, like the rest of the gate, does not apply.
 
 ## 5. Receiving
 
-The receiver checks the Capsule and signature, that the signer is the key it already knows for the
-counterparty on this deal or conversation (the first message fixes it), and that the commitment
-recomputes from the opening. A message already held is stored once. A gap is kept as a gap. Retention follows shelf-forms §6.6:
+The receiver checks the Capsule and signature; that `to` is its own record key; that the signer is
+the key it already knows for the counterparty on this deal or conversation (the first message fixes
+it); and that the commitment recomputes from the opening. A message with `to: null` (the sender
+knew no key, as with an offer to a counterparty with no layer) is bound to no recipient, and a page
+says so. A message already held is stored once. A gap is kept as a gap. Retention follows shelf-forms §6.6:
 nothing of a matter is deleted before it is settled, and a deleted record leaves a tombstone, so the
 page reads "deleted", not "missing". Bounds are the receiver's settings. With a counterparty that
 runs no layer, we hold what we signed and what we noted.
@@ -89,7 +95,11 @@ runs no layer, we hold what we signed and what we noted.
 **Who gets the texts.** The two sides already hold them, so a keep copy and a counterparty copy
 carry each message with its `{nonce, text}`. No other reader (an adjudicator, an audit, a bank)
 gets a message or its opening without the person's yes for that reader, message by message, by
-#3405's mechanism; without it the copy carries none of the pairs.
+#3405's mechanism; without it the copy carries none of the pairs. #3405 opens a line only if its
+signer is the holder and its `deal_id` is the deal's (its note, section 5), so messages need their
+own check: the signer is the holder, or the `counterparty_key` of the deal's agreement; and the
+record's `conversation` is the one the deal's offer cites, with `deal_id` equal to the deal's where
+it has one.
 
 ## 6. The pin at agreement ("yes pin root")
 
@@ -173,7 +183,6 @@ messages.
 both heads; pad to the next multiple of 4096 rather than writing no pin; records with no `deal_id`
 are in the set on the holder's binding; `of: message` stays for noted messages (section 8).
 
-**Open:** section 4's first-act rule. The ruling wants both sides to sign the same conversation
-before the first act; an agreement is sealed once, so a message in flight at signing cannot be
-added to it. Proposed: refuse on a missing or forked message, and show a difference of messages in
-flight instead of refusing.
+**For Sherlock to see:** section 4's first-act rule is the ruling read strictly: a message crossing
+the agreements stops the deal until a new offer. Showing the difference to the person and letting
+the act go ahead would be looser than the ruling.
