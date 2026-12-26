@@ -375,7 +375,7 @@
     },
     {
       "id": "r13_7_merchant_policy_not_followed",
-      "statement": "The buyer did not follow that policy",
+      "statement": "The buyer was given the policy and did not cancel by it",
       "tier": "recomputed",
       "check": "policy_not_followed",
       "proves": [
@@ -384,10 +384,10 @@
       "reason": "13.7",
       "side": "merchant",
       "rule": "11.11.8.6",
-      "rule_text": "The seller shows the cardholder did not cancel as the shown policy requires",
+      "rule_text": "The seller shows the cardholder received the policy and did not cancel as the shown policy requires",
       "get": "What the policy required and what the buyer did instead",
       "answer": "policy not followed",
-      "row_digest": "3d387515f2b425f8cb836553a7aaae8e1a2028763949915549e74a5e0fc43edc"
+      "row_digest": "2738276ddf6a6b8242e00553aff6e45b9e98634700c0edb742b857625a68778d"
     },
     {
       "id": "r10_4_cardholder_participation_denied",
@@ -426,6 +426,6 @@
       "row_digest": "60d16fb7ef2cfb8ae343c41cc71b140422fb3f8f53331f72c31d30b160c97ca1"
     }
   ],
-  "definition_digest": "ad26c1d4ae1825ace13a9e88ae4eb27a750d2629c801bfe85e2d1aa4ff01e1a0",
+  "definition_digest": "2376aaf10de7c683de1b60868bbac90f6b4aac4617be9d871e7c9ef501c2fe6f",
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
 }

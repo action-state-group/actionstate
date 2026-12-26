@@ -221,7 +221,7 @@
     {
       "id": "r13_7_merchant_policy_not_followed",
       "profile": "outcome",
-      "statement": "The buyer did not follow that policy",
+      "statement": "The buyer was given the policy and did not cancel by it",
       "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: policy_not_followed, for reason 13.7, merchant side (rule 11.11.8.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). Part of the answer 'policy not followed': one whole answer of this reason and side is enough.",
       "forward_verdict": "DETERMINISTIC",

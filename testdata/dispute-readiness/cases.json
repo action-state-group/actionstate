@@ -1432,6 +1432,76 @@
    "evaluator_only": true
   },
   {
+   "name": "10.4 merchant: this purchase's description is not opened",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "purchase_description": 2
+    },
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Described": true,
+      "SameCard": true,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Described": true,
+      "SameCard": true,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-05-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "not_evaluable",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
    "name": "10.4 merchant: missing, one earlier purchase only",
    "reason": "10.4",
    "side": "merchant",

@@ -145,6 +145,10 @@ func TestAuthenticationOrEarlierPurchases(t *testing.T) {
 	bare.Earlier = []Purchase{at(10), at(20)}
 	got := Evaluate(p, bare, "10.4", "merchant")
 	assert.Equal(t, Missing, got.State, "this purchase is not described")
+	bare.Held["purchase_description"] = NotOpened
+	got = Evaluate(p, bare, "10.4", "merchant")
+	assert.Equal(t, NotEvaluable, got.State, "described, and the file does not open it")
+	assert.Contains(t, got.Rows[0].Say, SayNotOpened)
 
 	p.Rows[3].Limits = nil
 	assert.Equal(t, NotEvaluable, eval("", at(15), at(16)).State, "no number is written in code")

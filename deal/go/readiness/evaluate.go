@@ -331,11 +331,19 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 			count++
 		}
 	}
-	if count >= purchases && f.Held[factPurchaseDescription] != Held {
-		return NotMet, join(say, "no description of what was bought in this purchase")
-	}
 	if count >= purchases {
-		return Met, ""
+		// The earlier purchases are there; this purchase's description
+		// decides.
+		switch f.Held[factPurchaseDescription] {
+		case Held:
+			return Met, ""
+		case NotOpened:
+			// It exists, and the file does not open it.
+			return NotEvaluable, join(say, SayNotOpened)
+		case Unseen:
+			return NotEvaluable, join(say, SayUnseen)
+		}
+		return NotMet, join(say, "no description of what was bought in this purchase")
 	}
 	return NotMet, join(say, "not enough earlier purchases in this file that are undisputed, on the same card, described, in the date window and with matching identifiers")
 }
