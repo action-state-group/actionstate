@@ -10,12 +10,11 @@
  * it is given and checks only its form).
  */
 import {
-  buildResultRoot,
   buildVerifiedBundleContext,
   bundleVerified,
   isResultRoot,
 } from "@action-state-group/agent-action-capsule";
-import { resultDatasetRefs } from "./chart-dataset.js";
+import { readResultRoot, resultDatasetRefs } from "./chart-dataset.js";
 import {
   checkpointChecked,
   checkpointNotChecked,
@@ -47,6 +46,6 @@ export async function packCitation(bundle: unknown): Promise<PackCitation> {
     throw new Error(
       "packCitation: the bundle's root is not an Evidence Result",
     );
-  const shared = resultDatasetRefs(context, await buildResultRoot(context));
+  const shared = resultDatasetRefs(context, await readResultRoot(context));
   return { bundle_digest: digest, ...(shared === undefined ? {} : { shared }) };
 }

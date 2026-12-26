@@ -549,6 +549,7 @@
     "generic.rtier.totals.out-of-scope": " · {n} Out of scope",
     "generic.rtier.totals.unstated": " Rule checks this contract gives no tier, in neither count: {n}.",
     "generic.rtier.totals.failed": " Must-have rule checks that failed verification, still counted under their sealed verdict: {n}.",
+    "generic.rtier.totals.failed-unlisted": " {n} must-have rule checks are in records that failed this page's check. They are counted under no result.",
     "generic.rtier.all-terms": "These totals count every requirement in force. No requirement is marked must-have, so none is counted separately.",
     "generic.later.title": "Not yet in force · {n}",
     "generic.later.readiness": "readiness",

@@ -13,7 +13,15 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import { expect, it } from "vitest";
+import {
+  readResultRoot,
+  UNREADABLE_LINE,
+  wordTier,
+} from "../src/chart-dataset.js";
+import { mustHaveTotals } from "../src/contract-report.js";
+import { assuranceRow } from "../src/report-levels.js";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
@@ -242,3 +250,326 @@ it("the claims table says each axis in words, never a raw code, keeping the code
   if (code !== null)
     expect(code.textContent).toMatch(/could not be checked|not decided/u);
 });
+
+// A reconcile or close claim the page knows but whose body it cannot read is
+// refused by the Go, Rust and schema checks; the page never draws or counts
+// its stated "met".
+const TALLIES = {
+  matched: 4,
+  a_only: 0,
+  b_only: 0,
+  conflicting: 0,
+  insufficient: 0,
+  unresolved: 0,
+};
+
+async function renderFirstClaimAs(
+  type: string,
+  body: Obj,
+): Promise<HTMLElement> {
+  const source = fixture();
+  const claim = (doc(source).claims as Obj[])[0]!;
+  claim.type = type;
+  claim[type] = body;
+  return render(source);
+}
+
+const reconcileWith = (tallies: Obj): Obj => ({
+  join_key: "reservation_id",
+  peer: "example-org-sor",
+  period: { start: "2026-09-01T00:00:00Z", end: "2026-10-01T00:00:00Z" },
+  state_of_record: "B",
+  tallies,
+});
+
+function expectUnreadable(root: HTMLElement, reason: string): void {
+  const buckets = root.querySelector('[data-buckets="verdict"]')!;
+  expect(
+    buckets.querySelector('[data-bucket="met"]')?.textContent ?? "",
+  ).not.toContain("claim-1");
+  expect(
+    buckets
+      .querySelector('[data-bucket-of="met"]')!
+      .getAttribute("data-bucket-count"),
+  ).toBe("0");
+  expect(
+    buckets.querySelector('[data-bucket="failed"] [data-claim-ref="claim-1"]'),
+  ).not.toBeNull();
+  const tile = root.querySelector<HTMLElement>(
+    '[data-core-strip] [data-bucket="met"]',
+  )!;
+  expect(tile.dataset.count).toBe("0");
+  for (const cell of root.querySelectorAll<HTMLElement>(
+    '[data-claim-ref="claim-1"] [data-verdict]',
+  ))
+    expect(cell.dataset.verdict).toBe("failed");
+  expectNote(root, "claim-1", reason);
+}
+
+/** The page reads as failed, says so in plain words, and keeps the reason under Technical details. */
+function expectNote(root: HTMLElement, id: string, reason: string): void {
+  expect(root.dataset.trustState).toBe("conflicting");
+  const banner = root.querySelector("[data-verify]")!;
+  expect(banner.getAttribute("data-verify")).toBe("failed");
+  // The failure comes before anything that passed.
+  const strip = root.querySelector("[data-core-strip]")!;
+  expect(
+    banner.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  // Where a module states an answer, the failure is said before it.
+  const opening = root.querySelector("[data-opening]");
+  if (opening !== null)
+    expect(opening.firstElementChild!.textContent).toBe(UNREADABLE_LINE);
+  root.querySelector<HTMLElement>(`[data-claim-id="${id}"]`)!.click();
+  const note = root.querySelector("[data-claim-failed]")!;
+  expect(note.textContent).toBe(UNREADABLE_LINE);
+  const check = root.querySelector('[data-check="unreadable-claims"]')!;
+  expect(check.firstChild!.textContent).toBe(UNREADABLE_LINE);
+  expect(check.querySelector("details summary")!.textContent).toBe(
+    "Technical details",
+  );
+  expect(check.querySelector("details")!.textContent).toContain(
+    `${id}: ${reason}`,
+  );
+}
+
+it.each(Object.keys(TALLIES))(
+  "a reconcile claim without the %s tally is failed, never met",
+  async (missing) => {
+    const tallies: Obj = { ...TALLIES };
+    delete tallies[missing];
+    expectUnreadable(
+      await renderFirstClaimAs("reconcile", reconcileWith(tallies)),
+      "tallies cannot be read: the claim's reconcile body is absent or malformed",
+    );
+  },
+);
+
+it("a reconcile claim with a tally that is not a count is failed", async () => {
+  expectUnreadable(
+    await renderFirstClaimAs(
+      "reconcile",
+      reconcileWith({ ...TALLIES, unresolved: "0" }),
+    ),
+    "tallies cannot be read: the claim's reconcile body is absent or malformed",
+  );
+});
+
+it("a close claim with no readable close state is failed", async () => {
+  expectUnreadable(
+    await renderFirstClaimAs("close", { close_state: "AGREED" }),
+    "close_state cannot be read: the claim's close body is absent or malformed",
+  );
+});
+
+it("a readable reconcile claim counts as before", async () => {
+  const root = await renderFirstClaimAs("reconcile", reconcileWith(TALLIES));
+  const buckets = root.querySelector('[data-buckets="verdict"]')!;
+  expect(buckets.querySelector('[data-bucket="met"]')!.textContent).toContain(
+    "claim-1",
+  );
+  expect(root.textContent).not.toContain("cannot be read");
+});
+
+it("a claim of a type the page does not know says so and is never met", async () => {
+  const root = await renderFirstClaimAs("example-unknown", {});
+  const buckets = root.querySelector('[data-buckets="verdict"]')!;
+  expect(
+    buckets.querySelector('[data-bucket="met"]')?.textContent ?? "",
+  ).not.toContain("claim-1");
+  expect(
+    buckets.querySelector(
+      '[data-bucket="notEvaluable"] [data-claim-ref="claim-1"]',
+    ),
+  ).not.toBeNull();
+  expect(
+    root.querySelector<HTMLElement>('[data-core-strip] [data-bucket="met"]')!
+      .dataset.count,
+  ).toBe("0");
+  const row = root.querySelector('[data-claim-row="claim-1"]')!;
+  expect(row.textContent).toContain("unrecognized (example-unknown)");
+  expect(row.textContent).toContain("could not be checked");
+  expect(row.textContent).toContain("evidence: unknown");
+  expect(row.textContent).not.toContain("satisfied");
+  expect(row.textContent).not.toContain("could not decide");
+  expect(
+    row.querySelector("[data-verdict]")!.getAttribute("data-verdict"),
+  ).toBe("not_evaluable");
+});
+
+it("the bundle that drew an unreadable reconcile claim as met draws it failed", async () => {
+  const root = document.createElement("main");
+  await renderEvidenceGraph(
+    JSON.parse(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "test",
+          "testdata",
+          "result-root-unreadable-reconcile-bundle.json",
+        ),
+        "utf8",
+      ),
+    ),
+    root,
+  );
+  const row = root.querySelector('[data-claim-row="claim-3"]')!;
+  expect(
+    row.querySelector("[data-verdict]")!.getAttribute("data-verdict"),
+  ).toBe("failed");
+  expect(row.textContent).toContain("reconcile");
+  expect(row.textContent).not.toContain("unrecognized");
+  const headings = [...root.querySelectorAll("[data-bucket-of]")].map(
+    (h) => h.textContent,
+  );
+  // The producer stated two; the claims give one, marked beside it.
+  expect(headings).toContain("met: 1 count mismatch");
+  expect(headings).toContain("failed: 1");
+});
+
+it.each([
+  [
+    "reconcile-tally-missing",
+    "tallies cannot be read: the claim's reconcile body is absent or malformed",
+  ],
+  [
+    "reconcile-type-removed",
+    "a requirement claim carries a reconcile body, which only a reconcile claim has",
+  ],
+])("the shared case %s draws its claim failed", async (name, reason) => {
+  const cases = JSON.parse(
+    readFileSync(
+      resolve(
+        process.cwd(),
+        "test",
+        "testdata",
+        "result-root-unreadable-cases.json",
+      ),
+      "utf8",
+    ),
+  ) as Obj;
+  const bundle = cases[name] as Obj;
+  const disclosed = (bundle.disclosures as Obj)[bundle.root as string] as Obj;
+  const claims = (disclosed.agent_input as Obj).claims as Obj[];
+  const id = claims.find((c) => c.reconcile !== undefined)!.id as string;
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root);
+  const buckets = root.querySelector('[data-buckets="verdict"]')!;
+  expect(
+    buckets.querySelector(`[data-bucket="failed"] [data-claim-ref="${id}"]`),
+  ).not.toBeNull();
+  expect(
+    buckets.querySelector(`[data-bucket="met"] [data-claim-ref="${id}"]`),
+  ).toBeNull();
+  const row = root.querySelector(`[data-claim-row="${id}"]`)!;
+  expect(
+    row.querySelector("[data-verdict]")!.getAttribute("data-verdict"),
+  ).toBe("failed");
+  expectNote(root, id, reason);
+});
+
+it("an unreadable must-have claim is still an evaluation, and a failed one", async () => {
+  const source = fixture();
+  const claim = (doc(source).claims as Obj[])[0]!;
+  claim.type = "reconcile";
+  const { bundle } = await sealEvidenceBundle(source);
+  const result = await readResultRoot(await buildVerifiedBundleContext(bundle));
+  expect(result.buckets.met).not.toContain("claim-1");
+  const totals = mustHaveTotals(result, () => "must_have")!;
+  expect(totals.met).toBe(0);
+  expect(totals.failed).toBe(1);
+  expect(totals.failedUnlisted).toBe(1);
+  expect(totals.evaluations).toBe(3);
+  const row = assuranceRow(result.claims[0]!, {
+    t: (k: string) => k,
+    enumWord: (_: string, v: string) => v,
+  } as never);
+  expect(row[2].sufficiency).toBe("failed");
+  expect(row[2].status).toBe("UNKNOWN");
+});
+
+it("a claim that also fails a close rule reports the body rule first", async () => {
+  const source = fixture();
+  const claim = (doc(source).claims as Obj[])[0]!;
+  claim.type = "close";
+  claim.close = {
+    close_state: "AGREED",
+    close_ref: { digest_alg: "SHA-256", digest: "a".repeat(64) },
+  };
+  claim.reconcile = reconcileWith(TALLIES);
+  const { bundle } = await sealEvidenceBundle(source);
+  const result = await readResultRoot(await buildVerifiedBundleContext(bundle));
+  expect(result.claims[0]!.failedOn).toBe("sufficiency");
+  expect(result.claims[0]!.failure).toBe(
+    "a close claim carries a reconcile body, which only a reconcile claim has",
+  );
+});
+
+it("a judged claim of an unknown type is not checked", async () => {
+  const source = fixture();
+  const claims = doc(source).claims as Obj[];
+  claims[0]!.type = "example-unknown";
+  claims[0]!.tier = "judged";
+  const { bundle } = await sealEvidenceBundle(source);
+  const context = await buildVerifiedBundleContext(bundle);
+  const claim = (await readResultRoot(context)).claims[0]!;
+  expect(claim.tier).toBe("judged");
+  expect(wordTier(claim)).toBe("recomputed");
+  expect(claim.verdict).toBe("not_evaluable");
+  expect(claim.presentation.status).toBe("UNKNOWN");
+});
+
+it.each([
+  ["generic", "result-root-bundle.json"],
+  ["outcome", "outcome-report-bundle.json"],
+  ["EU", "compliance-bundle.json"],
+])(
+  "the %s report draws with a requirement claim carrying a body",
+  async (_, name) => {
+    const source = JSON.parse(
+      readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
+    ) as Obj;
+    if (name === "result-root-bundle.json")
+      source.extensions = {
+        ...(source.extensions as Obj | undefined),
+        "contract-report/v1": {},
+      };
+    const claim = (doc(source).claims as Obj[])[0]!;
+    claim.reconcile = {};
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = document.body.appendChild(document.createElement("main"));
+    await renderEvidenceGraph(bundle, root);
+    expect(root.dataset.presentationRefused).toBeUndefined();
+    expect(
+      root.querySelector('[data-notice="presentation-failed"]'),
+    ).toBeNull();
+    expect(root.textContent).not.toContain("could not be drawn");
+    expect(root.dataset.trustState).toBe("conflicting");
+    const opening = root.querySelector("[data-opening]")!;
+    expect(opening.textContent).toBe(UNREADABLE_LINE);
+    const check = root.querySelector('[data-check="unreadable-claims"]')!;
+    expect(check).not.toBeNull();
+    expect(check.querySelector("details")!.textContent).toContain(
+      "a requirement claim carries a reconcile body",
+    );
+    // Listing the reasons adds no re-check box, and says no command twice.
+    expect(root.querySelectorAll("[data-recheck]")).toHaveLength(0);
+    const hinted = document.body.appendChild(document.createElement("main"));
+    await renderEvidenceGraph(bundle, hinted, undefined, {
+      verifierHint: "check-this-file",
+    });
+    expect(
+      hinted.querySelectorAll("[data-recheck]").length,
+    ).toBeLessThanOrEqual(1);
+    const commands = [...hinted.querySelectorAll("[data-recheck] *")].filter(
+      (node) =>
+        node.childElementCount === 0 &&
+        node.textContent!.includes("check-this-file"),
+    );
+    expect(commands.length).toBeLessThanOrEqual(1);
+    hinted.remove();
+    const failed = root.querySelector('[data-total="failed"] strong');
+    if (failed !== null) expect(Number(failed.textContent)).toBeGreaterThan(0);
+    root.remove();
+  },
+);

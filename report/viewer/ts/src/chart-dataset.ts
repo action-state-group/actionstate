@@ -2,12 +2,17 @@
 import {
   buildResultRoot,
   bundleDrawable,
+  CLOSE_CLAIM,
   committedDigest,
   disclosureOf,
   isResultRoot,
   JcsFloatError,
   JcsUnsafeIntegerError,
   jsonDigest,
+  RECONCILE_CLAIM,
+  recomputeCounts,
+  type ClaimFailure,
+  type ResultClaim,
   type ResultRoot,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
@@ -79,6 +84,161 @@ export function resultDocument(
   const document =
     result.form === "book" ? member.payload.statement : member.payload;
   return isObj(document) ? document : undefined;
+}
+
+type Failure = { readonly failedOn: ClaimFailure; readonly failure: string };
+
+/** The claim types with a body of their own, and why such a claim fails without it. */
+const CLAIM_BODIES: readonly (Failure & { readonly type: string })[] = [
+  {
+    type: RECONCILE_CLAIM,
+    failedOn: "sufficiency" as ClaimFailure,
+    failure:
+      "tallies cannot be read: the claim's reconcile body is absent or malformed",
+  },
+  {
+    type: CLOSE_CLAIM,
+    failedOn: "close_state",
+    failure:
+      "close_state cannot be read: the claim's close body is absent or malformed",
+  },
+];
+
+/**
+ * Why the claim the library read cannot stand on its body, in the core
+ * library's words and `failedOn` names (agent-action-capsule#1179): a known
+ * type carrying another type's body (dropping `type` must not avoid the body's
+ * check), or a `reconcile` or `close` claim whose body could not be read. A
+ * type the page does not know is left to a later schema.
+ */
+function bodyFailure(
+  claim: ResultRoot["claims"][number],
+  raw: Obj,
+): Failure | undefined {
+  const own = CLAIM_BODIES.find((b) => b.type === claim.type);
+  if (!claim.recognized && own === undefined && !claim.failed) return undefined;
+  const carried = CLAIM_BODIES.find(
+    (b) => b.type !== claim.type && Object.hasOwn(raw, b.type),
+  );
+  if (carried !== undefined)
+    return {
+      failedOn: carried.failedOn,
+      failure: `a ${claim.type} claim carries a ${carried.type} body, which only a ${carried.type} claim has`,
+    };
+  return claim.recognized ? undefined : own;
+}
+
+/** What a claim of a type the page does not know reads as: nothing was checked, so nothing is met. */
+const UNCHECKED = { verdict: "not_evaluable", sufficiency: "UNKNOWN" } as const;
+
+/** What the page says at first level of a claim it cannot read (#3541); the reason is a detail line. */
+export const UNREADABLE_LINE =
+  "This part of the report cannot be read, so its numbers are not shown.";
+
+// A member rather than a set of objects: a view that copies a claim keeps it.
+const UNREADABLE = Symbol("unreadable");
+
+/** Whether `readResultRoot` failed this claim for a body the page cannot read. */
+export const isUnreadable = (claim: ResultClaim): boolean =>
+  UNREADABLE in claim;
+
+/**
+ * The tier an undecided claim is worded and counted as not checked by: a claim
+ * of a type the page does not know was checked by nobody, whatever tier it
+ * states. The claim keeps its stated tier, which says who made it.
+ */
+export function wordTier(claim: ResultClaim): ResultClaim["tier"] {
+  return claim.recognized === false ? "recomputed" : claim.tier;
+}
+
+// The evidence status a claim nobody could check is drawn with. A holder's
+// refusal to disclose stays said.
+function uncheckedPresentation(
+  claim: ResultClaim,
+): ResultClaim["presentation"] {
+  const { presentation } = claim;
+  return presentation.status === "WITHHELD"
+    ? presentation
+    : { ...presentation, status: UNCHECKED.sufficiency };
+}
+
+/**
+ * agent-action-capsule's Result, with no claim the page cannot check drawn or
+ * counted as met. A claim that cannot stand on its body is failed: its stated
+ * sufficiency and verdict are never drawn, so it leaves the verdict lists, as
+ * any failed claim does. A claim of a type the page does not know reads as not
+ * checked, under the undecided list. The counts are recomputed from that.
+ */
+export async function readResultRoot(
+  context: VerifiedBundleContext,
+): Promise<ResultRoot> {
+  const root = await buildResultRoot(context);
+  // The document the library just read, so it is here.
+  const document = resultDocument(context, root)!;
+  const written = new Map(
+    (document.claims as Obj[]).map((raw) => [raw.id, raw]),
+  );
+  const unreadable = new Map(
+    root.claims.flatMap((claim) => {
+      const why = bodyFailure(claim, written.get(claim.id)!);
+      return why === undefined ? [] : [[claim.id, why] as const];
+    }),
+  );
+  const unknown = new Set(
+    root.claims
+      .filter((c) => !c.recognized && !c.failed && !unreadable.has(c.id))
+      .map((c) => c.id),
+  );
+  if (unreadable.size === 0 && unknown.size === 0) return root;
+  const claims = root.claims.map((claim) => {
+    if (unknown.has(claim.id))
+      return {
+        ...claim,
+        ...UNCHECKED,
+        presentation: uncheckedPresentation(claim),
+      };
+    const why = unreadable.get(claim.id);
+    if (why === undefined) return claim;
+    return {
+      ...claim,
+      recognized: true,
+      failed: true,
+      presentation: uncheckedPresentation(claim),
+      // The library's order: the calibration rule, then the body's, then the rest.
+      // A claim with no type keeps the library's own reason.
+      ...(claim.failedOn === "calibration" || !claim.type ? {} : why),
+      [UNREADABLE]: true,
+    };
+  });
+  const counts = recomputeCounts(
+    {
+      ...document,
+      claims: (document.claims as Obj[]).map((raw) =>
+        unknown.has(raw.id as string) ? { ...raw, ...UNCHECKED } : raw,
+      ),
+    },
+    new Set(claims.filter((c) => c.failed).map((c) => c.id)),
+  );
+  const kept = (ids: readonly string[]): string[] =>
+    ids.filter((id) => !unreadable.has(id) && !unknown.has(id));
+  const { met, notMet, notEvaluable, outOfScope } = root.buckets;
+  const listed = [met, notMet, notEvaluable, outOfScope ?? []].flat();
+  return {
+    ...root,
+    claims,
+    coverage: counts.coverage,
+    bucketCounts: counts.bucketCounts,
+    countMismatches: counts.mismatches,
+    buckets: {
+      met: kept(met),
+      notMet: kept(notMet),
+      notEvaluable: [
+        ...kept(notEvaluable),
+        ...listed.filter((id) => unknown.has(id)),
+      ],
+      ...(outOfScope === undefined ? {} : { outOfScope: kept(outOfScope) }),
+    },
+  };
 }
 
 /**
@@ -263,7 +423,7 @@ export async function checkChartsAgainst(
   const verified = bundleDrawable(context.verification);
   const result =
     verified && (await isResultRoot(context))
-      ? await buildResultRoot(context)
+      ? await readResultRoot(context)
       : undefined;
   try {
     dataset =

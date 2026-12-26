@@ -64,6 +64,8 @@ export interface TechnicalDetailsSections {
   readonly recheck?: { readonly label: string; readonly command: string };
   /** A deal's own re-check block (its commands, what to expect and the proof file), in place of `recheck`. */
   readonly recheckNodes?: readonly Node[];
+  /** The failed check for a part of the report that cannot be read, and its reasons (#3541). */
+  readonly unreadableNodes?: readonly Node[];
   /** More lines under a rung, by rung number: the deal's half checks (9) and the countersignatures (11). */
   readonly rungExtra?: ReadonlyMap<number, readonly Node[]>;
   /** The closing line: what the page proves and does not. */
@@ -327,6 +329,12 @@ export function renderTechnicalDetails(
       box.append(line);
       root.append(box);
     }
+  }
+
+  if (sections.unreadableNodes !== undefined) {
+    const box = el("div", "td-leg");
+    box.append(...sections.unreadableNodes);
+    root.append(box);
   }
 
   if (sections.recheckNodes !== undefined) {

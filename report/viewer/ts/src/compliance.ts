@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { wordTier } from "./chart-dataset.js";
 import {
   asString,
   isObject,
@@ -569,8 +570,8 @@ function buildSessions(
         // as a case-set claim's case_bundle is, #943) the tier the
         // Result's signed claim states.
         tier:
-          sealedTier(payload) === "not stated"
-            ? claim.tier
+          claim.recognized === false || sealedTier(payload) === "not stated"
+            ? wordTier(claim)
             : sealedTier(payload),
         claim,
         ...(reportDigest === undefined ? {} : { reportDigest }),
