@@ -40,7 +40,14 @@ func Read(report, ext []byte) (Facts, error) {
 	if err := json.Unmarshal(ext, &x); err != nil {
 		return Facts{}, fmt.Errorf("readiness: the extension: %w", err)
 	}
-	first, err := xdealv1.VerifyBook(x.Book.Agreement)
+	return FromBook(x.Book)
+}
+
+// FromBook reads the facts the records of a report's book hold, each verified
+// as it is read. It is the reading Read does after it has checked the sealed
+// report, for a holder's own unsealed snapshot.
+func FromBook(book xdealv1.ReportBook) (Facts, error) {
+	first, err := xdealv1.VerifyBook(book.Agreement)
 	if err != nil {
 		return Facts{}, err
 	}
@@ -59,8 +66,8 @@ func Read(report, ext []byte) (Facts, error) {
 
 	var rows []xdealv1.Row
 	var offerDigest, offerKey string
-	if x.Book.Offer != nil {
-		offer, err := xdealv1.VerifySent(x.Book.Offer, nil)
+	if book.Offer != nil {
+		offer, err := xdealv1.VerifySent(book.Offer, nil)
 		if err != nil {
 			return Facts{}, err
 		}
@@ -70,9 +77,9 @@ func Read(report, ext []byte) (Facts, error) {
 		}
 	}
 
-	pairs := []map[string]json.RawMessage{x.Book.ReliedOn, x.Book.Records}
-	if x.Book.Received != nil {
-		pairs = append(pairs, x.Book.Received.Records)
+	pairs := []map[string]json.RawMessage{book.ReliedOn, book.Records}
+	if book.Received != nil {
+		pairs = append(pairs, book.Received.Records)
 	}
 	entries := []entry{{rec: first.Record, digest: first.Digest, role: agreement.Role}}
 	seen := map[string]bool{first.Digest: true}
@@ -103,11 +110,11 @@ func Read(report, ext []byte) (Facts, error) {
 		if acceptor == offerKey {
 			acceptor = *agreement.CounterpartyKey.V
 		}
-		markUnread(xdealv1.PaymentInput{Offer: x.Book.Offer, OfferDigest: offerDigest,
+		markUnread(xdealv1.PaymentInput{Offer: book.Offer, OfferDigest: offerDigest,
 			AcceptorKey: acceptor, Row: ids[0], Legs: legs}, entries)
 	}
-	if x.Book.Received != nil {
-		for _, pair := range x.Book.Received.Records {
+	if book.Received != nil {
+		for _, pair := range book.Received.Records {
 			read, err := xdealv1.VerifyBook(pair)
 			if err != nil {
 				return Facts{}, err

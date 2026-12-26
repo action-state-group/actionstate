@@ -441,6 +441,24 @@ capsulectl. Follow them; never make up your own narration of a step.
 - Use plain words with the user: "checked", "changed", "unverified",
   "sealed".
 
+## Before a dispute
+
+The card rules ask each side for certain records. Run this to see which of them
+the deal's file holds, at three moments: after a card payment is recorded, after
+a delivery is recorded, and as soon as either side opens a claim; also whenever
+the user asks.
+
+```sh
+capsulectl --profile deal deal report --deal ID --dispute-readiness REASON
+```
+
+`REASON` is the dispute the user means: `13.1` or `not-received`, `13.3` or
+`not-as-described`, `13.6` or `credit-not-processed`, `13.7` or `cancelled`,
+`10.4` or `fraud`. After a payment or a delivery, run `13.1` for the side that
+may claim or answer it. It writes nothing and prints lines: give the user those
+lines, including what is missing and what to get, and add nothing about who
+would win, whether to dispute, or what the bank will accept.
+
 ## When the delivered row reads `not_met`
 
 The `delivered` row of a deal report can read `not_met` because a statement in the deal's records, from either side, says the delivery does not match the agreement; `relied_on` names the records and whose they are. Say so plainly: never "nothing has failed" or "you have nothing to do". If a dispute or ruling is already on the row, use [references/dispute.md](references/dispute.md) instead. Otherwise tell the user:
@@ -494,7 +512,7 @@ user.
 
 
 All deal commands take `--profile deal` and print one JSON object (`deal list`
-without `--json` prints lines). `--help` on each gives every flag.
+without `--json` and `deal report --dispute-readiness` print lines). `--help` on each gives every flag.
 
 | Command | What it does |
 |---|---|
@@ -516,6 +534,7 @@ without `--json` prints lines). `--help` on each gives every flag.
 | `deal statement --deal ID --statement ROW=VALUE --out FILE` | How a row went: `met`, `not_met` or `cannot_tell`. |
 | `deal dispute --deal ID --row ROW --out FILE [--forum F] [--withdraw]` | Disputes a row before the agreement's referee, or takes it back. `--challenge RULING --grounds FILE` challenges a ruling the user holds; only the grounds' SHA-256 is sealed. |
 | `deal report --deal ID [--bundle FILE] [--out FILE] [--share counterparty --to NAME]` | Each row's status, read at your last checkpoint. `--bundle` writes an Evidence Bundle; `--share counterparty` makes it the copy for the other side, put on record first; `--out` seals the report. |
+| `deal report --deal ID --dispute-readiness REASON [--json]` | Which records the file holds of what the card rules ask in one kind of dispute, and what to get ([Before a dispute](#before-a-dispute)). Writes nothing. |
 | `deal list [--json] [--since D] [--until D]` | Every deal in the store with its state; read-only. |
 
 ## Try it: the demo (2 minutes, no real money)

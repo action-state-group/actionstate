@@ -324,8 +324,14 @@ A retail checkout is almost always the second shape.
    ```sh
    capsulectl --profile deal deal settle --deal ID --sent --check CHECK_ID \
      --payment-ref-type x-deal-v1.merchant_order --payment-ref-origin https://shop.example
-   capsulectl --profile deal deal settle --deal ID --check CHECK_ID --status settled --out payer-leg.json
+   capsulectl --profile deal deal settle --deal ID --check CHECK_ID --status settled --rail card --out payer-leg.json
    ```
+
+   `--rail card` goes on the second call only when the checkout was paid by
+   card. A payment on another rail names that rail (`--rail lightning`), one
+   where no money moved `--rail simulated`, and one whose method you do not
+   know takes no `--rail`. It is what [Before a
+   dispute](../SKILL.md#before-a-dispute) reads.
 
    When it shows none before you pay, the pay check says
    `"payment_ref_after_payment": true` instead of `payment_ref`; `--sent` is
