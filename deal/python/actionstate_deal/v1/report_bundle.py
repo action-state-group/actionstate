@@ -380,7 +380,8 @@ def _checkpoint(listed, pinned: str):
     if not pinned or signed.key_id != pinned:
         raise ValueError(f"the words' checkpoint is signed by {signed.key_id}, not the agreement's checkpoint_key")
     for name in ("kind", "log_id", "id", "entries", "root", "tree_size", "key_id"):
-        if listed[name] != getattr(signed, name):
+        # The type too: 9.0 equals 9 here, and no other reader takes it.
+        if type(listed[name]) is not type(getattr(signed, name)) or listed[name] != getattr(signed, name):
             raise ValueError(f"the words' checkpoint lists a {name} that is not the signed one")
     if not isinstance(listed["issued_at"], str) \
             or gotime.parse(listed["issued_at"]) != divmod(signed.issued_at_ns, 1_000_000_000):

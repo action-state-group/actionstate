@@ -3,6 +3,7 @@
 package xdealv1
 
 import (
+	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -28,6 +29,9 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 	}
 	checkpoints := make([]evidencebook.Checkpoint, len(w.Checkpoints))
 	for i, raw := range w.Checkpoints {
+		if err := checkpointMembers(raw); err != nil {
+			return fmt.Errorf("the words' checkpoint %d: %w", i, err)
+		}
 		var listed evidencebook.Checkpoint
 		if err := strictUnmarshal(raw, &listed); err != nil {
 			return fmt.Errorf("the words' checkpoint %d: %w", i, err)
@@ -50,6 +54,27 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 		if err := verifyWordsLine(line, checkpoints[line.Checkpoint], dealID, ag); err != nil {
 			return fmt.Errorf("the words' line %d: %w", i, err)
 		}
+	}
+	return nil
+}
+
+// checkpointMembers is an error unless a listed checkpoint states exactly its
+// members, by their exact names, its statement as text: what every reader
+// takes.
+func checkpointMembers(raw []byte) error {
+	members := []string{"kind", "log_id", "id", "entries", "root", "tree_size", "key_id", "issued_at", "statement"}
+	if err := statedMembers(raw, "a checkpoint of the words", members...); err != nil {
+		return err
+	}
+	var stated map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &stated); err != nil {
+		return err
+	}
+	if len(stated) != len(members) {
+		return fmt.Errorf("a checkpoint of the words states a member it does not have")
+	}
+	if !bytes.HasPrefix(stated["statement"], []byte(`"`)) {
+		return fmt.Errorf("a checkpoint of the words does not state its statement as text")
 	}
 	return nil
 }

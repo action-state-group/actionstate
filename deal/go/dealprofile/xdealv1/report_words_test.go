@@ -3,7 +3,9 @@
 package xdealv1
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -124,6 +126,22 @@ func wordsCases(t *testing.T) []wordsCase {
 		when, err := time.Parse(time.RFC3339Nano, at)
 		require.NoError(t, err)
 		checkpoint(w)["issued_at"] = when.Add(123 * time.Millisecond).Format(time.RFC3339Nano)
+	})
+	add("a checkpoint whose entries is not an integer", false, func(_ *wordsCase, w map[string]any) {
+		checkpoint(w)["entries"] = json.RawMessage(fmt.Sprintf("%v.0", checkpoint(w)["entries"]))
+	})
+	add("a checkpoint member spelled otherwise", false, func(_ *wordsCase, w map[string]any) {
+		checkpoint(w)["ROOT"] = checkpoint(w)["root"]
+		delete(checkpoint(w), "root")
+	})
+	add("a checkpoint statement as a list of bytes", false, func(_ *wordsCase, w map[string]any) {
+		raw, err := base64.StdEncoding.DecodeString(checkpoint(w)["statement"].(string))
+		require.NoError(t, err)
+		list := make([]any, len(raw))
+		for i, b := range raw {
+			list[i] = int(b)
+		}
+		checkpoint(w)["statement"] = list
 	})
 	add("a checkpoint with a null issued_at", false, func(_ *wordsCase, w map[string]any) { checkpoint(w)["issued_at"] = nil })
 	return cases

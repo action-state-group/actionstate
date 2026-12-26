@@ -127,8 +127,11 @@ func (w *WordsInclusion) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &members); err != nil {
 		return err
 	}
-	if leaf, ok := members["leaf"]; ok && string(leaf) != `"`+string(mmr.LeafFormatCLL02)+`"` {
-		return fmt.Errorf("an inclusion proof of the words is in a leaf format no reader takes")
+	if raw, ok := members["leaf"]; ok {
+		var leaf string
+		if err := json.Unmarshal(raw, &leaf); err != nil || leaf != string(mmr.LeafFormatCLL02) {
+			return fmt.Errorf("an inclusion proof of the words is in a leaf format no reader takes")
+		}
 	}
 	return json.Unmarshal(data, (*plain)(w))
 }
