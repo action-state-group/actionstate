@@ -582,6 +582,8 @@ jobs:
           - Receipt and report pages are easier to read on a phone, print commands that run as written, and show the result of the technical checks first.
           - **Security.** Earlier settlement.html reports carried every deal's records inside the file, even where the page did not show them. Do not forward an earlier one; build the report again. Pack files built to use up memory are now refused.
 
+          **Fixed:** on a deal where the seller owes the buyer a payment (a cashback, for example), a receipt showed that payment on the seller's copy as money the seller received, and could count it as payment for the purchase. Ordinary purchases and refunds were not affected. v0.44.0 and v0.45.0 have this error, and so does capsulectl from v0.1.2. A receipt page saved with those versions keeps the error: build it again with this version (\`deal report --html\`).
+
           **Known limits:**
 
           - A reply that fails verification is recorded as no reply. The fix comes with capsulectl v0.1.28, which is not out yet (https://github.com/action-state-group/capsule-evidence/issues/1218).

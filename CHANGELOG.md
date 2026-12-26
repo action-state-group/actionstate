@@ -1862,6 +1862,8 @@ ARD demo: Becket's own History page says how many of the purchases it counts are
   row names one fact the card rules ask for, its dispute reason, side, rule and what to go and get, and the pack
   names the rulebook edition. `capsule-engine pack compile` compiles it. Sale packs compile to the same bytes.
 
+- **viewer:** on a deal receipt, a payment counts as the holder's own only when the holder's records hold it, and pays a term only in that term's direction. Where the seller owes a row, the buyer's record of receiving it no longer reads as money the seller received or as the buyer's purchase being paid. A failed payment's headline says it is the purchase or the sale that has no completed payment. v0.44.0, v0.45.0 and capsulectl from v0.1.2 have this error, and a receipt page saved with them keeps it: build it again with this version (`deal report --html`).
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:
