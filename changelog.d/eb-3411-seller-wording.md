@@ -1,1 +1,0 @@
-- A private seller's page no longer speaks to them as a buyer: where the buyer signed nothing, the headline, the own-record line, the dates, the opened agreement, the signature row and the report's row notes name the buyer and the sale (actionstate#3411).

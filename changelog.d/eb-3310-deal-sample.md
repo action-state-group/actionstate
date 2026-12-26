@@ -1,1 +1,0 @@
-- `capsulectl deal sample pay` and `capsulectl deal sample over-limit` show one check result without a purchase: a scripted DEMO sample that passes, and one over the sample's limit that asks for approval. They use no network or model, keep nothing, and name the Terms Pack that decided ([actionstate#3310](https://github.com/action-state-group/actionstate/issues/3310)).
