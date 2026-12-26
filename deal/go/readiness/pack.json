@@ -78,9 +78,9 @@
       "side": "merchant",
       "rule": "11.11.2.6",
       "rule_text": "A credit or reversal the seller issued that the bank did not take into account also answers it",
-      "get": "The record of the settled refund",
+      "get": "if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add.",
       "answer": "refunded",
-      "row_digest": "aca5f6b946cfcadc78f0615e424bf4c52b19aa28a25105486ddf31ac0564151b"
+      "row_digest": "67bd28961269686c389146e52c1a4b4f8547b670e0ad4fdd8232673db55f0072"
     },
     {
       "id": "r13_3_merchant_credit_issued",
@@ -94,9 +94,9 @@
       "side": "merchant",
       "rule": "11.11.4.6",
       "rule_text": "A credit or reversal the seller issued that the bank did not take into account also answers it",
-      "get": "The record of the settled refund",
+      "get": "if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add.",
       "answer": "refunded",
-      "row_digest": "e33d8824fa628dac64075053d206c7414597206c98bb2cf310823780c3ffdceb"
+      "row_digest": "7a25d0f1bf3b874dd62e4ad507f8a3d2eeadf7f090b9c6b3bd4987cbd8c66ef1"
     },
     {
       "id": "r13_7_merchant_credit_issued",
@@ -110,9 +110,9 @@
       "side": "merchant",
       "rule": "11.11.8.6",
       "rule_text": "A credit or reversal the seller issued that the bank did not take into account also answers it",
-      "get": "The record of the settled refund",
+      "get": "if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add.",
       "answer": "refunded",
-      "row_digest": "075a2cedd042e73bcc6bbf86fe76fee032592cdfb73898d32a7e88527a553be9"
+      "row_digest": "fe119d744d84735fc09bfe349a11d0f0f9f85bc56ebcdebbfebd8fceb6644e91"
     },
     {
       "id": "r13_1_merchant_delivery_proof",
@@ -279,8 +279,8 @@
       "side": "merchant",
       "rule": "11.11.7.6",
       "rule_text": "The seller shows a refund or reversal the bank did not take into account",
-      "get": "The record of the settled refund",
-      "row_digest": "dac593a12d61274c57c6b758927ad37359a4f74113af8c43164920d4e61dca3a"
+      "get": "if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add.",
+      "row_digest": "6c724ea9e1b83f50085429b8cffb6572163fea5ccac59f7601936ff801c1d7ce"
     },
     {
       "id": "r13_7_cardholder_cancellation_date",
@@ -426,6 +426,6 @@
       "row_digest": "60d16fb7ef2cfb8ae343c41cc71b140422fb3f8f53331f72c31d30b160c97ca1"
     }
   ],
-  "definition_digest": "2376aaf10de7c683de1b60868bbac90f6b4aac4617be9d871e7c9ef501c2fe6f",
+  "definition_digest": "9d88e78e98c78edd9c328b632bc992a87afbec321e7270209f759fee4135dce7",
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
 }

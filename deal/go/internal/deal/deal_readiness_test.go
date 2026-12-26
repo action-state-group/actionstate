@@ -50,8 +50,8 @@ func TestDisputeReadinessMissingThenReady(t *testing.T) {
 
 	missing := readinessRun(t, "--deal", h.dealID, "--dispute-readiness", "13.6")
 	assert.True(t, strings.HasPrefix(missing, "Rules: Visa "), missing)
-	for _, want := range []string{"13.6 (the buyer says a refund they are owed was not paid), your side as the merchant: missing",
-		readinessNote, "rule 11.11.7.6, The refund was paid: missing (not in this file). Get: The record of the settled refund"} {
+	for _, want := range []string{"13.6 (the buyer says a refund they are owed was not paid), you are the seller (the rules say merchant): missing",
+		readinessNote, "rule 11.11.7.6, The refund was paid: missing (not in this file). Get: if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add."} {
 		assert.Contains(t, missing, want)
 	}
 	assert.NotContains(t, missing, readinessReadyNote)
@@ -92,7 +92,8 @@ func TestDisputeReadinessMissingThenReady(t *testing.T) {
 	before := files()
 	ready := readinessRun(t, "--deal", h.dealID, "--dispute-readiness", "13.6")
 	assert.True(t, before[0] == files()[0] && before[1] == files()[1], "nothing is written to the store or its log")
-	assert.Contains(t, ready, "your side as the merchant: ready\n"+readinessReadyNote+"\n"+readinessNote)
+	assert.Contains(t, ready, "you are the seller (the rules say merchant): ready\n"+readinessReadyNote+"\n"+readinessNote)
+	assert.Contains(t, ready, "The refund was paid: in your file, as your own record that it settled (reference: "+strings.Repeat("71", 32)+").")
 	for _, r := range readinessReasons {
 		readinessRun(t, "--deal", h.dealID, "--dispute-readiness", r.name)
 	}
@@ -102,9 +103,9 @@ func TestDisputeReadinessMissingThenReady(t *testing.T) {
 // evaluable, and a Lightning one does not apply.
 func TestDisputeReadinessPaymentMethod(t *testing.T) {
 	for rail, want := range map[string]string{
-		"":          "your side as the cardholder: not evaluable (" + readiness.SayNoMethod + ")",
-		"lightning": "your side as the cardholder: does not apply to this payment",
-		"card":      "your side as the cardholder: missing",
+		"":          "you are the buyer (the rules say cardholder): not evaluable (" + readiness.SayNoMethod + ")",
+		"lightning": "you are the buyer (the rules say cardholder): does not apply to this payment",
+		"card":      "you are the buyer (the rules say cardholder): missing",
 	} {
 		t.Run("rail "+rail, func(t *testing.T) {
 			h, check := buyerCheckedFor(t, paymentOffer, 6000, v1LnHash)

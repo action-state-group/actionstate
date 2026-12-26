@@ -101,7 +101,7 @@ const (
 const (
 	SayDoesNotApply = "does not apply to this payment"
 	SayNoMethod     = "payment method not recorded; it is noted when the payment is recorded"
-	SayNotOpened    = "held on the device, not opened in this file"
+	SayNotOpened    = "your own words are sealed in this file and cannot be read yet"
 	SayNotHeld      = "not in this file"
 	SayUnseen       = "this record has no field for it yet"
 	SayNoAuth       = "authentication result: not available in this flow"
@@ -286,7 +286,8 @@ func answerRow(row Row, f Facts) (verdict, say string) {
 	case Held:
 		return Met, ""
 	case NotOpened:
-		return NotMet, SayNotOpened
+		// The words exist; nothing here can read them.
+		return NotEvaluable, SayNotOpened
 	case Unseen:
 		return NotEvaluable, SayUnseen
 	}

@@ -50,7 +50,11 @@ func TestReadyOnlyWhenEveryRowOfTheReasonAndSideIsHeld(t *testing.T) {
 			held := map[string]State{"item_not_received": Held, "attempt_to_resolve": Held}
 			held[fact] = state
 			got := Evaluate(p, card(held), "13.1", "cardholder")
-			assert.Equal(t, Missing, got.State, "%s %d", fact, state)
+			want := Missing
+			if state == NotOpened {
+				want = NotEvaluable // the words exist and cannot be read
+			}
+			assert.Equal(t, want, got.State, "%s %d", fact, state)
 			for _, r := range got.Rows {
 				if r.Verdict != Met {
 					assert.Equal(t, say, r.Say)

@@ -29,7 +29,7 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	answer := func(names xdealv1.StatementNames, a string) *xdealv1.StatementBody {
 		return &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}, Names: &names, Answer: a}
 	}
-	f := factsOf(&xdealv1.AgreeBody{Intent: &xdealv1.Ref{}}, deliveryRows, []entry{
+	f := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer, Intent: &xdealv1.Ref{}}, deliveryRows, []entry{
 		sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"}),
 		sealed(seller, "refund", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Reverses: &xdealv1.Ref{}}),
 		sealed(seller, "ship", &xdealv1.PerformBody{Act: "delivery", Carrier: "Post", Tracking: "T1"}),
@@ -52,9 +52,9 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 			assert.NotContains(t, note, typed, "an answer repeats nothing a side typed")
 		}
 	}
-	assert.Equal(t, sellerShipment, f.Notes["delivery_proof"])
-	assert.Equal(t, buyerShipment, f.Notes["return_details"])
-	assert.Equal(t, "the seller answered: met", f.Notes["attempt_to_resolve"])
+	assert.Equal(t, "as the seller's record states carrier and tracking; "+notByCarrier, f.Notes["delivery_proof"])
+	assert.Equal(t, "as your own record states carrier and tracking; "+notByCarrier, f.Notes["return_details"])
+	assert.Equal(t, "as the seller's record answers it: met", f.Notes["attempt_to_resolve"])
 	assert.Equal(t, NotOpened, f.Held["item_description"])
 	assert.Equal(t, Unseen, f.Held["participation_denied"])
 
@@ -93,7 +93,7 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 	f = factsOf(&xdealv1.AgreeBody{}, nil, []entry{
 		sealed(buyer, "claim", &xdealv1.DisputeBody{Kind: "dispute", ReachedBy: "deal_channel"}),
 	})
-	assert.Equal(t, "no answer recorded", f.Notes["attempt_to_resolve"])
+	assert.Equal(t, "as the buyer's record of the claim states; no answer recorded", f.Notes["attempt_to_resolve"])
 }
 
 func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
@@ -140,10 +140,11 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 }
 
 func TestReadTakesALegsStatusFromItsCapsule(t *testing.T) {
-	status, err := legStatus([]byte(`{"record":{"settlement":{"status":"pending"}}}`))
+	status, reference, err := legStatus([]byte(`{"record":{"settlement":{"status":"pending","payment_ref":{"value":"you are eligible"}}}}`))
+	assert.Empty(t, reference, "words are not printed as a reference")
 	require.NoError(t, err)
 	assert.Equal(t, "pending", status)
-	_, err = legStatus([]byte(`{`))
+	_, _, err = legStatus([]byte(`{`))
 	assert.Error(t, err)
 }
 

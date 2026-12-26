@@ -183,7 +183,7 @@
      ]
     ],
     "say": {
-     "purchase_description": "held on the device, not opened in this file"
+     "purchase_description": "your own words are sealed in this file and cannot be read yet"
     }
    }
   },
@@ -916,7 +916,7 @@
      ]
     ],
     "say": {
-     "item_description": "held on the device, not opened in this file"
+     "item_description": "your own words are sealed in this file and cannot be read yet"
     }
    }
   },
@@ -1226,7 +1226,7 @@
     "PaidAt": "2026-12-01T00:00:00Z"
    },
    "want": {
-    "state": "missing",
+    "state": "not_evaluable",
     "missing": [
      [
       "purchase_description",
@@ -1234,7 +1234,7 @@
      ]
     ],
     "say": {
-     "purchase_description": "held on the device, not opened in this file"
+     "purchase_description": "your own words are sealed in this file and cannot be read yet"
     }
    }
   },

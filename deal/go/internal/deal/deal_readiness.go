@@ -45,7 +45,7 @@ var readinessReasons = []struct{ code, name, words string }{
 const readinessNote = "The bank decides a dispute. This only checks which records your file holds."
 
 // readinessReadyNote is said under "ready".
-const readinessReadyNote = "Your file holds every record this rule asks from your side, not more."
+const readinessReadyNote = "Your file holds every record this rule asks from your side. Nothing more is claimed."
 
 // readinessLimits are what a reason's answer does not cover, said with it.
 var readinessLimits = map[string]string{"13.3": "This version covers goods only under 13.3."}
@@ -186,7 +186,11 @@ var readinessStates = map[string]string{
 // the check is and is not, then one line a row. Rows that name an answer are
 // alternatives by that name.
 func readinessLines(a readiness.Answer, words string) []string {
-	head := a.Reason + " (" + words + "), your side as the " + a.Side + ": " + readinessStates[a.State]
+	you := "you are the buyer (the rules say cardholder)"
+	if a.Side == "merchant" {
+		you = "you are the seller (the rules say merchant)"
+	}
+	head := a.Reason + " (" + words + "), " + you + ": " + readinessStates[a.State]
 	if a.Say != "" {
 		head += " (" + a.Say + ")"
 	}
@@ -216,7 +220,12 @@ func readinessLines(a readiness.Answer, words string) []string {
 			line += "not evaluable"
 			ask = ". Keep outside the record: "
 		}
-		if r.Say != "" {
+		switch {
+		case r.Say == "":
+		case r.Verdict == readiness.Met:
+			// Whose record it is.
+			line += ", " + r.Say + "."
+		default:
 			line += " (" + r.Say + ")"
 		}
 		if r.Get != "" {
