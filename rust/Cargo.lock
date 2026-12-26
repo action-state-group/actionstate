@@ -38,8 +38,9 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "agent-action-capsule"
-version = "0.22.0"
-source = "git+https://github.com/action-state-group/agent-action-capsule.git?rev=f01e887eb20c3ecf5b04676a29f3cbdcf82c4044#f01e887eb20c3ecf5b04676a29f3cbdcf82c4044"
+version = "0.23.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "06d22a4a06d66b19cca7bcad08c6c011ff04ee6d34d6f0ff9cbfa29c7be33061"
 dependencies = [
  "base64 0.22.1",
  "checkpointed-local-log",
@@ -191,8 +192,9 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "capsule-evidence-artifact"
-version = "0.0.8"
-source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=748aac278e9e5b0e4b636c53c36b9aa5f8ad0edb#748aac278e9e5b0e4b636c53c36b9aa5f8ad0edb"
+version = "0.0.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75eeb8e4d8c5a9ebff33d9936a3942ac407639560d3ea0b98e5010667c9d6fcb"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
@@ -206,8 +208,9 @@ dependencies = [
 
 [[package]]
 name = "capsule-evidence-store"
-version = "0.0.6"
-source = "git+https://github.com/action-state-group/capsule-evidence.git?rev=748aac278e9e5b0e4b636c53c36b9aa5f8ad0edb#748aac278e9e5b0e4b636c53c36b9aa5f8ad0edb"
+version = "0.0.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6651b3a8bb997ee1ef7dae1787408237c47205b76b7772174e06924cf3d957f"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
@@ -246,8 +249,9 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "checkpointed-local-log"
-version = "0.13.1"
-source = "git+https://github.com/action-state-group/checkpointed-local-log.git?rev=d2a3d5de92d66243b315df5584223d5fb23f65be#d2a3d5de92d66243b315df5584223d5fb23f65be"
+version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a6aebe382f5aa0dbf6e64778ff0465e29d4d49de2d620a03b4b81e2f3bf07663"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
@@ -549,8 +553,9 @@ dependencies = [
 
 [[package]]
 name = "evidence-request"
-version = "0.12.0"
-source = "git+https://github.com/action-state-group/agent-action-capsule.git?rev=f01e887eb20c3ecf5b04676a29f3cbdcf82c4044#f01e887eb20c3ecf5b04676a29f3cbdcf82c4044"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44659b336309d91ecdd697fc490545f2631c1022580f05c9e0634e3bbb393984"
 dependencies = [
  "base64 0.22.1",
  "checkpointed-local-log",
