@@ -1188,7 +1188,7 @@ The rules of this subsection are numbered so that each can be checked. For the `
 4. The writer MUST show the proposed reader and contents, saying that no approval is recorded yet, and MUST obtain an explicit yes to that proposal before it seals `disclosure_yes`. A refusal, a cancellation or no answer MUST produce neither a yes record nor a `dispute` copy.
 5. It MUST name the deal, the agreement, the reader, the reason and side, the pack's id, version and definition digest, the rule edition, the evidence checkpoints, the time of the yes, a manifest (every record by digest, the offer included when it goes), and `copy_digest`.
 6. The proposed copy is the whole Evidence Bundle JSON object, every extension and disclosure included, with exactly the yes and its proof (`extensions["x-deal-v1"].book.disclosure`) removed. `copy_digest` is SHA-256 over its JCS bytes.
-7. The reader is named by a key or, where the person gives none, a name, and the writer MUST match the destination it writes for to it. The copy is not encrypted: every page MUST say that whoever holds the file can read it, and with a name only MUST also say the reader is identified by a name, not a key.
+7. The reader is named by a key or, where the person gives none, a name, and the writer MUST match the destination it writes for to it. With a name only, the match is that the writer shows that name with the destination and obtains the person's confirmation of both before the yes is sealed. The copy is not encrypted: every page MUST say that whoever holds the file can read it, and with a name only MUST also say the reader is identified by a name, not a key.
 8. A yes MUST NOT be widened: another reader, reason or record, or any change to an approved copy, needs a new yes.
 
 *The copy*
@@ -1207,7 +1207,7 @@ The rules of this subsection are numbered so that each can be checked. For the `
 
 **Older programs.** An older bundle reader refuses the `dispute` audience and does not read the copy; no record a counterparty receives changes. The holder's own store is the other case: an older program reading a store that holds a `disclosure_yes` can treat it as an unreadable record and refuse later acts. So every Go, Python and Rust program that shares a store MUST read the type as disclosure-only and inert for authorization before any program writes it, and the readers of the copy ship before anything writes a copy.
 
-**Not defined** (each needs its own change to this profile): openings of any commitment, documents in the copy, the delivery address and contact used, a copy for the other party, the person's words or approval in a bank's copy, and witness receipts.
+**Not defined** (each needs its own change to this profile): openings of any commitment, documents in the copy, the delivery address and contact used, a copy for the other party, the person's words or approval in a bank's copy, witness receipts, and taking back a yes after it is sealed.
 
 ### The order checks file (actionstate#3185)
 
