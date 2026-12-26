@@ -432,6 +432,7 @@ const CHECKED_OVERVIEW_CSS = `
 .cv-over code.cv-over-command{overflow-wrap:normal;overflow-x:auto}
 .cv-over-detail-title,.cv-over-detail{font-size:12px}
 .cv-over-detail{list-style:none;padding-inline-start:0}
+.cv-over-detail li{margin-block-end:8px}
 .cv-over-command span{white-space:nowrap}
 .cv-over-group{border-bottom:1px solid #d3dfe4;padding:8px 0}
 .cv-over-group>summary{cursor:pointer}
