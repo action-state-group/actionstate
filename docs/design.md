@@ -163,7 +163,8 @@ a reply is where its bytes are read back (`ReplyOctets`).
 
 **Record types the book writes.** `close`, `disclosure`, `lifecycle`,
 `index_root`, `evidence_request`, `evidence_request_answered`,
-`evidence_response`, `recorded_absence`, `acknowledgement` and `rebuttal`.
+`evidence_response`, `unverified_reply`, `recorded_absence`,
+`reply_failed_verification`, `acknowledgement` and `rebuttal`.
 `record_type` stays open vocabulary for callers.
 
 **Authenticated index roots are records.** `Book.Checkpoint` commits each
@@ -356,8 +357,11 @@ while the request is pending, including a window shorter than
 is recorded, so outcomes never convert. `RecordResponse` requires
 `ResponderKeys`, the responder's signing and checkpoint keys as the requester
 obtained them. A reply that is not signed under the pinned signing key for
-this request's digest is refused and not recorded, so a forged message can
-neither become an outcome nor foreclose the real one. A signed envelope is
+this request's digest is refused and is not an outcome, so a forged message can
+neither become one nor foreclose the real one. The book notes once that such a
+reply came (`unverified_reply`), and the request stays open. When its window
+then ends, `RecordAbsence` writes `reply_failed_verification` in place of
+`recorded_absence`, with the same members. A signed envelope is
 then checked as profile §7.3 says: profile, issuance time, subject and
 derivation, artifact digest, verification binding, anchor match, and anchor
 inclusion by the method the Artifact's form allows (for a record, the §6.2.1
@@ -379,7 +383,7 @@ the work it bounds (`MaxReplyBytes`, `MaxBundleBytes`, `MaxReplyDepth`, `MaxRepl
 
 - A limit on what nothing has authenticated yet (the reply's size and
   nesting, and the unsigned receipt carrier) refuses the reply and records
-  nothing. This follows the rule above: a forged message must not foreclose
+  no outcome, only the note above. This follows the rule above: a forged message must not foreclose
   the real one.
 - A limit on what the responder signed (its verification entries, the
   artifact's checkpoints, history entries or records, the artifact's

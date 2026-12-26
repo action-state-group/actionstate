@@ -15,6 +15,7 @@ import (
 	"time"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
+	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -875,6 +876,75 @@ func TestBookRequestPrintsTheRecordedOutcome(t *testing.T) {
 		assert.Equal(t, want, recorded.Outcome)
 		assert.Equal(t, recorded.Outcome, printed.Outcome, "printed beside a record that says %s", recorded.Outcome)
 	}
+}
+
+// After a refusal for the version of the request, book request and book respond print
+// who has to update; after any other refusal they do not.
+func TestBookPrintsWhoHasToUpdateAfterAVersionRefusal(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	bookClock(t, day0)
+	a, aKeys := bookProfile(t, "a")
+	initBook(t, a)
+	key, err := cli.PrivateKey(a.Signing)
+	require.NoError(t, err)
+	signer, err := evidencebook.NewEd25519Signer(key)
+	require.NoError(t, err)
+	file := func(text string) string {
+		path := filepath.Join(t.TempDir(), "in.json")
+		require.NoError(t, os.WriteFile(path, []byte(text), 0o600))
+		return path
+	}
+	run := func(verb string, args ...string) map[string]any {
+		out, err := invoke(t, "", append([]string{verb, "--profile", "a"}, args...)...)
+		require.NoError(t, err, out)
+		var got map[string]any
+		require.NoError(t, json.Unmarshal([]byte(out), &got), out)
+		return got
+	}
+	ask := func() map[string]any {
+		return run("request", "--request", file(`{"subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), "--responder", "seller", "--output", filepath.Join(t.TempDir(), "sent"))
+	}
+	keys := []string{"--responder-key", hex.EncodeToString(aKeys.record), "--responder-checkpoint-key", hex.EncodeToString(aKeys.checkpoint)}
+	const supported = "profiles supported: "
+	for name, c := range map[string]struct{ reason, detail, next string }{
+		"they are older": {evidencebook.ReasonRequestMalformed, supported + "evidence-interop/0, evidence-interop/1", "the other side reports that it supports only earlier versions"},
+		"they are newer": {evidencebook.ReasonRequestMalformed, supported + "evidence-interop/4", "the other side reports that it supports a later version"},
+		"another reason": {evidencebook.ReasonPolicyDeclined, supported + "evidence-interop/4", ""},
+		"another defect": {evidencebook.ReasonRequestMalformed, "the subject names two forms", ""},
+	} {
+		sent := ask()
+		refusal, err := evidencebook.Refusal{RequestDigest: sent["request_digest"].(string), Reason: c.reason,
+			IssuedAt: evidencerequest.ProfileTime(time.Now().UTC()), KeyID: evidencebook.KeyID(signer), Detail: c.detail}.Sign(t.Context(), signer)
+		require.NoError(t, err, name)
+		reply, err := json.Marshal(refusal.Value())
+		require.NoError(t, err, name)
+		got := run("request", append([]string{"--for", sent["record_id"].(string), "--response", file(string(reply))}, keys...)...)
+		assert.Equal(t, evidencebook.OutcomeRefusal, got["outcome"], name)
+		assert.Equal(t, c.reason, got["reason"], name)
+		assert.Equal(t, c.detail, got["unsigned_detail"], name)
+		assertNext(t, c.next, got, name)
+	}
+	for name, c := range map[string]struct{ request, next string }{
+		"an earlier version": {`{"profile":"evidence-interop/2","nonce":"00","subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`, "the request is under an earlier version: the asking side has to update"},
+		"a later version":    {`{"profile":"evidence-interop/4","nonce":"00","subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`, "the request is under a later version than this side supports: update"},
+		"another defect":     {`{"profile":"evidence-interop/3","nonce":"00","subject":{"checkpoints":true},"coverage":{"min_freshness":1}}`, ""},
+	} {
+		got := run("respond", "--request", file(c.request), "--requester", "peer-1", "--output", filepath.Join(t.TempDir(), "reply"))
+		assert.Equal(t, evidencebook.ReasonRequestMalformed, got["reason"], name)
+		if c.next != "" {
+			assert.Equal(t, supported+evidencerequest.ProfileID, got["detail"], name)
+		}
+		assertNext(t, c.next, got, name)
+	}
+}
+
+func assertNext(t *testing.T, want string, got map[string]any, name string) {
+	t.Helper()
+	if want == "" {
+		assert.NotContains(t, got, "next", name)
+		return
+	}
+	assert.Contains(t, got["next"], want, name)
 }
 
 // A peer bundle carrying a member twice under keys that differ only by case

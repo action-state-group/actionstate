@@ -506,10 +506,11 @@ def loop_ask_mailbox_poll(request_event_id: str) -> str:
     """Poll once for the reply to a request sent with ``loop_ask_mailbox``.
 
     ``status`` is ``answered`` (verified under the node's listed keys and recorded: an artifact or a signed
-    refusal), ``pending`` (before the deadline) or ``absent`` (the deadline passed with no recorded answer; the
-    absence is recorded against the node) or ``transport_error`` (no relay could be read and no outcome is
-    recorded yet: nothing is written, poll again). ``late`` marks a reply that came after the absence: it is kept
-    beside it and the absence stays as written."""
+    refusal), ``pending`` (before the deadline), ``absent`` (the deadline passed and no reply came; the absence is
+    recorded against the node), ``reply_failed_verification`` (the deadline passed and only replies that do not verify
+    came; never report it as no reply, nor as the node's answer) or ``transport_error`` (no relay could be read and no
+    outcome is recorded yet: nothing is written, poll again). ``late`` marks a verified reply that came after the
+    request was closed: it is kept beside that record, which stays as written."""
     return _out(ok=True, step="07", **mx.poll(node(), request_event_id))
 
 
