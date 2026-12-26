@@ -61,6 +61,12 @@ type Identifier struct {
 	Owner string
 }
 
+// The identifier kinds one of which the earlier purchases must share.
+const (
+	kindDevice    = "device"
+	kindIPAddress = "ip_address"
+)
+
 // Whose an identifier is.
 const (
 	OwnerCardholder = "cardholder"
@@ -228,7 +234,9 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 				kinds[id.Kind] = true
 			}
 		}
-		if len(kinds) >= identifiers {
+		// The rule's identifiers are the device or the network address and
+		// one or more others, never two of the others.
+		if len(kinds) >= identifiers && (kinds[kindDevice] || kinds[kindIPAddress]) {
 			count++
 		}
 	}

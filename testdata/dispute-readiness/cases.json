@@ -1302,6 +1302,69 @@
    }
   },
   {
+   "name": "10.4 merchant: trap: neither the device nor the network address",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "account",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "account",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-05-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   }
+  },
+  {
    "name": "10.4 merchant: trap: the identifiers are the agent host's",
    "reason": "10.4",
    "side": "merchant",
