@@ -92,6 +92,26 @@
     "checkpoint-size.nodes.one": "{n} tree node",
     "checkpoint-size.nodes.other": "{n} tree nodes",
     "checkpoint-size.entries.one": "{n} log entry",
-    "checkpoint-size.entries.other": "{n} log entries"
+    "checkpoint-size.entries.other": "{n} log entries",
+    "overview.run": "Checks run",
+    "overview.passed": "Passed",
+    "overview.partial": "Passed in part",
+    "overview.failed": "Failed",
+    "overview.failed-here": "Failed on this page",
+    "overview.not-checked": "Not checked here ({n})",
+    "overview.in-part": "Checked in part ({n})",
+    "overview.digest": "Bundle digest",
+    "overview.digest-of": "Bundle digest · {label}",
+    "overview.check-again": "Check again",
+    "overview.copy": "Copy",
+    "overview.copied": "Copied",
+    "overview.copy-label": "Copy {label}",
+    "overview.fold-passed": " · {passed} passed",
+    "overview.split-file": "{failed} of the file's {total} checks failed",
+    "overview.split-page": "and {n} more that this page ran itself",
+    "overview.detail": "What the file's failed checks cover:",
+    "overview.fold-outside": " · {n} failed, shown above",
+    "overview.fold-verifier": " · the verifier reported a failure",
+    "overview.fold-failed": " · {failed} failed, {passed} passed"
   }
 }

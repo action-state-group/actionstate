@@ -37,6 +37,8 @@ import { dom, rungEnd, rungRow } from "./technical-details-tree.js";
 export {
   TECHNICAL_DETAILS_CSS,
   TECHNICAL_DETAILS_REPORT_CSS,
+  layoutCheckedOverview,
+  layoutLadderOverview,
 } from "./technical-details-tree.js";
 
 /** The full section's own parts. */
@@ -361,6 +363,9 @@ export function renderTechnicalDetails(
     dl.append(dd);
   }
   root.append(dl);
-  if (sections.closing !== undefined) root.append(sections.closing);
+  if (sections.closing !== undefined) {
+    sections.closing.dataset.closing = "";
+    root.append(sections.closing);
+  }
   return root;
 }

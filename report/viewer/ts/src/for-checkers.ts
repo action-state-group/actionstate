@@ -16,3 +16,35 @@ export const forCheckersToolLine = (tool: string): string =>
 /** The tool a host's re-check command names: its first word. */
 export const toolOfHint = (hint: string): string | undefined =>
   /^\S+/u.exec(hint.trim())?.[0];
+
+// The `--bundle` argument of a re-check command that names a page: a plain
+// name, or one in single quotes as a shell writes it.
+const PAGE_ARGUMENT =
+  /(--bundle )('(?:[^']|'\\'')*\.[Hh][Tt][Mm][Ll]?'|[A-Za-z0-9._-]+\.[Hh][Tt][Mm][Ll]?)(?= |$)/u;
+
+/**
+ * The host's re-check command, naming the page file the reader has open
+ * (actionstate#3331): the host writes the name the page had when it was made,
+ * and a renamed or copied file would otherwise name the old one. Only a page
+ * opened as a file has a name of its own; a served page, and a command that
+ * names another file (a downloaded proof), are left as written.
+ */
+export function commandForOpenedFile(
+  hint: string,
+  location:
+    | { readonly protocol: string; readonly pathname: string }
+    | undefined,
+): string {
+  if (location?.protocol !== "file:") return hint;
+  let name = location.pathname.split("/").pop() ?? "";
+  try {
+    name = decodeURIComponent(name);
+  } catch {
+    return hint;
+  }
+  if (!/\.html?$/iu.test(name)) return hint;
+  const quoted = /^[A-Za-z0-9._-]+$/u.test(name)
+    ? name
+    : `'${name.replaceAll("'", "'\\''")}'`;
+  return hint.replace(PAGE_ARGUMENT, (_all, flag: string) => flag + quoted);
+}

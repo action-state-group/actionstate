@@ -70,6 +70,13 @@ describe.skipIf(executablePath === undefined)(
         .locator("[data-technical-details]")
         .waitFor({ state: "attached" });
       await tab.locator('[data-level="L2"] > details > summary').click();
+      // The numbered parts fold under the overview (actionstate#3307); the checks below read inside them.
+      await tab.evaluate(() => {
+        for (const d of document.querySelectorAll<HTMLDetailsElement>(
+          "[data-technical-details] > details.cv-over-group",
+        ))
+          d.open = true;
+      });
       return tab;
     }
 
@@ -155,6 +162,12 @@ describe.skipIf(executablePath === undefined)(
         expect(text).not.toMatch(/\d+ of \d+ checks passed/);
         // The records are still there to open.
         await tab.locator("details[data-checked] > summary").click();
+        await tab.evaluate(() => {
+          for (const d of document.querySelectorAll<HTMLDetailsElement>(
+            "[data-technical-details] > details.cv-over-group",
+          ))
+            d.open = true;
+        });
         const record = tab.locator("details.cv-record").first();
         await record.locator(":scope > summary").click();
         expect(await record.getAttribute("open")).not.toBeNull();
@@ -254,7 +267,9 @@ describe.skipIf(executablePath === undefined)(
 
     const headings = (tab: Page) =>
       tab
-        .locator("[data-technical-details] > .td-h")
+        .locator(
+          "[data-technical-details] > .td-h, [data-technical-details] > details.cv-over-group > summary > .td-h",
+        )
         .evaluateAll((all) => all.map((h) => h.textContent));
 
     // Each About row's label and the top of its first line of text, and of its value's.

@@ -54,7 +54,10 @@ it("a failing check reads failed in the banner and the verification section, and
   expect(page.querySelector(".cv-status-line")).toBeNull();
   expect(page.querySelector(".cv-counts")).toBeNull();
   expect(page.textContent).toContain("did not verify");
-  expect(page.textContent).not.toMatch(/\d+ passed/u);
+  // A pass count only ever follows the failures on the same line: the folded
+  // checks read "2 failed, 8 passed" (actionstate#3307).
+  expect(page.textContent).not.toMatch(/(?<!failed, )\b\d+ passed/u);
+  expect(page.textContent).toMatch(/\d+ failed, \d+ passed/u);
 });
 
 it("the Outcomes report says its time is this copy's own; the EU case-set page keeps the old line (#2416 I)", async () => {

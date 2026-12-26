@@ -49,7 +49,7 @@ const READ = `(() => {
   const records = [...new Set([...section.querySelectorAll("[data-records] > li > details")].map((d) =>
     d.classList.contains("td-rec") + " " + [...d.querySelector("summary").children].map((c) => c.className || "label").slice(-2).join(",")))];
   return {
-    headings: [...section.querySelectorAll(":scope > .td-h")].map((h) => text(h).replace(/^\\d+ ?/, "")),
+    headings: [...section.querySelectorAll(":scope > .td-h, :scope > .cv-over-group > summary > .td-h")].map((h) => text(h).replace(/^\\d+ ?/, "")),
     rungs,
     records,
     about: [...new Set([...section.querySelectorAll("dl.td-foot > *")].map((e) => e.localName))].join(","),

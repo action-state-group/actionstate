@@ -273,8 +273,9 @@ it("the report's proofs (method, what ran) sit in one level-2 toggle at the foot
   expect(
     proofs.querySelector('[data-section="verification-details"]'),
   ).toBeNull();
+  // The fingerprint leads the section, with its Copy button (actionstate#3307).
   expect(
-    root.querySelector("[data-technical-details] [data-about]")!.textContent,
+    root.querySelector("[data-technical-details] [data-overview]")!.textContent,
   ).toContain("Fingerprint");
 });
 

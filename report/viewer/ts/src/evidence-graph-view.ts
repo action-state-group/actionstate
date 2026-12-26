@@ -150,6 +150,7 @@ import {
   FOR_CHECKERS_HEADING,
   forCheckersToolLine,
   toolOfHint,
+  commandForOpenedFile,
 } from "./for-checkers.js";
 import type {
   PresentationDepth,
@@ -212,6 +213,8 @@ import {
   renderLadderRows,
   renderTechnicalDetails,
   TECHNICAL_DETAILS_REPORT_CSS,
+  layoutCheckedOverview,
+  layoutLadderOverview,
   type TechnicalDetailsSections,
 } from "./technical-details.js";
 import { allowBreaks } from "./technical-details-tree.js";
@@ -3228,6 +3231,8 @@ async function renderVerificationPage(
     "uncomputable",
     "hash.bundle-digest",
   );
+  // The overview moves this row by its mark (actionstate#3307).
+  summary.lastElementChild?.setAttribute("data-bundle-digest", "");
   identifier(
     "checkpoint root",
     model.checkpointRoot,
@@ -3743,6 +3748,25 @@ async function renderVerificationPage(
     );
     independentLine.className = "cv-muted";
     page.append(independentLine);
+    if (receipt === undefined)
+      layoutCheckedOverview(page, {
+        digest: model.bundleDigest,
+        command: verifierHint,
+        covered: NUMBERED_CHECK_GROUND,
+        pageFailed: countChecks({
+          ...model,
+          checks: pageChecks,
+          checkLists: {
+            ...model.checkLists,
+            failed: [
+              ...model.checkLists.failed,
+              ...reportFailed
+                .filter((f) => !isCapsulectlReading(f))
+                .map((f) => `${STANDALONE_REPORT_CHECK}${f}`),
+            ],
+          },
+        }).pageFailed,
+      });
   }
   // Folded into one section, closed for a bundle that verified; its summary
   // line keeps the counts and what was not checked in view.
@@ -3826,6 +3850,11 @@ async function renderVerificationPage(
     tail === "page" && technical && !moduleRefused
       ? rungCounts(section, signaturesWithheld ? "3" : undefined)
       : undefined;
+  // The overview counts that rung as this line does (actionstate#3307).
+  if (signaturesWithheld)
+    section
+      .querySelector<HTMLElement>('[data-technical-details] li[data-rung="3"]')
+      ?.setAttribute("data-withheld", "");
   // The same repair for the ladder's count: unsigned records leave rung 3
   // with nothing to count.
   const pageCounts =
@@ -6680,18 +6709,40 @@ export async function renderEvidenceGraph(
     addRecordScope(root);
     return;
   }
+  // The re-check command names the file the reader has open (actionstate#3331).
+  const hint = options.verifierHint;
+  const opened =
+    typeof hint === "string"
+      ? commandForOpenedFile(hint, root.ownerDocument.defaultView?.location)
+      : hint;
   const candidateKeys = snapshotCandidateKeys(options.candidateKeys);
   // Everything below, the half check and an embedded receipt included, reads this snapshot, never the caller's array.
   // The options with the snapshot in place of the caller's array. Own properties are copied as descriptors, not read, so a
   // getter (guestRun's, read once above) is not called again; guestRun itself travels as the argument.
-  if (candidateKeys !== undefined) {
+  const given = options.verifyCommand;
+  const command =
+    typeof given === "string"
+      ? commandForOpenedFile(given, root.ownerDocument.defaultView?.location)
+      : given;
+  if (candidateKeys !== undefined || opened !== hint || command !== given) {
     const { guestRun: _read, ...own } =
       Object.getOwnPropertyDescriptors(options);
     options = Object.defineProperties(
       Object.create(
         Object.getPrototypeOf(options),
       ) as RenderEvidenceGraphOptions,
-      { ...own, candidateKeys: { value: candidateKeys, enumerable: true } },
+      {
+        ...own,
+        ...(candidateKeys === undefined
+          ? {}
+          : { candidateKeys: { value: candidateKeys, enumerable: true } }),
+        ...(opened === hint
+          ? {}
+          : { verifierHint: { value: opened, enumerable: true } }),
+        ...(command === given
+          ? {}
+          : { verifyCommand: { value: command, enumerable: true } }),
+      },
     );
   }
   if (isVerifiedBundleContext(input)) {
@@ -9499,6 +9550,11 @@ async function drawVerifiedContext(
     cardPanel.closest('[data-depth="L2"]')?.remove();
   }
   keyVerifierHint(root, options.verifierHint);
+  // Last, so everything that reads the section's parts has run (actionstate#3307).
+  for (const drawn of root.querySelectorAll<HTMLElement>(
+    "[data-technical-details]",
+  ))
+    layoutLadderOverview(drawn);
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);
