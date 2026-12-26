@@ -6010,7 +6010,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var legs = ownLegs(model);
     // No record of the buyer's money at all (the other side's legs included) is settled: a seller's record of the same
     // payment as settled would make "no completed payment is recorded" false. Money the seller paid is another payment.
-    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled" && notSellersMoney(model, s); });
+    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled" && holdersPayment(model, s); });
     return !anySettled && legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
   }
   // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
@@ -6057,9 +6057,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var recorder = book === "holder" ? model.role : model.role === "buyer" ? "seller" : "buyer";
     return leg.leg.indexOf("payee") === 0 ? recorder === "seller" : recorder === "buyer";
   }
-  // True unless the copy shows the leg is money the seller paid: where it does not say the holder's side (a withheld
-  // agreement), no direction is known, and the line that says how the payment went keeps every leg.
-  function notSellersMoney(model, s) { return model.role === null || paidByBuyer(model, s); }
+  // paidByBuyer for the lines that say how the payment went: where the copy does not say the holder's side (a withheld
+  // agreement), the holder is read as the buyer, as ownLegs reads it, so only money the holder paid counts.
+  function holdersPayment(model, s) { return paidByBuyer({ role: model.role === "seller" ? "seller" : "buyer" }, s); }
   // Each such term with the records of the one payment it is settled by.
   function settledByTerm(model, wanted) {
     var rows = model.rows_state === "listed" ? model.rows : [];
@@ -7873,7 +7873,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var d = this.d, self = this, seen = [], words = [];
     model.sealed_steps.forEach(function (s) {
       // "The payment" is the buyer's: a refund, or money the seller paid, does not say how it went.
-      if (s.leg === null || s.refund || !notSellersMoney(model, s)) return;
+      if (s.leg === null || s.refund || !holdersPayment(model, s)) return;
       var leg = vof(s.leg);
       if (seen.indexOf(leg.status) >= 0) return;
       seen.push(leg.status);

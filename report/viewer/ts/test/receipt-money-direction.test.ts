@@ -116,6 +116,36 @@ describe("the direction of money", () => {
     },
   );
 
+  // Hand-edited page data: a copy with the agreement withheld says no side of the holder's.
+  it.each([
+    [
+      "failed-buyer",
+      " The payment is recorded as failed; this page checks no payment proof.",
+    ],
+    ["owed-unpaid-buyer", undefined],
+    [
+      "sale-buyer",
+      " The payment is recorded as settled; this page checks no payment proof.",
+    ],
+  ])(
+    "%s with no side said: the closing line counts only money the holder paid",
+    async (name, closing) => {
+      const el = await editedDealPage(
+        {
+          name: `${DIR}/${name}`,
+          bundle: () => read(DIR, `${name}.bundle.json`),
+          report: () => read(DIR, `${name}.verify.json`),
+        },
+        (model) => {
+          model.role = null;
+        },
+      );
+      expect(note(el)).toBe(closing);
+      if (name === "failed-buyer")
+        expect(headline(el)).toMatch(/payment is recorded as failed/iu);
+    },
+  );
+
   // Hand-edited page data: a refund the buyer pays needs a seller-paid row first, which is not sealed here.
   it("a refund never says how the payment went, even one the buyer paid", async () => {
     const el = await editedDealPage(
