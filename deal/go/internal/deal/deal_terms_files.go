@@ -202,16 +202,7 @@ func checkTermsFiles(c *cobra.Command, checkPath string, copies, partyKeyFlags [
 		if referee != "" {
 			out["referee"] = referee
 		}
-		if err := cli.Output(c, out); err != nil {
-			return err
-		}
-		switch outcome {
-		case termsCheckDiffers:
-			return cli.Hint(cli.ErrConflict, "the Result is not the recompute of the inputs given: "+detail)
-		case termsCheckCannotReproduce:
-			return cli.Hint(cli.ErrInput, "cannot reproduce the Result's inputs: "+detail)
-		}
-		return nil
+		return reportTermsCheck(c, out, outcome, detail)
 	}
 	keys, err := parsePartyKeys(partyKeyFlags)
 	if err != nil {

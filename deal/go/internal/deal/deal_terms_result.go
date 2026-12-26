@@ -332,17 +332,7 @@ const (
 func (s *dealSession) checkTermsResult(c *cobra.Command, dealID, response string, openings map[string]map[string]evidencebook.Opening, checkPath, sentPath string) error {
 	ctx := c.Context()
 	report := func(outcome, detail string) error {
-		out := map[string]any{"deal_id": dealID, "check": outcome, "detail": detail}
-		if err := cli.Output(c, out); err != nil {
-			return err
-		}
-		switch outcome {
-		case termsCheckDiffers:
-			return cli.Hint(cli.ErrConflict, "the Result is not the recompute of the inputs given: "+detail)
-		case termsCheckCannotReproduce:
-			return cli.Hint(cli.ErrInput, "cannot reproduce the Result's inputs: "+detail)
-		}
-		return nil
+		return reportTermsCheck(c, map[string]any{"deal_id": dealID, "check": outcome, "detail": detail}, outcome, detail)
 	}
 	doc, result, err := readReconcileResult(checkPath, report)
 	if err != nil {
@@ -550,4 +540,18 @@ func readReconcileResult(checkPath string, report func(outcome, detail string) e
 		}
 	}
 	return doc, result, nil
+}
+
+// reportTermsCheck writes out and maps non-equal outcomes to their CLI hints.
+func reportTermsCheck(c *cobra.Command, out map[string]any, outcome, detail string) error {
+	if err := cli.Output(c, out); err != nil {
+		return err
+	}
+	switch outcome {
+	case termsCheckDiffers:
+		return cli.Hint(cli.ErrConflict, "the Result is not the recompute of the inputs given: "+detail)
+	case termsCheckCannotReproduce:
+		return cli.Hint(cli.ErrInput, "cannot reproduce the Result's inputs: "+detail)
+	}
+	return nil
 }
