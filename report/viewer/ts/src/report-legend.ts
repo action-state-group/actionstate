@@ -72,7 +72,7 @@ export function renderLegend(w: Words): HTMLElement {
   };
   item("▾", "view", w.t("legend.toggle.open"));
   item("▸", "reader", w.t("legend.toggle.closed"));
-  legend.append(toggles, el("p", "cv-legend-note", w.t("legend.toggle.note")));
+  legend.append(toggles);
 
   const strip = el("p", "cv-legend-sources");
   strip.dataset.legend = "sources";
@@ -103,7 +103,6 @@ ${s} .cv-legend-item{display:inline-block;margin-right:18px}
 ${s} .cv-lg{display:inline-block;width:1em;margin-right:6px;font-size:12px}
 ${s} .cv-lg.view{color:var(--navy)}
 ${s} .cv-lg.reader{color:var(--aac-lit-amber-ink-9a5311,#9A5311)}
-${s} .cv-legend-note{text-align:right}
 ${s} .cv-legend-lead{font-weight:700;margin-right:12px;color:var(--ink)}
 ${s} .cv-src{display:inline-block;margin-right:6px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:600;line-height:1.6}
 ${s} .cv-src[data-src="core"]{background:var(--aac-lit-blue-l-e4eef9,#E4EEF9);color:var(--aac-lit-core,#1F5C99)}

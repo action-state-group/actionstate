@@ -223,6 +223,23 @@ def _covers_nothing(c: Any, check: EvidenceFileCheck) -> bool:
     return c.name == "graph_closure" and c.status == "pass" and check.closure_depth == 0
 
 
+def _row_status(c: Any, check: EvidenceFileCheck) -> str:
+    return "none" if _covers_nothing(c, check) else c.status
+
+
+def _summary(check: EvidenceFileCheck) -> str:
+    """The count of the rows under What was checked, by what each row says."""
+    statuses = [_row_status(c, check) for c in check.checks]
+    line = (
+        f"{statuses.count('pass')} passed · {statuses.count('withheld')} not shown · "
+        f"{statuses.count('fail')} failed"
+    )
+    nothing = statuses.count("none")
+    if nothing:
+        line += f" · {nothing} cover{'s' if nothing == 1 else ''} nothing"
+    return f"<p>{line}</p>"
+
+
 def _check_item(c: Any, check: EvidenceFileCheck) -> str:
     """One row of What was checked. A failing row adds, in words, what its
     finding codes mean; the codes follow as secondary text, saying when one
@@ -444,6 +461,8 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
                 else "<strong>no signed checkpoint</strong>: log, positions and time are unproven",
             ),
         ]
+    if check.root:
+        facts.append(("Root record", f"<code>{_e(check.root)}</code>"))
     facts.append(("File digest", f"<code>{_e(check.bundle_digest)}</code>"))
     if source:
         facts.insert(0, ("File", _e(source)))
@@ -490,9 +509,9 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Evidence report</title><style>{_CSS}</style></head><body><main>
 <h1>Evidence report</h1>
-<div class="muted">The result of checking one evidence file: a set of records and any signatures on them. Checked offline from the file alone. Root record <code>{_e(_short(check.root, 16))}</code>.</div>
+<div class="muted">The result of checking one evidence file: a set of records and any signatures on them. Checked offline from the file alone.</div>
 <div class="verdict {status}"><strong>{_e(headline)}</strong></div>
-{_meaning(check)}<h2>What was checked</h2><ul class="checks">{"".join(checks_html)}</ul>
+{_meaning(check)}<h2>What was checked</h2>{_summary(check)}<ul class="checks">{"".join(checks_html)}</ul>
 <h2>About this file</h2><dl>{facts_html}</dl>
 <h2>Records</h2><div class="scroll"><table>
 <thead><tr><th>#</th><th>Time</th><th>Kind</th><th>Model</th><th>Record</th><th>Intact</th><th>Signature</th></tr></thead>
