@@ -15,7 +15,6 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/internal/placeappend"
-	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
@@ -314,7 +313,7 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 		// library can check.
 		return SealedRuling{}, caseErr("the ruling goes against the %s, none of whose records the case read", *body.Against.V)
 	}
-	wantBody, err := bodyBytes(body)
+	wantBody, err := jcsJSON(body)
 	if err != nil {
 		return SealedRuling{}, err
 	}
@@ -344,7 +343,7 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 			if !ok || rec.Block.DealID != c.DealID {
 				continue
 			}
-			got, err := bodyBytes(*rb)
+			got, err := jcsJSON(*rb)
 			if err != nil {
 				return placeappend.Try{}, err
 			}
@@ -672,7 +671,7 @@ func SealedRulingBody(ctx context.Context, shelf *evidencebook.Shelf, c Case, bo
 	}
 	without := func(b RulingBody) ([]byte, error) {
 		b.ChallengeBy = ""
-		return bodyBytes(b)
+		return jcsJSON(b)
 	}
 	want, err := without(body)
 	if err != nil {
@@ -759,21 +758,4 @@ func sealedAt(ctx context.Context, book *evidencebook.Book, r evidencebook.Recor
 		return SealedRuling{}, err
 	}
 	return SealedRuling{Seq: seq, RecordID: r.RecordID, Digest: digest, Record: rec, Pair: pair, BookID: bookID, Existing: existing}, nil
-}
-
-// bodyBytes is a ruling body's canonical bytes: two rulings are the same
-// when these are.
-func bodyBytes(body RulingBody) ([]byte, error) {
-	raw, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	// decodeJSON keeps numbers as json.Number, which JCS takes; a float64
-	// (json.Unmarshal's) it refuses, so a ruling with a remedy amount or
-	// sources could not be sealed.
-	doc, err := decodeJSON(raw)
-	if err != nil {
-		return nil, err
-	}
-	return canonical.JCS(doc)
 }
