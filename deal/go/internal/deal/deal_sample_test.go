@@ -86,8 +86,9 @@ func TestDealSampleClosing(t *testing.T) {
 	assert.Empty(t, sampleClosing("darwin", "arm64", true))
 	assert.Contains(t, sampleClosing("linux", "amd64", false), "until you run the install.\nInstall: https://actionstate.ai/install")
 	for _, p := range [][2]string{{"linux", "arm64"}, {"darwin", "arm64"}} {
-		assert.Contains(t, sampleClosing(p[0], p[1], false), "does not run this check on its own payments on this computer yet", p)
+		assert.Contains(t, sampleClosing(p[0], p[1], false), "yet. You turn it on by hand.\nSteps: https://actionstate.ai/install#mac", p)
 	}
+	assert.Contains(t, sampleClosing("darwin", "amd64", false), "for Linux x86_64 only today")
 }
 
 func TestDealSampleNotShownWhenNotAsScripted(t *testing.T) {
