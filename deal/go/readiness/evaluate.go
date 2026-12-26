@@ -270,7 +270,7 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 			}
 		}
 		if sent {
-			say, get = "your cancel request is in your file", answerGet
+			say, get = "your cancel request is in your file", answerGet+". "+keepSentGet
 		}
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer,
 			Named: verdict == Met && named}

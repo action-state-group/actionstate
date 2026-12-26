@@ -124,8 +124,9 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 	assert.False(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})}).CancelReached,
 		"a request with no sign it reached the seller")
 	notMet := []xdealv1.StatementItem{{Row: "ship", Value: "not_met"}}
-	assert.True(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{
-		sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true, Statements: notMet, ReachedBy: "email"})}).CancelReached)
+	assert.False(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{
+		sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true, Statements: notMet, ReachedBy: "email"})}).CancelReached,
+		"a way of sending is a plan")
 	got := sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})
 	got.received = true
 	assert.True(t, factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleSeller}, nil, []entry{got}).CancelReached, "the seller holds the request")
@@ -386,7 +387,7 @@ func TestAnAnsweredClaimAndAReturnWithoutItsCarrier(t *testing.T) {
 		sealed(xdealv1.RoleSeller, "answer", &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}}),
 	})
 	assert.Equal(t, Held, f.Held["claim_answered"])
-	assert.Equal(t, Absent, f.Held["attempt_to_resolve"])
+	assert.Equal(t, Held, f.Held["attempt_to_resolve"], "the seller's answer is a sign they got it")
 	f = factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil, []entry{
 		sealed(xdealv1.RoleBuyer, "back", &xdealv1.PerformBody{Act: "return_unused"}),
 	})
@@ -511,4 +512,91 @@ func TestAGetAsksOnlyForWhatIsStillMissing(t *testing.T) {
 
 	f = factsOf(agreement(xdealv1.RoleSeller), nil, []entry{claim})
 	assert.Equal(t, "your answer to it (`capsulectl deal statement --answer DIGEST --statement ROW=VALUE`)", f.Gets["claim_answered"])
+}
+
+// A claim or dispute is an attempt only on a sign the seller got it
+// (actionstate#3570); with a way of sending alone it is the person's word.
+func TestAClaimIsAnAttemptOnlyOnASignTheSellerGotIt(t *testing.T) {
+	buyer, seller := xdealv1.RoleBuyer, xdealv1.RoleSeller
+	agreed := &xdealv1.AgreeBody{Role: buyer, CounterpartyKey: xdealv1.Some(strings.Repeat("ab", 32))}
+	notMet := []xdealv1.StatementItem{{Row: "ship", Value: "not_met"}}
+	at := func(e entry, id string, seq int64) entry {
+		e.recordID, e.rec.Block.Seq = id, seq
+		return e
+	}
+	seen := func(id string) entry {
+		e := sealed(seller, "later", &xdealv1.StatementBody{})
+		e.rec.Block.Seen = xdealv1.Some(id)
+		return e
+	}
+	const wordOnly = "Add the seller's answer when you have it. " + keepSentGet
+	for name, body := range map[string]xdealv1.Body{
+		"claim":   &xdealv1.StatementBody{Statements: notMet, ReachedBy: "email"},
+		"dispute": &xdealv1.DisputeBody{Kind: "dispute", ReachedBy: "email"},
+	} {
+		claim := at(sealed(buyer, "claim", body), "c", 3)
+		later := at(sealed(buyer, "later", &xdealv1.PerformBody{}), "l", 4)
+		earlier := at(sealed(buyer, "earlier", &xdealv1.PerformBody{}), "e", 2)
+
+		f := factsOf(agreed, nil, []entry{claim})
+		assert.Equal(t, Absent, f.Held["attempt_to_resolve"], name)
+		assert.Equal(t, "you recorded a claim and the way you said you would send it; no answer from the seller recorded", f.Notes["attempt_to_resolve"], name)
+		assert.Equal(t, wordOnly, f.Gets["attempt_to_resolve"], name)
+
+		noKey := factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{claim})
+		assert.Equal(t, keepSentGet, noKey.Gets["attempt_to_resolve"], "%s: no answer can arrive", name)
+
+		for sign, entries := range map[string][]entry{
+			"seen names it":          {claim, seen("c")},
+			"seen names a later one": {claim, later, seen("l")},
+			"the holder received it": {func() entry { e := claim; e.received = true; return e }()},
+			"the seller answered it": {claim, sealed(seller, "answer", &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}})},
+		} {
+			assert.Equal(t, Held, factsOf(agreed, nil, entries).Held["attempt_to_resolve"], "%s: %s", name, sign)
+		}
+		for sign, entries := range map[string][]entry{
+			"seen names an earlier one": {claim, earlier, seen("e")},
+			"seen names another record": {claim, seen("unknown")},
+		} {
+			assert.Equal(t, Absent, factsOf(agreed, nil, entries).Held["attempt_to_resolve"], "%s: %s", name, sign)
+		}
+	}
+	// An answer is a sign even where the claim names no way of sending.
+	bare := sealed(buyer, "claim", &xdealv1.StatementBody{Statements: notMet})
+	f := factsOf(agreed, nil, []entry{bare, sealed(seller, "answer", &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}})})
+	assert.Equal(t, Held, f.Held["attempt_to_resolve"])
+	assert.Empty(t, f.Gets["attempt_to_resolve"])
+
+	// A cancel request counts for 13.3 and 13.7 only once the seller has it,
+	// and never shows a credit is due (13.6).
+	cancel := at(sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true, ReachedBy: "email"}), "x", 3)
+	pack, err := Embedded()
+	require.NoError(t, err)
+	for _, got := range []bool{false, true} {
+		entries := []entry{cancel}
+		if got {
+			entries = append(entries, seen("x"))
+		}
+		facts := factsOf(agreed, nil, entries)
+		facts.Rails = []string{"card"}
+		assert.Equal(t, got, facts.CancelReached)
+		rows := 0
+		for _, reason := range []string{"13.3", "13.7", "13.6"} {
+			for _, r := range Evaluate(pack, facts, reason, "cardholder").Rows {
+				if !strings.HasSuffix(r.ID, "_attempt_to_resolve") {
+					continue
+				}
+				rows++
+				require.NotEqual(t, "13.6", reason)
+				if got {
+					assert.Contains(t, r.Say, "your cancel request counts as the attempt", reason)
+				} else {
+					assert.Contains(t, r.Say, "your cancel request is in your file", reason)
+					assert.Contains(t, r.Get, keepSentGet, reason)
+				}
+			}
+		}
+		assert.Equal(t, 2, rows, "13.3 and 13.7 ask the attempt")
+		assert.NotEqual(t, Held, facts.Held["credit_due"])
+	}
 }

@@ -19,8 +19,10 @@ import (
 type entry struct {
 	rec    xdealv1.Record
 	digest string
-	role   string
-	status string // a payment leg's settlement status, "" for any other record
+	// recordID is what the other side's `seen` names.
+	recordID string
+	role     string
+	status   string // a payment leg's settlement status, "" for any other record
 	// reference is that leg's payment reference, "" when it records none an
 	// answer may print.
 	reference string
@@ -90,7 +92,7 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 	for _, other := range book.ReceivedOther {
 		pairs = append(pairs, other.Records)
 	}
-	entries := []entry{{rec: first.Record, digest: first.Digest, role: agreement.Role}}
+	entries := []entry{{rec: first.Record, digest: first.Digest, recordID: first.RecordID, role: agreement.Role}}
 	seen := map[string]bool{first.Digest: true}
 	var legs [][]byte
 	for _, set := range pairs {
@@ -106,7 +108,7 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 				if err != nil {
 					return Facts{}, err
 				}
-				entries = append(entries, entry{rec: read.Record, digest: read.Digest, role: role, status: status, reference: reference})
+				entries = append(entries, entry{rec: read.Record, digest: read.Digest, recordID: read.RecordID, role: role, status: status, reference: reference})
 				legs = append(legs, set[id])
 			}
 		}
@@ -210,8 +212,34 @@ const referenceGet = "the refund's reference from your payment provider, kept wi
 
 const claimGet = "record your claim on this deal with how you will send it (`capsulectl deal statement --statement ROW=not_met --reached-by CHANNEL`)"
 
+// keepSentGet is what a person can do about a claim the file only says they
+// would send (actionstate#3570).
+const keepSentGet = "Keep the email or message you sent: this file cannot hold it yet."
+
 // factsOf is the field table Sherlock accepted (actionstate#3420,
 // issuecomment-8084475558): where it is not plain, a fact is not held.
+// reachedBySeller reports whether the file shows the seller held a buyer's
+// deal-book record: the holder received it (the seller's view), or a seller
+// record's `seen` names it or a later record of the buyer's book (PROFILE
+// section 6: `seen` is the last of the counted prefix its author holds).
+func reachedBySeller(entries []entry) func(entry) bool {
+	seq := map[string]int64{}
+	for _, e := range entries {
+		if e.role == xdealv1.RoleBuyer && e.recordID != "" {
+			seq[e.recordID] = e.rec.Block.Seq
+		}
+	}
+	through := int64(0)
+	for _, e := range entries {
+		if v := e.rec.Block.Seen.V; e.role == xdealv1.RoleSeller && v != nil {
+			through = max(through, seq[*v])
+		}
+	}
+	return func(e entry) bool {
+		return e.received || e.rec.Block.Seq > 0 && e.rec.Block.Seq <= through
+	}
+}
+
 func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) Facts {
 	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}, Why: map[string]string{}, Named: map[string]bool{}}
 	// Nothing a deal file carries can hold these today: each is a gap in the
@@ -257,6 +285,8 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	}
 	replaced := supersededLegs(entries)
 	claims := map[string]bool{}
+	got := map[string]bool{}
+	reached := reachedBySeller(entries)
 	// asked are the claims that can be answered, sent or not.
 	asked := map[string]bool{} // a claim's or a dispute's digest
 	cancels := map[string]bool{}
@@ -341,7 +371,8 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				cancels[e.digest] = true
 				// Reached: the request says how it got there, or it is
 				// among the records the seller says it received.
-				if b.ReachedBy != "" || e.received {
+				// A way of sending is a plan, never a sign it arrived.
+				if reached(e) {
 					f.CancelReached = true
 				}
 			}
@@ -356,6 +387,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				if b.ReachedBy != "" {
 					claims[e.digest] = true
 				}
+				if reached(e) {
+					got[e.digest] = true
+				}
 			}
 		case *xdealv1.DisputeBody:
 			if buyer && b.Kind == "dispute" {
@@ -364,17 +398,43 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				if b.ReachedBy != "" {
 					claims[e.digest] = true
 				}
+				if reached(e) {
+					got[e.digest] = true
+				}
 			}
 		}
 	}
-	if len(claims) > 0 {
+	// The seller's answer is a sign too.
+	for _, e := range entries {
+		if b, ok := e.rec.Body.(*xdealv1.StatementBody); ok && e.role == xdealv1.RoleSeller && b.Names != nil {
+			for _, ref := range []*xdealv1.Ref{b.Names.Claim, b.Names.Dispute} {
+				if ref != nil && asked[ref.Digest] {
+					got[ref.Digest] = true
+				}
+			}
+		}
+	}
+	// The attempt is held only on a sign the seller got the claim. A way of
+	// sending alone is the person's word and leaves it missing.
+	if len(got) > 0 {
 		f.Held["attempt_to_resolve"] = Held
+	}
+	if len(got) > 0 || len(claims) > 0 {
 		f.ClaimUnanswered = true
-		// What a side records about reaching the other is its own statement,
-		// never that the other was reached.
-		f.Notes["attempt_to_resolve"] = "the buyer recorded a claim and the way they said they would send it; you recorded no answer"
+		sent := false
+		for claim := range claims {
+			sent = sent || len(got) == 0 || got[claim]
+		}
+		// What a side records about sending is its own statement, never that
+		// the other was reached.
+		mine, theirs := "you recorded a claim", "the buyer recorded a claim"
+		if sent {
+			mine += " and the way you said you would send it"
+			theirs += " and the way they said they would send it"
+		}
+		f.Notes["attempt_to_resolve"] = theirs + "; you recorded no answer"
 		if agreement.Role == xdealv1.RoleBuyer {
-			f.Notes["attempt_to_resolve"] = "you recorded a claim and the way you said you would send it; no answer from the seller recorded"
+			f.Notes["attempt_to_resolve"] = mine + "; no answer from the seller recorded"
 		}
 	}
 	// The seller's answers, after every claim and request is known.
@@ -388,8 +448,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				answered[ref.Digest] = true
 				f.Held["claim_answered"] = Held
 				f.Notes["claim_answered"] = "as " + whose(e.role) + " record states"
-				// The attempt counts only a claim whose sending is recorded.
-				if claims[ref.Digest] {
+				{
 					f.ClaimUnanswered = false
 					// A claim answered only on other rows is still read, as
 					// answered on none of its own.
@@ -434,7 +493,10 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		}
 	}
 	// A claim with no answer is not covered by another claim's answer.
-	for claim := range claims {
+	for claim := range asked {
+		if !claims[claim] && !got[claim] {
+			continue
+		}
 		if len(answered) > 0 && !answered[claim] && f.Named["attempt_to_resolve"] {
 			other := "another claim of yours has no answer in this file"
 			if agreement.Role == xdealv1.RoleSeller {
@@ -498,6 +560,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	// Without a key of the seller's, no answer of theirs can arrive.
 	if agreement.Role == xdealv1.RoleBuyer && agreement.CounterpartyKey.V == nil && f.Held["attempt_to_resolve"] != Held {
 		f.Gets["attempt_to_resolve"] = claimGet
+		if len(claims) > 0 {
+			f.Gets["attempt_to_resolve"] = keepSentGet
+		}
 	}
 	// A first step already in the file is not asked for again.
 	switch {
@@ -507,7 +572,10 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			f.Gets["claim_answered"] = "your answer to it (`capsulectl deal statement --answer DIGEST --statement ROW=VALUE`)"
 		}
 	case agreement.CounterpartyKey.V != nil:
-		if len(asked) > 0 && len(claims) == 0 {
+		if len(claims) > 0 && f.Held["attempt_to_resolve"] != Held {
+			f.Gets["attempt_to_resolve"] = "Add the seller's answer when you have it. " + keepSentGet
+		}
+		if len(asked) > 0 && len(claims) == 0 && f.Held["attempt_to_resolve"] != Held {
 			f.Notes["attempt_to_resolve"] = "your claim in this file does not say how you sent it"
 			f.Gets["attempt_to_resolve"] = "record the claim again with how you will send it (`capsulectl deal statement --statement ROW=not_met --reached-by CHANNEL --out FILE`), and send the seller the file it writes"
 		}

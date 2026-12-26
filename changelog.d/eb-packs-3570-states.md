@@ -1,0 +1,1 @@
+- Dispute readiness (#3570): a claim or cancel request recorded with a way of sending no longer counts as sent. The attempt row is held only when the file holds a sign the seller got it (their answer, or a record of theirs that shows they held it); otherwise it reads missing and says what to add.

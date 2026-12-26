@@ -473,6 +473,7 @@ capsulectl --profile deal deal perform --deal ID --act return_unused --observed 
 `msg.json` is `{"from":"user","text":"THEIR WORDS"}`. Record a return once, with
 its carrier and tracking number: they cannot be added to it afterwards.
 `--reached-by` is how the user says they will send the claim, not proof it was sent or arrived.
+The readiness check counts the attempt only once the file shows the seller got it: their answer, or a record of theirs that holds it.
 `--cancel-request` first only shows what it would seal; add `--confirm` once the
 user agrees. It cancels and refunds nothing by itself. A tracking number can
 identify a person: it is sealed in the record, goes wherever that record goes,
