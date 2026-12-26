@@ -122,6 +122,16 @@
       "label": "example"
     },
     {
+      "path": "packs/ard-demo-negotiation-sparrow-hosted",
+      "id": "demo/ard_negotiation_sparrow_hosted/1.0.0",
+      "version": "1.0.0",
+      "scope": "negotiation",
+      "definition_digest": "f4188c6681b8509e6137b95f98c5c3494ceba5ddab361a50cbc4174eb54dcd45",
+      "source": "packs/ard-demo-negotiation-sparrow-hosted/pack-source.yaml",
+      "compiled": "packs/ard-demo-negotiation-sparrow-hosted/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/ard-demo-negotiation-tallbrook",
       "id": "demo/ard_negotiation_tallbrook/1.0.0",
       "version": "1.0.0",

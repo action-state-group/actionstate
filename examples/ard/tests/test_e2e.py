@@ -1212,7 +1212,7 @@ def test_scenario_b_story(tmp_path_factory):
             # Act 1: Wednesday is outside auto_agree: a signed decline, the offer standing; Thursday is inside: agreed
             out = tool(ds.ard_counter, "Tallbrook", delivery_days=1)
             assert "Tallbrook declined your counter, signed. Its offer still stands:" in out
-            assert "Why: delivery (days) is beyond what the terms file allows." in out
+            assert "Why:" not in out  # the shop says only that it declined (actionstate#2167)
             out = tool(ds.ard_counter, "Tallbrook", delivery_days=2)
             assert "Tallbrook agreed:" in out and "delivery (days) 2" in out and "sealed terms file" in out
             assert ("It agreed on your record: 7 purchases on record in the last 3 months, no disputes lost "
