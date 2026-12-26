@@ -609,7 +609,7 @@ func decodeConfig[T any](w pack.Wicket) (T, error) {
 	return out, nil
 }
 
-func sortedKeys(m map[string]int64) []string {
+func sortedMapKeys[V any](m map[string]V) []string {
 	keys := make([]string, 0, len(m))
 	for k := range m {
 		keys = append(keys, k)
@@ -617,6 +617,8 @@ func sortedKeys(m map[string]int64) []string {
 	slices.Sort(keys)
 	return keys
 }
+
+func sortedKeys(m map[string]int64) []string { return sortedMapKeys(m) }
 
 // ClassScopes are the action classes each class-limited check's config
 // covers, by check name, read from the pack's cited wicket config: today

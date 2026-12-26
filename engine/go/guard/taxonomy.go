@@ -74,7 +74,7 @@ func loadTaxonomy(raw []byte) (taxonomy, error) {
 		}
 		t.classes[row.Name] = row
 	}
-	for _, name := range sortedClassNames(t.classes) {
+	for _, name := range sortedMapKeys(t.classes) {
 		for _, alias := range t.classes[name].LegacyAliases {
 			if _, isName := t.classes[alias]; isName {
 				return taxonomy{}, fmt.Errorf("legacy alias %q on %q collides with another name", alias, name)
@@ -86,15 +86,6 @@ func loadTaxonomy(raw []byte) (taxonomy, error) {
 		}
 	}
 	return t, nil
-}
-
-func sortedClassNames(m map[string]actionClass) []string {
-	names := make([]string, 0, len(m))
-	for n := range m {
-		names = append(names, n)
-	}
-	slices.Sort(names)
-	return names
 }
 
 // canonical is classes.py resolve's name: a legacy name maps to its row's
