@@ -516,7 +516,7 @@ engine_and_venv_step() {
   DOING="making the Python environment"
   # a venv cut short (python there, pip not) is made again
   "$VPY" -m pip --version >/dev/null 2>&1 || run "$PY" -m venv --clear "$SKILLS/.venv"
-  run "$VPY" -m pip install -q cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.25.0" "scitt-cose==0.8.0"
+  run "$VPY" -m pip install -q cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" "agent-action-capsule==0.26.0" "scitt-cose==0.8.0"
   run venv_ready
 }
 
