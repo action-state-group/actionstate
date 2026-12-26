@@ -170,6 +170,9 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 		if in.Seen != "" && !noLayer {
 			block.Seen = xdealv1.Some(in.Seen)
 		}
+		if err := notWrittenYet(in.Body); err != nil {
+			return placeappend.Try{}, err
+		}
 		rec := xdealv1.Record{Block: block, Body: in.Body, CounterpartyClass: in.CounterpartyClass}
 		if in.Validate != nil {
 			if err := in.Validate(rec); err != nil {

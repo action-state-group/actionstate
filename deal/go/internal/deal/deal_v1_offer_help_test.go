@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"os"
 	"reflect"
 	"strings"
@@ -78,4 +79,33 @@ func TestDealOfferRefusalPointsAtTheHelpThatNamesTheMembers(t *testing.T) {
 	for _, member := range []string{"price_minor", "deposit_minor", "handover", "conditions", "quantity"} {
 		assert.Contains(t, help, member, "the help names every member of terms")
 	}
+}
+
+// `deal verify --capsule` names a sent message as one, not as an offer
+// (#3410). The pair is the shared vectors'.
+func TestDealVerifyNamesASentMessage(t *testing.T) {
+	raw, err := os.ReadFile("../../../../testdata/deal-v1/sent-message/vectors.json")
+	require.NoError(t, err)
+	var v struct {
+		Cases []struct {
+			Name string          `json:"name"`
+			Pair json.RawMessage `json:"pair"`
+		} `json:"cases"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &v))
+	var pair []byte
+	for _, c := range v.Cases {
+		if c.Name == "a sent message before any deal" {
+			pair = c.Pair
+		}
+	}
+	require.NotNil(t, pair)
+	v1Fixture(t)
+	out, err := invoke(t, "", "--profile", "deal", "verify", "--capsule", writeJSON(t, string(pair)))
+	require.NoError(t, err)
+	var got map[string]any
+	require.NoError(t, json.Unmarshal([]byte(out), &got))
+	assert.Equal(t, "message", got["sent"])
+	assert.NotEmpty(t, got["conversation"])
+	assert.NotContains(t, got, "deal_id")
 }
