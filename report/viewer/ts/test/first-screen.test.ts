@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // @vitest-environment jsdom
 import { citedCase } from "../src/report-levels.js";
+import { onlyWitnessMissing } from "../src/evidence-graph-view.js";
+import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
 import { sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,7 +13,11 @@ import {
   createEd25519Identity,
 } from "@action-state-group/agent-action-capsule";
 import { packifyEu, renderEvidenceGraph } from "./helpers/eu-pack.js";
-import { sealEvidenceBundle, TEST_KEYS } from "./helpers/sealed-bundle.js";
+import {
+  sealEvidenceBundle,
+  TEST_KEYS,
+  type SealOptions,
+} from "./helpers/sealed-bundle.js";
 import {
   renderFirstScreen,
   ruleHeadline,
@@ -29,6 +35,7 @@ const model: FirstScreenModel = {
   counts: [{ value: "1", label: "Met" }],
   check: { line: "10 report checks passed", failed: false },
   seal: "incomplete",
+  witnessOnly: true,
 };
 
 const order = (screen: HTMLElement): string[] =>
@@ -63,6 +70,7 @@ describe("the first screen's drawing (actionstate#3307)", () => {
         ".cv-first-check .cv-first-mark",
       )?.textContent ?? undefined;
     expect(mark({})).toBe("Passed, with limits");
+    expect(mark({ witnessOnly: false })).toBe("Incomplete");
     expect(mark({ seal: "sealed" })).toBeUndefined();
     expect(
       mark({
@@ -92,6 +100,7 @@ describe("a rule report's page (actionstate#3307)", () => {
   async function page(
     source: (bundle: Obj) => void = () => undefined,
     sealed: (bundle: Obj) => unknown = () => undefined,
+    options: (bundle: Obj) => SealOptions = () => ({}),
   ): Promise<HTMLElement> {
     const input = JSON.parse(
       readFileSync(
@@ -100,7 +109,7 @@ describe("a rule report's page (actionstate#3307)", () => {
       ),
     ) as Obj;
     source(input);
-    const { bundle } = await sealEvidenceBundle(input);
+    const { bundle } = await sealEvidenceBundle(input, options(input));
     await sealed(bundle);
     const root = document.createElement("main");
     await renderEvidenceGraph(bundle, root, undefined, {
@@ -168,7 +177,7 @@ describe("a rule report's page (actionstate#3307)", () => {
       const items = [
         ...list.querySelectorAll(".cv-ev-list li[data-cited]"),
       ].map((li) => li.textContent);
-      expect(items.at(-1)).toBe("The case list (not a conversation)");
+      expect(items.at(-1)).toBe("The case list");
       expect(items.length).toBe(said + 1);
     }
   });
@@ -194,6 +203,27 @@ describe("a rule report's page (actionstate#3307)", () => {
     expect(citedCase(claim("a", "not-in-bundle"), result)).toBeUndefined();
     expect(citedCase(claim("a", "c"), result)).toBeUndefined();
     expect(citedCase(claim("a", "d"), result)).toBeUndefined();
+  });
+
+  it("says passed only where the missing witness is all that is missing (#3307)", async () => {
+    const mark = (root: HTMLElement): string | undefined =>
+      root.querySelector(".cv-first-mark")?.textContent ?? undefined;
+    // A signed checkpoint and no outside witness.
+    expect(mark(await week())).toBe("Passed, with limits");
+    // A checkpoint nobody signed, then records outside it too.
+    expect(mark(await page())).toBe("Incomplete");
+    const outside = await page(undefined, undefined, (input) => ({
+      uncheckpointed: [(input.records as Obj[]).at(-1)!.capsule_id as string],
+    }));
+    expect(outside.querySelector("[data-uncheckpointed-note]")).not.toBeNull();
+    expect(mark(outside)).toBe("Incomplete");
+
+    // Each reason on its own; a refused page draws no first screen.
+    const line = VERIFICATION_BANNER_LINES.noWitness;
+    expect(onlyWitnessMissing({ line }, 0)).toBe(true);
+    expect(onlyWitnessMissing({ line }, 1)).toBe(false);
+    expect(onlyWitnessMissing({ line, refusal: "refused" }, 0)).toBe(false);
+    expect(onlyWitnessMissing({ line: "another reason" }, 0)).toBe(false);
   });
 
   it("opens on the first screen with the whole page behind a fold", async () => {

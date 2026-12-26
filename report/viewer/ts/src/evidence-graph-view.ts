@@ -583,6 +583,22 @@ export function plainBannerDetail(detail: string): string {
   );
 }
 
+/**
+ * The missing outside witness is all that keeps the page incomplete: every
+ * record is under the checkpoint and nothing was refused. The one test for
+ * saying it passed, on the first screen and in the full record (#3307).
+ */
+export function onlyWitnessMissing(
+  model: { readonly line: string; readonly refusal?: string | undefined },
+  uncheckpointed: number,
+): boolean {
+  return (
+    model.line === VERIFICATION_BANNER_LINES.noWitness &&
+    uncheckpointed === 0 &&
+    model.refusal === undefined
+  );
+}
+
 function renderVerificationBanner(
   root: HTMLElement,
   model: VerificationBanner,
@@ -702,8 +718,7 @@ function renderVerificationBanner(
   if (compact && model.state !== "failed") {
     const noWitness = model.line === VERIFICATION_BANNER_LINES.noWitness;
     // "Passed" only where the verification passed: a page that is incomplete for another reason says it, never "Passed".
-    const onlyWitness =
-      noWitness && coverage.uncheckpointed === 0 && model.refusal === undefined;
+    const onlyWitness = onlyWitnessMissing(model, coverage.uncheckpointed);
     drawStatusLine(bar, {
       integrity:
         model.state === "verified" || onlyWitness ? "Passed" : "Incomplete",
@@ -982,6 +997,7 @@ async function ruleReportFirstScreen(
     readonly totals: { readonly passed: number; readonly failed: number };
     readonly failed: boolean;
     readonly seal: FirstScreenModel["seal"];
+    readonly witnessOnly: boolean;
     readonly copy: "private" | "shared";
     readonly notice: string | undefined;
     /** The headline's opening where every judged verdict is a placeholder's. */
@@ -1085,6 +1101,7 @@ async function ruleReportFirstScreen(
           ),
     },
     seal: input.seal,
+    witnessOnly: input.witnessOnly,
   };
 }
 
@@ -9977,6 +9994,7 @@ async function drawVerifiedContext(
       totals: checkTotals,
       failed: bannerModel.state === "failed",
       seal: trust,
+      witnessOnly: onlyWitnessMissing(bannerModel, coverage.uncheckpointed),
       copy: copyOf(options),
       notice:
         strip.notice === undefined

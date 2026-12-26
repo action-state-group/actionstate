@@ -39,6 +39,8 @@ export interface FirstScreenModel {
   readonly date?: string;
   readonly check: { readonly line: string; readonly failed: boolean };
   readonly seal: TrustGlyphState;
+  /** The missing outside witness is all that keeps the file incomplete. */
+  readonly witnessOnly: boolean;
 }
 
 /** A tile of a report's counts, as the strip drew it. */
@@ -124,7 +126,14 @@ export function renderFirstScreen(
   );
   // The pause mark says what it means in words beside it (#3307).
   if (!model.check.failed && model.seal === "incomplete")
-    check.append(said, make("p", "cv-first-mark", word("check.limits")));
+    check.append(
+      said,
+      make(
+        "p",
+        "cv-first-mark",
+        word(model.witnessOnly ? "check.limits" : "check.incomplete"),
+      ),
+    );
   else check.append(said);
   check.append(trustSeal(doc, model.seal, 56));
   // A failure comes before any limit.
