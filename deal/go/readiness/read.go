@@ -159,6 +159,13 @@ func markUnread(in xdealv1.PaymentInput, entries []entry) {
 // digit in it, so nothing a side typed as words is printed back.
 var printableReference = regexp.MustCompile(`^[A-Za-z0-9._:#/-]*[0-9][A-Za-z0-9._:#/-]*$`)
 
+// verdictWords never appear in an answer, inside a reference neither.
+var verdictWords = regexp.MustCompile(`(?i)compliant|compliance|valid|eligib|win|likely|approved|verified|dispute`)
+
+// referenceNotShown stands for a reference a leg records and an answer does
+// not repeat.
+const referenceNotShown = "-"
+
 // legStatus is the settlement status and payment reference a verified book
 // pair's Capsule states.
 func legStatus(pair []byte) (status, reference string, err error) {
@@ -175,8 +182,12 @@ func legStatus(pair []byte) (status, reference string, err error) {
 	if err := json.Unmarshal(pair, &p); err != nil {
 		return "", "", fmt.Errorf("readiness: a record's pair: %w", err)
 	}
-	if v := p.Record.Settlement.PaymentRef.Value; len(v) <= 80 && printableReference.MatchString(v) {
+	switch v := p.Record.Settlement.PaymentRef.Value; {
+	case v == "":
+	case len(v) <= 80 && printableReference.MatchString(v) && !verdictWords.MatchString(v):
 		reference = v
+	default:
+		reference = referenceNotShown
 	}
 	return p.Record.Settlement.Status, reference, nil
 }
@@ -232,7 +243,11 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				if e.status == statusSettled && !replaced[e.digest] {
 					f.Held["credit_issued"] = Held
 					reference := "with no payment reference"
-					if e.reference != "" {
+					switch e.reference {
+					case "":
+					case referenceNotShown:
+						reference = "with a payment reference that is not repeated here"
+					default:
 						reference = "(reference: " + e.reference + ")"
 					}
 					f.Notes["credit_issued"] = "as " + whose(e.role) + " record that it settled " + reference

@@ -215,7 +215,7 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		}
 		verdict, say := answerRow(row, f)
 		if verdict != Met && row.Check == checkAttempt && f.CancelReached && slices.Contains(cancelIsAttempt, reason) {
-			verdict, say = Met, SayCancelAttempt
+			verdict, say = Met, join(SayCancelAttempt, f.Notes["cancellation_date"])
 		}
 		say = join(say, f.Notes[row.Check])
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer}
