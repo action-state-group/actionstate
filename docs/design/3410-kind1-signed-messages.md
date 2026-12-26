@@ -101,8 +101,10 @@ gets a message or its opening without the person's yes for that reader, message 
 #3405's mechanism; without it the copy carries none of the pairs. #3405 opens a line only if its
 signer is the holder and its `deal_id` is the deal's (its note, section 5), so messages need their
 own check: the signer is the holder, or the `counterparty_key` of the deal's agreement; and the
-record's `conversation` is the one the deal's offer carries. Its `deal_id` is not compared: a
-message sent under an earlier offer of the same conversation keeps that offer's `deal_id`.
+record's `conversation` is the one the deal's offer carries. It also belongs to this deal only if its `deal_id` is this deal's, or
+it is reached through `previous` and `seen` links from the heads of this deal's offer and
+agreements: a message before this offer, or under an earlier one. A later deal's message in the same
+conversation is reached by neither and refuses the copy.
 
 ## 6. The pin at agreement ("yes pin root")
 
@@ -176,9 +178,9 @@ Steven holds this member (#3405 pull request 3); it is confirmed at the head, no
 the heads; the pin is computed. 4. Messages in a copy, and the verifiers. 5. The page. 2 and 3
 stack on 1, 4 on 2, 5 on 4. PRs 1, 3 and 4 need Steven's approval at the exact head.
 
-A deal with no signed message carries no `messages` or `conversation`. `journal_pin` is on every
-agreement a releasing side writes, so those agreements differ from today's with or without
-messages.
+A deal with no signed message carries no `messages`. Its offer still carries `conversation`, and
+every agreement a releasing side writes carries `journal_pin`, so both records differ from today's
+with or without messages.
 
 ## 10. Settled
 
