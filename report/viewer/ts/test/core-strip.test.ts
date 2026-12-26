@@ -12,6 +12,7 @@
 // Each negative case below is drawn by the rendering before #81 without a
 // refusal and without a strip, so it fails there.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -779,6 +780,55 @@ describe("the lines under the tiles say what was decided and what could not be c
     expect(notes(s)).toContain(
       `${num(n)} of ${num(total)} rule checks have a result of Met or Not met. The other ${num(total - n)} are counted in the tiles beside it.`,
     );
+  });
+
+  const DECIDED = /rule checks have a result of Met or Not met/u;
+
+  it.each([4, 2, 0])(
+    "says nothing of what was decided where the sealed total %i disagrees with the claims",
+    async (population) => {
+      const source = fixture("result-root-bundle.json");
+      (
+        resultDoc(source).aggregate as Obj & { coverage: Obj }
+      ).coverage.evaluated_population = population;
+      const s = strip(await render(source))!;
+      expect(notes(s).filter((n) => DECIDED.test(n))).toEqual([]);
+    },
+  );
+
+  it("keeps the as-of line beside the tiles, before these lines", async () => {
+    const s = strip(await render(fixture("eu-case-set-week.bundle.json")))!;
+    const after = s.querySelector(".agg-buckets")!.nextElementSibling!;
+    expect(after.matches("[data-as-of], .agg-fact")).toBe(true);
+    expect(notes(s).at(-1)).toMatch(DECIDED);
+  });
+
+  it("says nothing of unchecked rules where a pack renames their tile", async () => {
+    const pack = JSON.stringify({
+      wording_pack_version: "aac.wording-pack/v0",
+      id: "test/renamed-tile@1",
+      locale: "en",
+      entries: {
+        "layout.grouping": "lines",
+        "front.agg.bucket.not_checked": "No reading",
+      },
+    });
+    const source = fixture("outcome-report-bundle.json");
+    const claims = resultDoc(source).claims as Obj[];
+    claims.find((c) => c.verdict === "not_evaluable")!.tier = "recomputed";
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = document.body.appendChild(document.createElement("main"));
+    await renderEvidenceGraph(bundle, root, undefined, {
+      wording: {
+        pack,
+        sha256: createHash("sha256").update(pack).digest("hex"),
+      },
+    });
+    const s = strip(root)!;
+    expect(
+      s.querySelector('[data-bucket="not_checked"]')!.textContent,
+    ).toContain("No reading");
+    expect(notes(s)).not.toContain(UNCHECKED);
   });
 
   it("says nothing of unchecked rules when there are none", async () => {

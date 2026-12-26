@@ -759,25 +759,6 @@ function renderAggregate(
   }
   out.append(buckets);
   if (fact !== undefined) out.append(fact);
-  if (buckets.querySelector('[data-bucket="not_checked"]') !== null)
-    out.append(el("p", "agg-note", w.t("front.agg.unchecked.note")));
-  const decided = [...buckets.children]
-    .filter((b) =>
-      ["met", "not_met"].includes((b as HTMLElement).dataset.bucket!),
-    )
-    .map((b) => Number((b as HTMLElement).dataset.count));
-  const total = stated.evaluatedPopulation;
-  if (decided.length === 2 && total > 0) {
-    const n = decided[0]! + decided[1]!;
-    const words = [w.t("front.agg.decided", { n: fmt(n), total: fmt(total) })];
-    // Out of scope is in the total, so say where the rest are (Sherlock, #2995).
-    if ((result.buckets.outOfScope?.length ?? 0) > 0 && total > n)
-      words.push(w.t("front.agg.decided.rest", { m: fmt(total - n) }));
-    const note = el("p", "agg-note", words.join(" "));
-    note.dataset.decided = String(n);
-    out.append(note);
-  }
-
   if (asOfShown) {
     // Module spec section 2, "Copied facts": the as-of date and
     // `contract_fact.note`. A Result that states `applicability_as_of` shows
@@ -819,7 +800,55 @@ function renderAggregate(
       copied.dataset.contractFact = "out-of-scope";
     out.append(copied);
   }
+  appendCountNotes(out, buckets, stated.evaluatedPopulation, w);
   return out;
+}
+
+/**
+ * The lines under the tiles and their as-of line (#2995 B): what "Could not be
+ * checked" is, and how many rule checks have a result of Met or Not met. Both
+ * are read off the drawn tiles.
+ */
+function appendCountNotes(
+  out: DocumentFragment,
+  buckets: HTMLElement,
+  total: number,
+  w: Words,
+): void {
+  const counts = new Map(
+    [...buckets.children].map((b) => {
+      const { bucket, count } = (b as HTMLElement).dataset;
+      return [bucket!, Number(count)];
+    }),
+  );
+  const unchecked = w.t("front.agg.unchecked.note");
+  // A pack that renames the tile would leave the line naming nothing.
+  if (
+    counts.has("not_checked") &&
+    unchecked.startsWith(`${w.t("front.agg.bucket.not_checked")}:`)
+  )
+    out.append(el("p", "agg-note", unchecked));
+  const met = counts.get("met");
+  const notMet = counts.get("not_met");
+  const sum = [...counts.values()].reduce((a, b) => a + b, 0);
+  // No sentence over figures the page marks as disagreeing with the claims,
+  // or tiles that do not add up to the total.
+  if (
+    met === undefined ||
+    notMet === undefined ||
+    total === 0 ||
+    sum !== total ||
+    out.querySelector("[data-count-mismatch]") !== null
+  )
+    return;
+  const n = met + notMet;
+  const words = [w.t("front.agg.decided", { n: fmt(n), total: fmt(total) })];
+  // Out of scope is in the total, so say where the rest are (Sherlock, #2995).
+  if ((counts.get("out_of_scope") ?? 0) > 0)
+    words.push(w.t("front.agg.decided.rest", { m: fmt(total - n) }));
+  const note = el("p", "agg-note", words.join(" "));
+  note.dataset.decided = String(n);
+  out.append(note);
 }
 
 /** `contract_fact.note`: the pack's word, else the default pack's, never the raw key or nothing (module spec section 2). */
