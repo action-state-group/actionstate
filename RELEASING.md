@@ -298,15 +298,16 @@ capsule-viewer repository, and the `ts/v*` and `go/v*` tags) is closed, and its 
 
 1. **The version stamp.** `viewerVersion` in [`ts/src/viewer-build.ts`](report/viewer/ts/src/viewer-build.ts) equals
    `ts/package.json`'s version (`npm run check` fails until it does), and the receipt goldens that embed it are
-   regenerated (`npm run goldens:pages`, and `UPDATE_GOLDENS=1 npx vitest run test/receipt-deal-v1-text.test.ts`). A
+   regenerated (in `ts/`: `npm run goldens:pages`, and `UPDATE_GOLDENS=1 npx vitest run test/receipt-deal-v1-text.test.ts`). A
    dependency bump of `@action-state-group/agent-action-capsule` or `@action-state-group/cll` sets `verifierVersion` or
-   `cllVersion` there the same way. The [CHANGELOG](report/viewer/CHANGELOG.md) entry comes from a `changelog.d` fragment.
+   `cllVersion` there the same way. The [CHANGELOG](report/viewer/CHANGELOG.md) entry comes from a fragment in the repository's `changelog.d/` that starts
+   with `<!-- changelog: report/viewer/CHANGELOG.md -->`.
 2. **The page runtime, once per release.** On a clean checkout, from `report/viewer`, run
    `CAPSULE_VIEWER_RELEASE=<version> scripts/pageruntime.sh --write` and commit the refreshed `go/pageruntime` and
    `go/emitter/runtime-style-hashes.txt`. The build refuses a value that is not `ts/package.json`'s version, and this is
    the only refresh of the release: nothing refreshes after other merges. If the refresh ships a name listed in
-   `NOT_YET_SHIPPED` in `ts/test/emitter-iife.test.ts`, drop it there in the same pull request: the runtime's contract
-   test fails until you do.
+   `NOT_YET_SHIPPED` in `ts/test/emitter-iife.test.ts`, drop it there in the same pull request (the runtime's contract
+   test fails until you do), and commit that edit before the refresh: it changes the `ts/` tree the runtime records.
 3. **The check.** [`scripts/go-release-check.sh`](report/viewer/scripts/go-release-check.sh) `<version>` on the commit to tag
    (`--dry-run` on a release branch before it is on `main`). The company release's phase 1 (`viewer-check`) runs it,
    with `--dry-run` for a manual or pull-request run, and approval waits for it.
@@ -334,8 +335,8 @@ HEAD's `ts/` tree, `pageruntime.Release` and the runtime's `viewerVersion` are
 `<version>`, `scripts/pageruntime.sh --release` rebuilds the runtime from HEAD's `ts/`
 byte for byte, and the module's vet and tests pass.
 
-The runtime's build provenance is attested by the company release (`release.yml`), whose signer identity is
-`action-state-group/actionstate` with `.github/workflows/release.yml`.
+The company release attests its downloadable assets and `pairing.json`, not the page runtime, whose bytes the Go
+module's checksum fixes.
 
 If the check or the release refuses a Go tag after it exists, the module version still exists. Release the next
 version as a full viewer release, with a `retract` of the refused version in `go/go.mod`.
@@ -356,8 +357,9 @@ the recorded `Commit`. `scripts/go-release-check.sh --print-pin` prints that
 changes" unless the release flow states the release: it builds with
 `CAPSULE_VIEWER_RELEASE=<version>` (refused when it is not `ts/package.json`'s
 version; `pageruntime.go`'s `Release` records it, every later rebuild reuses it,
-and `go-release-check.sh` requires it to be the released version). The tag
-`report/viewer/ts/v<version>` (and the old `ts/v<version>`) still states a release for builds already published under it.
+and `go-release-check.sh` requires it to be the released version). The build reads no
+`report/viewer/ts/v<version>` tag: only the old `ts/v<version>` tag states a release by itself, for builds already
+published under it.
 
 ### Pinning a viewer release
 

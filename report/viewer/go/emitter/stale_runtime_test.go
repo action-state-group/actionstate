@@ -13,16 +13,18 @@ import (
 // requireSameAsTypeScript compares Go's output with a golden TypeScript wrote. Between releases the committed page
 // runtime, and so the style hash list the emitter puts in the CSP, is older than ts/ (RELEASING.md), so on a fresh
 // clone a difference skips, naming the step that builds the current one. CI builds it first, and there a difference
-// always fails.
-func requireSameAsTypeScript(t testing.TB, same bool, what string) {
+// always fails. The skip or failure is a subtest's, so the caller's other assertions still run.
+func requireSameAsTypeScript(t *testing.T, same bool, what string) {
 	t.Helper()
 	if same {
 		return
 	}
-	if os.Getenv("CI") == "" && runtimeOlderThanTS() {
-		t.Skipf("%s, and the committed page runtime is older than ts/: run report/viewer/scripts/pageruntime.sh --stage (needs npm; do not commit what it writes), then run the tests again", what)
-	}
-	t.Fatal(what)
+	t.Run("as TypeScript", func(t *testing.T) {
+		if os.Getenv("CI") == "" && runtimeOlderThanTS() {
+			t.Skipf("%s, and the committed page runtime is older than ts/: run report/viewer/scripts/pageruntime.sh --stage (needs npm; do not commit what it writes), then run the tests again", what)
+		}
+		t.Fatal(what)
+	})
 }
 
 // runtimeOlderThanTS is false when git cannot say, so the comparison then fails as it stands.
