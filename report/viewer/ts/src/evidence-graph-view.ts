@@ -283,6 +283,8 @@ import {
 } from "@action-state-group/agent-action-capsule";
 import {
   buildResultRoot,
+  CLOSE_CLAIM,
+  RECONCILE_CLAIM,
   isResultRoot,
   UNVERIFIED_KEY_LABEL,
   type CountField,
@@ -1058,7 +1060,19 @@ async function ruleReportFirstScreen(
   // The judge is said once: by its model where the file names one (#3307).
   if (models.length === 0 && result.claims.some((c) => c.tier === "judged"))
     limits.push({ kind: "not-run", text: firstScreenWord("limit.judge") });
-  const tiles = stripTiles(root);
+  // A claim of a known type whose body the library could not read (#3541): no
+  // tally leads and no number is shown, the failure comes first, and the file
+  // does not read as passing or as merely incomplete.
+  const unreadable = result.claims.some(
+    (c) =>
+      !c.recognized && (c.type === CLOSE_CLAIM || c.type === RECONCILE_CLAIM),
+  );
+  if (unreadable)
+    limits.unshift({
+      kind: "failed",
+      text: firstScreenWord("limit.unreadable"),
+    });
+  const tiles = unreadable ? [] : stripTiles(root);
   const plain = ruleHeadline(tiles);
   // A placeholder judge's counts never read as findings (evidencebook-skills#965).
   const headline =
@@ -1067,7 +1081,9 @@ async function ruleReportFirstScreen(
       : // What names the judge leaves the sentence in lower case (#3497).
         `${input.qualifier} ${plain.charAt(0).toLowerCase()}${plain.slice(1)}`;
   const generated = new Date(result.generatedAt);
-  const failed = input.failed || totals.failed > 0;
+  const failed = input.failed || totals.failed > 0 || unreadable;
+  // An unreadable part is one failed check, where no other check says it.
+  const failures = unreadable ? Math.max(totals.failed, 1) : totals.failed;
   return {
     subject,
     ...(headline === undefined ? {} : { headline }),
@@ -1093,15 +1109,15 @@ async function ruleReportFirstScreen(
       failed,
       line: failed
         ? firstScreenWord(
-            totals.failed === 1 ? "check.failed.one" : "check.failed",
-            { failed: totals.failed, passed: totals.passed },
+            failures === 1 ? "check.failed.one" : "check.failed",
+            { failed: failures, passed: totals.passed },
           )
         : firstScreenWord(
             totals.passed === 1 ? "check.passed.one" : "check.passed",
             { n: totals.passed },
           ),
     },
-    seal: input.seal,
+    seal: unreadable ? "conflicting" : input.seal,
     witnessOnly: input.witnessOnly,
   };
 }

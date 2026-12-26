@@ -21,6 +21,7 @@
     "limit.witness.missing": "Outside witness receipt",
     "limit.witness.not-run": "Outside witness: this page did not check the receipt",
     "limit.witness.failed": "Outside witness: its receipt failed this page's check",
+    "limit.unreadable": "This part of the report cannot be read, so its numbers are not shown.",
     "limit.judge": "Judge identity: reported by the producer",
     "judge": "Judge model: {model}, as reported by the producer. This page did not check it.",
     "alone": "No other party signed these records and no outside witness registered them. What they say rests on the record holder's word.",

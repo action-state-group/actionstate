@@ -515,6 +515,29 @@ describe("a rule report's page (actionstate#3307)", () => {
     expect(said(root)).toBe(ALONE);
   });
 
+  it("leads with the failure where a claim's body cannot be read (#3541)", async () => {
+    const root = await page((input) => {
+      const doc = ((input["disclosures"] as Obj)["result"] as Obj)[
+        "agent_input"
+      ] as Obj;
+      // A close claim with no close body: the library cannot read it.
+      (doc["claims"] as Obj[])[0]!["type"] = "close";
+    });
+    const screen = root.querySelector<HTMLElement>(".cv-first")!;
+    expect(screen.querySelector(".cv-first-headline")).toBeNull();
+    expect(screen.querySelector(".cv-first-counts")).toBeNull();
+    expect(screen.querySelector("[data-limit]")!.textContent).toBe(
+      "Failed · This part of the report cannot be read, so its numbers are not shown.",
+    );
+    const check = screen.querySelector<HTMLElement>(".cv-first-check")!;
+    expect(check.dataset["failed"]).toBe("true");
+    expect(screen.querySelector(".cv-first-mark")).toBeNull();
+    expect(check.textContent).toMatch(/report checks? failed/u);
+    expect([...screen.children].indexOf(check)).toBeLessThan(
+      [...screen.children].indexOf(screen.querySelector(".cv-first-limits")!),
+    );
+  });
+
   it("says the keys cannot be told apart where records are signed by two", async () => {
     const root = await page((input) => {
       const records = input["records"] as Obj[];
