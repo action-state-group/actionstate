@@ -1,0 +1,2 @@
+- A rule report with no witness receipt and no other party's signature or re-grade says so beside its counts: it rests on the record holder's word (#3440).
+- On a phone, a conversation's name sits beside its icon, not at the far right (#3447).

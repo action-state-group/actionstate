@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
-import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { sealEvidenceBundle, TEST_KEYS } from "./helpers/sealed-bundle.js";
 import {
   renderFirstScreen,
   ruleHeadline,
@@ -67,15 +67,20 @@ describe("the first screen's drawing (actionstate#3307)", () => {
 });
 
 describe("a rule report's page (actionstate#3307)", () => {
-  async function page(): Promise<HTMLElement> {
-    const { bundle } = await sealEvidenceBundle(
-      JSON.parse(
-        readFileSync(
-          resolve(process.cwd(), "test", "testdata", "compliance-bundle.json"),
-          "utf8",
-        ),
-      ) as Record<string, unknown>,
-    );
+  type Obj = Record<string, unknown>;
+  async function page(
+    source: (bundle: Obj) => void = () => undefined,
+    sealed: (bundle: Obj) => void = () => undefined,
+  ): Promise<HTMLElement> {
+    const input = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), "test", "testdata", "compliance-bundle.json"),
+        "utf8",
+      ),
+    ) as Obj;
+    source(input);
+    const { bundle } = await sealEvidenceBundle(input);
+    sealed(bundle);
     const root = document.createElement("main");
     await renderEvidenceGraph(bundle, root, undefined, {
       verifierHint: "example-verifier check.json",
@@ -116,5 +121,78 @@ describe("a rule report's page (actionstate#3307)", () => {
       (n) => n.textContent,
     );
     expect(counts).toEqual(stripTiles(root).map((t) => t.value));
+  });
+
+  const ALONE =
+    "No other party signed these records and no outside witness registered them. What they say rests on the record holder's word.";
+  const said = (root: HTMLElement): string | undefined =>
+    root.querySelector(".cv-first-alone")?.textContent ?? undefined;
+
+  it("says beside the counts that only the holder stands behind the file (#3440)", async () => {
+    const root = await page();
+    expect(said(root)).toBe(ALONE);
+    expect(
+      order(root.querySelector<HTMLElement>(".cv-first")!).indexOf(
+        "cv-first-alone",
+      ),
+    ).toBeGreaterThan(
+      order(root.querySelector<HTMLElement>(".cv-first")!).indexOf(
+        "cv-first-counts",
+      ),
+    );
+  });
+
+  const regrades = (state: string) => (input: Obj) => {
+    const disclosed = (input["disclosures"] as Record<string, Obj>)["result"]!;
+    (disclosed["agent_input"] as Obj)["x-human-regrades"] = { state };
+  };
+
+  it.each(["none", "sampled_none_rated"])(
+    "says it where the Result's re-grade state is %s",
+    async (state) => {
+      expect(said(await page(regrades(state)))).toBe(ALONE);
+    },
+  );
+
+  it.each([
+    ["a person's re-grade", regrades("rated"), () => undefined],
+    [
+      "a re-grade awaiting its summary",
+      regrades("rated_awaiting_summary"),
+      () => undefined,
+    ],
+    [
+      "a witness receipt",
+      () => undefined,
+      (bundle: Obj) => {
+        (bundle["checkpoint"] as Obj)["witnesses"] = [
+          {
+            ts_url: "https://witness.example",
+            entry_hash: "00",
+            receipt_b64: "",
+            leaf_index: 0,
+            tree_size: 1,
+          },
+        ];
+      },
+    ],
+    [
+      "a countersignature",
+      () => undefined,
+      (bundle: Obj) => {
+        bundle["countersignatures"] = [{}];
+      },
+    ],
+    [
+      "a second signing key",
+      (input: Obj) => {
+        (input["records"] as Obj[])[0]!["key_id"] = TEST_KEYS.b;
+      },
+      () => undefined,
+    ],
+  ])("does not say it of a file with %s", async (_, source, sealed) => {
+    const root = await page(source, sealed);
+    expect(root.querySelector(".cv-first")).not.toBeNull();
+    expect(said(root)).toBeUndefined();
   });
 });
