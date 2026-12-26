@@ -1288,32 +1288,43 @@ class CoverageReport(unittest.TestCase):
         self.assertEqual(call("verify", page)[0], 1)
 
 
-def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, delivers=1, code="USD", extra=(), offer_code="USD", act="deliver"):
+def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, delivers=1, code="USD", extra=(), offer_code="USD", act="deliver",
+              holder="seller", owed_by=("buyer",)):
     """The members of a `deal report --bundle` an x-deal-v1 sale is read from (evidence-bundle/v2), as capsulectl
     8bd92267 writes them: a capsule's `settlement` member, its disclosure's payload_commitments naming its payload, and
     a settle payload's body.supersedes / body.reverses naming an earlier record's payload digest. `extra` is
-    (name, settlement leg fields, body fields) for further payee-observed legs."""
+    (name, settlement leg fields, body fields) for further payee-observed legs. `holder` is whose book the bundle is
+    (their signed agreement names the seller's key); the seller signs every leg unless its fields name `by`. `owed_by`
+    names who owes each of the offer's payment rows."""
     import base64
     payloads, disclosures, records = {}, {}, []
 
-    def add(name, record_type, body, at, settlement=None):
+    def add(name, record_type, body, at, settlement=None, by="seller-key"):
         digest = f"payload-{name}"
         payloads[digest] = base64.urlsafe_b64encode(json.dumps({"body": body, "x-deal-v1": {"record_type": record_type, "at": at}}).encode()).decode()
         if settlement is not None:
-            records.append({"capsule_id": name, "settlement": settlement})
+            records.append({"capsule_id": name, "key_id": by, "settlement": settlement})
             disclosures[name] = {"agent_input": {"payload_commitments": [digest]}}
 
     def leg(**fields):
-        return dict({"leg": "payee_observed", "observed_at": "2026-12-06T19:30:21Z", "status": status,
+        return dict({"leg": "payee_observed", "terms_ref": "offer-capsule", "observed_at": "2026-12-06T19:30:21Z", "status": status,
                      "received": {"assetCode": code, "assetScale": scale, "value": received}}, **fields)
     for i in range(legs):
         add(f"leg{i}", "settle", {"leg": "payee", "statements": []}, "2026-12-06T19:30:21Z", leg())
     for name, fields, body in extra:
-        add(name, "settle", dict({"leg": "payee", "statements": []}, **body), "2026-12-06T19:30:23Z", leg(**fields))
+        fields = dict(fields)
+        by = fields.pop("by", "seller-key")
+        member = {k: v for k, v in leg(**fields).items() if v is not None}
+        add(name, "settle", dict({"leg": "payee", "statements": []}, **body), "2026-12-06T19:30:23Z", member, by)
     for i in range(delivers):
         add(f"deliver{i}", "perform", {"act": act}, "2026-12-06T19:30:22Z")
+    other = {"seller": "buyer-key", "buyer": "seller-key"}[holder]
+    agreement = {"record": {"key_id": f"{holder}-key"}, "payload": {"body": {"role": holder, "counterparty_key": other}}}
+    rows = [{"id": f"row{i}", "owed_by": who, "owed": {"amount_minor": 4000, "currency": offer_code}} for i, who in enumerate(owed_by)]
+    offered = {"record": {"capsule_id": "offer-capsule"}, "agent_input": {"body": {
+        "terms": {"price_minor": offer, "currency": offer_code}, "terms_rows": {"rows": rows}}}}
     return {"records": records, "disclosures": disclosures,
-            "extensions": {"x-deal-v1": {"book": {"offer": {"agent_input": {"body": {"terms": {"price_minor": offer, "currency": offer_code}}}}}},
+            "extensions": {"x-deal-v1": {"book": {"agreement": agreement, "offer": offered}},
                            "evidencebook/payloads": payloads}}
 
 
@@ -1392,6 +1403,70 @@ class V1StoreRead(unittest.TestCase):
                   {"reverses": ref("settled")})
         sale = deal_store.sale_from_bundle("d", v1_bundle(status="pending", received="0", extra=[settled, refund]))
         self.assertEqual((sale["accepted_price"], sale["paid_at"]), (150, "2026-12-06T19:30:23Z"))
+
+    def test_money_the_buyer_received_is_not_the_price_paid(self):
+        # actionstate#3467: the seller owes $40 and the buyer alone records receiving it, with no purchase (owed-only)
+        # or beside a $40 purchase the buyer never paid (owed-unpaid). Both books: no price was paid.
+        import deal_store
+        got = ("back", {"by": "buyer-key", "status": "settled",
+                        "received": {"assetCode": "USD", "assetScale": 2, "value": "4000"}}, {})
+        for deal, owed_by in (("owed-only", ("seller",)), ("owed-unpaid", ("buyer", "seller"))):
+            for holder in ("buyer", "seller"):
+                bundle = v1_bundle(offer=4000, legs=0, extra=[got] if holder == "buyer" else [], holder=holder, owed_by=owed_by)
+                sale = deal_store.sale_from_bundle("d", bundle)
+                self.assertNotIn("accepted_price", sale, (deal, holder))
+                self.assertNotIn("paid_at", sale, (deal, holder))
+
+    def test_the_sellers_receipt_is_the_price_in_either_book(self):
+        import deal_store
+        refunded = ("back", {"by": "buyer-key", "status": "settled"}, {})
+        for holder in ("seller", "buyer"):
+            sale = deal_store.sale_from_bundle("d", v1_bundle(extra=[refunded], holder=holder))
+            self.assertEqual((sale["accepted_price"], sale["paid_at"]), (175, "2026-12-06T19:30:21Z"), holder)
+
+    def test_a_remedy_leg_and_another_keys_record_neither_are_nor_replace_the_payment(self):
+        import deal_store
+        ref = {"digest": "payload-leg0", "digest_alg": "SHA-256", "type": "deal-record"}
+        fields = {"status": "settled", "received": {"assetCode": "USD", "assetScale": 2, "value": "20"}}
+        for name, extra in (("a remedy", ("r", fields, {"remedy_for": {"row": "delivered"}})),
+                            ("a remedy that supersedes", ("r", fields, {"remedy_for": {"row": "delivered"}, "supersedes": ref})),
+                            ("a refund that supersedes", ("r", fields, {"reverses": ref, "supersedes": ref})),
+                            ("the buyer's superseding record", ("r", dict(fields, by="buyer-key"), {"supersedes": ref}))):
+            self.assertEqual(deal_store.sale_from_bundle("d", v1_bundle(extra=[extra]))["accepted_price"], 175, name)
+            self.assertNotIn("accepted_price", deal_store.sale_from_bundle("d", v1_bundle(legs=0, extra=[extra])), name)
+
+    def test_a_payment_only_the_buyer_recorded_is_no_price_not_zero(self):
+        import deal_store
+        # as capsulectl writes a payer leg (deal/go/payer.go): the money under `amount`, no `received`
+        paid = ("paid", {"by": "buyer-key", "leg": "payer_observed", "sealer_role": "payer", "status": "settled",
+                         "received": None, "amount": {"assetCode": "USD", "assetScale": 2, "value": "150"}}, {"leg": "payer"})
+        for holder in ("buyer", "seller"):
+            sale = deal_store.sale_from_bundle("d", v1_bundle(legs=0, extra=[paid], holder=holder))
+            self.assertNotIn("accepted_price", sale, holder)
+            self.assertNotIn("paid_at", sale, holder)
+            self.assertEqual(transaction.price_as_offered(sale, None), "not_evaluable", holder)
+
+    def test_a_receipt_under_no_row_the_buyer_owes_is_not_the_price(self):
+        import deal_store
+        other = v1_bundle()
+        other["records"][0]["settlement"]["terms_ref"] = "another-offer"
+        for name, bundle in (("only the seller owes", v1_bundle(owed_by=("seller",))), ("no payment row", v1_bundle(owed_by=())),
+                             ("another offer's leg", other)):
+            sale = deal_store.sale_from_bundle("d", bundle)
+            self.assertNotIn("accepted_price", sale, name)
+            self.assertNotIn("paid_at", sale, name)
+
+    def test_a_bundle_that_does_not_say_who_sells_has_no_price(self):
+        import deal_store
+        for name, edit in (("no agreement", lambda b: b.pop("agreement")),
+                           ("no role", lambda b: b["agreement"]["payload"]["body"].pop("role")),
+                           ("no counterparty key", lambda b: b["agreement"]["payload"]["body"].update(counterparty_key=None)),
+                           ("another key", lambda b: b["agreement"]["payload"]["body"].update(counterparty_key="someone"))):
+            bundle = v1_bundle(holder="buyer")
+            edit(bundle["extensions"]["x-deal-v1"]["book"])
+            sale = deal_store.sale_from_bundle("d", bundle)
+            self.assertNotIn("accepted_price", sale, name)
+            self.assertNotIn("paid_at", sale, name)
 
     def fake(self, listing, bundles):
         calls = []
