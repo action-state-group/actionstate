@@ -1289,12 +1289,13 @@ class CoverageReport(unittest.TestCase):
 
 
 def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, delivers=1, code="USD", extra=(), offer_code="USD", act="deliver",
-              holder="seller"):
+              holder="seller", owed_by=("buyer",)):
     """The members of a `deal report --bundle` an x-deal-v1 sale is read from (evidence-bundle/v2), as capsulectl
     8bd92267 writes them: a capsule's `settlement` member, its disclosure's payload_commitments naming its payload, and
     a settle payload's body.supersedes / body.reverses naming an earlier record's payload digest. `extra` is
     (name, settlement leg fields, body fields) for further payee-observed legs. `holder` is whose book the bundle is
-    (their signed agreement names the seller's key); the seller signs every leg unless its fields name `by`."""
+    (their signed agreement names the seller's key); the seller signs every leg unless its fields name `by`. `owed_by`
+    names who owes each of the offer's payment rows."""
     import base64
     payloads, disclosures, records = {}, {}, []
 
@@ -1306,7 +1307,7 @@ def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, deli
             disclosures[name] = {"agent_input": {"payload_commitments": [digest]}}
 
     def leg(**fields):
-        return dict({"leg": "payee_observed", "observed_at": "2026-12-06T19:30:21Z", "status": status,
+        return dict({"leg": "payee_observed", "terms_ref": "offer-capsule", "observed_at": "2026-12-06T19:30:21Z", "status": status,
                      "received": {"assetCode": code, "assetScale": scale, "value": received}}, **fields)
     for i in range(legs):
         add(f"leg{i}", "settle", {"leg": "payee", "statements": []}, "2026-12-06T19:30:21Z", leg())
@@ -1318,8 +1319,11 @@ def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, deli
         add(f"deliver{i}", "perform", {"act": act}, "2026-12-06T19:30:22Z")
     other = {"seller": "buyer-key", "buyer": "seller-key"}[holder]
     agreement = {"record": {"key_id": f"{holder}-key"}, "payload": {"body": {"role": holder, "counterparty_key": other}}}
+    rows = [{"id": f"row{i}", "owed_by": who, "owed": {"amount_minor": 4000, "currency": offer_code}} for i, who in enumerate(owed_by)]
+    offered = {"record": {"capsule_id": "offer-capsule"}, "agent_input": {"body": {
+        "terms": {"price_minor": offer, "currency": offer_code}, "terms_rows": {"rows": rows}}}}
     return {"records": records, "disclosures": disclosures,
-            "extensions": {"x-deal-v1": {"book": {"agreement": agreement, "offer": {"agent_input": {"body": {"terms": {"price_minor": offer, "currency": offer_code}}}}}},
+            "extensions": {"x-deal-v1": {"book": {"agreement": agreement, "offer": offered}},
                            "evidencebook/payloads": payloads}}
 
 
@@ -1405,9 +1409,9 @@ class V1StoreRead(unittest.TestCase):
         import deal_store
         got = ("back", {"by": "buyer-key", "status": "settled",
                         "received": {"assetCode": "USD", "assetScale": 2, "value": "4000"}}, {})
-        for deal, offer in (("owed-only", None), ("owed-unpaid", 4000)):
+        for deal, owed_by in (("owed-only", ("seller",)), ("owed-unpaid", ("buyer", "seller"))):
             for holder in ("buyer", "seller"):
-                bundle = v1_bundle(offer=offer, legs=0, extra=[got] if holder == "buyer" else [], holder=holder)
+                bundle = v1_bundle(offer=4000, legs=0, extra=[got] if holder == "buyer" else [], holder=holder, owed_by=owed_by)
                 sale = deal_store.sale_from_bundle("d", bundle)
                 self.assertNotIn("accepted_price", sale, (deal, holder))
                 self.assertNotIn("paid_at", sale, (deal, holder))
@@ -1429,6 +1433,16 @@ class V1StoreRead(unittest.TestCase):
                             ("the buyer's superseding record", ("r", dict(fields, by="buyer-key"), {"supersedes": ref}))):
             self.assertEqual(deal_store.sale_from_bundle("d", v1_bundle(extra=[extra]))["accepted_price"], 175, name)
             self.assertNotIn("accepted_price", deal_store.sale_from_bundle("d", v1_bundle(legs=0, extra=[extra])), name)
+
+    def test_a_receipt_under_no_row_the_buyer_owes_is_not_the_price(self):
+        import deal_store
+        other = v1_bundle()
+        other["records"][0]["settlement"]["terms_ref"] = "another-offer"
+        for name, bundle in (("only the seller owes", v1_bundle(owed_by=("seller",))), ("no payment row", v1_bundle(owed_by=())),
+                             ("another offer's leg", other)):
+            sale = deal_store.sale_from_bundle("d", bundle)
+            self.assertNotIn("accepted_price", sale, name)
+            self.assertNotIn("paid_at", sale, name)
 
     def test_a_bundle_that_does_not_say_who_sells_has_no_price(self):
         import deal_store

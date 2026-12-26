@@ -46,7 +46,9 @@ the same sale members (evidencebook deal/go/internal/deal, deal_v1_list.go and d
                     supersedes, a refund leg and a remedy leg are not the payment). Only a leg
                     the seller's key signed counts: the buyer records receiving what the seller
                     owes under the same leg name. The seller's key is the one the holder's own
-                    agreement gives (x-deal-v1.book.agreement); without it there is no price. On a v1 deal the seller's commit is the
+                    agreement gives (x-deal-v1.book.agreement); without it there is no price. The leg's terms_ref is
+                    the id of this offer's sent Capsule, and the offer has a payment row the buyer owes: a
+                    payee leg is the other side's from the row's owing party (PROFILE.md, settle). On a v1 deal the seller's commit is the
                     agreed price, so a payment that differs from the offer is only visible
                     here: price_as_offered reads "the seller was paid the price offered"
     paid_at         that settlement record's observed_at
@@ -202,6 +204,13 @@ def _seller_key(book):
     return key if isinstance(key, str) and key else None
 
 
+def _buyer_owes(offer):
+    """Whether the offer has a row the buyer owes a payment on."""
+    rows = (((offer.get("agent_input") or {}).get("body") or {}).get("terms_rows") or {}).get("rows") or []
+    return any(isinstance(r, dict) and r.get("owed_by") == "buyer" and isinstance(r.get("owed"), dict)
+               and _minor(r["owed"].get("amount_minor")) is not None and _currency(r["owed"].get("currency")) for r in rows)
+
+
 def sale_from_bundle(deal_id, bundle):
     """One normalized sale from an x-deal-v1 deal's Evidence Bundle (`deal report --bundle`)."""
     if not isinstance(bundle, dict):
@@ -218,7 +227,9 @@ def sale_from_bundle(deal_id, bundle):
     # capsule's own payload is the one its disclosure's payload_commitments names.
     by_digest = _payloads(bundle)
     disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
-    seller = _seller_key(book)
+    offer = book.get("offer") or {}
+    offer_capsule = (offer.get("record") or {}).get("capsule_id")
+    seller = _seller_key(book) if offer_capsule and _buyer_owes(offer) else None
 
     def payload_of(record):
         commits = (((disclosures.get(record.get("capsule_id")) or {}).get("agent_input") or {}).get("payload_commitments")) or []
@@ -227,7 +238,7 @@ def sale_from_bundle(deal_id, bundle):
     for r in bundle.get("records") or []:
         if not isinstance(r, dict) or not isinstance(r.get("settlement"), dict) or r["settlement"].get("leg") != "payee_observed":
             continue
-        if seller is None or r.get("key_id") != seller:
+        if seller is None or r.get("key_id") != seller or r["settlement"].get("terms_ref") != offer_capsule:
             continue
         digest = payload_of(r)
         if digest is None or digest not in by_digest:
