@@ -20,10 +20,10 @@
   },
   "evidence_ids": [
     "01dc5045cc2b7d27d795bcfb4fcecceed65baef161f01d0c2f1ae9d7f92b3b7b",
+    "152c35872612c0faaa0fe753e7f49b63a8cadd33c8c6e55df5e81e4d9a753988",
     "217152bdb0dfc88058e4942d2f013df3ee762ae5588eb1898fe08c09718b916e",
     "2807de5bc0825a329a765af96abf62541ebe482acc63d7fc46d4bf5603d3e3ef",
     "3e2b19649d184b6100e91fbb1d252a0387f6248c66502b9df94acd4f164c92c1",
-    "47364a677acd60a37c31b0c6292a43d8a9440704320625bbeb25010d36748c63",
     "51b893d146a947670acd2cf1a08dfbb2f5c3df2292c16c2ff73bfe779e74229b",
     "a0f735f22e1da6d61950e242dfc06c0e32e82d957dd2c1593f29e2ebca349aa3",
     "a3b2cb290725bf09ada6a8d1d2aaa97834ad9a24745a7c096d62ba7242c62ef6",
@@ -550,7 +550,7 @@
     "Witness",
     "This page did not check whether a witness vouched for this log",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.47.0 at 60f6e2121c49, verifier @action-state-group/agent-action-capsule 0.24.0 with cll 0.12.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.47.0 at 6f511322c3b3, verifier @action-state-group/agent-action-capsule 0.24.0 with cll 0.12.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -562,7 +562,7 @@
     "wording.",
     "en/v1",
     ", sha256",
-    "47364a677acd60a37c31b0c6292a43d8a9440704320625bbeb25010d36748c63",
+    "152c35872612c0faaa0fe753e7f49b63a8cadd33c8c6e55df5e81e4d9a753988",
     "."
   ]
 }
