@@ -22,7 +22,7 @@ func TestAnOfferWithNoPriceSaysWhatToAddAndANewOfferIsAdmitted(t *testing.T) {
 	out, code := runWhole(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
 	assert.NotZero(t, code)
 	assert.Equal(t, "input", out["requirement"])
-	assert.Contains(t, out["say"], "doesn't state the item's price")
+	assert.Equal(t, "The offer doesn't state the item's price, so your shopping rules can't check this order. Nothing was ordered or paid. Your agent can make the offer again with the price.", out["say"])
 	assert.Equal(t, out["say"], out["reason"])
 	for _, want := range []string{"terms.price_minor absent or 0", "make a new offer", "price_minor", "smallest unit"} {
 		assert.Contains(t, out["error"], want)

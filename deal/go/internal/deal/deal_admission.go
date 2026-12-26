@@ -1186,5 +1186,5 @@ func admittedNoCard(w cli.Wording, ev *dealAdmission) string {
 // right, so the sentence says what is missing and what to do.
 func (s *dealSession) refusedNoPrice(ctx context.Context, d *v1Deal, msg string) error {
 	w, _ := cli.ActiveWording(s.p)
-	return &rulesRefusal{error: cli.InputError(msg), reason: w.Line("retail.refused.no_price", nil) + s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid"), requirement: "input"}
+	return &rulesRefusal{error: cli.InputError(msg), reason: w.Line("retail.refused.no_price", map[string]string{"money": s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")}), requirement: "input"}
 }
