@@ -126,6 +126,10 @@ func TestTheNoticeReadsTheReceiptsAPageCarries(t *testing.T) {
 	}
 	assert.Equal(t, newerFormatNotice, say())
 	assert.Empty(t, say("a"), "an ignored receipt is not on the page")
+	receipts.Deals[0].NoDeal = true
+	assert.Empty(t, say(), "nor is the bundle of an entry that states no deal")
+	receipts.Deals[0].NoDeal, receipts.Deals[0].Refused = false, "no"
+	assert.Empty(t, say(), "nor of a refused one")
 	assert.Empty(t, carriedReceipts(nil, nil))
 }
 

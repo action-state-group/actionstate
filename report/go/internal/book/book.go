@@ -1890,14 +1890,14 @@ func sayOlderReaders(c *cobra.Command, bundles ...[]byte) string {
 	return ""
 }
 
-// carriedReceipts are the receipt bundles a report page carries: those of
-// receipts but the ones it ignored.
+// carriedReceipts are the receipt bundles a report page carries: not those it
+// ignored, nor one of an entry that states no receipt.
 func carriedReceipts(receipts *report.Receipts, ignored []string) (bundles [][]byte) {
 	if receipts == nil {
 		return nil
 	}
 	for _, r := range receipts.Deals {
-		if r.Bundle != "" && !slices.Contains(ignored, r.Exchange) {
+		if r.Bundle != "" && !r.Held && !r.NotClosed && !r.NoDeal && r.Refused == "" && !slices.Contains(ignored, r.Exchange) {
 			bundles = append(bundles, []byte(r.Bundle))
 		}
 	}
