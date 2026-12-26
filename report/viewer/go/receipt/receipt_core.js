@@ -2280,7 +2280,7 @@
   // not check who signed a record or the logs (the check capsulectl runs does that, and a v1 receipt is drawn only on
   // capsulectl's answer, #405), so the side shown is the report's own. It picks no leg and derives no verdict from
   // one: `check` stays the only verdict.
-  var V1_BOOK_MEMBERS = ["agreement", "relied_on", "offer", "opening", "records", "received"];
+  var V1_BOOK_MEMBERS = ["agreement", "relied_on", "offer", "opening", "records", "received", "words"];
   function bookPair(pair) {
     if (!isMap(pair) || !isMap(get(pair, "record"))) throw new Unavailable("a book pair of the x-deal-v1 extension is not a Capsule pair");
     return pair;
@@ -2292,7 +2292,7 @@
     });
     return pairs;
   }
-  function dealBook(extension) {
+  function dealBook(extension, keep) {
     Object.keys(extension).forEach(function (k) {
       if (k !== "sealed_report" && k !== "book") throw new Unavailable("the x-deal-v1 extension has a member section 9 does not: " + k);
     });
@@ -2302,6 +2302,15 @@
       if (V1_BOOK_MEMBERS.indexOf(k) < 0) throw new Unavailable("the x-deal-v1 extension's book has a member section 9 does not: " + k);
     });
     if (!isMap(get(book, "agreement")) || !isMap(get(book, "relied_on"))) throw new Unavailable("the x-deal-v1 extension's book has no agreement and relied_on objects");
+    // The holder's own words (actionstate#3405): their own copy carries them, and no other. The page only lets them
+    // through: it reads nothing from them and draws nothing, and says nothing about them. capsulectl's check is what
+    // checks them.
+    if (own(book, "words")) {
+      if (!keep) throw new Unavailable("the x-deal-v1 extension's book carries words on a copy that is not the holder's own");
+      var words = get(book, "words");
+      if (!isMap(words) || Object.keys(words).length !== 2 || !Array.isArray(get(words, "checkpoints")) || !get(words, "checkpoints").length ||
+          !Array.isArray(get(words, "lines")) || !get(words, "lines").length) throw new Unavailable("the x-deal-v1 extension's words is not {checkpoints, lines}");
+    }
     var out = {
       agreement: get(book, "agreement"),
       relied: bookPairs(get(book, "relied_on"), "relied_on"),
@@ -2446,7 +2455,7 @@
           !(reportAsOf !== null && validUtcTime(reportAsOf) && Date.parse(reportAsOf) > Date.parse(row.challenge_by)))
         throw new Unavailable("the v1 report's ruling finality is final at or before its challenge_by");
     });
-    var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)));
+    var book = dealBook(map(get(map(get(v.bundle, "extensions")), EXTENSION_V1)), keep);
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
     rows.forEach(function (row, i) { row.legs = legs[i]; });
