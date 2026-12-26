@@ -834,9 +834,14 @@ func TestAnotherDomainsSignedEmailIsNoIndependentSource(t *testing.T) {
 			sealed := dealRun(t, "note", "--deal", id, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
 			assert.Equal(t, tc.shops, sealed["merchant_signed"])
 			assert.Equal(t, tc.shops, strings.Contains(sealed["merchant_says"].(string), "the shop's domain"))
+			noted, err := json.Marshal(sealed["say"])
+			require.NoError(t, err)
+			assert.Contains(t, string(noted), "email checks out: signed by shop.example.")
 			say, err := json.Marshal(dealRun(t, "verify-email", "--deal", id)["say"])
 			require.NoError(t, err)
 			if !tc.shops {
+				assert.Contains(t, string(noted), "Added shop.example's email", "note --email names the sender")
+				assert.NotContains(t, string(noted), "Kettle")
 				assert.Contains(t, string(say), "shop.example's email checks out", "named for the sender, not the shop")
 				assert.NotContains(t, string(say), "Kettle")
 			}

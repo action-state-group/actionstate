@@ -362,6 +362,11 @@ func TestNoLineIsSpokenHalfFilled(t *testing.T) {
 	assert.Equal(t, "The countersignature from Example Countersigner did not check out.", countersignLine(w, named).Say)
 	assert.Equal(t, "shop.example's email checks out: signed by shop.example.", verifyEmailLine(w, "", "shop.example", true, "shop.example").Say)
 	assert.Equal(t, "Shop's email did not check out, so I'm not relying on it.", verifyEmailLine(w, "Shop", "shop.example", false, "").Say)
+	// A From line no passing signature fits names nobody (evidencebook#3588).
+	assert.Equal(t, "An unconfirmed sender's email did not check out, so I'm not relying on it.", verifyEmailLine(w, "", "shop.example", false, "").Say)
+	unsigned := &merchantEmail{DKIM: merchantEmailVerdict{Result: "none", FromDomain: "shop.example"}}
+	assert.Equal(t, []string{"Added an unconfirmed sender's email to our receipt.", "An unconfirmed sender's email did not check out, so I'm not relying on it."},
+		emailLines(w, unsigned, dealState{legFirst: dealWho{Name: "Shop", Domain: "shop.example"}}))
 }
 
 // Two answers that read the same are said once on the receipt.

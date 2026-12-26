@@ -611,18 +611,32 @@ func (s *dealSession) stepReport(ctx context.Context, out map[string]any, events
 var closeKeys = map[string]string{"completed": "say.close.received", "not_selected": "say.close.called_off", "called_off": "say.close.called_off", "mismatch": "say.close.mismatch"}
 
 // emailLines are the lines for a merchant email added to the receipt:
-// whose email it is, and whether its signature checks out.
+// whose email it is, and whether its signature checks out. A sender is named
+// only when a passing signature fits it, and the shop only for a signature of
+// its own domain (evidencebook#3588), read from the leg's first contact,
+// which a change the agent reports does not move.
 func emailLines(w cli.Wording, m *merchantEmail, state dealState) []string {
-	sender := recipientName(state.who)
+	if m.DKIM.Result != "pass" || !m.DKIM.Merchant {
+		return []string{
+			w.Line("say.email.added", cli.V{"sender": "an unconfirmed sender"}),
+			w.Line("say.verify_email.failed", cli.V{"sender": unconfirmedSender}),
+		}
+	}
+	sender := ""
+	if signedByShop(m.DKIM, state.legFirst) {
+		sender = recipientName(state.legFirst)
+	}
 	if sender == "" {
 		sender = m.DKIM.FromDomain
 	}
-	lines := []string{w.Line("say.email.added", cli.V{"sender": sender})}
-	if m.DKIM.Result == "pass" && m.DKIM.Merchant {
-		return append(lines, w.Line("say.verify_email.ok", cli.V{"sender": sender, "domain": m.DKIM.signer()}))
+	return []string{
+		w.Line("say.email.added", cli.V{"sender": sender}),
+		w.Line("say.verify_email.ok", cli.V{"sender": sender, "domain": m.DKIM.signer()}),
 	}
-	return append(lines, w.Line("say.verify_email.failed", cli.V{"sender": sender}))
 }
+
+// unconfirmedSender stands for a From line no passing signature fits.
+const unconfirmedSender = "An unconfirmed sender"
 
 // reportSay is `deal report`'s narration: the receipt's lines, and the page
 // when one was written.
@@ -736,11 +750,14 @@ func countersignLine(w cli.Wording, view dealCountersignView) cli.Narration {
 // verifyEmailLine is a merchant email's recheck: whose email (the deal's
 // counterparty, else the email's From domain) and whether it checks out.
 func verifyEmailLine(w cli.Wording, sender, fromDomain string, ok bool, signedBy string) cli.Narration {
-	if sender == "" {
-		sender = fromDomain
-	}
 	if ok && signedBy != "" {
+		if sender == "" {
+			sender = fromDomain
+		}
 		return line(w.Line("say.verify_email.ok", cli.V{"sender": sender, "domain": signedBy}))
+	}
+	if sender == "" {
+		sender = unconfirmedSender
 	}
 	return line(w.Line("say.verify_email.failed", cli.V{"sender": sender}))
 }
