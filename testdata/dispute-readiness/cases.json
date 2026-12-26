@@ -1899,7 +1899,8 @@
      "purchase_description": 1,
      "date_received": 1,
      "return_details": 1,
-     "attempt_to_resolve": 1
+     "attempt_to_resolve": 1,
+     "return_made": 1
     },
     "PaidAt": "2026-12-01T00:00:00Z"
    },
@@ -1920,7 +1921,8 @@
      "purchase_description": 1,
      "date_received": 1,
      "return_details": 1,
-     "attempt_to_resolve": 1
+     "attempt_to_resolve": 1,
+     "return_made": 1
     },
     "PaidAt": "2026-12-01T00:00:00Z"
    },
