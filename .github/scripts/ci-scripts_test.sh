@@ -292,6 +292,7 @@ prepush_plan "pre-push: deal/go's go.mod runs the module checks, its root packag
   "$dc|deal tests|internal/deal 1/1|deal browser tests|.github helper tests" deal/go/go.mod
 prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|internal/deal 1/1|deal browser tests" deal/go/go.sum
 prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|AAC Result vectors|.github helper tests" report/go/go.mod
+check_plan "pre-push: the root AGENTS.md alone runs the skills check (test_skill_tree)" "skills check" AGENTS.md
 prepush_plan "pre-push: company-packages.json alone runs the .github helper tests (evidencebook#2614)" ".github helper tests" .github/company-packages.json
 prepush_plan "pre-push: the book's own Result vector test runs the Result vectors" "$bc|report tests|report cmd tests|AAC Result vectors" report/go/internal/book/aac_result_vectors_test.go
 prepush_plan "pre-push: a change to deal/go/cmd alone runs it once, with no extra plain step (evidencebook#1677)" \
