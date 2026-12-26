@@ -429,7 +429,7 @@ describe("the header and the top line", () => {
       "Nothing is due yet",
     );
     expect(q(host.L0, '[data-surface="steps"]').textContent).toContain(
-      "1 step",
+      "1 sealed step",
     );
     const mixed = await draw(
       bundleOf(SELLER, (c) => ({

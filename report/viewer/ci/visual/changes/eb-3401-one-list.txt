@@ -1,0 +1,6 @@
+# "What happened" opens with whose words and records the file holds (#3401), and the witness line says the file carries no
+# receipt (#3457). The deal receipt is the only page kind that changes.
+receipt-deal-1280-dark
+receipt-deal-1280-light
+receipt-deal-393-dark
+receipt-deal-393-light

@@ -11,6 +11,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { CHECKS_PASSED_LIMIT, trustGlyphState } from "../src/trust-glyph.js";
+import { OWN_COPY_NO_WITNESS_RECEIPT_LINE } from "../src/evidence-graph-view.js";
 import { drawPage, read } from "./helpers/receipt-deal-v1-pages.js";
 
 const passed = { bannerState: "incomplete", verdict: "valid" } as const;
@@ -87,6 +88,29 @@ describe("the headline state", () => {
       page.querySelector(".cv-status-line .cv-trust-word")?.textContent,
     ).toBe("Incomplete: no outside witness has registered these records.");
     expect(page.textContent).not.toContain("Checks passed");
+  });
+
+  it("says on a seller's own copy that the file carries no witness receipt, and leaves the passed-on copy as it was (#3457)", async () => {
+    const draw = (name: "seller" | "seller-shared") =>
+      drawPage(
+        {
+          name: `shop-unsigned/${name}`,
+          bundle: () => read("shop-unsigned", `${name}.bundle.json`),
+          report: () => read("shop-unsigned", `${name}.verify.json`),
+        },
+        // No carrier: the holder's own page. A "page" carrier is one saved for others.
+        null,
+      );
+    const own = await draw("seller");
+    expect(own.querySelector(".cv-pill")?.textContent).toBe(
+      OWN_COPY_NO_WITNESS_RECEIPT_LINE,
+    );
+    expect(own.textContent).not.toContain("did not check whether a witness");
+    const shared = await draw("seller-shared");
+    expect(shared.querySelector(".cv-pill")?.textContent).toBe(
+      CHECKS_PASSED_LIMIT,
+    );
+    expect(shared.textContent).not.toContain("Your own records may hold one");
   });
 
   it("keeps the old witness line on an x-deal-v0 page", async () => {
