@@ -1,1 +1,1 @@
-- A case-set report with no period now says how many conversations it covers, not "all cases on the shelf": "1 conversation", "all 50 conversations in these records", or how many of them when some were skipped (actionstate#3611). The committed tau2 sample page keeps its old title until it is regenerated.
+- A case-set report with no period now says how many conversations it covers, "1 conversation" or "all 50 conversations in these records", not "all cases on the shelf" (actionstate#3611). The committed tau2 sample page keeps its old title until it is regenerated.

@@ -5,10 +5,8 @@ The real sequence is checked by hand against capsulectl (docs in the script's ow
     python3 -m unittest discover -s tests -p 'test_run_case_set.py'
 """
 import hashlib
-import io
 import json
 import atexit
-import contextlib
 import os
 from unittest import mock
 import pathlib
@@ -1071,35 +1069,12 @@ class NoJudgeSpec(unittest.TestCase):
         self.assertNotIn("shelf", title)
         self.assertNotIn("p1", title)
 
-    def test_the_title_counts_the_conversations_with_claims_not_the_selected_ones(self):
-        real = run_case_set.day_document
-
-        def one_short(*a, **kw):
-            document, skipped = real(*a, **kw)
-            first = document["claims"][0]["id"].split(CASE_SEPARATOR)[0]
-            document["claims"] = [c for c in document["claims"] if c["id"].split(CASE_SEPARATOR)[0] != first]
-            return document, skipped
-
-        argv = ["--profile", "p", "--spec", str(SPEC), "--capsulectl", str(self.dir / "capsulectl"),
-                "--judge-cmd", f"{sys.executable} {self.dir / 'judge.py'}", "--judge-model-id", "test-judge/1",
-                "--date", "2026-12-02", "--generated-at", "2026-12-02T23:59:59Z",
-                "--out", str(self.dir / "short"), "--holder-checkpoint-key", KEY]
-        # in-process, so this run's environment is the test's
-        with mock.patch.object(run_case_set, "day_document", one_short), mock.patch.dict(os.environ), \
-                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            run_case_set.main(argv)
-        title = self.load()["results"][-1]["view"]["title"]
-        self.assertTrue(title.endswith(": 2 of 3 conversations in these records"), title)
-
-    def test_a_whole_selection_title_counts_what_has_a_result(self):
-        spec = {"title": "T"}
-        for cases, covered, total, said in (
-                ("all", 1, 1, "1 conversation"), ("person=p1", 1, 1, "1 conversation"),
-                ("all", 3, 3, "all 3 conversations in these records"),
-                ("person=p1", 2, 2, "all 2 conversations of one person in these records"),
-                ("all", 2, 3, "2 of 3 conversations in these records"),
-                ("person=p1", 1, 2, "1 of one person's conversations in these records")):
-            self.assertEqual(run_case_set.selection_title(spec, cases, covered, total), f"T: {said}")
+    def test_a_whole_selection_title_counts_the_conversations(self):
+        for cases, total, said in (
+                ("all", 1, "1 conversation"), ("person=p1", 1, "1 conversation"),
+                ("all", 3, "all 3 conversations in these records"),
+                ("person=p1", 2, "all 2 conversations of one person in these records")):
+            self.assertEqual(run_case_set.selection_title({"title": "T"}, cases, total), f"T: {said}")
 
     def test_a_report_spec_is_known_by_its_content_not_only_its_file_name(self):
         # judge/report.sh decides by content; a spec named spec.YAML or with no extension must take the same path

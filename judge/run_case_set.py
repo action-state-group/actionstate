@@ -378,19 +378,14 @@ def check_spec_reads_a_case_set(spec):
                                       "source, which reads a book's own records, and a case set holds conversations only")
 
 
-def selection_title(spec, cases, covered, total):
+def selection_title(spec, cases, total):
     """The title of a report over a whole selection (--cases, no period): the spec's or pack's name, then how
-    many conversations have a result. "all" only when every selected one has. Never the person's id: a title is
-    shown to whoever the page is handed to."""
-    person = cases != "all"
-    if covered == total == 1:
+    many conversations it covers. "all" is true of every page that exists: a Result that leaves a selected
+    conversation uncited is refused. Never the person's id: a title is shown to whoever the page is handed to."""
+    if total == 1:
         said = "1 conversation"
-    elif covered == total:
-        said = f"all {total} conversations{' of one person' if person else ''} in these records"
-    elif person:
-        said = f"{covered} of one person's conversations in these records"
     else:
-        said = f"{covered} of {total} conversations in these records"
+        said = f"all {total} conversations{'' if cases == 'all' else ' of one person'} in these records"
     name = report_title(spec, "").removesuffix(TITLE_SEPARATOR)
     return f"{name}: {said}"
 
@@ -418,8 +413,8 @@ def build_spec_document(spec, args, final, records, conversations):
     group = next(g for g in groups if g["day"] == args.date)
     if args.title:
         document["view"]["title"] = args.title
-    elif args.period_label is None:  # a spec reads every selected conversation, or the run stopped above
-        document["view"]["title"] = selection_title(spec, args.cases, len(records), len(records))
+    elif args.period_label is None:  # no period asked for
+        document["view"]["title"] = selection_title(spec, args.cases, len(records))
     else:
         document["view"]["title"] = report_spec.render_title(spec, args.period_label, group["metrics"])
     return cite_conversation_bundles(document, records, final["set"]), group
@@ -645,8 +640,7 @@ def build_document(spec, args, final, records, bodies, pin, pin_input):
         judge_pin=(pin, pin_input) if pin else None, pinned_reports=report_pins(bodies, pin))
     if document is None:
         raise EvidenceUnavailable(f"no case rolls up: {json.dumps(skipped)}")
-    covered = len({c["id"].split(CASE_SEPARATOR)[0] for c in document["claims"]})  # skipped ones have no claim
-    document["view"]["title"] = args.title or (selection_title(spec, args.cases, covered, len(records))
+    document["view"]["title"] = args.title or (selection_title(spec, args.cases, len(records))
                                                if args.period_label is None else report_title(spec, args.period_label))
     # The case bundles are sealed headers-only, so the clause reports (which carry the judge pin) are not on
     # the page: each judged claim states the pin itself, as result_v0 does, and a recomputed claim states
