@@ -25,16 +25,21 @@ Capsule signed by the sender's record key.
 | `conversation` | 64 hex characters, drawn by the first sender; every later message carries it |
 | `previous` | the record digest of this sender's previous message in the conversation, or `null` |
 | `seen` | the record digest of the last message held from the other side, or `null` |
+| `to` | the recipient's record key, as an offer's `to` (`P:173`), so a message cannot be carried into another exchange |
 | `content_commitment` | `sha256-jcs-nonce256` over the text |
 
-`deal_id` is present once an offer exists and absent before. The text travels beside the signed
+`deal_id` is present once an offer exists and absent before. The standalone Capsule's `action_id` is
+`"<conversation>/sent"`, since there may be no `deal_id` (today it is `"<deal_id>/sent"`,
+`deal/go/send.go:134`, `deal/go/dealprofile/xdealv1/sent.go:152-153`); PR 1 adds that rule. The text travels beside the signed
 pair as its `{nonce, text}` opening, so no words sit in a digest-committed field
 (`spec/verification-display-v0.md` 7.1). A sender with no previous message and nothing received
 writes `null` for both.
 
-**Before signing**, the share gate runs over the text (`I/deal_v1_merchant_order.go:156-168` is
-where it runs today, over a copy) and refuses rather than rewrites. It knows the holder's private
-values and cannot judge anything else in the text.
+**Before signing, everything that goes out passes the share gate:** a message's text, and every
+offer, decline, cancellation, agreement and deal-book record the agent sends. Today the gate runs
+over a copy before it is written (`I/deal_v1_merchant_order.go:156-168`); this adds the outgoing
+records. A signed record cannot be cut, so the gate refuses and nothing is rewritten. It knows the
+holder's private values and cannot judge anything else in a text.
 
 ## 3. What the offer and the agreement cite
 
@@ -51,27 +56,40 @@ is that, with both ends of a crossing. A deal with no signed message carries no 
 
 ## 4. What a reader concludes
 
-A reader holds the signed messages in the copy, each side's offer or agreement and their heads.
+First, each link is checked: `previous` names a message of the same signer and conversation, and
+`seen` and a head name one of the other signer. A link that fails refuses the copy.
 
 | Case | Reads |
 |---|---|
-| A message reached by the other side's head or by the `seen` of one of its messages | "sent by one side and received by the other" |
-| A message only its sender's chain reaches | "sent; nothing here shows the other side received it" |
+| A message the other side **names directly**, in a `seen` or a head | "sent by one side and received by the other" |
+| A message only reached through its own sender's later `previous` links | "sent; nothing here shows the other side received it" |
 | A digest named by `previous`, `seen` or a head, with no such message in the copy | "a message named here is not in this file" |
 | Two messages by one key with the same `previous` | the sender signed two different next messages; both are shown, marked so |
-| The two agreements' heads reach different sets | both are true of their authors; the difference is the lines only one side holds |
+| The two agreements' heads reach different sets | both are true of their authors; the lines only one side holds are marked |
 
-No case reads that the conversation is complete. The page says: "Only messages sent through this
-tool are here." A message one side noted and never received signed stays what it is today, drawn as
-that side's note.
+A link to a later message does not show an earlier one arrived, so only a direct name counts as
+received. No case reads that the conversation is complete. The page says: "Only messages sent
+through this tool are here." A message one side noted and never received signed stays that side's
+note.
+
+**Before the first act.** The first-act gate (`P:670-677`) also refuses when the other side's
+agreement names a message the holder does not hold, or either chain has two next messages after one.
+A difference that is only a message still in flight does not refuse, since an agreement is sealed
+once; the person is shown it before the act. **Open for Sherlock** (section 10).
 
 ## 5. Receiving
 
 The receiver checks the Capsule and signature, that the signer is the key it already knows for the
 counterparty on this deal or conversation (the first message fixes it), and that the commitment
-recomputes from the opening. A message already held is stored once. A gap is kept as a gap. Bounds
-and retention are the receiver's settings, as for every pushed record (shelf-forms §6.6). With a
-counterparty that runs no layer, we hold what we signed and what we noted.
+recomputes from the opening. A message already held is stored once. A gap is kept as a gap. Retention follows shelf-forms §6.6:
+nothing of a matter is deleted before it is settled, and a deleted record leaves a tombstone, so the
+page reads "deleted", not "missing". Bounds are the receiver's settings. With a counterparty that
+runs no layer, we hold what we signed and what we noted.
+
+**Who gets the texts.** The two sides already hold them, so a keep copy and a counterparty copy
+carry each message with its `{nonce, text}`. No other reader (an adjudicator, an audit, a bank)
+gets a message or its opening without the person's yes for that reader, message by message, by
+#3405's mechanism; without it the copy carries none of the pairs.
 
 ## 6. The pin at agreement ("yes pin root")
 
@@ -79,17 +97,18 @@ It rides in the same profile change as `messages` on the agreement: one head.
 
 **Member.** `journal_pin: {root}` on `agree` (kind `agreement`). No count.
 
-**The set**, in journal order: every record of this deal's journal (`DealJournal`, which includes
+**The set**: every record of this deal's journal (`DealJournal`, which includes
 the records local steps bind that carry no `deal_id`: the intent, a `confirm_limits` approval)
 sealed before the agreement, **except the journal copy of any record that crosses** (offers,
 declines, cancellations, sent messages). Crossed messages are fixed by their own chain. The
 binding of a record with no `deal_id` to this deal is the holder's own.
 
 **The root.** Each leaf is SHA-256(JCS({nonce, record digest})), one fresh nonce per record. The
-set is padded with random leaves to the next multiple of 4096 (at least 4096), and `root` is the
-Checkpointed Local Log root over them. The root and an opened line's inclusion proof then show at
-most how many blocks of 4096 the set has, never the count. An opened line travels with its nonce
-and inclusion proof.
+set is padded with random leaves to the next multiple of 4096 (at least 4096), and within each block
+the real and random leaves are placed in **random order**, so an inclusion proof's leaf index says
+nothing about how many records there are. `root` is the Checkpointed Local Log root over the
+leaves. A root and a proof then show at most how many blocks of 4096 the set has. An opened line
+travels with its nonce and inclusion proof.
 
 **What a reader sees beside an opened line.** With a pin that checks: the record was in the set its
 holder sealed at this agreement; that it belongs to this deal is the holder's statement. With no pin
@@ -98,8 +117,10 @@ cannot be shown to have existed at agreement".
 
 **A settlement pin, later and not ruled here.** Padding and "the later pin extends the earlier" do
 not pull against each other if each step is padded: the settlement pin is the root of the same log
-after further blocks of 4096 (the records sealed since, padded). A CLL consistency proof between
-the two sizes, both multiples of 4096, shows the earlier blocks unchanged and no count. The member
+after further blocks of 4096 (the records sealed since, padded and shuffled in the same way). A CLL
+consistency proof between the two shows the earlier blocks unchanged and no count. CLL's sizes are
+node counts, not leaf counts (4096 leaves make a size of 8191, 8192 leaves 16383;
+`mmr/tree.go` of `checkpointed-local-log/go@v0.12.0`), so the proof is between those sizes. The member
 would be a new one on a later deal-book record, and nothing in this change needs to move for it.
 What this change must fix for ever is the block size and the leaf form.
 
@@ -113,7 +134,8 @@ only the favourable lines.
 |---|---|---|
 | The sent message's members | no release has sealed one | readers keep accepting it for ever |
 | `messages` on offer and agreement, `conversation` on the offer | no release has sealed one | a reader from before refuses a record that carries them |
-| `journal_pin`: leaf form, block size 4096 and padding to a multiple of it | no release has sealed one | a second member beside it, never a change to it |
+| The bundle member that carries messages and their openings | no release has written one | a new member name; a reader from before refuses the copy |
+| `journal_pin`: leaf form, block size 4096, padding and random order | no release has sealed one | a second member beside it, never a change to it |
 
 ## 8. Noted messages, and `of: message` in #3405
 
@@ -139,10 +161,19 @@ Steven holds this member (#3405 pull request 3); it is confirmed at the head, no
 1. Profile text, schema, checks in Go, Rust and Python, vectors: the sent message, `messages`,
 `conversation`, `journal_pin`. 2. Sending and receiving, with the gate. 3. Offer and agreement cite
 the heads; the pin is computed. 4. Messages in a copy, and the verifiers. 5. The page. 2 and 3
-stack on 1, 4 on 2, 5 on 4. PR 1 and PR 3 need Steven's approval at the exact head.
+stack on 1, 4 on 2, 5 on 4. PRs 1, 3 and 4 need Steven's approval at the exact head.
+
+A deal with no signed message carries no `messages` or `conversation`. `journal_pin` is on every
+agreement a releasing side writes, so those agreements differ from today's with or without
+messages.
 
 ## 10. Settled
 
 [Sherlock's answers](https://github.com/action-state-group/actionstate/pull/3415#issuecomment-8081479911):
 both heads; pad to the next multiple of 4096 rather than writing no pin; records with no `deal_id`
 are in the set on the holder's binding; `of: message` stays for noted messages (section 8).
+
+**Open:** section 4's first-act rule. The ruling wants both sides to sign the same conversation
+before the first act; an agreement is sealed once, so a message in flight at signing cannot be
+added to it. Proposed: refuse on a missing or forked message, and show a difference of messages in
+flight instead of refusing.
