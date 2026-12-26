@@ -32,7 +32,8 @@ ${s} tr.x-detail{display:none}
 ${s} tr.x:has(details.rx[open]) + tr.x-detail{display:table-row}
 body:has(.aac-static-notice) ${s} tr.x-detail:has(:target){display:table-row}
 ${s} tr.x-detail > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
-${s} details.rx > summary data,${s} .kind data{overflow-wrap:anywhere}
+${s} details.rx > summary data,${s} .ck > .h data{overflow-wrap:anywhere}
+${s} .ck > .h{flex-wrap:wrap}
 ${s} details.rx{display:inline;border:0;margin:0;padding:0;background:transparent}
 ${s} details.rx > summary{display:inline;padding:0;font-size:inherit;font-weight:inherit;color:inherit}
 ${s} table tr.x td details.rx > summary > *{display:inline}

@@ -250,10 +250,10 @@ describe.skipIf(executablePath === undefined)(
               fold.open = true;
           });
           // A rule's name can be one long word with nowhere to break, in the
-          // requirement rows and in the badges under Proofs.
+          // requirement rows, the check rows and the badges under Proofs.
           const named = await page.evaluate(() => {
             const names = document.querySelectorAll(
-              "details.rx > summary data, .kind data",
+              "details.rx > summary data, .ck > .h :not(.pill) > data",
             );
             for (const name of names)
               name.textContent =
