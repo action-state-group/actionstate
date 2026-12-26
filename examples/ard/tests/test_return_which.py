@@ -1,4 +1,4 @@
-"""A return with more than one paid item asks which one; it never picks (scenario B hand run of 2026-12-25, Run 16:
+"""A return with more than one bought item asks which one; it never picks (scenario B hand run of 2026-12-25, Run 16:
 "Used. Return it." sent Sparrow Refurb's laptop back instead of the dock, and a sealed return cannot be undone)."""
 
 from __future__ import annotations
@@ -31,6 +31,10 @@ DOCK_AGAIN = ("Tallbrook", "USB4 laptop dock", "deal-cccccccc-3")
     ("the dock or the laptop", None),
     ("not the laptop", None),
     ("don't send the laptop", None),
+    ("Keep the laptop", None),
+    ("dock, laptop", None),
+    ("Used. Return the Tallbrook dock.", 0),
+    ("the used business laptop", 1),
 ])
 def test_which_return_picks_only_a_single_match(named, want):
     assert buyer_b.which_return([DOCK, LAPTOP], named) == want
@@ -61,7 +65,6 @@ def two_paid(monkeypatch):
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(ds, "SELLERS", {"tallbrook": {"label": "Tallbrook", "product": "dock-usb4"},
                                         "sparrow": {"label": "Sparrow Refurb", "product": "laptop-x1-used"}})
-    monkeypatch.setattr(buyer, "paid", lambda home, d: True)
     monkeypatch.setattr(buyer, "payee", lambda me, seller: {})
     monkeypatch.setattr(buyer_b, "_noted", lambda p, kind, deal_id: {"deal_id": deal_id} if deal_id in returned else None)
     monkeypatch.setattr(buyer_b, "return_item", lambda home, p, d, *a, **k: sent.append((d.deal_id, k["said"])))
@@ -90,8 +93,23 @@ def test_a_seller_argument_that_disagrees_with_the_named_item_is_asked_again(two
     assert not sent
 
 
-def test_with_one_item_left_the_return_needs_no_name(two_paid):
+def test_after_one_item_went_back_the_other_still_needs_its_name(two_paid):
     _, sent, returned = two_paid
-    returned.add(LAPTOP[2])
+    returned.add(DOCK[2])
+    out = ds.ard_return_item("Sparrow Refurb", "used", "Used. Return it.")  # a repeated call must not take the laptop
+    assert out.startswith("REFUSED:") and "USB4" not in out and "Used business laptop from Sparrow Refurb" in out, out
+    assert not sent
+
+
+def test_two_items_from_one_seller_are_told_apart(two_paid):
+    s, sent, _ = two_paid
+    s.deals[0].seller = "sparrow"  # Sparrow sold the dock first, then the laptop
+    ds.ard_return_item("Sparrow Refurb", "used", "Used. Return it.", "the dock")
+    assert sent == [(DOCK[2], "Used. Return it.")]  # the earlier deal, not the seller's latest
+
+
+def test_the_only_item_bought_needs_no_name(two_paid):
+    s, sent, _ = two_paid
+    del s.deals[1]
     ds.ard_return_item("Tallbrook", "used", "Used. Return it.")
     assert sent == [(DOCK[2], "Used. Return it.")]
