@@ -43,7 +43,8 @@ holder's private values and cannot judge anything else in a text.
 
 ## 3. What the offer and the agreement cite
 
-The offer cites `conversation` when messages preceded it. Every offer and agreement carries
+Every offer of a release that sends messages carries `conversation`: the one its messages before it
+used, or a new one drawn for it. Every later message of the deal uses it. Every offer and agreement carries
 `messages: {sent, seen}`: its author's last sent message and the last one held from the other side,
 each a record digest or `null`. Both heads are cited because messages can cross: if each side sent
 while the other's message was in flight, one head does not reach the other side's latest. Since
@@ -51,8 +52,8 @@ every message names its sender's previous one and the last one it had seen, the 
 every message the author holds.
 
 The ruling says each offer and agreement "names the last crossed message its author holds"; this
-is that, with both ends of a crossing. A deal with no signed message carries no `messages` and no
-`conversation`. (Its agreements still carry `journal_pin`, section 6.)
+is that, with both ends of a crossing. A deal with no signed message carries no `messages`; its offer's
+`conversation` is then unused. (Its agreements still carry `journal_pin`, section 6.)
 
 ## 4. What a reader concludes
 
@@ -76,8 +77,10 @@ note.
 **Before the first act.** The ruling wants both sides to have signed the same conversation, so the
 first-act gate (`P:670-677`) also refuses unless both agreements' heads reach the same set of
 messages, the holder holds all of them, and no message has two different next messages. An
-agreement is sealed once, so a message in flight at signing leaves the deal unable to act: the
-sides cancel it and make a new offer, which cites the conversation. To make that rare, the tool
+agreement is sealed once, so a message in flight at signing leaves the deal unable to act: that
+deal stays in the book as agreed, with no act, and the sides make a new offer in the same
+conversation. No cancellation of an agreed deal is added (today's cancellation withdraws an offer
+before the deal starts, `deal/go/open.go:82-85`). To make that rare, the tool
 sends no message of a conversation between signing and receiving the other side's agreement. With a
 counterparty that runs no layer this check, like the rest of the gate, does not apply.
 
@@ -98,8 +101,8 @@ gets a message or its opening without the person's yes for that reader, message 
 #3405's mechanism; without it the copy carries none of the pairs. #3405 opens a line only if its
 signer is the holder and its `deal_id` is the deal's (its note, section 5), so messages need their
 own check: the signer is the holder, or the `counterparty_key` of the deal's agreement; and the
-record's `conversation` is the one the deal's offer cites, with `deal_id` equal to the deal's where
-it has one.
+record's `conversation` is the one the deal's offer carries. Its `deal_id` is not compared: a
+message sent under an earlier offer of the same conversation keeps that offer's `deal_id`.
 
 ## 6. The pin at agreement ("yes pin root")
 
