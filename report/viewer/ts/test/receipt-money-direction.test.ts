@@ -97,11 +97,14 @@ describe("the direction of money", () => {
     for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
       if (!/recorded as received/iu.test(n.textContent ?? "")) continue;
       found++;
-      const row = n.parentElement!.closest("li");
-      expect(
-        row?.getAttribute("data-step-book") === "other" ||
-          /the other side.s book/u.test(row?.textContent ?? ""),
-      ).toBe(true);
+      const row = n.parentElement!.closest("li")!;
+      if (row.hasAttribute("data-step-book")) {
+        // A step: from the other side's book, under the buyer's name.
+        expect(row.getAttribute("data-step-book")).toBe("other");
+        expect(row.querySelector(".cv-rcpt-step__who")!.textContent).toBe(
+          "The buyer",
+        );
+      } else expect(row.textContent).toMatch(/the other side.s book/u);
     }
     expect(found).toBeGreaterThan(0);
   });
