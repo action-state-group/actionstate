@@ -4,7 +4,8 @@ Status: design note, before code. Nothing here changes code or a spec.
 
 Sources: [the item](https://github.com/action-state-group/actionstate/issues/3405), its
 [sizing](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8079976776) and
-[Sherlock's answers](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8080001486).
+[Sherlock's answers](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8080001486) and the
+[review of this note](https://github.com/action-state-group/actionstate/pull/3409#issuecomment-8080211411).
 Code read at `3ab295611`. `P` is `deal/go/dealprofile/x-deal-v1/PROFILE.md`, `I/` is
 `deal/go/internal/deal/`, `X/` is `deal/go/dealprofile/xdealv1/`.
 
@@ -30,11 +31,13 @@ the yes alone**.
 | B | The host's own confirmation prompt, recorded by the agent as the person's yes | No: the reader and the holder rely on the host |
 
 A key that only needs the person's presence (a plain passkey prompt) is not enough: the agent would
-choose the digest and describe it. **Recommendation: A, and part b does not ship without it.** A
-needs such a surface and a way to enrol the person's key; its signature is the kind the profile already defines and nothing produces (agent-action-capsule#627).
-It is a new component, so it needs the product owner's approval. If B is chosen instead, the page
-must say "your agent recorded your yes", never "you approved this opening". Part a (own copy)
-needs neither. **Open for Sherlock.**
+choose the digest and describe it. **Decided: B now, A later.** The requirement asks for "the person's yes" and leaves the person's own
+signature (agent-action-capsule#627) out of this item, so B meets it on one condition: every page
+and prompt says "your agent recorded your yes", never "you approved this opening". This is the
+standing every approval has today. A stays the target, as its own item with #627. The opening record
+takes A's signature later without a new record kind: beside the record, as section 8 of the profile
+has a person's signature over an approval. Steven is told of the limit; holding part b for A is
+Steven's call. Part a (own copy) needs neither.
 
 ## 3. Settled
 
@@ -53,8 +56,10 @@ permits only when stated. The holder's verifier requires equality; a referee lat
 intent compares the two strings. A later change of the request is a new intent and a new words
 record.
 
-**What the reader may conclude.** "This side recorded saying this", with whose key sealed it and by
-whose clock. Nothing about limits, and nothing about what the intent allows.
+**What the reader may conclude.** "This side recorded saying this", with whose key sealed it, at a
+time this side states: nothing in the copy shows when. The travelling Capsule is in no log, so a
+reader cannot tell a record sealed at the time from one sealed at share time (see the pin, below).
+Nothing about limits, and nothing about what the intent allows.
 
 **No words, no line.** An `agent_card` answer gets no words record. The holder's own copy draws
 "answered without words".
@@ -75,7 +80,7 @@ must. Every approval but `confirm_limits` carries `deal_id` (`X/check.go:415-425
 refusals included, opens on its proof. An intent and a `confirm_limits` approval carry none
 (`P:91-94`): the intent is tied by the agreement's `intent` ref, and a `confirm_limits` approval by
 that cited intent. An intent sealed after the agreement (`I/deal_v1_agree.go:104-108`) is not tied,
-and reads "committed and not opened". **Open for Sherlock.** The first PR proves with
+and reads "recorded after the agreement, so it cannot be tied to this deal". The first PR proves with
 a test that a journal bundle can carry such a record before anything else is built.
 
 **Names.** A shared copy with opened lines carries `book.opened`, an object `{records, lines}`:
@@ -94,6 +99,10 @@ Rust and Python, and a command-level test compares both files with a fixed nonce
 |---|---|---|
 | The words record's and the check-result record's members, and the equal-nonce rule | no released `capsulectl` has sealed one | only a second record kind beside it; readers keep reading the first for ever |
 | `book.opened` and the own copy's new member | no released `capsulectl` has written one | a new member name; a reader from before refuses a copy with a member it does not know, and reads a copy without one |
+
+Messages received from the other side are out of this item. `of: message` can later carry who a
+message came from without a second record kind: an optional `from` member, absent meaning this
+side's own. Records are closed, so a reader from before refuses a record that carries it.
 
 ## 5. One scenario: a buyer opens one approval line to the seller
 
@@ -120,10 +129,15 @@ Rust and Python, and a command-level test compares both files with a fixed nonce
 
 `lines` holds one `{of, record, check?}` for every words record of the deal, in journal order,
 where `record` is that record's digest, so two messages or two answers to one check stay apart and
-an opened pair is matched to its place. It holds no text, commitment or answer; it does tell the
-reader how many messages and answers exist, and is the holder's own list. A copy with nothing
-opened has no `book.opened` (byte for byte today's), so there the page draws "not opened to you"
-only on the request and on an approval for each act that cites a check.
+an opened pair is matched to its place. It holds no text, commitment or answer. It tells the reader
+how many messages and answers exist. It is the holder's own list at share time, and nothing stops
+the holder leaving one out: with a pin held since the agreement a reader could check it, without
+one they cannot.
+
+A copy with nothing opened has no `book.opened` (byte for byte today's), so its page cannot tell an
+old deal, a wordless answer and an unopened line apart. On it the request, and an approval for each
+act that cites a check, read "this side's words are not in this file". "Not opened to you" is used
+only where `lines` lists the line.
 
 ## 6. #3406 part 1 and the sealed contact
 
@@ -145,8 +159,8 @@ part 1) and loosens nothing above.
   own line with its own yes. It commits to the text the person was shown, not to the intent's
   numbers.
 - **Old deals.** There is no words record, so the request travels only as the whole intent, limit
-  included: it needs both yeses, and the screen says the limit goes with it. **Open for Sherlock:**
-  does that meet "its own line"?
+  included: it needs both yeses, the screen says the limit goes with it, and the reader's page still
+  draws the limit as its own line.
 
 **The sealed contact** (#3406 part 4, [ruled](https://github.com/action-state-group/actionstate/issues/3406#issuecomment-8080069552)).
 The contact is committed with `sha256-jcs-nonce256` in the offer or agreement, for a business too,
@@ -156,7 +170,7 @@ section 5: a business's travels on every copy where an opening may, a private se
 buyer and to a named reader on their yes. A buyer's copy of an agreed deal with none reads "the
 seller's contact was not sent".
 
-## The pin at agreement (awaiting Steven)
+## The pin at agreement
 
 Today the stamp proof the other side holds is of the sender's deal book
 (`deal/go/open.go:480`). Its shelf checkpoint also covers the journal's facts, but only as hidden
@@ -179,17 +193,13 @@ refuses the agreement, and no deal made before it can gain a pin. A no changes n
 and the page then says the line is this side's own record.
 [Answer in full](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8080164737).
 
-## 7. Open for Sherlock
+## 7. Open
 
-1. Section 2: A or B.
-2. "The page says so in place" for old deals, and "answered without words", cannot reach a reader
-   of a copy with no opened line: that copy is byte-for-byte today's, so its page cannot tell an old
-   deal, a wordless answer and a line not opened apart. Proposed: the reader's page reads "not
-   opened to you" for all three, and the holder's own copy and the consent step say which it is.
-3. The bank copy's limit on an old deal (section 6).
-4. Requirement 7: on a copy with nothing opened, is "not opened to you" on the request and the
-   acts' approvals enough? Byte identity (requirement 9) leaves no room for a list there.
-5. Old deals on the own copy (section 3): an intent sealed after the agreement stays unopened.
+**The pin question** ([Sherlock](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8080114731)):
+does the stamp proof each side sends at agreement pin that side's journal records too? From the
+code, no: it fixes the deal book, not the journal's count or order (the section above, which also
+gives the `journal_pin` a yes would add). **Steven decides "yes pin".** Either answer builds: a no
+changes nothing else here.
 
 ## 8. Pull requests
 
