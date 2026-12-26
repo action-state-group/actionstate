@@ -158,18 +158,22 @@ seller's contact was not sent".
 
 ## The pin at agreement (awaiting Steven)
 
-Today the stamp proof the other side holds is of the sender's deal book only
-(`deal/go/open.go:480`), and the journal's facts are proved to nobody (capsule-evidence
-`store/shelf_stamp_proof.go:129,178`, `go/v0.13.1`). The deal book fixes only the journal records
-it cites: the intent and each act's check. So an opened line is checked against nothing the other
-side held at the time.
+Today the stamp proof the other side holds is of the sender's deal book
+(`deal/go/open.go:480`). Its shelf checkpoint also covers the journal's facts, but only as hidden
+values that are proved to nobody (capsule-evidence `store/shelf_stamp_proof.go:129,178`,
+`go/v0.13.1`), so it gives no count or order for a deal. The deal book fixes only the journal
+records it cites: the offer, the admission decision, the intent and each act's check. So an opened
+message or answer is checked against nothing the other side held at the time.
 
-A yes adds an optional `journal_pin: {count, digest}` on `agree` (kind `agreement`): the count of
-this deal's journal records so far and the SHA-256 of the JCS array of their record digests in
-journal order. An opened line then travels with that list; the reader checks the list against the
-pin and finds the record in it. It shows nothing was added, dropped or reordered since the
-agreement, not that the list was complete then, and nothing about later records, which would need
-later pins. It tells every reader of the agreement the count. It is a one-way door: an older reader
+A yes adds an optional `journal_pin: {count, digest}` on `agree` (kind `agreement`). For each of
+this deal's journal records so far, in journal order, the holder draws a nonce and takes
+SHA-256(JCS({nonce, record digest})); `digest` is SHA-256 of the JCS array of those values. A bare
+digest is not enough: a disclosed digest needs a record with an unguessable member (`P:423-430`),
+and not every journal record has one (`I/deal_profile.go:1017-1023`). An opened line then travels
+with the array and its own entry's nonce; the reader checks the array against the pin and finds the
+entry. That shows the record was in the list sealed at agreement, at that place. It does not show
+that the list was complete, or anything about the journal afterwards; later records would need later
+pins. It tells every reader of the agreement the count. It is a one-way door: an older reader
 refuses the agreement, and no deal made before it can gain a pin. A no changes nothing else here,
 and the page then says the line is this side's own record.
 [Answer in full](https://github.com/action-state-group/actionstate/issues/3405).
