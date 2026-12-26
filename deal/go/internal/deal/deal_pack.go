@@ -5,8 +5,6 @@ package deal
 import (
 	"context"
 	"crypto/ed25519"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -163,8 +161,7 @@ func packActionDigest(name string, request map[string]any) (string, []byte, erro
 	if err != nil {
 		return "", nil, err
 	}
-	sum := sha256.Sum256(body)
-	return cli.CheckActionDigest(name, "sha256:"+hex.EncodeToString(sum[:]), []string{name}, "", "", body), body, nil
+	return cli.CheckActionDigest(name, "sha256:"+gateSHA256Hex(body), []string{name}, "", "", body), body, nil
 }
 
 func approvalRequest(p *admission.Pack) map[string]any {
@@ -795,7 +792,7 @@ refuses under that approval; deals already admitted keep their record.`,
 					return cli.InputError("no approval of " + p.ID + " stands: nothing to withdraw")
 				}
 				record := map[string]any{"action_name": packActionWithdraw, "approval": id, "pack_id": p.ID, "pack_digest": p.Digest}
-				pub, _, err := checker.SealActionRecord(ctx, packSHA256([]byte(packActionWithdraw+"\x00"+id)), record)
+				pub, _, err := checker.SealActionRecord(ctx, gateSHA256Hex([]byte(packActionWithdraw+"\x00"+id)), record)
 				if err != nil {
 					return err
 				}
@@ -855,7 +852,7 @@ address) or a domain that is not a marketplace's.`,
 						return cli.Output(c, map[string]any{"shop": keys, "denied": ids[0], "note": "this shop is already on your deny list; nothing was sealed"})
 					}
 					record := map[string]any{"action_name": packActionDeny, "shop": keys}
-					pub, _, err := checker.SealActionRecord(ctx, packSHA256([]byte(packActionDeny+"\x00"+strings.Join(keys, "\x00"))), record)
+					pub, _, err := checker.SealActionRecord(ctx, gateSHA256Hex([]byte(packActionDeny+"\x00"+strings.Join(keys, "\x00"))), record)
 					if err != nil {
 						return err
 					}
@@ -922,9 +919,4 @@ func (s *dealSession) packUndeny(ctx context.Context, c *cobra.Command, checker 
 		return err
 	}
 	return cli.Output(c, map[string]any{"shop": keys, "removed": ids, "record": pub.CapsuleID})
-}
-
-func packSHA256(b []byte) string {
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:])
 }
