@@ -83,9 +83,9 @@ that cited intent. An intent sealed after the agreement (`I/deal_v1_agree.go:104
 and reads "recorded after the agreement, so it cannot be tied to this deal". The first PR proves with
 a test that a journal bundle can carry such a record before anything else is built.
 
-**Names.** A shared copy with opened lines carries `book.opened`, an object `{records, lines}`:
+**Names.** A shared copy with opened lines carries `book.opened`, an object `{records, lines, intent?}`:
 `records` is a list of `{pair, nonce, text}` (a check-result record has its pair only) and `lines`
-is section 5's list. It is absent, never empty, when no line is chosen. `report/go/receipts.go`
+is section 5's list, and `intent` is present only on an old deal's bank copy (section 6). It is absent, never empty, when no line is chosen. `report/go/receipts.go`
 refuses a nested receipt that carries it, as it refuses `opening`.
 
 **Byte for byte (requirement 9).** The bundle and the report of a shared copy with no line chosen
@@ -165,10 +165,12 @@ part 1) and loosens nothing above.
   openings}`: the intent record as the journal holds it, its inclusion proof under the journal's
   signed checkpoint, and the `{nonce, text}` of `verbatim_commitment` (`P:504`), tied to the deal by
   the agreement's `intent` ref. The reader checks the proof, that the agreement cites this record's
-  digest, and that the commitment recomputes; an approval of that deal travels as its journal record
-  with proof, with the `said_commitment` opening. An intent the agreement does not cite cannot
-  travel. The proof tells that reader the size of the holder's journal, and the consent screen says
-  so.
+  digest, and that the commitment recomputes. An intent the agreement does not cite cannot travel. The proof tells that reader the size of the
+  holder's journal, and the consent screen says so. **An old deal's approval and check result do not
+  travel:** the approval record holds any new and previous limits and the options shown
+  (`I/deal_profile.go:524-540`, `:1356-1369`), and only the verdict ties it to the check a payment
+  cites, which carries the limits too. They read "recorded before this could be opened on its own".
+  **Open** (section 7), since #3406 part 1 asks for the approval and the check result.
 
 **The sealed contact** (#3406 part 4, [ruled](https://github.com/action-state-group/actionstate/issues/3406#issuecomment-8080069552)).
 The contact is committed with `sha256-jcs-nonce256` in the offer or agreement, for a business too,
@@ -208,6 +210,9 @@ does the stamp proof each side sends at agreement pin that side's journal record
 code, no: it fixes the deal book, not the journal's count or order (the section above, which also
 gives the `journal_pin` a yes would add). **Steven decides "yes pin".** Either answer builds: a no
 changes nothing else here.
+
+**The old-deal bank copy** (section 6): it can carry the request with its limit, not the approval or
+the check result. Is that enough for #3406 part 1, which asks for all three?
 
 ## 8. Pull requests
 
