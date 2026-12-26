@@ -539,8 +539,8 @@ func dealRequirements(source *pyMap) []any {
 			rule = fmt.Sprintf("Recomputed with no model from the deal's own records: %s, for reason %s, %s side (rule %s, edition %s).",
 				text(r, "check"), text(r, "reason"), text(r, "side"), text(r, "rule"), text(source, "rulebook_edition"))
 			forward, backward = "DETERMINISTIC", "DETERMINISTIC"
-			// No one row of an alternative answer is required on its own.
-			// Nor is the row on how a return was sent: it never blocks.
+			// How a return was sent never blocks, and no one row of an
+			// alternative answer is required on its own.
 			if text(r, "check") == disputeOptionalFact {
 				tier = "informational"
 			}
