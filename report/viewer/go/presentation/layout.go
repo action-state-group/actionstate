@@ -735,16 +735,20 @@ func layoutComposition(l *Layout, catalog *LayoutCatalog, ctx LayoutContext, tri
 	return nil
 }
 
-// genericPart is one block of the generic body cut into its parts
-// (capsule-viewer#1232), at one level.
-func genericPart(name string, levels, satisfies []string, homes bool, requires ...string) BlockSpec {
+func framePart(frame, name string, levels, views, satisfies []string, homes bool, requires ...string) BlockSpec {
 	if satisfies == nil {
 		satisfies = []string{}
 	}
 	if requires == nil {
 		requires = []string{}
 	}
-	return BlockSpec{Name: name, Levels: levels, Views: []string{}, Frames: []string{"generic"}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+	return BlockSpec{Name: name, Levels: levels, Views: views, Frames: []string{frame}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+}
+
+// genericPart is one block of the generic body cut into its parts
+// (capsule-viewer#1232), at one level.
+func genericPart(name string, levels, satisfies []string, homes bool, requires ...string) BlockSpec {
+	return framePart("generic", name, levels, []string{}, satisfies, homes, requires...)
 }
 
 // genericView is a generic block that supplies one view's source.
@@ -755,25 +759,13 @@ func genericView(name, view string) BlockSpec {
 // outcomesPart is one block of the Outcomes body cut into its parts
 // (capsule-viewer#1232), at one level or in one view.
 func outcomesPart(name string, levels, views, satisfies []string, homes bool, requires ...string) BlockSpec {
-	if satisfies == nil {
-		satisfies = []string{}
-	}
-	if requires == nil {
-		requires = []string{}
-	}
-	return BlockSpec{Name: name, Levels: levels, Views: views, Frames: []string{"outcomes"}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+	return framePart("outcomes", name, levels, views, satisfies, homes, requires...)
 }
 
 // euPart is one block of the EU AI Act body cut into its parts
 // (capsule-viewer#1232), at one level or in one view.
 func euPart(name string, levels, views, satisfies []string, homes bool, requires ...string) BlockSpec {
-	if satisfies == nil {
-		satisfies = []string{}
-	}
-	if requires == nil {
-		requires = []string{}
-	}
-	return BlockSpec{Name: name, Levels: levels, Views: views, Frames: []string{"eu-ai-act"}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+	return framePart("eu-ai-act", name, levels, views, satisfies, homes, requires...)
 }
 
 // InternalLayoutCatalog is catalog v1 as it ships so far: the Outcomes,
