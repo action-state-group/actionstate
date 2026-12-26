@@ -5996,13 +5996,13 @@
   function otherSaidNotMet(model, row) {
     return (row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && spoken(model).other[row.id] === "not_met";
   }
-  // True where the leg records money from the seller: the seller's payer leg, or the buyer's payee leg. False where the
-  // copy does not say whose book holds it.
-  function paidBySeller(model, s) {
+  // True where the leg records money the buyer paid: the buyer's payer leg, or the seller's payee leg. False too where
+  // the copy does not say the holder's side or whose book holds the leg: an unknown direction pays nothing.
+  function paidByBuyer(model, s) {
     var book = vof(s.book), leg = vof(s.leg);
     if (model.role === null || (book !== "holder" && book !== "other")) return false;
     var recorder = book === "holder" ? model.role : model.role === "buyer" ? "seller" : "buyer";
-    return leg.leg.indexOf("payee") === 0 ? recorder === "buyer" : recorder === "seller";
+    return leg.leg.indexOf("payee") === 0 ? recorder === "seller" : recorder === "buyer";
   }
   // Each such term with the records of the one payment it is settled by.
   function settledByTerm(model, wanted) {
@@ -6015,7 +6015,7 @@
       if (leg === null || leg.status !== (wanted || "settled")) return;
       // Only money the buyer paid can answer what the buyer owes: where the seller owes a row, the record of that money
       // (the buyer's receipt, or the seller's payment) is the other direction.
-      if (paidBySeller(model, s)) return;
+      if (!paidByBuyer(model, s)) return;
       // The failed payment is the page's own side's attempts (payer's for a buyer, payee's for a seller), read at their own scale.
       if (wanted === "failed" && ownLegs(model).indexOf(s) < 0) return;
       var money = own(s.money, "amount") ? s.money.amount.value : own(s.money, "received") ? s.money.received.value : null;

@@ -6053,13 +6053,13 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   function otherSaidNotMet(model, row) {
     return (row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && spoken(model).other[row.id] === "not_met";
   }
-  // True where the leg records money from the seller: the seller's payer leg, or the buyer's payee leg. False where the
-  // copy does not say whose book holds it.
-  function paidBySeller(model, s) {
+  // True where the leg records money the buyer paid: the buyer's payer leg, or the seller's payee leg. False too where
+  // the copy does not say the holder's side or whose book holds the leg: an unknown direction pays nothing.
+  function paidByBuyer(model, s) {
     var book = vof(s.book), leg = vof(s.leg);
     if (model.role === null || (book !== "holder" && book !== "other")) return false;
     var recorder = book === "holder" ? model.role : model.role === "buyer" ? "seller" : "buyer";
-    return leg.leg.indexOf("payee") === 0 ? recorder === "buyer" : recorder === "seller";
+    return leg.leg.indexOf("payee") === 0 ? recorder === "seller" : recorder === "buyer";
   }
   // Each such term with the records of the one payment it is settled by.
   function settledByTerm(model, wanted) {
@@ -6072,7 +6072,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       if (leg === null || leg.status !== (wanted || "settled")) return;
       // Only money the buyer paid can answer what the buyer owes: where the seller owes a row, the record of that money
       // (the buyer's receipt, or the seller's payment) is the other direction.
-      if (paidBySeller(model, s)) return;
+      if (!paidByBuyer(model, s)) return;
       // The failed payment is the page's own side's attempts (payer's for a buyer, payee's for a seller), read at their own scale.
       if (wanted === "failed" && ownLegs(model).indexOf(s) < 0) return;
       var money = own(s.money, "amount") ? s.money.amount.value : own(s.money, "received") ? s.money.received.value : null;
@@ -9075,7 +9075,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "edb8492fa885b210e645ce3e267fd0a18facc8066c1e75806d4fee7494739849",
+      "script_sha256": "0cf46144dbe50ee56c2d8ac17ea0cfacc14622f5e60f9b306475548b8781bd95",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9122,7 +9122,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8d6782f52baa5122ccced0a3f6548a9749f71dd44645517daf59cd4c9be168c2",
+      "script_sha256": "a2168200d8e814fe8c36f3fdfce93e0c9365abe9aa8bc68930dc16bf1ec44121",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9168,7 +9168,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0f83ae9006f36a6924b8e728593c51406f7b1f4d5a166ea4bedab49e350a025c",
+      "script_sha256": "a5e8c8c911ac0adb0582ebd5b6962f4c0124d684dca2bfddb9fa282978744bca",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9216,7 +9216,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "cdd9dfb341b7c9349f6b36e23edc913c839a320c48e7eff960ff828ca8201bed",
+      "script_sha256": "91a4f9ae62074cf6c570ac074b8e37c9c95428e965b6e7032feaec9599dd94a8",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9258,7 +9258,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "55b69991a18dbdbfdeb5baa4a7334f0c62ce727e8336270c9e21e62e495b65bd",
+      "script_sha256": "d530624bb63c1121c0567af4466ea4b426affa850351e67fd44e4e77dd179fee",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

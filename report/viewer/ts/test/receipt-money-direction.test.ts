@@ -8,7 +8,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { drawPage, read } from "./helpers/receipt-deal-v1-pages.js";
+import {
+  drawPage,
+  editedDealPage,
+  read,
+} from "./helpers/receipt-deal-v1-pages.js";
 
 const DIR = "money-direction";
 const GOLDEN = resolve(
@@ -64,6 +68,24 @@ describe("the direction of money", () => {
       expect(purchase(el)).toBeDefined();
       expect(purchase(el)).not.toMatch(/payment recorded/iu);
       expect(headline(el)).not.toMatch(/payment recorded/iu);
+    },
+  );
+
+  it.each(["owed-unpaid-seller", "owed-unpaid-buyer"])(
+    "%s: where the copy does not say the holder's side, the direction is unknown and nothing is paid",
+    async (name) => {
+      const el = await editedDealPage(
+        {
+          name: `${DIR}/${name}`,
+          bundle: () => read(DIR, `${name}.bundle.json`),
+          report: () => read(DIR, `${name}.verify.json`),
+        },
+        (model) => {
+          model.role = null;
+        },
+      );
+      expect(purchase(el)).toBeDefined();
+      expect(purchase(el)).not.toMatch(/payment recorded/iu);
     },
   );
 
