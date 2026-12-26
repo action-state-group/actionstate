@@ -27,17 +27,18 @@ for (const grouping of ["lines", "groups"] as const) {
     const chips = [...legend.querySelectorAll<HTMLElement>(".cv-src")];
     expect(chips.map((c) => c.dataset.src)).toEqual([...WORD_SOURCES]);
     expect(chips.map((c) => c.textContent)).toEqual([
-      "core",
-      "wording pack",
-      "capsule field",
-      "payload",
-      "producer",
+      "this page",
+      "report",
+      "record field",
+      "record content",
+      "quoted",
     ]);
     expect(legend.textContent).not.toContain("■");
     expect(legend.querySelector(".cv-lg.core")).toBeNull();
-    expect(legend.textContent).toContain("Unmarked text is the viewer's");
+    expect(legend.textContent).toContain("Unmarked text is this page's");
     expect(legend.textContent).toContain("closed, the reader opens it");
     expect(legend.textContent).toContain("Where every word comes from");
+    expect(legend.textContent).not.toContain("glyph");
   });
 }
 

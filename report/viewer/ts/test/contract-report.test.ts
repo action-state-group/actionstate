@@ -16,6 +16,7 @@ import { sha256Hex } from "@action-state-group/agent-action-capsule";
 import { packifyEu, renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   checkWordingPackInput,
+  contractReportWords,
   DEFAULT_PACK_SHA256,
   DEFAULT_PACKS,
   LOCKED_ENTRIES,
@@ -198,6 +199,8 @@ it("the two default packs are aac.wording-pack/v0, one per grouping, and share e
   // (capsule-viewer#801, Sherlock2's review): the only shared keys worded
   // apart.
   const byGrouping = new Set([
+    // Only the groups page defines "met", so only it can point there (#3444).
+    "spot.gap.when",
     "viewset.all",
     "viewset.obligation",
     "viewset.obligation.pick",
@@ -328,6 +331,10 @@ it("every locked line is a default entry, and every default line that states wha
     "groups.verdict.not_evaluable.unjudged",
     "groups.verdict.not_evaluable.withheld",
     "groups.verdict.unsupported",
+    // The legend's names for its sources, not an account of a check (#3441).
+    "legend.src.core",
+    "legend.src.core.is",
+    "legend.src.unmarked",
     "lines.headline.undecided.one",
     "lines.headline.undecided.other",
     "lines.line.undecided",
@@ -2381,4 +2388,31 @@ it("each default must-have totals line has a slot for the could-not-be-checked c
       " · {n} Could not be checked",
     );
   }
+});
+
+// The EU page's spot-check line changed (#3444); a host pack copied before that still says the old, locked line.
+it("a host pack with the earlier spot-check line still loads, and the page says today's", async () => {
+  const copied = JSON.parse(
+    readFileSync(
+      resolve(
+        process.cwd(),
+        "src",
+        "wording",
+        "contract-report-eu-ai-act.en.json",
+      ),
+      "utf8",
+    ),
+  ) as { entries: Record<string, string> };
+  copied.entries["spot.gap.when"] =
+    "This report states only each rule's wording, not when it counts as met or when it cannot be decided.";
+  copied.entries["front.cal.h"] = "Our blind checks";
+  const pack = JSON.stringify(copied);
+  const words = await contractReportWords("groups", {
+    pack,
+    sha256: createHash("sha256").update(pack).digest("hex"),
+  });
+  expect(words.t("spot.gap.when")).toBe(
+    DEFAULT_PACKS.groups.entries["spot.gap.when"],
+  );
+  expect(words.t("front.cal.h")).toBe("Our blind checks");
 });

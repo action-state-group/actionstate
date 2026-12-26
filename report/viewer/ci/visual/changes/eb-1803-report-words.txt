@@ -1,0 +1,7 @@
+# #3444: the EU spot-check line no longer says the page does not state when a rule is met.
+report-eu-393-dark
+report-eu-393-light
+report-eu-1280-dark
+report-eu-1280-light
+report-eu-1440-dark
+report-eu-1440-light

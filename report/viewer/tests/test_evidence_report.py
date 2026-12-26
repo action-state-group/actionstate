@@ -244,3 +244,41 @@ def test_the_help_names_capsule_evidence(capsys):
         text = " ".join(capsys.readouterr().out.split())
         assert "capsule-evidence's verifier" in text
         assert "capsule-emit" not in text
+
+
+def _counts(page: str) -> str:
+    return re.search(r"<h2>What was checked</h2><p>([^<]*)</p>", page).group(1)
+
+
+def test_what_was_checked_opens_with_the_count_of_its_rows(tmp_path):
+    check, page = check_and_render(whole_log_bundle(tmp_path))
+    rows = re.findall(r'<li class="(pass|withheld|fail|none)">', page)
+    assert len(rows) == len(check.checks)
+    expected = f"{rows.count('pass')} passed · {rows.count('withheld')} not shown · 0 failed"
+    if rows.count("none"):
+        expected += " · 1 covers nothing"
+    assert _counts(page) == expected
+
+
+def test_the_count_says_a_failed_check_and_rows_that_cover_nothing(tmp_path):
+    bundle = whole_log_bundle(tmp_path)
+    check = check_evidence_file(bundle)
+    checks = [
+        Check("record_identity", "fail", ["capsule_id_mismatch"]),
+        Check("producer_signatures", "withheld"),
+        Check("graph_closure", "pass"),
+        Check("graph_closure", "pass"),
+    ]
+    one = dataclasses.replace(check, checks=checks[:3], closure_depth=0)
+    assert _counts(render_report_html(bundle, one)) == "0 passed · 1 not shown · 1 failed · 1 covers nothing"
+    two = dataclasses.replace(check, checks=checks, closure_depth=0)
+    assert _counts(render_report_html(bundle, two)).endswith(" · 2 cover nothing")
+
+
+@pytest.mark.parametrize("cose", [True, False])
+def test_the_root_record_is_a_row_about_the_file_in_full_not_in_the_opening_line(tmp_path, cose):
+    check, page = check_and_render(whole_log_bundle(tmp_path, cose=cose))
+    assert check.root
+    opening = page.split("<h2>What was checked</h2>")[0]
+    assert "Root record" not in opening and check.root[:16] not in opening
+    assert f"<dt>Root record</dt><dd><code>{check.root}</code></dd>" in page.split("<h2>About this file</h2>")[1]

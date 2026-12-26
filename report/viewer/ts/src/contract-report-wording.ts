@@ -680,6 +680,8 @@ const EARLIER_LOCKED_WORDS: Readonly<Record<string, string>> = {
     "The checkpoint: {facts}; the bundle carries no signature for it.",
   "record.rung.6.check": "Not available in the tools yet.",
   "record.rung.8.check": "Not available in the tools yet.",
+  "spot.gap.when":
+    "This report states only each rule's wording, not when it counts as met or when it cannot be decided.",
 };
 /** Whether `text` is the words a locked line had before they changed (#1299). */
 const earlierWords = (key: string, text: string): boolean =>
@@ -1858,9 +1860,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "837fd05768fd667ae3bf6312326bc8f5311506feee15fef8c8826da3c41f9546",
-  groups: "aba9f974f46833bd3a40806861f89a6dbd99ae52250e2a3616eabf2bbbfbc825",
-  generic: "c9d422ec3a7553b1aff3ed16979e7ee16bf844b56ef5c59e12c4bb45d386d29f",
+  lines: "12d8bef0d36334ca1211d1953f6f3bfc94e6a4e26130adcec279b4f4aa8bdce6",
+  groups: "2edac9da2df77b748f8302111aa713645df2609c32c348caeb9bd5bc079b75bd",
+  generic: "167a506d6f3b8120664a0d6b1e795bc1cbdd8411dc4db1d24e8c6bb8369d6aca",
 });
 
 export interface Words {
