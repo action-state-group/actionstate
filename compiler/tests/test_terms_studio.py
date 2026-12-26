@@ -1434,6 +1434,16 @@ class V1StoreRead(unittest.TestCase):
             self.assertEqual(deal_store.sale_from_bundle("d", v1_bundle(extra=[extra]))["accepted_price"], 175, name)
             self.assertNotIn("accepted_price", deal_store.sale_from_bundle("d", v1_bundle(legs=0, extra=[extra])), name)
 
+    def test_a_payment_only_the_buyer_recorded_is_no_price_not_zero(self):
+        import deal_store
+        paid = ("paid", {"by": "buyer-key", "leg": "payer_observed", "status": "settled",
+                         "transferred": {"assetCode": "USD", "assetScale": 2, "value": "150"}}, {"leg": "payer"})
+        for holder in ("buyer", "seller"):
+            sale = deal_store.sale_from_bundle("d", v1_bundle(legs=0, extra=[paid], holder=holder))
+            self.assertNotIn("accepted_price", sale, holder)
+            self.assertNotIn("paid_at", sale, holder)
+            self.assertEqual(transaction.price_as_offered(sale, None), "not_evaluable", holder)
+
     def test_a_receipt_under_no_row_the_buyer_owes_is_not_the_price(self):
         import deal_store
         other = v1_bundle()
