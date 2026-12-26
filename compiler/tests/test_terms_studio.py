@@ -1314,7 +1314,8 @@ def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, deli
     for name, fields, body in extra:
         fields = dict(fields)
         by = fields.pop("by", "seller-key")
-        add(name, "settle", dict({"leg": "payee", "statements": []}, **body), "2026-12-06T19:30:23Z", leg(**fields), by)
+        member = {k: v for k, v in leg(**fields).items() if v is not None}
+        add(name, "settle", dict({"leg": "payee", "statements": []}, **body), "2026-12-06T19:30:23Z", member, by)
     for i in range(delivers):
         add(f"deliver{i}", "perform", {"act": act}, "2026-12-06T19:30:22Z")
     other = {"seller": "buyer-key", "buyer": "seller-key"}[holder]
@@ -1436,8 +1437,9 @@ class V1StoreRead(unittest.TestCase):
 
     def test_a_payment_only_the_buyer_recorded_is_no_price_not_zero(self):
         import deal_store
-        paid = ("paid", {"by": "buyer-key", "leg": "payer_observed", "status": "settled",
-                         "transferred": {"assetCode": "USD", "assetScale": 2, "value": "150"}}, {"leg": "payer"})
+        # as capsulectl writes a payer leg (deal/go/payer.go): the money under `amount`, no `received`
+        paid = ("paid", {"by": "buyer-key", "leg": "payer_observed", "sealer_role": "payer", "status": "settled",
+                         "received": None, "amount": {"assetCode": "USD", "assetScale": 2, "value": "150"}}, {"leg": "payer"})
         for holder in ("buyer", "seller"):
             sale = deal_store.sale_from_bundle("d", v1_bundle(legs=0, extra=[paid], holder=holder))
             self.assertNotIn("accepted_price", sale, holder)
