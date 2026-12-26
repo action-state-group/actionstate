@@ -350,8 +350,12 @@ func caseBundleExtension(c *cobra.Command, use string) (bool, error) {
 		return true, err
 	}
 	if out, _ := c.Flags().GetString("out"); out != "" {
-		return true, cli.AtomicFile(out, bundle, false)
+		err = cli.AtomicFile(out, bundle, false)
+	} else {
+		_, err = c.OutOrStdout().Write(append(bundle, '\n'))
 	}
-	_, err = c.OutOrStdout().Write(append(bundle, '\n'))
+	if err == nil {
+		sayOlderReaders(c, bundle)
+	}
 	return true, err
 }

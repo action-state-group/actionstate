@@ -190,6 +190,8 @@ func readContract(path, digest string) (*report.Contract, error) {
 }
 
 type reportBuildResult struct {
+	// ReaderNotice says which earlier releases call the written file invalid.
+	ReaderNotice string `json:"reader_notice,omitempty"`
 	// CasesNotSizeChecked are the cases left off a case-book page whose size
 	// against one fetch reply no book at hand could check.
 	CasesNotSizeChecked []string `json:"cases_left_off_not_size_checked,omitempty"`
@@ -428,6 +430,7 @@ func reportCommands() *cobra.Command {
 		} else if err != nil {
 			return err
 		}
+		result.ReaderNotice = sayOlderReaders(c, raw)
 		if sealProfile != nil {
 			// The page is on disk from here on: a failure sealing it still
 			// reports the page, so the caller never loses it.

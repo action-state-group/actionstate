@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -788,6 +789,8 @@ type closeResult struct {
 	Capsule       string `json:"capsule,omitempty"`
 	Bundle        string `json:"bundle,omitempty"`
 	BundleDigest  string `json:"bundle_digest,omitempty"`
+	// ReaderNotice says which earlier releases call the written file invalid.
+	ReaderNotice string `json:"reader_notice,omitempty"`
 }
 
 // sealedClose is one Close read by its record_version: exactly one of v1
@@ -1347,6 +1350,7 @@ func closeOutputs(c *cobra.Command, opened openedBook, p cli.Profile, result *cl
 		return err
 	}
 	result.Bundle, result.BundleDigest = path, bundle.Digest
+	result.ReaderNotice = sayOlderReaders(c, bundle.JSON)
 	return nil
 }
 
@@ -1833,4 +1837,51 @@ func refuseUnderReproduction(verb string) error {
 		return cli.InputError(fmt.Sprintf("%s stamps the wall clock into its records, so it does not run with %s set (a reproduced scratch book); unset it", verb, SourceDateEpochEnv))
 	}
 	return nil
+}
+
+// olderReaderNotice is the core's notice for value: earlier releases call a
+// bundle of a log in the newer format invalid. value is a bundle or holds some.
+// A report of the older format can carry newer bundles, as JSON or as a record's
+// base64 payload, so every bundle inside is asked about.
+func olderReaderNotice(value any) string {
+	var inside []any
+	switch v := value.(type) {
+	case map[string]any:
+		if notice := cli.OlderReaderNotice(v); notice != "" {
+			return notice
+		}
+		for _, member := range v {
+			inside = append(inside, member)
+		}
+	case []any:
+		inside = v
+	case string:
+		// "eyJ" is how the base64 of a JSON object starts.
+		if raw, err := base64.StdEncoding.DecodeString(v); strings.HasPrefix(v, "eyJ") && err == nil {
+			var decoded any
+			if json.Unmarshal(raw, &decoded) == nil {
+				inside = []any{decoded}
+			}
+		}
+	}
+	for _, member := range inside {
+		if notice := olderReaderNotice(member); notice != "" {
+			return notice
+		}
+	}
+	return ""
+}
+
+// sayOlderReaders prints that notice, once a file with bundle is written, and
+// returns it for the command's result.
+func sayOlderReaders(c *cobra.Command, bundle []byte) string {
+	var value any
+	if json.Unmarshal(bundle, &value) != nil {
+		return ""
+	}
+	notice := olderReaderNotice(value)
+	if notice != "" {
+		fmt.Fprintln(c.ErrOrStderr(), notice)
+	}
+	return notice
 }
