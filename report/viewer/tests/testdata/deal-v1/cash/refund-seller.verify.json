@@ -1,0 +1,83 @@
+{
+ "bundle_digest": "c56fa1602800997623da16e1925aa0e2b0551bef36dee6167cac89c4fe158cf0",
+ "checked_against": {
+  "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
+  "checks": "aac-strict"
+ },
+ "checkpoint": {
+  "status": "pass",
+  "findings": []
+ },
+ "countersignatures": [],
+ "disclosures": [
+  {
+   "capsule_id": "96b214ab1e2906c1820bf53ed01bc6acbb5c9a0801d6f33782c4db3e7b4ef8d8",
+   "member": "agent_input",
+   "status": "disclosure_match"
+  }
+ ],
+ "extensions": [
+  {
+   "kind": "evidencebook/payloads",
+   "status": "uninterpreted"
+  },
+  {
+   "kind": "x-deal-code-checks/v0",
+   "status": "uninterpreted"
+  },
+  {
+   "kind": "x-deal-report/v0",
+   "status": "uninterpreted"
+  },
+  {
+   "as_of": "as of 2026-12-26T08:27:20Z (the holder's time, when it computed the report; no witness attests it)",
+   "claims": [],
+   "counterparty_half": {
+    "key": "405a3a09757d61c0",
+    "record": "30ff518c688fdf9c31b70421654d1f604c8218b452ecb9e3c7151b1bd56d0ae2",
+    "size": 1,
+    "status": "verified"
+   },
+   "kind": "x-deal-v1",
+   "read_by": "capsulectl-deal",
+   "report": "standalone",
+   "sealed_report": "ad62ac508df40fdf68f56f39c78e51adae8ab89709ff6765cadfa71f2840685e",
+   "status": "pass"
+  },
+  {
+   "kind": "x-deal-v1-counterparty-half",
+   "status": "uninterpreted"
+  }
+ ],
+ "graph_closure": {
+  "status": "pass",
+  "findings": []
+ },
+ "interval_coverage": {
+  "status": "pass",
+  "findings": []
+ },
+ "per_record_membership": {
+  "status": "pass",
+  "findings": []
+ },
+ "producer_signatures": {
+  "status": "pass",
+  "findings": []
+ },
+ "record_identity": {
+  "96b214ab1e2906c1820bf53ed01bc6acbb5c9a0801d6f33782c4db3e7b4ef8d8": "passed"
+ },
+ "record_signatures": {
+  "96b214ab1e2906c1820bf53ed01bc6acbb5c9a0801d6f33782c4db3e7b4ef8d8": "authored"
+ },
+ "spec_version": "capsule-cli-result/v1",
+ "verdict": "VALID",
+ "witnesses": {
+  "findings": [
+   "witness_receipt_absent"
+  ],
+  "receipts": [],
+  "status": "withheld"
+ }
+}

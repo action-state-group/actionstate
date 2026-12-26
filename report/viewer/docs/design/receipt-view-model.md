@@ -329,6 +329,17 @@ headline). The cause was the state the headline is built from, not its words:
   must be unambiguous both ways: exactly one payment fits the term and that payment fits no other term, so equal amounts owed twice
   leave both open and the answer never depends on the order of the rows. Such a term reads "Payment recorded", never "Not due", in
   the headline, the terms table and "Where it stands", and the Due tile skips it (and any term a side has already said).
+- **Cash (actionstate#3433).** A cash leg (`x-deal-v1.cash` with an empty value) has no payment reference, so each such record is
+  its own payment, never merged by amount. Where the payments that fit a term are two or more cash records
+  (each a `payee_observed` leg), and none of them fits another term, the copy cannot tell a second payment from one recorded
+  twice: a term that is waiting, not due or has no statement is shown as `cannot_tell` ("Cannot tell"), the opened term says why
+  and lists every record, and the closing line's payment sentence says only that the page checks no payment proof. The headline says the same, unless a failed check, a ruling, a
+  dispute, a disagreement or a "not met" line comes before it.
+  A term one cash record pays keeps `shown` as `payment_recorded`, but its words say that cash was recorded ("You recorded cash
+  received" on the recording side's own page, else "Seller recorded cash received"; only money the buyer
+  paid answers a term the buyer owes), on a signed sale and an unsigned one. A settled cash refund the buyer recorded reads "You recorded a
+  refund of {amount} received in cash" (their own page) or "The buyer recorded a refund of {amount} received in cash". Where
+  every payment record of the copy is settled cash, the closing line's payment sentence says the same, never "recorded as settled".
 - **One sentence.** The headline is one of: the ruling, "Going as agreed so far" (every term agreed and met), what the other side
   has said, what the holder has said (waiting for the other side), "Neither side has said yet", "Payment recorded" (the payment is every term there is), or "Still open". Never a tally
   or a "Terms:" prefix; the tally stays in Technical details' "Where it stands" (#654).
@@ -376,5 +387,7 @@ small built command, `capsule-viewer-words` (`ts/src/words-cli.ts`), which the h
 `shownStatus` also changed here (Sherlock2): a term the other side's own statement calls not met, on a row that is
 waiting, not due or has no statement, reads "Other side said not met" (`deal.status.other_not_met`), whether or not a
 payment is recorded, and `settledTerms` no longer counts it, so the top line and the Dispute a term row see it. A waiting
-term with a settled payment and no such statement reads "Payment recorded". `shownRows` takes "you" or "the holder" from the
+term with a settled payment and no such statement reads "Payment recorded", except where two or more cash records fit it
+(`shown` is `cannot_tell`), and that one cash record words it as cash recorded
+(section 9). `shownRows` takes "you" or "the holder" from the
 model's audience, so the command prints what the page prints on a shared copy.
