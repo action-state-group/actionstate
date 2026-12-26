@@ -863,7 +863,9 @@ words, and never as one combined badge:
   sender's own (aligned with the From domain); it adds "(the shop's domain)"
   only when that domain is the shop's. A payment company's or carrier's email
   is theirs, never the shop's. Otherwise "not confirmed: …" with the reason
-  and the domain's DMARC policy. This one is independent: it shows what the signing domain
+  and the domain's DMARC policy. When the signature is not the shop's, it says that this does not
+  show the shop sent the email. No email is an independent source: the shop is a
+  party, so its email is its own word. This one does not rest on the agent: it shows what the signing domain
   signed, whatever the agent says. Repeat it as written. A message that is not
   confirmed is still sealed; never drop it or soften the words.
 - `we_say`: what our own seal shows (this device held these exact bytes no

@@ -275,7 +275,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 	assert.Equal(t, "RSA 2048-bit", row["key_size"])
 	assert.Equal(t, "shop.example", row["signing_domain"])
 	assert.Equal(t, "shop.example", row["merchant_apex"])
-	assert.Equal(t, "signed by shop.example, the same organization as the sender (apex shop.example)", row["domains"])
+	assert.Equal(t, "signed by shop.example, the same organization as the sender (apex shop.example); only a passing signature of the sender's own domain, under the same registered domain as shop.example, which this deal names for the shop, counts as the shop's", row["domains"])
 
 	// The receipt email carries the same comparison, in the same words, in
 	// both its plain-text and HTML bodies, under the email's own scope line.
@@ -287,7 +287,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 			"DKIM signature: " + row["merchant_says"].(string), "Our seal: " + ourSealWords,
 			"You approved (the amount checked against what you already allowed)", "$48.00",
 			"The merchant's email says (read from the email)", "$64.00", "2026-10-10",
-			"signed by shop.example, the same organization as the sender (apex shop.example)", "RSA 2048-bit, sealed when the email was sealed",
+			"signed by shop.example, the same organization as the sender (apex shop.example); only a passing signature of the sender's own domain, under the same registered domain as shop.example", "RSA 2048-bit, sealed when the email was sealed",
 			"Signing domain's key",
 		} {
 			assert.Contains(t, body, want)
@@ -311,7 +311,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 	assert.NotContains(t, kinds, "charged_before_cancel_by", "a retail cancel window is not a trial: charging at order time is expected")
 
 	assert.Equal(t, dealScopeLine, report["scope"])
-	assert.Contains(t, report["did_line"], "with an independent source attached: the shop's email, its signature checked against the signing domain's key sealed at ")
+	assert.Contains(t, report["did_line"], "no independent source", "the shop is a party: its own signed email is its word")
 	html, err := os.ReadFile(page)
 	require.NoError(t, err)
 	// capsule-viewer's x-deal-v0 module draws it (#869); the drawing is
@@ -320,7 +320,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 	b := embeddedBundle(t, string(html))
 	deal := dealReportOf(b)
 	assert.Contains(t, string(html), dealScopeLine, "the receipt states its scope on its face")
-	assert.Contains(t, deal["did_line"], "independent source attached")
+	assert.Contains(t, deal["did_line"], "no independent source")
 	assert.Equal(t, emailScopeLine, deal["email_scope"])
 	ext, err := json.Marshal(b["extensions"])
 	require.NoError(t, err)
@@ -731,7 +731,7 @@ func TestAnEmailThatIsNotTheShopsIsNamedForItsSender(t *testing.T) {
 	} {
 		assert.Equal(t, tc.want, emailNamed(tc.v, shop), tc.name)
 	}
-	assert.Equal(t, "signature checked: pay.example signed this email, and the signed parts have not been changed since",
+	assert.Equal(t, "signature checked: pay.example signed this email. This deal names shop.example for the shop, so this does not show that the shop sent it.",
 		emailVerdictWordsFor(verdict("pay.example", "pass", true), shop))
 	assert.Equal(t, "a signed email", emailNamedUnsigned(verdict("shop.example", "pass", true), dealWho{Email: "hello@shop.example"}),
 		"with no domain for the shop, the sender is not said to be someone else")
@@ -809,4 +809,84 @@ func TestASharedCopyDoesNotNameAnotherSender(t *testing.T) {
 		}
 		assert.NotContains(t, string(body), "shop.example", audience)
 	}
+}
+
+// A signed email from a domain that is not the deal's seller is neither the
+// shop's nor an independent source (evidencebook#3588).
+func TestAnotherDomainsSignedEmailIsNoIndependentSource(t *testing.T) {
+	for _, tc := range []struct {
+		name, who string
+		shops     bool
+	}{
+		{"the seller's domain", `{"name": "Shop", "domain": "shop.example"}`, true},
+		{"another domain", `{"name": "Kettle", "domain": "kettle.example"}`, false},
+		{"no seller domain", `{"name": "Kettle", "email": "hello@shop.example"}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dealFixture(t)
+			setDealClock(t, "2026-10-03T21:00:00Z")
+			stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+			id := dealRun(t, "open", "--input", writeJSON(t, `{"type": "purchase", "channel": "web",
+				"intent": {"verbatim": "Buy stickers, no more than $100", "max_total_minor": 10000, "allowed": ["pay"]},
+				"who": `+tc.who+`,
+				"terms": {"item": "sticker pack", "quantity": 1, "price_minor": 6400, "currency": "USD"},
+				"recourse": {"rail": "card", "refundable": true}}`))["deal_id"].(string)
+			sealed := dealRun(t, "note", "--deal", id, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
+			assert.Equal(t, tc.shops, sealed["merchant_signed"])
+			assert.Equal(t, tc.shops, strings.Contains(sealed["merchant_says"].(string), "the shop's domain"))
+			say, err := json.Marshal(dealRun(t, "verify-email", "--deal", id)["say"])
+			require.NoError(t, err)
+			if !tc.shops {
+				assert.Contains(t, string(say), "shop.example's email checks out", "named for the sender, not the shop")
+				assert.NotContains(t, string(say), "Kettle")
+			}
+			withSession(t, func(s *dealSession) {
+				require.NoError(t, s.useDeal(t.Context(), id, false))
+				events, err := s.load(t.Context(), id)
+				require.NoError(t, err)
+				last := events[len(events)-1].Event.Evidence
+				require.NotNil(t, last)
+				assert.Equal(t, tc.shops, last.Verified, "what is sealed")
+				assert.Empty(t, merchantDidSources(events), "a party's word or a stranger's is no independent source")
+				assert.False(t, evidenceIndependent(last))
+				if !tc.shops {
+					assert.Contains(t, sealed["merchant_says"], "so this does not show that the shop sent it.")
+				}
+				// A record sealed before the rule keeps its member and is read again.
+				last.Verified = true
+				assert.Equal(t, tc.shops, emailCountsAsShops(last, dealShop(events)))
+			})
+		})
+	}
+}
+
+// The shop's domain matches on the same registered domain and nothing wider.
+func TestTheShopsDomainMatchesOnTheRegisteredDomain(t *testing.T) {
+	signed := func(d string) merchantEmailVerdict {
+		return merchantEmailVerdict{Result: "pass", Merchant: true, FromDomain: d, Signatures: []dealSignature{{Domain: d, Result: "pass"}}}
+	}
+	assert.True(t, signedByShop(signed("mail.shop.example"), dealWho{Domain: "shop.example"}))
+	assert.True(t, signedByShop(signed("shop.example"), dealWho{Domain: "www.shop.example"}))
+	assert.False(t, signedByShop(signed("myshopify.com"), dealWho{Domain: "kettle.myshopify.com"}), "the host's domain is not the shop's")
+	assert.False(t, signedByShop(signed("other.myshopify.com"), dealWho{Domain: "kettle.myshopify.com"}))
+	assert.True(t, signedByShop(signed("xn--mnchen-3ya.example"), dealWho{Domain: "münchen.example"}), "one domain in two forms")
+	assert.Equal(t, "signature checked: pay.example signed this email. This deal names shop.example for the shop, so this does not show that the shop sent it.",
+		emailVerdictWordsFor(signed("pay.example"), dealWho{Domain: "shop.example"}))
+	assert.Equal(t, "signature checked: pay.example signed this email. This deal names no domain for the shop, so this does not show that the shop sent it.",
+		emailVerdictWordsFor(signed("pay.example"), dealWho{}))
+}
+
+// The shop is the leg's: the user moving to another shop moves it, and an
+// email is read against the shop it arrived under.
+func TestTheShopIsTheLegsShopWhenTheEmailArrived(t *testing.T) {
+	old, next := dealWho{Domain: "pen.example"}, dealWho{Domain: "newpen.example"}
+	events := []sealedEvent{
+		{CapsuleID: "open", Event: dealEvent{Kind: "open", Open: &dealOpen{Who: old}}},
+		{CapsuleID: "first", Event: dealEvent{Kind: "evidence"}},
+		{CapsuleID: "move", Event: dealEvent{Kind: "intent", Intent: &dealIntent{Who: &next}}},
+		{CapsuleID: "second", Event: dealEvent{Kind: "evidence"}},
+	}
+	assert.Equal(t, old, shopAt(events, events[1]))
+	assert.Equal(t, next, shopAt(events, events[3]))
+	assert.Equal(t, next, dealShop(events))
 }

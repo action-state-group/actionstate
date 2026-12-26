@@ -1343,7 +1343,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 		case "claim":
 			s.claims = append(s.claims, *e.Claim)
 		case "evidence":
-			if e.Evidence.Verified {
+			if evidenceIndependent(e.Evidence) {
 				for i := range s.claims {
 					if strings.EqualFold(s.claims[i].Text, e.Evidence.About) {
 						s.claims[i].Verified = true
@@ -2764,7 +2764,7 @@ func trailLine(e dealEvent) string {
 			return line
 		}
 		state := "unverified"
-		if e.Evidence.Verified {
+		if evidenceIndependent(e.Evidence) {
 			state = "checked"
 		}
 		return "evidence (" + rowWords(e.Evidence.Source) + "), " + state + ": " + e.Evidence.About

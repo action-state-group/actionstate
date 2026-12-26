@@ -37,6 +37,10 @@ var dealDeferredEmailSchema = `CREATE TABLE IF NOT EXISTS deal_deferred_emails (
 // resolves names a step of this deal that holds an obligation.
 func evidenceAgainst(events []sealedEvent, ev *dealEvent) error {
 	ev.Confirms = ""
+	// Sealed as verified only when the shop's domain signed it (evidencebook#3588).
+	if ev.Evidence.Email != nil {
+		ev.Evidence.Verified = emailCountsAsShops(ev.Evidence, dealShop(events))
+	}
 	if i := finalClose(events); i >= 0 {
 		if ev.Evidence.Obligation != nil {
 			return cli.InputError("this deal is closed; a new cancel-by date belongs on a new deal (`deal offer`)")
@@ -69,7 +73,7 @@ func evidenceOutput(out map[string]any, e dealEvidence, events []sealedEvent) {
 	}
 	if m := e.Email; m != nil {
 		out["dkim"] = m.DKIM.Result
-		out["merchant_signed"] = m.DKIM.Merchant
+		out["merchant_signed"] = signedByShop(m.DKIM, dealShop(events))
 		out["key_source"] = m.KeySource
 		if m.Resolver != "" {
 			out["key_resolver"], out["key_dnssec"] = m.Resolver, m.DNSSEC

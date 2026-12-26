@@ -153,7 +153,7 @@ func lateReceiptLine(events []sealedEvent, i int) string {
 	if approved == nil || limit {
 		return ""
 	}
-	shop := dealShop(events)
+	shop := shopAt(events, events[i])
 	arrived := sentenceStart(emailNamed(m.DKIM, shop))
 	if signedByShop(m.DKIM, shop) {
 		arrived = "The shop's confirmation"
