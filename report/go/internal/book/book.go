@@ -1531,7 +1531,8 @@ func requestCommand() *cobra.Command {
 			// Book.Request sends JCS JSON, and a reply is in the request's
 			// own encoding.
 			responder := evidencebook.ResponderKeys{Signer: in.ResponderSigner, Checkpoint: in.ResponderCheckpoint, Witnesses: witnesses}
-			record, e := book.RecordResponse(c.Context(), in.For, evidencebook.Message{Octets: in.Response, MediaType: evidencebook.MediaTypeJSON}, responder)
+			reply := evidencebook.Message{Octets: in.Response, MediaType: evidencebook.MediaTypeJSON}
+			record, e := book.RecordResponse(c.Context(), in.For, reply, responder)
 			if e != nil {
 				return bookError(e)
 			}
@@ -1539,10 +1540,20 @@ func requestCommand() *cobra.Command {
 			if e = json.Unmarshal(record.Header.Statement, &st); e != nil {
 				return e
 			}
-			return cli.Output(c, bookResponseResult{
+			result := bookResponseResult{
 				EvidenceRequestResult: cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: st.Outcome, Reason: st.Reason},
 				Witness:               st.Witness,
-			})
+			}
+			if st.Outcome == evidencebook.OutcomeRefusal {
+				answer, e := evidencebook.ParseReply(reply)
+				if e != nil {
+					return e
+				}
+				if answer.Refusal != nil {
+					result.Detail, result.Next = answer.Refusal.Detail, cli.NextAfterRefusal(st.Reason, answer.Refusal.Detail)
+				}
+			}
+			return cli.Output(c, result)
 		default:
 			record, e := book.RecordAbsence(c.Context(), in.For, in.WindowEnd, in.Route)
 			if e != nil {
@@ -1552,7 +1563,7 @@ func requestCommand() *cobra.Command {
 			if e = json.Unmarshal(record.Header.Statement, &st); e != nil {
 				return e
 			}
-			return cli.Output(c, cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: evidencebook.RecordTypeAbsence})
+			return cli.Output(c, cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: st.Outcome})
 		}
 	})
 	// The core's help describes a deal copy, where a bad receipt fails the
@@ -1623,6 +1634,8 @@ func respondCommand() *cobra.Command {
 			// A malformed or unauthenticated request is refused without a
 			// record: such traffic never grows the log.
 			result.RequestDigest, result.Outcome, result.Reason = reply.Refusal.RequestDigest, evidencebook.OutcomeRefusal, reply.Refusal.Reason
+			result.Detail = reply.Refusal.Detail
+			result.Next = cli.NextAfterRefusing(in.Request, evidencebook.MediaTypeJSON, result.Detail)
 		case reply.Envelope != nil:
 			result.RequestDigest, result.Outcome = reply.Envelope.RequestDigest, evidencebook.OutcomeArtifact
 		}

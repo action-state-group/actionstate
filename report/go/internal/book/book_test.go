@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -800,8 +801,9 @@ func TestRequestRespondRoundTrip(t *testing.T) {
 
 	// A response is recorded only under both pinned responder keys. Without
 	// them it is refused before the book is touched; under another signing
-	// key the book refuses it and records nothing, so the real response can
-	// still be recorded afterwards: a refused message never forecloses.
+	// key the book refuses it and only notes, once, that a reply arrived and
+	// did not verify, so the real response can still be recorded afterwards: a
+	// refused message never forecloses.
 	sent = ask("pinned", `{"subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`)
 	respond("pinned")
 	pinned := filepath.Join(dir, "pinned.response")
@@ -817,8 +819,62 @@ func TestRequestRespondRoundTrip(t *testing.T) {
 	}
 	_, err = invoke(t, "", "request", "--profile", "a", "--for", sent.RecordID, "--response", pinned, "--responder-key", hex.EncodeToString(bKeys.checkpoint), "--responder-checkpoint-key", hex.EncodeToString(bKeys.checkpoint))
 	assert.ErrorIs(t, err, evidencebook.ErrInvalid, "refused by the book's pinned signer check")
-	assert.Equal(t, size, bookSize(t, a), "no refusal recorded anything")
+	assert.Equal(t, size+1, bookSize(t, a), "one note, and no outcome")
 	assert.Equal(t, evidencebook.OutcomeArtifact, record(sent, "pinned").Outcome, "the real response is still recorded")
+}
+
+// However a request ends, book request prints the outcome its record holds: a
+// reply that verifies, no reply, or a reply that does not verify.
+func TestBookRequestPrintsTheRecordedOutcome(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	set := bookClock(t, day0)
+	a, _ := bookProfile(t, "a")
+	initBook(t, a)
+	b, bKeys := bookProfile(t, "b")
+	appendHalves(t, b, half{"x1", "r1", "p1"})
+	set(day1)
+	path := func(name string) string { return filepath.Join(t.TempDir(), name) }
+	question, junk := path("ask.json"), path("junk")
+	require.NoError(t, os.WriteFile(question, []byte(`{"subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), 0o600))
+	require.NoError(t, os.WriteFile(junk, []byte(`{"reason":"no_records"}`), 0o600))
+	run := func(args ...string) cli.EvidenceRequestResult {
+		out, err := invoke(t, "", append([]string{"request", "--profile", "a"}, args...)...)
+		require.NoError(t, err, out)
+		var r cli.EvidenceRequestResult
+		require.NoError(t, json.Unmarshal([]byte(out), &r))
+		return r
+	}
+	ask := func() (string, string) {
+		sent := path("sent")
+		return run("--request", question, "--responder", "b", "--output", sent).RecordID, sent
+	}
+	keys := []string{"--responder-key", hex.EncodeToString(bKeys.record), "--responder-checkpoint-key", hex.EncodeToString(bKeys.checkpoint)}
+	quiet, _ := ask()
+	verified, sent := ask()
+	failed, _ := ask()
+	reply := path("reply")
+	_, err := invoke(t, "", "respond", "--profile", "b", "--request", sent, "--requester", "a", "--output", reply)
+	require.NoError(t, err)
+	_, err = invoke(t, "", append([]string{"request", "--profile", "a", "--for", failed, "--response", junk}, keys...)...)
+	require.ErrorIs(t, err, evidencebook.ErrInvalid)
+
+	set(day1.AddDate(0, 0, 1))
+	closed := day1.Add(time.Hour).UTC().Format(time.RFC3339)
+	for want, args := range map[string][]string{
+		evidencebook.OutcomeArtifact:                append([]string{"--for", verified, "--response", reply}, keys...),
+		evidencebook.RecordTypeAbsence:              {"--for", quiet, "--absent-until", closed},
+		evidencebook.RecordTypeReplyUnverifiedClose: {"--for", failed, "--absent-until", closed},
+	} {
+		printed := run(args...)
+		opened, err := openBook(t.Context(), a, false)
+		require.NoError(t, err)
+		record, err := opened.book.Get(t.Context(), printed.RecordID)
+		require.NoError(t, errors.Join(err, opened.release()))
+		var recorded evidencebook.AbsenceRecord
+		require.NoError(t, json.Unmarshal(record.Header.Statement, &recorded))
+		assert.Equal(t, want, recorded.Outcome)
+		assert.Equal(t, recorded.Outcome, printed.Outcome, "printed beside a record that says %s", recorded.Outcome)
+	}
 }
 
 // A peer bundle carrying a member twice under keys that differ only by case

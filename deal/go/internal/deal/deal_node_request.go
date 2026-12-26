@@ -145,7 +145,8 @@ func dealNodeRequestCommand() *cobra.Command {
 				return e
 			}
 			keys := evidencebook.ResponderKeys{Signer: in.ResponderSigner, Checkpoint: in.ResponderCheckpoint, Witnesses: witnesses}
-			record, e := b.RecordResponse(ctx, in.For, evidencebook.Message{Octets: in.Response, MediaType: evidencebook.MediaTypeJSON}, keys)
+			reply := evidencebook.Message{Octets: in.Response, MediaType: evidencebook.MediaTypeJSON}
+			record, e := b.RecordResponse(ctx, in.For, reply, keys)
 			if e != nil {
 				return nodeBookError(e)
 			}
@@ -153,10 +154,20 @@ func dealNodeRequestCommand() *cobra.Command {
 			if e = json.Unmarshal(record.Header.Statement, &st); e != nil {
 				return e
 			}
-			return cli.Output(c, nodeResponseResult{
+			result := nodeResponseResult{
 				EvidenceRequestResult: cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: st.Outcome, Reason: st.Reason},
 				Witness:               st.Witness,
-			})
+			}
+			if st.Outcome == evidencebook.OutcomeRefusal {
+				answer, e := evidencebook.ParseReply(reply)
+				if e != nil {
+					return e
+				}
+				if answer.Refusal != nil {
+					result.Detail, result.Next = answer.Refusal.Detail, cli.NextAfterRefusal(st.Reason, answer.Refusal.Detail)
+				}
+			}
+			return cli.Output(c, result)
 		default:
 			record, e := b.RecordAbsence(ctx, in.For, in.WindowEnd, in.Route)
 			if e != nil {
@@ -166,7 +177,7 @@ func dealNodeRequestCommand() *cobra.Command {
 			if e = json.Unmarshal(record.Header.Statement, &st); e != nil {
 				return e
 			}
-			return cli.Output(c, cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: evidencebook.RecordTypeAbsence})
+			return cli.Output(c, cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: st.Outcome})
 		}
 	})
 	cmd.Flags().String("book", "", "The node's book on the shelf (required)")
@@ -225,6 +236,8 @@ func dealNodeRespondCommand() *cobra.Command {
 			// A malformed or unauthenticated request is refused without a record:
 			// such traffic never grows the book.
 			result.RequestDigest, result.Outcome, result.Reason = reply.Refusal.RequestDigest, evidencebook.OutcomeRefusal, reply.Refusal.Reason
+			result.Detail = reply.Refusal.Detail
+			result.Next = cli.NextAfterRefusing(in.Request, evidencebook.MediaTypeJSON, result.Detail)
 		case reply.Envelope != nil:
 			result.RequestDigest, result.Outcome = reply.Envelope.RequestDigest, evidencebook.OutcomeArtifact
 		}

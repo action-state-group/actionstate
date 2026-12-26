@@ -117,6 +117,51 @@ func TestDealNodeRecordAbsence(t *testing.T) {
 	assert.NotEmpty(t, got["record_id"])
 }
 
+// However a request ends, deal node request prints the outcome its record holds:
+// a reply that verifies, no reply, or a reply that does not verify.
+func TestDealNodeRequestPrintsTheRecordedOutcome(t *testing.T) {
+	dealFixture(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	signer, checkpoint := p.TrustedKeys[0], p.Checkpoint.TrustedKeys[0]
+	dir := t.TempDir()
+	keys := []string{"--responder-key", signer, "--responder-checkpoint-key", checkpoint}
+	ask := func(name string) string {
+		asked, err := nodeVerb(t, "request", "--request", writeJSON(t, `{"subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), "--responder", signer, "--output", filepath.Join(dir, name))
+		require.NoError(t, err)
+		return asked["record_id"].(string)
+	}
+	quiet, verified, failed := ask("quiet"), ask("verified"), ask("failed")
+	reply := filepath.Join(dir, "reply")
+	_, err = nodeVerb(t, "respond", "--request", filepath.Join(dir, "verified"), "--requester", "peer-1", "--output", reply)
+	require.NoError(t, err)
+	_, err = nodeVerb(t, "request", append([]string{"--for", failed, "--response", writeJSON(t, `{"reason":"no_records"}`)}, keys...)...)
+	require.ErrorIs(t, err, cli.ErrInput)
+
+	earlier := cli.Clock
+	cli.Clock = func() time.Time { return earlier().Add(2 * time.Hour) }
+	t.Cleanup(func() { cli.Clock = earlier })
+	closed := earlier().Add(time.Hour).Format(time.RFC3339)
+	for want, args := range map[string][]string{
+		evidencebook.OutcomeArtifact:                append([]string{"--for", verified, "--response", reply}, keys...),
+		evidencebook.RecordTypeAbsence:              {"--for", quiet, "--absent-until", closed},
+		evidencebook.RecordTypeReplyUnverifiedClose: {"--for", failed, "--absent-until", closed},
+	} {
+		printed, err := nodeVerb(t, "request", args...)
+		require.NoError(t, err)
+		var recorded struct {
+			Outcome string `json:"outcome"`
+		}
+		for _, record := range nodeRecords(t, "--book", "goose/node") {
+			if record.RecordID == printed["record_id"] {
+				require.NoError(t, json.Unmarshal(record.Statement, &recorded))
+			}
+		}
+		assert.Equal(t, want, recorded.Outcome)
+		assert.Equal(t, recorded.Outcome, printed["outcome"], "printed beside a record that says %s", recorded.Outcome)
+	}
+}
+
 func TestDealNodeRequestAndRespondInputErrors(t *testing.T) {
 	dealFixture(t)
 	p, err := cli.LoadProfile("deal")

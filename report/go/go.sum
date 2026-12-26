@@ -64,6 +64,7 @@ github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.202612240729
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224164017-ab24ec3ba9c9 h1:17TG+pAsDTKQaOqxBRP5BMp+trXAZVMlxT2V7hjT7Zk=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224164017-ab24ec3ba9c9/go.mod h1:XV63fBAoYmbqpneGBvFVUZL4dCcyhacleBQjREQctYM=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.27/go.mod h1:rZ2ZLqzlgzzASlO5E/fTmrYIXxsOhcgYmwq8uW89GbE=
+github.com/action-state-group/capsule-evidence/capsulectl v0.1.28 h1:Rr9E1Q/0kSOmW4hBC/EE87E/A6PWuS8ZFn87CTwDy5o=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.28 h1:uhUVpv88WI8TzHC6r7jVzB6bfXt4eOgPIO83myRGSkU=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.28-0.20261224223503-748aac278e9e h1:KqXMbh+1L+mDwlovE5M5HWwrLiONHQR59WsdE8K7u2I=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.28-0.20261224223503-748aac278e9e/go.mod h1:o6uS4N7NzN5ESS1Qwuc5JOJOMuLBeZj+lNB0RCT6oBc=
