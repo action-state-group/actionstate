@@ -8,7 +8,7 @@ import { packifyEu } from "./helpers/eu-pack.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
 describe("a static rule report (actionstate#3307)", () => {
-  it("offers no Copy button on the first screen's receipt", async () => {
+  it("shows no Copy button, which no script would answer", async () => {
     const { bundle } = await sealEvidenceBundle(
       JSON.parse(
         readFileSync(
@@ -31,11 +31,13 @@ describe("a static rule report (actionstate#3307)", () => {
     });
     if (built.format !== "static") throw new Error(built.format);
     const page = new JSDOM(built.html).window.document;
-    const receipts = [...page.querySelectorAll(".cv-first-receipt")];
-    expect(receipts.length).toBeGreaterThan(0);
-    for (const receipt of receipts) {
-      expect(receipt.querySelector("code")).not.toBeNull();
-      expect(receipt.querySelector("button")).toBeNull();
-    }
+    // The page holds the same elements as the html one (the packaging
+    // contract); its own style hides the buttons.
+    const rule = ".aac-static-notice~#app .cv-over-copy";
+    expect(page.querySelector("#app style")).not.toBeNull();
+    expect(built.html).toContain(`${rule}{display:none;}`);
+    const buttons = [...page.querySelectorAll("button.cv-over-copy")];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) expect(button.matches(rule)).toBe(true);
   });
 });

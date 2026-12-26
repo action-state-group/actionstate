@@ -324,6 +324,7 @@ export const FIRST_SCREEN_CSS = `
 .cv-first-receipt{padding:12px 18px;font-size:14px;overflow-wrap:anywhere;}
 .cv-first-receipt code{display:block;overflow-wrap:anywhere;white-space:pre-wrap;}
 .cv-first-print{display:none;}
+.aac-static-notice~#app .cv-over-copy{display:none;}
 .cv-first,.cv-first-fold{box-sizing:border-box;}
 .cv-first-body>header[data-presentation="header"]{margin:28px 0 14px;}
 @media print{.cv-first-fold[data-first-fold="full"]::details-content{content-visibility:visible;display:block;}.cv-first-print{display:block;}.cv-first-print button{display:none;}}

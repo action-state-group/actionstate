@@ -1160,10 +1160,6 @@ async function packageStatic(
     throw new Error(
       "the rendered verification state differs from the builder's",
     );
-  // No script runs on a static page, so the first screen's receipt offers no
-  // Copy button: its values are there to select (#3307).
-  for (const button of root.querySelectorAll(".cv-first-receipt button"))
-    button.remove();
   const all = [...root.querySelectorAll("*")];
   if (
     all.some(
