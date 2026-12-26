@@ -978,34 +978,6 @@ function disclosed(
 }
 
 /**
- * The cited records whose content is withheld and that claims of more than one
- * session cite: the page cannot know what each is, and none is one
- * conversation's. A case list the holder withheld is among them.
- */
-function withheldShared(
-  result: ResultRoot,
-  digests: Iterable<string>,
-): Set<string> {
-  const unread = [...digests].filter(
-    (digest) => result.records?.get(digest)?.agentInput.state === "withheld",
-  );
-  if (unread.length === 0) return new Set();
-  const sessions = new Map<string, Set<string>>();
-  for (const claim of result.claims) {
-    const sep = claim.id.indexOf("::");
-    if (sep <= 0) continue;
-    for (const ref of claim.evidence)
-      sessions.set(
-        ref.digest,
-        (sessions.get(ref.digest) ?? new Set()).add(claim.id.slice(0, sep)),
-      );
-  }
-  return new Set(
-    unread.filter((digest) => (sessions.get(digest)?.size ?? 0) > 1),
-  );
-}
-
-/**
  * The one case `claim` cites by its `case_bundle` records, or nothing where they
  * name none or several, or where any cited record cannot be read: it could be
  * another case's.
@@ -1129,7 +1101,13 @@ export function evidenceAction(
       (digest) => disclosed(result, digest)["record_type"] === "case_set",
     ),
   );
-  const unknown = withheldShared(result, cited);
+  // A record whose content is withheld could be anything, the case list
+  // included, so it is never named as a conversation's.
+  const unknown = new Set(
+    [...cited].filter(
+      (digest) => result.records?.get(digest)?.agentInput.state === "withheld",
+    ),
+  );
   const aside = new Set([...caseList, ...unknown]);
   // Where these are all the number cites, they are the records counted.
   const apart =
