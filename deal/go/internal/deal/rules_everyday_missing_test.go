@@ -151,6 +151,7 @@ func TestEverydayMissingFactsOnAV1Deal(t *testing.T) {
 	pinEverydayLimits(t, 7000, 10000)
 	stated := dealRun(t, "check", "--deal", g.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"recourse":{"rail":"card","refundable":true},"payment_ref":%q}`, v1LnHash)))
 	assert.Equal(t, "pass", rulesFinding(t, stated, "r08-non-refundable-or-hard-to-undo")["verdict"])
+	assert.NotContains(t, stated["card"], "whether you can get your money back")
 	// It still holds, on the first-time seller alone: what is still missing is
 	// only recorded.
 	for _, id := range []string{"r10-materially-different-offer", "r22-unusual-counterparty-behaviour", "r26-stay-within-task-bounds"} {
