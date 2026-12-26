@@ -14,6 +14,29 @@ import (
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
+// notWrittenYet refuses a body this release reads and does not write
+// (PROFILE.md, "Two releases"): an earlier reader refuses a record that
+// carries one of these, so no writer of this release seals one.
+func notWrittenYet(body xdealv1.Body) error {
+	refused := false
+	switch b := body.(type) {
+	case xdealv1.ProposeBody:
+		refused = b.Conversation != "" || b.Messages != nil || b.Replaces != nil
+	case *xdealv1.ProposeBody:
+		return notWrittenYet(*b)
+	case xdealv1.AgreeBody:
+		refused = b.Messages != nil || b.JournalPin != nil
+	case *xdealv1.AgreeBody:
+		return notWrittenYet(*b)
+	case xdealv1.SentMessageBody, *xdealv1.SentMessageBody:
+		refused = true
+	}
+	if refused {
+		return inputError("conversation, messages, replaces, journal_pin and sent_message are not written by this release")
+	}
+	return nil
+}
+
 // Offer seals an offer, or a counter-offer when body.CounterTo is set, in the
 // journal under a new deal id and returns it with the pair to send. The
 // offer's time is taken from the clock (body.StatedAt is overwritten). An
@@ -25,6 +48,9 @@ import (
 // one sealed or began, and never seals the same offer twice; once the offer
 // is delivered (MarkWritten), the same request makes a new offer.
 func (s *Store) Offer(ctx context.Context, body xdealv1.ProposeBody, request string) (Sent, error) {
+	if err := notWrittenYet(body); err != nil {
+		return Sent{}, err
+	}
 	var (
 		dealID  string
 		payload []byte

@@ -236,6 +236,41 @@ pub struct ProposeBody {
     pub profiles: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub listing_digest: String,
+    /// The conversation the offer belongs to (#3410).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub conversation: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub messages: Option<Messages>,
+    /// The offerer's own agreement this offer ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<Ref>,
+}
+
+/// The author's own last sent message and the last one held from the other
+/// side, as record digests, each null when there is none.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Messages {
+    pub sent: Null<String>,
+    pub seen: Null<String>,
+}
+
+/// The root over the deal's journal records at the agreement, with no count.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalPin {
+    pub root: String,
+}
+
+/// A sent_message record's body: a message sent whole, signed by its sender.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SentMessageBody {
+    pub conversation: String,
+    pub previous: Null<String>,
+    pub seen: Null<String>,
+    pub to: Null<String>,
+    pub content_commitment: String,
 }
 
 /// An agree record's body: an agreement, a decline or a cancellation, told
@@ -269,6 +304,10 @@ pub struct AgreeBody {
     pub checkpoint_key: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub shelf_log_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub messages: Option<Messages>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub journal_pin: Option<JournalPin>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]

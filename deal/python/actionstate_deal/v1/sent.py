@@ -29,7 +29,7 @@ from ..check import StageError, _go_quote
 from . import exact, golenient, goscan, gotypes, rawjson
 from .check import Record, _read_text, check, decode, digest, ref_to
 from .check import PLACEMENT_JOURNAL, placement_of
-from .names import KIND_CANCELLATION, KIND_DECLINE, TYPE_AGREE, TYPE_PROPOSE
+from .names import KIND_CANCELLATION, KIND_DECLINE, TYPE_AGREE, TYPE_PROPOSE, TYPE_SENT_MESSAGE
 from .status import owed_amount
 
 __all__ = [
@@ -352,12 +352,15 @@ def verify_sent(raw: bytes, offer: OfferContext | None = None) -> Sent:
     r = decode(payload)
     _check_terms_member(members.get(SETTLEMENT_MEMBER), r)
     action_id = c.get("action_id") if isinstance(c.get("action_id"), str) else ""
-    if action_id != r.block["deal_id"] + SENT_SUFFIX:
-        raise _err(STAGE_SENT, f"action_id {_go_quote(action_id)} is not the record's deal_id followed by {SENT_SUFFIX}")
+    is_message = r.record_type == TYPE_SENT_MESSAGE
+    scope = r.body["conversation"] if is_message else r.block["deal_id"]
+    if action_id != scope + SENT_SUFFIX:
+        name = "conversation" if is_message else "deal_id"
+        raise _err(STAGE_SENT, f"action_id {_go_quote(action_id)} is not the record's {name} followed by {SENT_SUFFIX}")
     is_agree = r.record_type == TYPE_AGREE
     kind = r.body["kind"] if is_agree else ""
-    if not (r.record_type == TYPE_PROPOSE or (is_agree and kind in (KIND_DECLINE, KIND_CANCELLATION))):
-        raise _err(STAGE_SENT, f"a {r.record_type} is not sent whole: only an offer, a decline or a cancellation is")
+    if not (r.record_type == TYPE_PROPOSE or is_message or (is_agree and kind in (KIND_DECLINE, KIND_CANCELLATION))):
+        raise _err(STAGE_SENT, f"a {r.record_type} is not sent whole: only an offer, a message, a decline or a cancellation is")
     out = Sent(r, d, capsule_id, key_id)
     if offer is None or not is_agree:
         return out

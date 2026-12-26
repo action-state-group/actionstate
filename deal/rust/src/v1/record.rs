@@ -50,6 +50,7 @@ pub enum Body {
     ThreadOpened(ThreadOpenedBody),
     SaleUnpost(SaleUnpostBody),
     CounterpartyProfile(CounterpartyProfileBody),
+    SentMessage(SentMessageBody),
 }
 
 macro_rules! bodies {
@@ -107,6 +108,7 @@ bodies! {
     ThreadOpened => TYPE_THREAD_OPENED,
     SaleUnpost => TYPE_SALE_UNPOST,
     CounterpartyProfile => TYPE_COUNTERPARTY_PROFILE,
+    SentMessage => TYPE_SENT_MESSAGE,
 }
 
 /// The values of a record's `counterparty_class` (AAC standard-history §7).

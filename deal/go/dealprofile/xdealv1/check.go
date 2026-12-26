@@ -289,7 +289,7 @@ var (
 	// they are between the two parties rather than of an admission. The
 	// record alone cannot tell which, so Check takes either and CheckSealed,
 	// given what the holder knows, decides.
-	journeyTypes = []string{TypeMessage, TypeClaim, TypeEvidence, TypeDetailChange, TypeAgentMove}
+	journeyTypes = []string{TypeMessage, TypeSentMessage, TypeClaim, TypeEvidence, TypeDetailChange, TypeAgentMove}
 	askTypes     = []string{TypeAsk, TypeAnswer}
 )
 
@@ -385,6 +385,9 @@ func checkRecord(r Record) error {
 		if b.Seq != 0 || b.Prev != nil || b.AgreementRef != nil || b.Seen.Present {
 			return bad("a journal record carries no seq, prev, agreement_ref or seen, so a record sent whole shows no place in the journal")
 		}
+		if t == TypeSentMessage && (b.Refs != nil || b.Marks != nil || b.Counterparty != nil) {
+			return bad("a sent message carries no refs, marks or counterparty fingerprint: it cites only previous and seen")
+		}
 		if t == TypePropose && b.Refs != nil {
 			return bad("an offer, sent whole, carries no refs: it cites only through counter_to")
 		}
@@ -444,8 +447,17 @@ func checkBody(r Record) error {
 		if err := checkForums(body.Adjudicator, body.Forums); err != nil {
 			return err
 		}
+		if body.Messages != nil && body.Conversation == "" {
+			return bad("an offer that names messages carries their conversation")
+		}
+		if err := checkMessages(body.Messages); err != nil {
+			return err
+		}
 		return checkRows(body.TermsRows)
 	case *AgreeBody:
+		if err := checkMessages(body.Messages); err != nil {
+			return err
+		}
 		if err := checkWitnesses(body.Witnesses); err != nil {
 			return err
 		}
@@ -575,6 +587,15 @@ func CheckSealed(record any, ctx SealContext) error {
 	if has != want {
 		return stageErr(StageRecord, "a %s record sealed here carries deal_id only %s", t,
 			map[bool]string{true: "when its offer exists", false: "between the two parties of a deal"}[slices.Contains(journeyTypes, t)])
+	}
+	return nil
+}
+
+// checkMessages refuses a messages member that names no message: an offer
+// or agreement with none leaves the member out (#3410).
+func checkMessages(m *Messages) error {
+	if m != nil && m.Sent.IsNull() && m.Seen.IsNull() {
+		return stageErr(StageRecord, "messages names at least one message")
 	}
 	return nil
 }

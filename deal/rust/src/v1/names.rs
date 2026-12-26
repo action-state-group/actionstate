@@ -52,6 +52,8 @@ pub const TYPE_THREAD: &str = v0::TYPE_THREAD;
 pub const TYPE_THREAD_OPENED: &str = v0::TYPE_THREAD_OPENED;
 pub const TYPE_SALE_UNPOST: &str = v0::TYPE_SALE_UNPOST;
 pub const TYPE_COUNTERPARTY_PROFILE: &str = v0::TYPE_COUNTERPARTY_PROFILE;
+/// A message sent whole, signed by its sender (#3410); not the journal's note.
+pub const TYPE_SENT_MESSAGE: &str = "sent_message";
 
 const RECORD_TYPES: &[&str] = &[
     TYPE_PROPOSE,
@@ -80,6 +82,7 @@ const RECORD_TYPES: &[&str] = &[
     TYPE_THREAD_OPENED,
     TYPE_SALE_UNPOST,
     TYPE_COUNTERPARTY_PROFILE,
+    TYPE_SENT_MESSAGE,
 ];
 
 /// Every x-deal-v1 record type: the ten, the journal overlay,

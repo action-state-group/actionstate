@@ -93,7 +93,7 @@ digests.
   `thread_opened`, `sale_unpost`, `counterparty_profile`, `disclosure`, and a journey record
   sealed before any offer.
 
-A journey record (`message`, `claim`, `evidence`, `detail_change`, `agent_move`) and a journal
+A journey record (`message`, `sent_message`, `claim`, `evidence`, `detail_change`, `agent_move`) and a journal
 `ask` or `answer` cannot show on their own which case they are: the sealer knows whether the
 offer exists and whether the ask is of an admission. `xdealv1.CheckSealed` takes that context
 (`SealContext`) and applies the rule; `xdealv1.Check` admits either.
@@ -103,6 +103,7 @@ offer exists and whether the ask is of an admission. `xdealv1.CheckSealed` takes
 | Type | What it records | Where sealed |
 |---|---|---|
 | `propose` | an offer or a counter-offer | the offerer's journal; sent whole (section 7) |
+| `sent_message` | a message sent to the other side, signed by its sender (read now, written from a later release) | the sender's journal; sent whole (section 7) |
 | `agree` | `kind` `agreement`; `decline`; `cancellation` | an agreement opens a deal book at `seq` 1; a decline or cancellation is in the journal and sent whole |
 | `perform` | a delivery or other act; a remedy that is not a payment | deal book |
 | `settle` | a payment leg: payment, payment received, refund or another remedy that is a payment | deal book |
@@ -134,7 +135,8 @@ is settled by computation, with no close.
 `seq` > 1. A deal-book record carries `seen`, and `agreement_ref` exactly when `seq` > 1. A deal
 book opens with its agreement, and an agreement is only ever at `seq` 1. A journal record carries
 no `seq`, `prev`, `agreement_ref` or `seen`, so a record sent whole shows no place in the journal.
-A decline or cancellation also carries no `refs`, `marks` or `counterparty`.
+A decline or cancellation also carries no `refs`, `marks` or `counterparty`, and neither does a
+`sent_message`, which carries `deal_id` only once its offer exists.
 
 **On a shelf whose journal is split by window** (evidencebook#797, `deal init --window`): the
 journal is one book per time window, chained as `docs/design/689-window-books.md` §5 gives, and a
@@ -173,7 +175,7 @@ A **statement item** is `{"row", "value", "remedy"?}`; `value` is `met`, `not_me
 **`propose`.** `role` (the offerer's), `to` (the key the offer is addressed to, or `null` for a
 counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `stated_at`,
 `agree_by`, `terms_rows`, `adjudicator` (or `null`), `forums`, `witnesses`, `ask`, `profiles`,
-`listing_digest`.
+`listing_digest`, and the OPTIONAL `conversation`, `messages` and `replaces` (below).
 
 - `terms_rows` holds `rows` and `named`. A row id is given once. A row MAY carry `kind`, one of
   `delivery`, `condition`, `warranty`, `payment` or `other`: what the row is about (AAC
@@ -189,7 +191,7 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
 **`agree`, kind `agreement`.** `offer`, `rows_digest`, `side` (`offerer` or `acceptor`), `role`,
 `admit`, `intent` (present when the holder sealed an intent for the task), `witnesses`,
 `adjudicator`, `forums`, `counterparty_layer`, `counterparty_key`, `checkpoint_key`,
-`shelf_log_id`.
+`shelf_log_id`, and the OPTIONAL `messages` and `journal_pin` (below).
 
 - With `counterparty_layer` `false`, `seen` and `counterparty_key` are `null`; with `true`,
   `counterparty_key` names the counterparty's record key.
@@ -200,6 +202,28 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
   `forums` are the offer's as a set; the offerer's `role` is the offer's and the acceptor's is the
   other; and an offerer's agreement with a layered counterparty names, in `seen`, the record id of
   the acceptor's agreement it holds.
+
+**`sent_message`** (actionstate#3410). `conversation` (64 lowercase hex, drawn by the first
+sender; every later message carries it), `previous` (the record digest of this sender's previous
+message in the conversation, or `null`), `seen` (the record digest of the last message held from
+the other side, or `null`), `to` (the recipient's record key, or `null` when the sender knows
+none) and `content_commitment` (the text's `sha256-jcs-nonce256` commitment). The text is never in
+the record. It is not the overlay's `message`, a note one side writes and never sends.
+
+**Conversations on offers and agreements.** `conversation` on an offer is the one its messages
+carry. `messages` is `{"sent", "seen"}`: the record digests of the author's own last sent message
+and of the last one held from the other side, each `null` when there is none, but not both `null`; an offer
+with `messages` carries `conversation`. `replaces`, on an offer, is the ref of the offerer's own
+agreement that the offer ends. `journal_pin`, on an agreement, is `{"root"}`: a root over records
+of the holder's journal, with no count. It does not say the set was complete. A record check reads
+each member's shape only: nothing here checks a link to the message it names, computes a root or
+checks a line against one, and no verifier or page states anything from these members yet.
+
+**Two releases.** This revision lets a reader take these members; no tool of this release writes
+them. Once a release writes them, every offer and agreement it writes differs from today's even
+with no message (`conversation`, `journal_pin`), and a reader of an earlier release refuses such a
+record by name, at the schema, whole: the older side cannot take the offer or agreement until it
+upgrades. So the reading release ships before the writing one.
 
 **`agree`, kinds `decline` and `cancellation`.** `offer`, the digest ref of the offer it answers
 or withdraws; on a decline only, `reason` (`not_selected` or `other`); `reason_commitment`, a
@@ -557,7 +581,7 @@ the digest could try each likely content against it.
   one (`report.checkReceiptBundle`), whatever a verifier says of the member.
 - `xdealv1.CheckAuthorizations` refuses a journal in which two records share a nonce or a
   `verbatim_commitment`.
-- A record sent whole (an offer, a decline, a cancellation; section 7) is exempt. Its content
+- A record sent whole (an offer, a sent message, a decline, a cancellation; section 7) is exempt. Its content
   leaves with it, so its digest tells nobody anything the record does not.
 - The citation stays a plain digest ref, and the lookup in the holder's journal is unchanged, as
   with `reason_commitment`.
@@ -575,9 +599,10 @@ in the journal and `ruling` carry no `seen`.
 
 ## 7. Records sent whole
 
-An offer, a decline and a cancellation leave the shelf whole. Each is sealed twice: as a journal
+An offer, a sent message, a decline and a cancellation leave the shelf whole. Each is sealed twice: as a journal
 book record whose payload commitment is the record digest, and as a standalone Capsule appended to
-no log, with `action_id` `"<deal_id>/sent"`, `action_type` `fyi`, no chain, no `references`,
+no log, with `action_id` `"<deal_id>/sent"` (for a `sent_message`, `"<conversation>/sent"`, since
+there may be no deal yet), `action_type` `fyi`, no chain, no `references`,
 no `evidence_record_header`, and the record as its payload, so its `agent_input_digest` is the
 record digest. It travels as `{"record": <the Capsule>, "agent_input": <the record>}`, with
 `public_key` for an ML-DSA signer (below).

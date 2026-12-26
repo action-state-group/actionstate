@@ -303,6 +303,9 @@ func (s *Store) buildJournalRecord(dealID string, f StepFacts, in *JournalRecord
 	if xdealv1.PlacementOf(rec) != xdealv1.PlacementJournal {
 		return xdealv1.Record{}, nil, "", inputError("a " + in.RecordType + " record is not sealed in the journal")
 	}
+	if err := notWrittenYet(rec.Body); err != nil {
+		return xdealv1.Record{}, nil, "", err
+	}
 	payload, digest, err := xdealv1.Encode(raw)
 	if err != nil {
 		return xdealv1.Record{}, nil, "", err

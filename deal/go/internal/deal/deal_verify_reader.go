@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"strings"
 
@@ -372,20 +373,32 @@ func dealVerifyOwnInput(c *cobra.Command) (handled bool, err error) {
 		// An agree record of kind decline or cancellation reads "agree" as its
 		// record_type: sent names what the file is.
 		kind := "offer"
+		scope := map[string]any{"deal_id": sent.Record.Block.DealID}
+		shape := "a file that `deal offer`, `deal offer decline` or `deal offer cancel` writes"
 		if ag, ok := agreeOf(sent.Record); ok {
 			kind = ag.Kind
 		}
-		return true, cli.Output(c, map[string]any{
+		// A message may come before any deal, and no command of this release
+		// writes one (#3410).
+		if m, ok := sent.Record.Body.(*xdealv1.SentMessageBody); ok {
+			kind, shape = "message", "a message sent to the other side"
+			scope["conversation"] = m.Conversation
+			if sent.Record.Block.DealID == "" {
+				delete(scope, "deal_id")
+			}
+		}
+		out := map[string]any{
 			"verified":    true,
 			"sent":        kind,
-			"shape":       "a file that `deal offer`, `deal offer decline` or `deal offer cancel` writes",
+			"shape":       shape,
 			"note":        "the signature and the record match; this does not say the other side has seen or agreed to it",
 			"record_type": sent.Record.Block.RecordType,
-			"deal_id":     sent.Record.Block.DealID,
 			"capsule_id":  sent.CapsuleID,
 			"signer":      sent.KeyID,
 			"digest":      sent.Digest,
-		})
+		}
+		maps.Copy(out, scope)
+		return true, cli.Output(c, out)
 	}
 	if capsule == "" && history == "" {
 		if p, err := cli.Selected(c); err == nil && p.LogOwner() == Name {

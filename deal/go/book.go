@@ -67,6 +67,10 @@ func isAgreement(b xdealv1.Body) bool {
 // holder seals goes through this writer (an agreement, an act, a settlement,
 // a statement, a dispute), so a caller adds no chain member of its own.
 func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (Sealed, error) {
+	// Refused before anything is stored.
+	if err := notWrittenYet(in.Body); err != nil {
+		return Sealed{}, err
+	}
 	d, err := s.Deal(ctx, dealID)
 	if err != nil {
 		return Sealed{}, err
@@ -175,6 +179,11 @@ func (s *Store) SealInBook(ctx context.Context, dealID string, in BookRecord) (S
 			if err := in.Validate(rec); err != nil {
 				return placeappend.Try{}, err
 			}
+		}
+		// Again on the record as it will be sealed: Validate holds rec and can
+		// change a body given by pointer.
+		if err := notWrittenYet(rec.Body); err != nil {
+			return placeappend.Try{}, err
 		}
 		if err := xdealv1.Check(rec); err != nil {
 			return placeappend.Try{}, inputError("the record does not pass the x-deal-v1 checks: " + err.Error())

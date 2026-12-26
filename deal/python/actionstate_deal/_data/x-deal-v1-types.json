@@ -66,6 +66,9 @@
   "sale_unpost": {
    "struct": "dealprofile.SaleUnpostBody"
   },
+  "sent_message": {
+   "struct": "dealprofile/xdealv1.SentMessageBody"
+  },
   "settle": {
    "struct": "dealprofile/xdealv1.SettleBody"
   },
@@ -1340,6 +1343,24 @@
     "omitzero": true
    },
    {
+    "name": "messages",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.Messages"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "journal_pin",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.JournalPin"
+     }
+    },
+    "omitzero": true
+   },
+   {
     "name": "reason",
     "type": "string",
     "omitzero": true
@@ -1953,6 +1974,26 @@
     "omitzero": true
    }
   ],
+  "dealprofile/xdealv1.JournalPin": [
+   {
+    "name": "root",
+    "type": "string"
+   }
+  ],
+  "dealprofile/xdealv1.Messages": [
+   {
+    "name": "sent",
+    "type": {
+     "null": "string"
+    }
+   },
+   {
+    "name": "seen",
+    "type": {
+     "null": "string"
+    }
+   }
+  ],
   "dealprofile/xdealv1.Named": [
    {
     "name": "side",
@@ -2149,6 +2190,29 @@
    {
     "name": "listing_digest",
     "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "conversation",
+    "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "messages",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.Messages"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "replaces",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile.Ref"
+     }
+    },
     "omitzero": true
    }
   ],
@@ -2875,6 +2939,34 @@
    {
     "name": "fork_at",
     "type": "int64"
+   }
+  ],
+  "dealprofile/xdealv1.SentMessageBody": [
+   {
+    "name": "conversation",
+    "type": "string"
+   },
+   {
+    "name": "previous",
+    "type": {
+     "null": "string"
+    }
+   },
+   {
+    "name": "seen",
+    "type": {
+     "null": "string"
+    }
+   },
+   {
+    "name": "to",
+    "type": {
+     "null": "string"
+    }
+   },
+   {
+    "name": "content_commitment",
+    "type": "string"
    }
   ],
   "dealprofile/xdealv1.SettleBody": [

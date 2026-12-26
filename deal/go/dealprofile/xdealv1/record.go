@@ -30,8 +30,11 @@ func (DisputeBody) RecordType() string   { return TypeDispute }
 func (RulingBody) RecordType() string    { return TypeRuling }
 func (AskBody) RecordType() string       { return TypeAsk }
 func (AnswerBody) RecordType() string    { return TypeAnswer }
-func (AdmitBody) RecordType() string     { return TypeAdmit }
-func (CheckBody) RecordType() string     { return TypeCheck }
+func (SentMessageBody) RecordType() string {
+	return TypeSentMessage
+}
+func (AdmitBody) RecordType() string { return TypeAdmit }
+func (CheckBody) RecordType() string { return TypeCheck }
 
 // newBody is the zero body of a v1 record type, nil for no v1 record type.
 func newBody(recordType string) Body {
@@ -66,6 +69,8 @@ func newBody(recordType string) Body {
 		return &ApprovalBody{}
 	case TypeRulesVerdict:
 		return &dealprofile.RulesVerdictBody{}
+	case TypeSentMessage:
+		return &SentMessageBody{}
 	case TypeMessage:
 		return &dealprofile.MessageBody{}
 	case TypeClaim:
