@@ -1347,6 +1347,7 @@ fn report_with_book(
         relied_on: Some(relied_on),
         offer,
         opening: None,
+        words: None,
     };
     Ok((r, book))
 }
