@@ -516,7 +516,7 @@
     "Witness",
     "self-witnessed: no transparency-service receipt",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.47.0 at 6f511322c3b3, verifier @action-state-group/agent-action-capsule 0.24.0 with cll 0.12.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.47.0 at 313b72db593e, verifier @action-state-group/agent-action-capsule 0.24.0 with cll 0.12.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Result 4512…a2eb · judge pin f5e4…d707"
   ]
 }
