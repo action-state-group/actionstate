@@ -334,6 +334,7 @@ it("every locked line is a default entry, and every default line that states wha
     // The legend's names for its sources, not an account of a check (#3441).
     "legend.src.core",
     "legend.src.core.is",
+    "legend.src.unmarked",
     "lines.headline.undecided.one",
     "lines.headline.undecided.other",
     "lines.line.undecided",

@@ -398,7 +398,7 @@
     "legend.src.payload.is": "what the record holds",
     "legend.src.producer": "quoted",
     "legend.src.producer.is": "someone's words, with whose they are",
-    "legend.src.unmarked": "Unmarked text is the viewer's or the report's own words.",
+    "legend.src.unmarked": "Unmarked text is this page's or the report's own words.",
     "record.envelope.title": "The producer envelope · COSE_Sign1 (tag 18) · what is signed is the capsule's identity, not its JSON",
     "record.envelope.title.short": "The producer envelope",
     "record.envelope.none": "This record carries no producer envelope: it is not signed, which is not the same as a bad signature.",

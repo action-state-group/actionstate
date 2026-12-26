@@ -35,7 +35,7 @@ for (const grouping of ["lines", "groups"] as const) {
     ]);
     expect(legend.textContent).not.toContain("■");
     expect(legend.querySelector(".cv-lg.core")).toBeNull();
-    expect(legend.textContent).toContain("Unmarked text is the viewer's");
+    expect(legend.textContent).toContain("Unmarked text is this page's");
     expect(legend.textContent).toContain("closed, the reader opens it");
     expect(legend.textContent).toContain("Where every word comes from");
     expect(legend.textContent).not.toContain("glyph");
