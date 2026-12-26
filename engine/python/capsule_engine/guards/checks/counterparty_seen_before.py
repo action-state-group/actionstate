@@ -182,7 +182,7 @@ def _seen_before(
             constraint=ConstraintOutcome(
                 id=check_id,
                 result="pass",
-                reason=f"repeat {noun}: {prior_count} accepted prior action(s) for this operator",
+                reason=f"repeat {noun}: {prior_count} accepted prior action(s)",
                 evidence=evidence,
                 check_type="policy",
                 method=method,
@@ -193,7 +193,7 @@ def _seen_before(
         constraint=ConstraintOutcome(
             id=check_id,
             result="fail",
-            reason=f"first-time {noun}: no accepted prior action for this operator",
+            reason=f"first-time {noun}: no accepted prior action",
             evidence=evidence,
             check_type="policy",
             method=method,
