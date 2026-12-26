@@ -638,16 +638,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "6 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "6 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2333,7 +2325,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -3041,16 +3033,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "6 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "6 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -4558,7 +4542,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -5270,16 +5254,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "6 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "6 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -6787,7 +6763,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7510,16 +7486,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -7965,7 +7933,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -8315,7 +8283,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -8327,7 +8295,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8942,16 +8910,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -9649,7 +9609,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10272,16 +10232,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -10979,7 +10931,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11614,12 +11566,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "5 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "5 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -11705,7 +11653,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Fee taken on receipt0 sat"
+    "text": "receive_fee0 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -12836,7 +12784,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13475,12 +13423,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "5 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "5 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -13566,7 +13510,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Fee taken on receipt0 sat"
+    "text": "receive_fee0 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -14697,7 +14641,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15336,12 +15280,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "5 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "5 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -15427,7 +15367,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Fee taken on receipt0 sat"
+    "text": "receive_fee0 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -16558,7 +16498,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -17204,16 +17144,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -17716,7 +17648,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -18162,7 +18094,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -18174,7 +18106,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18870,16 +18802,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -19722,7 +19646,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20422,16 +20346,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -21274,7 +21190,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22005,16 +21921,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -22525,7 +22433,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -22971,7 +22879,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -22983,7 +22891,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23679,16 +23587,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -24531,7 +24431,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25231,16 +25131,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -26083,7 +25975,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26802,16 +26694,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -27314,7 +27198,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -27760,7 +27644,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -27772,7 +27656,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28468,16 +28352,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -29320,7 +29196,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30020,16 +29896,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -30872,7 +30740,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31583,16 +31451,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "2 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -32157,7 +32017,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -32666,7 +32526,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -32678,7 +32538,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33374,16 +33234,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "2 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -34343,7 +34195,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -35043,16 +34895,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "2 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -36012,7 +35856,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36755,12 +36599,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -37399,7 +37239,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -38030,7 +37870,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -38042,7 +37882,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38750,12 +38590,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -39942,7 +39778,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40654,12 +40490,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -41846,7 +41678,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42561,12 +42393,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "2 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -43337,7 +43165,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43979,12 +43807,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "2 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -44755,7 +44579,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45397,12 +45221,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "2 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "2 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -46173,7 +45993,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46815,8 +46635,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "3 sealed steps"
+    "at": ".cv-muted",
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -47681,7 +47501,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48319,8 +48139,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "3 sealed steps"
+    "at": ".cv-muted",
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -49185,7 +49005,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49823,8 +49643,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "3 sealed steps"
+    "at": ".cv-muted",
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -50689,7 +50509,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51355,12 +51175,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -51999,7 +51815,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -52618,7 +52434,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -52630,7 +52446,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53338,12 +53154,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -54518,7 +54330,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55230,12 +55042,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -56410,7 +56218,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57153,12 +56961,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -57797,7 +57601,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -58416,7 +58220,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -58428,7 +58232,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59136,12 +58940,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -60316,7 +60116,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -61028,12 +60828,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -62208,7 +62004,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62951,12 +62747,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -63595,7 +63387,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -64214,7 +64006,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -64226,7 +64018,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64934,12 +64726,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -66114,7 +65902,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66826,12 +66614,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -68006,7 +67790,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68725,16 +68509,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -69461,7 +69237,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -70068,7 +69844,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -70080,7 +69856,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70772,16 +70548,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -71989,7 +71757,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72685,16 +72453,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -73902,7 +73662,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74621,16 +74381,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -75357,7 +75109,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -75964,7 +75716,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -75976,7 +75728,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76668,16 +76420,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -77885,7 +77629,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78581,16 +78325,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -79798,7 +79534,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80545,12 +80281,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -81193,7 +80925,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -81816,7 +81548,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -81828,7 +81560,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82536,12 +82268,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -83720,7 +83448,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84432,12 +84160,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -85616,7 +85340,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86386,12 +86110,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "3 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -87327,7 +87047,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -88036,12 +87756,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "3 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -88977,7 +88693,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89686,12 +89402,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "3 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -90627,7 +90339,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91328,12 +91040,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "3 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -92261,7 +91969,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92962,12 +92670,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "3 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -93895,7 +93599,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94596,12 +94300,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "3 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "3 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -95529,7 +95229,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96241,16 +95941,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -97317,7 +97009,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -98033,16 +97725,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -99109,7 +98793,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99825,16 +99509,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "4 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "4 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -100901,7 +100577,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101656,12 +101332,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "7 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "7 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -103149,7 +102821,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103900,12 +103572,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "7 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "7 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -105393,7 +105061,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -106144,12 +105812,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "7 sealed steps"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "at": ".cv-muted",
+    "text": "7 steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -107637,7 +107301,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -108346,16 +108010,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "Your own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -108858,7 +108514,7 @@
    },
    {
     "at": ".td-note data-rung-note= data-witness-line=withheld",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -109312,7 +108968,7 @@
    },
    {
     "at": "data-witness=not-checked",
-    "text": "This file carries no witness receipt. Your own records may hold one; this page did not look there."
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -109324,7 +108980,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -110071,16 +109727,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -110931,7 +110579,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111682,16 +111330,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted data-step-count=",
-    "text": "1 sealed step"
-   },
-   {
-    "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
-   },
-   {
-    "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "at": ".cv-muted",
+    "text": "1 step"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -112542,7 +112182,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 39b3f12c… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
