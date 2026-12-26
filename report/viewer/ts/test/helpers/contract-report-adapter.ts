@@ -806,7 +806,20 @@ export function deriveReport(
             `/disclosures/${d}/agent_input/record_type`,
           ) === "case_set",
       ).length;
-      const apart = lists < cited.size || missing.size > 0 ? lists : 0;
+      // Nor is a withheld record that claims of several sessions cite.
+      const unknown = [...cited].filter((d) => {
+        const by = all
+          .filter((c) =>
+            signedEvidence(library(c.id)!).some((r) => r.digest === d),
+          )
+          .map((c) => c.id.split("::")[0]);
+        return (
+          pointer(inputs?.bundle, `/disclosures/${d}/agent_input`) ===
+            undefined && new Set(by).size > 1
+        );
+      }).length;
+      const aside = lists + unknown;
+      const apart = aside < cited.size || missing.size > 0 ? aside : 0;
       return (cited.size + missing.size - apart).toLocaleString();
     }
     case "later-calibration": {
