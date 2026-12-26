@@ -901,55 +901,42 @@ func (s *Store) payeeRefundTaken(ctx context.Context, a *actDeal, target, after 
 }
 
 // refundRecordedAfter is the place of the refund an earlier call with the
-// same after sealed: the first refund recorded after the one named that
-// states what this call states. It looks no further than the first that
-// stands, so an older confirmation does not reach a later refund. 0 when
-// there is none.
+// same after sealed: a refund stating what this call states, recorded when
+// after was the latest refund that stood. That is read from the book as it
+// was before the record, so what was replaced or failed since changes
+// nothing. 0 when there is none.
 func (s *Store) refundRecordedAfter(ctx context.Context, a *actDeal, body xdealv1.SettleBody, marks []string, member json.RawMessage, after string) (int, error) {
 	if body.Reverses == nil {
 		return 0, nil
 	}
-	// after names a refund of this leg's payment, or nothing is repeated.
 	chain := legChain(a.book, body.Reverses.Digest)
-	ofChain := func(r xdealv1.Record) (*xdealv1.SettleBody, bool) {
-		b, ok := settleOf(r)
-		return b, ok && b.Leg == xdealv1.LegPayee && b.Reverses != nil && chain[b.Reverses.Digest]
-	}
-	from := -1
 	for i, r := range a.book {
-		if d, err := xdealv1.Digest(r); err != nil {
-			return 0, err
-		} else if _, refund := ofChain(r); d == after && refund {
-			from = i
-		}
-	}
-	if from < 0 {
-		return 0, nil
-	}
-	for i := from + 1; i < len(a.book); i++ {
-		if b, isSettle := settleOf(a.book[i]); isSettle && b.Supersedes != nil && b.Supersedes.Digest == after {
-			return 0, nil // the one named was already replaced when a later refund was recorded
-		}
-		if b, refund := ofChain(a.book[i]); !refund || b.Supersedes != nil {
+		b, ok := settleOf(r)
+		if !ok || b.Leg != xdealv1.LegPayee || b.Supersedes != nil || b.Reverses == nil || !chain[b.Reverses.Digest] {
 			continue
 		}
-		same, err := sameRecordInput(a.book[i], body, marks, "")
+		same, err := sameRecordInput(r, body, marks, "")
 		if err != nil {
 			return 0, err
+		}
+		if !same {
+			continue
 		}
 		held, err := s.SettlementAt(ctx, a.d, i+1)
 		if err != nil {
 			return 0, err
 		}
-		if same && sameButObservedAt(held, member) {
-			return i + 1, nil
+		if !sameButObservedAt(held, member) {
+			continue
 		}
-		d, err := xdealv1.Digest(a.book[i])
+		then := *a
+		then.book = a.book[:i]
+		standing, err := s.standingRefunds(ctx, &then, body.Reverses.Digest, xdealv1.LegPayee)
 		if err != nil {
 			return 0, err
 		}
-		if failed, err := s.chainFailed(ctx, a.d, a.book, d); err != nil || !failed {
-			return 0, err
+		if len(standing) > 0 && standing[len(standing)-1].latest == after {
+			return i + 1, nil
 		}
 	}
 	return 0, nil

@@ -126,3 +126,21 @@ func TestASecondRefundAfterAReplacedObservation(t *testing.T) {
 	assert.Contains(t, v1Err(t, refund("72", "--second-refund-after", first)...), "--second-refund-after")
 	assert.Equal(t, []int64{2000, 2000}, credited(t, h))
 }
+
+// A confirmation is judged as the book stood when the refund it sealed was
+// recorded: a refund that failed since does not make an older one confirm it.
+func TestAConfirmationIsNotRevivedByALaterFailure(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	paid := dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))["digest"].(string)
+	refund := func(ref, status string, extra ...string) []string {
+		return append([]string{"settle", "--deal", h.dealID, "--reverses", paid, "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat(ref, 32),
+			"--received", "1000", "--receive-fee", "0", "--status", status, "--out", filepath.Join(t.TempDir(), "r.json")}, extra...)
+	}
+	a := dealRun(t, refund("71", "settled")...)["digest"].(string)
+	b := dealRun(t, refund("72", "pending", "--second-refund-after", a)...)["digest"].(string)
+	c := dealRun(t, refund("73", "settled", "--second-refund-after", b)...)["digest"]
+	dealRun(t, refund("72", "failed", "--supersedes", b)...)
+	assert.Equal(t, c, dealRun(t, refund("73", "settled", "--second-refund-after", b)...)["digest"], "the same call stays a repeat")
+	assert.Contains(t, v1Err(t, refund("73", "settled", "--second-refund-after", a)...), "--second-refund-after")
+}
