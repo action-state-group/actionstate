@@ -1,0 +1,137 @@
+package deal
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+)
+
+// agreementWithinLimits refuses an agreement the person was not asked about
+// (actionstate#3499): one on a deal whose request is not noted, and one whose
+// price is above the most a buyer will pay, or below the least a seller will
+// take, as the deal's notes have it in force. The one yes is the person's
+// confirm_limits on an intent note.
+func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest string) error {
+	offer, err := s.offerByDigest(ctx, offerDigest)
+	if err != nil || offer == nil {
+		return err // Agree says what is wrong with the offer
+	}
+	prop, ok := proposeOf(offer.Record)
+	if !ok {
+		return nil // Agree says it is not an offer
+	}
+	dealID := offer.Record.Block.DealID
+	// An agreement already sealed is written again as it was (Store.Agree).
+	if d, err := s.store.Repair(ctx, dealID); err != nil {
+		return libErr(err)
+	} else if d != nil && d.OwnAgreementID != "" {
+		return nil
+	}
+	events, err := s.v1Events(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	role := prop.Role
+	switch {
+	case offer.Own:
+	case prop.Role == xdealv1.RoleBuyer:
+		role = xdealv1.RoleSeller
+	default:
+		role = xdealv1.RoleBuyer
+	}
+	bound, field := "the most you will pay", "max_total_minor"
+	if role == xdealv1.RoleSeller {
+		bound, field = "the lowest price you will take", "min_total_minor"
+	}
+	note := "`deal note --deal " + dealID + " --kind intent --input FILE`"
+	if len(events) == 0 {
+		note = "`deal note --deal " + dealID + " --kind intent --input FILE --opening OPENING`"
+	}
+	noted := false
+	for _, se := range events {
+		noted = noted || se.Event.Kind == "intent"
+	}
+	if !noted {
+		return cli.Hint(cli.ErrRefused, "not agreed: what the person asked for is not noted on this deal. Note it in their own words, with "+bound+" as "+field+
+			": "+note+". Leave "+field+" out only if the person said there is no limit; never make one up")
+	}
+	state, err := foldDeal(events)
+	if err != nil {
+		return err
+	}
+	limits := state.limits()
+	limit := limits.MaxTotalMinor
+	if role == xdealv1.RoleSeller {
+		limit = limits.MinTotalMinor
+	}
+	if limit == nil {
+		return nil
+	}
+	price, currency := agreedTotal(prop, role)
+	if price == nil {
+		return nil
+	}
+	limitCur := strings.ToUpper(cli.FirstNonEmpty(limits.Currency, state.open.Terms.Currency))
+	priceCur := strings.ToUpper(currency)
+	limitCur, priceCur = cli.FirstNonEmpty(limitCur, priceCur), cli.FirstNonEmpty(priceCur, limitCur)
+	ask := ". Ask the person. Only if they say yes, note their new limit with " + note + " and confirm it with `deal note --deal " + dealID +
+		" --kind approval --check ID --choice confirm_limits --said WORDS`, ID being that note's capsule_id; then agree again"
+	switch {
+	case limitCur != priceCur:
+		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
+	case role != xdealv1.RoleSeller && *price > *limit:
+		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
+	case role == xdealv1.RoleSeller && *price < *limit:
+		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer is %s, below %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
+	}
+	return nil
+}
+
+// agreedTotal is what the offer has the buyer pay, as role is held to it: the
+// terms' price_minor and the sum of the amounts the buyer's rows owe, which an
+// offer may state instead or besides. Where the two differ, a buyer is held to
+// the larger and a seller to the smaller. nil when the offer states neither.
+func agreedTotal(prop *xdealv1.ProposeBody, role string) (*int64, string) {
+	currency := prop.Terms.Currency
+	var rows *int64
+	for _, r := range prop.TermsRows.Rows {
+		var owed struct {
+			AmountMinor *int64 `json:"amount_minor"`
+			Currency    string `json:"currency"`
+		}
+		if r.OwedBy != xdealv1.RoleBuyer || json.Unmarshal(r.Owed, &owed) != nil || owed.AmountMinor == nil {
+			continue
+		}
+		if currency == "" {
+			currency = owed.Currency
+		}
+		sum := *owed.AmountMinor
+		if rows != nil {
+			sum += *rows
+		}
+		rows = &sum
+	}
+	price := prop.Terms.PriceMinor
+	switch {
+	case price == nil:
+		return rows, currency
+	case rows == nil, role == xdealv1.RoleSeller && *price < *rows, role != xdealv1.RoleSeller && *price > *rows:
+		return price, currency
+	}
+	return rows, currency
+}
+
+// retailDeal says the offer's deal was admitted under a retail rules pack.
+func (s *dealSession) retailDeal(ctx context.Context, offerDigest string) (bool, error) {
+	offer, err := s.offerByDigest(ctx, offerDigest)
+	if err != nil || offer == nil {
+		return false, err
+	}
+	ev, err := s.retailAdmissionUnderWay(ctx, offer.Record.Block.DealID)
+	return ev != nil, err
+}

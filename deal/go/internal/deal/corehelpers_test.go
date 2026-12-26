@@ -150,7 +150,8 @@ func profileFixture(t *testing.T) (cli.Profile, ed25519.PrivateKey) {
 func invoke(t *testing.T, input string, args ...string) (string, error) {
 	t.Helper()
 	confirmTypedBuyerOpen(t, args)
-	return invokeRaw(t, input, args...)
+	noteRequestBeforeAgree(t, args)
+	return invokeRaw(t, input, withoutSecondOpening(args)...)
 }
 
 // invokeRaw runs the command tree as given, with no test help.
@@ -872,4 +873,58 @@ func checkpointDigest(t *testing.T, statement []byte) []byte {
 	require.NoError(t, err)
 	sum := sha256.Sum256(structure)
 	return sum[:]
+}
+
+// keepRequestUnnoted leaves a deal's request as the test noted it, to test
+// what `deal agree` says of one with none.
+var keepRequestUnnoted bool
+
+// requestNoted are the deals noteRequestBeforeAgree opened.
+var requestNoted = map[string]bool{}
+
+// withoutSecondOpening drops --opening from a test's note on a deal
+// noteRequestBeforeAgree already opened: the test meant it as the first.
+func withoutSecondOpening(args []string) []string {
+	d, o := slices.Index(args, "--deal"), slices.Index(args, "--opening")
+	if d < 0 || o < 0 || o+1 >= len(args) || d+1 >= len(args) || !requestNoted[args[d+1]] {
+		return args
+	}
+	return slices.Delete(slices.Clone(args), o, o+2)
+}
+
+// noteRequestBeforeAgree notes a request with no price limit before a test's
+// `deal agree` on a deal that has none: `deal agree` seals nothing without one
+// (actionstate#3499), and the suites that agree are about what follows.
+func noteRequestBeforeAgree(t *testing.T, args []string) {
+	t.Helper()
+	i := slices.Index(args, "agree")
+	if keepRequestUnnoted || i < 0 || i+1 >= len(args) {
+		return
+	}
+	var dealID string
+	noted, open := false, false
+	withSession(t, func(s *dealSession) {
+		offer, err := s.offerByDigest(t.Context(), args[i+1])
+		if err != nil || offer == nil {
+			return
+		}
+		events, err := s.v1Events(t.Context(), offer.Record.Block.DealID)
+		if err != nil {
+			return
+		}
+		dealID, open = offer.Record.Block.DealID, len(events) > 0
+		noted = slices.ContainsFunc(events, func(se sealedEvent) bool { return se.Event.Kind == "intent" })
+	})
+	if dealID == "" || noted {
+		return
+	}
+	note := append(slices.Clone(args[:i]), "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"take the offer"}`))
+	if !open {
+		note = append(note, "--opening", writeJSON(t, v1Opening))
+	}
+	out, err := invokeRaw(t, "", note...)
+	require.NoError(t, err, out)
+	if !open {
+		requestNoted[dealID] = true
+	}
 }

@@ -34,10 +34,13 @@ func noLayerAgreedWith(t *testing.T, edit func(string) string, before ...func())
 	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))
 	assert.Contains(t, offered["note"], "there is nothing to send")
 	dealID = offered["deal_id"].(string)
-	intent := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	// The limit of 50 is noted after the agreement, which `deal agree` would
+	// refuse above it (actionstate#3499): these deals are about the payment.
+	intent := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, v1Opening))
 	agreed := dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
 	assert.Equal(t, "offerer", agreed["side"])
 	assert.Contains(t, agreed["note"], "the other side keeps no signed records of its own")
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent))
 	return dealID
 }
 
