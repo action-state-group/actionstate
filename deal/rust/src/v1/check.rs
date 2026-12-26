@@ -518,6 +518,8 @@ fn check_dates(r: &Record) -> Result<(), Error> {
                 times.push(&rem.due);
             }
         }
+        Body::Statement(b) => times.push(&b.answer_by),
+        Body::Dispute(b) => times.push(&b.answer_by),
         _ => {}
     }
     for s in times {

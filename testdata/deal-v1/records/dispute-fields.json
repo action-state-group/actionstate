@@ -826,6 +826,86 @@
       "stage": "schema"
     },
     {
+      "name": "answer_by a day that does not exist",
+      "record": {
+        "x-deal-v1": {
+          "profile": "x-deal-v1",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "record_type": "statement",
+          "at": "2026-11-10T14:00:00Z",
+          "seq": 4,
+          "prev": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "1278127531294435a55a6bfdd3f5b6081d1b64ea36f4ec4d7c32121d1cdb8b82"
+          },
+          "agreement_ref": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "0e91d7532b004e190000bee64a29a3b15c21cfb979c137fbba30da5335ee0215"
+          },
+          "seen": "9b32191be3361dc1e2b6054ac1c56283bdec59f6c61e190e9abedeaef571f0fb"
+        },
+        "body": {
+          "statements": [
+            {
+              "row": "as_described",
+              "value": "not_met"
+            }
+          ],
+          "answer_by": "2026-11-31T15:00:00Z"
+        }
+      },
+      "valid": false,
+      "stage": "record"
+    },
+    {
+      "name": "dispute answer_by a day that does not exist",
+      "record": {
+        "x-deal-v1": {
+          "profile": "x-deal-v1",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "record_type": "dispute",
+          "at": "2026-11-12T09:00:00Z",
+          "seq": 5,
+          "prev": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "557ad751c2218090032e30660ec3048a47728d2fbc9449ca71e8327c5d921f9a"
+          },
+          "agreement_ref": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "02419989baf62fa35ddfc95b4bf8ee154aaebaf0da7f5b6a558317462b227c85"
+          },
+          "seen": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+        },
+        "body": {
+          "kind": "dispute",
+          "row": "as_described",
+          "statements": [
+            {
+              "type": "deal-record",
+              "digest_alg": "SHA-256",
+              "digest": "557ad751c2218090032e30660ec3048a47728d2fbc9449ca71e8327c5d921f9a"
+            },
+            {
+              "type": "deal-record",
+              "digest_alg": "SHA-256",
+              "digest": "91fe1a73e93c19514fdb1f50d39339db2980ec3c312718b17cf5412b23967504"
+            }
+          ],
+          "adjudicator": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+          "forum": "auto:ref",
+          "answer_by": "2026-11-31T15:00:00Z"
+        }
+      },
+      "valid": false,
+      "stage": "record"
+    },
+    {
       "name": "dispute reached_by not a token",
       "record": {
         "x-deal-v1": {

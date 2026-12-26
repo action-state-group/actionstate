@@ -498,6 +498,8 @@ def _check_dates(r: Record) -> None:
             times.append(n["latest"])
     elif r.record_type == TYPE_RULING and r.body["remedy"] is not None:
         times.append(r.body["remedy"]["due"])
+    elif r.record_type in (TYPE_STATEMENT, TYPE_DISPUTE):
+        times.append(r.body.get("answer_by") or "")
     for s in times:
         if s != "" and not _utc_second(s):
             raise _err(STAGE_RECORD, f"{_go_quote(s)} is not a UTC time to the second that exists")
