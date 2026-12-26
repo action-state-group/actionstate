@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"slices"
 	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
@@ -511,8 +510,11 @@ func dealStatementCommand() *cobra.Command {
 			if confirm && !cancel {
 				return cli.InputError("--confirm goes with --cancel-request")
 			}
+			if cancel && (len(statements) > 0 || reachedBy != "" || answer != "" || answerCancel != "") {
+				return cli.InputError("--cancel-request goes on its own: no --statement, --reached-by, --answer or --answer-cancel")
+			}
 			if cancel && !confirm {
-				return previewCancelRequest(c, dealID, statements, reachedBy)
+				return previewCancelRequest(c, dealID)
 			}
 			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				st, err := s.v1Store(ctx)
@@ -531,7 +533,12 @@ func dealStatementCommand() *cobra.Command {
 				}
 				result := map[string]any{"deal_id": dealID, "record": xdealv1.TypeStatement, "digest": res.Digest, "seq": res.Seq}
 				if a := strings.TrimSpace(answer); a != "" {
-					result["answers_dispute"] = a
+					// The record says which of the two it answered.
+					name := "answers_dispute"
+					if names := statementNames(res.Record); names != nil && names.Claim != nil {
+						name = "answers_claim"
+					}
+					result[name] = a
 				}
 				return writePush(c, res.Pair, out, result)
 			})
@@ -550,18 +557,11 @@ func dealStatementCommand() *cobra.Command {
 
 const reachedByUsage = "On a claim: how you say you sent it to the other side (deal_channel, email, phone_call, marketplace, web, sms, app_chat, whatsapp, telegram, signal, in_person, other)"
 
-const cancelRequestMeans = "It records that you asked to cancel. It does not cancel the order or refund anything, and the seller has not answered."
+const cancelRequestMeans = "It records that you asked to cancel. By itself it does not cancel the order or refund anything."
 
 // previewCancelRequest shows what a cancel request would seal and seals
 // nothing: the person agrees to it, then it is run again with --confirm.
-func previewCancelRequest(c *cobra.Command, dealID string, statements []string, reachedBy string) error {
-	rows, err := parseStatementFlags(statements)
-	if err != nil {
-		return err
-	}
-	if reachedBy != "" && !slices.ContainsFunc(rows, func(it xdealv1.StatementItem) bool { return it.Value == "not_met" }) {
-		return cli.InputError("--reached-by goes on a claim: a statement with a not_met row")
-	}
+func previewCancelRequest(c *cobra.Command, dealID string) error {
 	return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 		d, err := s.v1DealOf(ctx, dealID)
 		if err != nil {
@@ -573,8 +573,21 @@ func previewCancelRequest(c *cobra.Command, dealID string, statements []string, 
 		if d.Role != xdealv1.RoleBuyer {
 			return cli.InputError("only the buyer asks to cancel, and you are the " + d.Role)
 		}
+		if d.OwnAgreementID == "" {
+			return cli.InputError("deal " + dealID + " has no agreement of yours recorded yet, so there is no order to cancel")
+		}
 		return cli.Output(c, map[string]any{"deal_id": dealID, "record": xdealv1.TypeStatement, "sealed": false,
-			"will_seal": map[string]any{"cancel_request": true, "statements": rows, "reached_by": reachedBy},
-			"means":     cancelRequestMeans})
+			"will_seal": map[string]any{"cancel_request": true}, "means": cancelRequestMeans})
 	})
+}
+
+// statementNames is the record a sealed statement names, or nil.
+func statementNames(r xdealv1.Record) *xdealv1.StatementNames {
+	switch b := r.Body.(type) {
+	case *xdealv1.StatementBody:
+		return b.Names
+	case xdealv1.StatementBody:
+		return b.Names
+	}
+	return nil
 }

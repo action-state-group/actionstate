@@ -115,6 +115,9 @@ func (s *Store) Dispute(ctx context.Context, dealID string, in DisputeIn) (Acted
 		if in.Forum != "" && in.Forum != prev.Forum {
 			return Acted{}, coded(CodeDisputeOpen, "", "you already have an open dispute on row "+in.Row+" in forum "+prev.Forum+": take it back with Store.WithdrawDispute first", in.Row, prev.Forum)
 		}
+		if in.ReachedBy != "" && in.ReachedBy != prev.ReachedBy {
+			return Acted{}, inputError("your dispute on row " + in.Row + " is already sealed, and how you sent it cannot be added or changed on it: take it back with Store.WithdrawDispute first")
+		}
 		return s.again(ctx, d, seq, book[seq-1])
 	}
 	forum := in.Forum

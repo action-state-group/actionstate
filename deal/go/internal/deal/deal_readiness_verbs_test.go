@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // The buyer's three commands turn rows a deal could not hold into rows it
@@ -32,10 +33,12 @@ func TestTheDisputeCommandsFillTheirRows(t *testing.T) {
 	assert.Contains(t, sent, "when you cancelled or returned: in your file, as your own request is dated.")
 	assert.Contains(t, sent, "you tried to resolve it with the seller first: missing", "nothing shows it reached the seller")
 
+	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--cancel-request", "--statement", "paid_as_agreed=not_met"), "goes on its own")
+
 	// Only the buyer asks, and only the seller answers.
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--answer-cancel", asked["digest"].(string)+"=accepted"), "only the seller answers")
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--answer-cancel", "nonsense"), "DIGEST=accepted or DIGEST=refused")
-	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--reached-by", "email", "--cancel-request"), "goes on a claim")
+	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--reached-by", "email", "--cancel-request"), "goes on its own")
 
 	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=not_met", "--reached-by", "email", "--out", filepath.Join(dir, "claim.json"))
 	checkpointDeals(t)
@@ -51,9 +54,15 @@ func TestTheDisputeCommandsFillTheirRows(t *testing.T) {
 	assert.NotContains(t, returned, "R123", "what a side typed is not repeated")
 
 	h.seller.act(t)
-	dealRun(t, "receive", cancel)
+	got := dealRun(t, "receive", cancel)
+	assert.Equal(t, asked["digest"], got["cancel_request"], "what --answer-cancel takes")
+	claim := dealRun(t, "receive", filepath.Join(dir, "claim.json"))
+	require.NotEmpty(t, claim["claim"])
+	answered := dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--answer", claim["claim"].(string), "--out", filepath.Join(dir, "claim-answer.json"))
+	assert.Equal(t, claim["claim"], answered["answers_claim"])
+	assert.Nil(t, answered["answers_dispute"])
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--cancel-request"), "only the buyer asks")
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--cancel-request", "--confirm"), "only the buyer asks")
-	answer := dealRun(t, "statement", "--deal", h.dealID, "--answer-cancel", asked["digest"].(string)+"=accepted", "--out", filepath.Join(dir, "answer.json"))
+	answer := dealRun(t, "statement", "--deal", h.dealID, "--answer-cancel", got["cancel_request"].(string)+"=accepted", "--out", filepath.Join(dir, "answer.json"))
 	assert.NotEmpty(t, answer["digest"])
 }

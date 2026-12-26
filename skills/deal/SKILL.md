@@ -466,9 +466,12 @@ before you run it:
 capsulectl --profile deal deal statement --deal ID --statement ROW=not_met --reached-by email --out claim.json
 capsulectl --profile deal deal statement --deal ID --cancel-request --out cancel.json
 capsulectl --profile deal deal statement --deal ID --answer-cancel DIGEST=accepted --out answer.json
+capsulectl --profile deal deal note --deal ID --kind message --input msg.json   # the user's own "it is unused", before a return
 capsulectl --profile deal deal perform --deal ID --act return_unused --observed carrier_scan --carrier NAME --tracking NUMBER --out return.json
 ```
 
+`msg.json` is `{"from":"user","text":"THEIR WORDS"}`. Record a return once, with
+its carrier and tracking number: they cannot be added to it afterwards.
 `--reached-by` is how the user says they sent the claim, not proof it arrived.
 `--cancel-request` first only shows what it would seal; add `--confirm` once the
 user agrees. It cancels and refunds nothing by itself. A tracking number can

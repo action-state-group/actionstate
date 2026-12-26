@@ -375,3 +375,22 @@ func TestACancelledOrderTakesTheExpectedOrTheReceivedDay(t *testing.T) {
 	assert.Equal(t, Unseen, span.Held["expected_date_or_address"])
 	assert.Contains(t, span.Why["expected_date_or_address"], "states the date as a time after an event")
 }
+
+// A claim can be answered whether or not its sending is recorded; only a
+// recorded sending is an attempt. A return sealed without its carrier takes
+// none later.
+func TestAnAnsweredClaimAndAReturnWithoutItsCarrier(t *testing.T) {
+	notMet := []xdealv1.StatementItem{{Row: "ship", Value: "not_met"}}
+	f := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleSeller}, nil, []entry{
+		sealed(xdealv1.RoleBuyer, "claim", &xdealv1.StatementBody{Statements: notMet}),
+		sealed(xdealv1.RoleSeller, "answer", &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}}),
+	})
+	assert.Equal(t, Held, f.Held["claim_answered"])
+	assert.Equal(t, Absent, f.Held["attempt_to_resolve"])
+	f = factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil, []entry{
+		sealed(xdealv1.RoleBuyer, "back", &xdealv1.PerformBody{Act: "return_unused"}),
+	})
+	assert.Equal(t, Unseen, f.Held["return_details"])
+	assert.Contains(t, f.Why["return_details"], "recorded without them")
+	assert.Equal(t, "say it in a claim on this deal, with how you reached the seller", f.Gets["attempt_to_resolve"], "no key of the seller's")
+}

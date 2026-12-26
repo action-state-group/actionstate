@@ -252,7 +252,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		return "the buyer's"
 	}
 	replaced := supersededLegs(entries)
-	claims := map[string]bool{} // a claim's or a dispute's digest
+	claims := map[string]bool{}
+	// asked are the claims that can be answered, sent or not.
+	asked := map[string]bool{} // a claim's or a dispute's digest
 	cancels := map[string]bool{}
 	for _, e := range entries {
 		buyer := e.role == xdealv1.RoleBuyer
@@ -330,12 +332,18 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					f.CancelReached = true
 				}
 			}
-			if buyer && b.Names == nil && b.ReachedBy != "" && slices.ContainsFunc(b.Statements, notMet) {
-				claims[e.digest] = true
+			if buyer && b.Names == nil && slices.ContainsFunc(b.Statements, notMet) {
+				asked[e.digest] = true
+				if b.ReachedBy != "" {
+					claims[e.digest] = true
+				}
 			}
 		case *xdealv1.DisputeBody:
-			if buyer && b.Kind == "dispute" && b.ReachedBy != "" {
-				claims[e.digest] = true
+			if buyer && b.Kind == "dispute" {
+				asked[e.digest] = true
+				if b.ReachedBy != "" {
+					claims[e.digest] = true
+				}
 			}
 		}
 	}
@@ -355,14 +363,17 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			continue
 		}
 		for _, ref := range []*xdealv1.Ref{b.Names.Claim, b.Names.Dispute} {
-			if ref != nil && claims[ref.Digest] {
+			if ref != nil && asked[ref.Digest] {
 				f.Held["claim_answered"] = Held
 				f.Notes["claim_answered"] = "as " + whose(e.role) + " record states"
 				var values []string
 				for _, s := range b.Statements {
 					values = append(values, s.Value)
 				}
-				f.Notes["attempt_to_resolve"] = "as " + whose(e.role) + " record answers it: " + strings.Join(values, ", ")
+				// The attempt counts only a claim whose sending is recorded.
+				if claims[ref.Digest] {
+					f.Notes["attempt_to_resolve"] = "as " + whose(e.role) + " record answers it: " + strings.Join(values, ", ")
+				}
 			}
 		}
 		if ref := b.Names.CancelRequest; ref != nil && cancels[ref.Digest] {
@@ -381,6 +392,16 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		f.Held["credit_due"] = Unseen
 		f.Notes["credit_due"] = "this deal names no key of the seller's, so no record of theirs can be added"
 		f.Gets["credit_due"] = "the seller's signed word that money is owed back"
+	}
+	// What is added to a sealed record is another record: a return without its
+	// carrier cannot take one.
+	if f.Held["return_made"] == Held && f.Held["return_details"] != Held {
+		f.Held["return_details"] = Unseen
+		f.Why["return_details"] = "the return is recorded without them, and nothing can add them to it"
+	}
+	// Without a key of the seller's, no answer of theirs can arrive.
+	if agreement.Role == xdealv1.RoleBuyer && agreement.CounterpartyKey.V == nil && f.Held["attempt_to_resolve"] != Held {
+		f.Gets["attempt_to_resolve"] = "say it in a claim on this deal, with how you reached the seller"
 	}
 	// The offer is what both sides signed: a date or address it does not
 	// state cannot be added to this deal.

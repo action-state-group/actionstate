@@ -212,6 +212,27 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 			// The other side's answer to the dispute it names.
 			out["answers_dispute"] = st.Names.Dispute.Digest
 		}
+		if st, ok := receivedStatement(info); ok {
+			// What deal statement --answer and --answer-cancel take, and
+			// which of the holder's own records an answer names.
+			claim := st.Names == nil && slices.ContainsFunc(st.Statements, func(it xdealv1.StatementItem) bool { return it.Value == "not_met" })
+			if claim || st.CancelRequest {
+				if d, err := xdealv1.Digest(info.book.Record); err == nil {
+					if claim {
+						out["claim"] = d
+					}
+					if st.CancelRequest {
+						out["cancel_request"] = d
+					}
+				}
+			}
+			if st.Names != nil && st.Names.Claim != nil {
+				out["answers_claim"] = st.Names.Claim.Digest
+			}
+			if st.Names != nil && st.Names.CancelRequest != nil {
+				out["answers_cancel_request"], out["answer"] = st.Names.CancelRequest.Digest, st.Answer
+			}
+		}
 		if info.book != nil && info.kind == xdealv1.TypeRuling {
 			if d, err := xdealv1.Digest(info.book.Record); err == nil {
 				out["ruling"] = d

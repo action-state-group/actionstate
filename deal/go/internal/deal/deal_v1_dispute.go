@@ -125,6 +125,9 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 			if !dealIDPattern.MatchString(dealID) {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters")
 			}
+			if reachedBy != "" && (withdraw || challenge != "" || grounds != "") {
+				return cli.InputError("--reached-by goes with a dispute, not with --withdraw or --challenge")
+			}
 			if challenge != "" || grounds != "" {
 				return runChallenge(c, dealID, strings.TrimSpace(challenge), grounds, out, row != "" || forum != "" || withdraw)
 			}
