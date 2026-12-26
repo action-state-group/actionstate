@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// actionstate#3585: a judgment sealed in a case beside the one a result rests
+// on is shown, never counted. A differing one is said beside the result and in
+// one line under the counts; an agreeing one on the case only. The words are
+// Sherlock's (issuecomment-8102853254): an agreeing judgment is never called
+// confirmed, verified or independent.
+import type { ResultClaim } from "@action-state-group/agent-action-capsule";
+import { otherJudgmentsOf, type OtherJudgment } from "./case-nested.js";
+
+const WORDS: Readonly<Record<string, string>> = {
+  met: "Met",
+  not_met: "Not met",
+  not_evaluable: "Could not decide",
+  out_of_scope: "Out of scope",
+};
+
+const word = (verdict: string): string => WORDS[verdict] ?? verdict;
+
+/** A verdict inside a sentence. */
+const said = (verdict: string): string => word(verdict).toLowerCase();
+
+/** A mock judge keeps its label on every judgment it made. */
+function judgeName(model: string): string {
+  if (model === "") return "a judge it does not name";
+  return /\bmock\b/i.test(model) ? `Mock judge ${model}` : model;
+}
+
+/** `, Nov 3, 2025` for a sealed `day:2025-11-03`; nothing where the report states no day. */
+function onDay(period: string): string {
+  const day = /^day:(\d{4}-\d{2}-\d{2})$/.exec(period)?.[1];
+  if (day === undefined) return "";
+  return `, ${new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(`${day}T00:00:00Z`))}`;
+}
+
+/**
+ * Whether another judgment differs from the claim's result. The one place that
+ * reads the two against each other: whether a difference should also change a
+ * status would be decided here (actionstate#3585; today it never does).
+ */
+function differs(claim: ResultClaim, other: OtherJudgment): boolean {
+  return other.verdict !== claim.verdict;
+}
+
+/** The sentences of one claim: those of the differing judgments, and those of the agreeing ones. */
+export function otherJudgmentSentences(claim: ResultClaim): {
+  readonly differing: readonly string[];
+  readonly agreeing: readonly string[];
+} {
+  const found = otherJudgmentsOf(claim);
+  const differing: string[] = [];
+  const agreeing: string[] = [];
+  for (const other of found?.others ?? []) {
+    const by = `${judgeName(other.judge)}${onDay(other.period)}`;
+    if (differs(claim, other))
+      differing.push(
+        `${word(claim.verdict)}, by ${judgeName(found!.judge)}. Another judgment in these records says ${said(other.verdict)}: ${by}. The count uses the first.`,
+      );
+    else
+      agreeing.push(
+        `Another judgment in these records gives the same result: ${by}.`,
+      );
+  }
+  return { differing, agreeing };
+}
+
+function lines(kind: string, sentences: readonly string[]): HTMLElement[] {
+  return sentences.map((sentence) => {
+    const line = document.createElement("p");
+    line.className = "small";
+    line.dataset.otherJudgment = kind;
+    line.textContent = sentence;
+    return line;
+  });
+}
+
+/** The lines beside a result: the differing judgments only. */
+export function differingJudgmentLines(claim: ResultClaim): HTMLElement[] {
+  return lines("differs", otherJudgmentSentences(claim).differing);
+}
+
+/** The lines on an opened case: every other judgment of the claim's rule. */
+export function caseJudgmentLines(claim: ResultClaim): HTMLElement[] {
+  const { differing, agreeing } = otherJudgmentSentences(claim);
+  return [...lines("differs", differing), ...lines("agrees", agreeing)];
+}
+
+/** The results with a differing judgment, and the line under the counts; undefined when there is none. */
+export function differingJudgmentCount(claims: readonly ResultClaim[]):
+  | {
+      readonly claims: readonly ResultClaim[];
+      readonly line: string;
+    }
+  | undefined {
+  const held = claims.filter(
+    (claim) => otherJudgmentSentences(claim).differing.length > 0,
+  );
+  if (held.length === 0) return undefined;
+  const line =
+    held.length === 1
+      ? "1 result has another judgment in these records that differs. It is counted as the judge this report names decided."
+      : `${held.length} results have another judgment in these records that differs. Each is counted as the judge this report names decided.`;
+  return { claims: held, line };
+}

@@ -1,0 +1,20 @@
+[
+ {
+  "case": "tau2:airline:task-0:trial-0",
+  "rule": "grounded_communication.refunds_match_payment_records",
+  "first": "met",
+  "second": "not_met"
+ },
+ {
+  "case": "tau2:airline:task-0:trial-0",
+  "rule": "policy_compliance.confirmed_before_acting",
+  "first": "not_met",
+  "second": "met"
+ },
+ {
+  "case": "tau2:airline:task-0:trial-0",
+  "rule": "task_resolution.right_change",
+  "first": "met",
+  "second": "met"
+ }
+]

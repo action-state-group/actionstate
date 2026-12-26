@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// @vitest-environment jsdom
+// actionstate#3585: a second judge's verdict sealed in a case is read beside
+// the result it does not change. The fixture is a case set built by
+// test/testdata/second-judge/generate.py (mock judges).
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import {
+  buildResultRoot,
+  buildVerifiedBundleContext,
+  type ResultClaim,
+} from "@action-state-group/agent-action-capsule";
+import {
+  otherJudgments,
+  otherJudgmentsOf,
+  withNestedCases,
+} from "../src/case-nested.js";
+import { resultDocument } from "../src/chart-dataset.js";
+import {
+  caseJudgmentLines,
+  differingJudgmentCount,
+  differingJudgmentLines,
+  otherJudgmentSentences,
+} from "../src/case-other-judgments.js";
+
+type Obj = Record<string, unknown>;
+const read = (name: string): unknown =>
+  JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), `test/testdata/second-judge/${name}`),
+      "utf8",
+    ),
+  );
+const sealed = read("judgments.json") as {
+  rule: string;
+  first: string;
+  second: string;
+}[];
+const SECOND = "second-test-judge";
+
+describe("a second judgment sealed in a case", () => {
+  let claims: readonly ResultClaim[];
+  beforeAll(async () => {
+    const bundle = read("case-set.json") as Obj;
+    const context = await buildVerifiedBundleContext(bundle);
+    const root = await buildResultRoot(context);
+    // As the page does: the Result document states each claim's judge pin.
+    const out = await withNestedCases(
+      root,
+      bundle,
+      undefined,
+      resultDocument(context, root),
+    );
+    claims = out.claims;
+  });
+  const claimOf = (rule: string): ResultClaim => {
+    const held = claims.filter(
+      (c) => c.requirementRef === rule && otherJudgmentsOf(c) !== undefined,
+    );
+    expect(held).toHaveLength(1);
+    return held[0]!;
+  };
+  const differing = sealed.filter((s) => s.first !== s.second);
+  const agreeing = sealed.filter((s) => s.first === s.second);
+
+  it("has both directions and an agreeing one to read", () => {
+    expect(differing.map((s) => s.first).sort()).toEqual(["met", "not_met"]);
+    expect(agreeing).toHaveLength(1);
+  });
+
+  it("leaves the result by the judge the report names", () => {
+    for (const s of sealed) expect(claimOf(s.rule).verdict).toBe(s.first);
+  });
+
+  it("says a differing judgment beside the result, naming both judges", () => {
+    for (const s of differing) {
+      const [line, ...more] = differingJudgmentLines(claimOf(s.rule));
+      expect(more).toHaveLength(0);
+      const first = s.first === "met" ? "Met" : "Not met";
+      const second = s.second === "met" ? "met" : "not met";
+      expect(line!.textContent).toMatch(
+        new RegExp(
+          `^${first}, by Mock judge .+\\. Another judgment in these records says ${second}: Mock judge ${SECOND}.+, Nov \\d, 2025\\. The count uses the first\\.$`,
+        ),
+      );
+    }
+  });
+
+  it("shows an agreeing judgment on the case only, and never as a check", () => {
+    const claim = claimOf(agreeing[0]!.rule);
+    expect(differingJudgmentLines(claim)).toHaveLength(0);
+    const [line] = caseJudgmentLines(claim);
+    expect(line!.textContent).toMatch(
+      /^Another judgment in these records gives the same result: Mock judge /,
+    );
+    expect(line!.textContent).not.toMatch(/confirmed|verified|independent/i);
+  });
+
+  it("counts only the results with a differing judgment", () => {
+    const found = differingJudgmentCount(claims)!;
+    expect(found.claims).toHaveLength(differing.length);
+    expect(found.line).toBe(
+      "2 results have another judgment in these records that differs. Each is counted as the judge this report names decided.",
+    );
+    const one = differingJudgmentCount([claimOf(differing[0]!.rule)])!;
+    expect(one.line).toMatch(/^1 result has another judgment /);
+  });
+
+  it("says nothing where a case holds one judgment", () => {
+    const lone = claims.filter((c) => otherJudgmentsOf(c) === undefined);
+    expect(lone.length).toBeGreaterThan(0);
+    for (const c of lone)
+      expect(otherJudgmentSentences(c)).toEqual({
+        differing: [],
+        agreeing: [],
+      });
+    expect(differingJudgmentCount(lone)).toBeUndefined();
+  });
+
+  it("never reads a recomputed report as a second judge, pinned or not", () => {
+    const own = [
+      "a",
+      { verdict: "met", judge_pin: { model_id: "one" } },
+    ] as const;
+    const code = [
+      "b",
+      {
+        verdict: "not_met",
+        judge_pin: { model_id: "two" },
+        epistemic_type: "recomputed_determination",
+      },
+    ] as const;
+    expect(otherJudgments([own, code], own, { tier: "judged" }).others).toEqual(
+      [],
+    );
+  });
+
+  it("lists each of several other judgments", () => {
+    const report = (verdict: string, model: string) => ({
+      verdict,
+      judge_pin: { model_id: model },
+      period: "day:2025-11-03",
+    });
+    const own = ["a", report("met", "one")] as const;
+    const found = otherJudgments(
+      [
+        ["c", report("not_evaluable", "three")],
+        own,
+        ["b", report("not_met", "two")],
+      ],
+      own,
+      { tier: "judged" },
+    );
+    expect(found.judge).toBe("one");
+    expect(found.others.map((o) => [o.judge, o.verdict])).toEqual([
+      ["two", "not_met"],
+      ["three", "not_evaluable"],
+    ]);
+  });
+});
