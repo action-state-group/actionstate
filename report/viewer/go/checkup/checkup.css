@@ -128,7 +128,7 @@
 .ck dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--aac-lit-surface,#fff);font-size:12.5px}
 .ck dl.prov dt{color:var(--slate);font-weight:600}
 .ck dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
-@media (max-width:760px){.ck dl.pf,.ck dl.prov{grid-template-columns:1fr}.ck .chat li.turn{max-width:100%}.ck .conv-h{grid-template-columns:1fr auto}.ck .conv-h .cmodel{display:none}.ck details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}.ck details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}.ck .conv.session .conv-h .cid{white-space:nowrap}.ck .conv.session .conv-h .pill{white-space:normal}}
+@media (max-width:760px){.ck dl.pf,.ck dl.prov{grid-template-columns:1fr}.ck .chat li.turn{max-width:100%}.ck .conv-h{grid-template-columns:1fr auto}.ck .conv-h .cmodel{display:none}.ck details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}.ck details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]){grid-template-columns:1em auto 1fr auto}.ck details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}.ck .conv.session .conv-h .cid{white-space:nowrap}.ck .conv.session .conv-h .pill{white-space:normal}}
 
 .ck{--inset:clamp(20px,5vw,56px)}
 .ck .front-card{background:var(--aac-lit-surface,#fff);max-width:1080px;margin:0 auto 16px;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset)}
