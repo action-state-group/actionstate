@@ -38,16 +38,7 @@ func shelfFile(p cli.Profile) string {
 }
 
 // isWindowedStore reports whether the profile's store is a windowed shelf.
-func isWindowedStore(p cli.Profile) (bool, error) {
-	_, err := os.Stat(shelfFile(p))
-	switch {
-	case err == nil:
-		return true, nil
-	case errors.Is(err, os.ErrNotExist):
-		return false, nil
-	}
-	return false, err
-}
+func isWindowedStore(p cli.Profile) (bool, error) { return pathExists(shelfFile(p)) }
 
 // noticeOut is where store init prints the window it fixed: the core's
 // store init owns the command's output, so the notice goes to stderr.
