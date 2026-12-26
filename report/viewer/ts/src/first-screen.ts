@@ -254,13 +254,18 @@ export function foldBehind(
   });
 }
 
-// The page's header is styled as a direct child of the report root; behind the
-// fold it is one level down, so those rules are said again for it.
-const HEADER = '> header[data-presentation="header"]';
-const FOLDED_HEADER_CSS = CORE_STRIP_CSS.split("\n")
-  .filter((line) => line.includes(HEADER))
-  .map((line) =>
-    line.replaceAll(HEADER, `> .cv-first-fold > .cv-first-body ${HEADER}`),
+// The page's header and its first region are styled as direct children of the
+// report root; behind the fold they are one level down, so those rules are said
+// again for them.
+const ROOT_CHILDREN = [
+  '> header[data-presentation="header"]',
+  '> :is([data-region="L0"], [data-region="L0-strip"])',
+];
+const FOLDED_ROOT_CSS = CORE_STRIP_CSS.split("\n")
+  .flatMap((line) =>
+    ROOT_CHILDREN.filter((child) => line.includes(child)).map((child) =>
+      line.replaceAll(child, `> .cv-first-fold > .cv-first-body ${child}`),
+    ),
   )
   .join("\n");
 
@@ -333,5 +338,5 @@ export const FIRST_SCREEN_CSS = `
 .cv-first,.cv-first-fold{box-sizing:border-box;}
 .cv-first-body>header[data-presentation="header"]{margin:28px 0 14px;}
 @media print{.cv-first-fold[data-first-fold="full"]::details-content{content-visibility:visible;display:block;}.cv-first-print{display:block;}.cv-first-print button{display:none;}}
-${FOLDED_HEADER_CSS}
+${FOLDED_ROOT_CSS}
 `;
