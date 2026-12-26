@@ -412,8 +412,9 @@ func PaymentCheck(in PaymentInput) (PaymentResult, error) {
 	// this profile does not define: it is not checked, and the payment's
 	// own legs are, so a refund never hides a mismatch in the payment it
 	// follows (evidencebook#722).
+	otherTerms := otherTermsRefunds(in.Legs, sent.CapsuleID)
 	for _, l := range legs {
-		if l.refund && !superseded[l.read.Digest] && !reversesOtherTerms(in.Legs, l.read, sent.CapsuleID) {
+		if l.refund && !superseded[l.read.Digest] && !otherTerms[l.read.Digest] {
 			out.NotChecked = append(out.NotChecked, l.read.Digest)
 		}
 	}
@@ -478,22 +479,33 @@ func PaymentCheck(in PaymentInput) (PaymentResult, error) {
 	return out, nil
 }
 
-// reversesOtherTerms says refund reverses a record of its signer's, among
-// legs, that does not answer the terms leg terms: no row lists such a refund,
-// and a verifier refuses one listed (actionstate#3473).
-func reversesOtherTerms(legs [][]byte, refund BookRead, terms string) bool {
-	body, ok := bodyOf[SettleBody](refund.Record.Body)
-	if !ok || body == nil || body.Reverses == nil {
-		return false
-	}
+// otherTermsRefunds are the record digests of the refunds among legs that
+// reverse a record of their signer's, among legs, that does not answer the
+// terms leg terms: no row lists such a refund, and a verifier refuses one
+// listed (actionstate#3473). Each pair is read once.
+func otherTermsRefunds(legs [][]byte, terms string) map[string]bool {
+	outside := map[string]bool{} // signer key and record digest
+	var refunds []BookRead
 	for _, raw := range legs {
 		read, err := VerifyBook(raw)
-		if err != nil || read.Digest != body.Reverses.Digest || read.KeyID != refund.KeyID {
+		if err != nil {
 			continue
 		}
-		return termsRefOf(raw) != terms
+		if termsRefOf(raw) != terms {
+			outside[read.KeyID+"/"+read.Digest] = true
+		}
+		if body, ok := bodyOf[SettleBody](read.Record.Body); ok && body != nil && body.Reverses != nil {
+			refunds = append(refunds, read)
+		}
 	}
-	return false
+	out := map[string]bool{}
+	for _, r := range refunds {
+		body, _ := bodyOf[SettleBody](r.Record.Body)
+		if outside[r.KeyID+"/"+body.Reverses.Digest] {
+			out[r.Digest] = true
+		}
+	}
+	return out
 }
 
 // decodeRecord is a pair's Capsule as AAC's verifier reads it, numbers kept

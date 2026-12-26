@@ -289,10 +289,11 @@ pub fn payment_check(input: &PaymentInput) -> Result<PaymentResult, Error> {
     // this profile does not define: it is not checked, and the payment's
     // own legs are, so a refund never hides a mismatch in the payment it
     // follows (evidencebook#722).
+    let other_terms = other_terms_refunds(&input.legs, &sent.capsule_id);
     out.not_checked = legs
         .iter()
         .filter(|l| l.refund && !superseded.contains(&l.read.digest))
-        .filter(|l| !reverses_other_terms(&input.legs, &l.read, &sent.capsule_id))
+        .filter(|l| !other_terms.contains(&l.read.digest))
         .map(|l| l.read.digest.clone())
         .collect();
     let mut capsules = vec![Value::Object(offer_record)];
@@ -414,27 +415,32 @@ fn ml_dsa_key(key_id: &str) -> Option<cosekey::Key> {
     })
 }
 
-/// Whether `refund` reverses a record of its signer's, among `legs`, that does
-/// not answer the terms leg `terms`: no row lists such a refund, and a
-/// verifier refuses one listed (actionstate#3473; Go `reversesOtherTerms`).
-fn reverses_other_terms(legs: &[Vec<u8>], refund: &BookRead, terms: &str) -> bool {
-    let Body::Settle(body) = &refund.record.body else {
-        return false;
-    };
-    let Some(reverses) = &body.reverses else {
-        return false;
-    };
+/// The record digests of the refunds among `legs` that reverse a record of
+/// their signer's, among `legs`, that does not answer the terms leg `terms`:
+/// no row lists such a refund, and a verifier refuses one listed
+/// (actionstate#3473; Go `otherTermsRefunds`). Each pair is read once.
+fn other_terms_refunds(legs: &[Vec<u8>], terms: &str) -> HashSet<String> {
+    let mut outside: HashSet<(String, String)> = HashSet::new(); // signer key and record digest
+    let mut refunds: Vec<(String, String, String)> = Vec::new(); // key, refund, reversed
     for raw in legs {
         let Ok(read) = verify_book(raw) else {
             continue;
         };
-        if read.digest != reverses.digest || read.key_id != refund.key_id {
-            continue;
-        }
         let member = serde_json::from_slice::<Value>(raw)
             .ok()
             .and_then(|pair| member_of(pair.get("record")?.get(SETTLEMENT_MEMBER)?));
-        return member.map(|m| m.terms_ref).unwrap_or_default() != terms;
+        if member.map(|m| m.terms_ref).unwrap_or_default() != terms {
+            outside.insert((read.key_id.clone(), read.digest.clone()));
+        }
+        if let Body::Settle(body) = &read.record.body {
+            if let Some(reverses) = &body.reverses {
+                refunds.push((read.key_id, read.digest, reverses.digest.clone()));
+            }
+        }
     }
-    false
+    refunds
+        .into_iter()
+        .filter(|(key, _, reversed)| outside.contains(&(key.clone(), reversed.clone())))
+        .map(|(_, refund, _)| refund)
+        .collect()
 }
