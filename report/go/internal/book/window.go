@@ -17,7 +17,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	"github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
@@ -242,20 +241,7 @@ func windowedShelfForReading(ctx context.Context, p cli.Profile) (*evidencebook.
 	if err != nil {
 		return nil, err
 	}
-	_, scratchKey, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		return nil, err
-	}
-	signer, err := evidencebook.NewEd25519Signer(scratchKey)
-	if err != nil {
-		return nil, err
-	}
-	cfg := windowedConfig(p, signer, scratchKey, noOriginals{profile: p.Name}, bookNow, policy)
-	if cfg.RecordIdentity, err = recordkey.Identity(p.Connection.Database, true); err != nil {
-		return nil, err
-	}
-	shelf, err := evidencebook.OpenSQLiteShelf(ctx, cfg)
-	return shelf, bookError(err)
+	return windowedShelfAt(ctx, p, policy, shelfFile(p))
 }
 
 // listWindowedBook is `cll list` on a windowed store: the newest window's
