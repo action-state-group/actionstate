@@ -58,8 +58,8 @@ func TestDealSample(t *testing.T) {
 		name  string
 		wants []string
 	}{
-		{"pay", []string{"PASSED", "$30 at Lamp Shop (lamp.example) for a desk lamp: within the sample's limit of $50", "met   r02-ordinary-purchase", "already paid it once", "a shop you have not paid before also asks", "That limit is the sample's, not yours."}},
-		{"over-limit", []string{"NEEDS APPROVAL", "$60 at Lamp Shop (lamp.example) for a desk lamp: over the sample's limit of $50", "That limit is the sample's, not yours.", "asks  r05-spending-limits#per_purchase: over the sample's $50 per-order limit"}},
+		{"pay", []string{"PASSED", "$30 at Lamp Shop (lamp.example) for a desk lamp: within the sample's limit of $50", "  ok   this seller has been paid before\n", "has one earlier payment to it", "a shop you have not paid before does need approval", "That limit is the sample's, not yours."}},
+		{"over-limit", []string{"NEEDS APPROVAL", "$60 at Lamp Shop (lamp.example) for a desk lamp: over the sample's limit of $50", "That limit is the sample's, not yours.", "  needs approval   over the sample's $50 per-order limit\n"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			out, err := invoke(t, "", "deal", "sample", c.name)
@@ -67,7 +67,7 @@ func TestDealSample(t *testing.T) {
 			for _, want := range c.wants {
 				assert.Contains(t, out, want)
 			}
-			assert.Contains(t, out, "Checked by the Terms Pack asg/everyday/0.3.8.")
+			assert.Contains(t, out, "Checked against the Everyday Terms Pack, a ready-made set of spending rules (asg/everyday/0.3.8).")
 			assert.True(t, strings.HasSuffix(out, "This was a sample. Nothing was bought or recorded.\n"), out)
 			assert.NotContains(t, out, "Could not tell")
 			// Nothing reads as the reader's own payment or limit.
@@ -84,7 +84,7 @@ func TestDealSampleClosing(t *testing.T) {
 	assert.Empty(t, sampleClosing("darwin", "arm64", true))
 	assert.Contains(t, sampleClosing("linux", "amd64", false), "until you run the install.\nInstall: https://actionstate.ai/install")
 	for _, p := range [][2]string{{"linux", "arm64"}, {"darwin", "arm64"}} {
-		assert.Contains(t, sampleClosing(p[0], p[1], false), "not checked on this computer yet", p)
+		assert.Contains(t, sampleClosing(p[0], p[1], false), "does not run this check on its own payments on this computer yet", p)
 	}
 }
 

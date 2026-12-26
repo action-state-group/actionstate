@@ -139,7 +139,7 @@ func sampleClosing(goos, goarch string, installed bool) string {
 	case goos == "linux" && goarch == "amd64":
 		return "This sample ran the check. Your agent's own payments are not checked until you run the install.\nInstall: " + sampleInstallURL
 	}
-	return "This sample ran the check. Your agent's own payments are not checked on this computer yet: the install that connects the check to an agent is for Linux x86_64 only today."
+	return "This sample ran the check. Your agent does not run this check on its own payments on this computer yet: the install that makes it do so is for Linux x86_64 only today."
 }
 
 type sampleChecked struct {
@@ -349,7 +349,7 @@ func sampleText(amount int, checked sampleChecked, closing string) (string, erro
 		result = "NEEDS APPROVAL"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "DEMO SAMPLE: no payment is made. Checked by the Terms Pack %s.\n\n", r.RulesetID)
+	fmt.Fprintf(&b, "DEMO SAMPLE: no payment is made. Checked against the Everyday Terms Pack, a ready-made set of spending rules (%s).\n\n", r.RulesetID)
 	side := "within"
 	if want == "pause" {
 		side = "over"
@@ -363,18 +363,18 @@ func sampleText(amount int, checked sampleChecked, closing string) (string, erro
 			if why == "" {
 				why = f.ID
 			}
-			fmt.Fprintf(&b, "  met   %s: %s\n", f.ID, why)
+			fmt.Fprintf(&b, "  ok   %s\n", why)
 		case "fail":
 			reason := f.Reason
 			if f.ID == samplePerOrderRule {
 				// The pack's words say "the limit you set"; this one is the sample's.
 				reason = fmt.Sprintf("over the sample's $%d per-order limit", sampleLimit/100)
 			}
-			fmt.Fprintf(&b, "  asks  %s: %s\n", f.ID, reason)
+			fmt.Fprintf(&b, "  needs approval   %s\n", reason)
 		}
 	}
 	if want == "pass" {
-		b.WriteString("\nThe shop did not make the check ask, because the sample history already paid it once. A first payment to a shop you have not paid before also asks.\n")
+		b.WriteString("\nThis shop needed no approval, because the sample's history has one earlier payment to it. A first payment to a shop you have not paid before does need approval.\n")
 	}
 	if closing != "" {
 		fmt.Fprintf(&b, "\n%s\n", closing)
