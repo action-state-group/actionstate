@@ -2,6 +2,7 @@ package admission
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -520,6 +521,20 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 		received := in.Card.Received()
 		d.CardReceived = &received
 	}
+	// The rows are read once, before the deal is placed in a tier: an amount
+	// lift (profile section 4.1) raises a tier's ceiling on what they read.
+	all := map[string]RowResult{}
+	for _, r := range p.Rows {
+		all[r.ID] = readRow(r, in, p.Accept, p.TrustRoots)
+		if rr := all[r.ID]; failed[r.ID] && rr.Result != Fail {
+			// A failure forced from the other pack's copy has no earned
+			// history to hold the deal up; a copy that failed on its own
+			// keeps what its own history earned.
+			rr.Result, rr.earned = Fail, nil
+			all[r.ID] = rr
+		}
+	}
+	p, amountLifts := liftCeilings(p, all)
 	top := len(p.Tiers) - 1
 
 	dealTier, aboveTier, missing := 0, false, false
@@ -559,14 +574,7 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 	read := map[string]RowResult{}
 	for _, r := range p.Rows {
 		if r.From <= dealTier {
-			read[r.ID] = readRow(r, in, p.Accept, p.TrustRoots)
-			if rr := read[r.ID]; failed[r.ID] && rr.Result != Fail {
-				// A failure forced from the other pack's copy has no earned
-				// history to hold the deal up; a copy that failed on its own
-				// keeps what its own history earned.
-				rr.Result, rr.earned = Fail, nil
-				read[r.ID] = rr
-			}
+			read[r.ID] = all[r.ID]
 		}
 	}
 	lifted, liftRows := liftedRows(p, read, dealTier, aboveTier)
@@ -577,7 +585,7 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 		}
 		res := read[r.ID]
 		res.Effect = "none"
-		if liftRows[r.ID] {
+		if liftRows[r.ID] || amountLifts[r.ID] {
 			res.Effect = "lift"
 		}
 		switch {
@@ -697,6 +705,39 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 	return decide(LIMIT, SourceRows, admitted)
 }
 
+// liftCeilings applies the amount lifts (admission pack profile v0 section
+// 4.1). A lift takes effect when its row and every card row from a tier at or
+// below its tier pass; a row that is not_read passes nothing, so no card, or
+// one that does not verify, lifts nothing. It returns p with those tiers'
+// ceilings raised (p itself when none took effect) and the rows that lifted.
+func liftCeilings(p *Pack, read map[string]RowResult) (*Pack, map[string]bool) {
+	var tiers []Tier
+	liftRows := map[string]bool{}
+	for _, r := range p.Rows {
+		if r.Lift == nil || r.Lift.MaxDecade == nil {
+			continue
+		}
+		if slices.ContainsFunc(p.Rows, func(c Row) bool {
+			return c.Source == SourceCard && c.From <= r.Lift.Tier && read[c.ID].Result != Pass
+		}) {
+			continue
+		}
+		if tiers == nil {
+			tiers = slices.Clone(p.Tiers)
+		}
+		decades := maps.Clone(tiers[r.Lift.Tier].MaxDecade)
+		maps.Copy(decades, r.Lift.MaxDecade)
+		tiers[r.Lift.Tier].MaxDecade = decades
+		liftRows[r.ID] = true
+	}
+	if tiers == nil {
+		return p, liftRows
+	}
+	q := *p
+	q.Tiers = tiers
+	return &q, liftRows
+}
+
 // liftedRows applies the own-settled lift (admission pack profile v0 section
 // 4.1) to a deal. It returns the card rows the lift treats as passed and the
 // lifting rows that took effect. A lift applies only to a deal at or below
@@ -710,7 +751,7 @@ func liftedRows(p *Pack, read map[string]RowResult, dealTier int, aboveTier bool
 		return
 	}
 	for _, r := range p.Rows {
-		if r.Lift == nil || r.From > dealTier || dealTier > r.Lift.Tier || read[r.ID].Result != Pass {
+		if r.Lift == nil || r.Lift.MaxDecade != nil || r.From > dealTier || dealTier > r.Lift.Tier || read[r.ID].Result != Pass {
 			continue
 		}
 		blocked := false

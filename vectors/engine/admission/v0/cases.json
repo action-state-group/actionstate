@@ -7592,6 +7592,337 @@
     "tier": "T0",
     "block_sha256": "e7f071ef7430990b71f62c95313feb64a3b1fc080f209457f4e56df1885fcc5b"
    }
+  },
+  {
+   "case": "cl-within-own-ceiling-goes",
+   "pack": "packs/card-lift.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "500",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 0,
+       "open": 0,
+       "for": 0,
+       "against": 0,
+       "split": 0,
+       "no_finding": 0,
+       "withdrawn": 0
+      }
+     }
+    },
+    "operator": {
+     "deny_listed": false,
+     "allow_listed": true
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "9434f362f98a4727081842aff3b4d628a1140ec047e8eb87bcec73e5bf3297d4"
+   }
+  },
+  {
+   "case": "cl-within-lifted-ceiling-goes-at-the-lifted-tier",
+   "pack": "packs/card-lift.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "5000",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 0,
+       "open": 0,
+       "for": 0,
+       "against": 0,
+       "split": 0,
+       "no_finding": 0,
+       "withdrawn": 0
+      }
+     }
+    },
+    "operator": {
+     "deny_listed": false,
+     "allow_listed": true
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "226a555a2965554abe1d33f0ba60f39b96f0f1ac733b9c43d4ba8e7299d22102"
+   }
+  },
+  {
+   "case": "cl-above-lifted-ceiling-is-the-next-tier",
+   "pack": "packs/card-lift.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 0,
+       "open": 0,
+       "for": 0,
+       "against": 0,
+       "split": 0,
+       "no_finding": 0,
+       "withdrawn": 0
+      }
+     }
+    },
+    "operator": {
+     "deny_listed": false,
+     "allow_listed": true
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2",
+    "block_sha256": "349f85c232e542107c817d9f9b33c7a3c25d1b36971a7b40f3c2d693d900543d"
+   }
+  },
+  {
+   "case": "cl-above-every-tier-limits",
+   "pack": "packs/card-lift.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "500000",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 0,
+       "open": 0,
+       "for": 0,
+       "against": 0,
+       "split": 0,
+       "no_finding": 0,
+       "withdrawn": 0
+      }
+     }
+    },
+    "operator": {
+     "deny_listed": false,
+     "allow_listed": true
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "above_tier",
+    "tier": "T2",
+    "block_sha256": "cd277f9b280aea434d91f6ce311f3061ff560a7db7ac0a149cc0e9b2917d81a0"
+   }
+  },
+  {
+   "case": "cl-no-card-is-not-lifted",
+   "pack": "packs/card-lift.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "5000",
+    "currency": "USD",
+    "card": {},
+    "operator": {
+     "deny_listed": false,
+     "allow_listed": true
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "5fd99fe578d965d4172c4a9d8a882c443ef2aac8343345cc428adcc5dade20e0"
+   }
+  },
+  {
+   "case": "cl-unverified-card-is-not-lifted",
+   "pack": "packs/card-lift.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "5000",
+    "currency": "USD",
+    "card": {
+     "state": "unverifiable",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 0,
+       "open": 0,
+       "for": 0,
+       "against": 0,
+       "split": 0,
+       "no_finding": 0,
+       "withdrawn": 0
+      }
+     }
+    },
+    "operator": {
+     "deny_listed": false,
+     "allow_listed": true
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "7b3f7a1296393af8bfb8d04bb76632139c815054bc55a1ccff7c341eddafbc1e"
+   }
+  },
+  {
+   "case": "cl-failing-lift-row-is-not-lifted",
+   "pack": "packs/card-lift.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "5000",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 2,
+       "open": 0,
+       "for": 1,
+       "against": 1,
+       "split": 0,
+       "no_finding": 0,
+       "withdrawn": 0
+      }
+     }
+    },
+    "operator": {
+     "deny_listed": false,
+     "allow_listed": true
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "adeb0125754024d2036631d585144b8b47540932a12f32c29e94da6340ec84fe"
+   }
+  },
+  {
+   "case": "cl-failing-record-card-row-is-not-lifted",
+   "pack": "packs/card-lift.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "5000",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 2,
+       "open": 2,
+       "for": 0,
+       "against": 0,
+       "split": 0,
+       "no_finding": 0,
+       "withdrawn": 0
+      }
+     }
+    },
+    "operator": {
+     "deny_listed": false,
+     "allow_listed": true
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T2",
+    "block_sha256": "350b0cdd70e9d956e09301f7ae0d57c67986fee6df28a6cfd974c0a859e86204"
+   }
+  },
+  {
+   "case": "cl-no-raised-tally-is-not-lifted",
+   "pack": "packs/card-lift.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "5000",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z"
+    },
+    "operator": {
+     "deny_listed": false,
+     "allow_listed": true
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "dffc862628f0d87ed32e48eff414f518812b18507149b9dc3bef8369248be51e"
+   }
   }
  ]
 }

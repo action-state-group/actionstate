@@ -141,20 +141,27 @@ type Row struct {
 	// no tier. A received card whose row reads not_read still limits
 	// (evidencebook#1715).
 	NoCardUnread bool
-	// Lift is the own-settled lift this row carries (profile section 4.1), or
-	// nil. Only an own.settled row that is record only carries one.
+	// Lift is the lift this row carries (profile section 4.1), or nil: the
+	// own-settled lift on an own.settled row that is record only, or the
+	// amount lift on a card row.
 	Lift *Lift
 }
 
-// Lift is a row's own-settled lift (admission pack profile v0 section 4.1):
-// when the row passes, no row named in UnlessFail fails and the counterparty
-// served no card, a deal up to tier Tier is not limited by its card rows.
+// Lift is a row's lift (admission pack profile v0 section 4.1), in one of two
+// forms. The own-settled lift (MaxDecade nil): when the row passes, no row
+// named in UnlessFail fails and the counterparty served no card, a deal up to
+// tier Tier is not limited by its card rows. The amount lift (MaxDecade set):
+// when the row and every card row from a tier at or below Tier pass, tier
+// Tier's ceiling in each named band unit is the decade given.
 type Lift struct {
-	// Tier is the index of the highest tier the lift applies to.
+	// Tier is the index of the highest tier the own-settled lift applies to,
+	// or of the tier whose ceiling the amount lift raises.
 	Tier int
 	// UnlessFail are the ids of the own_history rows whose failure blocks
-	// the lift.
+	// the own-settled lift.
 	UnlessFail []string
+	// MaxDecade is the amount lift's ceiling per band unit.
+	MaxDecade map[string]int
 }
 
 // sourceFile is pack-definition.json: the pack source as evidencebook-skills'
@@ -210,8 +217,9 @@ type sourceFile struct {
 		// Lift is written only on a lifting row, so a pack without one
 		// keeps the bytes it compiled to before the lift existed.
 		Lift *struct {
-			Tier       string   `json:"tier"`
-			UnlessFail []string `json:"unless_fail"`
+			Tier       string         `json:"tier"`
+			UnlessFail []string       `json:"unless_fail"`
+			MaxDecade  map[string]int `json:"max_decade"`
 		} `json:"lift"`
 	} `json:"rows"`
 }
@@ -517,7 +525,7 @@ func Load(src []byte) (*Pack, error) {
 			row.NoCardUnread = *r.OnUnread == NoCard
 		}
 		if r.Lift != nil {
-			lift := &Lift{UnlessFail: r.Lift.UnlessFail}
+			lift := &Lift{UnlessFail: r.Lift.UnlessFail, MaxDecade: r.Lift.MaxDecade}
 			switch idx, ok := tierIndex[r.Lift.Tier]; {
 			case !ok:
 				bad("%s: lift.tier %q is not a tier", where, r.Lift.Tier)
@@ -526,12 +534,20 @@ func Load(src []byte) (*Pack, error) {
 			default:
 				lift.Tier = idx
 			}
-			// A lifting row decides nothing itself and rests on our own book.
-			if r.Check != "own.settled" {
-				bad("%s: only an own.settled row may lift", where)
-			}
-			if row.OnFail != Record {
-				bad("%s: a lifting row decides nothing itself, so its on_fail must be record", where)
+			switch {
+			case r.Lift.MaxDecade == nil:
+				// The own-settled lift decides nothing itself and rests on
+				// our own book.
+				if r.Check != "own.settled" {
+					bad("%s: only an own.settled row may lift", where)
+				}
+				if row.OnFail != Record {
+					bad("%s: a lifting row decides nothing itself, so its on_fail must be record", where)
+				}
+			case r.Source != SourceCard:
+				bad("%s: only a card row may lift max_decade", where)
+			case r.Lift.UnlessFail != nil:
+				bad("%s: a lift takes unless_fail or max_decade, not both", where)
 			}
 			row.Lift = lift
 		}
@@ -616,7 +632,7 @@ var (
 	railKeys   = []string{"id", "digest"}
 	rowKeys    = []string{"id", "statement", "source", "check", "params", "from", "on_fail", "on_unread", "ask", "lift"}
 	askKeys    = []string{"derivation"}
-	liftKeys   = []string{"tier", "unless_fail"}
+	liftKeys   = []string{"tier", "unless_fail", "max_decade"}
 )
 
 // exactKeys refuses a member name that is not exactly one the format names.
@@ -700,6 +716,43 @@ func noNulls(src []byte) error {
 	}
 }
 
+// lintCeilings checks an amount lift's decades (profile section 4.1): each
+// raises the ceiling its tier names, stays under the next tier that names the
+// unit, and only one row lifts a tier's unit.
+func lintCeilings(p *Pack, r Row, lifting map[string]string, bad func(string, ...any)) {
+	where := fmt.Sprintf("row %s", r.ID)
+	tier := p.Tiers[r.Lift.Tier]
+	if len(r.Lift.MaxDecade) == 0 {
+		bad("%s: lift.max_decade must name at least one band unit", where)
+	}
+	for _, band := range sortedKeys(r.Lift.MaxDecade) {
+		d := r.Lift.MaxDecade[band]
+		own, named := tier.MaxDecade[band]
+		switch {
+		case !named:
+			bad("%s: lift.max_decade.%s: tier %s does not name %s", where, band, tier.ID, band)
+			continue
+		case d < -decadeMax || d > decadeMax:
+			bad("%s: lift.max_decade.%s %d must be from %d to %d", where, band, d, -decadeMax, decadeMax)
+		case d <= own:
+			bad("%s: lift.max_decade.%s %d does not rise above tier %s's own decade (%d), so it lifts nothing", where, band, d, tier.ID, own)
+		}
+		for _, next := range p.Tiers[r.Lift.Tier+1:] {
+			if ceil, has := next.MaxDecade[band]; has {
+				if d >= ceil {
+					bad("%s: lift.max_decade.%s %d is not below tier %s's decade (%d): a lift by decade stays under the next tier", where, band, d, next.ID, ceil)
+				}
+				break
+			}
+		}
+		key := tier.ID + " " + band
+		if other, taken := lifting[key]; taken {
+			bad("%s: row %s already lifts tier %s in %s", where, other, tier.ID, band)
+		}
+		lifting[key] = r.ID
+	}
+}
+
 // lintLifts checks what a lift names across rows (profile section 4.1): each
 // unless_fail is a distinct other own_history row read at or below the lift
 // tier, so the lift rests on our own book and every named row is read where
@@ -723,12 +776,17 @@ func lintLifts(p *Pack, bad func(string, ...any)) {
 			verifiedFrom = r.From
 		}
 	}
+	lifting := map[string]string{}
 	for _, r := range p.Rows {
 		if r.Lift == nil {
 			continue
 		}
 		where := fmt.Sprintf("row %s", r.ID)
-		if len(r.Lift.UnlessFail) == 0 {
+		amount := r.Lift.MaxDecade != nil
+		if amount && r.Source == SourceCard && r.Lift.Tier < len(p.Tiers) {
+			lintCeilings(p, r, lifting, bad)
+		}
+		if !amount && len(r.Lift.UnlessFail) == 0 {
 			bad("%s: lift.unless_fail must be a non-empty list", where)
 		}
 		seen := map[string]bool{}

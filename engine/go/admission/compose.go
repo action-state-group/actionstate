@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/action-state-group/actionstate/engine/go/canon"
 )
@@ -219,6 +220,17 @@ func ceilingOf(p *Pack, d Decision, currency string) (int, bool) {
 		// so it is below any ceiling another pack names (an empty tier,
 		// evidencebook#1715).
 		return noCeiling, true
+	}
+	// An amount lift that took effect raised the tier's ceiling: its row
+	// reads "lift" in the decision.
+	for _, r := range p.Rows {
+		if r.Lift == nil || r.Lift.Tier != i {
+			continue
+		}
+		up, has := r.Lift.MaxDecade[d.Band.Currency]
+		if has && slices.ContainsFunc(d.Rows, func(rr RowResult) bool { return rr.Row == r.ID && rr.Effect == "lift" }) {
+			c = up
+		}
 	}
 	return c - u.Scale, true
 }

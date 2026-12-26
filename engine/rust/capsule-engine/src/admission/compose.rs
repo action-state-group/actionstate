@@ -189,7 +189,16 @@ fn ceiling(p: &Pack, d: &Decision, currency: &str) -> Option<i64> {
     // A tier that does not name the band holds no amount in it (profile §3),
     // so it is below any ceiling another pack names (an empty tier,
     // evidencebook#1715).
-    Some(p.tiers[i].max_decade.get(&band.currency).map_or(NO_CEILING, |c| c - unit.scale))
+    let Some(mut c) = p.tiers[i].max_decade.get(&band.currency).copied() else { return Some(NO_CEILING) };
+    // An amount lift that took effect raised the tier's ceiling: its row
+    // reads "lift" in the decision.
+    for r in &p.rows {
+        let up = r.lift.as_ref().filter(|l| l.tier == i).and_then(|l| l.max_decade.as_ref()?.get(&band.currency));
+        if let Some(up) = up.filter(|_| d.rows.iter().any(|x| x.row == r.id && x.effect == Effect::Lift)) {
+            c = *up;
+        }
+    }
+    Some(c - unit.scale)
 }
 
 /// The ceiling of a tier that holds no amount of the deal's band: below

@@ -1515,5 +1515,149 @@
   "issues": [
    "capsule-engine: admission pack asg/admission_baseline/1.4.0: rows[0] (claims-raised-test): only a card.disputes_against row may carry on_unread record"
   ]
+ },
+ {
+  "name": "card lift: not above its own decade",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    lift: {tier: T1, max_decade: {USD: 3}}\n",
+    "    lift: {tier: T1, max_decade: {USD: 2}}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_card_lift_test/0.1.0: row claims-lost: lift.max_decade.USD 2 does not rise above tier T1's own decade (2), so it lifts nothing"
+  ]
+ },
+ {
+  "name": "card lift: reaches the next tier",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    lift: {tier: T1, max_decade: {USD: 3}}\n",
+    "    lift: {tier: T1, max_decade: {USD: 4}}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_card_lift_test/0.1.0: row claims-lost: lift.max_decade.USD 4 is not below tier T2's decade (4): a lift by decade stays under the next tier"
+  ]
+ },
+ {
+  "name": "card lift: a unit the tier does not name",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    lift: {tier: T1, max_decade: {USD: 3}}\n",
+    "    lift: {tier: T1, max_decade: {EUR: 3}}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_card_lift_test/0.1.0: row claims-lost: lift.max_decade.EUR: tier T1 does not name EUR"
+  ]
+ },
+ {
+  "name": "card lift: a decade out of bounds",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    lift: {tier: T1, max_decade: {USD: 3}}\n",
+    "    lift: {tier: T2, max_decade: {USD: 100000}}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_card_lift_test/0.1.0: row claims-lost: lift.max_decade.USD 100000 must be from -60 to 60"
+  ]
+ },
+ {
+  "name": "card lift: empty max_decade",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    lift: {tier: T1, max_decade: {USD: 3}}\n",
+    "    lift: {tier: T1, max_decade: {}}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_card_lift_test/0.1.0: row claims-lost: lift.max_decade must name at least one band unit"
+  ]
+ },
+ {
+  "name": "card lift: max_decade not a mapping",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    lift: {tier: T1, max_decade: {USD: 3}}\n",
+    "    lift: {tier: T1, max_decade: 3}\n"
+   ]
+  ],
+  "issues": [
+   "rows['claims-lost'].lift.max_decade must map band units to integers"
+  ]
+ },
+ {
+  "name": "card lift: both forms",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    lift: {tier: T1, max_decade: {USD: 3}}\n",
+    "    lift: {tier: T1, max_decade: {USD: 3}, unless_fail: [deny-list]}\n"
+   ]
+  ],
+  "issues": [
+   "rows['claims-lost'].lift must be exactly {tier: <tier>, max_decade: {<band>: <decade>}}"
+  ]
+ },
+ {
+  "name": "card lift: two rows lift one tier",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n",
+    "    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_card_lift_test/0.1.0: row claims-open: row claims-lost already lifts tier T1 in USD"
+  ]
+ },
+ {
+  "name": "card lift: a row that is not a card row",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    lift: {tier: T1, max_decade: {USD: 3}}\n",
+    ""
+   ],
+   [
+    "    check: operator.not_deny_listed\n",
+    "    check: operator.not_deny_listed\n    lift: {tier: T1, max_decade: {USD: 3}}\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_card_lift_test/0.1.0: rows[0] (deny-list): only a card row may lift max_decade"
+  ]
+ },
+ {
+  "name": "card lift: no card.verified row",
+  "pack": "admission-baseline",
+  "source": "# A test admission pack for the amount lift on a card row (profile section\n# 4.1, actionstate#3586). Every number is a placeholder.\npack_id: asg/admission_card_lift_test/0.1.0\npack_version: 0.1.0\nscope:\n  kind: admission\nsource: actionstate#3586\noutcomes: [\"GO\", \"LIMIT\", \"NO\"]\nmissing: \"LIMIT\"\naccept:\n  USD: {band: USD, scale: 0}\ntiers:\n  - id: T0\n    max_decade: {USD: 0}\n  - id: T1\n    max_decade: {USD: 2}\n  - id: T2\n    max_decade: {USD: 4}\nbudget:\n  max_asks: 0\n  deadline_s: 3600\ntrust_roots:\n  controllers: []\n  witnesses: []\n  judges: []\nrows:\n  - id: deny-list\n    statement: The counterparty is not on the operator's deny list.\n    source: operator\n    check: operator.not_deny_listed\n    from: T0\n    on_fail: \"NO\"\n  - id: card-verified\n    statement: The counterparty's History card verifies.\n    source: card\n    check: card.verified\n    from: T1\n    on_fail: \"LIMIT\"\n  - id: claims-lost\n    statement: The counterparty lost none of the claims it raised.\n    source: card\n    check: card.claims_raised_against\n    params: {max: 0}\n    from: T1\n    on_fail: \"LIMIT\"\n    lift: {tier: T1, max_decade: {USD: 3}}\n  - id: claims-open\n    statement: The counterparty has at most one claim of its own still open.\n    source: card\n    check: card.claims_raised_open\n    params: {max: 1}\n    from: T1\n    on_fail: \"record\"\n  - id: allow-listed\n    statement: The counterparty is on the operator's allow list.\n    source: operator\n    check: operator.allow_listed\n    from: T2\n    on_fail: \"LIMIT\"\n",
+  "edits": [
+   [
+    "    check: card.verified\n",
+    "    check: card.witnessed\n"
+   ]
+  ],
+  "issues": [
+   "capsule-engine: admission pack asg/admission_card_lift_test/0.1.0: row claims-lost: a lift needs a card.verified row read from the lowest tier any card row is read from"
+  ]
  }
 ]

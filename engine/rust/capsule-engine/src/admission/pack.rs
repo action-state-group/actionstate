@@ -206,19 +206,33 @@ pub(crate) struct Row {
     /// that was not received is recorded and lowers no tier; a received card
     /// whose row reads not_read still limits (evidencebook#1715).
     pub(crate) no_card_unread: bool,
-    /// The own-settled lift this row carries (profile section 4.1).
+    /// The lift this row carries (profile section 4.1): own-settled, or an
+    /// amount lift on a card row.
     pub(crate) lift: Option<Lift>,
 }
 
-/// pack.go Lift: a row's own-settled lift. When the row passes, no row in
-/// `unless_fail` fails and the counterparty served no card, a deal up to
-/// tier `tier` is not limited by its card rows.
+/// pack.go Lift: a row's lift, in one of two forms. Own-settled (`max_decade`
+/// None): when the row passes, no row in `unless_fail` fails and the
+/// counterparty served no card, a deal up to tier `tier` is not limited by
+/// its card rows. Amount (`max_decade` set): when the row and every card row
+/// from a tier at or below `tier` pass, that tier's ceiling in each named
+/// band unit is the decade given.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Lift {
-    /// The index of the highest tier the lift applies to.
+    /// The index of the highest tier the own-settled lift applies to, or of
+    /// the tier whose ceiling the amount lift raises.
     pub(crate) tier: usize,
     /// The ids of the own_history rows whose failure blocks the lift.
     pub(crate) unless_fail: Vec<String>,
+    /// The amount lift's ceiling per band unit.
+    pub(crate) max_decade: Option<BTreeMap<String, i64>>,
+}
+
+/// pack.go sourceFile's lift as decoded.
+struct RawLift {
+    tier: String,
+    unless_fail: Option<Vec<String>>,
+    max_decade: Option<BTreeMap<String, i64>>,
 }
 
 impl Pack {
@@ -352,8 +366,7 @@ struct RawRow<'a> {
     ask: Option<String>,
     /// on_unread as given, None when absent.
     on_unread: Option<String>,
-    /// The lift as given: its tier id and unless_fail row ids.
-    lift: Option<(String, Vec<String>)>,
+    lift: Option<RawLift>,
 }
 
 /// pack.go rowIDPattern, ^[a-z][a-z0-9_-]*$.
@@ -532,9 +545,16 @@ fn decode(v: &Value) -> Decoded<(SourceFile, Vec<RawRow<'_>>)> {
                 Some(l) => {
                     let mut lf = Struct::of(l, format!("rows[{i}].lift"))?;
                     let tier = lf.string("tier")?;
-                    let unless = strings(lf.get("unless_fail"), &format!("rows[{i}].lift.unless_fail"))?;
+                    let unless_fail = lf
+                        .get("unless_fail")
+                        .map(|v| strings(Some(v), &format!("rows[{i}].lift.unless_fail")))
+                        .transpose()?;
+                    let max_decade = lf
+                        .get("max_decade")
+                        .map(|v| int_map(Some(v), &format!("rows[{i}].lift.max_decade")))
+                        .transpose()?;
                     lf.done()?;
-                    Some((tier, unless))
+                    Some(RawLift { tier, unless_fail, max_decade })
                 }
             },
         };
@@ -872,7 +892,8 @@ fn validate(src: &[u8], f: SourceFile, raw_rows: Vec<RawRow<'_>>) -> Result<Pack
                 bad(format!("{at}: a row with on_unread carries no ask"));
             }
         }
-        let lift = r.lift.as_ref().map(|(tier, unless)| {
+        let lift = r.lift.as_ref().map(|l| {
+            let tier = &l.tier;
             let idx = match tier_index.get(tier) {
                 None => {
                     bad(format!("{at}: lift.tier {tier:?} is not a tier"));
@@ -885,14 +906,21 @@ fn validate(src: &[u8], f: SourceFile, raw_rows: Vec<RawRow<'_>>) -> Result<Pack
                     *idx
                 }
             };
-            // A lifting row decides nothing itself and rests on our own book.
-            if r.check != "own.settled" {
-                bad(format!("{at}: only an own.settled row may lift"));
+            if l.max_decade.is_none() {
+                // The own-settled lift decides nothing itself and rests on
+                // our own book.
+                if r.check != "own.settled" {
+                    bad(format!("{at}: only an own.settled row may lift"));
+                }
+                if on_fail != OnFail::Record {
+                    bad(format!("{at}: a lifting row decides nothing itself, so its on_fail must be record"));
+                }
+            } else if r.source != SOURCE_CARD {
+                bad(format!("{at}: only a card row may lift max_decade"));
+            } else if l.unless_fail.is_some() {
+                bad(format!("{at}: a lift takes unless_fail or max_decade, not both"));
             }
-            if on_fail != OnFail::Record {
-                bad(format!("{at}: a lifting row decides nothing itself, so its on_fail must be record"));
-            }
-            Lift { tier: idx, unless_fail: unless.clone() }
+            Lift { tier: idx, unless_fail: l.unless_fail.clone().unwrap_or_default(), max_decade: l.max_decade.clone() }
         });
         rows.push(Row {
             id: r.id.clone(),
@@ -907,7 +935,7 @@ fn validate(src: &[u8], f: SourceFile, raw_rows: Vec<RawRow<'_>>) -> Result<Pack
             lift,
         });
     }
-    lint_lifts(&rows, &mut bad);
+    lint_lifts(&rows, &tiers, &mut bad);
     if !errs.is_empty() {
         return Err(Error(format!("admission pack {}: {}", f.pack_id, errs.join("\n"))));
     }
@@ -927,18 +955,63 @@ fn validate(src: &[u8], f: SourceFile, raw_rows: Vec<RawRow<'_>>) -> Result<Pack
     })
 }
 
+/// pack.go lintCeilings: each decade of an amount lift raises the ceiling its
+/// tier names, stays under the next tier that names the unit, and only one
+/// row lifts a tier's unit.
+fn lint_ceilings<'a>(
+    r: &'a Row,
+    at_tier: usize,
+    decades: &'a BTreeMap<String, i64>,
+    tiers: &[Tier],
+    lifting: &mut BTreeMap<(usize, &'a str), &'a str>,
+    bad: &mut impl FnMut(String),
+) {
+    let (at, tier) = (format!("row {}", r.id), &tiers[at_tier]);
+    if decades.is_empty() {
+        bad(format!("{at}: lift.max_decade must name at least one band unit"));
+    }
+    for (band, d) in decades {
+        let Some(own) = tier.max_decade.get(band) else {
+            bad(format!("{at}: lift.max_decade.{band}: tier {} does not name {band}", tier.id));
+            continue;
+        };
+        if *d < -DECADE_MAX || *d > DECADE_MAX {
+            bad(format!("{at}: lift.max_decade.{band} {d} must be from {} to {DECADE_MAX}", -DECADE_MAX));
+        } else if d <= own {
+            bad(format!(
+                "{at}: lift.max_decade.{band} {d} does not rise above tier {}'s own decade ({own}), so it lifts nothing",
+                tier.id
+            ));
+        }
+        let next = tiers[at_tier + 1..].iter().find_map(|t| t.max_decade.get(band).map(|c| (&t.id, *c)));
+        if let Some((id, ceil)) = next.filter(|(_, ceil)| d >= ceil) {
+            bad(format!(
+                "{at}: lift.max_decade.{band} {d} is not below tier {id}'s decade ({ceil}): a lift by decade stays under the next tier"
+            ));
+        }
+        if let Some(other) = lifting.insert((at_tier, band.as_str()), r.id.as_str()) {
+            bad(format!("{at}: row {other} already lifts tier {} in {band}", tier.id));
+        }
+    }
+}
+
 /// pack.go lintLifts: what a lift names across rows (profile section 4.1).
 /// Each unless_fail is a distinct other own_history row read at or below the
 /// lift tier, and a card.verified row is read from the lowest tier any card
 /// row is, so a card served and failing verification reads fail, never
 /// not_read, and still limits.
-fn lint_lifts(rows: &[Row], bad: &mut impl FnMut(String)) {
+fn lint_lifts(rows: &[Row], tiers: &[Tier], bad: &mut impl FnMut(String)) {
     let card_from = rows.iter().filter(|r| r.source == "card").map(|r| r.from).min();
     let verified_from = rows.iter().filter(|r| r.source == "card" && r.check == "card.verified").map(|r| r.from).min();
+    let mut lifting: BTreeMap<(usize, &str), &str> = BTreeMap::new();
     for r in rows {
         let Some(lift) = &r.lift else { continue };
         let at = format!("row {}", r.id);
-        if lift.unless_fail.is_empty() {
+        if let Some(decades) = &lift.max_decade {
+            if r.source == SOURCE_CARD && lift.tier < tiers.len() {
+                lint_ceilings(r, lift.tier, decades, tiers, &mut lifting, bad);
+            }
+        } else if lift.unless_fail.is_empty() {
             bad(format!("{at}: lift.unless_fail must be a non-empty list"));
         }
         let mut seen: Vec<&str> = Vec::new();
