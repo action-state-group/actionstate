@@ -357,7 +357,7 @@ def test_a_return_names_the_deals_own_item_not_the_one_asked_about_since(monkeyp
     import desktop_server as ds
     seen = []
     deal = types.SimpleNamespace(deal_id=DEAL, product="laptop-x1-used")
-    s = types.SimpleNamespace(home="h", maya="m", latest=lambda key: deal)
+    s = types.SimpleNamespace(home="h", maya="m", deals=[], latest=lambda key: deal)
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(ds, "_seller_key", lambda name: "sparrow")
     monkeypatch.setattr(ds, "_b_products", {"sparrow": "dock-usb4"})
