@@ -31,8 +31,9 @@ def test_the_page_names_one_full_commit_everywhere():
     assert f"ARD_SKILLS_REF={sha}" in PASTE and f"ARD_EVIDENCEBOOK_REF={sha}" in PASTE and f"/{sha}/examples/ard/setup.sh" in PASTE
 
 
-def test_the_paste_uses_its_own_folders_scenario_b_and_the_simulated_rail():
-    for word in ("ARD_DEMO_DIR=$HOME/ard-solo/demo", "ARD_HOME=$HOME/ard-solo/home", "ARD_ACP_PREFIX=$HOME/ard-solo/demo/acp",
+def test_the_paste_uses_its_own_data_folder_scenario_b_and_the_simulated_rail():
+    # ARD_DEMO_DIR is the default: open-windows.py does not hand it to the windows, which would read ~/ard-demo anyway
+    for word in ("ARD_DEMO_DIR=$HOME/ard-demo ", "ARD_HOME=$HOME/ard-solo-home ", "ARD_ACP_PREFIX=$HOME/ard-demo/acp ",
                  "ARD_SCENARIO=b", "ARD_MAIN_RESOLVED=1"):
         assert word in PASTE
     for command in (r"demo\.py seed", r"open-windows\.py"):

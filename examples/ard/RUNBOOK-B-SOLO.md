@@ -14,8 +14,9 @@ You need a Mac on Apple silicon, Claude Desktop, an internet connection, the Mac
 
 - Whatever is missing of: Homebrew, git, jq, Go, Node.js (with npm), tmux, GNU tar, Python 3.
 - Goose Desktop, in Applications, in the version the demo pins. **A different version already there is replaced.** A running Goose is quit.
-- The demo, in a new folder `~/ard-solo`. Your `~/ard-demo`, if you have one, is not touched.
-- `capsulectl` and its plugins, built from the commit, in `~/.local`. **They replace the ones you have there.** To get the published release back afterwards, run [RUNBOOK.md step 1](RUNBOOK.md#1-set-up-once).
+- The demo, in `~/ard-demo`. **If you already have that folder, its contents are moved to this version.** The demo's data goes in a folder of its own, `~/ard-solo-home`.
+- The demo's Goose windows use their own settings folder, `~/.config/ard-commerce-goose`, shared with any earlier ARD demo on this Mac: its model choice is reused, its other extensions are switched off, and a reset clears the demo's recipe trust there (and removes the demo's old recipe file under `~/.config/goose/recipes`, if present). Opening the windows also puts the demo's folder at the top of Goose's list of recent folders.
+- `capsulectl` and its plugins, built from the commit, in `~/.local`. **They replace the ones you have there.** To get the published release back afterwards, open the Terminal app afresh (quit it first, so none of this page's settings are in it) and run [RUNBOOK.md step 1](RUNBOOK.md#1-set-up-once).
 - If you choose a Claude Code subscription for the windows: Claude Code.
 - While the seller windows are open, they send a routine time-stamp to Action State's witness about once a minute.
 
@@ -25,9 +26,10 @@ You need a Mac on Apple silicon, Claude Desktop, an internet connection, the Mac
 |---|---|---|
 | Each command of the set-up | Claude Desktop, to run it | Read it and allow it |
 | Homebrew is missing | Terminal, for this Mac's password | Type it in Terminal only, never into Claude |
-| Choosing the model | Goose and your AI company, to sign in | Sign in there, never in Claude |
+| Choosing the model | Goose and your AI company, to sign in | Sign in there, never in Claude. With a ChatGPT account, after signing in open Settings, then Models, and pick `gpt-5.6-sol` before typing `hello` |
+| Choosing Claude Code | A browser page, then Terminal may show `Paste code here if prompted >`; macOS may ask to use your Keychain | Paste the code in Terminal; allow the Keychain request |
 | Opening the windows | macOS: Accessibility | System Settings, Privacy & Security, Accessibility: turn on **Claude** |
-| Opening the windows | macOS: Automation | System Settings, Privacy & Security, Automation: under **Claude**, turn on **System Events** and **Goose** |
+| Opening the windows | macOS: Automation | System Settings, Privacy & Security, Automation: under **Claude** (or **Terminal**, for a step you ran there), turn on **System Events** and **Goose** |
 | First time in each Goose window | Goose: Trust and Execute | Click it (step A below) |
 
 These prompts have not yet been seen with Claude Desktop running the commands; if one names another app, turn that app on and write it down.
@@ -43,12 +45,13 @@ Rules:
 - Never ask me for a password, key or token, and never open, print or copy a seed, key or credential file.
 - Type nothing into Goose and click nothing in it. Stop before the first run.
 - Every command starts with these two lines, because each command may run in a new shell:
-export ARD_DEMO_DIR=$HOME/ard-solo/demo ARD_HOME=$HOME/ard-solo/home ARD_ACP_PREFIX=$HOME/ard-solo/demo/acp ARD_SKILLS_REF=80714480ea3c83b1dac308ca853d6371f5819a6d ARD_EVIDENCEBOOK_REF=80714480ea3c83b1dac308ca853d6371f5819a6d ARD_SCENARIO=b
+export ARD_DEMO_DIR=$HOME/ard-demo ARD_HOME=$HOME/ard-solo-home ARD_ACP_PREFIX=$HOME/ard-demo/acp ARD_SKILLS_REF=80714480ea3c83b1dac308ca853d6371f5819a6d ARD_EVIDENCEBOOK_REF=80714480ea3c83b1dac308ca853d6371f5819a6d ARD_SCENARIO=b
 export ARD_EVIDENCEBOOK=$ARD_DEMO_DIR/evidencebook CAPSULECTL_DEAL=$HOME/.local/lib/capsulectl/plugins/capsulectl-deal CAPSULE_ENGINE=$ARD_DEMO_DIR/bin/capsule-engine CAPSULECTL_ACTIONSTATE=$ARD_DEMO_DIR/bin/capsulectl-actionstate ARD_MAIN_RESOLVED=1
 
-0. Tell me that set-up installs whatever is missing of Homebrew, git, jq, Go, Node.js, tmux, GNU tar and Python 3; replaces a Goose Desktop of another version; makes ~/ard-solo; replaces capsulectl and its plugins in ~/.local; and may install Claude Code. Wait for my yes.
+0. Tell me that set-up installs whatever is missing of Homebrew, git, jq, Go, Node.js, tmux, GNU tar and Python 3; replaces a Goose Desktop of another version; moves ~/ard-demo (if there is one) to this version and keeps the demo's data in ~/ard-solo-home; changes the demo's Goose settings in ~/.config/ard-commerce-goose; replaces capsulectl and its plugins in ~/.local; and may install Claude Code. Wait for my yes.
+If ~/ard-solo-home already exists and you did not make it earlier from this page, stop and ask me.
 1. Set up: f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/80714480ea3c83b1dac308ca853d6371f5819a6d/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
-   This takes a while; run it so it cannot time out. If it stops because it needs a person (this Mac's password, or choosing the model: "no answer was typed"), do not answer for me: show me one block with the two export lines and the command above to paste into Terminal, and wait until I say it is done. Then run the command again to confirm; it skips what is done.
+   This takes a while; run it so it cannot time out. If it stops because it needs a person (this Mac's password, or choosing the model: "no answer was typed"), do not answer for me: show me one block with the two export lines and the command above to paste into the Terminal app, and wait until I say it is done. Then run the command again to confirm; it skips what is done.
 2. Quit Goose and reset: osascript -e 'quit app "Goose"'; (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 3. Make the sample history: (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)
 4. Wait until the time step 3 printed ("counts it from ...").
@@ -60,7 +63,9 @@ export ARD_EVIDENCEBOOK=$ARD_DEMO_DIR/evidencebook CAPSULECTL_DEAL=$HOME/.local/
 
 Later, if I ask you to check a step: read what I describe or paste, compare it with the page's Expect lines, and say what differs. Still type nothing into Goose.
 When I say "put the Mac back": run osascript -e 'quit app "Goose"'; (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset --end-of-run)
-then run ps -axo pid=,command= | grep -E "[a]rd-solo/|[a]rd-commerce" and tell me what is left, if anything. Delete ~/ard-solo only if I then say so.
+then, as a command of its own without the two export lines, run:
+ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-solo-home" | grep -Ev "^ *[0-9]+ +-?(/[^ ]*/)?(sh|bash|zsh) -c "
+and tell me what is left, if anything. Delete nothing else.
 ````
 
 **Expect:** four Goose windows in quarters: Tallbrook, the adjudicator, Becket and Sparrow Refurb.
@@ -307,4 +312,4 @@ Ask Tallbrook for its offer on the dock again.
 
 Tell Claude Desktop: `put the Mac back`.
 
-**Expect:** it says the demo's folder was removed and nothing of the demo is left running.
+**Expect:** it says it removed the demo's data folder (`~/ard-solo-home`) and nothing of the demo is left running. The installed demo (`~/ard-demo`), Goose and its settings stay.
