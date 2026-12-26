@@ -409,12 +409,7 @@ def judge(request, cli, model, timeout=DEFAULT_TIMEOUT):
     return checked_answers(call_cli(cli, model, prompt, timeout), clauses, allow)[clause["id"]]
 
 
-def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--cli", required=True, choices=CLIS)
-    ap.add_argument("--model", required=True, help="the model name passed to the CLI, sealed as written")
-    ap.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
-    args = ap.parse_args(argv)
+def run_stdin_judge(handle):
     # run_daily.py ends a judge that overran with SIGKILL, which no handler sees; a SIGTERM (or Ctrl-C)
     # becomes an exception so run_child() kills the CLI's process group first.
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
@@ -424,15 +419,7 @@ def main(argv):
             request = json.loads(raw)
         except json.JSONDecodeError as e:
             raise JudgeError(f"request on stdin is not valid JSON: {e}")
-        if isinstance(request, dict) and request.get("describe") is True:
-            result = {"instruction_template_digest": instruction_template_digest(request.get("mode", "transcript")),
-                      "instruction_template": instruction_template(request.get("mode", "transcript")),
-                      "pinned_model": pinned_model(args.cli, args.model),
-                      "pinned_model_name": f"{args.cli}-cli", "pinned_model_version": args.model}
-        elif isinstance(request, dict) and "clauses" in request:
-            result = {"answers": judge_many(request, args.cli, args.model, args.timeout)}
-        else:
-            result = judge(request, args.cli, args.model, args.timeout)
+        result = handle(request)
     except (KeyError, TypeError, ValueError) as e:
         print(f"malformed judge request: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
@@ -441,6 +428,26 @@ def main(argv):
         return 1
     json.dump(result, sys.stdout)
     return 0
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--cli", required=True, choices=CLIS)
+    ap.add_argument("--model", required=True, help="the model name passed to the CLI, sealed as written")
+    ap.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
+    args = ap.parse_args(argv)
+
+    def handle(request):
+        if isinstance(request, dict) and request.get("describe") is True:
+            return {"instruction_template_digest": instruction_template_digest(request.get("mode", "transcript")),
+                    "instruction_template": instruction_template(request.get("mode", "transcript")),
+                    "pinned_model": pinned_model(args.cli, args.model),
+                    "pinned_model_name": f"{args.cli}-cli", "pinned_model_version": args.model}
+        if isinstance(request, dict) and "clauses" in request:
+            return {"answers": judge_many(request, args.cli, args.model, args.timeout)}
+        return judge(request, args.cli, args.model, args.timeout)
+
+    return run_stdin_judge(handle)
 
 
 if __name__ == "__main__":
