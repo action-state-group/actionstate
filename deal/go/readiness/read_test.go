@@ -227,6 +227,9 @@ func TestReadVerifiesTheFileAndReadsOnlyWhatItCarries(t *testing.T) {
 		assert.Equal(t, Unseen, f.Held["delivery_proof"], c.Name)
 		if c.Name == "adjudicator-copy" {
 			assert.Contains(t, f.Why["expected_date_or_address"], "does not carry the agreed offer")
+			for _, note := range f.Notes {
+				assert.NotContains(t, note, "has no delivery row")
+			}
 		}
 		read[c.Name] = true
 	}
