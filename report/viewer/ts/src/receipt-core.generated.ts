@@ -6012,9 +6012,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // where it can say that nothing has been paid. A deal with another leg recorded as paid says nothing of the kind.
   function paymentFailed(model) {
     var legs = ownLegs(model);
-    // No payment of the copy at all (the other side's legs included) is recorded as settled: a seller's record of the same
-    // payment as settled would make "no completed payment is recorded" false.
-    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled"; });
+    // No record of the buyer's money at all (the other side's legs included) is settled: a seller's record of the same
+    // payment as settled would make "no completed payment is recorded" false. Money the seller paid is another payment.
+    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled" && paidByBuyer(model, s); });
     return !anySettled && legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
   }
   // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
@@ -7873,7 +7873,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   P.paymentNote = function (model) {
     var d = this.d, self = this, seen = [], words = [];
     model.sealed_steps.forEach(function (s) {
-      if (s.leg === null) return;
+      // "The payment" is the buyer's: a refund, or money the seller paid, does not say how it went.
+      if (s.leg === null || s.refund || !paidByBuyer(model, s)) return;
       var leg = vof(s.leg);
       if (seen.indexOf(leg.status) >= 0) return;
       seen.push(leg.status);
@@ -9075,7 +9076,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0cf46144dbe50ee56c2d8ac17ea0cfacc14622f5e60f9b306475548b8781bd95",
+      "script_sha256": "677c8d08b88aa52a8cea9d714c21bcf08e5f4c166c9a1f1a6d722dd4de65401e",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9122,7 +9123,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a2168200d8e814fe8c36f3fdfce93e0c9365abe9aa8bc68930dc16bf1ec44121",
+      "script_sha256": "675b89d73ce1e3b0e1a41671e39d33decf78449da40be3e7518495c728b8fd46",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9168,7 +9169,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a5e8c8c911ac0adb0582ebd5b6962f4c0124d684dca2bfddb9fa282978744bca",
+      "script_sha256": "ca32736ef90551a33561b47aed279c04e959c3ad6bf64492b2bd8b4e260d2591",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9216,7 +9217,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "91a4f9ae62074cf6c570ac074b8e37c9c95428e965b6e7032feaec9599dd94a8",
+      "script_sha256": "23341a1f796eadfc5d04e1c37128733e73422e2105a989155ef939390ddb65aa",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9258,7 +9259,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d530624bb63c1121c0567af4466ea4b426affa850351e67fd44e4e77dd179fee",
+      "script_sha256": "2306ce932cb562afce4d04ce3d4ca88ca4a77544bc7ab30aa501d75e570fd165",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

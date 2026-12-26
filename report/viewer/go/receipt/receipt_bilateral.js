@@ -6008,9 +6008,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // where it can say that nothing has been paid. A deal with another leg recorded as paid says nothing of the kind.
   function paymentFailed(model) {
     var legs = ownLegs(model);
-    // No payment of the copy at all (the other side's legs included) is recorded as settled: a seller's record of the same
-    // payment as settled would make "no completed payment is recorded" false.
-    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled"; });
+    // No record of the buyer's money at all (the other side's legs included) is settled: a seller's record of the same
+    // payment as settled would make "no completed payment is recorded" false. Money the seller paid is another payment.
+    var anySettled = model.sealed_steps.some(function (s) { return s.leg !== null && !s.refund && vof(s.leg).status === "settled" && paidByBuyer(model, s); });
     return !anySettled && legs.length > 0 && legs.every(function (s) { return s.leg.value.status === "failed"; });
   }
   // The terms a failed payment was for, matched by amount as settledTerms matches a settled one; only where every attempt failed.
@@ -7869,7 +7869,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   P.paymentNote = function (model) {
     var d = this.d, self = this, seen = [], words = [];
     model.sealed_steps.forEach(function (s) {
-      if (s.leg === null) return;
+      // "The payment" is the buyer's: a refund, or money the seller paid, does not say how it went.
+      if (s.leg === null || s.refund || !paidByBuyer(model, s)) return;
       var leg = vof(s.leg);
       if (seen.indexOf(leg.status) >= 0) return;
       seen.push(leg.status);

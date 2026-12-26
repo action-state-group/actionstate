@@ -89,12 +89,58 @@ describe("the direction of money", () => {
     },
   );
 
+  const note = (el: HTMLElement) =>
+    el.querySelector('[data-surface="payment-note"]')?.textContent;
+
+  it.each([
+    "owed-only-seller",
+    "owed-only-buyer",
+    "owed-unpaid-seller",
+    "owed-unpaid-buyer",
+  ])(
+    "%s: the closing paragraph does not call a payment settled from the seller's money",
+    async (name) => {
+      const el = await draw(name);
+      expect(note(el) ?? "").not.toMatch(/settled/iu);
+    },
+  );
+
+  it.each(["failed-buyer", "failed-seller"])(
+    "%s: a settled cashback does not hide the purchase's failed payment",
+    async (name) => {
+      const el = await draw(name);
+      expect(headline(el)).toMatch(/payment is recorded as failed/iu);
+      expect(note(el)).toBe(
+        " The payment is recorded as failed; this page checks no payment proof.",
+      );
+    },
+  );
+
+  // Hand-edited page data: a refund the buyer pays needs a seller-paid row first, which is not sealed here.
+  it("a refund never says how the payment went, even one the buyer paid", async () => {
+    const el = await editedDealPage(
+      {
+        name: `${DIR}/sale-buyer`,
+        bundle: () => read(DIR, "sale-buyer.bundle.json"),
+        report: () => read(DIR, "sale-buyer.verify.json"),
+      },
+      (model) => {
+        for (const step of model.sealed_steps as { refund: boolean }[])
+          step.refund = true;
+      },
+    );
+    expect(note(el)).toBeUndefined();
+  });
+
   it("an ordinary sale's page is unchanged, on both copies", async () => {
     const pages = [
       (await draw("sale-buyer")).outerHTML,
       (await draw("sale-seller")).outerHTML,
     ].join("\n");
     if (process.env["UPDATE_GOLDENS"] === "1") writeFileSync(GOLDEN, pages);
-    expect(pages === readFileSync(GOLDEN, "utf8")).toBe(true);
+    // Element ids carry a count of the pages this process drew before.
+    const ids = (text: string) =>
+      text.replace(/cv-checked-records-\d+/gu, "cv-checked-records-N");
+    expect(ids(pages) === ids(readFileSync(GOLDEN, "utf8"))).toBe(true);
   });
 });
