@@ -223,11 +223,19 @@ pairing_sha() {
   jq -er --arg n "$1" --arg o "$2" '[.assets[] | select(.name == $n and .origin == $o)] | if length == 1 then .[0].sha256 else empty end' "$D/pairing.json" \
     || die "release $CAPSULECTL_TAG's pairing.json does not list $1 (from $2) exactly once; nothing was installed"
 }
+# get <url> <file>: download, and once more if it failed: a release download can fail once and pass on the next try.
+# curl's own message, printed each time, names the cause.
+get() {
+  curl -fsSL -o "$2" "$1" && return 0
+  echo "retrying once: $1" >&2
+  curl -fsSL -o "$2" "$1"
+}
+AGAIN="nothing was installed, and running this again is safe"
 # fetch_asset <name> <origin>: download it into $D/dl and hold it to pairing.json's digest
 fetch_asset() {
   local want got
   want=$(pairing_sha "$1" "$2") || exit 1
-  curl -fsSL -o "$D/dl/$1" "$BASE/$1" || die "could not download $1 from $CAPSULECTL_TAG; nothing was installed"
+  get "$BASE/$1" "$D/dl/$1" || die "could not download $1 from $CAPSULECTL_TAG; $AGAIN"
   got=$(sha_of "$D/dl/$1") || die "could not hash $1; nothing was installed"
   [ "$got" = "$want" ] || die "$1: sha256 $got, but pairing.json lists $want; nothing was installed"
 }
@@ -274,12 +282,21 @@ company_put() {
     && cli_plugins_install \
     && book_ok
 }
+scratch_load() {
+  (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; company_put) >/dev/null
+}
+# what capsulectl lists in the scratch HOME after a failed load: the load checks print nothing of their own, and a plugin
+# of the same name in another folder, or one it refuses, shows only here
+scratch_listing() {
+  echo "capsulectl plugin ls, as the trial install saw it:" >&2
+  (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; "$D/bin/capsulectl" plugin ls) >&2 || true
+}
 install_company() {
   local n f seen
   BASE="$ORG/actionstate/releases/download/$CAPSULECTL_TAG"
   mkdir "$D/dl"
-  curl -fsSL -o "$D/pairing.json" "$BASE/pairing.json" || die "could not download pairing.json from $CAPSULECTL_TAG; nothing was installed"
-  curl -fsSL -o "$D/pairing.json.sigstore.json" "$BASE/pairing.json.sigstore.json" || die "could not download pairing.json's signature from $CAPSULECTL_TAG; nothing was installed"
+  get "$BASE/pairing.json" "$D/pairing.json" || die "could not download pairing.json from $CAPSULECTL_TAG; $AGAIN"
+  get "$BASE/pairing.json.sigstore.json" "$D/pairing.json.sigstore.json" || die "could not download pairing.json's signature from $CAPSULECTL_TAG; $AGAIN"
   check_signature
   jq -e --arg tag "$CAPSULECTL_TAG" --arg v "${V#v}" --arg c "$EVIDENCEBOOK_COMMIT" --arg r "$SIGNER_REPO" --arg w "$SIGNER_WORKFLOW" '
     .schema == "actionstate-pairing/1" and .tag == $tag and .company_version == $v and .commit == $c
@@ -313,8 +330,8 @@ install_company() {
   done
   install -m 755 "$D/dl/capsulectl-$CORE_V-$P" "$D/bin/capsulectl"
   # loaded in a scratch HOME first: a release capsulectl does not load leaves the installed one as it was
-  (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; company_put) >/dev/null \
-    || die "capsulectl does not load release $CAPSULECTL_TAG's plugins; nothing was installed"
+  scratch_load || { echo "retrying the plugin load once" >&2; scratch_load; } || { scratch_listing; false; } \
+    || die "capsulectl does not load release $CAPSULECTL_TAG's plugins (the lines above say what it reported); $AGAIN"
   company_put || die "capsulectl does not load release $CAPSULECTL_TAG's plugins just installed (capsulectl plugin ls says why)"
   refused_note
   echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: installed. Not included: deal, actionstate"

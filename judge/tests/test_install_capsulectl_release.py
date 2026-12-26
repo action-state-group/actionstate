@@ -55,6 +55,7 @@ case "$1 ${{2:-}}" in
   "--version "*) echo "capsulectl {CORE} (commit {CORE_SHA})" ;;
   "book --version") echo "capsulectl-book {EB} (commit {EB_SHA})" ;;
   "plugin install")
+    [ ! -f "$STUB/flaky-load" ] || {{ rm "$STUB/flaky-load"; echo "capsulectl: operation failed" >&2; exit 1; }}
     [ ! -x "$3" ] || {{ seen=$("$3" cli-plugin-metadata | jq -r '.core_version // empty'); \\
       [ -z "$seen" ] || [ "$seen" = {CORE} ] || {{ echo "capsulectl: not installed: $(basename "$3") is built for capsulectl $seen but this capsulectl is {CORE}; install the matching release, or pass --allow-version-mismatch" >&2; exit 1; }}; }}
     n=$(basename "$3"); n=$(echo "$n" | sed -E 's/-v[0-9]+[.][0-9]+[.][0-9]+-.*//'); cp "$3" "$P/$n"; chmod +x "$P/$n"
@@ -88,6 +89,13 @@ if [ "$out" = /dev/null ]; then
   if [ -f "$STUB/dl/$rel" ]; then printf 200; else printf 404; fi; exit 0
 fi
 echo "curl $url" >>"$STUB/log"
+# $STUB/flaky names a file whose next download fails, once; $STUB/broken one that always does
+for f in flaky broken; do
+  if [ -f "$STUB/$f" ] && [ "${url##*/}" = "$(cat "$STUB/$f")" ]; then
+    [ "$f" = broken ] || rm "$STUB/$f"
+    echo "curl: (56) Recv failure" >&2; exit 56
+  fi
+done
 cp "$STUB/dl/$rel" "$out" 2>/dev/null || exit 22
 '''
 # gh: signed in unless $STUB/gh-signed-out; one older than 2.68 (no --source-ref) when $STUB/gh-old; verify fails when $STUB/bad-signature
@@ -185,6 +193,24 @@ class CompanyRelease(unittest.TestCase):
         self.assertNotIn("capsulectl/v", log)
         self.assertNotIn("capsule-cli", INSTALL.read_text().split("# --main DIR")[0])
         self.assertIn(f"--source-ref refs/tags/actionstate/{COMPANY} --source-digest {EB_SHA}", log)
+
+    def test_a_download_that_fails_once_is_tried_again(self):
+        (self.stub / "flaky").write_text("pairing.json")
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("curl: (56)", run.stderr)
+        self.assertIn("retrying once", run.stderr)
+
+    def test_a_download_that_keeps_failing_stops_naming_the_cause_and_that_a_rerun_is_safe(self):
+        (self.stub / "broken").write_text(f"capsulectl-judge-{COMPANY}-{P}")
+        self.refused("running this again is safe")
+        self.assertEqual(self.downloads().count(f"capsulectl-judge-{COMPANY}-{P}"), 2)
+
+    def test_a_plugin_load_that_fails_once_is_tried_again(self):
+        (self.stub / "flaky-load").write_text("")
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("retrying the plugin load once", run.stderr)
 
     def test_an_existing_install_is_replaced_in_place_and_its_own_files_are_kept(self):
         keep = self.home / ".config/capsulectl/profile.json"
@@ -293,6 +319,8 @@ class CompanyRelease(unittest.TestCase):
         run = self.run_install()
         self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("does not load release", run.stderr)
+        self.assertIn("plugin ls, as the trial install saw it", run.stderr)
+        self.assertIn(str(self.stub / "shadow"), run.stderr)
 
     def test_a_launcher_capsulectl_refuses_is_never_run(self):
         self.assertEqual(self.run_install().returncode, 0)
