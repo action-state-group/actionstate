@@ -42,7 +42,7 @@ func TestCashIsRefusedAnywhereButABareReceipt(t *testing.T) {
 	h, check := buyerChecked(t, v1LnHash)
 	out := filepath.Join(t.TempDir(), "x.json")
 	for _, extra := range [][]string{{"--payment-ref", "receipt 7"}, {"--payment-ref-network", "base"}, {"--payment-ref-method", "m"}, {"--payment-ref-debtor-agent", "d"}, {"--payment-ref-origin", shop}} {
-		assert.Contains(t, v1Err(t, cashArgs(h.dealID, "100", out, extra...)...), "give --payment-ref-type alone", "%v", extra)
+		assert.Contains(t, v1Err(t, cashArgs(h.dealID, "100", out, extra...)...), "--payment-ref-type goes alone", "%v", extra)
 	}
 	assert.Contains(t, v1Err(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", xdealv1.CashType), "only on what you received")
 	assert.Contains(t, v1Err(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--payment-ref-type", xdealv1.CashType, "--out", out), "only on what you received")

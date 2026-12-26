@@ -73,7 +73,7 @@ func (p paymentRefFlags) member() (map[string]any, error) {
 	}
 	if p.Type == xdealv1.CashType {
 		if p != (paymentRefFlags{Type: p.Type}) {
-			return nil, cli.InputError(xdealv1.CashType + " has no reference and no qualifiers: give --payment-ref-type alone")
+			return nil, cli.InputError(xdealv1.CashType + " has no reference and no qualifiers: --payment-ref-type goes alone")
 		}
 		return map[string]any{"type": p.Type, "value": ""}, nil
 	}
