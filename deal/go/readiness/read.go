@@ -69,7 +69,6 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 	}
 
 	var rows []xdealv1.Row
-	var named map[string]xdealv1.Named
 	var offerDigest, offerKey string
 	if book.Offer != nil {
 		offer, err := xdealv1.VerifySent(book.Offer, nil)
@@ -77,7 +76,7 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 			return Facts{}, err
 		}
 		if body, ok := offer.Record.Body.(*xdealv1.ProposeBody); ok {
-			rows, named = body.TermsRows.Rows, body.TermsRows.Named
+			rows = body.TermsRows.Rows
 			offerDigest, offerKey = offer.Digest, offer.KeyID
 		}
 	}
@@ -141,32 +140,7 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 			}
 		}
 	}
-	f := factsOf(agreement, rows, entries)
-	f.ExpectedDate = f.ExpectedDate || dueNamed(rows, named, entries)
-	return f, nil
-}
-
-// dueNamed says a delivery row's date hangs on a record that is here, so the
-// day it was due is fixed: the named side's record with that mark, made by the
-// latest day the offer allows.
-func dueNamed(rows []xdealv1.Row, named map[string]xdealv1.Named, entries []entry) bool {
-	for _, r := range rows {
-		if r.Kind != xdealv1.RowKindDelivery || r.Due.After == "" {
-			continue
-		}
-		n, ok := named[r.Due.After]
-		latest, err := time.Parse(time.RFC3339, n.Latest)
-		if !ok || err != nil {
-			continue
-		}
-		for _, e := range entries {
-			at, err := time.Parse(time.RFC3339, e.rec.Block.At)
-			if err == nil && e.role == n.Side && !at.After(latest) && slices.Contains(e.rec.Block.Marks, r.Due.After) {
-				return true
-			}
-		}
-	}
-	return false
+	return factsOf(agreement, rows, entries), nil
 }
 
 // markUnread marks every entry the payment check did not run over, when it
