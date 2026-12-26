@@ -294,7 +294,7 @@ describe("what the overview lifts and counts (actionstate#3307)", () => {
       "closure",
     );
     expect(box.querySelector(".cv-over-detail-title")!.textContent).toBe(
-      "What the failed checks of the file look at:",
+      "What the file's failed checks cover:",
     );
 
     const ladder = dom(
@@ -345,7 +345,7 @@ describe("what the overview lifts and counts (actionstate#3307)", () => {
     });
     expect(total(both, "failed")).toBe("3");
     expect(both.querySelector("[data-failed-split]")!.textContent).toBe(
-      "1 of 2 checks failed, plus 2 on this page",
+      "1 of the file's 2 checks failed, and 2 more that this page ran itself",
     );
   });
 
