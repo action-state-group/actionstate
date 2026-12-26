@@ -331,7 +331,8 @@ func TestCanaryRunSealsTheFlowThenTicks(t *testing.T) {
 	// version and skill note among it.
 	dealID := got["deal_id"].(string)
 	types, _ := journalTypes(t, dealID)
-	assert.Equal(t, []string{"intent", "evidence", "check", "verdict"}, types[:4])
+	// The second evidence record is the shop's key file, read when agreeing.
+	assert.Equal(t, []string{"intent", "evidence", "evidence", "check", "verdict"}, types[:5])
 	assert.Contains(t, types, "approval", "the run's answer to the check")
 	withSession(t, func(s *dealSession) {
 		events, err := s.v1Events(t.Context(), dealID)
