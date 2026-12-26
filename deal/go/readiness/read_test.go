@@ -15,7 +15,7 @@ import (
 )
 
 func sealed(role, digest string, body xdealv1.Body) entry {
-	return entry{xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest, role, "settled"}
+	return entry{rec: xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest: digest, role: role, status: "settled"}
 }
 
 var deliveryRows = []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, Due: xdealv1.Date{At: "2026-12-05T00:00:00Z"}}}
@@ -100,7 +100,13 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 	assert.Equal(t, Absent, received.Held["credit_due"], "a leg the seller received on")
 	paidAgain := sealed(buyer, "again", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Supersedes: &xdealv1.Ref{Digest: "pay"}})
 	paidAgain.rec.Block.Seq = 2
-	assert.Equal(t, []string{"lightning"}, read(sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"}), paidAgain).Rails)
+	paid := sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"})
+	paid.replaced = true
+	assert.Equal(t, []string{"lightning"}, read(paid, paidAgain).Rails)
+	// A refund naming the payment in supersedes replaces no payment leg.
+	undo := sealed(buyer, "undo", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{Digest: "pay"}, Supersedes: &xdealv1.Ref{Digest: "pay"}})
+	undo.rec.Block.Seq = 2
+	assert.Equal(t, []string{"card"}, read(sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"}), undo).Rails)
 	returned := factsOf(&xdealv1.AgreeBody{}, deliveryRows, []entry{sealed(buyer, "back",
 		&xdealv1.PerformBody{Act: "return_unused", Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}})})
 	assert.Equal(t, Held, returned.Held["return_made"])

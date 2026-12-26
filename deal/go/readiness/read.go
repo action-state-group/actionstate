@@ -20,6 +20,9 @@ type entry struct {
 	digest string
 	role   string
 	status string // a payment leg's settlement status, "" for any other record
+	// replaced is a payment leg a later payment leg supersedes, as the
+	// payment check reads them.
+	replaced bool
 }
 
 // Read verifies a deal file's sealed report with its x-deal-v1 extension
@@ -52,6 +55,7 @@ func Read(report, ext []byte) (Facts, error) {
 	}
 
 	var rows []xdealv1.Row
+	var offerDigest, offerKey string
 	if x.Book.Offer != nil {
 		offer, err := xdealv1.VerifySent(x.Book.Offer, nil)
 		if err != nil {
@@ -59,6 +63,7 @@ func Read(report, ext []byte) (Facts, error) {
 		}
 		if body, ok := offer.Record.Body.(*xdealv1.ProposeBody); ok {
 			rows = body.TermsRows.Rows
+			offerDigest, offerKey = offer.Digest, offer.KeyID
 		}
 	}
 
@@ -66,8 +71,9 @@ func Read(report, ext []byte) (Facts, error) {
 	if x.Book.Received != nil {
 		pairs = append(pairs, x.Book.Received.Records)
 	}
-	entries := []entry{{first.Record, first.Digest, agreement.Role, ""}}
+	entries := []entry{{rec: first.Record, digest: first.Digest, role: agreement.Role}}
 	seen := map[string]bool{first.Digest: true}
+	var legs [][]byte
 	for _, set := range pairs {
 		for _, id := range slices.Sorted(maps.Keys(set)) {
 			read, err := xdealv1.VerifyBook(set[id])
@@ -81,7 +87,23 @@ func Read(report, ext []byte) (Facts, error) {
 				if err != nil {
 					return Facts{}, err
 				}
-				entries = append(entries, entry{read.Record, read.Digest, role, status})
+				entries = append(entries, entry{rec: read.Record, digest: read.Digest, role: role, status: status})
+				legs = append(legs, set[id])
+			}
+		}
+	}
+	// Which payment leg replaces which is the payment check's reading
+	// (PROFILE section 8). Where it cannot run, none is replaced, so two
+	// rails that disagree read as not recorded.
+	if ids := xdealv1.PaymentRows(xdealv1.TermsRows{Rows: rows}); len(ids) == 1 && agreement.CounterpartyKey.V != nil {
+		acceptor := first.KeyID
+		if acceptor == offerKey {
+			acceptor = *agreement.CounterpartyKey.V
+		}
+		if res, err := xdealv1.PaymentCheck(xdealv1.PaymentInput{Offer: x.Book.Offer, OfferDigest: offerDigest,
+			AcceptorKey: acceptor, Row: ids[0], Legs: legs}); err == nil {
+			for i := range entries {
+				entries[i].replaced = slices.Contains(res.Replaced, entries[i].digest)
 			}
 		}
 	}
@@ -146,7 +168,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			if b.Reverses != nil {
 				continue
 			}
-			if buyer && b.Leg == xdealv1.LegPayer && b.RemedyFor == nil && !replaced[e.digest] {
+			if buyer && b.Leg == xdealv1.LegPayer && b.RemedyFor == nil && !e.replaced {
 				if b.Rail != "" {
 					f.Rails = append(f.Rails, b.Rail)
 				}
@@ -218,8 +240,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	return f
 }
 
-// supersededLegs are the legs a later leg of the same side replaces
-// (PROFILE section 8): another side's record replaces nothing.
+// supersededLegs are the records a later settle record of the same side
+// supersedes, as they count against a refund or remedy leg (PROFILE section
+// 8): another side's record replaces nothing.
 func supersededLegs(entries []entry) map[string]bool {
 	out := map[string]bool{}
 	for _, later := range entries {
