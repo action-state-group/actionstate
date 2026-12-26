@@ -61,6 +61,10 @@ class ListingError(RuntimeError):
     pass
 
 
+#: Who the static listing says serves it.
+HOST = "Action State demo sellers (fictional)"
+
+
 def check_publisher(origin: str, publisher: str) -> str:
     """The origin, without a trailing slash, once it is an https host and ``publisher`` is that host or its parent domain."""
     u = urllib.parse.urlsplit(origin)
@@ -127,7 +131,8 @@ def build(origin: str, publisher: str, sources: dict[str, str] = SOURCES,
         if files.setdefault(f"commitments/{uri}", policy) != policy:
             raise ListingError(f"{name}: another seller names a different policy at {uri}, so one commitment's would not check")
         entries.append(public_entry(name, own, octets, origin, publisher))
-    catalog = json.dumps({"specVersion": "1.0", "entries": entries}, sort_keys=True, indent=2).encode() + b"\n"
+    host = ard.host(HOST, publisher)
+    catalog = json.dumps({"specVersion": "1.0", "host": host, "entries": entries}, sort_keys=True, indent=2).encode() + b"\n"
     for path in CATALOG_FILES:
         files[path] = catalog
     files["robots.txt"] = f"User-agent: *\nAllow: /\nAgentmap: {origin}/{CATALOG_FILES[0]}\n".encode()

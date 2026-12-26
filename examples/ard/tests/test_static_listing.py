@@ -61,6 +61,7 @@ def test_the_tree_holds_the_sellers_own_bytes_under_public_names(sellers):
         assert f"commitments/{uri}" in files
     manifest = json.loads(files[".well-known/ard.json"])
     assert manifest["specVersion"] == "1.0"
+    assert manifest["host"] == {"displayName": "Action State demo sellers (fictional)", "identifier": "did:web:demo.example.ai"}
     alder, kestrel = manifest["entries"]
     assert kestrel["identifier"] == "urn:air:demo.example.ai:print:kestrelwick"
     assert kestrel["displayName"] == "Kestrelwick Badge Works (fictional ARD demo seller)"
@@ -141,3 +142,8 @@ def test_two_sellers_naming_one_policy_address_with_different_policies_are_refus
         sellers[source + ard.WELL_KNOWN] = json.dumps(entry).encode()
     with pytest.raises(listing.ListingError, match="different policy"):
         built(sellers)
+
+
+def test_a_sellers_own_catalog_names_it_as_host(sellers):
+    own = json.loads(sellers["https://kestrel.invalid" + ard.WELL_KNOWN])
+    assert own["host"] == {"displayName": "Kestrel Print", "identifier": "did:web:kestrel.test"}
