@@ -88,6 +88,9 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 	dealapi.CodeSettleRefunded: {1, func(a []string) string {
 		return "leg " + a[0] + " is already refunded: a later observation of that refund names it with --supersedes, and a failed refund leaves the leg free to refund again"
 	}},
+	dealapi.CodeSettleSecondRefund: {2, func(a []string) string {
+		return "leg " + a[0] + " is already refunded: a later observation of that refund names it with --supersedes. Ask the person: is this another refund of the same payment? Only after their yes, run the call again with --second-refund-after " + a[1]
+	}},
 	dealapi.CodeSettleNegative: {0, func([]string) string {
 		return "--received, --receive-fee and --routing-fee are amounts in minor units and are never negative"
 	}},

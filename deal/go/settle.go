@@ -403,7 +403,12 @@ type SettleIn struct {
 	// repeat of that call returns the leg it sealed. Cash carries no
 	// reference, so without it the same money is not recorded again
 	// (actionstate#3522).
-	SecondAfter          string
+	SecondAfter string
+	// SecondRefundAfter, on a refund received, is the payload digest of the
+	// latest refund of the same leg that did not fail: the person said this
+	// is another refund of the payment, not that one again. A repeat of that
+	// call returns the leg it sealed (actionstate#3591).
+	SecondRefundAfter    string
 	Status               string
 	Received, ReceiveFee int64
 	PaymentRef           json.RawMessage
@@ -629,13 +634,31 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 		}
 	} else if in.SecondAfter != "" {
 		return Acted{}, fieldError("second-payment-after", " goes with a settled cash receipt: another payment type's reference tells its payments apart")
-	} else if seq, err := s.sealedPayeeLike(ctx, a, body, marks, member); err != nil {
-		return Acted{}, err
-	} else if seq > 0 {
-		return s.again(ctx, a.d, seq, a.book[seq-1])
+	} else if in.SecondRefundAfter == "" {
+		if seq, err := s.sealedPayeeLike(ctx, a, body, marks, member); err != nil {
+			return Acted{}, err
+		} else if seq > 0 {
+			acted, err := s.again(ctx, a.d, seq, a.book[seq-1])
+			if err == nil && in.Reverses != "" {
+				err = s.nameStandingRefund(ctx, a, in.Reverses, &acted)
+			}
+			return acted, err
+		}
+	}
+	if in.SecondRefundAfter != "" && (in.Reverses == "" || in.Supersedes != "") {
+		return Acted{}, fieldError("second-refund-after", " goes with a refund you received that is a new one: it takes --reverses and no --supersedes")
 	}
 	if in.Reverses != "" && in.Supersedes == "" {
-		if err := s.payeeRefundTaken(ctx, a, in.Reverses); err != nil {
+		if in.SecondRefundAfter != "" {
+			seq, err := s.refundRecordedAfter(ctx, a, body, marks, member, in.SecondRefundAfter)
+			if err != nil {
+				return Acted{}, err
+			}
+			if seq > 0 {
+				return s.again(ctx, a.d, seq, a.book[seq-1])
+			}
+		}
+		if err := s.payeeRefundTaken(ctx, a, in.Reverses, in.SecondRefundAfter); err != nil {
 			return Acted{}, err
 		}
 	}
@@ -803,26 +826,139 @@ func (s *Store) cashAlready(ctx context.Context, a *actDeal, body xdealv1.Settle
 	return acted, true, err
 }
 
-// payeeRefundTaken refuses a refund received of a leg that is already being
-// refunded: a refund received of the leg's chain (its observations) that, at
-// its latest observation, did not fail. A later observation of that refund
-// names it with Supersedes instead.
-func (s *Store) payeeRefundTaken(ctx context.Context, a *actDeal, target string) error {
+// refundLeg is one refund of a leg: the place of its first observation and
+// the digest of its latest one.
+type refundLeg struct {
+	at     int
+	latest string
+}
+
+// standingRefunds is the refunds of target's payment, in the holder's book,
+// that did not fail at their latest observation, in the order first recorded.
+// side is the leg the holder's refunds are: payee for one received, payer for
+// one paid back.
+func (s *Store) standingRefunds(ctx context.Context, a *actDeal, target, side string) ([]refundLeg, error) {
 	chain := legChain(a.book, target)
-	for _, r := range a.book {
+	var out []refundLeg
+	for i, r := range a.book {
 		b, ok := settleOf(r)
-		if !ok || b.Leg != xdealv1.LegPayee || b.Reverses == nil || !chain[b.Reverses.Digest] {
+		if !ok || b.Leg != side || b.Reverses == nil || b.Supersedes != nil || !chain[b.Reverses.Digest] {
 			continue
 		}
 		d, err := xdealv1.Digest(r)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if failed, err := s.chainFailed(ctx, a.d, a.book, d); err != nil {
-			return err
-		} else if !failed {
-			return coded(CodeSettleRefunded, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again", target)
+			return nil, err
+		} else if failed {
+			continue
+		}
+		latest := d
+		for _, later := range a.book[i+1:] {
+			if b, ok := settleOf(later); ok && b.Supersedes != nil && b.Supersedes.Digest == latest {
+				if latest, err = xdealv1.Digest(later); err != nil {
+					return nil, err
+				}
+			}
+		}
+		out = append(out, refundLeg{at: i, latest: latest})
+	}
+	return out, nil
+}
+
+// CodeSettleSecondRefund: a refund of a leg that a sealed refund already
+// stands for. Args: the leg's digest, and that refund's latest observation,
+// which [SettleIn.SecondRefundAfter] names once the person says this is
+// another one.
+const CodeSettleSecondRefund Code = "settle-second-refund"
+
+// refundTaken refuses a second refund of a leg unless after names the latest
+// refund of it that stands: the person's word that this is another one.
+func refundTaken(standing []refundLeg, target, after string) error {
+	if len(standing) == 0 {
+		if after != "" {
+			return fieldError("second-refund-after", " names no refund of this leg that stands")
+		}
+		return nil
+	}
+	last := standing[len(standing)-1].latest
+	if after == last {
+		return nil
+	}
+	return coded(CodeSettleSecondRefund, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again. Another refund of it names "+last+" in SecondRefundAfter", target, last)
+}
+
+// payeeRefundTaken refuses a refund received of a leg that is already being
+// refunded, unless after says this is another one. A later observation of a
+// refund names it with Supersedes instead.
+func (s *Store) payeeRefundTaken(ctx context.Context, a *actDeal, target, after string) error {
+	standing, err := s.standingRefunds(ctx, a, target, xdealv1.LegPayee)
+	if err != nil {
+		return err
+	}
+	return refundTaken(standing, target, after)
+}
+
+// refundRecordedAfter is the place of the refund an earlier call with the
+// same after sealed: the first refund recorded after the one named that
+// states what this call states. It looks no further than the first that
+// stands, so an older confirmation does not reach a later refund. 0 when
+// there is none.
+func (s *Store) refundRecordedAfter(ctx context.Context, a *actDeal, body xdealv1.SettleBody, marks []string, member json.RawMessage, after string) (int, error) {
+	if body.Reverses == nil {
+		return 0, nil
+	}
+	// after names a refund of this leg's payment, or nothing is repeated.
+	chain := legChain(a.book, body.Reverses.Digest)
+	ofChain := func(r xdealv1.Record) (*xdealv1.SettleBody, bool) {
+		b, ok := settleOf(r)
+		return b, ok && b.Leg == xdealv1.LegPayee && b.Reverses != nil && chain[b.Reverses.Digest]
+	}
+	from := -1
+	for i, r := range a.book {
+		if d, err := xdealv1.Digest(r); err != nil {
+			return 0, err
+		} else if _, refund := ofChain(r); d == after && refund {
+			from = i
 		}
 	}
+	if from < 0 {
+		return 0, nil
+	}
+	for i := from + 1; i < len(a.book); i++ {
+		if b, refund := ofChain(a.book[i]); !refund || b.Supersedes != nil {
+			continue
+		}
+		same, err := sameRecordInput(a.book[i], body, marks, "")
+		if err != nil {
+			return 0, err
+		}
+		held, err := s.SettlementAt(ctx, a.d, i+1)
+		if err != nil {
+			return 0, err
+		}
+		if same && sameButObservedAt(held, member) {
+			return i + 1, nil
+		}
+		d, err := xdealv1.Digest(a.book[i])
+		if err != nil {
+			return 0, err
+		}
+		if failed, err := s.chainFailed(ctx, a.d, a.book, d); err != nil || !failed {
+			return 0, err
+		}
+	}
+	return 0, nil
+}
+
+// nameStandingRefund sets on an answer that repeats a recorded refund the
+// value a call names to record another one.
+func (s *Store) nameStandingRefund(ctx context.Context, a *actDeal, target string, acted *Acted) error {
+	standing, err := s.standingRefunds(ctx, a, target, xdealv1.LegPayee)
+	if err != nil || len(standing) == 0 {
+		return err
+	}
+	acted.RefundAfter = standing[len(standing)-1].latest
 	return nil
 }

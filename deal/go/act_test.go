@@ -622,7 +622,7 @@ func TestSettleRefundReceived(t *testing.T) {
 	second := refund
 	second.Received = 1000
 	_, err = buyer.store.Settle(ctx, dealID, second)
-	assertCoded(t, err, CodeSettleRefunded, paid)
+	assertCoded(t, err, CodeSettleSecondRefund, paid, got.Digest)
 
 	failed := buyer.sealPayerLeg(dealID, LegFailed)
 	refund.Reverses = failed
