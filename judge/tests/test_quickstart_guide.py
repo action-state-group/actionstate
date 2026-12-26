@@ -506,5 +506,29 @@ class DesignReadTest(unittest.TestCase):
         self.assertNotIn("FAIL: eu: Chrome gave no usable read", out)
 
 
+class WriteARule(unittest.TestCase):
+    """examples/quickstart/WRITE-A-RULE.md, whose command blocks the script runs as written (evidencebook#3572)."""
+    PAGE = (ROOT / "examples" / "quickstart" / "WRITE-A-RULE.md").read_text()
+
+    def test_the_script_runs_the_pages_own_blocks(self):
+        self.assertIn('"$REPO/examples/quickstart/WRITE-A-RULE.md" >"$work/write-a-rule.sh"', SCRIPT)
+        self.assertEqual(len(bash_blocks(self.PAGE)), 3, "rule, run, check")
+        self.assertIn("book report check --profile tau2 --page", bash_blocks(self.PAGE)[-1])
+
+    def test_the_runbook_steps_it_sends_a_reader_to_exist(self):
+        steps = re.search(r"Follow steps ([\d, and]+) of the", self.PAGE).group(1)
+        for n in re.findall(r"\d+", steps):
+            self.assertRegex(GUIDE, rf"(?m)^## {n}\. ")
+
+    def test_it_names_every_field_a_condition_may_read(self):
+        sys.path[:0] = [str(ROOT / "judge"), str(ROOT / "compiler")]
+        import report_spec
+        row = report_spec.case_row("c", {"case": {"benchmark": "tau2", "domain": "airline", "task_id": 0, "trial": 0},
+                                         "agent_interaction": {"messages": []}}, "2025-06-05", None)
+        line = next(l for l in self.PAGE.splitlines() if l.startswith("In `assert`"))
+        for field in (k for k in row if not k.startswith("__")):
+            self.assertIn(f"`{field}`", line)
+
+
 if __name__ == "__main__":
     unittest.main()
