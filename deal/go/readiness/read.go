@@ -140,7 +140,12 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 			}
 		}
 	}
-	return factsOf(agreement, rows, entries), nil
+	f := factsOf(agreement, rows, entries)
+	// Some copies leave the offer out: its terms are then unknown, not empty.
+	if offerDigest == "" && f.Held["expected_date_or_address"] != Held {
+		f.Why["expected_date_or_address"] = "this copy does not carry the agreed offer, so its delivery date or address cannot be read"
+	}
+	return f, nil
 }
 
 // markUnread marks every entry the payment check did not run over, when it
