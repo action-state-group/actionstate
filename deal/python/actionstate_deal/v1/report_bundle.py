@@ -355,14 +355,15 @@ def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list, side_of: dict
             if paid is None or paid["reverses"] is not None or paid["remedy_for"] is not None:
                 raise _bad(refusal)
             ref = terms_ref(leg.record_id)
-            # A payment leg of the signer under the refund's terms is carried:
-            # the one it reverses, or a later observation of it.
-            paid_under = any(
+            # The reversed leg is under the refund's terms, or a payment leg
+            # under them replaces an earlier observation of its payment.
+            replaced_under = any(
                 c.record.record_type == TYPE_SETTLE and c.record.body["reverses"] is None
-                and c.record.body["remedy_for"] is None and c.key_id == leg.key_id and c.log_id == leg.log_id
+                and c.record.body["remedy_for"] is None and c.record.body["supersedes"] is not None
+                and c.key_id == leg.key_id and c.log_id == leg.log_id
                 and terms_ref(c.record_id) == ref
                 for c in carried.values())
-            if ref == "" or not paid_under:
+            if ref == "" or (ref != terms_ref(target.record_id) and not replaced_under):
                 raise _bad(refusal)
 
 

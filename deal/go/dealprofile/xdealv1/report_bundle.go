@@ -634,7 +634,7 @@ func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]Bo
 			if !ok || paid == nil || paid.Reverses != nil || paid.RemedyFor != nil {
 				return bad
 			}
-			if ref := termsRefOf(pairs[leg.RecordID]); ref == "" || !paidUnder(pairs, carried, leg, ref) {
+			if ref := termsRefOf(pairs[leg.RecordID]); ref == "" || (ref != termsRefOf(pairs[target.RecordID]) && !replacedUnder(pairs, carried, leg, ref)) {
 				return bad
 			}
 		}
@@ -665,12 +665,13 @@ func isNamedRecord(leg BookRead, carried map[string]BookRead, rows []ReportRow, 
 	})
 }
 
-// paidUnder says the copy carries a payment leg of refund's signer answering
-// the terms leg ref: the one it reverses, or a later observation of it.
-func paidUnder(pairs map[string]json.RawMessage, carried map[string]BookRead, refund BookRead, ref string) bool {
+// replacedUnder says the copy carries a payment leg of refund's signer under
+// the terms leg ref that replaces an earlier one: the reversed leg may then be
+// an earlier observation of its payment, whatever terms that one names.
+func replacedUnder(pairs map[string]json.RawMessage, carried map[string]BookRead, refund BookRead, ref string) bool {
 	for _, leg := range carried {
 		body, ok := bodyOf[SettleBody](leg.Record.Body)
-		if ok && body != nil && body.Reverses == nil && body.RemedyFor == nil &&
+		if ok && body != nil && body.Reverses == nil && body.RemedyFor == nil && body.Supersedes != nil &&
 			leg.KeyID == refund.KeyID && leg.LogID == refund.LogID && termsRefOf(pairs[leg.RecordID]) == ref {
 			return true
 		}

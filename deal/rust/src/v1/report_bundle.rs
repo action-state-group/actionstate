@@ -603,7 +603,7 @@ fn verify_unchecked_legs(
                     leg.record_id, reverses.digest
                 ))
             };
-            let Some((target, _)) = carried.get(&reverses.digest) else {
+            let Some((target, paid_ref)) = carried.get(&reverses.digest) else {
                 return Err(refused());
             };
             if target.key_id != leg.key_id || target.log_id != leg.log_id {
@@ -613,15 +613,15 @@ fn verify_unchecked_legs(
                 Body::Settle(t) if t.reverses.is_none() && t.remedy_for.is_none() => {}
                 _ => return Err(refused()),
             }
-            // A payment leg of the signer under the refund's terms is carried:
-            // the one it reverses, or a later observation of it.
-            let paid_under = carried.values().any(|(c, c_ref)| {
-                matches!(&c.record.body, Body::Settle(s) if s.reverses.is_none() && s.remedy_for.is_none())
+            // The reversed leg is under the refund's terms, or a payment leg
+            // under them replaces an earlier observation of its payment.
+            let replaced_under = carried.values().any(|(c, c_ref)| {
+                matches!(&c.record.body, Body::Settle(s) if s.reverses.is_none() && s.remedy_for.is_none() && s.supersedes.is_some())
                     && c.key_id == leg.key_id
                     && c.log_id == leg.log_id
                     && c_ref == terms_ref
             });
-            if terms_ref.is_empty() || !paid_under {
+            if terms_ref.is_empty() || (terms_ref != paid_ref && !replaced_under) {
                 return Err(refused());
             }
         }

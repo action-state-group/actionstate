@@ -549,6 +549,10 @@ func uncheckedLegs(b StatusBooks, rb RowBooks, held map[string]recRef, res Payme
 			if !ok || older.book != ref.book {
 				break
 			}
+			// Only a payment leg replaces, or is replaced (PaymentCheck).
+			if o, ok := bodyOf[SettleBody](at(older).Body); !ok || o == nil || o.Reverses != nil || o.RemedyFor != nil {
+				break
+			}
 			ref = older
 		}
 	}

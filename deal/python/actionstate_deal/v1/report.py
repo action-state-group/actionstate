@@ -278,6 +278,10 @@ def _unchecked_legs(b: _Books, held: dict[str, tuple[str, int]], over: list[str]
             older = held.get(body["supersedes"]["digest"])
             if older is None or older[0] != ref[0]:
                 break
+            # Only a payment leg replaces, or is replaced (PaymentCheck).
+            replaced = body_of(older)
+            if replaced is None or replaced["reverses"] is not None or replaced["remedy_for"] is not None:
+                break
             ref = older
     out: list[tuple[str, int]] = []
     for d in not_checked:

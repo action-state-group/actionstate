@@ -532,7 +532,11 @@ fn unchecked_legs(
             let older = settle(rf)
                 .and_then(|s| s.supersedes.as_ref())
                 .and_then(|r| held.get(&r.digest));
-            let Some(&older) = older.filter(|o| o.book == rf.book) else {
+            // Only a payment leg replaces, or is replaced (PaymentCheck).
+            let Some(&older) = older.filter(|o| {
+                o.book == rf.book
+                    && settle(**o).is_some_and(|s| s.reverses.is_none() && s.remedy_for.is_none())
+            }) else {
                 break;
             };
             rf = older;
