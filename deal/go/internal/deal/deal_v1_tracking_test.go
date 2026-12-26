@@ -49,8 +49,9 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 }
 
 func TestOnlyARecordsOwnTrackingNumberCounts(t *testing.T) {
-	record := []byte(`{"body":{"act":"return_unused","tracking":"R1"}}`)
+	record := []byte(`{"body":{"act":"return_unused","tracking":"R1"},"x-deal-v1":{"record_type":"perform"}}`)
 	assert.True(t, holdsTracking(map[string]any{"payloads": []any{base64.RawURLEncoding.EncodeToString(record)}}))
-	// An offer's own term of that name is no number.
+	// An offer's own term of that name is no number, however it is nested.
+	assert.False(t, holdsTracking(map[string]any{"owed": map[string]any{"body": map[string]any{"act": "ship", "tracking": "required"}}}))
 	assert.False(t, holdsTracking(map[string]any{"owed": map[string]any{"tracking": "required"}}))
 }

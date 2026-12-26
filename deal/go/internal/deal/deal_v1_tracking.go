@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"slices"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 )
@@ -32,15 +33,16 @@ func v1GateTracking(c *cobra.Command, data []byte) error {
 }
 
 // holdsTracking is whether v holds a perform record that states a tracking
-// number: a "body" with its act and a "tracking" value. A bundle carries its
+// number. A bundle carries its
 // records' payloads as base64url, so a string that decodes to JSON is read
 // too. A member of that name anywhere else is someone's own word.
 func holdsTracking(v any) bool {
 	switch t := v.(type) {
 	case map[string]any:
-		if body, ok := t["body"].(map[string]any); ok {
-			act, _ := body["act"].(string)
-			if number, _ := body["tracking"].(string); act != "" && number != "" {
+		// A record is known by its profile block, not by the names in it.
+		if block, ok := t[xdealv1.Profile].(map[string]any); ok && block["record_type"] == xdealv1.TypePerform {
+			body, _ := t["body"].(map[string]any)
+			if number, _ := body["tracking"].(string); number != "" {
 				return true
 			}
 		}
