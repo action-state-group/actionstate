@@ -661,7 +661,7 @@ A viewer release `X` is `ts/vX`, then `go/vX` on the `main` commit that ships
 the page runtime built at `ts/vX`, so the Go tag can come later than the npm
 tag: check the tags for the newest of each. The page runtime states `X`. Go consumers pin `go/vX`, npm consumers pin `X`; both carry the
 same runtime. The `go/vX` GitHub Release also carries the runtime, its SHA-256
-and the hashes of the styles it inserts, with a build provenance attestation. [RELEASING.md](RELEASING.md) says how each is released
+and the hashes of the styles it inserts, with a build provenance attestation. [RELEASING.md](../../RELEASING.md#the-viewers-packages) says how each is released
 and pinned.
 
 ## Boundary

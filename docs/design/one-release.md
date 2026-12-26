@@ -282,8 +282,8 @@ that ships with the release itself, and the signer identity in it.
 The root `RELEASING.md` becomes the one file. Five files carry release text today
 (`git ls-files '*RELEASING.md'`). `engine/RELEASING.md` and `plugin/go/RELEASING.md` fold in as
 sections (the core pin and cut steps, the Go checks, the engine's verify step) and are deleted.
-`report/viewer/RELEASING.md` describes the viewer's old two-step flow and its inactive workflows:
-its still-true parts fold in and it is deleted with the workflows it describes.
+`report/viewer/RELEASING.md`'s parts that are still true are folded in (The viewer's packages, actionstate#3316) and
+the file is deleted.
 `capsule-cli/docs/RELEASING.md` is in the tree by the capsule-cli import (module-paths.md §1:
 "mid-import by #1917") and describes capsule-cli's own releases, so it stays until that import
 and capsule-cli's retirement land; this note does not change it. The references
