@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
-	"github.com/action-state-group/actionstate/internal/plugin/resultplugin"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -228,25 +227,9 @@ func checkTermsFiles(c *cobra.Command, checkPath string, copies, partyKeyFlags [
 	case len(keys) == 0:
 		return cli.InputError("--party-key is required: the keys you hold for each party, SIGNER:CHECKPOINT")
 	}
-	raw, err := cli.ReadInput(checkPath)
+	doc, result, err := readReconcileResult(checkPath, report)
 	if err != nil {
 		return err
-	}
-	doc, err := resultplugin.DecodeResult(raw)
-	if err != nil {
-		return err
-	}
-	var result evidencebook.DealReconcileResult
-	if err = json.Unmarshal(raw, &result); err != nil || len(result.Claims) == 0 {
-		return report(termsCheckDiffers, "the Result holds no reconcile claims")
-	}
-	for _, claim := range result.Claims {
-		if claim.ContractRef != evidencebook.DealReconcileContractRef {
-			return report(termsCheckDiffers, "claim "+claim.ID+" is not under "+evidencebook.DealReconcileContractRef)
-		}
-		if claim.Reconcile.Peer != result.Claims[0].Reconcile.Peer || claim.Reconcile.Period != result.Claims[0].Reconcile.Period {
-			return report(termsCheckDiffers, "the claims name different peers or periods")
-		}
 	}
 	if len(copies) == 1 {
 		referee = "one copy cannot show that both sides named the same referee"
