@@ -199,7 +199,7 @@ const referenceGet = "the refund's reference from your payment provider, and rec
 // factsOf is the field table Sherlock accepted (actionstate#3420,
 // issuecomment-8084475558): where it is not plain, a fact is not held.
 func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) Facts {
-	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}}
+	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}, Unwritten: map[string]bool{}}
 	// Nothing a deal file carries can hold these today: each is a gap in the
 	// format (a statement says a row and met or not, no words; a carrier's
 	// confirmation and an authentication result have no record). The two
@@ -359,7 +359,15 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_details", "claim_answered"} {
 		if f.Held[fact] != Held {
 			f.Held[fact] = Unseen
+			f.Unwritten[fact] = true
 		}
+	}
+	// A record from the seller is read only under the key the agreement
+	// names: without one, nothing they say can reach this deal.
+	if agreement.Role == xdealv1.RoleBuyer && agreement.CounterpartyKey.V == nil && f.Held["credit_due"] != Held {
+		f.Held["credit_due"] = Unseen
+		f.Notes["credit_due"] = "this deal names no key of the seller's, so no record of theirs can be added"
+		f.Gets["credit_due"] = "the seller's signed word that money is owed back"
 	}
 	// The offer is what both sides signed: a date or address it does not
 	// state cannot be added to this deal.
@@ -371,7 +379,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	if agreement.Role == xdealv1.RoleBuyer && len(delivery) == 0 && f.Held["date_received"] != Held {
 		f.Held["date_received"] = Unseen
 		f.Notes["date_received"] = "this record has no field for it yet: the offer has no delivery row"
-		f.Gets["date_received"] = "your own record of the day it arrived"
+		f.Gets["date_received"] = "your own record of the day it arrived, or, if it never did, the date you expected it"
 	}
 	return f
 }

@@ -8,6 +8,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -85,7 +86,12 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	bare := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil, nil)
 	assert.Equal(t, Unseen, bare.Held["expected_date_or_address"])
 	assert.Equal(t, Unseen, bare.Held["date_received"])
-	assert.Equal(t, "your own record of the day it arrived", bare.Gets["date_received"])
+	assert.Equal(t, "your own record of the day it arrived, or, if it never did, the date you expected it", bare.Gets["date_received"])
+	assert.True(t, bare.Unwritten["cancellation_date"])
+	assert.Equal(t, Unseen, bare.Held["credit_due"], "no key names the seller")
+	key := strings.Repeat("ab", 32)
+	named := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer, CounterpartyKey: xdealv1.Some(key)}, nil, nil)
+	assert.Equal(t, Absent, named.Held["credit_due"])
 }
 
 func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
