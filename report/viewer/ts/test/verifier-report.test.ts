@@ -17,7 +17,7 @@ import {
 import {
   createPresentationRegistry,
   renderEvidenceGraph,
-  WITNESS_NOT_CHECKED_LINE,
+  OWN_COPY_NO_WITNESS_RECEIPT_LINE,
 } from "../src/evidence-graph-view.js";
 import { checkReceipt, receiptModules, renderReceipt } from "../src/receipt.js";
 import {
@@ -510,7 +510,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     ).toBe("valid");
     // The report gave no answer for the book's witness check, so the page says it did not check (hand run 0.36.0, N1).
     expect(root.querySelector("[data-verify]")?.textContent).toBe(
-      WITNESS_NOT_CHECKED_LINE,
+      OWN_COPY_NO_WITNESS_RECEIPT_LINE,
     );
   });
 
@@ -609,7 +609,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       expect(root.querySelector("[data-verify]")?.textContent).toBe(
         r === undefined
           ? "No outside witness has vouched for this log"
-          : WITNESS_NOT_CHECKED_LINE,
+          : OWN_COPY_NO_WITNESS_RECEIPT_LINE,
       );
       // A receipt page draws no witness notice above the headline (#682): the Witnessed circle's tip says it was not checked here.
       expect(root.querySelector("[data-witness-notice]")).toBeNull();

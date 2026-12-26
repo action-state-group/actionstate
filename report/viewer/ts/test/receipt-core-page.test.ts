@@ -19,6 +19,7 @@ import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-caps
 import {
   drawApprovalNotes,
   drawYouChose,
+  OWN_COPY_NO_WITNESS_RECEIPT_LINE,
   WITNESS_NOT_CHECKED_LINE,
 } from "../src/evidence-graph-view.js";
 import {
@@ -447,8 +448,9 @@ describe("the one witness line is the core's", () => {
       "keep-copy",
       withWitness(json("keep-copy.verify.json"), undefined),
     );
+    // An x-deal-v1 own copy says what the file carries and where the page did not look (#3457).
     expect(own.querySelector("[data-verify]")!.textContent).toBe(
-      WITNESS_NOT_CHECKED_LINE,
+      OWN_COPY_NO_WITNESS_RECEIPT_LINE,
     );
     expect(own.textContent).not.toContain("only its producer vouches");
     // The same report on a page carrier is the file as a recipient has it: its own statement about the file stands.
@@ -475,9 +477,13 @@ describe("the one witness line is the core's", () => {
       expect(rung.getAttribute("data-rung-status")).toBe("NOT_CHECKED");
       // No answer at all says the page did not check; a withheld one is said in capsulectl's voice (#693 step 5).
       expect(rung.textContent).toContain(
-        witnessed === undefined ? WITNESS_NOT_CHECKED_LINE : WITHHELD_LINE,
+        witnessed === undefined
+          ? OWN_COPY_NO_WITNESS_RECEIPT_LINE
+          : WITHHELD_LINE,
       );
-      expect(rung.textContent).not.toContain("carries no witness receipt");
+      // Only the line that also says the page did not look in your records speaks of the file's receipts (#3457).
+      if (witnessed !== undefined)
+        expect(rung.textContent).not.toContain("carries no witness receipt");
     }
     // No report at all, and a copy carried as a page: the page checked the file and found no receipt.
     for (const root of [
