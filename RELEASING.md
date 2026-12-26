@@ -297,7 +297,7 @@ capsule-viewer repository, and the `ts/v*` and `go/v*` tags) is closed, and its 
 ### What a viewer release needs
 
 1. **The version stamp.** `viewerVersion` in [`ts/src/viewer-build.ts`](report/viewer/ts/src/viewer-build.ts) equals
-   `ts/package.json`'s version (`npm run check` fails until it does), and the receipt goldens that embed it are
+   `ts/package.json`'s version (`npm run check`, in `ts/`, fails until it does), and the receipt goldens that embed it are
    regenerated (in `ts/`: `npm run goldens:pages`, and `UPDATE_GOLDENS=1 npx vitest run test/receipt-deal-v1-text.test.ts`). A
    dependency bump of `@action-state-group/agent-action-capsule` or `@action-state-group/cll` sets `verifierVersion` or
    `cllVersion` there the same way. The [CHANGELOG](report/viewer/CHANGELOG.md) entry comes from a fragment in the repository's `changelog.d/` that starts
