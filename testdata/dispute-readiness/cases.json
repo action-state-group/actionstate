@@ -332,8 +332,7 @@
    "want": {
     "state": "ready",
     "missing": []
-   },
-   "evaluator_only": true
+   }
   },
   {
    "name": "13.3 merchant: refunded without credit_issued",
@@ -366,8 +365,7 @@
       "11.11.4.6"
      ]
     ]
-   },
-   "evaluator_only": true
+   }
   },
   {
    "name": "13.3 merchant: ready, as described",
@@ -480,8 +478,7 @@
       "11.11.4.6"
      ]
     ]
-   },
-   "evaluator_only": true
+   }
   },
   {
    "name": "13.7 merchant: ready, refunded",

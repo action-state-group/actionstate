@@ -105,7 +105,7 @@ func TestDisputeReadinessPaymentMethod(t *testing.T) {
 	for rail, want := range map[string]string{
 		"":          "you are the buyer (the rules say cardholder): not evaluable (" + readiness.SayNoMethod + ")",
 		"lightning": "you are the buyer (the rules say cardholder): does not apply to this payment",
-		"card":      "you are the buyer (the rules say cardholder): not evaluable",
+		"card":      "you are the buyer (the rules say cardholder): missing",
 	} {
 		t.Run("rail "+rail, func(t *testing.T) {
 			h, check := buyerCheckedFor(t, paymentOffer, 6000, v1LnHash)

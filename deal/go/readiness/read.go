@@ -209,7 +209,7 @@ const referenceGet = "the refund's reference from your payment provider, and rec
 // factsOf is the field table Sherlock accepted (actionstate#3420,
 // issuecomment-8084475558): where it is not plain, a fact is not held.
 func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) Facts {
-	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}, Unwritten: map[string]bool{}, Why: map[string]string{}}
+	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}, Why: map[string]string{}}
 	// Nothing a deal file carries can hold these today: each is a gap in the
 	// format (a statement says a row and met or not, no words; a carrier's
 	// confirmation and an authentication result have no record). The two
@@ -341,7 +341,12 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	}
 	if len(claims) > 0 {
 		f.Held["attempt_to_resolve"] = Held
-		f.Notes["attempt_to_resolve"] = "as " + whose(xdealv1.RoleBuyer) + " record of the claim states; no answer recorded"
+		// What a side records about reaching the other is its own statement,
+		// never that the other was reached.
+		f.Notes["attempt_to_resolve"] = "the buyer recorded a claim and how they sent it; no answer recorded"
+		if agreement.Role == xdealv1.RoleBuyer {
+			f.Notes["attempt_to_resolve"] = "you recorded a claim and how you sent it; no answer recorded"
+		}
 	}
 	// The seller's answers, after every claim and request is known.
 	for _, e := range entries {
@@ -368,15 +373,6 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		if ref := b.Names.CancelRequest; ref != nil && cancels[ref.Digest] && b.Answer == "accepted" {
 			f.Held["credit_due"] = Held
 			f.Notes["credit_due"] = "as " + whose(e.role) + " record states"
-		}
-	}
-	// The format has these fields and no command writes them yet: a record's
-	// reach, a cancel request and a return's carrier. A file that holds one is
-	// read; where it does not, there is nothing its owner can do to add it.
-	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_details", "claim_answered"} {
-		if f.Held[fact] != Held {
-			f.Held[fact] = Unseen
-			f.Unwritten[fact] = true
 		}
 	}
 	// A record from the seller is read only under the key the agreement

@@ -86,6 +86,9 @@ func (s *Store) disputeDeal(ctx context.Context, dealID string) (*Deal, []xdealv
 // one).
 type DisputeIn struct {
 	Row, Forum string
+	// ReachedBy is how the other side was reached (PROFILE "A claim and its
+	// answer").
+	ReachedBy string
 	// Before is the caller's own check of the record (nil: none).
 	Before BeforeSeal
 }
@@ -127,7 +130,7 @@ func (s *Store) Dispute(ctx context.Context, dealID string, in DisputeIn) (Acted
 	}
 	body := xdealv1.DisputeBody{
 		Kind: xdealv1.KindDispute, Row: in.Row, Statements: stmts,
-		Adjudicator: ag.Adjudicator.V.KeyID, Forum: forum,
+		Adjudicator: ag.Adjudicator.V.KeyID, Forum: forum, ReachedBy: in.ReachedBy,
 	}
 	agreement := book[0]
 	// The finished record is held to the holder's own agreement before

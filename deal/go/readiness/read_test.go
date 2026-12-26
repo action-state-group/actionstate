@@ -70,12 +70,7 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	})
 	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_made", "return_details", "date_received",
 		"claim_answered", "credit_issued", "credit_due"} {
-		want := Absent
-		switch fact {
-		case "attempt_to_resolve", "cancellation_date", "return_details", "claim_answered":
-			want = Unseen // no command writes it yet
-		}
-		assert.Equal(t, want, swapped.Held[fact], fact)
+		assert.Equal(t, Absent, swapped.Held[fact], fact)
 	}
 	// Nothing a deal file carries holds these.
 	for _, fact := range []string{"item_not_received", "problem_described", "item_description", "purchase_description"} {
@@ -100,7 +95,6 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 		}
 		assert.Equal(t, []string{want}, gets, reason)
 	}
-	assert.True(t, bare.Unwritten["cancellation_date"])
 	assert.Contains(t, bare.Why["expected_date_or_address"], "states no delivery date or address")
 	assert.Contains(t, bare.Why["purchase_description"], "seals no request of yours")
 	sealedRequest := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer, Intent: &xdealv1.Ref{}}, nil, nil)
@@ -125,7 +119,7 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 		sealed(seller, "cancel-answer", &xdealv1.StatementBody{
 			Names: &xdealv1.StatementNames{CancelRequest: &xdealv1.Ref{Digest: "nobody's"}}, Answer: "accepted"}),
 	})
-	assert.Equal(t, Unseen, f.Held["attempt_to_resolve"])
+	assert.Equal(t, Absent, f.Held["attempt_to_resolve"])
 	assert.Equal(t, Absent, f.Held["credit_due"], "an answer to a request the file does not hold")
 	assert.False(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})}).CancelReached,
 		"a request with no sign it reached the seller")
@@ -135,10 +129,10 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 	got := sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})
 	got.received = true
 	assert.True(t, factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleSeller}, nil, []entry{got}).CancelReached, "the seller holds the request")
-	f = factsOf(&xdealv1.AgreeBody{}, nil, []entry{
+	f = factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil, []entry{
 		sealed(buyer, "claim", &xdealv1.DisputeBody{Kind: "dispute", ReachedBy: "deal_channel"}),
 	})
-	assert.Equal(t, "as the buyer's record of the claim states; no answer recorded", f.Notes["attempt_to_resolve"])
+	assert.Equal(t, "you recorded a claim and how you sent it; no answer recorded", f.Notes["attempt_to_resolve"])
 }
 
 func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {

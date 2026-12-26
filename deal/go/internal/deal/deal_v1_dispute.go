@@ -118,6 +118,7 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 			row, _ := c.Flags().GetString("row")
 			forum, _ := c.Flags().GetString("forum")
 			out, _ := c.Flags().GetString("out")
+			reachedBy, _ := c.Flags().GetString("reached-by")
 			withdraw, _ := c.Flags().GetBool("withdraw")
 			challenge, _ := c.Flags().GetString("challenge")
 			grounds, _ := c.Flags().GetString("grounds")
@@ -144,7 +145,7 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 				if withdraw {
 					res, err = st.WithdrawDispute(ctx, dealID, dealapi.WithdrawIn{Row: row, Before: before})
 				} else {
-					res, err = st.Dispute(ctx, dealID, dealapi.DisputeIn{Row: row, Forum: forum, Before: before})
+					res, err = st.Dispute(ctx, dealID, dealapi.DisputeIn{Row: row, Forum: forum, ReachedBy: reachedBy, Before: before})
 				}
 				if err != nil {
 					return libErr(err)
@@ -156,6 +157,7 @@ or withdrawal. Needs your agreement (deal agree) and an x-deal-v1 deal.`,
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal (required)")
 	cmd.Flags().String("row", "", "The row to dispute, as the offer names it (required)")
 	cmd.Flags().String("forum", "", "The forum, one of the agreement's forums (default: the only one)")
+	cmd.Flags().String("reached-by", "", reachedByUsage)
 	cmd.Flags().Bool("withdraw", false, "Take back your open dispute on the row")
 	cmd.Flags().String("challenge", "", "Challenge a ruling you hold, by the digest deal receive printed (with --grounds)")
 	cmd.Flags().String("grounds", "", "With --challenge: a file of your grounds; it stays with you, and only its SHA-256 is sealed")

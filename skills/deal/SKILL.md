@@ -459,6 +459,21 @@ may claim or answer it. It writes nothing and prints lines: give the user those
 lines, including what is missing and what to get, and add nothing about who
 would win, whether to dispute, or what the bank will accept.
 
+Some of what it asks for, you record with these; show the user what each says
+before you run it:
+
+```sh
+capsulectl --profile deal deal statement --deal ID --statement ROW=not_met --reached-by email --out claim.json
+capsulectl --profile deal deal statement --deal ID --cancel-request --out cancel.json
+capsulectl --profile deal deal statement --deal ID --answer-cancel DIGEST=accepted --out answer.json
+capsulectl --profile deal deal perform --deal ID --act return_unused --observed carrier_scan --carrier NAME --tracking NUMBER --out return.json
+```
+
+`--reached-by` is how the user says they sent the claim, not proof it arrived.
+`--cancel-request` first only shows what it would seal; add `--confirm` once the
+user agrees. It cancels and refunds nothing by itself. A tracking number can
+identify a person: it is sealed in the record and goes wherever that record goes.
+
 ## When the delivered row reads `not_met`
 
 The `delivered` row of a deal report can read `not_met` because a statement in the deal's records, from either side, says the delivery does not match the agreement; `relied_on` names the records and whose they are. Say so plainly: never "nothing has failed" or "you have nothing to do". If a dispute or ruling is already on the row, use [references/dispute.md](references/dispute.md) instead. Otherwise tell the user:

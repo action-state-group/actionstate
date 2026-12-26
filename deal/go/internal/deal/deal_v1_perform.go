@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
@@ -364,6 +365,8 @@ func dealPerformCommand() *cobra.Command {
 			marks, _ := c.Flags().GetStringArray("mark")
 			remedyRow, _ := c.Flags().GetString("remedy-row")
 			answers, _ := c.Flags().GetString("answers")
+			carrier, _ := c.Flags().GetString("carrier")
+			tracking, _ := c.Flags().GetString("tracking")
 			out, _ := c.Flags().GetString("out")
 			if !dealIDPattern.MatchString(dealID) {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters")
@@ -408,7 +411,7 @@ func dealPerformCommand() *cobra.Command {
 					return err
 				}
 				res, err := st.Perform(ctx, dealID, dealapi.PerformIn{
-					Check: check, Act: act, Observed: observed, Statements: stmts, Marks: marks, RemedyRow: remedyRow, Answers: answers, Note: note,
+					Check: check, Act: act, Observed: observed, Statements: stmts, Marks: marks, RemedyRow: remedyRow, Answers: answers, Note: note, Carrier: carrier, Tracking: tracking,
 					Before: func(_ xdealv1.Record, auth *xdealv1.ActAuthorization) error {
 						// An old command run again must not seal a record
 						// only to fail on its file.
@@ -445,6 +448,8 @@ func dealPerformCommand() *cobra.Command {
 	cmd.Flags().StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable)")
 	cmd.Flags().StringArray("mark", nil, "A named record of the offer that this act is (repeatable)")
 	cmd.Flags().String("remedy-row", "", "Make the act a remedy for this row")
+	cmd.Flags().String("carrier", "", "The carrier's name, as you state it; never read as the carrier's confirmation")
+	cmd.Flags().String("tracking", "", "The shipment's tracking number, as you state it; it is sealed in the record and travels with every copy that carries the record")
 	cmd.Flags().String("answers", "", "On a return or a receipt: the record_id of the other side's return or receipt this one answers")
 	cmd.Flags().String("out", "", "Where to write the file to send (required)")
 	return cmd
@@ -466,7 +471,14 @@ The statement names that dispute and states only the disputed row, your side's
 own words on it. Send the file to the other side; the adjudicator reads it in
 your deal book when it gathers the case. A dispute you do not hold, or one
 that does not check against the other side's agreement (another adjudicator
-or forum), is refused.`
+or forum), is refused. --answer also takes a claim's digest: a statement of the
+other side with a not_met row.
+
+--reached-by says, on your own claim, how you reached the other side.
+--cancel-request is the buyer asking to cancel the placed order (run it once to
+see what it would seal, then again with --confirm after the person agrees), and
+--answer-cancel DIGEST=accepted or DIGEST=refused is the seller's answer to it.
+Neither cancels nor refunds anything by itself.`
 
 func dealStatementCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -479,14 +491,28 @@ func dealStatementCommand() *cobra.Command {
 			statements, _ := c.Flags().GetStringArray("statement")
 			out, _ := c.Flags().GetString("out")
 			answer, _ := c.Flags().GetString("answer")
+			reachedBy, _ := c.Flags().GetString("reached-by")
+			cancel, _ := c.Flags().GetBool("cancel-request")
+			answerCancel, _ := c.Flags().GetString("answer-cancel")
 			if c.Flags().Changed("answer") && strings.TrimSpace(answer) == "" {
-				return cli.InputError("--answer needs the record digest of the dispute it answers")
+				return cli.InputError("--answer needs the record digest of the dispute or claim it answers")
+			}
+			cancelDigest, cancelAnswer, ok := strings.Cut(strings.TrimSpace(answerCancel), "=")
+			if c.Flags().Changed("answer-cancel") && (!ok || !cli.Hex64.MatchString(cancelDigest)) {
+				return cli.InputError("--answer-cancel is DIGEST=accepted or DIGEST=refused, the digest deal receive printed")
 			}
 			if !dealIDPattern.MatchString(dealID) {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters")
 			}
-			if len(statements) == 0 {
+			if len(statements) == 0 && !cancel && cancelDigest == "" {
 				return cli.InputError("--statement row=value is required at least once")
+			}
+			confirm, _ := c.Flags().GetBool("confirm")
+			if confirm && !cancel {
+				return cli.InputError("--confirm goes with --cancel-request")
+			}
+			if cancel && !confirm {
+				return previewCancelRequest(c, dealID, statements, reachedBy)
 			}
 			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				st, err := s.v1Store(ctx)
@@ -498,6 +524,7 @@ func dealStatementCommand() *cobra.Command {
 					return err
 				}
 				res, err := st.Statement(ctx, dealID, dealapi.StatementIn{Statements: stmts, Dispute: strings.TrimSpace(answer),
+					ReachedBy: reachedBy, CancelRequest: cancel, AnswerCancel: cancelDigest, CancelAnswer: cancelAnswer,
 					Before: func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(out) }})
 				if err != nil {
 					return libErr(err)
@@ -512,7 +539,42 @@ func dealStatementCommand() *cobra.Command {
 	}
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal (required)")
 	cmd.Flags().StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable, required)")
-	cmd.Flags().String("answer", "", "Answer the dispute with this record digest (as deal receive printed it): the statement names it and states the disputed row only")
+	cmd.Flags().String("answer", "", "Answer the dispute or claim with this record digest (as deal receive printed it); an answer to a dispute states the disputed row only")
+	cmd.Flags().String("reached-by", "", reachedByUsage)
+	cmd.Flags().Bool("cancel-request", false, "Buyer: ask to cancel the placed order. It cancels and refunds nothing by itself; without --confirm it only shows what it would seal")
+	cmd.Flags().Bool("confirm", false, "With --cancel-request: seal it, after the person has seen what it says")
+	cmd.Flags().String("answer-cancel", "", "Seller: DIGEST=accepted or DIGEST=refused, answering the buyer's cancel request; it refunds nothing")
 	cmd.Flags().String("out", "", "Where to write the file to send (default: standard output)")
 	return cmd
+}
+
+const reachedByUsage = "On a claim: how you say you sent it to the other side (deal_channel, email, phone_call, marketplace, web, sms, app_chat, whatsapp, telegram, signal, in_person, other)"
+
+const cancelRequestMeans = "It records that you asked to cancel. It does not cancel the order or refund anything, and the seller has not answered."
+
+// previewCancelRequest shows what a cancel request would seal and seals
+// nothing: the person agrees to it, then it is run again with --confirm.
+func previewCancelRequest(c *cobra.Command, dealID string, statements []string, reachedBy string) error {
+	rows, err := parseStatementFlags(statements)
+	if err != nil {
+		return err
+	}
+	if reachedBy != "" && !slices.ContainsFunc(rows, func(it xdealv1.StatementItem) bool { return it.Value == "not_met" }) {
+		return cli.InputError("--reached-by goes on a claim: a statement with a not_met row")
+	}
+	return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+		d, err := s.v1DealOf(ctx, dealID)
+		if err != nil {
+			return err
+		}
+		if d == nil {
+			return cli.InputError("unknown deal: " + dealID)
+		}
+		if d.Role != xdealv1.RoleBuyer {
+			return cli.InputError("only the buyer asks to cancel, and you are the " + d.Role)
+		}
+		return cli.Output(c, map[string]any{"deal_id": dealID, "record": xdealv1.TypeStatement, "sealed": false,
+			"will_seal": map[string]any{"cancel_request": true, "statements": rows, "reached_by": reachedBy},
+			"means":     cancelRequestMeans})
+	})
 }
