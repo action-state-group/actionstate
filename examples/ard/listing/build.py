@@ -131,7 +131,7 @@ def build(origin: str, publisher: str, sources: dict[str, str] = SOURCES,
         if files.setdefault(f"commitments/{uri}", policy) != policy:
             raise ListingError(f"{name}: another seller names a different policy at {uri}, so one commitment's would not check")
         entries.append(public_entry(name, own, octets, origin, publisher))
-    host = ard.host(HOST, publisher)
+    host = ard.host(HOST)
     catalog = json.dumps({"specVersion": "1.0", "host": host, "entries": entries}, sort_keys=True, indent=2).encode() + b"\n"
     for path in CATALOG_FILES:
         files[path] = catalog
