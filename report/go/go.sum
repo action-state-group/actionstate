@@ -64,8 +64,10 @@ github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.202612240729
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224164017-ab24ec3ba9c9 h1:17TG+pAsDTKQaOqxBRP5BMp+trXAZVMlxT2V7hjT7Zk=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.27-0.20261224164017-ab24ec3ba9c9/go.mod h1:XV63fBAoYmbqpneGBvFVUZL4dCcyhacleBQjREQctYM=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.27/go.mod h1:rZ2ZLqzlgzzASlO5E/fTmrYIXxsOhcgYmwq8uW89GbE=
+github.com/action-state-group/capsule-evidence/capsulectl v0.1.28 h1:uhUVpv88WI8TzHC6r7jVzB6bfXt4eOgPIO83myRGSkU=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.28-0.20261224223503-748aac278e9e h1:KqXMbh+1L+mDwlovE5M5HWwrLiONHQR59WsdE8K7u2I=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.28-0.20261224223503-748aac278e9e/go.mod h1:o6uS4N7NzN5ESS1Qwuc5JOJOMuLBeZj+lNB0RCT6oBc=
+github.com/action-state-group/capsule-evidence/capsulectl v0.1.28/go.mod h1:A/AcfOiFLVOEc4h9Mqr10rXwOZUFXjFDCWq+1GFNGSE=
 github.com/action-state-group/capsule-evidence/go v0.13.1 h1:p3aCR1i4X/9dWUGh8hEOUb2eeosm9eqxLrZFL5SWLbs=
 github.com/action-state-group/capsule-evidence/go v0.13.1-0.20261224072946-ed1191f4be88 h1:f9MVIU/qby5iRHokIls319zMKGt2CFPT4Ib4C+ZPeCk=
 github.com/action-state-group/capsule-evidence/go v0.13.1-0.20261224072946-ed1191f4be88/go.mod h1:u2E4TdXF6lSzqFksgG+G0s/IYoAfc04qjvu+g0xBPsI=
@@ -82,6 +84,8 @@ github.com/action-state-group/checkpointed-local-log/go v0.12.0 h1:L2P5+IXy6mYC2
 github.com/action-state-group/checkpointed-local-log/go v0.12.0/go.mod h1:QWSpDrDluGE7+PPbQTeW9wF75An5OYJevmkOT3We4Dw=
 github.com/action-state-group/checkpointed-local-log/go v0.13.0 h1:Z9JVqHZOLl/2X/kmcn6AfwTPPwyIKpA3w4FFfZL1+ZA=
 github.com/action-state-group/checkpointed-local-log/go v0.13.0/go.mod h1:QWSpDrDluGE7+PPbQTeW9wF75An5OYJevmkOT3We4Dw=
+github.com/action-state-group/checkpointed-local-log/go v0.15.0 h1:hj5N7QVu6ivMENr9Tj6Nls8GOfHwJC0187JSAFffX00=
+github.com/action-state-group/checkpointed-local-log/go v0.15.0/go.mod h1:QWSpDrDluGE7+PPbQTeW9wF75An5OYJevmkOT3We4Dw=
 github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 h1:DklsrG3dyBCFEj5IhUbnKptjxatkF07cF2ak3yi77so=
 github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2/go.mod h1:WaHUgvxTVq04UNunO+XhnAqY/wQc+bxr74GqbsZ/Jqw=
 github.com/aws/aws-sdk-go-v2 v1.49.0 h1:nfIScsXPSCz+vXIKz49IjNPHmC4oT72SLPVc8P0OBbU=
