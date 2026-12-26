@@ -247,8 +247,11 @@ export interface OtherJudgment {
 }
 
 export interface OtherJudgments {
-  /** The judge of the report the claim rests on, "" where it names none. */
-  readonly judge: string;
+  /**
+   * The judge of the report the claim rests on, "" where that report names none; null where the Result does not
+   * say which judgment it rests on, and `others` then holds every one of them: none is picked.
+   */
+  readonly judge: string | null;
   readonly others: readonly OtherJudgment[];
 }
 
@@ -256,18 +259,19 @@ const judgeOf = (report: Obj): string =>
   isObject(report.judge_pin) ? (str(report.judge_pin.model_id) ?? "") : "";
 
 /**
- * Every judgment among `forRule` besides the claim's own report `own`, by capsule id. A recomputed report is
- * not a judgment, so it is never one of them. The claim's own report and its verdict stay what they are.
+ * Every judgment among `forRule` besides the claim's own report `own`, by capsule id; without `own`, every
+ * judgment. A recomputed report is not a judgment, so it is never one of them. The claim's own report and its
+ * verdict stay what they are.
  */
 export function otherJudgments(
   forRule: readonly (readonly [string, Obj])[],
-  own: readonly [string, Obj],
+  own: readonly [string, Obj] | undefined,
   claim: { readonly tier: string },
 ): OtherJudgments {
   return {
-    judge: judgeOf(own[1]),
+    judge: own === undefined ? null : judgeOf(own[1]),
     others: forRule
-      .filter(([id, report]) => id !== own[0] && !isRecomputed(report, claim))
+      .filter(([id, report]) => id !== own?.[0] && !isRecomputed(report, claim))
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([, report]) => ({
         verdict: str(report.verdict) ?? "",
@@ -645,8 +649,16 @@ export async function withNestedCases(
             );
           });
     const matches = claimsReport(forRule, claim, pins.get(claim.id));
+    // Where the Result does not say which judgment it rests on (no pin and several judgments, or none of
+    // them is the claim's), every judgment is listed and none is picked (actionstate#3585).
+    const every = otherJudgments(forRule, undefined, claim);
+    const unsaid =
+      claim.tier !== "recomputed" &&
+      every.others.length > 1 &&
+      (matches.length > 1 || pins.get(claim.id) === undefined);
     if (nested === undefined || matches.length !== 1) {
       if (matches.length > 1) ambiguousClaims.add(claim);
+      if (unsaid) othersByClaim.set(claim, every);
       claims.push(claim);
       continue;
     }
@@ -693,7 +705,7 @@ export async function withNestedCases(
       ],
     };
     derived.set(next, claim.evidence);
-    const judged = otherJudgments(forRule, matches[0]!, claim);
+    const judged = unsaid ? every : otherJudgments(forRule, matches[0]!, claim);
     if (judged.others.length > 0) othersByClaim.set(next, judged);
     if (contradicts(report, claim)) strippedPages.add(reportPage);
     citing.push([next, reportPage]);

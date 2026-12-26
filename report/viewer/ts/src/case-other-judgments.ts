@@ -46,19 +46,48 @@ function differs(claim: ResultClaim, other: OtherJudgment): boolean {
   return other.verdict !== claim.verdict;
 }
 
-/** The sentences of one claim: those of the differing judgments, and those of the agreeing ones. */
+const NUMBERS = ["Two", "Three", "Four", "Five", "Six"];
+
+const listed = (names: readonly string[]): string =>
+  `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+const UNSAID = "The report does not say which one it rests on.";
+
+/** The sentences of one claim: those shown beside its result, and those on the opened case only. */
 export function otherJudgmentSentences(claim: ResultClaim): {
   readonly differing: readonly string[];
   readonly agreeing: readonly string[];
 } {
   const found = otherJudgmentsOf(claim);
+  if (found === undefined) return { differing: [], agreeing: [] };
+  const { judge, others } = found;
+  if (judge === null) {
+    // Judgments are counted, not judges: one judge may have made two.
+    if (others.every((o) => !differs(claim, o)))
+      return {
+        differing: [],
+        agreeing: [
+          `${NUMBERS[others.length - 2] ?? others.length} judgments in these records give this result: ${listed(others.map((o) => judgeName(o.judge)))}. ${UNSAID}`,
+        ],
+      };
+    return {
+      differing: [
+        ...others.map(
+          (o) =>
+            `A judgment in these records says ${said(o.verdict)}: ${judgeName(o.judge)}${onDay(o.period)}.`,
+        ),
+        UNSAID,
+      ],
+      agreeing: [],
+    };
+  }
   const differing: string[] = [];
   const agreeing: string[] = [];
-  for (const other of found?.others ?? []) {
+  for (const other of others) {
     const by = `${judgeName(other.judge)}${onDay(other.period)}`;
     if (differs(claim, other))
       differing.push(
-        `${word(claim.verdict)}, by ${judgeName(found!.judge)}. Another judgment in these records says ${said(other.verdict)}: ${by}. The count uses the first.`,
+        `${word(claim.verdict)}, by ${judgeName(judge)}. Another judgment in these records says ${said(other.verdict)}: ${by}. The count uses the first.`,
       );
     else
       agreeing.push(
@@ -89,7 +118,10 @@ export function caseJudgmentLines(claim: ResultClaim): HTMLElement[] {
   return [...lines("differs", differing), ...lines("agrees", agreeing)];
 }
 
-/** The results with a differing judgment, and the line under the counts; undefined when there is none. */
+/**
+ * The results with a differing judgment, and the line under the counts; undefined when there is none. A result
+ * that does not say which judgment it rests on is not among them: the line says which judge it was counted by.
+ */
 export function differingJudgmentCount(claims: readonly ResultClaim[]):
   | {
       readonly claims: readonly ResultClaim[];
@@ -97,7 +129,9 @@ export function differingJudgmentCount(claims: readonly ResultClaim[]):
     }
   | undefined {
   const held = claims.filter(
-    (claim) => otherJudgmentSentences(claim).differing.length > 0,
+    (claim) =>
+      otherJudgmentsOf(claim)?.judge !== null &&
+      otherJudgmentSentences(claim).differing.length > 0,
   );
   if (held.length === 0) return undefined;
   const line =

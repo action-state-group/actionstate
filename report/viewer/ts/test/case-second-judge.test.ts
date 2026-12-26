@@ -136,6 +136,29 @@ describe("a second judgment sealed in a case", () => {
     );
   });
 
+  it("picks none where the Result states no pin", async () => {
+    const bundle = read("case-set.json") as Obj;
+    const root = await buildResultRoot(
+      await buildVerifiedBundleContext(bundle),
+    );
+    // No Result document, so no claim states the judge it rests on.
+    const unsaid = (await withNestedCases(root, bundle)).claims.filter(
+      (c) => otherJudgmentsOf(c) !== undefined,
+    );
+    const of = (rule: string) =>
+      otherJudgmentSentences(unsaid.find((c) => c.requirementRef === rule)!);
+    expect(of(agreeing[0]!.rule).agreeing).toEqual([
+      expect.stringMatching(
+        /^Two judgments in these records give this result: Mock judge .+ and Mock judge .+\. The report does not say which one it rests on\.$/,
+      ),
+    ]);
+    const lines = of(differing[0]!.rule).differing;
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toBe("The report does not say which one it rests on.");
+    expect(lines.slice(0, 2).join(" ")).not.toContain("The count uses");
+    expect(differingJudgmentCount(unsaid)).toBeUndefined();
+  });
+
   it("lists each of several other judgments", () => {
     const report = (verdict: string, model: string) => ({
       verdict,
