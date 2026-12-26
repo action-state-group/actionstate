@@ -17,6 +17,7 @@ or the file is invalid, 2 something could not be read, so no check passes withou
 from __future__ import annotations
 
 import argparse
+import atexit
 import fnmatch
 import hashlib
 import io
@@ -168,22 +169,42 @@ GO_REFUSALS = ("invalid version:", "invalid pseudo-version:", "unknown revision"
 READ_FAILURES = ("exit status", "fatal:", "dial tcp", "i/o timeout", "TLS ", "connection ", "HTTP ", "reading https://")
 
 
+_go_dir: str | None = None
+
+
+def go_dir() -> str:
+    """The directory of this run's Go module cache: empty when the run starts, filled only from the source repositories,
+    removed when the process ends. Every lookup of the run shares it, so a repository is cloned once: this one is large
+    enough that a clone for each module asked about did not finish within go_origin's limit (#3417)."""
+    global _go_dir
+    if _go_dir is None:
+        # not TemporaryDirectory(ignore_cleanup_errors=True): that needs Python 3.10, and macOS ships 3.9 (#3315)
+        _go_dir = tempfile.mkdtemp()
+    return _go_dir
+
+
+def drop_go_dir() -> None:
+    global _go_dir
+    if _go_dir is not None:
+        shutil.rmtree(_go_dir, ignore_errors=True)
+        _go_dir = None
+
+
+atexit.register(drop_go_dir)
+
+
 def go_origin(module: str, version: str) -> tuple[str, str]:
-    """(repository URL, full commit) of a module version, asked of the source repository with an empty module cache, so Go
-    itself validates a pseudo-version's base and timestamp and no cached answer stands in. A version Go refuses raises Drift;
+    """(repository URL, full commit) of a module version, asked of the source repository with this run's own module cache
+    (go_dir), so Go itself validates a pseudo-version's base and timestamp and no answer cached before the run stands in. A version Go refuses raises Drift;
     anything else that fails (network, a missing tool, an answer without the commit) raises Cannot."""
-    # not TemporaryDirectory(ignore_cleanup_errors=True): that needs Python 3.10, and macOS ships 3.9 (#3315)
-    tmp = tempfile.mkdtemp()
+    tmp = go_dir()
+    env = dict(os.environ, GOPROXY="direct", GONOPROXY="", GOPRIVATE="", GOWORK="off", GO111MODULE="on",
+               GOFLAGS="-modcacherw", GOTOOLCHAIN="local", GOMODCACHE=os.path.join(tmp, "mod"), GIT_TERMINAL_PROMPT="0")
     try:
-        env = dict(os.environ, GOPROXY="direct", GONOPROXY="", GOPRIVATE="", GOWORK="off", GO111MODULE="on",
-                   GOFLAGS="-modcacherw", GOTOOLCHAIN="local", GOMODCACHE=os.path.join(tmp, "mod"), GIT_TERMINAL_PROMPT="0")
-        try:
-            r = subprocess.run(["go", "list", "-m", "-json", f"{module}@{version}"], cwd=tmp, env=env, capture_output=True,
-                               text=True, stdin=subprocess.DEVNULL, timeout=300)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise Cannot(f"cannot run go list for {module}@{version}: {exc}") from exc
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        r = subprocess.run(["go", "list", "-m", "-json", f"{module}@{version}"], cwd=tmp, env=env, capture_output=True,
+                           text=True, stdin=subprocess.DEVNULL, timeout=300)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise Cannot(f"cannot run go list for {module}@{version}: {exc}") from exc
     if r.returncode != 0:
         why = r.stderr.strip()
         # Go words its verdicts on a version this way, and wraps a failed git or network read in the same words, so a

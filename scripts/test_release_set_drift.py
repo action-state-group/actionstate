@@ -832,6 +832,14 @@ def test_go_origin_without_the_full_commit_cannot_compare(monkeypatch, answer):
         rsd.go_origin("m", "v9")
 
 
+@pytest.fixture(autouse=True)
+def fresh_go_dir():
+    """Each test is its own run: it starts without a Go module cache and leaves none."""
+    rsd.drop_go_dir()
+    yield
+    rsd.drop_go_dir()
+
+
 def test_go_origin_asks_the_source_with_an_empty_module_cache(monkeypatch):
     seen = {}
 
@@ -1894,18 +1902,35 @@ def test_a_builder_go_mod_requiring_a_renamed_module_is_held_to_main(on_main):
     assert (errs == []) is on_main, errs
 
 
-def test_go_origin_removes_its_module_cache_when_go_cannot_run(monkeypatch):
+def test_go_origin_shares_one_module_cache_across_a_run_and_removes_it_at_the_end(monkeypatch):
     seen = []
 
-    def run(cmd, cwd, **kwargs):
-        seen.append(cwd)
-        (Path(cwd) / "mod").mkdir()
-        raise OSError("no go")
+    def run(argv, cwd, env, **kwargs):
+        cache = Path(env["GOMODCACHE"])
+        seen.append((cache, (cache / "cloned").exists()))
+        cache.mkdir(exist_ok=True)
+        (cache / "cloned").touch()
+        if len(seen) == 2:
+            raise OSError("no go")
+        return subprocess.CompletedProcess(argv, 0, json.dumps({"Version": argv[-1].split("@")[1],
+                                                               "Origin": {"URL": "u", "Hash": NEW}}), "")
 
     monkeypatch.setattr(rsd.subprocess, "run", run)
+    rsd.go_origin("example.com/m/a", "v1.0.0")
     with pytest.raises(rsd.Cannot, match="cannot run go list"):
-        rsd.go_origin("example.com/m", "v1.0.0")
-    assert len(seen) == 1 and not Path(seen[0]).exists()
+        rsd.go_origin("example.com/m/b", "v1.0.0")
+    rsd.go_origin("example.com/m/c", "v1.0.0")
+    cache = seen[0][0]
+    assert [c for c, _ in seen] == [cache] * 3 and [had for _, had in seen] == [False, True, True]
+    rsd.drop_go_dir()
+    assert not cache.parent.exists()
+
+
+def test_a_run_of_the_script_leaves_no_go_module_cache_behind(tmp_path):
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import release_set_drift as rsd; print(rsd.go_dir())")
+    out = subprocess.run([sys.executable, "-c", code, str(Path(rsd.__file__).parent)], capture_output=True, text=True,
+                         check=True, env=dict(os.environ, TMPDIR=str(tmp_path))).stdout.strip()
+    assert Path(out).parent == tmp_path and not Path(out).exists()
 
 
 def test_readme_go_store_version_is_the_one_this_repository_builds_against():
