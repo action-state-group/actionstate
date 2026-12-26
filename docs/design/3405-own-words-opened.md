@@ -173,7 +173,8 @@ and not every journal record has one (`I/deal_profile.go:1017-1023`). An opened 
 with the array and its own entry's nonce; the reader checks the array against the pin and finds the
 entry. That shows the record was in the list sealed at agreement, at that place. It does not show
 that the list was complete, or anything about the journal afterwards; later records would need later
-pins. It tells every reader of the agreement the count. It is a one-way door: an older reader
+pins. It tells every reader of the agreement the count of all the deal's journal records, checks and
+verdicts included. It is a one-way door: an older reader
 refuses the agreement, and no deal made before it can gain a pin. A no changes nothing else here,
 and the page then says the line is this side's own record.
 [Answer in full](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8080164737).
