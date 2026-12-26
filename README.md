@@ -67,11 +67,11 @@ Requires Go 1.27 or newer. In a new directory:
 
 ```bash
 go mod init example.com/demo
-go get github.com/action-state-group/capsule-evidence/go/store@v0.13.1
+go get github.com/action-state-group/capsule-evidence/go/store@v0.14.0
 ```
 
 Save this as `main.go` in that directory and run `go run .` (it ran as written
-against `capsule-evidence/go` v0.13.1):
+against `capsule-evidence/go` v0.14.0):
 
 ```go
 package main
