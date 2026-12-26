@@ -25,7 +25,7 @@ const model: FirstScreenModel = {
 };
 
 const order = (screen: HTMLElement): string[] =>
-  [...screen.children].map((n) => n.className);
+  [...screen.children].map((n) => n.className).filter((c) => c !== "");
 
 describe("the first screen's drawing (actionstate#3307)", () => {
   it("labels each limit by its type, one line each", () => {
@@ -56,11 +56,11 @@ describe("the first screen's drawing (actionstate#3307)", () => {
       value,
       label: bucket,
     });
-    expect(
-      ruleHeadline([tile("met", "164"), tile("not_met", "26")]),
-    ).toBe("26 of 190 rule checks were not met.");
+    expect(ruleHeadline([tile("met", "164"), tile("not_met", "26")])).toBe(
+      "26 of 190 rule checks were not met.",
+    );
     expect(ruleHeadline([tile("met", "1"), tile("not_met", "0")])).toBe(
-      "1 of 1 rule checks was met.",
+      "1 of 1 rule check was met.",
     );
     expect(ruleHeadline([])).toBeUndefined();
   });
@@ -91,7 +91,9 @@ describe("a rule report's page (actionstate#3307)", () => {
       "cv-first-receipt cv-first-print",
       "cv-first-fold",
     ]);
-    const [evidence, full] = [...root.querySelectorAll("details.cv-first-fold")];
+    const [evidence, full] = [
+      ...root.querySelectorAll("details.cv-first-fold"),
+    ];
     expect((evidence as HTMLDetailsElement).open).toBe(false);
     expect((full as HTMLDetailsElement).open).toBe(false);
     expect(full!.querySelector("[data-technical-details]")).not.toBeNull();

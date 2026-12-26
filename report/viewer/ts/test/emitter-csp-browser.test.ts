@@ -255,7 +255,8 @@ describe.skipIf(executablePath === undefined)(
       const inserted = new Set<string>();
       for (const [{ name, selector }, html] of pages) {
         const { page: loaded, violations } = await load(html);
-        await loaded.waitForSelector(selector);
+        // Attached, not shown: a rule report holds it behind a fold.
+        await loaded.waitForSelector(selector, { state: "attached" });
         expect(violations, name).toEqual([]);
         const styles = await loaded.evaluate(() =>
           Array.from(
@@ -450,7 +451,13 @@ describe.skipIf(executablePath === undefined)(
             title: "Supplied title",
           });
           const { page: loaded, violations } = await load(html, 390);
-          await loaded.waitForSelector(selector);
+          await loaded.waitForSelector(selector, { state: "attached" });
+          // Measured with the folds open: a rule report holds its page in one.
+          await loaded.evaluate(() =>
+            document
+              .querySelectorAll<HTMLDetailsElement>("[data-first-fold]")
+              .forEach((fold) => (fold.open = true)),
+          );
           expect(violations).toEqual([]);
           expect(await loaded.title()).toBe("Supplied title");
           const width = await loaded.evaluate(

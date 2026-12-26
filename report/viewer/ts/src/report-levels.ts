@@ -261,21 +261,26 @@ export function fillForNoScript(root: ParentNode): number {
  * capsule-viewer#801, and the choices inside a view, all marked
  * `data-view-choice`) are page chrome, not report levels: the rule counts
  * the toggles inside a view, and a view toggle is never counted as an
- * ancestor (docs/design/report-views.md section 6, No script).
+ * ancestor (docs/design/report-views.md section 6, No script), and so is a
+ * first screen's fold (`data-first-fold`).
  * Empty when the page keeps the rule. Run it over a page with every toggle
  * opened, so lazily built bodies are counted.
  */
 export function nestingProblems(root: ParentNode): string[] {
   const problems: string[] = [];
   for (const details of root.querySelectorAll("details")) {
-    if (details.dataset.viewChoice !== undefined) continue;
+    // The first screen's two folds hold the page, they are not a level of it
+    // (actionstate#3307).
+    const chrome = (d: HTMLElement): boolean =>
+      d.dataset.viewChoice !== undefined || d.dataset.firstFold !== undefined;
+    if (chrome(details)) continue;
     const outer: HTMLDetailsElement[] = [];
     for (
       let at = details.parentElement?.closest("details");
       at !== null && at !== undefined;
       at = at.parentElement?.closest("details")
     )
-      if (at.dataset.viewChoice === undefined) outer.push(at);
+      if (!chrome(at)) outer.push(at);
     const name = JSON.stringify(
       details.querySelector(":scope > summary")?.textContent ?? "",
     );

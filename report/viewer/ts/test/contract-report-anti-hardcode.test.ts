@@ -1210,7 +1210,12 @@ it("names what each undecided count counts, on both case-set reports (#2995 A)",
     expect(line.textContent, c.name).toMatch(
       /rule checks? \(each is one rule /u,
     );
-    expect(root.textContent!.split(unit), c.name).toHaveLength(2);
+    // On the report itself; its first screen (actionstate#3307) says it again
+    // beside its own counts.
+    expect(
+      (root.querySelector(".cv-first-body") ?? root).textContent!.split(unit),
+      c.name,
+    ).toHaveLength(2);
     const headline = root.querySelector("[data-headline]")!.textContent!;
     for (const [, n, word] of headline.matchAll(
       /Could not decide: (\d+) (\w+)\./gu,

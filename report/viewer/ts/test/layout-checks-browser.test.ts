@@ -19,6 +19,7 @@
  * job fails without one). receipt-page-checks-browser.test.ts keeps the
  * receipt-only rules (V2, V5, V6) and its own screen limits for the R1 kinds.
  */
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import {
   existsSync,
   mkdtempSync,
@@ -1021,6 +1022,8 @@ describe.skipIf(executablePath === undefined)(
       });
       await context.setOffline(true);
       const tab = await context.newPage();
+      // The geometry is the page's own, so a rule report's fold is opened.
+      await tab.addInitScript(openFirstFold);
       await tab.goto(`file://${file}`);
       await tab.evaluate(
         () => (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,

@@ -63,6 +63,8 @@ describe.skipIf(executablePath === undefined)(
       );
       const page = await browser.newPage({ viewport: { width, height: 800 } });
       await page.goto(pathToFileURL(file).href);
+      // The report is behind the first screen's fold (actionstate#3307).
+      await page.locator('[data-first-fold="full"] > summary').click();
       await page
         .locator('[data-section="report-proofs"] details > summary')
         .first()

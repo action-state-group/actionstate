@@ -4,6 +4,7 @@
  * fills and one drawing of it, with the whole existing page behind a fold.
  */
 
+import { CORE_STRIP_CSS } from "./core-strip.js";
 import { firstScreenWord as word } from "./first-screen-wording.js";
 import { copyTile } from "./technical-details-tree.js";
 import { trustSeal, type TrustGlyphState } from "./trust-glyph.js";
@@ -20,8 +21,13 @@ export interface FirstScreenModel {
   readonly subject: string;
   readonly headline?: string;
   readonly limits: readonly FirstScreenLimit[];
-  readonly counts: readonly { readonly value: string; readonly label: string }[];
+  readonly counts: readonly {
+    readonly value: string;
+    readonly label: string;
+  }[];
   readonly story?: string;
+  /** What the counts count, where the page says so itself (#1044, #2416). */
+  readonly notes?: readonly string[];
   readonly facts?: string;
   readonly date?: string;
   readonly check: { readonly line: string; readonly failed: boolean };
@@ -76,6 +82,7 @@ export function ruleHeadline(
   return word(notMet > 0 ? "headline.not-met" : "headline.met", {
     n: n.toLocaleString("en-US"),
     total: total.toLocaleString("en-US"),
+    checks: total === 1 ? "check" : "checks",
     were: n === 1 ? "was" : "were",
   });
 }
@@ -92,6 +99,9 @@ export function renderFirstScreen(
   };
   const screen = make("section", "cv-first");
   screen.dataset.firstScreen = "";
+  const style = doc.createElement("style");
+  style.textContent = FIRST_SCREEN_CSS;
+  screen.append(style);
   screen.append(make("p", "cv-first-subject", model.subject));
   if (model.headline !== undefined)
     screen.append(make("h1", "cv-first-headline", model.headline));
@@ -133,6 +143,8 @@ export function renderFirstScreen(
     }
     screen.append(counts);
   }
+  for (const note of model.notes ?? [])
+    screen.append(make("p", "cv-first-note", note));
   if (model.facts !== undefined)
     screen.append(make("p", "cv-first-facts", model.facts));
   if (model.date !== undefined)
@@ -215,13 +227,24 @@ export function foldBehind(
   // A link on the folded page still opens what it points at.
   full.addEventListener("click", (event) => {
     const at = (event.target as Element).closest?.("a[href^='#']");
-    if (at !== null && at !== undefined) (full as HTMLDetailsElement).open = true;
+    if (at !== null && at !== undefined)
+      (full as HTMLDetailsElement).open = true;
   });
 }
 
+// The page's header is styled as a direct child of the report root; behind the
+// fold it is one level down, so those rules are said again for it.
+const HEADER = '> header[data-presentation="header"]';
+const FOLDED_HEADER_CSS = CORE_STRIP_CSS.split("\n")
+  .filter((line) => line.includes(HEADER))
+  .map((line) =>
+    line.replaceAll(HEADER, `> .cv-first-fold > .cv-first-body ${HEADER}`),
+  )
+  .join("\n");
+
 export const FIRST_SCREEN_CSS = `
 .cv-first{margin:0 0 0;padding:20px 20px 16px;color:var(--aac-fg,#172b40);text-align:left;}
-.cv-first-subject,.cv-first-kicker{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--aac-pal-teal,#1f5a6e);overflow-wrap:anywhere;}
+.cv-first-subject,.cv-first-kicker{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in srgb,#2f8aa8 50%,currentColor);overflow-wrap:anywhere;}
 .cv-first .cv-first-headline{margin:0 0 16px;font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em;}
 .cv-first-limits{margin:0 0 16px;padding:12px 16px;border-left:3px solid #6b7280;background:rgba(107,114,128,.1);}
 .cv-first-limits h2{margin:0 0 6px;font-size:16px;}
@@ -233,22 +256,23 @@ export const FIRST_SCREEN_CSS = `
 .cv-first-counts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;max-width:520px;margin:0 0 16px;padding:0;list-style:none;}
 .cv-first-counts li{display:flex;flex-direction:column;margin:0;font-size:12px;line-height:1.3;}
 .cv-first-counts strong{font-size:22px;}
+.cv-first-note{margin:-8px 0 14px;font-size:13px;}
 .cv-first-facts{margin:0 0 14px;font-size:15px;font-weight:700;}
 .cv-first-date{margin:0 0 14px;font-size:13px;opacity:.75;}
 .cv-first-check{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid rgba(107,114,128,.3);}
 .cv-first-check p{margin:0;}
 .cv-first-check .cv-first-line{font-size:18px;font-weight:700;}
-.cv-first-check[data-failed="true"] .cv-first-line{color:#b42318;}
+.cv-first-check[data-failed="true"] .cv-first-line{color:color-mix(in srgb,#d92d20 75%,currentColor);}
 .cv-first-fold>summary{padding:16px 18px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(107,114,128,.3);}
 .cv-first-fold>summary::after{content:"+";}
 .cv-first-fold[open]>summary::after{content:"\\2212";}
 .cv-first-fold[data-first-fold="evidence"]>summary{background:#172b40;color:#fff;}
-.cv-first-fold[data-first-fold="full"]>summary{color:var(--aac-pal-teal,#1f5a6e);}
+.cv-first-fold[data-first-fold="full"]>summary{color:color-mix(in srgb,#2f8aa8 50%,currentColor);}
 .cv-first-receipt{padding:12px 18px;font-size:14px;overflow-wrap:anywhere;}
 .cv-first-receipt code{display:block;overflow-wrap:anywhere;white-space:pre-wrap;}
 .cv-first-print{display:none;}
-.cv-first,.cv-first-fold{box-sizing:border-box;max-width:760px;margin-left:auto;margin-right:auto;}
-.cv-first-body{padding-top:16px;}
+.cv-first,.cv-first-fold{box-sizing:border-box;}
 .cv-first-body>header[data-presentation="header"]{margin:28px 0 14px;}
-@media print{.cv-first-print{display:block;}.cv-first-print button{display:none;}}
+@media print{.cv-first-fold[data-first-fold="full"]::details-content{content-visibility:visible;display:block;}.cv-first-print{display:block;}.cv-first-print button{display:none;}}
+${FOLDED_HEADER_CSS}
 `;

@@ -217,10 +217,14 @@ function historyModes(): Mode[] {
  * Steven's ruling u1629) the first screen held the aggregate, the counts and
  * that link. Every report fixture has Not met rows; a fixture without any
  * would not list the link (#556 V1: a field a fixture lacks is not listed).
+ *
+ * A rule report opens on the first screen (actionstate#3307): its headline is
+ * the answer and its check line the verification; an Outcomes report has no
+ * first screen and keeps the module's line and the banner.
  */
 const REPORT_FIRST_SCREEN: Record<string, MustSee> = {
-  answer: { selector: "[data-opening]" },
-  banner: { selector: ".cv-shell-bar [data-verify]" },
+  answer: { selector: ".cv-first-headline, [data-opening]" },
+  banner: { selector: ".cv-first-line, .cv-shell-bar [data-verify]" },
 };
 
 function reportModes(): Mode[] {
