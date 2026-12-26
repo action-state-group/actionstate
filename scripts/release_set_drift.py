@@ -196,7 +196,10 @@ atexit.register(drop_go_dir)
 def blobless(env: dict) -> dict:
     """env with git told to fetch commits and trees and leave file contents until one is read: a lookup needs the history
     and a go.mod, and a whole copy of this repository is large enough that the fetch passed go_origin's limit (#3603)."""
-    n = int(env.get("GIT_CONFIG_COUNT") or 0)
+    given = env.get("GIT_CONFIG_COUNT") or "0"
+    if not given.isascii() or not given.isdigit():
+        raise Cannot(f"GIT_CONFIG_COUNT is not a count: {given!r}")
+    n, env = int(given), dict(env)
     pairs = (("remote.origin.promisor", "true"), ("remote.origin.partialclonefilter", "blob:none"))
     for i, (key, value) in enumerate(pairs, n):
         env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"] = key, value
@@ -208,8 +211,9 @@ def go_origin(module: str, version: str) -> tuple[str, str]:
     """(repository URL, full commit) of a module version, asked of the source repository with this run's own module cache
     (go_dir), so Go itself validates a pseudo-version's base and timestamp and no answer cached before the run stands in. A version Go refuses raises Drift;
     anything else that fails (network, a missing tool, an answer without the commit) raises Cannot."""
-    env = blobless(dict(os.environ, GOPROXY="direct", GONOPROXY="", GOPRIVATE="", GOWORK="off", GO111MODULE="on",
-                        GOFLAGS="-modcacherw", GOTOOLCHAIN="local", GIT_TERMINAL_PROMPT="0"))
+    whole = dict(os.environ, GOPROXY="direct", GONOPROXY="", GOPRIVATE="", GOWORK="off", GO111MODULE="on",
+                 GOFLAGS="-modcacherw", GOTOOLCHAIN="local", GIT_TERMINAL_PROMPT="0")
+    env = blobless(whole)
     # A full fetch of a large repository can stall or drop, so a run or read that fails is tried once more
     # (actionstate#3486); a version Go refuses is a verdict and is not asked again.
     for attempt in (1, 2):
@@ -226,7 +230,12 @@ def go_origin(module: str, version: str) -> tuple[str, str]:
             raise Cannot(f"cannot run go list for {module}@{version}: {exc}") from exc
         why = r.stderr.strip()
         refused = any(v in why for v in GO_REFUSALS) and not any(f in why for f in READ_FAILURES)
-        if r.returncode == 0 or refused or attempt == 2:
+        # Go reads any failed `git cat-file` as a file that is not there, a blob not fetched on demand included,
+        # so a missing go.mod is a verdict only from a whole fetch.
+        unfetched = attempt == 1 and refused and "missing" in why and "go.mod" in why
+        if unfetched:
+            env = whole
+        elif r.returncode == 0 or refused or attempt == 2:
             break
     if r.returncode != 0:
         # Go words its verdicts on a version this way, and wraps a failed git or network read in the same words, so a

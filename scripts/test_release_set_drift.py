@@ -1984,6 +1984,31 @@ def test_go_origin_fetches_without_file_contents(monkeypatch, already):
     assert seen == [dict(want, **({"user.name": "kept"} if already else {}))]
 
 
+def test_go_origin_believes_a_missing_go_mod_only_from_a_whole_fetch(monkeypatch):
+    monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
+    missing = subprocess.CompletedProcess([], 1, "", "go: m@v9: invalid version: missing go.mod at revision v9")
+    for second, outcome in ((subprocess.CompletedProcess([], 0, GO_LIST_OK, ""), None), (missing, rsd.Drift)):
+        answers, filtered = [missing, second], []
+
+        def run(argv, cwd, env, **kwargs):
+            filtered.append("GIT_CONFIG_COUNT" in env)
+            return answers.pop(0)
+
+        monkeypatch.setattr(rsd.subprocess, "run", run)
+        if outcome is None:
+            assert rsd.go_origin("example.com/r", "v1.0.0")[1] == "a" * 40
+        else:
+            with pytest.raises(outcome):
+                rsd.go_origin("example.com/r", "v1.0.0")
+        assert filtered == [True, False] and not answers
+
+
+def test_go_origin_cannot_compare_under_a_broken_git_setting(monkeypatch):
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "bad")
+    with pytest.raises(rsd.Cannot, match="GIT_CONFIG_COUNT"):
+        rsd.go_origin("example.com/r", "v1.0.0")
+
+
 def test_go_origin_gives_up_after_the_second_failure(monkeypatch):
     asked = []
 
