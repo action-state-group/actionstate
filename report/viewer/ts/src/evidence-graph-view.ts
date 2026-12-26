@@ -246,6 +246,8 @@ import {
   judgedCounted,
   tallyJudges,
   splitJudgePins,
+  WITNESS_CHAIN_EXTENSIONS,
+  type WitnessStatus,
 } from "./report-provenance.js";
 import { selectionOnly } from "./receipt-selection.js";
 import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
@@ -1902,6 +1904,27 @@ function renderReceipts(
 }
 
 export { parentWitnessLine };
+
+/** *status*, but never "absent" for a file that carries a witness chain, its own or a composed member's (#3418). */
+export function glyphWitness(
+  bundle: unknown,
+  status: WitnessStatus,
+): WitnessStatus {
+  type Bundle = { extensions?: Record<string, unknown> } | undefined;
+  const chain = (b: unknown): boolean => {
+    const e = (b as Bundle)?.extensions;
+    if (e === undefined || e === null) return false;
+    if (WITNESS_CHAIN_EXTENSIONS.some((name) => e[name] !== undefined))
+      return true;
+    const composed = e["composed/v1"] as { members?: unknown } | undefined;
+    const members = composed?.members;
+    return (
+      Array.isArray(members) &&
+      members.some((m) => chain((m as { bundle?: unknown } | null)?.bundle))
+    );
+  };
+  return status === "absent" && chain(bundle) ? "not-checked" : status;
+}
 
 // The time the witness recorded the parent checkpoint, seconds since the
 // epoch, as "2026-11-04 23:22:21 UTC". AAC accepts any integer up to 2^53-1,
@@ -8915,7 +8938,7 @@ async function drawVerifiedContext(
   // The trust glyph's state, from the facts the banner and the witness line draw from (#1285).
   const trust = trustGlyphState({
     bannerState: bannerModel.state,
-    witness: witnessStatus(bundle, withStrict(context)),
+    witness: glyphWitness(bundle, witnessStatus(bundle, withStrict(context))),
     bookWitnessVerified: bannerBook !== undefined,
     verdict: bannerModel.verdict,
     open:

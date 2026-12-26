@@ -3,6 +3,7 @@
 // The Action State ball as the trust glyph (capsule-viewer#1285): its state comes from the trust facts only, the three
 // states differ in shape and not only colour, and the seal character's posture agrees with the state.
 
+import { glyphWitness } from "../src/evidence-graph-view.js";
 import { describe, expect, it } from "vitest";
 import {
   TRUST_GLYPH_MOOD,
@@ -91,5 +92,20 @@ describe("the drawn glyph", () => {
       expect(trustSeal(document, s).getAttribute("data-seal")).toBe(
         TRUST_GLYPH_MOOD[s],
       );
+  });
+});
+
+describe("the witness state the glyph is drawn from (#3418)", () => {
+  const chain = { extensions: { "parent-log-witness/v1": {} } };
+  it.each([
+    ["no witness evidence", {}, "absent"],
+    ["a chain of its own", chain, "not-checked"],
+    [
+      "a composed member's chain",
+      { extensions: { "composed/v1": { members: [{ bundle: chain }] } } },
+      "not-checked",
+    ],
+  ])("with %s", (_, bundle, state) => {
+    expect(glyphWitness(bundle, "absent")).toBe(state);
   });
 });

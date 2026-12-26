@@ -1522,6 +1522,8 @@
     "deal.top.unsigned.paid_holder_said.cash.other.seller": "The seller's agent recorded {amount} received in cash. The seller has said how it went. No signed records from the buyer are part of this sale, so no answer from them will appear here.",
     "deal.top.unsigned.paid_only": "Your agent recorded the payment",
     "deal.top.unsigned.paid_only.other": "The buyer's agent recorded the payment",
+    "deal.top.unsigned.paid_only.cash.seller": "Your agent recorded {amount} received in cash",
+    "deal.top.unsigned.paid_only.cash.other.seller": "The seller's agent recorded {amount} received in cash",
     "deal.top.unsigned.paid_only.seller": "Your agent recorded the payment as received",
     "deal.top.unsigned.paid_only.seller.other": "The seller's agent recorded the payment as received",
     "deal.top.deposit": "Your agent recorded a deposit of {amount}. No record shows the rest of the {total} price paid.",

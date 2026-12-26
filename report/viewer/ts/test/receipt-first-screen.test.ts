@@ -107,3 +107,60 @@ describe("a payment the other side signed nothing about", () => {
     },
   );
 });
+
+type Step = {
+  record: string;
+  leg: { value: { leg: string; payment_ref: unknown } };
+  money: Record<string, { value: { value: string }; src: unknown }>;
+};
+const legStep = (model: unknown): Step =>
+  (model as { sealed_steps: Step[] }).sealed_steps.find((s) => s.leg !== null)!;
+const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+describe("the deposit line says only what the records leave", () => {
+  const SALE = {
+    name: "money-direction/sale-seller",
+    bundle: () => read("money-direction", "sale-seller.bundle.json"),
+    report: () => read("money-direction", "sale-seller.verify.json"),
+  };
+  it.each([
+    ["the same payment in both books", false],
+    ["another payment in the buyer's book", true],
+  ])("with %s", async (_, another) => {
+    const el = await editedDealPage(SALE, (model) => {
+      (model.price as Price).value.minor = 24000;
+      const theirs = (
+        model.sealed_steps as (Step & { book: { value: string } })[]
+      ).find((s) => s.leg !== null && s.book.value === "other")!;
+      if (another) theirs.leg.value.payment_ref = { type: "t", value: "rest" };
+    });
+    expect(headline(el).includes("No record shows the rest")).toBe(!another);
+  });
+
+  it("counts the receive fee as paid", async () => {
+    const el = await editedDealPage(SELLER_DEPOSIT, (model) => {
+      (model.price as Price).value.minor = 4000;
+      const leg = legStep(model);
+      leg.money["received"]!.value.value = "3970";
+      leg.money["receive_fee"]!.value.value = "30";
+    });
+    expect(headline(el)).not.toContain("deposit");
+    expect(closing(el)).not.toContain("deposit");
+  });
+
+  it("does not print a price the shared copy withholds", async () => {
+    const el = await editedDealPage(
+      {
+        name: "shop-unsigned/seller-shared",
+        bundle: () => read("shop-unsigned", "seller-shared.bundle.json"),
+        report: () => read("shop-unsigned", "seller-shared.verify.json"),
+      },
+      (model) => {
+        const price = model.price as { src: Record<string, unknown> };
+        price.src = { ...price.src, report: "deal_offer" };
+      },
+    );
+    expect(headline(el)).not.toContain("$240.00");
+    expect(closing(el)).not.toContain("deposit");
+  });
+});
