@@ -37,6 +37,9 @@ func TestAV1KeepCopyCarriesTheWords(t *testing.T) {
 	require.Equal(t, "kept, and counted", dealRun(t, "receive", h.sellerAgree)["record"])
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
 	other := dealRun(t, "offer", "--input", writeJSON(t, strings.Replace(v1OfferInput, `"role": "buyer",`, `"role": "buyer",`, 1)), "--out", filepath.Join(t.TempDir(), "other.json"))
+	// Another deal's words sit in the same journal, between this deal's records.
+	dealRun(t, "note", "--deal", other["deal_id"].(string), "--kind", "intent", "--input",
+		writeJSON(t, `{"verbatim":"the other deal's own words","max_total_minor":100}`), "--opening", writeJSON(t, v1Opening))
 	h.buyerAgr = filepath.Join(t.TempDir(), "buyer-agreement.json")
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", h.buyerAgr)
 	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
@@ -64,6 +67,7 @@ func TestAV1KeepCopyCarriesTheWords(t *testing.T) {
 	otherID, _ := other["deal_id"].(string)
 	require.NotEmpty(t, otherID)
 	assert.NotContains(t, string(raw), otherID)
+	assert.NotContains(t, string(raw), "the other deal's own words")
 	res, err := verifyBundleOutput(t, file)
 	require.NoError(t, err, "%v", res)
 
@@ -119,4 +123,39 @@ func writeWordsVector(t *testing.T, file string) {
 	require.NoError(t, err)
 	require.NoError(t, os.MkdirAll("../../../../testdata/deal-v1/own-words", 0o755))
 	require.NoError(t, os.WriteFile("../../../../testdata/deal-v1/own-words/base.json", append(raw, '\n'), 0o644))
+}
+
+// On a windowed store the journal is one book a window: the words of every
+// window are carried, each under its own window's checkpoint.
+func TestAV1KeepCopyCarriesTheWordsOfEveryWindow(t *testing.T) {
+	setWindowClock(t, time.Date(2026, 9, 14, 15, 0, 0, 0, time.UTC))
+	seller, _ := newWindowedV1Side(t)
+	buyer, _ := newWindowedV1Side(t)
+	offerFile := filepath.Join(t.TempDir(), "offer.json")
+	res := dealRun(t, "offer", "--input", writeJSON(t, offerTo(seller.party.signer)), "--out", offerFile)
+	dealID, offer := res["deal_id"].(string), res["offer"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	seller.act(t)
+	require.Equal(t, "kept, and counted", dealRun(t, "receive", offerFile)["record"])
+	sellerAgree := filepath.Join(t.TempDir(), "agreement.json")
+	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", sellerAgree)
+	buyer.act(t)
+	require.Equal(t, "kept, and counted", dealRun(t, "receive", sellerAgree)["record"])
+	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "buyer-agreement.json"))
+
+	setWindowClock(t, time.Date(2026, 10, 2, 9, 0, 0, 0, time.UTC))
+	held := heldOf(t, dealID, dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"item":"lamp","price_minor":9000,"currency":"USD"}}`)))
+	held.answer(t, "hold", "no, not at that price")
+
+	file := filepath.Join(t.TempDir(), "keep.json")
+	dealRun(t, "report", "--deal", dealID, "--bundle", file)
+	words := wordsOf(t, file)
+	require.NotNil(t, words)
+	raw, err := json.Marshal(words)
+	require.NoError(t, err)
+	assert.Len(t, words["checkpoints"], 2)
+	assert.Contains(t, string(raw), "buy the lamp, at most 50 dollars")
+	assert.Contains(t, string(raw), "no, not at that price")
+	out, err := verifyBundleOutput(t, file)
+	require.NoError(t, err, "%v", out)
 }

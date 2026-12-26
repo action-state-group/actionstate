@@ -65,21 +65,17 @@ func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, 
 	if digest != line.RecordID {
 		return fmt.Errorf("record_id %s is not the record's digest", line.RecordID)
 	}
-	var header struct {
-		BookID     string   `json:"book_id"`
-		RecordType string   `json:"record_type"`
-		Payloads   []string `json:"payload_commitments"`
-		Links      []any    `json:"links"`
-	}
 	headerDoc, err := decodeJSON(line.Header)
 	if err != nil {
 		return fmt.Errorf("its header: %w", err)
 	}
-	if err := json.Unmarshal(line.Header, &header); err != nil {
-		return fmt.Errorf("its header: %w", err)
-	}
-	if header.BookID != cp.LogID || header.RecordType != "deal_step" || len(header.Links) != 0 ||
-		len(header.Payloads) != 1 || header.Payloads[0] != digest {
+	// The members are read by their exact names, as the digest commits to them.
+	header, _ := headerDoc.(map[string]any)
+	payloads, _ := header["payload_commitments"].([]any)
+	links, isList := header["links"].([]any)
+	if header["book_id"] != cp.LogID || header["record_type"] != "deal_step" ||
+		(header["links"] != nil && (!isList || len(links) != 0)) ||
+		len(payloads) != 1 || payloads[0] != digest {
 		return fmt.Errorf("its header is not the journal record of this payload")
 	}
 	headerDigest, err := canonical.JSONDigest(headerDoc)
@@ -93,6 +89,12 @@ func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, 
 	capsule, ok := capsuleDoc.(map[string]any)
 	if !ok {
 		return fmt.Errorf("its Capsule is not an object")
+	}
+	// The id recomputes without these members, so one would carry anything.
+	for name := range canonical.LocalOnlyFields {
+		if _, ok := capsule[name]; ok {
+			return fmt.Errorf("its Capsule carries %q, which its id does not commit to", name)
+		}
 	}
 	var committed struct {
 		ModelAttestation struct {
@@ -156,7 +158,7 @@ func WordsCommitment(rec Record, digest, dealID string, ag AgreeBody) (member, c
 		}
 		return WordsVerbatim, body.VerbatimCommitment, nil
 	case *ApprovalBody:
-		cites := body.Choice == "confirm_limits" && ag.Intent != nil && citesDigest(rec, ag.Intent.Digest)
+		cites := body.Choice == "confirm_limits" && ag.Intent != nil && approvesOnly(rec, ag.Intent.Digest)
 		if rec.Block.DealID != dealID && !cites {
 			return "", "", fmt.Errorf("its approval is another deal's")
 		}
@@ -165,13 +167,16 @@ func WordsCommitment(rec Record, digest, dealID string, ag AgreeBody) (member, c
 	return "", "", fmt.Errorf("a %s record carries no words", rec.Block.RecordType)
 }
 
-func citesDigest(rec Record, digest string) bool {
+// approvesOnly is whether the one approval rec gives is of the record digest
+// names.
+func approvesOnly(rec Record, digest string) bool {
+	var approved []string
 	for _, ref := range rec.Block.Refs {
-		if ref.Digest == digest {
-			return true
+		if ref.Rel == "approves" {
+			approved = append(approved, ref.Digest)
 		}
 	}
-	return false
+	return len(approved) == 1 && approved[0] == digest
 }
 
 func verifyWordsInclusion(p WordsInclusion, cp evidencebook.Checkpoint, capsuleID string) error {
@@ -194,14 +199,11 @@ func verifyWordsInclusion(p WordsInclusion, cp evidencebook.Checkpoint, capsuleI
 			(*list.to)[i] = b
 		}
 	}
-	format := mmr.LeafFormat(p.Leaf)
-	if p.Leaf == "" {
-		format = mmr.LeafFormatCLL02
-	}
-	if format != mmr.LeafFormatCLL02 && format != mmr.LeafFormatMMR01 {
+	// The default leaf format is the only one every reader takes.
+	if p.Leaf != "" && p.Leaf != string(mmr.LeafFormatCLL02) {
 		return bad
 	}
-	if !mmr.VerifyHexInclusionWithLeafFormat(format, root, p.Size, p.LeafIndex, capsuleID, proof) {
+	if !mmr.VerifyHexInclusionWithLeafFormat(mmr.LeafFormatCLL02, root, p.Size, p.LeafIndex, capsuleID, proof) {
 		return bad
 	}
 	return nil

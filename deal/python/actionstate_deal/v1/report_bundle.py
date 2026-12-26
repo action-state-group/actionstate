@@ -382,7 +382,8 @@ def _checkpoint(listed, pinned: str):
     for name in ("kind", "log_id", "id", "entries", "root", "tree_size", "key_id"):
         if listed[name] != getattr(signed, name):
             raise ValueError(f"the words' checkpoint lists a {name} that is not the signed one")
-    if gotime.parse(listed["issued_at"])[0] != signed.issued_at_ns // 1_000_000_000:
+    if not isinstance(listed["issued_at"], str) \
+            or gotime.parse(listed["issued_at"]) != divmod(signed.issued_at_ns, 1_000_000_000):
         raise ValueError("the words' checkpoint lists an issued_at that is not the signed one")
     return signed
 
@@ -396,7 +397,9 @@ def _hashes(value) -> list:
 def _included(proof, checkpoint, capsule_id: str) -> bool:
     _object(proof, _PROOF, "inclusion proof", {"leaf"})
     # The default leaf format is the only one this reader takes.
-    if proof.get("leaf") not in (None, "", "cll-02"):
+    if "leaf" in proof and proof["leaf"] != "cll-02":
+        return False
+    if any(type(proof[name]) is not int for name in ("v", "size", "leaf_index")) or type(proof["kind"]) is not str:
         return False
     built = InclusionProof(v=proof["v"], kind=proof["kind"], size=proof["size"], leaf_index=proof["leaf_index"],
                            witness=_hashes(proof["witness"]), peaks_left=_hashes(proof["peaks_left"]),
@@ -408,6 +411,13 @@ def _included(proof, checkpoint, capsule_id: str) -> bool:
 def verify_words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent: str) -> None:
     """The checks of a keep copy's words member (Go ``verifyWords``). Raises
     :class:`ValueError` where Go refuses."""
+    try:
+        _words(words, audience, deal_id, checkpoint_key, intent)
+    except (TypeError, AttributeError, KeyError) as exc:
+        raise ValueError(f"the words are not as their member states them: {exc!r}") from None
+
+
+def _words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent: str) -> None:
     if audience != AUDIENCE_KEEP:
         raise ValueError(f"the words are carried on a keep copy only, not a {audience} copy")
     _object(words, {"checkpoints", "lines"}, "member")
@@ -438,9 +448,12 @@ def _words_line(line: dict, checkpoint, deal_id: str, intent: str) -> None:
         raise ValueError("a line's record_id is not the record's digest")
     header, capsule = line["header"], line["capsule"]
     if (not isinstance(header, dict) or header.get("book_id") != checkpoint.log_id
-            or header.get("record_type") != _HEADER_TYPE or header.get("links")
+            or header.get("record_type") != _HEADER_TYPE or header.get("links") not in (None, [])
             or header.get("payload_commitments") != [digest]):
         raise ValueError("a line's header is not the journal record of this payload")
+    # The id recomputes without these members, so one would carry anything.
+    if not isinstance(capsule, dict) or {"signature", "key_id"} & set(capsule):
+        raise ValueError("a line's Capsule carries a member its id does not commit to")
     try:
         committed = capsule["model_attestation"]["compute_attestation"]["agent_input_digest"]
         capsule_id = compute_capsule_id(capsule)
@@ -459,8 +472,8 @@ def _words_line(line: dict, checkpoint, deal_id: str, intent: str) -> None:
             raise ValueError("a line's intent is not the intent the agreement cites")
         member = "verbatim_commitment"
     elif block["record_type"] == "approval":
-        cites = body.get("choice") == "confirm_limits" and any(
-            ref.get("digest") == intent for ref in block.get("refs") or ()) and intent != ""
+        approved = [ref.get("digest") for ref in block.get("refs") or () if ref.get("rel") == "approves"]
+        cites = body.get("choice") == "confirm_limits" and intent != "" and approved == [intent]
         if block.get("deal_id", "") != deal_id and not cites:
             raise ValueError("a line's approval is another deal's")
         member = "said_commitment"

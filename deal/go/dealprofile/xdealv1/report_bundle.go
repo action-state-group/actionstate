@@ -12,6 +12,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 )
 
 // The x-deal-v1 bundle extension (design §9, "The bundle extension";
@@ -91,6 +92,69 @@ type WordsInclusion struct {
 	PeaksLeft  []string `json:"peaks_left"`
 	PeaksRight []string `json:"peaks_right"`
 	Leaf       string   `json:"leaf,omitempty"`
+}
+
+// The words' objects state every member of theirs, none null, so that a
+// reader in any language decides alike: a member left out is refused, never
+// read as zero.
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (w *ReportWords) UnmarshalJSON(data []byte) error {
+	type plain ReportWords
+	if err := statedMembers(data, "the words", "checkpoints", "lines"); err != nil {
+		return err
+	}
+	return json.Unmarshal(data, (*plain)(w))
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (w *WordsLine) UnmarshalJSON(data []byte) error {
+	type plain WordsLine
+	if err := statedMembers(data, "a line of the words", "checkpoint", "record_id", "record", "header", "capsule", "inclusion", "openings"); err != nil {
+		return err
+	}
+	return json.Unmarshal(data, (*plain)(w))
+}
+
+// UnmarshalJSON implements json.Unmarshaler. The leaf format is left out,
+// or is the default's name: the only one every reader takes.
+func (w *WordsInclusion) UnmarshalJSON(data []byte) error {
+	type plain WordsInclusion
+	if err := statedMembers(data, "an inclusion proof of the words", "v", "kind", "size", "leaf_index", "witness", "peaks_left", "peaks_right"); err != nil {
+		return err
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(data, &members); err != nil {
+		return err
+	}
+	if leaf, ok := members["leaf"]; ok && string(leaf) != `"`+string(mmr.LeafFormatCLL02)+`"` {
+		return fmt.Errorf("an inclusion proof of the words is in a leaf format no reader takes")
+	}
+	return json.Unmarshal(data, (*plain)(w))
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (w *WordsOpening) UnmarshalJSON(data []byte) error {
+	type plain WordsOpening
+	if err := statedMembers(data, "an opening of the words", "member", "nonce", "text"); err != nil {
+		return err
+	}
+	return json.Unmarshal(data, (*plain)(w))
+}
+
+// statedMembers is an error unless data is an object that states every one
+// of members and none as null.
+func statedMembers(data []byte, what string, members ...string) error {
+	var stated map[string]json.RawMessage
+	if err := json.Unmarshal(data, &stated); err != nil {
+		return fmt.Errorf("%s: %w", what, err)
+	}
+	for _, m := range members {
+		if v, ok := stated[m]; !ok || string(v) == "null" {
+			return fmt.Errorf("%s does not state its %q", what, m)
+		}
+	}
+	return nil
 }
 
 // WordsOpening opens one commitment of a line's record.

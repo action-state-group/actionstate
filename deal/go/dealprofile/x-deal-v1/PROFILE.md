@@ -956,15 +956,18 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
 - **The holder's own words** (actionstate#3405). The holder's own copy (`keep`), and no other,
   may carry `book.words`: `{"checkpoints": [...], "lines": [...]}`, the text the holder said, for
   the records that keep only its commitment: the intent the agreement cites (`verbatim_commitment`)
-  and each approval of this deal, or a `confirm_limits` approval of the cited intent
-  (`said_commitment`). Both commitments are `sha256-jcs-nonce256` (display profile §7.1). A line is
+  and each approval of this deal, or a `confirm_limits` approval whose one `approves` ref is the
+  cited intent (`said_commitment`). Both commitments are `sha256-jcs-nonce256` (display profile §7.1). A line is
   `{"checkpoint", "record_id", "record", "header", "capsule", "inclusion", "openings"}`: the
   holder's journal record, the header whose `payload_commitments` is exactly that record's digest,
   the Capsule that commits to the header, its inclusion under the checkpoint at index `checkpoint`,
   and one `{"member", "nonce", "text"}` opening. A checkpoint is a journal checkpoint signed by the
   agreement's `checkpoint_key`, the key that checkpoints the book the copy rests on: a record the
   journal's checkpoint under that key does not cover is not carried, and a page then says its words
-  cannot be shown. `header` and `capsule` carry no other deal's records. A reader
+  cannot be shown. On a windowed store each window's journal has its own checkpoint. `header` and `capsule` carry
+  no other deal's records: the Capsule carries no `signature` or `key_id`, which its id does not
+  commit to. The member, its lines, proofs and openings state every member of theirs, none
+  `null`; a proof is in the default leaf format (`leaf` left out, or `cll-02`). A reader
   (`VerifyReportBundle`, `verify_report_bundle` in Rust and Python) checks all of it and refuses the
   copy when any line fails. A copy of another audience that carries the member, and a receipt that
   would, are refused. A reader older than the member refuses the copy by its name. A page that draws

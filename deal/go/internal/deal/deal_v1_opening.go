@@ -10,6 +10,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 )
 
 // v1Opening is the opening member of a holder's stand-alone keep copy
@@ -93,7 +94,9 @@ func (s *dealSession) v1Words(ctx context.Context, dealID string, audience strin
 	if !ok {
 		return nil, nil
 	}
-	events, err := s.v1StoredEvents(ctx, dealID)
+	// A step written without this command line's local form keeps no words
+	// here, and does not stop the copy (v1StoredEventsReadable).
+	events, err := s.v1StoredEventsReadable(ctx, dealID)
 	if err != nil {
 		return nil, err
 	}
@@ -115,66 +118,106 @@ func (s *dealSession) v1Words(ctx context.Context, dealID string, audience strin
 	if len(order) == 0 {
 		return nil, nil
 	}
-	j, err := s.shelf.Journal(ctx)
+	journals, err := s.journalBooks(ctx)
 	if err != nil {
 		return nil, err
 	}
-	records, err := j.Query(ctx, evidencebook.Filter{RecordType: "deal_step"})
-	if err != nil {
-		return nil, err
-	}
-	cp, err := j.Checkpoint(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if cp.KeyID != ag.CheckpointKey {
-		return nil, nil
-	}
-	rawCheckpoint, err := json.Marshal(cp)
-	if err != nil {
-		return nil, err
-	}
-	words := &xdealv1.ReportWords{Checkpoints: []json.RawMessage{rawCheckpoint}}
-	at := map[string]evidencebook.Record{}
-	for _, r := range records {
-		if p := r.Header.PayloadCommitments; len(p) == 1 && r.Seq <= cp.Entries {
-			at[p[0]] = r
-		}
-	}
-	for _, digest := range order {
-		r, ok := at[digest]
-		if !ok {
+	words := &xdealv1.ReportWords{}
+	for _, j := range journals {
+		if j.Size() == 0 {
 			continue
 		}
-		payload, err := j.ResolvePayload(ctx, r.RecordID, digest)
-		if err != nil {
-			continue
-		}
-		rec, err := xdealv1.Decode(payload)
+		records, err := j.Query(ctx, evidencebook.Filter{RecordType: "deal_step"})
 		if err != nil {
 			return nil, err
 		}
-		// An approval that is not this deal's (a yes to limits the agreement
-		// does not rest on) is left out, as a reader refuses it.
-		if _, _, err := xdealv1.WordsCommitment(rec, digest, first.Record.Block.DealID, *ag); err != nil {
+		cp, err := j.Checkpoint(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if cp.KeyID != ag.CheckpointKey {
 			continue
 		}
-		sealed, err := j.Sealed(ctx, r.RecordID)
+		rawCheckpoint, err := json.Marshal(cp)
 		if err != nil {
 			return nil, err
 		}
-		inclusion, err := journalInclusion(ctx, j, cp, r.RecordID)
-		if err != nil {
-			return nil, err
+		at := map[string]evidencebook.Record{}
+		for _, r := range records {
+			if p := r.Header.PayloadCommitments; len(p) == 1 && r.Seq <= cp.Entries {
+				at[p[0]] = r
+			}
 		}
-		words.Lines = append(words.Lines, xdealv1.WordsLine{RecordID: digest, Record: payload,
-			Header: sealed.Header, Capsule: sealed.Capsule, Inclusion: inclusion,
-			Openings: []xdealv1.WordsOpening{wanted[digest]}})
+		used := false
+		for _, digest := range order {
+			r, ok := at[digest]
+			if _, open := wanted[digest]; !ok || !open {
+				continue
+			}
+			payload, err := j.ResolvePayload(ctx, r.RecordID, digest)
+			if err != nil {
+				continue
+			}
+			rec, err := xdealv1.Decode(payload)
+			if err != nil {
+				return nil, err
+			}
+			// An approval that is not this deal's (a yes to limits the
+			// agreement does not rest on) is left out, as a reader refuses it.
+			if _, _, err := xdealv1.WordsCommitment(rec, digest, first.Record.Block.DealID, *ag); err != nil {
+				continue
+			}
+			sealed, err := j.Sealed(ctx, r.RecordID)
+			if err != nil {
+				return nil, err
+			}
+			inclusion, err := journalInclusion(ctx, j, cp, r.RecordID)
+			if err != nil {
+				return nil, err
+			}
+			// A proof in another leaf format is one no reader takes.
+			if inclusion.Leaf != "" && inclusion.Leaf != string(mmr.LeafFormatCLL02) {
+				continue
+			}
+			words.Lines = append(words.Lines, xdealv1.WordsLine{Checkpoint: len(words.Checkpoints), RecordID: digest, Record: payload,
+				Header: sealed.Header, Capsule: sealed.Capsule, Inclusion: inclusion,
+				Openings: []xdealv1.WordsOpening{wanted[digest]}})
+			delete(wanted, digest)
+			used = true
+		}
+		if used {
+			words.Checkpoints = append(words.Checkpoints, rawCheckpoint)
+		}
 	}
 	if len(words.Lines) == 0 {
 		return nil, nil
 	}
 	return words, nil
+}
+
+// journalBooks are the books that are the shelf's journal, oldest first: the
+// journal itself, or on a windowed store (evidencebook#797) each window's.
+func (s *dealSession) journalBooks(ctx context.Context) ([]*evidencebook.Book, error) {
+	if p := s.shelf.WindowPolicy(); p == nil || !p.Journal {
+		j, err := s.shelf.Journal(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return []*evidencebook.Book{j}, nil
+	}
+	windows, err := s.shelf.Windows(ctx)
+	if err != nil {
+		return nil, err
+	}
+	books := make([]*evidencebook.Book, 0, len(windows))
+	for _, w := range windows {
+		book, _, err := s.shelf.WindowBook(ctx, w.Label)
+		if err != nil {
+			return nil, err
+		}
+		books = append(books, book)
+	}
+	return books, nil
 }
 
 // journalInclusion is one journal record's inclusion proof under cp, taken

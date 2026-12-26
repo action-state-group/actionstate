@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -104,6 +105,27 @@ func wordsCases(t *testing.T) []wordsCase {
 	add("no line", false, func(_ *wordsCase, w map[string]any) { w["lines"] = []any{} })
 	add("an intent the agreement does not cite", false, func(c *wordsCase, _ map[string]any) { c.Intent = zero })
 	add("an approval of another deal", false, func(c *wordsCase, _ map[string]any) { c.DealID = "deal-0000000000000000" })
+	checkpoint := func(w map[string]any) map[string]any { return w["checkpoints"].([]any)[0].(map[string]any) }
+	add("a line that names no checkpoint member", false, func(_ *wordsCase, w map[string]any) { delete(line(w, 0), "checkpoint") })
+	add("a line with a null record_id", false, func(_ *wordsCase, w map[string]any) { line(w, 0)["record_id"] = nil })
+	add("a record_id that is not a string", false, func(_ *wordsCase, w map[string]any) { line(w, 0)["record_id"] = []any{} })
+	add("an inclusion proof without its leaf_index", false, func(_ *wordsCase, w map[string]any) { delete(member(line(w, 0), "inclusion"), "leaf_index") })
+	add("an inclusion proof with a null witness", false, func(_ *wordsCase, w map[string]any) { member(line(w, 0), "inclusion")["witness"] = nil })
+	add("an inclusion proof whose version is true", false, func(_ *wordsCase, w map[string]any) { member(line(w, 0), "inclusion")["v"] = true })
+	add("the default leaf format named", true, func(_ *wordsCase, w map[string]any) { member(line(w, 0), "inclusion")["leaf"] = "cll-02" })
+	add("an empty leaf format", false, func(_ *wordsCase, w map[string]any) { member(line(w, 0), "inclusion")["leaf"] = "" })
+	add("another leaf format", false, func(_ *wordsCase, w map[string]any) { member(line(w, 0), "inclusion")["leaf"] = "mmr-profile-01" })
+	add("a Capsule that carries a signature", false, func(_ *wordsCase, w map[string]any) {
+		member(line(w, 0), "capsule")["signature"] = map[string]any{"deal_id": "another deal"}
+	})
+	add("a Capsule that carries a key_id", false, func(_ *wordsCase, w map[string]any) { member(line(w, 0), "capsule")["key_id"] = "anything" })
+	add("a checkpoint issued at another instant of its second", false, func(_ *wordsCase, w map[string]any) {
+		at := checkpoint(w)["issued_at"].(string)
+		when, err := time.Parse(time.RFC3339Nano, at)
+		require.NoError(t, err)
+		checkpoint(w)["issued_at"] = when.Add(123 * time.Millisecond).Format(time.RFC3339Nano)
+	})
+	add("a checkpoint with a null issued_at", false, func(_ *wordsCase, w map[string]any) { checkpoint(w)["issued_at"] = nil })
 	return cases
 }
 
@@ -121,7 +143,10 @@ func TestOwnWordsVectors(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
 			var w ReportWords
-			require.NoError(t, strictUnmarshal(c.Words, &w))
+			if err := strictUnmarshal(c.Words, &w); err != nil {
+				require.False(t, c.OK, "%v", err)
+				return
+			}
 			err := verifyWords(w, c.Audience, c.DealID, AgreeBody{CheckpointKey: c.CheckpointKey, Intent: &Ref{Digest: c.Intent}})
 			if c.OK {
 				require.NoError(t, err)
@@ -151,4 +176,15 @@ func TestOwnWordsOtherKeysSignTheSameJournal(t *testing.T) {
 		_, err := evidencebook.VerifyCheckpoints([]evidencebook.Checkpoint{cp}, nil, cp.KeyID)
 		assert.NoError(t, err)
 	}
+}
+
+// A confirm_limits approval is of the cited intent only when that is the one
+// record it approves: a ref of another kind to it does not make it so.
+func TestAConfirmationApprovesOnlyTheCitedIntent(t *testing.T) {
+	cited, other := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	rec := func(refs ...RelRef) Record { return Record{Block: Block{Refs: refs}} }
+	assert.True(t, approvesOnly(rec(RelRef{Rel: "approves", Digest: cited}), cited))
+	assert.False(t, approvesOnly(rec(RelRef{Rel: "approves", Digest: other}, RelRef{Rel: "source", Digest: cited}), cited))
+	assert.False(t, approvesOnly(rec(RelRef{Rel: "approves", Digest: cited}, RelRef{Rel: "approves", Digest: other}), cited))
+	assert.False(t, approvesOnly(rec(), cited))
 }

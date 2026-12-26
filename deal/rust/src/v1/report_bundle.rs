@@ -729,7 +729,11 @@ fn words_line(
         return Err("a line's record_id is not the record's digest".into());
     }
     let header = &line["header"];
-    let links = header["links"].as_array().is_some_and(|l| !l.is_empty());
+    let links = match header.get("links") {
+        None | Some(Value::Null) => false,
+        Some(Value::Array(l)) => !l.is_empty(),
+        Some(_) => true,
+    };
     if header["book_id"].as_str() != Some(checkpoint.log_id.as_str())
         || header["record_type"] != "deal_step"
         || links
@@ -740,6 +744,15 @@ fn words_line(
     let capsule = line["capsule"]
         .as_object()
         .ok_or("a line's Capsule is not an object")?;
+    // The id recomputes without these members, so one would carry anything.
+    if let Some(name) = ["signature", "key_id"]
+        .into_iter()
+        .find(|name| capsule.contains_key(*name))
+    {
+        return Err(format!(
+            "a line's Capsule carries {name:?}, which its id does not commit to"
+        ));
+    }
     let header_digest = json_digest(header).map_err(|e| e.to_string())?;
     if line["capsule"]["model_attestation"]["compute_attestation"]["agent_input_digest"].as_str()
         != Some(header_digest.as_str())
@@ -763,11 +776,16 @@ fn words_line(
         }
         Some("approval") => {
             // The limits confirmed for the cited intent may precede the deal's id.
+            let approved: Vec<&Value> = block["refs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|r| r["rel"] == "approves")
+                .collect();
             let cites = body["choice"] == "confirm_limits"
                 && !intent.is_empty()
-                && block["refs"]
-                    .as_array()
-                    .is_some_and(|refs| refs.iter().any(|r| r["digest"] == intent));
+                && approved.len() == 1
+                && approved[0]["digest"] == intent;
             if block["deal_id"].as_str().unwrap_or_default() != deal_id && !cites {
                 return Err("a line's approval is another deal's".into());
             }
