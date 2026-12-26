@@ -186,7 +186,7 @@ def test_the_ruling_line_in_the_sellers_window_names_its_own_count(tmp_path, mon
         def report(self, deal_id):
             return {"report": AGAINST_SELLER}
 
-        def wait_checkpoint(self, seconds=0, say=None):
+        def wait_checkpoint(self, seconds=0, say=None, witness=True, until=None):
             return {}
 
         def card_bundle(self, shared):

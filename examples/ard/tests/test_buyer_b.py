@@ -23,7 +23,7 @@ import pay as rails
 import seller_b as sb
 import wire
 
-pytestmark = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal")
+pytestmark = [pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal"), pytest.mark.usefixtures("schedule_due")]
 
 
 @pytest.fixture

@@ -16,6 +16,9 @@ from test_scenario_b_tools import WORDS, _paid_dock, _website, becket, world  # 
 ARD = Path(__file__).resolve().parents[1]
 
 
+pytestmark = pytest.mark.usefixtures("schedule_due")
+
+
 def test_a_return_under_another_shop_id_is_the_persons_to_answer(becket, monkeypatch):  # noqa: F811
     s, _ = becket
     _paid_dock(s, monkeypatch, "fake", _website)

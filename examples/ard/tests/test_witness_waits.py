@@ -146,7 +146,7 @@ class SellerParty:
         self.calls, self.logged, self.fail = [], [], fail
         self.dir = Path("/nonexistent")
 
-    def wait_checkpoint(self, seconds=0, say=None):
+    def wait_checkpoint(self, seconds=0, say=None, witness=True, until=None):
         self.calls.append(seconds)
         if self.fail:
             raise self.fail
@@ -173,7 +173,7 @@ def test_the_seller_activity_waits_for_a_stamp_before_it_reads_and_a_slow_one_ne
     monkeypatch.setattr(flow, "rulings_entered", lambda p: order.append("rulings") or {})
     monkeypatch.setattr(flow, "read_card", lambda b: order.append("card") or (
         {"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}}, {"anchor_time": AT}, None))
-    sel.party.wait_checkpoint = (lambda f: lambda seconds=0, say=None: order.append("stamp") or f(seconds))(
+    sel.party.wait_checkpoint = (lambda f: lambda seconds=0, say=None, witness=True, until=None: order.append("stamp") or f(seconds))(
         sel.party.wait_checkpoint)
     out = ds.ard_seller_activity()
     assert order[0] == "stamp" and order.index("stamp") < order.index("rulings") < order.index("card"), order
@@ -197,7 +197,7 @@ def test_the_seller_activity_waits_for_the_rulings_stamp_to_arrive(monkeypatch):
     monkeypatch.setattr(ds, "ENTRY_EVERY_S", 0)
     monkeypatch.setattr(flow, "rulings_entered", rulings)
     monkeypatch.setattr(pt, "witnessed", lambda: True)  # with no witness no stamp is waited for (#1135)
-    monkeypatch.setattr(receipt, "read_report", lambda p, d: {"report": {"rows": []}})
+    monkeypatch.setattr(receipt, "read_report", lambda p, d, until=None: {"report": {"rows": []}})
     monkeypatch.setattr(screens, "ruled_for_seller", lambda rep, stamped, rec: [f"stamped at {stamped!r}"])
     monkeypatch.setattr(flow, "delivery_record", lambda p, d: None)
     monkeypatch.setattr(flow, "read_card", lambda b: (
@@ -234,12 +234,12 @@ def test_the_seller_tool_has_one_bound_for_the_checkpoint_and_the_rulings_stamp(
     sel = flow.SellerAgent.__new__(flow.SellerAgent)
     sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrel Print", "kestrel", Path("/x")
     sel.party = SellerParty()
-    sel.party.wait_checkpoint = lambda seconds=0, say=None: clock.__setattr__("now", clock.now + 30) or {}
+    sel.party.wait_checkpoint = lambda seconds=0, say=None, witness=True, until=None: clock.__setattr__("now", clock.now + 30) or {}
     monkeypatch.setattr(ds, "time", SimpleNamespace(monotonic=lambda: clock.now,
                                                     sleep=lambda s: clock.__setattr__("now", clock.now + max(s, 1))))
     monkeypatch.setattr(ds, "seller", lambda: sel)
     monkeypatch.setattr(flow, "rulings_entered", lambda p: {"deal-fedcba9876543210": ""})
-    monkeypatch.setattr(receipt, "read_report", lambda p, d: {"report": {"rows": []}})
+    monkeypatch.setattr(receipt, "read_report", lambda p, d, until=None: {"report": {"rows": []}})
     monkeypatch.setattr(screens, "ruled_for_seller", lambda rep, stamped, rec: ["ruled"])
     monkeypatch.setattr(flow, "delivery_record", lambda p, d: None)
     monkeypatch.setattr(flow, "read_card", lambda b: (
@@ -264,7 +264,7 @@ def test_the_seller_activity_waits_for_a_ruling_that_arrived_to_be_entered(monke
     monkeypatch.setattr(ds, "seller", lambda: sel)
     monkeypatch.setattr(ds, "ENTRY_EVERY_S", 0)
     monkeypatch.setattr(flow, "rulings_entered", rulings)
-    monkeypatch.setattr(receipt, "read_report", lambda p, d: {"report": {"rows": []}})
+    monkeypatch.setattr(receipt, "read_report", lambda p, d, until=None: {"report": {"rows": []}})
     monkeypatch.setattr(screens, "ruled_for_seller", lambda rep, stamped, rec: ["ruled"])
     monkeypatch.setattr(flow, "delivery_record", lambda p, d: None)
     monkeypatch.setattr(flow, "read_card", lambda b: (

@@ -31,7 +31,7 @@ class Maya:
         self.covered = True
         return {"state": "ticked"}
 
-    def wait_checkpoint(self, seconds=30, say=None):
+    def wait_checkpoint(self, seconds=30, say=None, witness=True, until=None):
         return self.stamp()
 
     def report(self, deal_id):

@@ -254,7 +254,7 @@ class Maya:
         self.tmp_path, self.stamps, self.logged = tmp_path, stamps, []
         self.dir = tmp_path / "maya"
 
-    def wait_checkpoint(self, seconds=0, say=None):
+    def wait_checkpoint(self, seconds=0, say=None, witness=True, until=None):
         pass
 
     def log(self, text):
@@ -1019,7 +1019,7 @@ class LeftOut:
         self.docs.append(doc)
         return out
 
-    def wait_checkpoint(self, seconds=0, say=None):
+    def wait_checkpoint(self, seconds=0, say=None, witness=True, until=None):
         self.stamps += 1
         if self.stamps > 1 and not self.witness:
             raise pt.Refused("no stamp")

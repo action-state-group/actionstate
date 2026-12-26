@@ -114,7 +114,7 @@ def ask_offer(home: Path, p: pt.Party, seller: str, seller_key: str, product: st
         yes = None
     card = None
     if share_card:
-        p.stamp()
+        p.wait_checkpoint(witness=False)  # the seller checks the card it is shown, witnessed or not
         card = json.loads(p.card_bundle(shared=True).read_text())
     link.send_json(home, p.name, seller, thread, sb.ASK,
                    {"buyer": p.name, "key_id": p.key_id, "product": product, "card": card, "mandate": yes})

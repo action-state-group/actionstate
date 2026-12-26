@@ -19,7 +19,7 @@ class FakeParty:
             raise pt.Refused("capsulectl-deal init refused")
         return self
 
-    def wait_checkpoint(self, seconds):
+    def wait_checkpoint(self, seconds, witness=True, until=None):
         if FakeParty.outcome(self.name) == "slow":
             raise pt.WitnessSlow(f"{pt.WITNESS_NAME} took no stamp within {int(seconds)} s")
         return {"state": "ticked"}

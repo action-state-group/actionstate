@@ -918,36 +918,6 @@ def test_a_sample_deals_window_ends_at_the_seeds_whole_second():
         assert end.timestamp() == window_end, frac
 
 
-def test_a_stamp_is_tried_again_only_with_time_left(monkeypatch):
-    import party as pt
-
-    monkeypatch.setenv("ARD_WITNESS", "public")
-    clock = [0.0]
-    monkeypatch.setattr(pt.time, "monotonic", lambda: clock[0])
-    monkeypatch.setattr(pt.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
-    p = pt.Party.__new__(pt.Party)
-    p.name, tries = "x", []
-
-    def slow_refused(*_):
-        tries.append(clock[0])
-        clock[0] += 5  # each try takes 5 s and the witness does not take it
-        return {"state": "ticked", "checkpoint": 1, "delivered": []}
-    p.stamp = slow_refused
-    with pytest.raises(pt.Refused):
-        p.wait_checkpoint(12)
-    assert tries == [0.0, 6.0] and clock[0] == 12.0  # a third try (at 12 s) would not end by the bound
-    clock[0], tries[:] = 0.0, []
-
-    def slower(*_):
-        tries.append(clock[0])
-        clock[0] += 6
-        return {"state": "ticked", "checkpoint": 1, "delivered": []}
-    p.stamp = slower
-    with pytest.raises(pt.Refused):
-        p.wait_checkpoint(12)
-    assert tries == [0.0]  # after a 6 s try and the pause, 5 s are left: no second try
-
-
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
 def test_a_seed_whose_seller_worker_dies_says_so_and_writes_no_held_file(tmp_path, monkeypatch):
     """A seller is done only when its worker says so: a stream thread that fails to start (any way out but success)
@@ -970,6 +940,9 @@ def test_a_seed_whose_seller_worker_dies_says_so_and_writes_no_held_file(tmp_pat
 
         def add_witness(self):
             pass
+
+        def wait_checkpoint(self, seconds=30, say=None, witness=True, until=None):
+            return self.stamp()
 
         def stamp(self):
             return {"state": "ticked", "checkpoint": 1, "delivered": [1], "pending": []}
@@ -1065,7 +1038,7 @@ def test_the_receipt_page_is_capsulectls_own(monkeypatch, tmp_path):
             Path(args[args.index("--html") + 1]).write_text("<html>page</html>")
             return {}
 
-        def wait_checkpoint(self, seconds, say=None):
+        def wait_checkpoint(self, seconds, say=None, witness=True, until=None):
             self.waits += 1
             return {}
     p = P([])
@@ -1091,7 +1064,7 @@ def test_the_receipt_page_is_capsulectls_own(monkeypatch, tmp_path):
         receipt.receipt_page(P(["disk full"]), "Maya", "deal-0123456789abcdef", rail="simulated", seller=False)
 
     class NoWitness(P):
-        def wait_checkpoint(self, seconds, say=None):
+        def wait_checkpoint(self, seconds, say=None, witness=True, until=None):
             raise buyer.pt.Refused("no checkpoint the witness took in time")
     # the witness not taking the stamp in time still draws the page, which then has no witness line
     late = NoWitness([])
@@ -1118,7 +1091,7 @@ def test_the_history_page_is_written(monkeypatch, tmp_path):
         name = "alder"
         dir = tmp_path / "alder"  # its folder: no deal made in this run (flow.deals_made)
 
-        def wait_checkpoint(self, seconds=0, say=None):
+        def wait_checkpoint(self, seconds=0, say=None, witness=True, until=None):
             pass
 
         def deals(self):
@@ -1214,7 +1187,7 @@ def test_a_ruling_stamp_the_witness_took_late_is_sent_again(monkeypatch):
     tries = []
 
     class P:
-        def wait_checkpoint(self, seconds):
+        def wait_checkpoint(self, seconds, witness=True, until=None):
             tries.append(seconds)
             if len(tries) == 1:
                 raise pt.Refused("no checkpoint in 12 s")
@@ -1404,7 +1377,7 @@ def test_an_answer_waits_for_a_taken_stamp_then_goes_without_one(tmp_path, monke
         name = "maya"
         dir = tmp_path
 
-        def wait_checkpoint(self, seconds):
+        def wait_checkpoint(self, seconds, witness=True, until=None):
             raise pt.Refused("no checkpoint in 12 s")
 
         def tmp(self, name):
@@ -1443,7 +1416,7 @@ def test_an_answer_goes_at_once_when_its_stamp_is_taken_and_once_only(tmp_path, 
         name = "maya"
         dir = tmp_path
 
-        def wait_checkpoint(self, seconds):
+        def wait_checkpoint(self, seconds, witness=True, until=None):
             if not ok[0]:
                 raise pt.Refused("no checkpoint in 12 s")
             return {"state": "ticked"}

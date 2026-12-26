@@ -530,7 +530,7 @@ class Adjudicator:
         return done
 
     def stamp(self, case: dict, seconds: float = 12, later: float = LATER_S) -> bool:
-        """Take a checkpoint now (on demand) so the witness stamps the ruling, write the ruling file again with the
+        """Wait for the scheduled checkpoint so the witness stamps the ruling, write the ruling file again with the
         receipt, and hand it to both parties. True when the stamp was delivered within ``seconds`` (never without a
         witness); the ruling goes to the parties either way. A stamp the witness did not take in time (it answers
         slowly under load, evidencebook-skills#307) keeps being taken in the background for up to ``later`` seconds,

@@ -41,6 +41,7 @@ BUILD_FILE = Path(os.environ.get("ARD_HOSTED_BUILD_FILE", "/etc/ard-hosted-build
 HEALTH, BUILD = "/health", "/build.json"
 #: The most one request spends calling the adjudicator, all its calls together.
 ADJUDICATOR_ROUND_S = 30
+INIT_WAIT_S = 30  # building an agent waits this long for a checkpoint at most: the request has spent time before it
 STEP_MARGIN_S = 15  # DESIGN.md 3 step 3
 STAMP_EVERY_S = 30  # a card read stamps at most this often (DESIGN.md 3d)
 
@@ -156,11 +157,13 @@ class HostedAgent:
     def __init__(self, home: Path, seller: str):
         import party as party_mod
 
-        self.seller, self.last_card, self.card_now, self.last_stamp = seller, float("-inf"), False, float("-inf")
+        self.seller, self.last_card, self.card_now = seller, float("-inf"), False
         self.refused = False  # the witness refused a checkpoint as not continuing its chain (409) during this round
         # building the agent stamps (the witness takes a checkpoint): a refusal there is watched too, and raised before the book is
         # committed. The class methods are wrapped only while the agent is built (one agent is built at a time, under the seller's lock).
         saved = {n: getattr(party_mod.Party, n) for n in ("tick", "stamp")}
+        party_mod.Party.deadline = min(time.monotonic() + INIT_WAIT_S,  # read by the wait while the agent is built
+                                       getattr(bk.building, "deadline", float("inf")) - STEP_MARGIN_S)
         try:
             for n in saved:
                 setattr(party_mod.Party, n, self._watched(n, saved[n]))
@@ -168,6 +171,9 @@ class HostedAgent:
         finally:
             for n, f in saved.items():
                 setattr(party_mod.Party, n, f)
+            party_mod.Party.deadline = None
+        # building the agent published a stamped card: a card read in the same request does not wait for a second one
+        self.last_stamp, self.built = time.monotonic(), True
         if self.refused:
             self.refused = False
             self.agent.stop() if hasattr(self.agent, "stop") else None
@@ -219,6 +225,8 @@ class HostedAgent:
 
     def round(self) -> None:
         a = self.agent
+        if (p := getattr(a, "party", None)) is not None:  # every step's wait for a checkpoint ends inside the request
+            p.deadline = self.deadline - STEP_MARGIN_S
         import link  # the adjudicator's link, when this seller has one: its calls share what is left of the request
 
         if judge := link.adjudicators.get(getattr(a, "name", "")):
@@ -241,10 +249,11 @@ class HostedAgent:
         if self.refused:  # before anything is committed or answered: see books.StampRefused
             self.refused = False
             raise bk.StampRefused("the witness refused this book's checkpoint")
+        built, self.built = getattr(self, "built", False), False
         fresh, self.card_now = self.card_now, False  # a card read asks for a stamp that covers the deals so far
         # at most one such stamp in STAMP_EVERY_S: it holds the seller's one lock and costs a witness round trip, so a reader
         # polling the card cannot starve the guests who are dealing (it reads the current card instead)
-        if fresh and time.monotonic() - self.last_stamp >= STAMP_EVERY_S and time.monotonic() + STEP_MARGIN_S <= self.deadline:
+        if fresh and not built and time.monotonic() - self.last_stamp >= STAMP_EVERY_S and time.monotonic() + STEP_MARGIN_S <= self.deadline:
             a.republish(now=True)
             self.last_card = self.last_stamp = time.monotonic()
         elif time.monotonic() - self.last_card > 20 and time.monotonic() + STEP_MARGIN_S <= self.deadline:

@@ -1470,7 +1470,9 @@ def ard_pick(seller: str, said: str = "") -> None:
     sealed as yours, and her payment question says you picked. A seller that is not GO ends here: no deal opens and
     nothing is paid. For a GO seller this same call then goes on to the payment, exactly as ard_pay does: the person's
     dialog is their one confirmation, so call no ard_pay after it, and handle every outcome as ard_pay's description
-    says."""
+    says.
+
+    It can wait up to a minute for the next scheduled checkpoint: tell the person so before you call it."""
     s = session()
     key = _seller_key(seller)
     if SCENARIO == "b":  # the deal agreed at step 5a is what is paid: there is no pick (Codex on #1920)
@@ -1562,7 +1564,7 @@ _RAIL_WORDS = ("over Lightning: this moves real money, to a wallet {shared} shar
 _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this for the seller it picks, so call this only when Maya asks to order from the same seller again. A dialog appears in this window first and this call "
         "blocks, for up to 5 minutes, until Maya answers it (Pay or Cancel; Buy anyway or Don't buy when the "
         "Everyday Rules hold the order, Buy or Don't buy when only a rule that could not be checked holds it; with Claude Code ACP it returns the question to show instead): do not retry or "
-        "call it again while it waits. You cannot answer the dialog. If the step hands you a question to show, show it "
+        "call it again while it waits. After the answer it can wait up to a minute for the next scheduled checkpoint, so tell the person that before you call it. You cannot answer the dialog. If the step hands you a question to show, show it "
         "word for word, end your turn, and call ard_confirm after the person replies. Only after that yes does it send "
         "the order to the seller (the agreement names the deal's adjudicator and "
         "Action State's witness) and pay it. Refused "
@@ -1848,11 +1850,13 @@ def _assess_again(s, key: str, price_msat: int) -> None:
     """:func:`buyer.assess_again` for the Buy just pressed; unless it says GO, the earlier assessment is forgotten."""
     if getattr(s, "evidence", None) is None:  # a test's stand-in session, with no search to assess from
         return
+    before = s.assessed.get(key)
     try:
         buyer.assess_again(s.maya, s.evidence.get(key), key, s.keys.get(key), price_msat, s.pack)
     except Exception as exc:  # an assessment that fails leaves no earlier GO either
         with _state_lock:
-            _drop_assessment(s, key)
+            if s.assessed.get(key) is before:  # a newer search's assessment, made while this one waited, stays
+                _drop_assessment(s, key)
         if isinstance(exc, pt.Refused):
             raise Said(str(exc)) from exc
         raise
@@ -1878,6 +1882,8 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
                 with _state_lock:  # her Don't buy or no answer sends nothing, and is recorded and told as it was
                     _still(s, gen, key, assessed=a, picked=picked)
                 _assess_again(s, key, a.price_msat)
+                with _state_lock:  # the wait for the checkpoint takes up to a minute: the pick is read again (#2033)
+                    _still(s, gen, key, assessed=a, picked=picked)
                 if q.held is not None:  # said before the payment it announces, not after it (evidencebook#1832)
                     print(screens.rules_approved(q.held.over_limit))
                     # the skill asks for the reasons after an approval too, and without these lines the agent left them
@@ -1929,7 +1935,9 @@ def ard_confirm_received(seller: str, deal: str = "") -> None:
     ``seller``; only her yes seals her statement that she did and sends it to the seller. Call only when Maya says she
     received the delivery, never on your own after a payment or a delivery. If it ends in an error that nothing was sent,
     do not retry on your own: tell Maya, and ask her before calling it again. You cannot answer the dialog. If the step hands you a question to show, show it word for word, end your turn, and call ard_confirm after the person replies. With
-    more than one deal with that seller still to confirm, pass ``deal`` (the deal id, or its first characters)."""
+    more than one deal with that seller still to confirm, pass ``deal`` (the deal id, or its first characters).
+
+    It can wait up to a minute for the next scheduled checkpoint: tell the person so before you call it."""
     s = session()
     key = _seller_key(seller)
     name = SELLERS[key]["label"]
@@ -1978,7 +1986,7 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
     import receipt
 
     try:
-        p.stamp()
+        p.wait_checkpoint(pt.STAMP_WAIT_S, witness=False)
     except pt.Refused as exc:
         p.log(f"stamp for the deal's state after her statement: {exc!r}")
     try:
@@ -2230,7 +2238,9 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     ``laptop-x1-used``). When Becket asks for another item than his search's, pass his words that asked for it as
     ``said``, word for word ("Ask it for its offer on the used laptop."): a deal on it seals those words as his, not his
     search's. Becket's shared History card goes with it, and his signed yes that the listed price is within the
-    per-order limit he set, when it is. Prints the seller's offer, the card rows it read and the terms file it cites."""
+    per-order limit he set, when it is. Prints the seller's offer, the card rows it read and the terms file it cites.
+
+    It can wait up to a minute for the next scheduled checkpoint: tell the person so before you call it."""
     s = session()
     key = _seller_key(seller)
     if key not in s.keys:
@@ -2711,13 +2721,13 @@ def ard_help() -> None:
 _later, _card_lags = flow.later, flow.card_lags
 
 
-def _ruling_lines(sel, deal_id: str, stamped_at: str, indent: str = "") -> bool:
+def _ruling_lines(sel, deal_id: str, stamped_at: str, indent: str = "", until: float | None = None) -> bool:
     """Print what the ruling on ``deal_id`` this seller entered says, from its own records (screens.ruled_for_seller);
     False when its report could not be read, which is said instead."""
     import receipt
 
     try:
-        rep = receipt.read_report(sel.party, deal_id)  # takes the checkpoint a report needs (#565)
+        rep = receipt.read_report(sel.party, deal_id, until)  # takes the checkpoint a report needs (#565)
     except pt.Refused as exc:  # one deal's report never hides the others or the card
         sel.party.log(f"report of {deal_id} for the ruling line: {exc!r}")
         print(f"{indent}ruling on deal {deal_id[5:13]}: its report could not be read: "
@@ -2771,7 +2781,7 @@ def ard_seller_activity() -> None:
     flow.await_entry(sel.home, sel.party, stop, ENTRY_EVERY_S)
     try:  # the witness's stamp is taken before any line below is read, so none of them is a stamp behind (#630)
         if (left := stop - time.monotonic()) >= pt.STAMP_TRY_S:  # an entry wait that used the bound leaves no stamp wait
-            sel.party.wait_checkpoint(min(pt.STAMP_WAIT_S, left))
+            sel.party.wait_checkpoint(min(pt.STAMP_WAIT_S, left), until=stop)
     except pt.Refused as exc:  # what the card or a ruling cannot show yet says so below; the cause goes to the log
         sel.party.log(f"stamp for the activity: {exc!r}")
     entered = _await_ruling_stamps(sel.party, stop)
@@ -2796,7 +2806,7 @@ def ard_seller_activity() -> None:
     if entered:  # read from her records now, so said apart from the lines above: an old ruling is not a new one (#1194)
         print(f"  {RULINGS_NOW}")
     for deal_id, stamped_at in entered.items():
-        if _ruling_lines(sel, deal_id, stamped_at, "  "):
+        if _ruling_lines(sel, deal_id, stamped_at, "  ", until=stop):
             shown.append(entered_at.get(deal_id, ""))
             ruled.add(deal_id)
     # the card as of its last checkpoint, said with that time: it can lag the lines above by one stamp, and a line
