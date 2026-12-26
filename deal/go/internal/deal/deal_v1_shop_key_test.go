@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -22,25 +24,40 @@ func shopKeyReads(t *testing.T, dealID string) ([]shopKeyRead, [][]byte) {
 		require.NoError(t, err)
 		journal, err := st.DealJournal(t.Context(), dealID)
 		require.NoError(t, err)
-		sealed := 0
+		var records []*dealprofile.EvidenceBody
 		for _, r := range journal {
 			if b, ok := r.Body.(*dealprofile.EvidenceBody); ok && (b.Source == shopKeyNotReadSource || b.Source == wrappedSource) {
-				sealed++
+				records = append(records, b)
 			}
 		}
-		rows, err := s.db.QueryContext(t.Context(), `SELECT detail, file FROM deal_v1_shop_key WHERE deal_id=? ORDER BY seq`, dealID)
+		rows, err := s.db.QueryContext(t.Context(), `SELECT detail, nonce, file FROM deal_v1_shop_key WHERE deal_id=? ORDER BY seq`, dealID)
 		require.NoError(t, err)
 		defer func() { require.NoError(t, rows.Close()) }()
 		for rows.Next() {
-			var detail string
+			var detail, nonce string
 			var file []byte
-			require.NoError(t, rows.Scan(&detail, &file))
+			require.NoError(t, rows.Scan(&detail, &nonce, &file))
 			var read shopKeyRead
 			require.NoError(t, json.Unmarshal([]byte(detail), &read))
+			// The row opens the record: its commitment, and the file's digest.
+			commitment, err := dealprofile.CommitText(nonce, detail)
+			require.NoError(t, err)
+			i := slices.IndexFunc(records, func(b *dealprofile.EvidenceBody) bool {
+				return b.DetailCommitment == commitment
+			})
+			require.GreaterOrEqual(t, i, 0, "a record commits to the detail")
+			if read.NotRead == "" {
+				digest, err := wrappedDigest(file, wrappedAsTransmitted)
+				require.NoError(t, err)
+				require.Len(t, records[i].Wrapped, 1)
+				require.Equal(t, digest, records[i].Wrapped[0].Digest)
+			} else {
+				require.Empty(t, records[i].Wrapped)
+			}
 			reads, files = append(reads, read), append(files, file)
 		}
 		require.NoError(t, rows.Err())
-		require.Equal(t, len(reads), sealed, "each read is a record in the journal")
+		require.Len(t, records, len(reads), "each read is a record in the journal")
 	})
 	return reads, files
 }
@@ -111,4 +128,56 @@ func TestADealWithNoWebsiteOfTheShopsAsksNothing(t *testing.T) {
 	require.Len(t, reads, 1)
 	assert.Contains(t, reads[0].NotRead, "names no website")
 	assert.Empty(t, *asked)
+}
+
+func TestARetryAfterAFailedAttemptReadsTheKeyFileAgain(t *testing.T) {
+	approvedRetail(t)
+	body := "first key"
+	shopWebsite(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) })
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
+	_, err := invoke(t, "", "--profile", "deal", "deal", "agree", offerOf(t, dealID), "--admit", strings.Repeat("0", 64))
+	require.Error(t, err)
+
+	body = "rotated key"
+	out, err := agreeOffer(t, dealID)
+	require.NoError(t, err, out)
+	_, files := shopKeyReads(t, dealID)
+	require.Len(t, files, 2)
+	assert.Equal(t, "first key", string(files[0]))
+	assert.Equal(t, "rotated key", string(files[1]))
+}
+
+func TestASellersAgreementReadsNoKeyFile(t *testing.T) {
+	asked := shopWebsite(t, func(http.ResponseWriter, *http.Request) {})
+	h := receivedOffer(t)
+	// The seller is the current side: it received the buyer's offer.
+	dealRun(t, "admit", "--deal", h.dealID, "--input", engineOutput(t, "GO", true, nil))
+	dealRun(t, "agree", h.offer, "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	assert.Empty(t, *asked)
+}
+
+func TestAMarketplacesFileIsNotReadAsTheShops(t *testing.T) {
+	approvedRetail(t)
+	asked := shopWebsite(t, func(http.ResponseWriter, *http.Request) {})
+	dealID := packDeal(t, 4000, 5000, `{"type": "purchase", "who": {"name": "Kettle", "domain": "etsy.com", "profile_id": "etsy:kettle"}, "recourse": {"rail": "card", "refundable": true}}`)
+	out, err := agreeOffer(t, dealID)
+	require.NoError(t, err, out)
+	reads, _ := shopKeyReads(t, dealID)
+	require.Len(t, reads, 1)
+	assert.Contains(t, reads[0].NotRead, "names no website")
+	assert.Empty(t, *asked)
+}
+
+func TestAReadThatCannotBeSealedIsSaidAndTheOrderGoesOn(t *testing.T) {
+	approvedRetail(t)
+	shopWebsite(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("{}")) })
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `CREATE TABLE deal_v1_shop_key (other TEXT)`)
+		require.NoError(t, err)
+	})
+	out, err := agreeOffer(t, dealID)
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "may not be in your journal")
 }

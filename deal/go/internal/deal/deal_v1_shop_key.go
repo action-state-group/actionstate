@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
@@ -80,10 +81,12 @@ func (s *dealSession) trySealShopKeyRead(ctx context.Context, offerDigest string
 	}
 	read := shopKeyRead{Offer: offerDigest}
 	var file []byte
-	if domain := strings.TrimSpace(events[0].Event.Open.Who.Domain); domain == "" {
+	// The shop's own website, as the admission takes it: a marketplace's
+	// domain names no one shop, and its file is not the shop's.
+	open := events[0].Event.Open
+	own := slices.ContainsFunc(counterpartyKeys(open.Who, open.Channel), func(k string) bool { return strings.HasPrefix(k, "domain:") })
+	if normal, err := dealprofile.Normalize("domain", open.Who.Domain); !own || err != nil {
 		read.NotRead = "the deal's opening names no website of the shop's own"
-	} else if normal, err := dealprofile.Normalize("domain", domain); err != nil {
-		read.Domain, read.NotRead = domain, "the deal's opening names no website that can be asked"
 	} else {
 		read.Domain, read.URL = normal, "https://"+normal+shopProfilePath
 		switch file, err = shopProfileBytes(ctx, normal); {
@@ -123,7 +126,9 @@ func (s *dealSession) sealShopKey(ctx context.Context, dealID string, events []s
 	} else {
 		file = nil
 	}
-	// Kept first: a record with nothing to open it would say nothing.
+	// Kept first: a record with nothing to open it would say nothing. A row a
+	// stopped run left with no record is read by nothing: a reader starts from
+	// the journal's records and opens each by the row its commitment matches.
 	if _, err := s.db.ExecContext(ctx, shopKeyTable); err != nil {
 		return err
 	}
