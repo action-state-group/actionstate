@@ -9,6 +9,7 @@ import (
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/v1body"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
@@ -28,13 +29,7 @@ import (
 
 // disputeOf is a dispute record of the holder's own book.
 func disputeOf(r xdealv1.Record) (*xdealv1.DisputeBody, bool) {
-	switch b := r.Body.(type) {
-	case *xdealv1.DisputeBody:
-		return b, true
-	case xdealv1.DisputeBody:
-		return &b, true
-	}
-	return nil, false
+	return v1body.As[xdealv1.DisputeBody](r)
 }
 
 // bookPairAt is the pair of the record at a place of the holder's own book,
