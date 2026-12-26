@@ -103,7 +103,7 @@ tool github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine
 
 require (
 	github.com/action-state-group/actionstate/deal/go v0.0.0-20261222103436-b85b4a111cc5
-	github.com/action-state-group/actionstate/engine/go v0.44.1
+	github.com/action-state-group/actionstate/engine/go v0.46.0
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5
 	github.com/action-state-group/actionstate/report/viewer/go v0.45.1-0.20261225135446-d77ee4aec0ba
 	github.com/action-state-group/agent-action-capsule/go v0.34.1
