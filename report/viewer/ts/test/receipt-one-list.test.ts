@@ -28,7 +28,7 @@ describe("the middle as one list", () => {
   it("says the holder's own words are not in the file, above the list", async () => {
     const el = list(await page("cash", "cash-one"));
     expect(el.querySelector("[data-own-words]")?.textContent).toBe(
-      "The holder's own words are not in this file.",
+      "The holder's words are not in this file.",
     );
     const words = el.querySelector("[data-own-words]")!;
     expect(
@@ -98,14 +98,11 @@ describe("each line against the other side's book", () => {
 
   it("says agrees, differs or not in this file", async () => {
     const agreed = marks(await edited("met"));
-    expect(agreed).toContainEqual(["agrees", "Other side's book: agrees"]);
-    expect(agreed).toContainEqual([
-      "absent",
-      "Other side's book: not in this file",
-    ]);
+    expect(agreed).toContainEqual(["agrees", "Other book: agrees"]);
+    expect(agreed).toContainEqual(["absent", "Other book: not here"]);
     expect(marks(await edited("not_met"))).toContainEqual([
       "differs",
-      "Other side's book: differs",
+      "Other book: differs",
     ]);
   });
 
