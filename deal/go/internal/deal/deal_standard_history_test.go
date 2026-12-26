@@ -229,6 +229,9 @@ func TestAnOlderCadenceLogAnswersNoCard(t *testing.T) {
 	reply := respondCard(t, cardRequest(t, fullHistory))
 	assert.Equal(t, evidencebook.ReasonRequestMalformed, refusedWith(t, reply))
 	assert.Equal(t, olderCadenceDetail, reply.Refusal.Detail)
+	_, err := invoke(t, "", "deal", "standard-history", "staple", "--profile", "deal")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Equal(t, olderCadenceDetail, cli.SafeError(err), "the staple says the same, not that the operation failed")
 
 	out, err := invoke(t, "", "profile", "retire", "deal")
 	require.NoError(t, err, out)
