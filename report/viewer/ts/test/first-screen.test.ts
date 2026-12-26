@@ -164,6 +164,15 @@ describe("a rule report's page (actionstate#3307)", () => {
 
   it("counts a number's own records, and names the case list apart (#3307)", async () => {
     const root = await week();
+    // Where the list's link lands, the words lead and the type follows.
+    const named = root.querySelector<HTMLAnchorElement>(
+      "li[data-case-list] a",
+    )!;
+    const anchor = root.querySelector(`[id="${named.hash.slice(1)}"]`)!;
+    expect(
+      anchor.closest("details.cv-record")!.querySelector("summary")!
+        .textContent,
+    ).toMatch(/^The case list · case_set ·/u);
     const lists = [...root.querySelectorAll("details.cv-ev")].filter((d) =>
       d.querySelector("summary")!.textContent!.includes("the case list"),
     );
@@ -200,7 +209,9 @@ describe("a rule report's page (actionstate#3307)", () => {
     ];
     expect(items.length).toBeGreaterThan(0);
     for (const item of items) {
-      expect(item.textContent).toBe("A record whose content is withheld");
+      expect(item.textContent).toBe(
+        `Record 1 of 1 · ${list.slice(0, 4)}…${list.slice(-4)}: content withheld`,
+      );
       const toggle = item.closest("details.cv-ev")!;
       const summary = toggle.querySelector("summary")!.textContent!;
       expect(summary).toMatch(/, and a record whose content is withheld$/u);
@@ -241,8 +252,55 @@ describe("a rule report's page (actionstate#3307)", () => {
       "Show 1 record, and a record whose content is withheld",
     );
     expect(toggle.querySelectorAll(".cv-ev-list li")[1]!.textContent).toBe(
-      "A record whose content is withheld",
+      "Record 1 of 1 · b: content withheld",
     );
+  });
+
+  it("places each withheld record among the records its number counts (#3307)", () => {
+    const withheld = { agentInput: { state: "withheld" } };
+    const read = {
+      agentInput: {
+        state: "disclosed",
+        payload: { record_type: "case_bundle" },
+      },
+    };
+    const words = {
+      t: (key: string) => key,
+      p: (_: string, n: number) => `Show ${n} records`,
+    } as unknown as Parameters<typeof evidenceAction>[4];
+    const lines = (records: Record<string, unknown>): string[] => {
+      const result = {
+        records: new Map(Object.entries(records)),
+        claims: [],
+      } as unknown as Parameters<typeof evidenceAction>[3];
+      const claim = {
+        id: "rule",
+        evidence: Object.keys(records).map((digest) => ({
+          digest,
+          resolved: true,
+        })),
+      } as unknown as NonNullable<Parameters<typeof evidenceAction>[2][number]>;
+      const toggle = evidenceAction("k", "rule", [claim], result, words)!;
+      return [
+        toggle.querySelector("summary")!.textContent!,
+        ...[...toggle.querySelectorAll(".cv-ev-list li")].map(
+          (li) => li.textContent!,
+        ),
+      ];
+    };
+    // Some withheld beside one that can be read: counted on their own.
+    expect(lines({ a: read, b: withheld, c: withheld })).toEqual([
+      "Show 1 records, and 2 records whose content is withheld",
+      expect.any(String),
+      "Record 1 of 2 · b: content withheld",
+      "Record 2 of 2 · c: content withheld",
+    ]);
+    // All withheld: they are what the number counts.
+    expect(lines({ b: withheld, c: withheld })).toEqual([
+      "Show 2 records",
+      "Record 1 of 2 · b: content withheld",
+      "Record 2 of 2 · c: content withheld",
+    ]);
   });
 
   it("reads no one case where a cited record cannot be read (#3307)", () => {

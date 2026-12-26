@@ -5,3 +5,4 @@
 - A rule report's "Show records" counts each case's own records and names the set's case list apart; a claim on a page with no conversation view says the conversation is not shown; and, where the records show it, the first screen says each check is one rule on one case.
 - A rule report's first screen says "Passed, with limits" only where the missing outside witness is all that keeps the file incomplete, and "Incomplete" otherwise, by the same test as the full record.
 - A cited record whose content the holder withheld reads "A record whose content is withheld" and is not counted with the conversations' records.
+- A withheld record reads "Record k of n · id: content withheld", and the set's case list is headed "The case list" where its link lands.

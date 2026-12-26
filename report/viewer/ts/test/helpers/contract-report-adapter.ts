@@ -124,6 +124,28 @@ type LaterCriteria = {
 };
 
 /** What a derivation names says about its sources' values (recomputed here, never read off the page). */
+/** A toggle's cited records as report-levels.ts splits them: counted by the button's number, or named apart. */
+function recordLists(
+  claims: readonly ResultClaim[],
+  inputs?: ReportInputs,
+): { own: string[]; withheld: string[]; counted: number; apart: boolean } {
+  const refs = claims.flatMap((c) => signedEvidence(c));
+  const cited = [
+    ...new Set(refs.filter((r) => r.resolved).map((r) => r.digest)),
+  ];
+  const missing = new Set(refs.filter((r) => !r.resolved).map((r) => r.digest));
+  const header = (d: string): unknown =>
+    pointer(inputs?.bundle, `/disclosures/${d}/agent_input`);
+  const list = (d: string): boolean =>
+    pointer(inputs?.bundle, `/disclosures/${d}/agent_input/record_type`) ===
+    "case_set";
+  const withheld = cited.filter((d) => header(d) === undefined);
+  const aside = cited.filter((d) => list(d) || header(d) === undefined);
+  const apart = aside.length < cited.length || missing.size > 0;
+  const own = apart ? cited.filter((d) => !aside.includes(d)) : cited;
+  return { own, withheld, counted: own.length + missing.size, apart };
+}
+
 export function deriveReport(
   how: string,
   values: unknown[],
@@ -249,6 +271,19 @@ export function deriveReport(
       );
     const v = (tally as unknown as Record<string, unknown>)[a ?? ""];
     return typeof v === "number" ? n(v) : null;
+  }
+  const held = /^withheld-(place|of|id|count)(?::([0-9a-f]+))?$/u.exec(how);
+  if (held !== null) {
+    const read = ids.map(library);
+    if (read.some((c) => c === undefined)) return null;
+    const lists = recordLists(read as ResultClaim[], inputs);
+    const [, what, digest = ""] = held;
+    if (what === "count") return lists.withheld.length.toLocaleString();
+    if (!lists.withheld.includes(digest)) return null;
+    if (what === "id") return `${digest.slice(0, 4)}…${digest.slice(-4)}`;
+    const among = lists.apart ? lists.withheld : lists.own;
+    if (what === "place") return (among.indexOf(digest) + 1).toLocaleString();
+    return (lists.apart ? among.length : lists.counted).toLocaleString();
   }
   const sure = /^judgesure:(.+)$/u.exec(how)?.[1];
   if (sure !== undefined) {
@@ -791,30 +826,10 @@ export function deriveReport(
       // report-levels.ts evidenceAction: the records a Show-evidence toggle lists, each cited digest once.
       const read = ids.map(library);
       if (read.some((c) => c === undefined)) return null;
-      const refs = read.flatMap((c) => signedEvidence(c!));
-      const cited = new Set(
-        refs.filter((r) => r.resolved).map((r) => r.digest),
-      );
-      const missing = new Set(
-        refs.filter((r) => !r.resolved).map((r) => r.digest),
-      );
-      // A set's case list is not counted with the records it is cited beside.
-      const lists = [...cited].filter(
-        (d) =>
-          pointer(
-            inputs?.bundle,
-            `/disclosures/${d}/agent_input/record_type`,
-          ) === "case_set",
-      ).length;
-      // Nor is a record whose content is withheld.
-      const unknown = [...cited].filter(
-        (d) =>
-          pointer(inputs?.bundle, `/disclosures/${d}/agent_input`) ===
-          undefined,
-      ).length;
-      const aside = lists + unknown;
-      const apart = aside < cited.size || missing.size > 0 ? aside : 0;
-      return (cited.size + missing.size - apart).toLocaleString();
+      return recordLists(
+        read as ResultClaim[],
+        inputs,
+      ).counted.toLocaleString();
     }
     case "later-calibration": {
       // compliance-view.ts laterCalibrationClaims: the Result's calibration claims that apply from a later date.

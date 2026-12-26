@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { firstScreenWord } from "./first-screen-wording.js";
+import { firstScreenTemplate } from "./first-screen-wording.js";
+import { shortHex } from "./record-page.js";
 import { trustBall, type TrustGlyphState } from "./trust-glyph.js";
 import { recordTarget } from "./record-scope.js";
 import {
@@ -65,9 +66,25 @@ function element(tag: string, text?: string): HTMLElement {
   return value;
 }
 
-/** A first-screen word outside the report pack, marked with its key. */
-function packWord(tag: string, key: string): HTMLElement {
-  const value = element(tag, firstScreenWord(key));
+/** A first-screen word outside the report pack, marked with its key, each placeholder's value in its own mark. */
+function packWord(
+  tag: string,
+  key: string,
+  vars: Readonly<Record<string, string | number>> = {},
+): HTMLElement {
+  const value = element(tag);
+  // The template split at its placeholders: every odd part is a name.
+  firstScreenTemplate(key)
+    .split(/\{(\w+)\}/u)
+    .forEach((part, i) => {
+      if (i % 2 === 0) {
+        if (part !== "") value.append(part);
+        return;
+      }
+      const slot = element("span", String(vars[part]));
+      slot.dataset.ph = part;
+      value.append(slot);
+    });
   value.dataset.src = "pack";
   value.dataset.key = key;
   return value;
@@ -1140,6 +1157,14 @@ export function evidenceAction(
           unsaid === 1
             ? "records.withheld.suffix"
             : "records.withheld.suffix.many",
+          {
+            n: claimsDerived(
+              w,
+              "withheld-count",
+              claims,
+              unsaid.toLocaleString(),
+            ),
+          },
         ),
       );
   }
@@ -1157,10 +1182,34 @@ export function evidenceAction(
     item.dataset.cited = digest;
     // Named apart, it is not one of the records the list counts.
     if (apart.has(digest)) item.dataset.caseList = digest;
+    // A withheld record is told apart by its place among the records the
+    // button's number counts, and by its short id.
+    const among = apart.has(digest)
+      ? [...apart].filter((d) => unknown.has(d))
+      : own;
     const link = caseList.has(digest)
       ? packWord("a", "records.case-list.item")
       : unknown.has(digest)
-        ? packWord("a", "records.withheld.item")
+        ? packWord("a", "records.withheld.item", {
+            k: claimsDerived(
+              w,
+              `withheld-place:${digest}`,
+              claims,
+              (among.indexOf(digest) + 1).toLocaleString(),
+            ),
+            n: claimsDerived(
+              w,
+              `withheld-of:${digest}`,
+              claims,
+              (apart.has(digest) ? among.length : listed).toLocaleString(),
+            ),
+            id: claimsDerived(
+              w,
+              `withheld-id:${digest}`,
+              claims,
+              shortHex(digest),
+            ),
+          })
         : element("a", names.get(digest));
     link.setAttribute("href", `#${recordAddress(digest)}`);
     item.append(link);

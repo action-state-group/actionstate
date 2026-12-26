@@ -2616,7 +2616,12 @@ function renderRecordsList(
       item.dataset.listed = String(listed.length);
       status.append(` · listed ${listed.length} times in this bundle`);
     }
-    const label = `${capsuleId} · ${kind ?? "kind not stated"} · `;
+    // A set's case list is named in words, its type behind them.
+    const said =
+      kind === "case_set"
+        ? `${firstScreenWord("records.case-list.item")} · `
+        : "";
+    const label = `${said}${capsuleId} · ${kind ?? "kind not stated"} · `;
     const read = entries.read.get(capsuleId);
     if (!entries.verified || read === undefined) {
       item.append(document.createTextNode(label), status);
@@ -2638,6 +2643,7 @@ function renderRecordsList(
       // The space before "·" never breaks, so a line breaks only before the id (#1229).
       const dot = element("span", " ·");
       dot.className = "td-dot";
+      name.prepend(said);
       name.append(dot, " ", element("code", shortHex(capsuleId)));
       head.append(name, status, element("span"));
       head.lastElementChild!.className = "td-chev";
