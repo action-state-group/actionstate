@@ -6,14 +6,11 @@
 // verifier (test/interop/python-profile/verify_responder.py runs the AAC
 // reference verifier over them).
 //
-//	go -C test/interop run ./responder [-profile evidence-interop/1] <dir> <out.json>
+//	go -C test/interop run ./responder <dir> <out.json>
 //
-// Every request names -profile, evidence-interop/0 by default; the
-// verifier checks the run against that profile's vectors. Under /1 the
-// cost-policy refusal is capacity_exceeded (the vectors' capacity-exceeded
-// case), and declined is a uniform-policy refusal. The requester's own
-// requests, behind the absence records, ask under /0 in either run: the book
-// asks under /0.
+// Every request asks under evidence-interop/3. The cost-policy refusal is
+// capacity_exceeded (the vectors' capacity-exceeded case), and declined is a
+// uniform-policy refusal.
 //
 // The book signs with the vectors' test keys (each an Ed25519 seed that is
 // the SHA-256 of a public label), so the vectors' trust pins name it. The
@@ -50,13 +47,12 @@ const (
 )
 
 func main() {
-	profile := flag.String("profile", evidencebook.ProfileID, "the profile every request names")
 	flag.Parse()
 	if flag.NArg() != 2 {
-		fmt.Fprintln(os.Stderr, "usage: responder [-profile evidence-interop/1] <dir> <out.json>")
+		fmt.Fprintln(os.Stderr, "usage: responder <dir> <out.json>")
 		os.Exit(2)
 	}
-	if err := run(context.Background(), flag.Arg(0), flag.Arg(1), *profile); err != nil {
+	if err := run(context.Background(), flag.Arg(0), flag.Arg(1)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -152,8 +148,6 @@ type a2aCarriage struct {
 }
 
 type output struct {
-	// Profile is the profile the run's requests name, absent for /0.
-	Profile      string              `json:"profile,omitempty"`
 	ResponderKey string              `json:"responder_key"`
 	LogKeys      []map[string]string `json:"log_keys"`
 	Exchanges    map[string]exchange `json:"exchanges"`
@@ -270,7 +264,7 @@ func mcpRequest(ctx context.Context, server *evidencebook.MCPServer, id int, m e
 	return c, evidencebook.Message{Octets: octets, MediaType: result.StructuredContent.MediaType}, err
 }
 
-func run(ctx context.Context, dir, out, profile string) error {
+func run(ctx context.Context, dir, out string) error {
 	clock := time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC)
 	book, err := open(ctx, filepath.Join(dir, "responder"), evidencebook.ResponderPolicy{RefusalPolicy: evidencebook.RefusalPolicySpecific}, &clock)
 	if err != nil {
@@ -308,7 +302,7 @@ func run(ctx context.Context, dir, out, profile string) error {
 	// answered its record bodies; the "bob" members below keep their names
 	// for the comparison with the Rust and Python runs.
 	sharing := evidencebook.DefaultSharePolicy()
-	manifest := evidencebook.ManifestOptions{Bindings: []string{evidencebook.BindingStream, evidencebook.BindingHTTP, evidencebook.BindingA2A, evidencebook.BindingMCP}}
+	manifest := evidencebook.ManifestOptions{Bindings: []string{evidencebook.BindingStream, evidencebook.BindingHTTP, evidencebook.BindingA2A, evidencebook.BindingMCP}, RequestURL: "https://responder.example/evidence-request"}
 	server, err := book.MCP(evidencebook.MCPOptions{Manifest: manifest, Policy: sharing})
 	if err != nil {
 		return err
@@ -323,8 +317,8 @@ func run(ctx context.Context, dir, out, profile string) error {
 		return err
 	}
 	subject := evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: records[2].RecordID}
-	request := func(s evidencebook.Subject, pin, nonce, profile, mediaType string) (evidencebook.Message, error) {
-		octets, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{Subject: s, Coverage: evidencebook.Coverage{ExpectedPin: pin}, Nonce: nonce, Profile: profile}, mediaType)
+	request := func(s evidencebook.Subject, pin, nonce, mediaType string) (evidencebook.Message, error) {
+		octets, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{Subject: s, Coverage: evidencebook.Coverage{ExpectedPin: pin}, Nonce: nonce, Profile: evidencebook.ProfileID}, mediaType)
 		return evidencebook.Message{Octets: octets, MediaType: mediaType}, err
 	}
 	respond := func(m evidencebook.Message, requester string) (evidencebook.Reply, error) {
@@ -336,9 +330,6 @@ func run(ctx context.Context, dir, out, profile string) error {
 		Exchanges:    map[string]exchange{}, Invariance: map[string]string{}, RecordSet: map[string]string{}, Requests: map[string]carried{},
 		Carriage: map[string]carriage{},
 	}
-	if profile != evidencebook.ProfileID {
-		o.Profile = profile
-	}
 	checkpoints, err := book.Checkpoints(ctx)
 	if err != nil {
 		return err
@@ -348,11 +339,11 @@ func run(ctx context.Context, dir, out, profile string) error {
 	}
 
 	// Request C (JSON) and request D (CBOR, another nonce), both by alice.
-	reqC, err := request(subject, pin, "2026-10-12T00:00:10Z/c", profile, evidencebook.MediaTypeJSON)
+	reqC, err := request(subject, pin, "2026-10-12T00:00:10Z/c", evidencebook.MediaTypeJSON)
 	if err != nil {
 		return err
 	}
-	reqD, err := request(subject, pin, "2026-10-12T00:00:20Z/d", profile, evidencebook.MediaTypeCBOR)
+	reqD, err := request(subject, pin, "2026-10-12T00:00:20Z/d", evidencebook.MediaTypeCBOR)
 	if err != nil {
 		return err
 	}
@@ -382,7 +373,7 @@ func run(ctx context.Context, dir, out, profile string) error {
 	// the native stream, once over A2A and once over MCP, by the same
 	// authenticated requester. Only the carriage differs; the canonical
 	// Artifact must not.
-	r, err := request(subject, pin, "2026-10-12T00:00:10Z/c", profile, evidencebook.MediaTypeCBOR)
+	r, err := request(subject, pin, "2026-10-12T00:00:10Z/c", evidencebook.MediaTypeCBOR)
 	if err != nil {
 		return err
 	}
@@ -431,7 +422,7 @@ func run(ctx context.Context, dir, out, profile string) error {
 		{"exchange-alice-json-nonce-c", "2026-10-12T00:00:10Z/c", evidencebook.MediaTypeJSON, "alice"},
 		{"exchange-bob-cbor-nonce-d", "2026-10-12T00:00:20Z/d", evidencebook.MediaTypeCBOR, "alice"},
 	} {
-		m, err := request(evidencebook.Subject{Kind: evidencebook.SubjectExchange, Digest: records[2].RecordID}, pin, v.nonce, profile, v.mediaType)
+		m, err := request(evidencebook.Subject{Kind: evidencebook.SubjectExchange, Digest: records[2].RecordID}, pin, v.nonce, v.mediaType)
 		if err != nil {
 			return err
 		}
@@ -446,7 +437,7 @@ func run(ctx context.Context, dir, out, profile string) error {
 	}
 
 	// A record this book does not hold: no_such_subject.
-	missing, err := request(evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: hexDigest([]byte("never recorded"))}, pin, "2026-10-12T00:00:10Z/c", profile, evidencebook.MediaTypeJSON)
+	missing, err := request(evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: hexDigest([]byte("never recorded"))}, pin, "2026-10-12T00:00:10Z/c", evidencebook.MediaTypeJSON)
 	if err != nil {
 		return err
 	}
@@ -457,23 +448,36 @@ func run(ctx context.Context, dir, out, profile string) error {
 	o.Exchanges["missing-evidence-no-such-subject"] = exchange{Requests: []carried{carry(missing)}, Replies: []carried{carry(replyMissing.Message)}}
 
 	// A profile this book does not implement: request_malformed.
-	v9, err := request(subject, pin, "2026-10-12T00:00:40Z/v9", "evidence-interop/9", evidencebook.MediaTypeJSON)
+	octets, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{Subject: subject, Coverage: evidencebook.Coverage{ExpectedPin: pin}, Nonce: "2026-10-12T00:00:40Z/v9", Profile: "evidence-interop/9"}, evidencebook.MediaTypeJSON)
 	if err != nil {
 		return err
 	}
+	v9 := evidencebook.Message{Octets: octets, MediaType: evidencebook.MediaTypeJSON}
 	replyV9, err := respond(v9, "alice")
 	if err != nil {
 		return err
 	}
 	o.Exchanges["unsupported-version-refused"] = exchange{Requests: []carried{carry(v9)}, Replies: []carried{carry(replyV9.Message)}}
 
-	// The requests the envelope mutations are paired with: another record,
-	// and the same record pinned at the earlier checkpoint.
-	other, err := request(evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: records[1].RecordID}, pin, "2026-10-12T00:00:10Z/c", profile, evidencebook.MediaTypeJSON)
+	// A request that names no profile: request_malformed, saying so.
+	octets, err = evidencebook.EncodeRequest(evidencebook.EvidenceRequest{Subject: subject, Coverage: evidencebook.Coverage{ExpectedPin: pin}, Nonce: "2026-10-12T00:00:42Z/none"}, evidencebook.MediaTypeJSON)
 	if err != nil {
 		return err
 	}
-	otherPin, err := request(subject, hexDigest(earlier.Statement), "2026-10-12T00:00:10Z/c", profile, evidencebook.MediaTypeJSON)
+	none := evidencebook.Message{Octets: octets, MediaType: evidencebook.MediaTypeJSON}
+	replyNone, err := respond(none, "alice")
+	if err != nil {
+		return err
+	}
+	o.Exchanges["request-without-profile-refused"] = exchange{Requests: []carried{carry(none)}, Replies: []carried{carry(replyNone.Message)}}
+
+	// The requests the envelope mutations are paired with: another record,
+	// and the same record pinned at the earlier checkpoint.
+	other, err := request(evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: records[1].RecordID}, pin, "2026-10-12T00:00:10Z/c", evidencebook.MediaTypeJSON)
+	if err != nil {
+		return err
+	}
+	otherPin, err := request(subject, hexDigest(earlier.Statement), "2026-10-12T00:00:10Z/c", evidencebook.MediaTypeJSON)
 	if err != nil {
 		return err
 	}
@@ -489,23 +493,19 @@ func run(ctx context.Context, dir, out, profile string) error {
 	if err != nil {
 		return err
 	}
-	declined := exchange{Requests: []carried{carry(reqC)}, Replies: []carried{carry(replyDeclined.Message)}}
-	if profile == evidencebook.ProfileIDv1 {
-		// Under /1 a limit is capacity_exceeded; policy_declined is policy:
-		// a uniform-policy book that holds no such record.
-		o.Exchanges["capacity-exceeded"] = declined
-		uniform, err := open(ctx, filepath.Join(dir, "uniform"), evidencebook.ResponderPolicy{RefusalPolicy: evidencebook.RefusalPolicyUniform}, &clock)
-		if err != nil {
-			return err
-		}
-		defer func() { _ = uniform.Release() }()
-		replyUniform, _, err := uniform.Respond(ctx, reqC, evidencebook.RespondOptions{AuthenticatedRequester: "alice", Policy: sharing})
-		if err != nil {
-			return err
-		}
-		declined = exchange{Requests: []carried{carry(reqC)}, Replies: []carried{carry(replyUniform.Message)}}
+	// A limit is capacity_exceeded; policy_declined is policy: a
+	// uniform-policy book that holds no such record.
+	o.Exchanges["capacity-exceeded"] = exchange{Requests: []carried{carry(reqC)}, Replies: []carried{carry(replyDeclined.Message)}}
+	uniform, err := open(ctx, filepath.Join(dir, "uniform"), evidencebook.ResponderPolicy{RefusalPolicy: evidencebook.RefusalPolicyUniform}, &clock)
+	if err != nil {
+		return err
 	}
-	o.Exchanges["declined"] = declined
+	defer func() { _ = uniform.Release() }()
+	replyUniform, _, err := uniform.Respond(ctx, reqC, evidencebook.RespondOptions{AuthenticatedRequester: "alice", Policy: sharing})
+	if err != nil {
+		return err
+	}
+	o.Exchanges["declined"] = exchange{Requests: []carried{carry(reqC)}, Replies: []carried{carry(replyUniform.Message)}}
 
 	// A requester's own absence record: request C sent from another book,
 	// and no reply in a one-minute window.
@@ -566,7 +566,7 @@ func run(ctx context.Context, dir, out, profile string) error {
 	a2aAbsenceRecord := carry(evidencebook.Message{Octets: a2aAbsence.Header.Statement, MediaType: evidencebook.MediaTypeJSON})
 	o.Carriage["a2a-absence"] = carriage{Request: carry(viaA2A.Message()), A2A: &absentTask, AbsenceRecord: &a2aAbsenceRecord}
 
-	if o.PeersNarrowing, err = peersNarrowing(ctx, dir, profile, &clock); err != nil {
+	if o.PeersNarrowing, err = peersNarrowing(ctx, dir, &clock); err != nil {
 		return err
 	}
 
@@ -608,7 +608,7 @@ func hexDigest(b []byte) string {
 // empty-string requester (refused; Go's AuthenticatedRequester is a string,
 // so the last two are one request); and a counterparty of only some of the
 // records the subject names (refused).
-func peersNarrowing(ctx context.Context, dir, profile string, clock *time.Time) (map[string]exchange, error) {
+func peersNarrowing(ctx context.Context, dir string, clock *time.Time) (map[string]exchange, error) {
 	book, err := open(ctx, filepath.Join(dir, "peers"), evidencebook.ResponderPolicy{RefusalPolicy: evidencebook.RefusalPolicySpecific}, clock)
 	if err != nil {
 		return nil, err
@@ -663,7 +663,7 @@ func peersNarrowing(ctx context.Context, dir, profile string, clock *time.Time) 
 			if c.mixed {
 				s = subjects[kind].mixed
 			}
-			octets, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{Subject: s, Coverage: evidencebook.Coverage{ExpectedPin: pin}, Nonce: "2026-10-12T00:00:10Z/c", Profile: profile}, evidencebook.MediaTypeJSON)
+			octets, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{Subject: s, Coverage: evidencebook.Coverage{ExpectedPin: pin}, Nonce: "2026-10-12T00:00:10Z/c", Profile: evidencebook.ProfileID}, evidencebook.MediaTypeJSON)
 			if err != nil {
 				return nil, err
 			}

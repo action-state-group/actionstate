@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "capsule-evidencebook"
 version = "0.1.0"
-description = "An evidence book over a Checkpointed Local Log, and the evidence request interaction (draft-mih-agent-evidence-request-00, profiles evidence-interop/0 and evidence-interop/1) on both sides of it."
+description = "An evidence book over a Checkpointed Local Log, and the evidence request interaction (draft-mih-agent-evidence-request-00, profile evidence-interop/3) on both sides of it."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0 AND BSD-3-Clause"
@@ -25,7 +25,7 @@ classifiers = [
 dependencies = [
     "capsule-evidence-store>=0.0.7,<0.1",
     "agent-action-capsule>=0.25,<0.26",
-    "checkpointed-local-log>=0.18,<0.19",
+    "checkpointed-local-log>=0.18,<0.20",
     "capsule-evidence>=0.25,<0.26",
     # The checkpoint reader decodes with cbor2's strict mode and keeps every
     # tag cbor2 6.1 decodes semantically raw (_cll.SEMANTIC_TAGS), so cbor2 is

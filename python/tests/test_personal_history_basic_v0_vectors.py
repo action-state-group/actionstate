@@ -2,7 +2,7 @@
 """The Personal-Agent History Profile v0 Basic level vectors (``testdata/personal-history-basic-v0/``).
 
 Every case is run from its inputs alone. Each exchange goes through the reference verifier for
-``evidence-interop/0`` (``agent_action_capsule.interop_profile``), and the test applies §6.1 to
+``evidence-interop/3`` (``agent_action_capsule.interop_profile``), and the test applies §6.1 to
 its result. The seven History properties of §6.2 and the deal states of §5 are derived by an
 evaluator written here from the profile text. Both are compared with the case's whole
 ``expected`` block, which the generator states by hand.
@@ -259,7 +259,7 @@ def tick_path_status(case: dict, anchor: str, streams: set, anchor_tick: str, pa
         status = trust.accepts_log_key(cp.iss, cp.sub, cp.kid.hex(), cp.claims["issued_at"])
         if status != "PASS":
             return status
-        if not cll.ed25519_verify(cp.kid, cp.signature, cll._sig_structure(cp.protected, cp.payload)):
+        if cll._signature_status(cp, cp.kid.hex(), None)[0] != "PASS":
             return "FAIL"
         ticks.append(cp)
     earlier, anchor_cp = ticks
@@ -268,7 +268,8 @@ def tick_path_status(case: dict, anchor: str, streams: set, anchor_tick: str, pa
     if not earlier.claims["log_size"] < anchor_cp.claims["log_size"]:  # step 4
         return "FAIL"
     if consistency and cll.consistency_failure(earlier.commitment, anchor_cp.commitment,  # step 5
-                                               bytes.fromhex(path["consistency"])):
+                                               bytes.fromhex(path["consistency"]),
+                                               (earlier.claims["log_size"], anchor_cp.claims["log_size"])):
         return "FAIL"
     return "PASS"
 
@@ -332,14 +333,14 @@ def test_corpus_shape_and_pins():
     assert sha(DATA["contract"]["document_jcs"].encode()) == DATA["contract"]["contract_digest"]
     assert DATA["contract"]["document_jcs"].encode() == jcs(CONTRACT)
     responder = DATA["responder"]
-    assert re.fullmatch(r"[0-9a-f]{40}", responder["commit"])
+    # The run is made in the repository that keeps the responder, so the commit is named by the file it changed.
+    assert responder["commit"].endswith("go/vectors/testdata/personal-history-basic-v0/" + responder["run"])
     assert sha((VECTORS / responder["run"]).read_bytes()) == responder["run_sha256"]
     for case in CASES:
         pins = case["pins"]
         assert pins["contract_digest"] == DATA["contract"]["contract_digest"]
-        assert pins["verification_policy"] == {"online": False, "profiles_implemented": ["evidence-interop/0"],
-                                               "kinds_implemented": ["cll-checkpoint", "cll-inclusion-proof",
-                                                                     "cll-consistency-proof"]}
+        assert pins["verification_policy"] == {"online": False, "profiles_implemented": ["evidence-interop/3"],
+                                               "kinds_implemented": ["cll-checkpoint", "cll-inclusion-proof"]}
         assert case["source"] == "responder" or case["source"].startswith("derived: ")
 
 
@@ -548,6 +549,23 @@ def test_tick_path_cases():
     swapped = copy.deepcopy(positive)
     swapped["inputs"]["tick_paths"]["paths"][0]["tick"] = tp["anchor_tick"]
     assert tick_paths(swapped, envs) == [{"evidence_stream": path["evidence_stream"], "status": "FAIL"}]
+
+
+def test_a_tick_path_proof_names_the_two_signed_sizes(monkeypatch):
+    """Step 5: a proof that holds between the two commitments still fails when a tick states another log_size."""
+    case = next(c for c in CASES if c["id"] == "multi-stream-earlier-tick")
+    envs = accepted_envs(case)
+    assert [p["status"] for p in tick_paths(case, envs)] == ["PASS"]
+    anchor_tick, decode = bytes.fromhex(case["inputs"]["tick_paths"]["anchor_tick"]), cll._decode_checkpoint
+
+    def restated(octets):
+        cp = decode(octets)
+        if octets == anchor_tick:
+            cp.claims["log_size"] += 1
+        return cp
+
+    monkeypatch.setattr(cll, "_decode_checkpoint", restated)
+    assert {p["status"] for p in tick_paths(case, envs)} == {"FAIL"}
 
 
 def test_accepting_every_envelope_is_caught():

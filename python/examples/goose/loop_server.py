@@ -441,7 +441,7 @@ def loop_ask(responder: str, subject_form: str, out_path: str, subject_value: st
     """Seal an evidence request (draft-mih-agent-evidence-request) in this node's book before it is sent, then
     write its octets to ``out_path``. Exactly one of ``expected_pin`` or ``min_freshness`` sets the coverage."""
     request: dict[str, Any] = {
-        "profile": "evidence-interop/0",
+        "profile": "evidence-interop/3",
         "subject": {subject_form: json.loads(subject_value) if subject_value else None},
         "coverage": {"expected_pin": expected_pin} if expected_pin else
         {"min_freshness": int(min_freshness) if min_freshness.isdigit() else min_freshness},

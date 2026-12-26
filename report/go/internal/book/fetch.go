@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -338,7 +339,7 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 		return line, nil
 	}
 	request, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{
-		Profile:    evidencebook.ProfileIDv1,
+		Profile:    evidencebook.ProfileID,
 		Subject:    evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: c.entry.Record},
 		Derivation: store.DerivationRecordPayload,
 		Coverage:   evidencebook.Coverage{ExpectedPin: page.pin},
@@ -376,10 +377,31 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 		line.Line, line.Detail = fetchUnverified, cli.SafeError(err)
 	case got.Refusal != nil:
 		line.Line, line.Detail = fetchRefused, got.Refusal.Reason
+		if got.Refusal.Reason == evidencebook.ReasonRequestMalformed {
+			// The profile's reason for a version the holder does not answer. The
+			// request is this command's own, so it is not shown as its fault.
+			line.Detail = "this book can't answer this version, " + evidencebook.ProfileID + " (" + got.Refusal.Reason + ")"
+		}
+		if note := got.Refusal.Detail; note != "" {
+			// The holder's words, quoted (no control character is printed) and
+			// cut: the reason is what counts, and the note is checked by nobody.
+			line.Detail += "; the holder adds, unchecked: " + strconv.Quote(cutText(note, fetchNoteMax))
+		}
 	default:
 		return line, got.Payload
 	}
 	return line, nil
+}
+
+// fetchNoteMax is how much of a holder's note on a refusal a line shows.
+const fetchNoteMax = 400
+
+// cutText is s, or its first limit characters and an ellipsis.
+func cutText(s string, limit int) string {
+	if r := []rune(s); len(r) > limit {
+		return string(r[:limit]) + "…"
+	}
+	return s
 }
 
 // replyMarked reports whether a 200 body is a JSON object naming

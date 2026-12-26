@@ -12,7 +12,7 @@ import (
 
 // The deal copy's request and artifact response, as a deal profile writes
 // and reads them. evidencebook wrote this shape until it moved to the
-// evidence-interop/0 profile envelope, which serves its own book only and
+// Evidence Interoperability Profile envelope, which serves its own book only and
 // never an Evidence Bundle. A deal copy is an Evidence Bundle, and a
 // composed/v1 artifact member carries this response as its "response", so
 // the deal path keeps the shape unchanged: the same request bytes and

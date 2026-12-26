@@ -132,6 +132,7 @@ pub fn open(
     let clock = Clock(Arc::new(Mutex::new(at)));
     let now = clock.clone();
     let shelf = Shelf::open_sqlite(ShelfConfig {
+        trusted_checkpoint_keys: Vec::new(),
         path: path.to_path_buf(),
         lock_path: None,
         held_lock: None,
@@ -273,14 +274,28 @@ fn observation(subject: &str, payload: Option<&str>) -> BookEntry {
 /// `MintReceipt`): an RFC 9162 COSE receipt from the witness key over a
 /// one-entry log holding the checkpoint, so its inclusion path is empty.
 pub fn mint_receipt(statement: &[u8]) -> Result<WitnessReceipt, Error> {
+    mint_receipt_with_keys(statement, &[])
+}
+
+/// [`mint_receipt`] for a statement signed with ML-DSA-65 or ML-DSA-87,
+/// verified under one of `keys`.
+pub fn mint_receipt_with_keys(
+    statement: &[u8],
+    keys: &[evidencebook::substrate::TrustedCheckpointKey],
+) -> Result<WitnessReceipt, Error> {
     let v = script();
-    let verified = cll::checkpoint::verify_checkpoint_cose_offline(statement);
-    let decoded = verified
-        .decoded
-        .filter(|_| verified.ok)
+    let cp = evidencebook::substrate::checkpoint_from_statement(statement, keys)
         .ok_or("checkpoint statement")?;
     let digest = agent_action_capsule::witness::checkpoint_digest(
-        &agent_action_capsule::witness::SignedCheckpoint::from(&decoded),
+        &agent_action_capsule::witness::SignedCheckpoint {
+            log_id: cp.log_id,
+            mmr_size: cp.mmr_size,
+            root: cp.root,
+            key_id: cp.key_id,
+            timestamp: cp.timestamp,
+            prev_size: cp.prev_size,
+            prev_root: cp.prev_root,
+        },
     );
     let entry: [u8; 32] = Sha256::digest(hex::decode(digest)?).into();
     let encode = |value: &Cbor| {

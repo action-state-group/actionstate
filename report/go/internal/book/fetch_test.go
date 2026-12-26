@@ -3,6 +3,7 @@ package book
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -20,6 +21,7 @@ import (
 	"time"
 
 	report "github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	store "github.com/action-state-group/capsule-evidence/go/store"
@@ -66,8 +68,9 @@ func partialBundle(t *testing.T, cp casePage, cases ...string) []byte {
 	return mustRead(t, path)
 }
 
-// relay stands between fetch and serve: it passes the manifest through and
-// hands each request's reply to change before fetch reads it.
+// relay stands between fetch and serve, as a holder's proxy does: its manifest
+// sends requests to the relay, which hands each reply to change before fetch
+// reads it.
 func relay(t *testing.T, backend *httptest.Server, change func(request, reply []byte) []byte) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -87,6 +90,8 @@ func relay(t *testing.T, backend *httptest.Server, change func(request, reply []
 		reply, _ := io.ReadAll(resp.Body)
 		if r.Method == http.MethodPost {
 			reply = change(body, reply)
+		} else {
+			reply = bytes.Replace(reply, []byte(backend.URL), []byte("http://"+r.Host), 1)
 		}
 		w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
 		w.WriteHeader(resp.StatusCode)
@@ -281,6 +286,46 @@ func TestAFetchShowsASignedRefusal(t *testing.T) {
 	assert.NotEmpty(t, line.Detail)
 }
 
+// TestAFetchShowsWhyTheHolderRefuses: the note on a refusal is shown, quoted
+// and cut, and said to be unchecked, since the signature covers the reason.
+func TestAFetchShowsWhyTheHolderRefuses(t *testing.T) {
+	cp := sealedCasePage(t)
+	key, err := cli.PrivateKey(cp.p.Signing)
+	require.NoError(t, err)
+	signer, err := evidencebook.NewEd25519Signer(key)
+	require.NoError(t, err)
+	for name, c := range map[string]struct{ note, shown string }{
+		"none":    {"", ""},
+		"a note":  {"profiles supported: evidence-interop/1", `; the holder adds, unchecked: "profiles supported: evidence-interop/1"`},
+		"control": {"a\nb\x1b[2J", `; the holder adds, unchecked: "a\nb\x1b[2J"`},
+		"long":    {strings.Repeat("x", fetchNoteMax+1), `; the holder adds, unchecked: "` + strings.Repeat("x", fetchNoteMax) + `…"`},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+			if r.URL.Path == serveManifestPath {
+				_, _ = w.Write([]byte(`{"bindings":["http"],"request_url":"` + serveRequestPath + `"}`))
+				return
+			}
+			raw, _ := io.ReadAll(r.Body)
+			sum := sha256.Sum256(raw)
+			refusal, err := evidencebook.Refusal{RequestDigest: hex.EncodeToString(sum[:]), Reason: evidencebook.ReasonRequestMalformed,
+				IssuedAt: evidencerequest.ProfileTime(time.Now().UTC()), KeyID: evidencebook.KeyID(signer), Detail: c.note}.Sign(r.Context(), signer)
+			if err == nil {
+				err = json.NewEncoder(w).Encode(refusal.Value())
+			}
+			if err != nil {
+				t.Error(err)
+			}
+		}))
+		t.Cleanup(srv.Close)
+		got, _, _, err := fetchOmitted(t, cp, srv.URL, true, cp.responderKey)
+		require.NoError(t, err, name)
+		line := lineOf(t, got, caseA)
+		assert.Equal(t, fetchRefused, line.Line, name)
+		assert.Equal(t, "this book can't answer this version, evidence-interop/3 (request_malformed)"+c.shown, line.Detail, name)
+	}
+}
+
 // TestWhatIsNotAReplyIsNoAnswer: an HTTP error, another media type, a 200
 // error object, a redirect, a dropped connection and a manifest that cannot
 // be read each read as no answer, never refused and never failed.
@@ -449,7 +494,7 @@ func TestServeQueuedAnswerGivesUpWhenStopped(t *testing.T) {
 	s, err := newCaseServer(func(context.Context, evidencebook.Message, evidencebook.RespondOptions) (evidencebook.Reply, evidencebook.Record, error) {
 		t.Fatal("a queued answer was answered")
 		return evidencebook.Reply{}, evidencebook.Record{}, nil
-	}, evidencebook.RespondOptions{})
+	}, evidencebook.RespondOptions{}, "https://cases.example.com")
 	require.NoError(t, err)
 	s.turn <- struct{}{} // another answer holds the turn
 	ctx, cancel := context.WithCancel(context.Background())

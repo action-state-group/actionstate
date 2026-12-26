@@ -1,12 +1,14 @@
 package deal
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,11 +16,16 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
+	"github.com/action-state-group/checkpointed-local-log/go/cll"
+	"github.com/action-state-group/checkpointed-local-log/go/mmr"
+	cllsqlite "github.com/action-state-group/checkpointed-local-log/go/store/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -181,6 +188,98 @@ func refusedWith(t *testing.T, reply evidencerequest.Reply) string {
 
 var fullHistory = evidencerequest.Subject{Kind: evidencerequest.SubjectFullHistory}
 
+// olderCadence starts the profile's cadence log in the older format, as
+// every release before evidence-interop/3 did.
+func olderCadence(t *testing.T) {
+	t.Helper()
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	log, err := cllsqlite.Open(p.Connection.Database, p.LogID)
+	require.NoError(t, err)
+	_, err = log.Append(t.Context(), cll.AppendInput{Value: bytes.Repeat([]byte{7}, 32), AppendedAt: cli.Clock()})
+	require.NoError(t, err)
+	key, err := cli.PrivateKey(p.Checkpoint.Signing)
+	require.NoError(t, err)
+	signer, err := checkpoint.NewEd25519Signer(key)
+	require.NoError(t, err)
+	cfg := checkpoint.DefaultRunnerConfig(p.LogID)
+	cfg.LeafFormat = mmr.LeafFormatCLL02
+	cfg.Cadence = checkpoint.Config{CadenceEntries: math.MaxUint64, CadenceAge: math.MaxInt64}
+	runner, err := checkpoint.NewRunner(cfg, log, signer)
+	require.NoError(t, err)
+	_, err = runner.RunOnce(t.Context(), cli.Clock())
+	require.NoError(t, err)
+	require.NoError(t, log.Close())
+}
+
+// A card anchored in an older cadence log is no answer under the profile: the
+// request is refused with why and what the owner does, and the steps named
+// give a profile that answers.
+func TestAnOlderCadenceLogAnswersNoCard(t *testing.T) {
+	dir := dealFixture(t)
+	now := clockAt(t, time.Date(2026, 10, 4, 18, 24, 0, 0, time.UTC))
+	olderCadence(t)
+	retailDeal(t)
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node", "--no-answer")
+	assert.Equal(t, evidencebook.ReasonPolicyDeclined, refusedWith(t, respondCard(t, cardRequest(t, fullHistory))), "a holder that declines does not say more")
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node", "--answer")
+	*now = now.Add(2 * time.Minute)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+
+	reply := respondCard(t, cardRequest(t, fullHistory))
+	assert.Equal(t, evidencebook.ReasonRequestMalformed, refusedWith(t, reply))
+	assert.Equal(t, olderCadenceDetail, reply.Refusal.Detail)
+
+	out, err := invoke(t, "", "profile", "retire", "deal")
+	require.NoError(t, err, out)
+	out, err = invoke(t, "", "deal", "init", "--profile", "deal", "--dir", filepath.Join(t.TempDir(), "new"), "--no-witness",
+		"--signing-key-file", filepath.Join(dir, "signing.seed"), "--checkpoint-key-file", filepath.Join(dir, "checkpoint.seed"))
+	require.NoError(t, err, out)
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	*now = now.Add(2 * time.Minute)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	reply = respondCard(t, cardRequest(t, fullHistory))
+	require.NotNil(t, reply.Envelope, "%+v", reply.Refusal)
+}
+
+// A request under an earlier profile, or under none, is refused in
+// evidence-interop's reply with the profiles this node speaks: for the card,
+// and for a derivation it would otherwise hold and never answer.
+func TestARequestUnderAnotherProfileIsRefusedByName(t *testing.T) {
+	dealFixture(t)
+	now := clockAt(t, time.Date(2026, 10, 4, 18, 24, 0, 0, time.UTC))
+	retailDeal(t)
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	*now = now.Add(2 * time.Minute)
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	for _, derivation := range []string{standardhistory.Derivation, "outcome/1", xdealv1.DerivationAdjudicatorCopy, ""} {
+		member := `"derivation":"` + derivation + `",`
+		if derivation == "" {
+			member = "" // it asks for the records themselves
+		}
+		for name, profile := range map[string]string{"0": `,"profile":"evidence-interop/0"`, "1": `,"profile":"evidence-interop/1"`, "2": `,"profile":"evidence-interop/2"`, "empty": `,"profile":""`, "none": ""} {
+			if name == "none" && derivation != standardhistory.Derivation {
+				continue // a deal-shaped request, which names no profile
+			}
+			for coverage, reason := range map[string]string{`{"min_freshness":1}`: evidencebook.ReasonRequestMalformed, `{}`: evidencebook.ReasonCoverageUnsatisfiable, `null`: evidencebook.ReasonRequestMalformed} {
+				request := filepath.Join(t.TempDir(), "request.json")
+				require.NoError(t, os.WriteFile(request, []byte(`{`+member+`"coverage":`+coverage+profile+`,"subject":{"full_history":null}}`), 0o600))
+				reply := respondCard(t, request)
+				assert.Equal(t, reason, refusedWith(t, reply), "%s %s %s", derivation, name, coverage)
+				if coverage == "null" {
+					continue // malformed before its profile is read
+				}
+				assert.Contains(t, reply.Refusal.Detail, "profiles supported: "+evidencerequest.ProfileID, "%s %s %s", derivation, name, coverage)
+			}
+		}
+	}
+
+	// Under the profile it speaks, a deal node holds no records to serve.
+	request := filepath.Join(t.TempDir(), "request.json")
+	require.NoError(t, os.WriteFile(request, []byte(`{"coverage":{"min_freshness":1},"profile":"`+evidencerequest.ProfileID+`","subject":{"full_history":null}}`), 0o600))
+	assert.Equal(t, evidencebook.ReasonNoSuchSubject, refusedWith(t, respondCard(t, request)))
+}
+
 // A node answers by default: the signed envelope's artifact is the card, its
 // anchor is the cadence checkpoint the bundle's as_of names, and the shared
 // bundle's block carries the same anchor and policy.
@@ -307,7 +406,7 @@ func TestTheCardIsAsOfItsAnchor(t *testing.T) {
 func pinRequest(t *testing.T, pin string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "pin.json")
-	body := `{"subject":{"full_history":null},"coverage":{"expected_pin":"` + pin + `"},"derivation":"standard_history/1","profile":"evidence-interop/0"}`
+	body := `{"subject":{"full_history":null},"coverage":{"expected_pin":"` + pin + `"},"derivation":"standard_history/1","profile":"evidence-interop/3"}`
 	require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
 	return path
 }
@@ -331,7 +430,7 @@ func TestTheCardCoverageAndDeadline(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
 		return path
 	}
-	head := `{"subject":{"full_history":null},"derivation":"standard_history/1","profile":"evidence-interop/0",`
+	head := `{"subject":{"full_history":null},"derivation":"standard_history/1","profile":"evidence-interop/3",`
 	shared := filepath.Join(t.TempDir(), "shared.json")
 	dealRun(t, "standard-history", "card", "--derivation", "standard_history/1", "--out", shared, "--shared")
 	anchorTime := shBlock(t, readBundle(t, shared))["as_of"].(map[string]any)["anchor_time"].(string)
@@ -459,7 +558,7 @@ func TestADerivationMemberIsMatchedExactly(t *testing.T) {
 	*now = now.Add(3 * time.Hour)
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	path := filepath.Join(t.TempDir(), "req.json")
-	require.NoError(t, os.WriteFile(path, []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"Derivation":"standard_history/1","profile":"evidence-interop/0"}`), 0o600))
+	require.NoError(t, os.WriteFile(path, []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"Derivation":"standard_history/1","profile":"evidence-interop/3"}`), 0o600))
 	out := filepath.Join(t.TempDir(), "reply.json")
 	dealRun(t, "respond", "--request", path, "--requester", "x", "--output", out)
 	raw, err := os.ReadFile(out)

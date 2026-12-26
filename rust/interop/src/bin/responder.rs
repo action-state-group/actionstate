@@ -3,12 +3,12 @@
 //! conformance vectors, answered by this crate.
 //!
 //! ```text
-//! cargo run -p evidencebook-interop --bin responder -- [-profile evidence-interop/1] <dir> <out.json>
+//! cargo run -p evidencebook-interop --bin responder -- <dir> <out.json>
 //! ```
 //!
-//! Every request names `-profile`, `evidence-interop/0` by default, as Go's
-//! `-profile` does: under /1 the cost-policy refusal is the
-//! `capacity-exceeded` exchange and `declined` is a uniform-policy refusal.
+//! Every request asks under `evidence-interop/3`: the cost-policy refusal is
+//! the `capacity-exceeded` exchange and `declined` is a uniform-policy
+//! refusal.
 //!
 //! It makes the calls `test/interop/responder/main.go` makes, in the same
 //! order, with the same keys and clock, and writes the same members of its
@@ -42,8 +42,7 @@ const RESPONDER_LABEL: &str =
     "draft-mih-agent-evidence-request-00 conformance vectors: primary responder key";
 const LOG_LABEL: &str = "evidence-interop/0 worked example: CLL log key";
 const LOG_ID: &str = "evidence-stream-1";
-const PROFILE: &str = "evidence-interop/0";
-const PROFILE_V1: &str = "evidence-interop/1";
+const PROFILE: &str = "evidence-interop/3";
 const MEDIA_TYPE_JSON: &str = "application/json";
 const MEDIA_TYPE_CBOR: &str = "application/cbor";
 
@@ -112,17 +111,22 @@ fn encode(value: &Value, media_type: &'static str) -> Message {
     Message { octets, media_type }
 }
 
-fn request(
+fn request(subject: Value, pin: &str, nonce: &str, media_type: &'static str) -> Message {
+    request_under(subject, pin, nonce, media_type, Some(PROFILE))
+}
+
+fn request_under(
     subject: Value,
     pin: &str,
     nonce: &str,
-    profile: &str,
     media_type: &'static str,
+    profile: Option<&str>,
 ) -> Message {
-    encode(
-        &json!({"subject": subject, "coverage": {"expected_pin": pin}, "nonce": nonce, "profile": profile}),
-        media_type,
-    )
+    let mut value = json!({"subject": subject, "coverage": {"expected_pin": pin}, "nonce": nonce});
+    if let Some(profile) = profile {
+        value["profile"] = json!(profile);
+    }
+    encode(&value, media_type)
 }
 
 struct Answered {
@@ -132,12 +136,8 @@ struct Answered {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let (profile, rest) = match args.as_slice() {
-        [flag, profile, rest @ ..] if flag == "-profile" => (profile.as_str(), rest),
-        rest => (PROFILE, rest),
-    };
-    let [dir, out_path] = rest else {
-        eprintln!("usage: responder [-profile evidence-interop/1] <dir> <out.json>");
+    let [dir, out_path] = args.as_slice() else {
+        eprintln!("usage: responder <dir> <out.json>");
         std::process::exit(2);
     };
     let out_dir = Path::new(dir);
@@ -260,14 +260,12 @@ fn main() {
         subject.clone(),
         &pin,
         "2026-10-12T00:00:10Z/c",
-        profile,
         MEDIA_TYPE_JSON,
     );
     let req_d = request(
         subject.clone(),
         &pin,
         "2026-10-12T00:00:20Z/d",
-        profile,
         MEDIA_TYPE_CBOR,
     );
     let reply_c = answer(&mut book, &default_policy, &req_c, "alice");
@@ -293,7 +291,6 @@ fn main() {
         subject.clone(),
         &pin,
         "2026-10-12T00:00:10Z/c",
-        profile,
         MEDIA_TYPE_CBOR,
     );
     for _ in 0..3 {
@@ -320,13 +317,7 @@ fn main() {
             "alice",
         ),
     ] {
-        let m = request(
-            json!({"exchange": records[2]}),
-            &pin,
-            nonce,
-            profile,
-            media_type,
-        );
+        let m = request(json!({"exchange": records[2]}), &pin, nonce, media_type);
         let artifact = answer(&mut book, &default_policy, &m, requester)
             .artifact
             .expect("an exchange request was refused");
@@ -338,7 +329,6 @@ fn main() {
         json!({"record": sha256_hex(b"never recorded")}),
         &pin,
         "2026-10-12T00:00:10Z/c",
-        profile,
         MEDIA_TYPE_JSON,
     );
     let reply = answer(&mut book, &default_policy, &missing, "alice");
@@ -348,17 +338,31 @@ fn main() {
     );
 
     // A profile this book does not implement: request_malformed.
-    let v9 = request(
+    let v9 = request_under(
         subject.clone(),
         &pin,
         "2026-10-12T00:00:40Z/v9",
-        "evidence-interop/9",
         MEDIA_TYPE_JSON,
+        Some("evidence-interop/9"),
     );
     let reply = answer(&mut book, &default_policy, &v9, "alice");
     exchanges.insert(
         "unsupported-version-refused".into(),
         json!({"requests": [v9.carry()], "replies": [reply.message.carry()]}),
+    );
+
+    // A request that names no profile: request_malformed, saying so.
+    let none = request_under(
+        subject.clone(),
+        &pin,
+        "2026-10-12T00:00:42Z/none",
+        MEDIA_TYPE_JSON,
+        None,
+    );
+    let reply = answer(&mut book, &default_policy, &none, "alice");
+    exchanges.insert(
+        "request-without-profile-refused".into(),
+        json!({"requests": [none.carry()], "replies": [reply.message.carry()]}),
     );
 
     // The requests the envelope mutations are paired with.
@@ -368,7 +372,6 @@ fn main() {
             json!({"record": records[1]}),
             &pin,
             "2026-10-12T00:00:10Z/c",
-            profile,
             MEDIA_TYPE_JSON,
         )
         .carry(),
@@ -379,7 +382,6 @@ fn main() {
             subject.clone(),
             &anchor_digest(&earlier),
             "2026-10-12T00:00:10Z/c",
-            profile,
             MEDIA_TYPE_JSON,
         )
         .carry(),
@@ -388,20 +390,22 @@ fn main() {
     // The same request C to a responder whose cost policy declines it.
     let mut declining = open_book("responder");
     let reply = answer(&mut declining, &declining_policy, &req_c, "alice");
-    let mut declined = json!({"requests": [req_c.carry()], "replies": [reply.message.carry()]});
-    if profile == PROFILE_V1 {
-        // Under /1 a limit is capacity_exceeded; policy_declined is policy:
-        // a uniform-policy book that holds no such record.
-        exchanges.insert("capacity-exceeded".into(), declined);
-        let uniform_policy = ResponderPolicy {
-            refusal_policy: RefusalPolicy::Uniform,
-            ..ResponderPolicy::default()
-        };
-        let mut uniform = open_book("responder");
-        let reply = answer(&mut uniform, &uniform_policy, &req_c, "alice");
-        declined = json!({"requests": [req_c.carry()], "replies": [reply.message.carry()]});
-    }
-    exchanges.insert("declined".into(), declined);
+    exchanges.insert(
+        "capacity-exceeded".into(),
+        json!({"requests": [req_c.carry()], "replies": [reply.message.carry()]}),
+    );
+    // A limit is capacity_exceeded; policy_declined is policy: a
+    // uniform-policy book that holds no such record.
+    let uniform_policy = ResponderPolicy {
+        refusal_policy: RefusalPolicy::Uniform,
+        ..ResponderPolicy::default()
+    };
+    let mut uniform = open_book("responder");
+    let reply = answer(&mut uniform, &uniform_policy, &req_c, "alice");
+    exchanges.insert(
+        "declined".into(),
+        json!({"requests": [req_c.carry()], "replies": [reply.message.carry()]}),
+    );
 
     // A requester's own absence record: request C sent from another book, no reply in a one-minute window.
     let mut requester = open_book("responder");
@@ -460,7 +464,7 @@ fn main() {
         absence_after_window(&mut requester, &sent);
     }
 
-    let peers = peers_narrowing(&open_book, &signer, &derivations, &default_policy, profile);
+    let peers = peers_narrowing(&open_book, &signer, &derivations, &default_policy);
 
     // Go writes its maps in key order.
     let sorted = |m: Map<String, Value>| {
@@ -471,7 +475,7 @@ fn main() {
                 .collect(),
         )
     };
-    let mut out = json!({
+    let out = json!({
         "responder_key": hex::encode(signer.verifying_key().to_bytes()),
         "log_keys": log_keys,
         "exchanges": sorted(exchanges),
@@ -480,9 +484,6 @@ fn main() {
         "other_requests": sorted(others),
         "peers_narrowing": sorted(peers),
     });
-    if profile != PROFILE {
-        out["profile"] = json!(profile);
-    }
     std::fs::write(out_path, go_marshal_indent(&out, " ")).unwrap();
 }
 
@@ -500,7 +501,6 @@ fn peers_narrowing(
     signer: &ed25519_dalek::SigningKey,
     derivations: &Derivations,
     policy: &ResponderPolicy,
-    profile: &str,
 ) -> Map<String, Value> {
     let mut book = open_book("responder");
     let mut add = |subject_ref: &str, counterparty: &str, cites: &[&String]| -> String {
@@ -560,7 +560,6 @@ fn peers_narrowing(
                 subject.clone(),
                 &pin,
                 "2026-10-12T00:00:10Z/c",
-                profile,
                 MEDIA_TYPE_JSON,
             );
             let opts = RespondOptions {

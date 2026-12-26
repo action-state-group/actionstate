@@ -29,8 +29,9 @@ import generate_inference_service_history_verdicts_v0_vectors as gen  # noqa: E4
 
 DIR = ROOT / "testdata" / "inference-service-history-verdicts-v0"
 AUDIT = DIR / "receipt-audit-vectors.json"
-# SHA-256 of vectors.json as it was before /4: the referee verdict vectors are frozen (§5.3, §5.4).
-REFEREE_VECTORS_SHA256 = "102609bec7c5a1fc496d4dde63bdd0ca64994175b6321e156e0f568ed038554b"
+# SHA-256 of vectors.json: the referee verdict vectors are frozen (§5.3, §5.4), as they were before /4 but for the
+# interop profile their exchanges name, evidence-interop/3 (capsule-evidence#1167).
+REFEREE_VECTORS_SHA256 = "6c0b52eaba0e892f484944306daf910e9a5043a6313e3fcded1a570e6bb2f610"
 RESULTS = ["corroborated", "contradicted", "inconclusive", "not_comparable"]
 # The order a verifier reports the first failing property in.
 ORDER = ["artifact_form", "units", "labels", "period_alignment", "period_floor"]
@@ -287,11 +288,11 @@ def test_building_the_set_leaves_the_generators_switches_as_they_were():
     assert (gen.g.PROFILE, gen.g.SET, gen.g.STATUS) == before
 
 
-def test_a_later_import_of_the_v3_generator_still_builds_under_interop_1():
+def test_a_later_import_of_the_v3_generator_still_builds_under_interop_3():
     """The set imports the /1 to /3 generators; one imported only for it is dropped afterwards, so that a later
-    import in the same process runs the /1 generator's own ``use_profile(1)`` again."""
+    import in the same process runs the /1 generator's own set-up again."""
     code = ("import sys; sys.path.insert(0, %r); import generate_inference_service_history_verdicts_v0_vectors as v; "
             "v.build(); import generate_inference_service_history_v3_vectors as v3; print(v3.g.PROFILE)"
             % str(ROOT / "python" / "scripts"))
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    assert done.stdout.strip() == "evidence-interop/1"
+    assert done.stdout.strip() == "evidence-interop/3"

@@ -50,7 +50,7 @@ import generate_personal_history_basic_v0_vectors as history_vectors
 import history_frame
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from generate_interop_profile_v0_vectors import EC_SCHEMA, KINDS, PROFILE, jcs, json_digest, sha, shx
+from generate_interop_profile_vectors import EC_SCHEMA, KINDS, PROFILE, jcs, json_digest, sha, shx
 from generate_personal_history_basic_v0_vectors import (
     ANCHOR_TICK,
     ANCHOR_TICK_DIGEST,
@@ -71,7 +71,7 @@ X402 = ROOT / "testdata" / "adapters-x402"
 SET = "aac-personal-history-outcome-v0"
 SPEC = "spec/personal-agent-history-outcome-v0.md"
 STATUS = ("Conformance vectors for the informational Personal-Agent History Profile v0, Outcome level, "
-          "over evidence-interop/0. Every key is a test key derived from a public seed; never use one "
+          "over evidence-interop/3. Every key is a test key derived from a public seed; never use one "
           "for anything else.")
 HISTORY = "personal_history_outcome/1"
 J = "application/json"

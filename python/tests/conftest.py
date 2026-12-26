@@ -9,7 +9,7 @@ import importlib.util
 
 import pytest
 
-INTEROP = "generate_interop_profile_v0_vectors"
+INTEROP = "generate_interop_profile_vectors"
 ANCHOR = "generate_anchor_witness_v1_vectors"
 MISSING = {m for m in (INTEROP, ANCHOR) if importlib.util.find_spec(m) is None}
 
@@ -28,7 +28,6 @@ BY_HAND = "test_the_generator_withholds_by_hand_as_the_rule_says"
 RUNS_A_GENERATOR = {
     "test_card_registration_v0_vectors.py": (ANCHOR, {"test_corpus_regenerates_byte_for_byte"}),
     "test_deal_reconcile_v0_vectors.py": (INTEROP, {BYTE_FOR_BYTE}),
-    "test_inference_service_history_v0_interop_v1_vectors.py": (INTEROP, {BYTE_FOR_BYTE}),
     "test_inference_service_history_v0_vectors.py": (INTEROP, {BYTE_FOR_BYTE}),
     "test_inference_service_history_v1_vectors.py": (INTEROP, {DIRECTORY, BY_HAND}),
     "test_inference_service_history_v2_vectors.py": (

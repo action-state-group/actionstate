@@ -32,6 +32,7 @@ fn open(path: &Path, held_lock: Option<Box<dyn HeldLock>>) -> Result<Shelf, Shel
     let originals = ArtifactSqlite::new(conn, "test", [signer.verifying_key().to_bytes()]).unwrap();
     originals.init().unwrap();
     Shelf::open_sqlite(ShelfConfig {
+        trusted_checkpoint_keys: Vec::new(),
         path: path.to_path_buf(),
         lock_path: None,
         held_lock,

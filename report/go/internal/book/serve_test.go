@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
 	report "github.com/action-state-group/actionstate/report/go"
+	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -88,9 +90,11 @@ func serveCases(t *testing.T, p cli.Profile, pages ...string) *httptest.Server {
 		require.NoError(t, err)
 		opts.OpenPayloads = append(opts.OpenPayloads, page.cases...)
 	}
-	server, err := newCaseServer(respond, opts)
+	srv := httptest.NewUnstartedServer(nil)
+	server, err := newCaseServer(respond, opts, "http://"+srv.Listener.Addr().String())
 	require.NoError(t, err)
-	srv := httptest.NewServer(server)
+	srv.Config.Handler = server
+	srv.Start()
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -142,7 +146,7 @@ func pinOf(t *testing.T, cp casePage) string {
 func payloadRequest(t *testing.T, record, pin string) []byte {
 	t.Helper()
 	octets, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{
-		Profile:    evidencebook.ProfileIDv1,
+		Profile:    evidencebook.ProfileID,
 		Subject:    evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: record},
 		Derivation: store.DerivationRecordPayload,
 		Coverage:   evidencebook.Coverage{ExpectedPin: pin},
@@ -196,8 +200,55 @@ func TestServeManifest(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.Equal(t, evidencebook.MediaTypeJSON, resp.Header.Get("Content-Type"))
-	assert.JSONEq(t, `{"bindings":["http"],"derivations":["record_payload/1"],"drafts":["draft-mih-agent-evidence-request-05"],"profiles":["evidence-interop/1"],"request_url":"/evidence-request","subject_forms":["record"]}`, string(raw))
+	assert.JSONEq(t, `{"bindings":["http"],"derivations":["record_payload/1"],"drafts":["draft-mih-agent-evidence-request-05"],"profiles":["evidence-interop/3"],"request_url":"`+srv.URL+`/evidence-request","subject_forms":["record"]}`, string(raw))
 	assert.NotContains(t, string(raw), " ", "JCS has no whitespace")
+}
+
+// TestServeNamesWhereItIsReached: the manifest's request URL starts with
+// --endpoint, an origin, and serve does not start without one.
+func TestServeNamesWhereItIsReached(t *testing.T) {
+	for raw, want := range map[string]string{"https://cases.example.com": "https://cases.example.com", "https://cases.example.com/": "https://cases.example.com", "http://[::1]:8080": "http://[::1]:8080", "https://cases.example.com:65535": "https://cases.example.com:65535"} {
+		got, err := serveOrigin(raw)
+		require.NoError(t, err, raw)
+		assert.Equal(t, want, got)
+	}
+	for _, bad := range []string{"cases.example.com", "/x", "ftp://cases.example.com", "https://", "https://u:p@cases.example.com", "https://cases.example.com/x", "https://cases.example.com//", "https://cases.example.com?x", "https://cases.example.com#", "https://cäses.example"} {
+		_, err := serveOrigin(bad)
+		require.ErrorContains(t, err, "--endpoint must be an origin", bad)
+	}
+	for _, bad := range []string{"https://cases.example.com:0", "https://cases.example.com:65536", "http://[::1]:99999999999999999999"} {
+		_, err := serveOrigin(bad)
+		require.ErrorContains(t, err, "from 1 to 65535", bad)
+	}
+	cp := sealedCasePage(t)
+	_, err := invoke(t, "", "serve", "--profile", cp.p.Name, "--page", cp.page, "--listen", "127.0.0.1:0")
+	require.ErrorContains(t, err, "--endpoint (the address auditors reach this server at, https://host) are required")
+}
+
+// TestServeRefusesABookOnAnOlderLog: such a book answers no request, so serve
+// names no manifest for it and says what its owner does. A new book serves.
+func TestServeRefusesABookOnAnOlderLog(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	seed := sha256.Sum256([]byte("capsulectl: older log test store"))
+	public := hex.EncodeToString(ed25519.NewKeyFromSeed(seed[:]).Public().(ed25519.PublicKey))
+	p := cli.Profile{Name: "seller", Type: "jsonl", LogID: "seller-log", Log: Name, Namespace: "capsule", Operator: "test-operator", TrustedKeys: []string{public}}
+	p.Connection.Database = filepath.Join(t.TempDir(), "db")
+	p.Signing.Value = hex.EncodeToString(seed[:])
+	p.Checkpoint.Signing.Value, p.Checkpoint.TrustedKeys = p.Signing.Value, p.TrustedKeys
+	require.NoError(t, os.MkdirAll(filepath.Join(p.Connection.Database, "book", "records"), 0o700))
+	for from, to := range map[string]string{"artifacts": cli.JSONLArtifactFile, "log": "book/log.jsonl", "records": "book/records/records.jsonl", "checkpoints": "book/records/checkpoints.jsonl"} {
+		require.NoError(t, os.WriteFile(filepath.Join(p.Connection.Database, filepath.FromSlash(to)), mustRead(t, filepath.Join("testdata", "older-store", from+".ndjson")), 0o600))
+	}
+	require.NoError(t, cli.SaveProfile(p, false))
+	_, err := invoke(t, "", "serve", "--profile", p.Name, "--page", "none.html", "--listen", "127.0.0.1:0", "--endpoint", "http://127.0.0.1:1")
+	require.ErrorContains(t, err, "nothing to serve: "+evidencebook.ErrOlderLog.Error())
+	require.ErrorContains(t, err, "seal them and their page again")
+
+	cp := sealedCasePage(t)
+	opened, err := openBook(t.Context(), cp.p, false)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, opened.release()) }()
+	require.NoError(t, answersRequests(opened.book))
 }
 
 // TestServeAnswersOnlyTheListedCases: a listed case is served; a record the
@@ -368,6 +419,37 @@ func TestServeAnswersAPageSealedBeforeTheWindowRolled(t *testing.T) {
 	got := ask(t, srv, cp, cp.sealed.Cases[0].Record, pinOf(t, cp))
 	require.Nil(t, got.Refusal)
 	assert.NotEmpty(t, got.Payload)
+}
+
+// TestServeAsksTheBookThatAnswers: what serve asks whether it can answer is
+// the window of the page's own checkpoint, also for a page rebuilt from that
+// window's bundle and sealed in a later one.
+func TestServeAsksTheBookThatAnswers(t *testing.T) {
+	cp := sealedCasePage(t)
+	bundle, err := emitter.ExtractBundle(mustRead(t, cp.page))
+	require.NoError(t, err)
+	set := bookClock(t, time.Now().UTC().AddDate(0, 2, 0))
+	_, err = invoke(t, "", "window", "roll", "--profile", cp.p.Name)
+	require.NoError(t, err)
+	set(time.Now().UTC().AddDate(0, 2, 1))
+	bundlePath := filepath.Join(t.TempDir(), "bundle.json")
+	require.NoError(t, os.WriteFile(bundlePath, bundle, 0o600))
+	_, _, err = runReportBuild(t, bundlePath, "--card", "outcome", "--holder-checkpoint-key", cp.checkpointKey, "--profile", cp.p.Name, "--seal")
+	require.NoError(t, err)
+
+	verified, err := evidencebook.VerifyBundle(bundle)
+	require.NoError(t, err)
+	opened, err := openBook(t.Context(), cp.p, true)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, opened.release()) }()
+	windows, err := opened.shelf.Windows(t.Context())
+	require.NoError(t, err)
+	earlier, _, err := opened.shelf.WindowBook(t.Context(), windows[0].Label)
+	require.NoError(t, err)
+	require.NotSame(t, opened.book, earlier)
+	answering, err := answeringBook(t.Context(), opened, verified.LogID)
+	require.NoError(t, err)
+	assert.Same(t, earlier, answering)
 }
 
 // TestServeSaysWhatItsHoldDoes: on a one-book store another command's open

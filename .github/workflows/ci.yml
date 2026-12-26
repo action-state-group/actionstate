@@ -346,7 +346,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Python CLL, the AAC bundle verifier and capsule-evidence
-        run: python -m pip install "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0"
+        run: python -m pip install -r evidencebook/.github/python-interop-3.txt
       - name: Verify a Go-produced bundle with the Python reference
         shell: bash
         run: |
@@ -385,6 +385,12 @@ jobs:
             python evidencebook/test/interop/python-aac/verify_bundle.py "$interop_dir/bundle.record-changed.json"
           expect_reject "Python cll, a changed body digest" "interval range proof" \
             python evidencebook/test/interop/python-cll/verify_bundle.py "$interop_dir/bundle.digest-changed.json"
+          # The certificate states the log's leaf format: another one, or a null, is not read as the old format.
+          for leaf in '"cll-02"' null; do
+            jq -c --argjson leaf "$leaf" '.completeness_certificate.leaf = $leaf' "$interop_dir/bundle.json" > "$interop_dir/bundle.leaf-changed.json"
+            expect_reject "Python cll, leaf format $leaf" "interval range proof\|is not a string" \
+              python evidencebook/test/interop/python-cll/verify_bundle.py "$interop_dir/bundle.leaf-changed.json"
+          done
       - name: Verify a Python-produced bundle with this module (and refuse a tampered one)
         shell: bash
         run: |
@@ -443,9 +449,9 @@ jobs:
           sha=$(grep -v '^#' "$GITHUB_WORKSPACE/evidencebook/.github/aac-ref")
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/aac-ref holds no commit"; exit 1; }
           echo "AAC_REF=$sha" >> "$GITHUB_ENV"
-      # The profile's reference verifier (AAC #238), its conformance vectors
-      # (AAC #237) and evidence-interop/1's vectors, at AAC's default branch
-      # head at run time; the step after records the commit.
+      # The profile's reference verifier (AAC #238) and evidence-interop/3's
+      # conformance vectors, at the commit of .github/aac-ref; the step after
+      # records it.
       - name: Check out the profile's reference verifier and vectors
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -480,20 +486,6 @@ jobs:
           # carriage differs, so the canonical Artifact is byte-identical.
           cmp "$interop_dir/artifact-native-cbor.bin" "$interop_dir/artifact-mcp-cbor.bin"
           cmp "$interop_dir/artifact-native-cbor.bin" "$interop_dir/artifact-a2a-cbor.bin"
-      - name: Answer the evidence-interop/1 vectors' requests, then verify every reply
-        shell: bash
-        run: |
-          set -euo pipefail
-          interop_dir=$(mktemp -d)
-          trap 'rm -rf "$interop_dir"' EXIT
-          mkdir "$interop_dir/v0" "$interop_dir/v1"
-          go -C evidencebook/test/interop run ./responder -profile evidence-interop/1 "$interop_dir/v1" "$interop_dir/v1/responder.json"
-          python evidencebook/test/interop/python-profile/verify_responder.py agent-action-capsule "$interop_dir/v1/responder.json"
-          cmp "$interop_dir/v1/artifact-native-cbor.bin" "$interop_dir/v1/artifact-mcp-cbor.bin"
-          cmp "$interop_dir/v1/artifact-native-cbor.bin" "$interop_dir/v1/artifact-a2a-cbor.bin"
-          # The profile governs the envelope, never the artifact (v1 §3.3 step 3).
-          go -C evidencebook/test/interop run ./responder "$interop_dir/v0" "$interop_dir/v0/responder.json"
-          for f in artifact-alice-json-nonce-c.bin artifact-bob-cbor-nonce-d.bin artifact-native-cbor.bin; do cmp "$interop_dir/v0/$f" "$interop_dir/v1/$f"; done
 
   aac-vectors:
     # agent-action-capsule's own conformance vectors, run with its own runner (scripts/run_vectors.py) beside this
@@ -758,7 +750,7 @@ jobs:
           ln -s "$PWD/testdata" "$RUNNER_TEMP/shelf-cwd/go/store/testdata"
           printf '#!/bin/sh\ncd "%s/shelf-cwd" && exec "%s/shelf-go-bin" "$@"\n' "$RUNNER_TEMP" "$RUNNER_TEMP" > "$RUNNER_TEMP/shelf-go"
           chmod +x "$RUNNER_TEMP/shelf-go"
-          python -m pip install ./python ./deal/python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
+          python -m pip install ./python ./deal/python -r .github/python-interop-3.txt
           printf '#!/bin/sh\nexec python "%s/test/interop/python-evidencebook/shelf.py" "$@"\n' "$PWD" > "$RUNNER_TEMP/shelf-py"
           chmod +x "$RUNNER_TEMP/shelf-py"
       - name: Write, continue and compare, in every pair of languages
@@ -1041,7 +1033,7 @@ jobs:
       - name: Build the Go and Rust sides, install the Python side
         run: |
           go -C deal/go build -o "$RUNNER_TEMP/row-status-go" ./test/interop/row-status
-          python -m pip install ./deal/python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
+          python -m pip install ./deal/python -r .github/python-interop-3.txt
       - name: Compare on random inputs
         run: |
           for seed in 1 2 3 4 5; do
@@ -1108,7 +1100,7 @@ jobs:
         run: |
           go -C deal/go build -o "$RUNNER_TEMP/deal-v1-go" ./test/interop/deal-v1
       - name: Install the Python side
-        run: python -m pip install ./python ./deal/python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
+        run: python -m pip install ./python ./deal/python -r .github/python-interop-3.txt
       - name: Compare on random inputs
         # Python is compared with Go on every kind it answers
         # (python_side.py).
@@ -1176,7 +1168,7 @@ jobs:
         run: |
           go -C test/interop build -o "$RUNNER_TEMP/subject-go" ./subject
       - name: Install the Python side
-        run: python -m pip install ./python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
+        run: python -m pip install ./python -r .github/python-interop-3.txt
       - name: Test the parallel runner
         run: python test/interop/test_parallel.py
       - name: Compare on random inputs
@@ -1354,7 +1346,7 @@ jobs:
       # The core package alone first: its tests run with neither the deal
       # profiles nor their dependencies installed (evidencebook#1282).
       - name: Install the package and its pinned dependencies
-        run: python -m pip install "./evidencebook/python[test]" "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
+        run: python -m pip install "./evidencebook/python[test]" -r evidencebook/.github/python-interop-3.txt
       - name: The core package needs no deal profile, jsonschema or idna
         run: |
           python - <<'EOF'
@@ -1428,13 +1420,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Under each profile the book answers, against that profile's vectors.
-          for profile in evidence-interop/0 evidence-interop/1; do
           work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
           mkdir "$work/py" "$work/go"
-          python evidencebook/test/interop/python-evidencebook/responder.py --profile "$profile" "$work/py" "$work/py/responder.json"
+          python evidencebook/test/interop/python-evidencebook/responder.py "$work/py" "$work/py/responder.json"
           python evidencebook/test/interop/python-profile/verify_responder.py agent-action-capsule "$work/py/responder.json"
-          go -C evidencebook/test/interop run ./responder -profile "$profile" "$work/go" "$work/go/responder.json"
+          go -C evidencebook/test/interop run ./responder "$work/go" "$work/go/responder.json"
           python - "$work/py/responder.json" "$work/go/responder.json" <<'PY'
           import json, sys
           py, go = (json.load(open(path)) for path in sys.argv[1:])
@@ -1444,8 +1435,6 @@ jobs:
           print(f"the Python run writes these members as the Go run writes them: {sorted(py)}")
           PY
           for f in artifact-alice-json-nonce-c.bin artifact-bob-cbor-nonce-d.bin; do cmp "$work/py/$f" "$work/go/$f"; done
-          rm -rf "$work"
-          done
 
   company-specs:
     name: Company specs and vector sets (the sets moved from agent-action-capsule)
@@ -1492,7 +1481,7 @@ jobs:
           cache: npm
           cache-dependency-path: agent-action-capsule/ts/package-lock.json
       - name: Install the dependencies
-        run: python -m pip install "./evidencebook/python[test]" "./evidencebook/deal/python[test]" "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5" rfc8785 jsonschema
+        run: python -m pip install "./evidencebook/python[test]" "./evidencebook/deal/python[test]" -r evidencebook/.github/python-interop-3.txt rfc8785 jsonschema
       - name: The installed distribution holds actionstate_deal.standard_history_card (a fresh install, not a checkout path)
         run: cd "$RUNNER_TEMP" && python -c "import actionstate_deal.standard_history_card as m, sys; assert 'site-packages' in m.__file__, m.__file__; print(m.__file__)"
       - name: Every set's checksums, case count and VECTORS.md row
@@ -1519,8 +1508,7 @@ jobs:
           suite = root if root.tag == "testsuite" else root[0]
           tests, skipped = int(suite.get("tests")), int(suite.get("skipped"))
           print(f"{tests} tests, {skipped} skipped")
-          # One test skips by design: capacity_exceeded is unregistered under evidence-interop/0.
-          assert tests > 650 and skipped == 1, (tests, skipped)
+          assert tests > 600 and skipped == 0, (tests, skipped)
           PY
       - name: The schema checkers of the moved specs
         env:
@@ -1550,7 +1538,7 @@ jobs:
           cp evidencebook/ts/test/*.test.ts "$aac/ts/test/"
           cp evidencebook/ts/test/helpers/viewer-core-text-vectors.ts "$aac/ts/test/helpers/"
           cd "$aac/ts"
-          npm ci
+          npm ci --ignore-scripts  # its prepare script builds, which needs the log package installed below
           # checkpointed-local-log main's TS package, as AAC's conformance installs it (evidencebook#2052).
           cll=../scripts/cll_source.py
           sha=$(python3 "$cll" --ref main resolve)

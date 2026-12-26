@@ -44,8 +44,11 @@ if decoded.mmr_size != checkpoint["mmr_size"] or decoded.root != checkpoint["roo
 
 root = bytes.fromhex(decoded.root)
 rp = certificate["range_proof"]
+leaf_format = certificate.get("leaf")  # absent in a certificate from before the log's leaf format was stated
+if "leaf" in certificate and not isinstance(leaf_format, str):
+    fail(f"leaf format {leaf_format!r} is not a string")
 range_proof = RangeProof(v=1, kind="range", size=rp["size"], from_index=rp["from_index"], to_index=rp["to_index"], witness=tuple(rp["witness"]))
-if rp["size"] != decoded.mmr_size or not verify_range(root, rp["size"], rp["from_index"], rp["to_index"], [bytes.fromhex(d) for d in certificate["body_digests"]], range_proof):
+if rp["size"] != decoded.mmr_size or not verify_range(root, rp["size"], rp["from_index"], rp["to_index"], [bytes.fromhex(d) for d in certificate["body_digests"]], range_proof, leaf_format=leaf_format):
     fail("interval range proof")
 memberships = certificate["memberships"]
 if len(memberships) != certificate["last_seq"] - certificate["first_seq"] + 1:
@@ -56,7 +59,7 @@ for record_id, member in memberships.items():
         v=p["v"], kind=p["kind"], size=p["size"], leaf_index=p["leaf_index"],
         witness=tuple(p["witness"]), peaks_left=tuple(p["peaks_left"]), peaks_right=tuple(p["peaks_right"]),
     )
-    if not verify_inclusion(root, p["size"], member["log_coordinates"]["leaf_index"], bytes.fromhex(record_id), proof):
+    if not verify_inclusion(root, p["size"], member["log_coordinates"]["leaf_index"], bytes.fromhex(record_id), proof, leaf_format=leaf_format):
         fail(f"inclusion proof for {record_id}")
 
 print(f"ok: checkpoint {decoded.root}:{decoded.mmr_size}, the interval range proof and {len(memberships)} memberships verified by Python cll")

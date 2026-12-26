@@ -669,26 +669,41 @@ func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path st
 	// variant is an unknown member, not the derivation.
 	var members map[string]json.RawMessage
 	var derivation string
-	// An adjudicator's request for an x-deal-v1 deal's full copy is answered
-	// in full or refused, never held (evidencebook#861).
-	if json.Unmarshal(raw, &members) == nil && isAdjudicatorCopyRequest(members) {
-		return s.respondAdjudicatorCopy(c, p, raw, requester, path, signer)
+	readable := json.Unmarshal(raw, &members) == nil
+	_ = json.Unmarshal(members["derivation"], &derivation)
+	card := derivation == evidencebook.DerivationStandardHistory || keptCard(derivation)
+	// A request that names a profile is in evidence-interop's shape, and the one
+	// who asked reads no other reply. One that does not read as well formed, or
+	// names a profile this node does not speak, is refused in that reply here,
+	// before what it asks for is looked at.
+	_, interop := members["profile"]
+	var check evidencerequest.RequestCheck
+	if interop || card {
+		check = evidencerequest.ParseProfileRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+		check.Request.Derivation, check.Detail = derivation, unsupportedProfile(check)
 	}
-	if json.Unmarshal(members["derivation"], &derivation) == nil && (derivation == evidencebook.DerivationStandardHistory || keptCard(derivation)) {
-		check := evidencerequest.ParseRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
-		check.Request.Derivation = derivation
+	if card || interop && (check.Detail != "" || check.Reason == evidencebook.ReasonRequestMalformed) {
 		return s.respondStandardHistory(c, check, raw, requester, path, signer)
 	}
-	// Any other derivation asked in evidence-interop's request shape is above
-	// the standard card too: held, once the request reads as well formed.
-	if _, interop := members["profile"]; interop && derivation != "" {
-		check := evidencerequest.ParseRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
-		// A coverage that is not exactly one member is no reason to refuse a
-		// derivation the holder does not serve: held, as a deal-shaped one is.
-		if check.Reason == "" || check.Reason == evidencebook.ReasonCoverageUnsatisfiable {
+	// An adjudicator's request for an x-deal-v1 deal's full copy is answered
+	// in full or refused, never held (evidencebook#861).
+	if readable && isAdjudicatorCopyRequest(members) {
+		return s.respondAdjudicatorCopy(c, p, raw, requester, path, signer)
+	}
+	if interop {
+		// Any other derivation is above the standard card: held, as a
+		// deal-shaped request is. A coverage that is not exactly one member is
+		// no reason to refuse a derivation the holder does not serve.
+		if derivation != "" {
 			answered["subject_kind"] = string(check.Request.Subject.Kind)
 			return s.holdRequest(c, "", answered, derivation)
 		}
+		if check.Reason == "" {
+			// No derivation asks for the records themselves, and a deal node
+			// serves none under the profile.
+			check.Reason = evidencebook.ReasonNoSuchSubject
+		}
+		return s.respondStandardHistory(c, check, raw, requester, path, signer)
 	}
 	req, e := parseDealRequest(raw)
 	if e != nil || !dealSubject(req.Subject) {
@@ -1194,13 +1209,14 @@ func (s *dealSession) composeMember(ctx context.Context, dealID string, m compos
 
 // dealRefusalCarried are the members of a recorded refusal that compose
 // carries: the ones its signature covers as `request --response` verified it
-// (Refusal.Verify, evidence-interop/0: issued_at, reason, request_digest),
+// (Refusal.Verify, the Evidence Request draft's own rule, under which the deal
+// path signs: issued_at, reason, request_digest),
 // and key_id and sig, which a reader needs to check that signature.
 var dealRefusalCarried = []string{"issued_at", "reason", "request_digest", "key_id", "sig"}
 
 // signedRefusal is the received refusal object cut to dealRefusalCarried,
 // each value as received. Anything else the reply carried (detail,
-// policy_digest, which evidence-interop/0 does not sign, or a member added on
+// policy_digest, which that rule does not sign, or a member added on
 // the way) is signed by no one, so the composer's seal never covers it
 // (evidencebook#872). What is kept must verify again, for this request and
 // observer: the record step's decoder folds case, so a reply carrying both

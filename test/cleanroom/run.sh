@@ -20,7 +20,7 @@
 # from this repository: the container clones it like any tester would.
 set -euo pipefail
 
-AAC=9d653f41419d2d2bac4714137b763315947ec754
+AAC=f01e887eb20c3ecf5b04676a29f3cbdcf82c4044
 CLL=0f74297761f3a0b81d27a116f32ac556c0ecb59d
 LOOP=cfeaf098bde73d31ed9b08a0ba38a56cd8c333f8
 DEAL=5905bf0970c76e8bf419a47e86a1b151b018d47a
@@ -47,12 +47,12 @@ step "§1 the normative inputs (agent-action-capsule $AAC)"
 mkdir -p "$WORK"
 cd "$WORK"
 WORK=$(pwd)
-for f in spec/interop-profile-v0.md spec/draft-mih-agent-evidence-request-00.md \
-  vectors/interop-profile-v0/README.md vectors/interop-profile-v0/manifest.json \
-  vectors/interop-profile-v0/vectors.json vectors/interop-profile-v0/SHA256SUMS; do
+for f in spec/interop-profile-v3.md spec/draft-mih-agent-evidence-request-02.txt \
+  vectors/interop-profile-v3/README.md vectors/interop-profile-v3/manifest.json \
+  vectors/interop-profile-v3/vectors.json vectors/interop-profile-v3/SHA256SUMS; do
   fetch action-state-group/agent-action-capsule "$AAC" "$f" "aac/$f"
 done
-checksums aac/vectors/interop-profile-v0 || fail "§1 checksums"
+checksums aac/vectors/interop-profile-v3 || fail "§1 checksums"
 
 step "§2 Go and evidencebook"
 go version
@@ -81,8 +81,8 @@ go -C test/interop build -o "$EB/answer" ./answer
 info=$(./answer -info)
 for v in e84fed8190a6116016bf68ef2fc1780a919e9ed2d9f88efb895a954ffd7f0117 \
   c82acf66ef2bdc106017544b91873dfbdc92f0963b099d49b0f621bedf76e2af \
-  9e0276b16c7b286c95fd5c91d2b149122c025110ba0099b82d97133b835a9bf5 \
-  a81e7c98a40568ccd47789bc63fa16e96d8d4594c1bd32412bd338a8c375944b \
+  632324e2de83e5d6b985938bbf48531b4da0e993796114b107dfe87b64021f49 \
+  16ae241ea65ecb5d8e84b74a31eda27893b0e46910e7c05af9bd059459304740 \
   9ee397aff9224efcd4e1f2dfbd2cc09b7764e676bc4d1ac37ada9d156fb7a116 \
   a5a6a3a8edbaf8b84808e36cf7020b11136126620bef4f5b6174790de8b0c6d4 \
   19477cb8d49e03ee5cbca2d40d3dde694dcfe78fbf6d7f586ed76e185fe1961a \
@@ -95,49 +95,45 @@ done
 
 step "§4 requests"
 mkdir -p run
-PIN=a81e7c98a40568ccd47789bc63fa16e96d8d4594c1bd32412bd338a8c375944b
+PIN=16ae241ea65ecb5d8e84b74a31eda27893b0e46910e7c05af9bd059459304740
 REC=19477cb8d49e03ee5cbca2d40d3dde694dcfe78fbf6d7f586ed76e185fe1961a
-printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-1","profile":"evidence-interop/0","subject":{"record":"'$REC'"}}' > run/positive.req.json
+printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-1","profile":"evidence-interop/3","subject":{"record":"'$REC'"}}' > run/positive.req.json
 ./answer -media-type application/json -requester alice -in run/positive.req.json -out run/positive.reply.json
-printf '%b' '\xa4\x65nonce\x65again\x67profile\x72evidence-interop/0\x67subject\xa1\x66record\x78\x40'$REC'\x68coverage\xa1\x6cexpected_pin\x78\x40'$PIN > run/invariance.req.cbor
+printf '%b' '\xa4\x65nonce\x65again\x67profile\x72evidence-interop/3\x67subject\xa1\x66record\x78\x40'$REC'\x68coverage\xa1\x6cexpected_pin\x78\x40'$PIN > run/invariance.req.cbor
 n=$(wc -c < run/invariance.req.cbor | tr -d ' ')
 [ "$n" = 211 ] || fail "the CBOR request is $n bytes, the page says 211"
-want_sha run/invariance.req.cbor 3d7532a0791bae2ab513929533e410777ee43fef29f64b180f4732f88d9b83f9
+want_sha run/invariance.req.cbor 086bb7b12c925604b1dcbdcf6a4d682cf4cb71e24470d7667caa75554504793c
 ./answer -media-type application/cbor -requester alice -in run/invariance.req.cbor -out run/invariance.reply.cbor
 ./answer -media-type application/json -requester alice -decline -in run/positive.req.json -out run/declined.reply.json
-printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-2","profile":"evidence-interop/0","subject":{"record":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}' > run/missing.req.json
+printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-2","profile":"evidence-interop/3","subject":{"record":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}' > run/missing.req.json
 ./answer -media-type application/json -requester alice -in run/missing.req.json -out run/missing.reply.json
 printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-3","profile":"evidence-interop/9","subject":{"record":"'$REC'"}}' > run/unsupported.req.json
 ./answer -media-type application/json -requester alice -in run/unsupported.req.json -out run/unsupported.reply.json
-printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-4","profile":"evidence-interop/0","subject":{"record":"'$REC'"}}' > run/absence.req.json
+printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-5","subject":{"record":"'$REC'"}}' > run/unversioned.req.json
+./answer -media-type application/json -requester alice -in run/unversioned.req.json -out run/unversioned.reply.json
+printf '%s' '{"coverage":{"expected_pin":"'$PIN'"},"nonce":"alice-4","profile":"evidence-interop/3","subject":{"record":"'$REC'"}}' > run/absence.req.json
 D=$(sha256 run/absence.req.json)
 printf '%s' '{"outcome":"recorded_absence","recorded_at":"2026-10-12T00:01:10Z","request_digest":"'$D'","window":{"closed":"2026-10-12T00:01:10Z","opened":"2026-10-12T00:00:10Z"}}' > run/absence.record.json
 n=$(ls run | wc -l | tr -d ' ')
-[ "$n" = 11 ] || fail "run/ holds $n files, the page says 11"
-for f in positive declined missing unsupported; do
+[ "$n" = 13 ] || fail "run/ holds $n files, the page says 13"
+for f in positive declined missing unsupported unversioned; do
   grep -q '"request_digest"' "run/$f.reply.json" || fail "run/$f.reply.json is not a reply"
 done
 
 step "§6.1 the personal-evidence inputs"
 cd "$WORK"
-first=$(sha256 aac/spec/interop-profile-v0.md) # §1's copy, which §6.1 must not replace
-AAC_PH=2e33a13d1c92ebeaa3c4cd5341600bf2f5039f3c # the Evidence Result document of §6.1; §1 to §5 stay on the earlier pin
-fetch action-state-group/agent-action-capsule "$AAC_PH" spec/evidence-result-v0.md aac/spec/evidence-result-v0.md
-AAC_IP=1456285979bd759b7828fd3ccc4a24296074e552 # the interop profile the host profile pins
-fetch action-state-group/agent-action-capsule "$AAC_IP" spec/interop-profile-v0.md aac/personal/spec/interop-profile-v0.md
-want_sha aac/personal/spec/interop-profile-v0.md ca1502f0812cfbf8a0bc6d9adc6dcd01846ec7006a63dfb233c6261d9e4249e6
-want_sha aac/spec/interop-profile-v0.md "$first"
+fetch action-state-group/agent-action-capsule "$AAC" spec/evidence-result-v0.md aac/spec/evidence-result-v0.md
 [ -s "$EB/spec/personal-agent-history-profile-v0.md" ] || fail "§6.1: no host profile in the clone"
 PH=$EB/testdata/personal-history-basic-v0
 checksums "$PH" || fail "§6.1 checksums"
-want_sha "$PH/vectors.json" abc36decf0ceed546d5edceeea9404b6653991983cba85b3898bda9a5b765050
+want_sha "$PH/vectors.json" 0328e59fd25cb76d5abf53b2b51daf095e5317dcc5918fe575dc97e397354c36
 
 step "§6.2 reproduce the responder run"
 cd "$EB"
 go -C test/interop build -o "$EB/personal-history" ./personal-history
 ./personal-history > run/responder-run.json
 cmp "$PH/responder-run.json" run/responder-run.json || fail "the responder run differs from the corpus"
-want_sha run/responder-run.json c65753e375e77eeaa477590500c03f2f21ac38fa60a55dbdde6be3b81fc975e7
+want_sha run/responder-run.json 103fb6e80e12899795227cbf5b44b8e45afea4b700c4a3661b74633baa50a543
 
 step "§7 a node's bundle (evidence-network/loop $LOOP)"
 cd "$WORK"

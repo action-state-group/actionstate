@@ -176,12 +176,9 @@ no exported function other than its own methods accepts it.
 `TestDiscoveryCandidatesNeverReachProofs` enforces this by type.
 
 **The profile, and what it pins.** `Respond` implements the responder side
-of `evidence-interop/0` (agent-action-capsule `spec/interop-profile-v0.md`)
-and `evidence-interop/1` (`spec/interop-profile-v1.md`), and nothing either
-profile does not define. The artifact is the same under both; the envelope
-names the profile the request asked for, and a limit of the book's own
-(request size, rate, answer items) is refused `capacity_exceeded` under `/1`
-and `policy_declined` under `/0`, which registers no such token. The request map is the request
+of `evidence-interop/3` (agent-action-capsule `spec/interop-profile-v3.md`),
+and nothing the profile does not define. A limit of the book's own (request
+size, rate, answer items) is refused `capacity_exceeded`. The request map is the request
 draft's (§6.1): a one-member subject map, `expected_pin` as a digest,
 `min_freshness` as a size or a time, unknown members ignored, member names
 matched exactly, and the profile's validation order, so both coverage members
@@ -195,8 +192,8 @@ written in the request's encoding: JCS for JSON, deterministic CBOR for CBOR.
 the resolved anchor and the derivation. For a `record` subject it is the
 record's own octets, the capsule preimage whose SHA-256 is the record id, so
 the envelope proves it with the profile's Checkpointed Local Log material
-(`cll-checkpoint`, `cll-inclusion-proof`, and `cll-consistency-proof` when the
-anchor extends an earlier checkpoint). The anchor is a checkpoint, named by
+(`cll-checkpoint`, which carries the consistency proof from the checkpoint
+before it, and `cll-inclusion-proof`). The anchor is a checkpoint, named by
 the SHA-256 of its signed statement; that digest is what a requester pins.
 For the other forms it is JCS JSON in the stream binding's member names
 (`anchor`, `evidence_stream`, `subject`, `records` with `leaf_index`,
@@ -332,7 +329,7 @@ request; it names no requester.
 
 **Cost and abuse.** `Config.Responder` (`ResponderPolicy`) sets a per-requester
 rate limit (`RequestLimiter`, reference `WindowLimiter`), a request size cap
-and an answer size cap, each refused `policy_declined` before any work, and
+and an answer size cap, each refused `capacity_exceeded`, and
 the refusal policy: `specific`, or `uniform`, which answers `policy_declined`
 wherever `not_authorized`, `no_such_subject` or `coverage_unsatisfiable` would
 say what the policy protects. A deadline already passed, or passed while the
@@ -458,9 +455,9 @@ never rewritten.
 | The same request, resolution and refusal vectors, run through the Rust crate's request reader, decision and the `evidence-request` refusal check (request 33 cases in both bindings, resolution 18 of 19 run, as in Go, refusal 21) | the draft's spec-derived vectors | `testdata/evidence-request/`, `respond::vectors` in capsule-evidence `rust/capsule-emit-store/src/respond.rs` |
 | Profile envelope, refusal, CLL material, invariance, absence record, manifest, and A2A and MCP carriage (native, A2A and MCP replies to one request, the A2A and MCP negative halves of §11.4.8) | the profile's reference verifier (`agent_action_capsule.interop_profile`, its `carriage` module included) over the profile's conformance vectors | `test/interop/responder`, `test/interop/python-profile/verify_responder.py`, CI job `interop-profile` |
 | The Python package (`python/`) against the same corpora: `request.json` 33 cases in both bindings, `resolution.json` 18 of 19 (the one with no positional ordering skipped, as in Go), `refusal.json` 21 | the same vendored vectors | capsule-evidence `python-store/tests/test_vectors.py` |
-| The Python package's replies: 20 of the 55 `evidence-interop/0` vector cases run or mutated over them and passing (21 of the 62 under `/1`), the rest skipped, the 8 A2A and MCP carriage cases among them since the package answers over the native binding only; every member its run writes is equal to the Go run's, so each request and reply octet string in it is Go's byte for byte, and the artifact files are byte-identical | the profile's reference verifier, and the Go responder run | `test/interop/python-evidencebook/responder.py`, `test/interop/python-profile/verify_responder.py`, CI job `python` |
+| The Python package's replies: 28 of the 85 `evidence-interop/3` vector cases run or mutated over them and passing, the rest skipped, the 8 A2A and MCP carriage cases among them since the package answers over the native binding only; every member its run writes is equal to the Go run's, so each request and reply octet string in it is Go's byte for byte, and the artifact files are byte-identical | the profile's reference verifier, and the Go responder run | `test/interop/python-evidencebook/responder.py`, `test/interop/python-profile/verify_responder.py`, CI job `python` |
 | The Python package reproduces the Personal-Agent History responder run, and its `-correlated` variant, byte for byte | the corpus's `run_sha256`, and the Go run | `test/interop/python-evidencebook/personal_history.py`, CI job `python` |
-| The Rust crate's replies (`rust/interop`, over `seal::seal_record`): 20 of the 55 `evidence-interop/0` vector cases run or mutated over them and passing, 35 skipped (21 passing and 41 skipped of the 62 under `/1`; in both, the cases Go also skips and the 8 A2A and MCP carriage cases, since the crate answers over the native binding only); every member its run writes is equal to the Go run's, and the artifact files are byte-identical | the profile's reference verifier, and the Go responder run | `rust/interop/src/bin/responder.rs`, `test/interop/python-profile/verify_responder.py`, Rust CI job `interop` |
+| The Rust crate's replies (`rust/interop`, over `seal::seal_record`): 28 of the 85 `evidence-interop/3` vector cases run or mutated over them and passing, 57 skipped (the cases Go also skips and the 8 A2A and MCP carriage cases, since the crate answers over the native binding only); every member its run writes is equal to the Go run's, and the artifact files are byte-identical | the profile's reference verifier, and the Go responder run | `rust/interop/src/bin/responder.rs`, `test/interop/python-profile/verify_responder.py`, Rust CI job `interop` |
 | The Rust crate reproduces the Personal-Agent History responder run byte for byte (so the 14-case corpus rebuilt from it is the committed one, and its test passes), and its `-correlated` variant matches Go's | the corpus's `run_sha256`, and the Go run | `rust/interop/src/bin/personal-history.rs`, Rust CI job `interop` |
 | Ed25519 verification (record envelopes, checkpoint signatures and statements in the Rust crate): strict, refusing small-order and non-canonical keys and R, and S >= L | checkpointed-local-log `checkpoint-conformance-vectors/ed25519-vectors.json` (54 raw cases, 14 COSE statements), vendored at c45422a | capsule-evidence `rust/capsule-emit-store/src/ed25519.rs` |
 | Every registry-governed value a record capsule carries is registered on its own axis (no link type in `references[].citation_purpose`); records from the previous writer fail the check | `agent_action_capsule.registry_conformance` (AAC #241, merged `7fabe9a5`) | `test/interop/capsules`, `testdata/legacy-citation-purpose/`, `TestRecordCapsulesCarryNoLinkTypeAsCitationPurpose`, CI job `registry-conformance` |
@@ -522,8 +519,8 @@ not by validating produced headers against it.
   verified, so they are never served as checkpoints or proofs, and its bundle
   inclusion evidence is labelled `scitt-receipt-unverified`.
 - **The checkpoint's identity claims are cll-go's.** cll-go writes the
-  checkpoint's CWT `sub` as `<log id>#<size>` and its `log_size` claim as the
-  MMR size, so a relying party pins `(iss, sub, kid)` per checkpoint, and an
+  log id as the checkpoint's CWT `iss` and `sub`, and its `log_size` claim as
+  the MMR size, so a relying party pins `(iss, sub, kid)` once per log, and an
   envelope's size freshness is the MMR size. The size floor itself is
   compared with the number of entries, which never exceeds it, so no floor is
   met by weaker coverage.

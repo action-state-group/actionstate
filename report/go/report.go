@@ -479,6 +479,15 @@ func Build(bundle []byte, view View) (*Page, error) {
 	if err != nil {
 		return nil, refusef("root %s carries a Result that cannot be rendered: %s", root.id, cli.SafeError(err))
 	}
+	// The book's own verifier, read once for every check below. A failed
+	// record signature makes the bundle INVALID whatever else was asked for,
+	// so what those options would check is left out and the page gate gives
+	// the verdict.
+	book, bookErr := evidencebook.VerifyBundle(bundle)
+	signatureFailed := !view.Diagnostic && refusedForRecordSignatures(bookErr)
+	if signatureFailed {
+		view.Receipts, view.Coverage, view.CaseSet = nil, nil, nil
+	}
 	var receipts checkedReceipts
 	if view.Receipts != nil {
 		if view.Diagnostic {
@@ -486,9 +495,8 @@ func Build(bundle []byte, view View) (*Page, error) {
 		}
 		// A claim's deal is read from the headers the book's verifier
 		// checked; a bundle it refuses picks no receipt by a prefix instead.
-		book, err := evidencebook.VerifyBundle(bundle)
-		if err != nil {
-			return nil, refusal("receipts: the bundle's records do not verify as an evidence bundle, so the subjects its claims cite cannot be read, and no receipt is filed by a claim id's prefix instead: " + err.Error())
+		if bookErr != nil {
+			return nil, refusal("receipts: the bundle's records do not verify as an evidence bundle, so the subjects its claims cite cannot be read, and no receipt is filed by a claim id's prefix instead: " + bookErr.Error())
 		}
 		if receipts, err = checkReceiptsWithKeys(view.Receipts, checked.Claims, book.Records, view.ProducerKeys, exchangePayloadIDs(value, verified.Disclosures), meshPaymentRecords(value, verified.Disclosures)); err != nil {
 			return nil, err
@@ -505,15 +513,14 @@ func Build(bundle []byte, view View) (*Page, error) {
 			return nil, err
 		}
 	}
-	if root.form == FormBook {
+	if root.form == FormBook && !signatureFailed {
 		// The book's own verifier checks the header the record commits and
 		// the checkpoint under which it sits.
-		book, err := evidencebook.VerifyBundle(bundle)
-		if err != nil {
+		if bookErr != nil {
 			if !view.Diagnostic {
-				return nil, refusal("the bundle does not verify as an evidence-book bundle: " + err.Error())
+				return nil, refusal("the bundle does not verify as an evidence-book bundle: " + bookErr.Error())
 			}
-			reasons = append(reasons, "the bundle does not verify as an evidence-book bundle: "+err.Error())
+			reasons = append(reasons, "the bundle does not verify as an evidence-book bundle: "+bookErr.Error())
 			failure = cli.Hint(cli.ErrBundleInvalid, reasons[len(reasons)-1])
 		} else {
 			verifiedRoot := false
@@ -655,6 +662,8 @@ func Build(bundle []byte, view View) (*Page, error) {
 		// gives the bundle (INCOMPLETE or INVALID); the hints above stand in
 		// only when the gate did not refuse.
 		failure = err
+	} else if signatureFailed {
+		return nil, refusal("the bundle does not verify as an evidence-book bundle: " + bookErr.Error())
 	}
 	if diagnostic {
 		page.Verification = VerificationFailed

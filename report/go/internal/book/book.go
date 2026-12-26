@@ -1415,6 +1415,52 @@ func exportRecord(ctx context.Context, store recordStore, p cli.Profile, recordI
 
 // -- request and respond ---------------------------------------------------
 
+// olderProfile is why this build does nothing with a request under an
+// evidence-interop version it does not read, and nil for one it reads. A
+// request that names no profile, or an empty one, is version 0's. A profile
+// this module has never heard of, or one that is no string, gets the store's
+// own refusal. The member is read by its exact name: a request may carry
+// members of its own, "Profile" among them.
+func olderProfile(request json.RawMessage) error {
+	var members map[string]json.RawMessage
+	if json.Unmarshal(request, &members) != nil || members == nil {
+		return nil
+	}
+	named := ""
+	profile := &named
+	// A pointer, so that null, which is no string, is told from "".
+	if raw, ok := members["profile"]; ok && (json.Unmarshal(raw, &profile) != nil || profile == nil) {
+		return nil
+	}
+	readBy := ". actionstate v0.45.0 reads it"
+	switch *profile {
+	case "":
+		*profile = "evidence-interop/0"
+	case "evidence-interop/0", "evidence-interop/1":
+	case "evidence-interop/2":
+		readBy = "" // no release's book recorded one
+	default:
+		return nil
+	}
+	return cli.InputError("this request asks under " + *profile + ", an older version this build does not read; it reads " + evidencerequest.ProfileID +
+		". Nothing was checked or recorded, and this says nothing about whether an answer to it is valid" + readBy)
+}
+
+// askedUnderOlder is olderProfile for the request recorded as recordID. The
+// store would check its answer as a newer one, and a valid older answer would
+// go on record as one that failed.
+func askedUnderOlder(ctx context.Context, b *evidencebook.Book, recordID string) error {
+	asked, err := b.Get(ctx, recordID)
+	if err != nil || asked.Header.RecordType != evidencebook.RecordTypeRequest {
+		return nil // RecordResponse names what is wrong with it
+	}
+	var statement map[string]json.RawMessage
+	if err = json.Unmarshal(asked.Header.Statement, &statement); err != nil {
+		return err
+	}
+	return olderProfile(statement["request"])
+}
+
 // requestCommand is `capsulectl book request` on the profile's own book: ask
 // (--request), record what came back (--response), or record that nothing
 // came back (--absent-until). Each commits a record before it reports. The
@@ -1479,6 +1525,9 @@ func requestCommand() *cobra.Command {
 			}
 			return cli.Output(c, result)
 		case in.Response != nil:
+			if e := askedUnderOlder(c.Context(), book, in.For); e != nil {
+				return e
+			}
 			// Book.Request sends JCS JSON, and a reply is in the request's
 			// own encoding.
 			responder := evidencebook.ResponderKeys{Signer: in.ResponderSigner, Checkpoint: in.ResponderCheckpoint, Witnesses: witnesses}

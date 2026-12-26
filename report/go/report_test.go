@@ -199,12 +199,23 @@ func TestBuildRendersNothingForAnInvalidBundle(t *testing.T) {
 		}
 		record["signature"] = string(sig)
 	})
-	page, err := Build(tampered, View{Card: "obligation"})
-	require.ErrorIs(t, err, cli.ErrBundleInvalid)
-	require.NotNil(t, page)
-	assert.Nil(t, page.HTML)
-	assert.Equal(t, "INVALID", page.Verdict)
-	assert.Equal(t, []string{"producer_signatures fail"}, page.UnmetClaims)
+	// Whatever else was asked for, the answer is the verdict.
+	for name, view := range map[string]View{
+		"plain":    {},
+		"receipts": {Receipts: &Receipts{}},
+		"coverage": {Coverage: &Coverage{HolderCheckpointKey: strings.Repeat("ab", 32)}},
+		"case set": {CaseSet: &CaseSet{HolderCheckpointKey: strings.Repeat("ab", 32)}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			view.Card = "obligation"
+			page, err := Build(tampered, view)
+			require.ErrorIs(t, err, cli.ErrBundleInvalid)
+			require.NotNil(t, page)
+			assert.Nil(t, page.HTML)
+			assert.Equal(t, "INVALID", page.Verdict)
+			assert.Equal(t, []string{"producer_signatures fail"}, page.UnmetClaims)
+		})
+	}
 }
 
 func TestBuildRefusesATamperedBundle(t *testing.T) {
