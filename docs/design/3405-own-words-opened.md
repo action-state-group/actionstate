@@ -26,7 +26,7 @@ the yes alone**.
 
 | | How the yes is given | Meets "an agent cannot set it alone" |
 |---|---|---|
-| A | A confirmation surface outside the agent's control, holding the person's key: it displays the reader and the exact text itself and signs what it displayed | Yes |
+| A | A confirmation surface outside the agent's control, holding the person's key: it displays the reader and the exact text itself and signs what it displayed: the `deal_id`, the reader, each words record's digest and its text, and a one-time value | Yes |
 | B | The host's own confirmation prompt, recorded by the agent as the person's yes | No: the reader and the holder rely on the host |
 
 A key that only needs the person's presence (a plain passkey prompt) is not enough: the agent would
@@ -41,13 +41,13 @@ needs neither. **Open for Sherlock.**
 **The words record.** One per request, per answer given in words, and per message the holder's side
 sent. Members: `of` (`request`, `approval`, `message` or `limit`) and `words_commitment`, with
 the block's `deal_id` and `at`; an approval's also has the approval's `choice` and `proceed` and
-`approves`, the digest the approval itself refs: the verdict, or on `confirm_limits` the intent,
-which has no check (`P:115-118`). No counterparty fingerprints, amounts or clear limits. It is sealed twice, as an offer is (`P:543-548`): in the
+`check`, the digest of the check record it answers, which is what an act cites (`P:607-613`); a
+`confirm_limits` approval has no check and has `intent`, that intent's digest, instead. No counterparty fingerprints, amounts or clear limits. It is sealed twice, as an offer is (`P:543-548`): in the
 journal, and as a standalone Capsule signed by the holder's record key, which is what travels.
 Reason: a journal inclusion proof would tell the reader the size of the holder's journal.
 
 **Same words.** The words record commits with the **same nonce and text** as the intent's
-`verbatim_commitment` (or the approval's `said_commitment`), so the two commitments are equal. The
+`verbatim_commitment` (or the approval's `said_commitment`: the nonce of that commitment member, not the record's), so the two commitments are equal. The
 profile states that equal commitments mean equal text here, which section 7.2 of the display spec
 permits only when stated. The holder's verifier requires equality; a referee later handed the
 intent compares the two strings. A later change of the request is a new intent and a new words
@@ -69,13 +69,18 @@ no copy. The new record holds the reader's name, the words records' digests, the
 the person's yes. It is appended before the file is written.
 
 **Own copy (part a).** For a new deal it uses the words records' signed Capsules. For an old deal it
-carries the intent's and each approval's journal record with its inclusion proof under the
-journal's signed checkpoint. The agreement's `intent` ref is not relied on: an intent sealed after
-the agreement is not cited by it (`I/deal_v1_agree.go:104-108`). The first PR proves with
+carries journal records with their inclusion proofs under the journal's signed checkpoint. An
+inclusion proof does not say which deal a record is of, and an intent or a `confirm_limits`
+approval has no `deal_id` (`P:91-94`). So a line is opened only when something sealed ties it to
+this deal: the intent by the agreement's `intent` ref; an approval by the chain the act cites
+(check, verdict, approval, all three carried); a `confirm_limits` approval by the cited intent.
+Any other old line (an intent sealed after the agreement, `I/deal_v1_agree.go:104-108`; a refusal
+with no act) reads "committed and not opened". **Open for Sherlock**, since requirement a asks for
+each approval and refusal. The first PR proves with
 a test that a journal bundle can carry such a record before anything else is built.
 
 **Names.** A shared copy with opened lines carries `book.opened`, a list of
-`{pair, nonce, text}`; absent, never empty, when no line is chosen. `report/go/receipts.go` refuses
+`{pair, nonce, text}` with the list of lines of section 5; absent, never empty, when no line is chosen. `report/go/receipts.go` refuses
 a nested receipt that carries it, as it refuses `opening`.
 
 **Byte for byte (requirement 9).** The bundle and the report of a shared copy with no line chosen
@@ -95,7 +100,8 @@ Rust and Python, and a command-level test compares both files with a fixed nonce
 1. The buyer's agent asks the buyer for a request within a $50 limit. The intent is sealed as
    today. A words record `of: request` is sealed with the intent's nonce, journal and signed pair.
 2. The check pauses; the buyer says "yes, buy the blue one". The approval is sealed as today. A
-   words record `of: approval`, `choice` and `proceed` as the approval has them, is sealed with the approval's nonce.
+   words record `of: approval`, `choice` and `proceed` as the approval has them, is sealed with the nonce of the approval's
+   `said_commitment`.
 3. After the purchase the buyer picks that one line for the seller. The tool prints the exact text
    and the reader's name and asks for the yes (section 2).
 4. Checks before writing: the yes verifies over that text and reader; the words record's commitment
@@ -108,11 +114,15 @@ Rust and Python, and a command-level test compares both files with a fixed nonce
    then for the opened line: the pair's Capsule and signature; the signer is the key of the
    holder's side in this deal; `deal_id` matches; the commitment recomputes from `{nonce, text}`.
    Any failure refuses the copy.
-7. The page draws the line, marked as what the buyer's side recorded saying. The copy holds no
-   inventory of what was not opened, so the page draws "not opened to you" only where the deal book
-   already shows a line: the request, and an approval for each act that cites a check. It says
-   nothing about how many messages or other answers exist. The bundle holds no intent, no limit
+7. The page draws the line, marked as what the buyer's side recorded saying, and every other line
+   in `book.opened`'s list of lines as "not opened to you". The bundle holds no intent, no limit
    and no other text.
+
+`book.opened` therefore has two members: the opened pairs, and `lines`, one `{of, check}` for every
+words record of the deal, so a reader can place each unopened line. It holds no text, commitment or
+answer; it does tell the reader how many messages and answers exist, and is the holder's own list.
+A copy with nothing opened has neither (byte for byte today's), so there the page draws "not opened
+to you" only on the request and on an approval for each act that cites a check.
 
 ## 6. #3406 part 1 and the sealed contact
 
@@ -125,8 +135,9 @@ part 1) and loosens nothing above.
 - **What it opens**, each on the person's yes for that reader: the request, the approval (its words
   record above) and the check made before paying. The verdict cannot travel: its `rules` findings
   carry `limit` and `value` (`I/deal_profile.go:1298-1302`, `:556-580`). Instead a second new
-  record, sealed with each verdict and signed the same way, holds its digest, `result` and the
-  differences as question, rule and field; the approval's `approves` names the same digest. The
+  record, sealed with each verdict and signed the same way, holds the check record's digest,
+  `result` and the differences as question, rule and field; the approval's words record names the
+  same digest, and so does the act. The
   payment's amount is read from the deal book's own payment record. The share gate refuses a card
   number or home address in any opened text.
 - **The limit is its own committed record** (`of: limit`, the limit as text), opened only as its
@@ -149,8 +160,9 @@ event. No profile pull request for parts 2 to 5 of #3406 starts before that answ
    deal, a wordless answer and a line not opened apart. Proposed: the reader's page reads "not
    opened to you" for all three, and the holder's own copy and the consent step say which it is.
 3. The bank copy's limit on an old deal (section 6).
-4. Requirement 7's "not opened to you" in place: is drawing it only on the request and the acts'
-   approvals enough (section 5, step 7)?
+4. Requirement 7: on a copy with nothing opened, is "not opened to you" on the request and the
+   acts' approvals enough? Byte identity (requirement 9) leaves no room for a list there.
+5. Old deals on the own copy (section 3): lines nothing sealed ties to the deal stay unopened.
 
 ## 8. Pull requests
 
