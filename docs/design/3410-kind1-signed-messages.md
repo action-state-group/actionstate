@@ -101,8 +101,10 @@ gets a message or its opening without the person's yes for that reader, message 
 #3405's mechanism; A signed message record holds no text, only its commitment and links, so
 two things travel apart: the pair, and its `{nonce, text}`. A message opened to such a reader goes
 with its opening, and the pairs on the link path from the offer and agreement heads to it go
-**without** openings. The yes says so: the reader learns how many messages lie on that path, who
-signed each and in what order, not their words. With nothing opened the copy carries no pair. #3405 opens a line only if its
+**without** openings. The yes says so: the reader learns everything those records hold but the
+words: how many messages lie on that path, their order and links, who signed each and to which key,
+the conversation id, which earlier deal of that conversation each belongs to (`deal_id`), and each
+record's other members. The yes names these. With nothing opened the copy carries no pair. #3405 opens a line only if its
 signer is the holder and its `deal_id` is the deal's (its note, section 5), so messages need their
 own check: the signer is the holder, or the `counterparty_key` of the deal's agreement; and the
 record's `conversation` is the one the deal's offer carries. It also belongs to this deal only if its `deal_id` is this deal's, or
