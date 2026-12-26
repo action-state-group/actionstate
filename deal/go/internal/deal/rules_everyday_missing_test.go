@@ -153,3 +153,18 @@ func TestEverydayMissingFactsOnAV1Deal(t *testing.T) {
 	assert.Equal(t, "pass", rulesFinding(t, stated, "r08-non-refundable-or-hard-to-undo")["verdict"])
 	assert.NotContains(t, stated["card"], "couldn't find out")
 }
+
+// Under approved retail rules an order under $10 is admitted on a rail with no
+// way back, and the card at payment says why it asks: the irreversible payment,
+// not a refund nobody spoke of. The profile pins the retail check, so the
+// everyday rules do not run beside it (actionstate#3164).
+func TestAnUnderTenDollarRetailOrderAsksAboutTheRailOnly(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 900, 5000, `{"type":"purchase","who":{"name":"Kettle Shop","domain":"kettle.example"}}`)
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":900,"authorized_max_minor":900,"terms":{"item":"lamp","price_minor":900,"currency":"USD"},"recourse":{"rail":"lightning"},"payment_ref_after_payment":true,"who":`+kettleWho+`}`))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	assert.Contains(t, out["card"], "money paid this way can't be pulled back")
+	assert.NotContains(t, out["card"], "couldn't find out")
+	assert.Equal(t, "not_configured", out["rules"].(map[string]any)["status"])
+}
