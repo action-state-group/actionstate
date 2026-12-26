@@ -337,7 +337,7 @@ def which_return(deals: list[tuple[str, str, str]], named: str) -> int | None:
         return None
     phrases = [" ".join(re.findall(r"[a-z0-9]+", title.lower())) for _, title, _ in deals]
     words: set[str] = set()
-    for part in re.split(r"[,.;:!?]+", text):
+    for part in re.split(r"[,.;:!?\r\n]+", text):
         said = " " + " ".join(re.findall(r"[a-z0-9]+", part)) + " "
         for modifier in {noun for _, noun, _ in marks}:  # "the laptop dock" names a dock, not a laptop
             for _, noun, _ in marks:
