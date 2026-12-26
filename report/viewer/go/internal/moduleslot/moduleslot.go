@@ -12,10 +12,11 @@ import (
 )
 
 type Asset struct {
-	Name         string
-	Script       []byte
-	ManifestJSON []byte
-	StyleCSS     []byte
+	Name          string
+	ManifestLabel string
+	Script        []byte
+	ManifestJSON  []byte
+	StyleCSS      []byte
 }
 
 type manifest struct {
@@ -29,7 +30,11 @@ type manifest struct {
 func (a Asset) parse() (manifest, error) {
 	var m manifest
 	if err := json.Unmarshal(a.ManifestJSON, &m); err != nil {
-		return manifest{}, fmt.Errorf("%s: the manifest: %w", a.Name, err)
+		label := a.ManifestLabel
+		if label == "" {
+			label = "the manifest"
+		}
+		return manifest{}, fmt.Errorf("%s: %s: %w", a.Name, label, err)
 	}
 	return m, nil
 }
@@ -44,8 +49,10 @@ func (a Asset) Module() (emitter.Module, error) {
 	if err != nil {
 		return emitter.Module{}, err
 	}
+	code := make([]byte, len(a.Script))
+	copy(code, a.Script)
 	return emitter.Module{
-		Code:        append([]byte(nil), a.Script...),
+		Code:        code,
 		SHA256:      m.Executable.ScriptSHA256,
 		StyleSHA256: append([]string(nil), m.Executable.StyleSHA256...),
 		Manifest:    append(json.RawMessage(nil), a.ManifestJSON...),
