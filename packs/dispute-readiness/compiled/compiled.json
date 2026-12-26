@@ -353,7 +353,7 @@
     },
     {
       "id": "r10_4_merchant_authenticated_or_earlier_purchases",
-      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers (the rule counts from the dispute's date, which the file does not hold, so some purchases it accepts read as outside; the file holds the payment's date, not the network's processing date)",
+      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers (the rule counts from the dispute's date, which the file does not hold, so some purchases it accepts read as outside; the file holds the payment's date, not the network's processing date, and the two can differ by a day or more)",
       "tier": "recomputed",
       "check": "authenticated_or_earlier_purchases",
       "proves": [
@@ -370,9 +370,9 @@
         "max_age_days": 245,
         "min_matching_identifiers": 2
       },
-      "row_digest": "f5d11b73716f5b05f13d926e2e063e2e9807577a78d13c4ae8efe882263fb28f"
+      "row_digest": "2f8c5e3eb69d448295aaf3f849875162f14be9125d207866e23d2e4484460c49"
     }
   ],
-  "definition_digest": "81ee8839621070af248f4c74a71a0bf66a081e2ed597ce69105d60aca068df48",
+  "definition_digest": "c117cf801bc686a2458544024768ddf9c101bf08fd219cfc9458ceb6b52ec5a4",
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
 }

@@ -212,7 +212,7 @@
     {
       "id": "r10_4_merchant_authenticated_or_earlier_purchases",
       "profile": "outcome",
-      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers (the rule counts from the dispute's date, which the file does not hold, so some purchases it accepts read as outside; the file holds the payment's date, not the network's processing date)",
+      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers (the rule counts from the dispute's date, which the file does not hold, so some purchases it accepts read as outside; the file holds the payment's date, not the network's processing date, and the two can differ by a day or more)",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: authenticated_or_earlier_purchases, for reason 10.4, merchant side (rule 11.8.5.3, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",

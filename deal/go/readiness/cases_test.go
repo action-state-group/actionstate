@@ -68,6 +68,9 @@ func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
 	for _, c := range scripted.Cases {
 		cell := [2]string{c.Reason, c.Side}
 		assert.Equal(t, !fromAFile(c.Facts), c.Only, c.Name)
+		if c.Facts.Held["return_details"] == Held {
+			assert.Equal(t, Held, c.Facts.Held["return_made"], c.Name)
+		}
 		got := Evaluate(pack, c.Facts, c.Reason, c.Side)
 		assert.Equal(t, got, Evaluate(pack, c.Facts, c.Reason, c.Side), c.Name)
 		assert.Equal(t, c.Want.State, got.State, c.Name)
@@ -112,6 +115,10 @@ func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
 // marked evaluator_only.
 func fromAFile(f Facts) bool {
 	if f.Authentication != "" || len(f.Earlier) > 0 {
+		return false
+	}
+	// The reader sets both together.
+	if f.Held["return_details"] == Held && f.Held["return_made"] != Held {
 		return false
 	}
 	for fact, state := range f.Held {
