@@ -15,7 +15,7 @@ import (
 )
 
 func sealed(role, digest string, body xdealv1.Body) entry {
-	return entry{xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest, role}
+	return entry{xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest, role, "settled"}
 }
 
 var deliveryRows = []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, Due: xdealv1.Date{At: "2026-12-05T00:00:00Z"}}}
@@ -78,6 +78,39 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 		sealed(buyer, "claim", &xdealv1.DisputeBody{Kind: "dispute", ReachedBy: "deal_channel"}),
 	})
 	assert.Equal(t, "no answer recorded", f.Notes["attempt_to_resolve"])
+}
+
+func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
+	seller, refund := xdealv1.RoleSeller, &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}}
+	read := func(entries ...entry) Facts { return factsOf(&xdealv1.AgreeBody{}, nil, entries) }
+	for _, status := range []string{"pending", "failed", ""} {
+		leg := sealed(seller, "refund", refund)
+		leg.status = status
+		f := read(leg)
+		assert.Equal(t, Held, f.Held["credit_due"], status)
+		assert.Equal(t, Absent, f.Held["credit_issued"], status)
+	}
+	later := sealed(seller, "later", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}, Supersedes: &xdealv1.Ref{Digest: "refund"}})
+	later.status = "failed"
+	assert.Equal(t, Absent, read(sealed(seller, "refund", refund), later).Held["credit_issued"], "a superseded leg")
+	remedy := read(sealed(seller, "remedy", &xdealv1.SettleBody{Leg: "payer", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}))
+	assert.Equal(t, Held, remedy.Held["credit_issued"])
+	assert.Empty(t, remedy.Rails, "a remedy's rail is not the payment's")
+	// What states no money owed back: a seller's receipt of a return, a perform remedy, an answer.
+	f := read(
+		sealed(seller, "receipt", &xdealv1.PerformBody{Act: "return_received_unused"}),
+		sealed(seller, "resend", &xdealv1.PerformBody{Act: "delivery", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}),
+		sealed(seller, "answer", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "not_met", Remedy: "refund"}}}),
+	)
+	assert.Equal(t, Absent, f.Held["credit_due"])
+}
+
+func TestReadTakesALegsStatusFromItsCapsule(t *testing.T) {
+	status, err := legStatus([]byte(`{"record":{"settlement":{"status":"pending"}}}`))
+	require.NoError(t, err)
+	assert.Equal(t, "pending", status)
+	_, err = legStatus([]byte(`{`))
+	assert.Error(t, err)
 }
 
 func TestReadVerifiesTheFileAndReadsOnlyWhatItCarries(t *testing.T) {

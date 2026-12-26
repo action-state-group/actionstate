@@ -19,6 +19,7 @@ type entry struct {
 	rec    xdealv1.Record
 	digest string
 	role   string
+	status string // a payment leg's settlement status, "" for any other record
 }
 
 // Read verifies a deal file's sealed report with its x-deal-v1 extension
@@ -65,7 +66,7 @@ func Read(report, ext []byte) (Facts, error) {
 	if x.Book.Received != nil {
 		pairs = append(pairs, x.Book.Received.Records)
 	}
-	entries := []entry{{first.Record, first.Digest, agreement.Role}}
+	entries := []entry{{first.Record, first.Digest, agreement.Role, ""}}
 	seen := map[string]bool{first.Digest: true}
 	for _, set := range pairs {
 		for _, id := range slices.Sorted(maps.Keys(set)) {
@@ -76,12 +77,33 @@ func Read(report, ext []byte) (Facts, error) {
 			// A record of neither party (an adjudicator's) states no fact here.
 			if role, party := roles[read.KeyID]; party && !seen[read.Digest] {
 				seen[read.Digest] = true
-				entries = append(entries, entry{read.Record, read.Digest, role})
+				status, err := legStatus(set[id])
+				if err != nil {
+					return Facts{}, err
+				}
+				entries = append(entries, entry{read.Record, read.Digest, role, status})
 			}
 		}
 	}
 	return factsOf(agreement, rows, entries), nil
 }
+
+// legStatus is the settlement status a verified book pair's Capsule states.
+func legStatus(pair []byte) (string, error) {
+	var p struct {
+		Record struct {
+			Settlement struct {
+				Status string `json:"status"`
+			} `json:"settlement"`
+		} `json:"record"`
+	}
+	if err := json.Unmarshal(pair, &p); err != nil {
+		return "", fmt.Errorf("readiness: a record's pair: %w", err)
+	}
+	return p.Record.Settlement.Status, nil
+}
+
+const statusSettled = "settled"
 
 // factsOf is the field table Sherlock accepted (actionstate#3420,
 // issuecomment-8084475558): where it is not plain, a fact is not held.
@@ -105,16 +127,28 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			f.Held["expected_date_or_address"] = Held
 		}
 	}
+	replaced := map[string]bool{} // a leg a later observation supersedes
+	for _, e := range entries {
+		if b, ok := e.rec.Body.(*xdealv1.SettleBody); ok && b.Supersedes != nil {
+			replaced[b.Supersedes.Digest] = true
+		}
+	}
 	claims := map[string]bool{} // a claim's or a dispute's digest
 	cancels := map[string]bool{}
 	for _, e := range entries {
 		buyer := e.role == xdealv1.RoleBuyer
 		switch b := e.rec.Body.(type) {
 		case *xdealv1.SettleBody:
-			if b.Reverses != nil {
-				if !buyer {
+			// Money going back that the seller signed, a refund or a remedy
+			// paid: any such leg says it is owed; only a settled one that
+			// nothing supersedes says it was paid.
+			if !buyer && (b.Reverses != nil || b.RemedyFor != nil) {
+				f.Held["credit_due"] = Held
+				if e.status == statusSettled && !replaced[e.digest] {
 					f.Held["credit_issued"] = Held
 				}
+			}
+			if b.Reverses != nil {
 				continue
 			}
 			if b.Leg == "payer" && b.RemedyFor == nil {
