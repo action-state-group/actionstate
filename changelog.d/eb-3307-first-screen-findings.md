@@ -6,3 +6,4 @@
 - A rule report's first screen says "Passed, with limits" only where the missing outside witness is all that keeps the file incomplete, and "Incomplete" otherwise, by the same test as the full record.
 - A cited record whose content the holder withheld reads "A record whose content is withheld" and is not counted with the conversations' records.
 - A withheld record reads "Record k of n · id: content withheld", and the set's case list is headed "The case list" where its link lands.
+- With every record of a number withheld its button reads "Show 7 records behind 6 checks not met", and a withheld record is numbered by its place in the whole list.

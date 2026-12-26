@@ -209,8 +209,10 @@ describe("a rule report's page (actionstate#3307)", () => {
     ];
     expect(items.length).toBeGreaterThan(0);
     for (const item of items) {
+      // Last in the whole list, after every record the number counts.
+      const all = item.closest("ul")!.querySelectorAll("li").length;
       expect(item.textContent).toBe(
-        `Record 1 of 1 · ${list.slice(0, 4)}…${list.slice(-4)}: content withheld`,
+        `Record ${all} of ${all} · ${list.slice(0, 4)}…${list.slice(-4)}: content withheld`,
       );
       const toggle = item.closest("details.cv-ev")!;
       const summary = toggle.querySelector("summary")!.textContent!;
@@ -252,7 +254,7 @@ describe("a rule report's page (actionstate#3307)", () => {
       "Show 1 record, and a record whose content is withheld",
     );
     expect(toggle.querySelectorAll(".cv-ev-list li")[1]!.textContent).toBe(
-      "Record 1 of 1 · b: content withheld",
+      "Record 2 of 2 · b: content withheld",
     );
   });
 
@@ -266,7 +268,7 @@ describe("a rule report's page (actionstate#3307)", () => {
     };
     const words = {
       t: (key: string) => key,
-      p: (_: string, n: number) => `Show ${n} records`,
+      p: (_: string, n: number) => `Show ${n} record${n === 1 ? "" : "s"}`,
     } as unknown as Parameters<typeof evidenceAction>[4];
     const lines = (records: Record<string, unknown>): string[] => {
       const result = {
@@ -290,14 +292,14 @@ describe("a rule report's page (actionstate#3307)", () => {
     };
     // Some withheld beside one that can be read: counted on their own.
     expect(lines({ a: read, b: withheld, c: withheld })).toEqual([
-      "Show 1 records, and 2 records whose content is withheld",
+      "Show 1 record, and 2 records whose content is withheld",
       expect.any(String),
-      "Record 1 of 2 · b: content withheld",
-      "Record 2 of 2 · c: content withheld",
+      "Record 2 of 3 · b: content withheld",
+      "Record 3 of 3 · c: content withheld",
     ]);
     // All withheld: they are what the number counts.
     expect(lines({ b: withheld, c: withheld })).toEqual([
-      "Show 2 records",
+      "Show 2 records behind 1 check",
       "Record 1 of 2 · b: content withheld",
       "Record 2 of 2 · c: content withheld",
     ]);

@@ -66,11 +66,18 @@ function element(tag: string, text?: string): HTMLElement {
   return value;
 }
 
+/** A count and its noun, as one word of the first screen's pack. */
+function counting(key: string, said: string, count: number): HTMLElement {
+  return packWord("span", `${key}.${count === 1 ? "one" : "many"}`, {
+    n: said,
+  });
+}
+
 /** A first-screen word outside the report pack, marked with its key, each placeholder's value in its own mark. */
 function packWord(
   tag: string,
   key: string,
-  vars: Readonly<Record<string, string | number>> = {},
+  vars: Readonly<Record<string, string | number | Node>> = {},
 ): HTMLElement {
   const value = element(tag);
   // The template split at its placeholders: every odd part is a name.
@@ -81,7 +88,9 @@ function packWord(
         if (part !== "") value.append(part);
         return;
       }
-      const slot = element("span", String(vars[part]));
+      const filled = vars[part]!;
+      const slot = element("span");
+      slot.append(filled instanceof Node ? filled : String(filled));
       slot.dataset.ph = part;
       value.append(slot);
     });
@@ -1142,6 +1151,31 @@ export function evidenceAction(
       ? w.p("evidence.show", listed, { n })
       : w.p("evidence.show.for", listed, { what, n });
   const summary = element("summary", label);
+  // Every record withheld: the button says what the records stand behind,
+  // since none of them can say it itself.
+  if (unknown.size === cited.size && missing.size === 0) {
+    const behind = packWord(
+      "span",
+      what === undefined ? "records.behind.plain" : "records.behind",
+      {
+        records: counting("records.count", n, listed),
+        checks: counting(
+          "checks.count",
+          claimsDerived(
+            w,
+            "withheld-checks",
+            claims,
+            counted.length.toLocaleString(),
+          ),
+          counted.length,
+        ),
+        ...(what === undefined ? {} : { what }),
+      },
+    );
+    // A phone can wrap the longer words.
+    behind.className = "cv-ev-said";
+    summary.replaceChildren(behind);
+  }
   if (apart.size > 0) {
     // One box, so a chip laid out as a row does not part the words, and a
     // phone can wrap them.
@@ -1182,11 +1216,8 @@ export function evidenceAction(
     item.dataset.cited = digest;
     // Named apart, it is not one of the records the list counts.
     if (apart.has(digest)) item.dataset.caseList = digest;
-    // A withheld record is told apart by its place among the records the
-    // button's number counts, and by its short id.
-    const among = apart.has(digest)
-      ? [...apart].filter((d) => unknown.has(d))
-      : own;
+    // A withheld record is told apart by its place in the whole list, and by
+    // its short id.
     const link = caseList.has(digest)
       ? packWord("a", "records.case-list.item")
       : unknown.has(digest)
@@ -1196,13 +1227,13 @@ export function evidenceAction(
               `withheld-place:${digest}`,
               // The list's claims are named once, on its summary's count.
               [],
-              (among.indexOf(digest) + 1).toLocaleString(),
+              ([...own, ...apart].indexOf(digest) + 1).toLocaleString(),
             ),
             n: claimsDerived(
               w,
               `withheld-of:${digest}`,
               [],
-              (apart.has(digest) ? among.length : listed).toLocaleString(),
+              (cited.size + missing.size).toLocaleString(),
             ),
             id: claimsDerived(w, `withheld-id:${digest}`, [], shortHex(digest)),
           })

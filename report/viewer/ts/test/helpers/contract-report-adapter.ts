@@ -128,7 +128,14 @@ type LaterCriteria = {
 function recordLists(
   claims: readonly ResultClaim[],
   inputs?: ReportInputs,
-): { own: string[]; withheld: string[]; counted: number; apart: boolean } {
+): {
+  own: string[];
+  withheld: string[];
+  aside: string[];
+  total: number;
+  counted: number;
+  apart: boolean;
+} {
   const refs = claims.flatMap((c) => signedEvidence(c));
   const cited = [
     ...new Set(refs.filter((r) => r.resolved).map((r) => r.digest)),
@@ -143,7 +150,14 @@ function recordLists(
   const aside = cited.filter((d) => list(d) || header(d) === undefined);
   const apart = aside.length < cited.length || missing.size > 0;
   const own = apart ? cited.filter((d) => !aside.includes(d)) : cited;
-  return { own, withheld, counted: own.length + missing.size, apart };
+  return {
+    own,
+    withheld,
+    aside: apart ? aside : [],
+    total: cited.length + missing.size,
+    counted: own.length + missing.size,
+    apart,
+  };
 }
 
 export function deriveReport(
@@ -272,13 +286,15 @@ export function deriveReport(
     const v = (tally as unknown as Record<string, unknown>)[a ?? ""];
     return typeof v === "number" ? n(v) : null;
   }
-  const held = /^withheld-(place|of|id|count)(?::([0-9a-f]+))?$/u.exec(how);
+  const held = /^withheld-(place|of|id|count|checks)(?::([0-9a-f]+))?$/u.exec(
+    how,
+  );
   if (held !== null) {
     const [, what, digest = ""] = held;
     // A list's item names no claims of its own: they are the ones its
     // summary's count names.
     const named =
-      what === "count"
+      what === "count" || what === "checks"
         ? refs.join(" ")
         : el
             ?.closest("details.cv-ev")
@@ -291,11 +307,13 @@ export function deriveReport(
     if (read.some((c) => c === undefined)) return null;
     const lists = recordLists(read as ResultClaim[], inputs);
     if (what === "count") return lists.withheld.length.toLocaleString();
+    if (what === "checks") return read.length.toLocaleString();
     if (!lists.withheld.includes(digest)) return null;
     if (what === "id") return `${digest.slice(0, 4)}…${digest.slice(-4)}`;
-    const among = lists.apart ? lists.withheld : lists.own;
-    if (what === "place") return (among.indexOf(digest) + 1).toLocaleString();
-    return (lists.apart ? among.length : lists.counted).toLocaleString();
+    // Its place in the whole list: the counted records, then those named apart.
+    const whole = lists.apart ? [...lists.own, ...lists.aside] : lists.own;
+    if (what === "place") return (whole.indexOf(digest) + 1).toLocaleString();
+    return lists.total.toLocaleString();
   }
   const sure = /^judgesure:(.+)$/u.exec(how)?.[1];
   if (sure !== undefined) {
