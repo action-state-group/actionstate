@@ -344,6 +344,7 @@ const NO_DEAL_ID: &[&str] = &[
 ];
 const JOURNEY_TYPES: &[&str] = &[
     TYPE_MESSAGE,
+    TYPE_SENT_MESSAGE,
     TYPE_CLAIM,
     TYPE_EVIDENCE,
     TYPE_DETAIL_CHANGE,
@@ -423,6 +424,11 @@ fn check_record(r: &Record) -> Result<(), Error> {
                         .into(),
                 ));
             }
+            if t == TYPE_SENT_MESSAGE
+                && (b.refs.is_some() || b.marks.is_some() || b.counterparty.is_some())
+            {
+                return Err(bad("a sent message carries no refs, marks or counterparty fingerprint: it cites only previous and seen".into()));
+            }
             if let Some(ag) = r.agree() {
                 if b.refs.is_some() || b.marks.is_some() || b.counterparty.is_some() {
                     return Err(bad(format!("a {} carries no refs, marks or counterparty fingerprint: it names nothing beyond the offer it answers", ag.kind)));
@@ -463,14 +469,34 @@ fn check_deal_id(r: &Record, place: Placement) -> Result<(), Error> {
     Ok(())
 }
 
+fn check_messages(m: &Option<Messages>) -> Result<(), Error> {
+    if let Some(m) = m {
+        if m.sent.value().is_none() && m.seen.value().is_none() {
+            return Err(stage_err(
+                STAGE_RECORD,
+                "messages names at least one message".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn check_body(r: &Record) -> Result<(), Error> {
     match &r.body {
         Body::Propose(body) => {
             check_witnesses(&body.witnesses)?;
             check_forums(&body.adjudicator, &body.forums)?;
+            if body.messages.is_some() && body.conversation.is_empty() {
+                return Err(stage_err(
+                    STAGE_RECORD,
+                    "an offer that names messages carries their conversation".into(),
+                ));
+            }
+            check_messages(&body.messages)?;
             check_rows(&body.terms_rows)
         }
         Body::Agree(body) => {
+            check_messages(&body.messages)?;
             check_witnesses(body.witness_list())?;
             if body.kind == KIND_AGREEMENT {
                 check_forums(&body.adjudicator, body.forum_list())?;

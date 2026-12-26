@@ -17,8 +17,8 @@ import (
 	emit "github.com/action-state-group/capsule-evidence/go"
 )
 
-// A sent journal record (design §3.1, §3.5): an offer, a decline or a
-// cancellation leaves the shelf whole as a standalone Capsule, appended to no
+// A sent journal record (design §3.1, §3.5): an offer, a message, a decline
+// or a cancellation leaves the shelf whole as a standalone Capsule, appended to no
 // log, whose action_id is "<deal_id>/sent", fyi, with no chain and no
 // evidence_record_header, carrying the record as its payload, so that its
 // agent_input_digest is the record digest. It travels as a pair,
@@ -149,15 +149,22 @@ func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 	if err := checkTermsMember(p.Record[SettlementMember], r); err != nil {
 		return Sent{}, err
 	}
-	if c.ActionID != r.Block.DealID+SentSuffix {
-		return bad("action_id %q is not the record's deal_id followed by %s", c.ActionID, SentSuffix)
+	// A message may be sent before there is a deal, so its action_id is its
+	// conversation's (#3410); every other sent record's is its deal's.
+	scope, scopeName := r.Block.DealID, "deal_id"
+	msg, isMessage := r.Body.(*SentMessageBody)
+	if isMessage {
+		scope, scopeName = msg.Conversation, "conversation"
+	}
+	if c.ActionID != scope+SentSuffix {
+		return bad("action_id %q is not the record's %s followed by %s", c.ActionID, scopeName, SentSuffix)
 	}
 	ag, isAgree := asAgree(r.Body)
 	switch {
-	case r.Block.RecordType == TypePropose:
+	case r.Block.RecordType == TypePropose, isMessage:
 	case isAgree && (ag.Kind == KindDecline || ag.Kind == KindCancellation):
 	default:
-		return bad("a %s is not sent whole: only an offer, a decline or a cancellation is", r.Block.RecordType)
+		return bad("a %s is not sent whole: only an offer, a message, a decline or a cancellation is", r.Block.RecordType)
 	}
 	out := Sent{Record: r, Digest: digest, CapsuleID: *result.CapsuleID, KeyID: signer}
 	if offer == nil || !isAgree {

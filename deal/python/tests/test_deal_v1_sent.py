@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from actionstate_deal.v1 import StageError
+from actionstate_deal.v1 import StageError, check
 from actionstate_deal.v1 import sent as v1sent
 
 TESTDATA = Path(__file__).resolve().parents[3] / "testdata" / "deal-v1"
@@ -246,3 +246,21 @@ def test_payment_result_positional_construction_keeps_settlement():
     assert r.settlement == s and r.not_checked == []
     assert r.value() == {"check": "pass", "checked_over": ["offer"], "settlement": s}
     assert PaymentResult(not_checked=["d"]).value()["not_checked"] == ["d"]
+
+
+KIND1 = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "deal-v1" / "sent-message" / "vectors.json")
+                   .read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", KIND1, ids=lambda c: c["name"])
+def test_sent_message_vectors(case):
+    """The vectors Go writes (sent_message_test.go, #3410): records and sent pairs."""
+    member = "pair" if "pair" in case else "record"
+    raw = json.dumps(case[member]).encode()
+    read = v1sent.verify_sent if member == "pair" else check
+    if case["valid"]:
+        read(raw)
+        return
+    with pytest.raises(StageError) as exc:
+        read(raw)
+    assert exc.value.stage == case["stage"]

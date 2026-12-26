@@ -27,6 +27,10 @@
   },
   "allOf": [
     {
+      "if": { "properties": { "x-deal-v1": { "properties": { "record_type": { "const": "sent_message" } } } } },
+      "then": { "properties": { "body": { "$ref": "#/$defs/body_sent_message" } } }
+    },
+    {
       "if": {
         "required": [
           "counterparty_class"
@@ -902,7 +906,8 @@
             "thread",
             "thread_opened",
             "sale_unpost",
-            "counterparty_profile"
+            "counterparty_profile",
+            "sent_message"
           ]
         },
         "at": {
@@ -971,6 +976,29 @@
         "commit": {
           "type": "string"
         }
+      }
+    },
+    "conversation_messages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sent", "seen"],
+      "description": "The record digests of the author's own last sent message and of the last one held from the other side, each null when there is none; not both null (record check).",
+      "properties": {
+        "sent": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/hex64" } ] },
+        "seen": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/hex64" } ] }
+      }
+    },
+    "body_sent_message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["conversation", "previous", "seen", "to", "content_commitment"],
+      "description": "A message sent whole, signed by its sender. The text is not in the record: content_commitment is its sha256-jcs-nonce256 commitment.",
+      "properties": {
+        "conversation": { "$ref": "#/$defs/hex64" },
+        "previous": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/hex64" } ] },
+        "seen": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/hex64" } ] },
+        "to": { "oneOf": [ { "type": "null" }, { "type": "string", "minLength": 1 } ] },
+        "content_commitment": { "$ref": "#/$defs/hex64" }
       }
     },
     "body_propose": {
@@ -1056,6 +1084,9 @@
             "pattern": "^x-deal-v[0-9]+$"
           }
         },
+        "conversation": { "$ref": "#/$defs/hex64" },
+        "messages": { "$ref": "#/$defs/conversation_messages" },
+        "replaces": { "$ref": "#/$defs/digest_ref" },
         "listing_digest": {
           "$ref": "#/$defs/hex64"
         },
@@ -1132,6 +1163,13 @@
             "checkpoint_key": {
               "type": "string",
               "minLength": 1
+            },
+            "messages": { "$ref": "#/$defs/conversation_messages" },
+            "journal_pin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["root"],
+              "properties": { "root": { "$ref": "#/$defs/hex64" } }
             },
             "shelf_log_id": {
               "type": "string",

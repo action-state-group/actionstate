@@ -40,7 +40,7 @@ RECORD_REF = "deal-record"
 
 DEAL_BOOK_TYPES = {"perform", "settle", "statement", "dispute", "rules_verdict"}
 NO_DEAL_ID = {"intent", "admit", "sale", "thread", "thread_opened", "sale_unpost", "counterparty_profile", "disclosure"}
-JOURNEY_TYPES = {"message", "claim", "evidence", "detail_change", "agent_move"}
+JOURNEY_TYPES = {"message", "sent_message", "claim", "evidence", "detail_change", "agent_move"}
 ASK_TYPES = {"ask", "answer"}
 
 

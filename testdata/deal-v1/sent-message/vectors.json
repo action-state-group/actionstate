@@ -1,0 +1,1158 @@
+{
+ "cases": [
+  {
+   "name": "a first message, before any deal",
+   "record": {
+    "body": {
+     "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "previous": null,
+     "seen": null,
+     "to": null
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "profile": "x-deal-v1",
+     "record_type": "sent_message"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "a message of a deal, after others",
+   "record": {
+    "body": {
+     "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "seen": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "to": "key"
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "sent_message"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "a message with its text in the record",
+   "record": {
+    "body": {
+     "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "previous": null,
+     "seen": null,
+     "text": "hello",
+     "to": null
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "profile": "x-deal-v1",
+     "record_type": "sent_message"
+    }
+   },
+   "valid": false,
+   "stage": "schema"
+  },
+  {
+   "name": "a message with no commitment",
+   "record": {
+    "body": {
+     "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "previous": null,
+     "seen": null,
+     "to": null
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "profile": "x-deal-v1",
+     "record_type": "sent_message"
+    }
+   },
+   "valid": false,
+   "stage": "schema"
+  },
+  {
+   "name": "a conversation that is not 64 hex",
+   "record": {
+    "body": {
+     "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "conversation": "c1",
+     "previous": null,
+     "seen": null,
+     "to": null
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "profile": "x-deal-v1",
+     "record_type": "sent_message"
+    }
+   },
+   "valid": false,
+   "stage": "schema"
+  },
+  {
+   "name": "a message with a place in the journal",
+   "record": {
+    "body": {
+     "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "previous": null,
+     "seen": null,
+     "to": null
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "profile": "x-deal-v1",
+     "record_type": "sent_message",
+     "seq": 1
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "a message with marks",
+   "record": {
+    "body": {
+     "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "previous": null,
+     "seen": null,
+     "to": null
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "marks": [
+      "m"
+     ],
+     "profile": "x-deal-v1",
+     "record_type": "sent_message"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "an offer with its conversation",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "forums": [
+      "auto:ref"
+     ],
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "an offer with messages",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "forums": [
+      "auto:ref"
+     ],
+     "messages": {
+      "seen": null,
+      "sent": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "an offer that replaces an agreement",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "forums": [
+      "auto:ref"
+     ],
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "replaces": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "role": "buyer",
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "an offer with messages and no conversation",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "forums": [
+      "auto:ref"
+     ],
+     "messages": {
+      "seen": null,
+      "sent": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "an offer whose messages name none",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "agree_by": "2026-11-02T23:59:59Z",
+     "ask": {
+      "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+      "url": "https://buyer.example/ask"
+     },
+     "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "forums": [
+      "auto:ref"
+     ],
+     "messages": {
+      "seen": null,
+      "sent": null
+     },
+     "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+     "role": "buyer",
+     "stated_at": "2026-11-01T09:30:00Z",
+     "terms": {
+      "currency": "USD",
+      "item": "ceramic lamp",
+      "price_minor": 6000,
+      "quantity": 1
+     },
+     "terms_rows": {
+      "named": {
+       "paid": {
+        "latest": "2026-11-04T23:59:59Z",
+        "side": "buyer"
+       },
+       "received": {
+        "latest": "2026-12-01T23:59:59Z",
+        "side": "buyer"
+       }
+      },
+      "rows": [
+       {
+        "due": {
+         "at": "2026-11-01T23:59:59Z"
+        },
+        "id": "paid_as_agreed",
+        "owed": {
+         "amount_minor": 6000,
+         "currency": "USD"
+        },
+        "owed_by": "buyer",
+        "recomputed": true,
+        "window_end": {
+         "at": "2026-11-04T23:59:59Z"
+        }
+       },
+       {
+        "due": {
+         "after": "paid",
+         "seconds": 345600
+        },
+        "id": "delivered",
+        "owed": {
+         "item": "ceramic lamp",
+         "quantity": 1
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "paid",
+         "seconds": 604800
+        }
+       },
+       {
+        "due": {
+         "after": "received",
+         "seconds": 0
+        },
+        "id": "as_described",
+        "owed": {
+         "listing": "as published"
+        },
+        "owed_by": "seller",
+        "window_end": {
+         "after": "received",
+         "seconds": 1209600
+        }
+       }
+      ]
+     },
+     "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T09:30:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "propose"
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "an agreement with a pin",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "admit": {
+      "digest": "d69f3b3f5ec5cd7438a65b9ed8a8420893599ffd6e8b5ad3553c7c8f2a7e8bb3",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "checkpoint_key": "6f4dbcf3a4757c293c0e092ec650786b19ec40e5e44376c7a9f50bcfc1a54b6b",
+     "counterparty_key": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "counterparty_layer": true,
+     "forums": [
+      "auto:ref"
+     ],
+     "intent": {
+      "digest": "b77b53a74c6910c1e3193b2f6746e849bac40abab0367d234acf5dcb0358f454",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "journal_pin": {
+      "root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "kind": "agreement",
+     "offer": {
+      "digest": "c6a4d8dcff09e51ade5b664d89ad0a564a665e4992b5d06c52d70c8d57d6b737",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "role": "buyer",
+     "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+     "shelf_log_id": "03b24c18cc9277dbaeaec74dc765c63a992e1c46013f3195dfb2c86d3794e56b",
+     "side": "offerer",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "agree",
+     "seen": "f4bc4f74947fa9934274e9747b7b17e987c86ef15d15f038b0a0d24ed5772e2d",
+     "seq": 1
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "an agreement with messages",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "admit": {
+      "digest": "d69f3b3f5ec5cd7438a65b9ed8a8420893599ffd6e8b5ad3553c7c8f2a7e8bb3",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "checkpoint_key": "6f4dbcf3a4757c293c0e092ec650786b19ec40e5e44376c7a9f50bcfc1a54b6b",
+     "counterparty_key": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "counterparty_layer": true,
+     "forums": [
+      "auto:ref"
+     ],
+     "intent": {
+      "digest": "b77b53a74c6910c1e3193b2f6746e849bac40abab0367d234acf5dcb0358f454",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "kind": "agreement",
+     "messages": {
+      "seen": null,
+      "sent": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "offer": {
+      "digest": "c6a4d8dcff09e51ade5b664d89ad0a564a665e4992b5d06c52d70c8d57d6b737",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "role": "buyer",
+     "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+     "shelf_log_id": "03b24c18cc9277dbaeaec74dc765c63a992e1c46013f3195dfb2c86d3794e56b",
+     "side": "offerer",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "agree",
+     "seen": "f4bc4f74947fa9934274e9747b7b17e987c86ef15d15f038b0a0d24ed5772e2d",
+     "seq": 1
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "an agreement whose messages name none",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "admit": {
+      "digest": "d69f3b3f5ec5cd7438a65b9ed8a8420893599ffd6e8b5ad3553c7c8f2a7e8bb3",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "checkpoint_key": "6f4dbcf3a4757c293c0e092ec650786b19ec40e5e44376c7a9f50bcfc1a54b6b",
+     "counterparty_key": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "counterparty_layer": true,
+     "forums": [
+      "auto:ref"
+     ],
+     "intent": {
+      "digest": "b77b53a74c6910c1e3193b2f6746e849bac40abab0367d234acf5dcb0358f454",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "kind": "agreement",
+     "messages": {
+      "seen": null,
+      "sent": null
+     },
+     "offer": {
+      "digest": "c6a4d8dcff09e51ade5b664d89ad0a564a665e4992b5d06c52d70c8d57d6b737",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "role": "buyer",
+     "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+     "shelf_log_id": "03b24c18cc9277dbaeaec74dc765c63a992e1c46013f3195dfb2c86d3794e56b",
+     "side": "offerer",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "agree",
+     "seen": "f4bc4f74947fa9934274e9747b7b17e987c86ef15d15f038b0a0d24ed5772e2d",
+     "seq": 1
+    }
+   },
+   "valid": false,
+   "stage": "record"
+  },
+  {
+   "name": "a pin that states a count",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "admit": {
+      "digest": "d69f3b3f5ec5cd7438a65b9ed8a8420893599ffd6e8b5ad3553c7c8f2a7e8bb3",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "checkpoint_key": "6f4dbcf3a4757c293c0e092ec650786b19ec40e5e44376c7a9f50bcfc1a54b6b",
+     "counterparty_key": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "counterparty_layer": true,
+     "forums": [
+      "auto:ref"
+     ],
+     "intent": {
+      "digest": "b77b53a74c6910c1e3193b2f6746e849bac40abab0367d234acf5dcb0358f454",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "journal_pin": {
+      "count": 3,
+      "root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "kind": "agreement",
+     "offer": {
+      "digest": "c6a4d8dcff09e51ade5b664d89ad0a564a665e4992b5d06c52d70c8d57d6b737",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "role": "buyer",
+     "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+     "shelf_log_id": "03b24c18cc9277dbaeaec74dc765c63a992e1c46013f3195dfb2c86d3794e56b",
+     "side": "offerer",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "agree",
+     "seen": "f4bc4f74947fa9934274e9747b7b17e987c86ef15d15f038b0a0d24ed5772e2d",
+     "seq": 1
+    }
+   },
+   "valid": false,
+   "stage": "schema"
+  },
+  {
+   "name": "a pin with no root",
+   "record": {
+    "body": {
+     "adjudicator": {
+      "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+      "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+      "rules_url": "https://adjudicator.example/rules"
+     },
+     "admit": {
+      "digest": "d69f3b3f5ec5cd7438a65b9ed8a8420893599ffd6e8b5ad3553c7c8f2a7e8bb3",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "checkpoint_key": "6f4dbcf3a4757c293c0e092ec650786b19ec40e5e44376c7a9f50bcfc1a54b6b",
+     "counterparty_key": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+     "counterparty_layer": true,
+     "forums": [
+      "auto:ref"
+     ],
+     "intent": {
+      "digest": "b77b53a74c6910c1e3193b2f6746e849bac40abab0367d234acf5dcb0358f454",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "journal_pin": {},
+     "kind": "agreement",
+     "offer": {
+      "digest": "c6a4d8dcff09e51ade5b664d89ad0a564a665e4992b5d06c52d70c8d57d6b737",
+      "digest_alg": "SHA-256",
+      "type": "deal-record"
+     },
+     "role": "buyer",
+     "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+     "shelf_log_id": "03b24c18cc9277dbaeaec74dc765c63a992e1c46013f3195dfb2c86d3794e56b",
+     "side": "offerer",
+     "witnesses": [
+      {
+       "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+       "url": "https://witness.example"
+      }
+     ]
+    },
+    "x-deal-v1": {
+     "at": "2026-11-01T10:00:00Z",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "profile": "x-deal-v1",
+     "record_type": "agree",
+     "seen": "f4bc4f74947fa9934274e9747b7b17e987c86ef15d15f038b0a0d24ed5772e2d",
+     "seq": 1
+    }
+   },
+   "valid": false,
+   "stage": "schema"
+  },
+  {
+   "name": "a sent message before any deal",
+   "pair": {
+    "agent_input": {
+     "body": {
+      "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "previous": null,
+      "seen": null,
+      "to": null
+     },
+     "x-deal-v1": {
+      "at": "2026-11-01T10:00:00Z",
+      "canonicalization": "jcs",
+      "profile": "x-deal-v1",
+      "record_type": "sent_message"
+     }
+    },
+    "record": {
+     "action_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/sent",
+     "action_type": "fyi",
+     "assurance": {
+      "attestation_mode": "self_attested",
+      "effect_mode": "not_applicable",
+      "ledger_mode": "standalone"
+     },
+     "canonicalization_id": "jcs",
+     "capsule_id": "999c0ea697206f3171992a4f0b6493b3d7d5e207762882c8bd8dad3c2e5e0d95",
+     "developer": "xdealv1-test",
+     "format_version": "4",
+     "key_id": "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+     "model_attestation": {
+      "compute_attestation": {
+       "agent_input_digest": "7c0347bbdb47eaa826c08c257229043f929db3cbf992495a81555daf1569db39"
+      }
+     },
+     "operator": "buyer-agent",
+     "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c0127a05820999c0ea697206f3171992a4f0b6493b3d7d5e207762882c8bd8dad3c2e5e0d95584037cab327e26a59622653e7778be5f2586f92488c48ff4f408a4cbe86d0feb407b156874972eae6f99b7a1675954411fbd983a66ba249cdbdaf139f4a27e5f40f",
+     "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+     "timestamp": "2026-11-01T10:00:00Z"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "a sent message of a deal",
+   "pair": {
+    "agent_input": {
+     "body": {
+      "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "previous": null,
+      "seen": null,
+      "to": null
+     },
+     "x-deal-v1": {
+      "at": "2026-11-01T10:00:00Z",
+      "canonicalization": "jcs",
+      "deal_id": "deal-6a1f0c93b27d4e58",
+      "profile": "x-deal-v1",
+      "record_type": "sent_message"
+     }
+    },
+    "record": {
+     "action_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/sent",
+     "action_type": "fyi",
+     "assurance": {
+      "attestation_mode": "self_attested",
+      "effect_mode": "not_applicable",
+      "ledger_mode": "standalone"
+     },
+     "canonicalization_id": "jcs",
+     "capsule_id": "5c16c03c9b62b496f291b9e91bc6e1016c93eefe5253a877dead99e878fb39d4",
+     "developer": "xdealv1-test",
+     "format_version": "4",
+     "key_id": "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+     "model_attestation": {
+      "compute_attestation": {
+       "agent_input_digest": "508bef76d65e77966558a08f67c53e1bd03f00f87379bae299989b00db1addf0"
+      }
+     },
+     "operator": "buyer-agent",
+     "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c0127a058205c16c03c9b62b496f291b9e91bc6e1016c93eefe5253a877dead99e878fb39d45840ae6660ca1589d7d97e236c6145710215f67aef74cafe07ccbcf6cac90b7c9bfce48465c749f1414e7be33a6e4e18958fb68d306b012a9a6ffa9805dc553d5b01",
+     "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+     "timestamp": "2026-11-01T10:00:00Z"
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "a sent message named by its deal",
+   "pair": {
+    "agent_input": {
+     "body": {
+      "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "previous": null,
+      "seen": null,
+      "to": null
+     },
+     "x-deal-v1": {
+      "at": "2026-11-01T10:00:00Z",
+      "canonicalization": "jcs",
+      "deal_id": "deal-6a1f0c93b27d4e58",
+      "profile": "x-deal-v1",
+      "record_type": "sent_message"
+     }
+    },
+    "record": {
+     "action_id": "deal-6a1f0c93b27d4e58/sent",
+     "action_type": "fyi",
+     "assurance": {
+      "attestation_mode": "self_attested",
+      "effect_mode": "not_applicable",
+      "ledger_mode": "standalone"
+     },
+     "canonicalization_id": "jcs",
+     "capsule_id": "bde4d435aa7863c164caf1152634fb39637adc4868ed116c9d6660c2148481e9",
+     "developer": "xdealv1-test",
+     "format_version": "4",
+     "key_id": "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+     "model_attestation": {
+      "compute_attestation": {
+       "agent_input_digest": "508bef76d65e77966558a08f67c53e1bd03f00f87379bae299989b00db1addf0"
+      }
+     },
+     "operator": "buyer-agent",
+     "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c0127a05820bde4d435aa7863c164caf1152634fb39637adc4868ed116c9d6660c2148481e95840c5ef3ad0eb42a27adeb9dd13af6c2a821b1c301f65f741b14560a183c0baf3a434e194bb4c22cbc5a5fb3bed69fe9e41bde418457be452b952904c346fe9310e",
+     "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+     "timestamp": "2026-11-01T10:00:00Z"
+    }
+   },
+   "valid": false,
+   "stage": "sent"
+  },
+  {
+   "name": "a sent message of another conversation",
+   "pair": {
+    "agent_input": {
+     "body": {
+      "content_commitment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "conversation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "previous": null,
+      "seen": null,
+      "to": null
+     },
+     "x-deal-v1": {
+      "at": "2026-11-01T10:00:00Z",
+      "canonicalization": "jcs",
+      "profile": "x-deal-v1",
+      "record_type": "sent_message"
+     }
+    },
+    "record": {
+     "action_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/sent",
+     "action_type": "fyi",
+     "assurance": {
+      "attestation_mode": "self_attested",
+      "effect_mode": "not_applicable",
+      "ledger_mode": "standalone"
+     },
+     "canonicalization_id": "jcs",
+     "capsule_id": "823ac30c307f3369de690dcda1261029e2ad85cbc40d91386259790697da70a9",
+     "developer": "xdealv1-test",
+     "format_version": "4",
+     "key_id": "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+     "model_attestation": {
+      "compute_attestation": {
+       "agent_input_digest": "7c0347bbdb47eaa826c08c257229043f929db3cbf992495a81555daf1569db39"
+      }
+     },
+     "operator": "buyer-agent",
+     "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c0127a05820823ac30c307f3369de690dcda1261029e2ad85cbc40d91386259790697da70a958401cd92b1cafa63b99f79192031da36bcfff7f481a84fe85207dc931834a88783fd91ac485357faa49883f8cd7451a667cf8aae21b68da91908836a59adeb90000",
+     "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+     "timestamp": "2026-11-01T10:00:00Z"
+    }
+   },
+   "valid": false,
+   "stage": "sent"
+  }
+ ]
+}

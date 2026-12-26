@@ -212,6 +212,41 @@ type ProposeBody struct {
 	Ask           *AskAddress `json:"ask,omitzero"`
 	Profiles      []string    `json:"profiles,omitzero"`
 	ListingDigest string      `json:"listing_digest,omitzero"`
+	// Conversation is the conversation the offer belongs to: its messages
+	// carry the same value (#3410).
+	Conversation string    `json:"conversation,omitzero"`
+	Messages     *Messages `json:"messages,omitzero"`
+	// Replaces is the offerer's own agreement this offer ends, one that can
+	// no longer act.
+	Replaces *Ref `json:"replaces,omitzero"`
+}
+
+// Messages are the two ends of the conversation its author holds when it
+// signs an offer or an agreement: the record digest of its own last sent
+// message and of the last one held from the other side, each null when
+// there is none.
+type Messages struct {
+	Sent Null[string] `json:"sent"`
+	Seen Null[string] `json:"seen"`
+}
+
+// JournalPin is the root over the records of the deal's journal at the
+// agreement (#3410): a root only, with no count.
+type JournalPin struct {
+	Root string `json:"root"`
+}
+
+// SentMessageBody is a sent_message record's body: a message sent whole to
+// the other side, signed by its sender (#3410). Previous is this sender's
+// previous message in the conversation and Seen the last one held from the
+// other side, both record digests, null when there is none. To is the
+// recipient's record key, null when the sender knows none.
+type SentMessageBody struct {
+	Conversation      string       `json:"conversation"`
+	Previous          Null[string] `json:"previous"`
+	Seen              Null[string] `json:"seen"`
+	To                Null[string] `json:"to"`
+	ContentCommitment string       `json:"content_commitment"`
 }
 
 // AgreeBody is an agree record's body: an agreement, a decline or a
@@ -238,6 +273,8 @@ type AgreeBody struct {
 	CounterpartyKey   Null[string] `json:"counterparty_key,omitzero"`
 	CheckpointKey     string       `json:"checkpoint_key,omitzero"`
 	ShelfLogID        string       `json:"shelf_log_id,omitzero"`
+	Messages          *Messages    `json:"messages,omitzero"`
+	JournalPin        *JournalPin  `json:"journal_pin,omitzero"`
 	// A decline's or a cancellation's.
 	Reason           string `json:"reason,omitzero"`
 	ReasonCommitment string `json:"reason_commitment,omitzero"`

@@ -11,7 +11,7 @@ use serde_json::{json, Map, Value};
 
 use super::check::{check, digest, record_digest, ref_to, stage_err};
 use super::names::*;
-use super::record::{decode, Record};
+use super::record::{decode, Body, Record};
 use super::types::*;
 use crate::Error;
 use capsule_evidence_store::canonical::jcs;
@@ -155,19 +155,29 @@ pub fn verify_sent(pair: &[u8], offer: Option<&OfferContext>) -> Result<Sent, Er
         .get("action_id")
         .and_then(Value::as_str)
         .unwrap_or("");
-    if action_id != format!("{}{SENT_SUFFIX}", r.block.deal_id) {
+    let message = match &r.body {
+        Body::SentMessage(m) => Some(m),
+        _ => None,
+    };
+    let (scope, scope_name) = match message {
+        Some(m) => (m.conversation.as_str(), "conversation"),
+        None => (r.block.deal_id.as_str(), "deal_id"),
+    };
+    if action_id != format!("{scope}{SENT_SUFFIX}") {
         return Err(bad(format!(
-            "action_id {action_id:?} is not the record's deal_id followed by {SENT_SUFFIX}"
+            "action_id {action_id:?} is not the record's {scope_name} followed by {SENT_SUFFIX}"
         )));
     }
+    let is_message = message.is_some();
     let ag = r.agree().cloned();
     let sendable = r.block.record_type == TYPE_PROPOSE
+        || is_message
         || ag
             .as_ref()
             .is_some_and(|a| a.kind == KIND_DECLINE || a.kind == KIND_CANCELLATION);
     if !sendable {
         return Err(bad(format!(
-            "a {} is not sent whole: only an offer, a decline or a cancellation is",
+            "a {} is not sent whole: only an offer, a message, a decline or a cancellation is",
             r.block.record_type
         )));
     }

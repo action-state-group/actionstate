@@ -65,11 +65,15 @@ const (
 // overlay, rules_verdict and the journey overlay.
 func RecordTypes() []string { return append([]string(nil), recordTypes...) }
 
+// TypeSentMessage is a message sent whole, signed by its sender (#3410). It
+// is not the journal's message note (TypeMessage), which is never sent.
+const TypeSentMessage = "sent_message"
+
 var recordTypes = []string{
 	TypePropose, TypeAgree, TypePerform, TypeSettle, TypeStatement, TypeDispute, TypeRuling, TypeAsk, TypeAnswer, TypeAdmit,
 	TypeIntent, TypeCheck, TypeVerdict, TypeApproval, TypeRulesVerdict,
 	TypeMessage, TypeClaim, TypeEvidence, TypeDetailChange, TypeAgentMove, TypeDisclosure, TypeSale, TypeThread,
-	TypeThreadOpened, TypeSaleUnpost, TypeCounterpartyProfile,
+	TypeThreadOpened, TypeSaleUnpost, TypeCounterpartyProfile, TypeSentMessage,
 }
 
 // Kinds of an agree body (§3.3, §3.5).

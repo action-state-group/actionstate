@@ -473,3 +473,30 @@ fn dispute_field_vectors() {
         }
     }
 }
+
+#[test]
+fn sent_message_vectors() {
+    let v = read(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/deal-v1/sent-message/vectors.json"),
+    );
+    let cases = v["cases"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let name = c["name"].as_str().unwrap();
+        let got = match c.get("pair") {
+            Some(p) => v1::verify_sent(&serde_json::to_vec(p).unwrap(), None).map(|_| ()),
+            None => v1::check(&serde_json::to_vec(&c["record"]).unwrap()),
+        };
+        if c["valid"].as_bool().unwrap() {
+            got.unwrap_or_else(|e| panic!("{name}: {e}"));
+        } else {
+            let err = got.expect_err(name);
+            assert_eq!(
+                err.stage().map(|s| s.stage),
+                c["stage"].as_str(),
+                "{name}: {err}"
+            );
+        }
+    }
+}

@@ -27,7 +27,7 @@ from .gotypes import ABSENT, GoTypeError
 from .names import (
     CANONICALIZATION, CHOICE_CONFIRM, DIGEST_ALG, KIND_AGREEMENT, KIND_DISPUTE, PROFILE, RECORD_REF,
     SIDE_ACCEPTOR, SIDE_OFFERER, TYPE_ADMIT, TYPE_AGENT_MOVE, TYPE_AGREE, TYPE_ANSWER, TYPE_APPROVAL, TYPE_ASK,
-    TYPE_CHECK, TYPE_CLAIM, TYPE_COUNTERPARTY_PROFILE, TYPE_DETAIL_CHANGE, TYPE_DISCLOSURE, TYPE_DISPUTE,
+    TYPE_SENT_MESSAGE, TYPE_CHECK, TYPE_CLAIM, TYPE_COUNTERPARTY_PROFILE, TYPE_DETAIL_CHANGE, TYPE_DISCLOSURE, TYPE_DISPUTE,
     TYPE_EVIDENCE, TYPE_INTENT, TYPE_MESSAGE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_RULES_VERDICT, TYPE_RULING,
     TYPE_SALE, TYPE_SALE_UNPOST, TYPE_SETTLE, TYPE_STATEMENT, TYPE_THREAD, TYPE_THREAD_OPENED, TYPE_VERDICT,
 )
@@ -55,7 +55,7 @@ PLACEMENT_JOURNAL = "journal"
 _DEAL_BOOK_TYPES = (TYPE_PERFORM, TYPE_SETTLE, TYPE_STATEMENT, TYPE_DISPUTE, TYPE_RULES_VERDICT)
 _NO_DEAL_ID = (TYPE_INTENT, TYPE_ADMIT, TYPE_SALE, TYPE_THREAD, TYPE_THREAD_OPENED, TYPE_SALE_UNPOST,
                TYPE_COUNTERPARTY_PROFILE, TYPE_DISCLOSURE)
-_JOURNEY_TYPES = (TYPE_MESSAGE, TYPE_CLAIM, TYPE_EVIDENCE, TYPE_DETAIL_CHANGE, TYPE_AGENT_MOVE)
+_JOURNEY_TYPES = (TYPE_MESSAGE, TYPE_SENT_MESSAGE, TYPE_CLAIM, TYPE_EVIDENCE, TYPE_DETAIL_CHANGE, TYPE_AGENT_MOVE)
 _ASK_TYPES = (TYPE_ASK, TYPE_ANSWER)
 
 _DATA = Path(__file__).resolve().parent.parent / "_data" / "schemas"
@@ -415,6 +415,9 @@ def _check_record(r: Record) -> None:
         if b["seq"] != 0 or b["prev"] is not None or b["agreement_ref"] is not None or seen_present:
             raise _err(STAGE_RECORD, "a journal record carries no seq, prev, agreement_ref or seen, so a record "
                                      "sent whole shows no place in the journal")
+        if t == TYPE_SENT_MESSAGE and any(b[m] is not None for m in ("refs", "marks", "counterparty")):
+            raise _err(STAGE_RECORD, "a sent message carries no refs, marks or counterparty fingerprint: it cites "
+                                     "only previous and seen")
         if t == TYPE_PROPOSE and b["refs"] is not None:
             raise _err(STAGE_RECORD, "an offer, sent whole, carries no refs: it cites only through counter_to")
         if t == TYPE_AGREE and (b["refs"] is not None or b["marks"] is not None or b["counterparty"] is not None):
@@ -447,13 +450,22 @@ def _check_deal_id(r: Record, place: str) -> None:
         raise _err(STAGE_RECORD, f"a {t} record carries no deal_id: it predates or spans deals")
 
 
+def _check_messages(m: Any) -> None:
+    if m is not None and m["sent"] is None and m["seen"] is None:
+        raise _err(STAGE_RECORD, "messages names at least one message")
+
+
 def _check_body(r: Record) -> None:
     t, body = r.record_type, r.body
     if t == TYPE_PROPOSE:
         _check_witnesses(body["witnesses"])
         _check_forums(body["adjudicator"], body["forums"])
+        if body["messages"] is not None and body["conversation"] == "":
+            raise _err(STAGE_RECORD, "an offer that names messages carries their conversation")
+        _check_messages(body["messages"])
         _check_rows(body["terms_rows"])
     elif t == TYPE_AGREE:
+        _check_messages(body["messages"])
         _check_witnesses(body["witnesses"])
         if body["kind"] == KIND_AGREEMENT:
             _check_forums(body["adjudicator"], body["forums"])
