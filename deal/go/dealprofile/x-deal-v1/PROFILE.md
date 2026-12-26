@@ -259,8 +259,10 @@ by the holder's role are read: the other side's rows are its own to answer. The 
   `not_met` on the ask.
 
 The request document need hold no time or nonce, so the same request can be sent again: asks
-of the same asker (its key, else its role) with the same request digest are one ask. Two keys
-that sign one request are two asks.
+of the same asker (its key and role) with the same request digest are one ask. For an asker with
+a key, a record whose signature does not check never stands for one whose signature does; among
+records that count, the earliest one's time decides. A record that names another key or another
+role is another ask, so it stands for no other.
 
 **`agree`, kinds `decline` and `cancellation`.** `offer`, the digest ref of the offer it answers
 or withdraws; on a decline only, `reason` (`not_selected` or `other`); `reason_commitment`, a

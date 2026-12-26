@@ -241,26 +241,37 @@ func until(d Date, named map[string]Named, happened map[string]string, at string
 	return err1 == nil && err2 == nil && !t.After(end.Add(time.Duration(seconds)*time.Second))
 }
 
-// DistinctAsks is the indices of the asks that are not a replay of an
-// earlier one: the same asker (its key, else its role) with the same request
-// digest counts once.
-func DistinctAsks(asks []AskBody) []int {
-	seen := map[[3]string]bool{}
-	var out []int
+// DistinctAsks is, for each ask, the index of the record that stands for it,
+// in order: asks of the same asker (its key and role) with the same request
+// digest are one ask. A record whose signature checks under its key stands
+// before one whose signature does not; among those that count, the earliest
+// by its time (at[i] is asks[i]'s record time). A record that names another
+// role or key is another ask, so it hides none.
+func DistinctAsks(asks []AskBody, at []string) []int {
+	type standing struct {
+		i      int
+		signed bool
+		at     time.Time
+	}
+	best := map[[3]string]standing{}
 	for i, a := range asks {
 		var p Party
 		if a.Asker != nil {
 			p = *a.Asker
 		}
-		if p.KeyID != "" {
-			p.Role = ""
-		}
 		k := [3]string{p.KeyID, p.Role, a.Request.Digest}
-		if !seen[k] {
-			seen[k] = true
-			out = append(out, i)
+		t, _ := time.Parse(time.RFC3339, at[i])
+		next := standing{i: i, signed: signedBy(p.KeyID, a.Signature, a.Request.Digest), at: t}
+		old, ok := best[k]
+		if !ok || next.signed && !old.signed || next.signed == old.signed && next.at.Before(old.at) {
+			best[k] = next
 		}
 	}
+	var out []int
+	for _, v := range best {
+		out = append(out, v.i)
+	}
+	slices.Sort(out)
 	return out
 }
 

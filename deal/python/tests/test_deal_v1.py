@@ -546,7 +546,7 @@ def test_sharing_replay_vectors():
     from actionstate_deal.v1.check import distinct_asks
 
     for case in _SHARING["distinct"]:
-        assert distinct_asks(case["asks"]) == case["want"], case["name"]
+        assert distinct_asks(case["asks"], case["at"]) == case["want"], case["name"]
 
 
 @pytest.mark.parametrize("case", _SHARING["records"], ids=[c["name"] for c in _SHARING["records"]])

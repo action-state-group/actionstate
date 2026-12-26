@@ -855,22 +855,27 @@ pub fn match_ask(a: &SharedAsk) -> AskMatch {
     out
 }
 
-/// The indices of the asks that are not a replay of an earlier one: the same
-/// asker (its key, else its role) with the same request digest.
-pub fn distinct_asks(asks: &[AskBody]) -> Vec<usize> {
-    let mut seen = BTreeSet::new();
-    let mut out = Vec::new();
+/// The record that stands for each ask, in order (Go `DistinctAsks`): asks of
+/// the same asker (its key and role) with the same request digest are one
+/// ask; a record whose signature checks stands before one whose signature
+/// does not, then the earliest by its time (`at[i]` is `asks[i]`'s).
+pub fn distinct_asks(asks: &[AskBody], at: &[String]) -> Vec<usize> {
+    let mut best: BTreeMap<(String, String, String), (usize, bool, Option<i64>)> = BTreeMap::new();
     for (i, a) in asks.iter().enumerate() {
         let p = a.asker.clone().unwrap_or_default();
-        let role = if p.key_id.is_empty() {
-            p.role
-        } else {
-            String::new()
+        let signed = signed_by(&p.key_id, &a.signature, &a.request.digest);
+        let time = gotime::parse(&at[i]).map(|t| t.0).ok();
+        let key = (p.key_id, p.role, a.request.digest.clone());
+        let stands = match best.get(&key) {
+            None => true,
+            Some(old) => (signed && !old.1) || (signed == old.1 && time < old.2),
         };
-        if seen.insert((p.key_id, role, a.request.digest.clone())) {
-            out.push(i);
+        if stands {
+            best.insert(key, (i, signed, time));
         }
     }
+    let mut out: Vec<usize> = best.into_values().map(|v| v.0).collect();
+    out.sort_unstable();
     out
 }
 

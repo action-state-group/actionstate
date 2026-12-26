@@ -715,19 +715,20 @@ def match_ask(*, deal_id: str, offer: dict, counterparty: str, adjudicator: str,
     return out
 
 
-def distinct_asks(asks: list) -> list[int]:
-    """The indices of the asks that are not a replay of an earlier one: the
-    same asker (its key, else its role) with the same request digest."""
-    seen: set = set()
-    out = []
+def distinct_asks(asks: list, at: list) -> list[int]:
+    """The record that stands for each ask, in order (Go ``DistinctAsks``):
+    asks of the same asker (its key and role) with the same request digest are
+    one ask; a record whose signature checks stands before one whose signature
+    does not, then the earliest by its time (``at[i]`` is ``asks[i]``'s)."""
+    best: dict = {}
     for i, a in enumerate(asks):
         p = a.get("asker") or {}
-        key = p.get("key_id") or ""
-        k = (key, "" if key else p.get("role") or "", a["request"]["digest"])
-        if k not in seen:
-            seen.add(k)
-            out.append(i)
-    return out
+        k = (p.get("key_id") or "", p.get("role") or "", a["request"]["digest"])
+        signed = _signed_by(k[0], a.get("signature") or "", k[2])
+        rank = (not signed, gotime.parse(at[i])[0])
+        if k not in best or rank < best[k][0]:
+            best[k] = (rank, i)
+    return sorted(i for _, i in best.values())
 
 
 # -- the seal context ------------------------------------------------------------------

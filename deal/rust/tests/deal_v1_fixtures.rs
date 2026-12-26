@@ -545,7 +545,32 @@ fn sharing_vectors() {
     for c in v["distinct"].as_array().unwrap() {
         let asks: Vec<v1::AskBody> = serde_json::from_value(c["asks"].clone()).unwrap();
         let want: Vec<usize> = serde_json::from_value(c["want"].clone()).unwrap();
-        assert_eq!(v1::distinct_asks(&asks), want, "{}", c["name"]);
+        let at = strings(&c["at"]);
+        let got = v1::distinct_asks(&asks, &at);
+        assert_eq!(got, want, "{}", c["name"]);
+        let input = &c["match"];
+        if input.is_null() {
+            continue;
+        }
+        let sharing: Vec<v1::SharingEntry> =
+            serde_json::from_value(input["offer"]["sharing"].clone()).unwrap();
+        let terms_rows: v1::TermsRows =
+            serde_json::from_value(input["offer"]["terms_rows"].clone()).unwrap();
+        let happened: BTreeMap<String, String> =
+            serde_json::from_value(input["named"].clone()).unwrap();
+        let read = v1::match_ask(&v1::SharedAsk {
+            deal_id: input["deal_id"].as_str().unwrap(),
+            sharing: &sharing,
+            terms_rows: &terms_rows,
+            holder: input["holder"].as_str().unwrap(),
+            counterparty: input["counterparty"].as_str().unwrap(),
+            adjudicator: input["adjudicator"].as_str().unwrap(),
+            ask: &asks[got[0]],
+            at: &at[got[0]],
+            request: input["request"].as_str().unwrap().as_bytes(),
+            happened: &happened,
+        });
+        assert_eq!(read.result, c["result"].as_str().unwrap(), "{}", c["name"]);
     }
     for c in v["records"].as_array().unwrap() {
         let name = c["name"].as_str().unwrap();

@@ -49,7 +49,12 @@ type sharingMatch struct {
 type sharingDistinct struct {
 	Name string    `json:"name"`
 	Asks []AskBody `json:"asks"`
+	At   []string  `json:"at"`
 	Want []int     `json:"want"`
+	// Match, when given, reads the standing ask (the first of Want): what it
+	// is inside is Result.
+	Match  *sharingInput `json:"match,omitempty"`
+	Result string        `json:"result,omitempty"`
 }
 
 type sharingRecord struct {
@@ -168,10 +173,27 @@ func sharingCases(t *testing.T) sharingFile {
 	ask := func(k ed25519.PrivateKey, req string) AskBody {
 		return AskBody{Asker: &Party{Role: AskerCounterparty, KeyID: pub(k)}, Request: Ref{Type: "deal-record", DigestAlg: "SHA-256", Digest: digest(req)}}
 	}
+	signedAsk := func(role, term string) AskBody {
+		a := ask(seller, book)
+		a.Asker.Role, a.Signature = role, sign(seller, book)
+		if term != "" {
+			a.Term = &AskTerm{Row: term}
+		}
+		return a
+	}
+	const later = "2026-11-16T00:00:00Z"
+	two := []string{now, later}
+	standing := f.Match[0].Input
 	f.Distinct = []sharingDistinct{
-		{Name: "the same request again is one ask", Asks: []AskBody{ask(seller, book), ask(seller, book)}, Want: []int{0}},
-		{Name: "two keys, one request, two asks", Asks: []AskBody{ask(seller, book), ask(other, book)}, Want: []int{0, 1}},
-		{Name: "another request is another ask", Asks: []AskBody{ask(seller, book), ask(seller, messages)}, Want: []int{0, 1}},
+		{Name: "the same request again is one ask", Asks: []AskBody{ask(seller, book), ask(seller, book)}, At: two, Want: []int{0}},
+		{Name: "two keys, one request, two asks", Asks: []AskBody{ask(seller, book), ask(other, book)}, At: two, Want: []int{0, 1}},
+		{Name: "another request is another ask", Asks: []AskBody{ask(seller, book), ask(seller, messages)}, At: two, Want: []int{0, 1}},
+		{Name: "an unsigned record first does not stand for the signed one", Asks: []AskBody{ask(seller, book), signedAsk(AskerCounterparty, "")},
+			At: two, Want: []int{1}, Match: &standing, Result: AskInside},
+		{Name: "a wrong role claimed first is another ask", Asks: []AskBody{signedAsk("carrier", ""), signedAsk(AskerCounterparty, "")},
+			At: two, Want: []int{0, 1}},
+		{Name: "a record that differs only in its term: the earliest stands", Asks: []AskBody{signedAsk(AskerCounterparty, "s1"), signedAsk(AskerCounterparty, "s3")},
+			At: []string{later, now}, Want: []int{1}, Match: &standing, Result: AskInside},
 	}
 
 	load := func(path string) map[string]any {
@@ -278,7 +300,19 @@ func TestSharingVectors(t *testing.T) {
 		})
 	}
 	for _, c := range f.Distinct {
-		t.Run(c.Name, func(t *testing.T) { assert.Equal(t, c.Want, DistinctAsks(c.Asks)) })
+		t.Run(c.Name, func(t *testing.T) {
+			got := DistinctAsks(c.Asks, c.At)
+			assert.Equal(t, c.Want, got)
+			if c.Match == nil {
+				return
+			}
+			var offer ProposeBody
+			require.NoError(t, json.Unmarshal(c.Match.Offer, &offer))
+			in := c.Match
+			assert.Equal(t, c.Result, MatchAsk(SharedAsk{DealID: in.DealID, Offer: offer, Counterparty: in.Counterparty,
+				Adjudicator: in.Adjudicator, Holder: in.Holder, Ask: c.Asks[got[0]], At: c.At[got[0]],
+				Request: []byte(in.Request), Named: in.Named}).Result)
+		})
 	}
 	for _, c := range f.Records {
 		t.Run(c.Name, func(t *testing.T) {
