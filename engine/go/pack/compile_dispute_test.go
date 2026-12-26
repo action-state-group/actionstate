@@ -21,6 +21,20 @@ rows:
      proves: [item_not_received], reason: "13.1", side: cardholder, rule: "0.0", rule_text: "RULE", get: Say what did not arrive.}
 `
 
+// A row's answer is carried into the compiled row, and a blank one is refused.
+func TestADisputeRowNamesItsAnswer(t *testing.T) {
+	source := func(answer string) []byte {
+		return []byte(strings.Replace(disputeSource, `get: Say`, `answer: `+answer+`, get: Say`, 1))
+	}
+	if _, issues, err := ValidateSource(source("refunded")); err != nil || len(issues) > 0 {
+		t.Fatal(err, issues)
+	}
+	_, issues, err := ValidateSource(source(`" "`))
+	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "answer must be a non-empty string") {
+		t.Error(issues, err)
+	}
+}
+
 // The one-line rule reads line ends as compiler/deal_pack.py does, and a
 // dispute pack leaves no history frame from an earlier compile behind.
 func TestADisputePackIsOneRuleLineAndNoHistoryFrame(t *testing.T) {

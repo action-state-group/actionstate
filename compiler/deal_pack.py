@@ -56,7 +56,7 @@ TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "evaluator
 ROW_KEYS = {"id", "statement", "tier", "check", "proves", "ask"}
 # A dispute readiness pack (actionstate#3420) has its own members, and every row is recomputed.
 DISPUTE_TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
-DISPUTE_ROW_KEYS = {"id", "statement", "tier", "check", "proves", "reason", "side", "rule", "rule_text", "get", "limits"}
+DISPUTE_ROW_KEYS = {"id", "statement", "tier", "check", "proves", "reason", "side", "rule", "rule_text", "get", "limits", "answer"}
 TIERS = ("recomputed", "judged")
 # What ends a line in Python's str.splitlines; engine/go/pack/compile_deal.go holds the same set.
 LINE_BREAKS = "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"
@@ -163,6 +163,8 @@ def _dispute_row_issues(where, row):
         issues.append(f"{where}.rule_text must be one line, our own summary of the rule")
     if isinstance(row.get("check"), str) and row.get("proves") != [row["check"]]:
         issues.append(f"{where}.proves must be the one fact its check names")
+    if "answer" in row and not _nonempty(row["answer"]):
+        issues.append(f"{where}.answer must be a non-empty string")
     if "limits" not in row:
         return issues
     limits = row["limits"]

@@ -31,7 +31,7 @@ var (
 	// A dispute readiness pack (actionstate#3420) has its own members, and
 	// every row is recomputed. These are compiler/evaluators/dispute_readiness.py.
 	disputeTopKeys = []string{"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
-	disputeRowKeys = []string{"check", "get", "id", "limits", "proves", "reason", "rule", "rule_text", "side", "statement", "tier"} // sorted
+	disputeRowKeys = []string{"answer", "check", "get", "id", "limits", "proves", "reason", "rule", "rule_text", "side", "statement", "tier"} // sorted
 	disputeReasons = []string{"10.4", "13.1", "13.3", "13.6", "13.7"}
 	disputeSides   = []string{"cardholder", "merchant"}
 	disputeFacts   = []string{
@@ -93,6 +93,9 @@ func disputeRowIssues(where string, row *pyMap) issueList {
 		if proves, _ := row.get("proves").([]any); len(proves) != 1 || proves[0] != check {
 			issues.add("%s.proves must be the one fact its check names", where)
 		}
+	}
+	if row.has("answer") && !nonempty(row.get("answer")) {
+		issues.add("%s.answer must be a non-empty string", where)
 	}
 	if !row.has("limits") {
 		return issues

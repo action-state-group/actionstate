@@ -46,7 +46,7 @@ class DisputePackFormat(unittest.TestCase):
     def test_a_good_source_passes_both(self):
         limited = row(id="earlier", check="authenticated_or_earlier_purchases", side="merchant", reason="10.4",
                       proves=["authenticated_or_earlier_purchases"], statement="2 purchases, 120 to 365 days before",
-                      limits={"min_prior_purchases": 2, "min_age_days": 120, "max_age_days": 365})
+                      limits={"min_prior_purchases": 2, "min_age_days": 120, "max_age_days": 365}, answer="earlier")
         self.assertEqual(self.both(pack([row(), limited])), ([], []))
 
     def test_each_bad_source_is_refused_by_both(self):
@@ -62,6 +62,7 @@ class DisputePackFormat(unittest.TestCase):
             "get": pack([row(get=None)]),
             "ask": pack([row(ask={"derivation": "d"})]),
             "limits": pack([row(limits={"days": 3})]),
+            "answer": pack([row(answer=" ")]),
             "whole number": pack([row(limits={"min_age_days": 0})]),
         }
         for word, source in cases.items():
@@ -91,7 +92,7 @@ class DisputePackFormat(unittest.TestCase):
     def test_a_sale_pack_takes_none_of_the_new_members(self):
         source = pack_compile.load_source((ROOT / "packs" / "coffee-beans-sale" / "pack-source.yaml").read_text())
         self.assertTrue(deal_pack.validate_deal({**source, "rulebook_edition": "e"}))
-        for key in ("reason", "side", "rule", "rule_text", "get", "limits"):
+        for key in ("reason", "side", "rule", "rule_text", "get", "limits", "answer"):
             bad = copy.deepcopy(source)
             bad["rows"][0][key] = "x"
             with self.subTest(key):

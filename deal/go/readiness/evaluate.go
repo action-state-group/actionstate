@@ -47,9 +47,13 @@ type Facts struct {
 
 // Purchase is one earlier purchase.
 type Purchase struct {
-	At          time.Time
-	Disputed    bool
-	Identifiers []Identifier
+	At       time.Time
+	Disputed bool
+	// Described is that the file says what was bought (or holds the order
+	// number sent to the cardholder); SameCard that it was paid with the
+	// disputed purchase's card or a credential of it.
+	Described, SameCard bool
+	Identifiers         []Identifier
 }
 
 // Identifier is one device or account identifier compared with the disputed
@@ -67,12 +71,13 @@ type Identifier struct {
 // identifierKinds are the only kinds that count: a device id or fingerprint
 // (one kind, "device"), the network address, the login and the full delivery
 // address.
-var identifierKinds = []string{kindDevice, kindIPAddress, "account", "address"}
+var identifierKinds = []string{kindDevice, kindDeviceFingerprint, kindIPAddress, "account", "address"}
 
 // The identifier kinds one of which the earlier purchases must share.
 const (
-	kindDevice    = "device"
-	kindIPAddress = "ip_address"
+	kindDevice            = "device"
+	kindDeviceFingerprint = "device_fingerprint"
+	kindIPAddress         = "ip_address"
 )
 
 // Whose an identifier is.
@@ -101,6 +106,8 @@ const (
 	SayUnseen       = "this record has no field for it yet"
 	SayNoAuth       = "authentication result: not available in this flow"
 	SayNoRows       = "the pack checks nothing for this reason and side"
+	// SayAnswer leads the name of the answer a ready side holds.
+	SayAnswer = "answered by: "
 )
 
 // Answer is the pack's answer for one reason and side.
@@ -129,9 +136,10 @@ type RowAnswer struct {
 var cancelIsAttempt = []string{"13.3", "13.7"}
 
 const (
-	checkAttempt       = "attempt_to_resolve"
-	checkReturnDetails = "return_details"
-	factReturnMade     = "return_made"
+	checkAttempt            = "attempt_to_resolve"
+	checkReturnDetails      = "return_details"
+	factReturnMade          = "return_made"
+	factPurchaseDescription = "purchase_description"
 	// SayCancelAttempt is the attempt row met by a cancellation.
 	SayCancelAttempt = "the cancellation counts as the attempt"
 )
@@ -193,6 +201,9 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		return a
 	}
 	a.State = Ready
+	// Each named answer's state, in the pack's order.
+	var names []string
+	answers := map[string]string{}
 	for _, row := range rows {
 		// The carrier and tracking are asked only of a return that was sent,
 		// and their absence never makes the reason missing.
@@ -212,13 +223,52 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		a.Rows = append(a.Rows, r)
 		switch {
 		case optional:
-		case verdict == NotMet:
-			a.State = Missing
-		case verdict != Met && a.State == Ready:
-			a.State = NotEvaluable
+		case row.Answer == "":
+			a.State = worse(a.State, verdict)
+		default:
+			if _, seen := answers[row.Answer]; !seen {
+				names, answers[row.Answer] = append(names, row.Answer), Ready
+			}
+			answers[row.Answer] = worse(answers[row.Answer], verdict)
 		}
 	}
+	if len(names) > 0 {
+		a.oneOf(names, answers)
+	}
 	return a
+}
+
+// worse is a state after one more row's verdict: a row not met makes it
+// missing, a row nothing can see makes a ready one not evaluable.
+func worse(state, verdict string) string {
+	switch {
+	case verdict == NotMet:
+		return Missing
+	case verdict != Met && state == Ready:
+		return NotEvaluable
+	}
+	return state
+}
+
+// oneOf joins the named answers to the rows every answer needs. One whole
+// answer is enough. With none, an answer that lacks nothing the pack can see
+// leaves the side not evaluable, not missing.
+func (a *Answer) oneOf(names []string, answers map[string]string) {
+	best := Missing
+	for _, name := range names {
+		switch answers[name] {
+		case Ready:
+			if a.State == Ready {
+				a.Say = SayAnswer + name
+			}
+			return
+		case NotEvaluable:
+			best = NotEvaluable
+		}
+	}
+	if a.State == Ready || best == Missing {
+		a.State = best
+	}
 }
 
 func answerRow(row Row, f Facts) (verdict, say string) {
@@ -255,13 +305,17 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 	count := 0
 	for _, p := range f.Earlier {
 		age := f.PaidAt.Sub(p.At)
-		if p.Disputed || p.At.IsZero() || age < days(youngest) || age > days(oldest) {
+		if p.Disputed || !p.Described || !p.SameCard || p.At.IsZero() || age < days(youngest) || age > days(oldest) {
 			continue
 		}
 		kinds := map[string]bool{}
 		for _, id := range p.Identifiers {
 			if slices.Contains(identifierKinds, id.Kind) && id.Matches && id.Owner == OwnerCardholder && id.SeenBy != "" && id.Field != "" {
-				kinds[id.Kind] = true
+				kind := id.Kind
+				if kind == kindDeviceFingerprint {
+					kind = kindDevice // one identifier, never two
+				}
+				kinds[kind] = true
 			}
 		}
 		// The rule's identifiers are the device or the network address and
@@ -269,6 +323,9 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 		if len(kinds) >= identifiers && (kinds[kindDevice] || kinds[kindIPAddress]) {
 			count++
 		}
+	}
+	if count >= purchases && f.Held[factPurchaseDescription] != Held {
+		return NotMet, join(say, "no description of what was bought in this purchase")
 	}
 	if count >= purchases {
 		return Met, ""

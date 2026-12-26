@@ -17,13 +17,13 @@ import (
 // wrong citation fails here.
 var asked = map[[2]string]map[string]string{
 	{"13.1", "cardholder"}: {"item_not_received": "11.11.2.5", "expected_date_or_address": "11.11.2.5", "purchase_description": "11.11.2.5", "attempt_to_resolve": "11.11.2.5"},
-	{"13.1", "merchant"}:   {"delivery_proof": "11.11.2.6"},
+	{"13.1", "merchant"}:   {"credit_issued": "11.11.2.6", "delivery_proof": "11.11.2.6"},
 	{"13.3", "cardholder"}: {"problem_described": "11.11.4.5", "date_received": "11.11.4.5", "item_description": "11.11.4.5", "attempt_to_resolve": "11.11.4.5", "return_made": "11.11.4.2", "return_details": "11.11.4.5"},
-	{"13.3", "merchant"}:   {"matched_description": "11.11.4.6", "claim_answered": "11.11.4.6"},
+	{"13.3", "merchant"}:   {"credit_issued": "11.11.4.6", "matched_description": "11.11.4.6", "claim_answered": "11.11.4.6"},
 	{"13.6", "cardholder"}: {"credit_due": "11.11.7.5"},
 	{"13.6", "merchant"}:   {"credit_issued": "11.11.7.6"},
 	{"13.7", "cardholder"}: {"cancellation_date": "11.11.8.5", "purchase_description": "11.11.8.5", "date_received": "11.11.8.5", "return_details": "11.11.8.5", "attempt_to_resolve": "11.11.8.2"},
-	{"13.7", "merchant"}:   {"limited_policy_shown": "11.11.8.6", "policy_not_followed": "11.11.8.6"},
+	{"13.7", "merchant"}:   {"credit_issued": "11.11.8.6", "limited_policy_shown": "11.11.8.6", "policy_not_followed": "11.11.8.6"},
 	{"10.4", "cardholder"}: {"participation_denied": "11.8.5.5"},
 	{"10.4", "merchant"}:   {"authenticated_or_earlier_purchases": "11.8.5.3"},
 }
@@ -89,12 +89,21 @@ func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
 		}
 		assert.ElementsMatch(t, c.Want.Missing, missing, c.Name)
 		ready[cell] = ready[cell] || got.State == Ready
-		if len(missing) == 1 {
-			lacking[c.Reason+c.Side+missing[0][0]] = true
-		}
-		// An optional row is listed as not given while the reason stays ready.
+		// A fact is shown to be needed by a deal that lacks it, and no other
+		// of its answer, and is not ready.
 		for _, m := range missing {
-			if got.State == Ready {
+			alone := true
+			for _, other := range missing {
+				alone = alone && (other == m || answerOf(pack, cell, other[0]) != answerOf(pack, cell, m[0]))
+			}
+			if alone && got.State != Ready {
+				lacking[c.Reason+c.Side+m[0]] = true
+			}
+		}
+		// A ready side lists as not given only an optional row, or a row of an
+		// answer it did not take.
+		for _, m := range missing {
+			if got.State == Ready && answerOf(pack, cell, m[0]) == "" {
 				assert.Equal(t, checkReturnDetails, m[0], c.Name)
 			}
 		}
@@ -105,6 +114,9 @@ func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
 	for cell, facts := range asked {
 		assert.True(t, ready[cell], "no ready case for %v", cell)
 		for fact := range facts {
+			if fact == checkReturnDetails {
+				continue // never a reason to be missing
+			}
 			assert.True(t, lacking[cell[0]+cell[1]+fact], "no case lacks only %s for %v", fact, cell)
 		}
 	}
@@ -142,6 +154,15 @@ func fromAFile(f Facts) bool {
 		}
 	}
 	return true
+}
+
+func answerOf(p Pack, cell [2]string, check string) string {
+	for _, r := range p.cell(cell[0], cell[1]) {
+		if r.Check == check {
+			return r.Answer
+		}
+	}
+	return ""
 }
 
 func noVerdictWords(t *testing.T, text, where string) {
