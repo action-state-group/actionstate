@@ -86,7 +86,8 @@ a test that a journal bundle can carry such a record before anything else is bui
 **Names.** A shared copy with opened lines carries `book.opened`, an object `{records, lines, journal?}`:
 `records` is a list of `{pair, nonce, text}` (a check-result record has its pair only) and `lines`
 is section 5's list, and `journal`, present only on an old deal's bank copy (section 6), is a
-list of `{record, inclusion, openings}` under one journal checkpoint it names. It is absent, never empty, when no line is chosen. `report/go/receipts.go`
+list of `{record, inclusion, openings}`, each naming the journal checkpoint it is under: a journal
+split by window is several logs (`P:617-619`). It is absent, never empty, when no line is chosen. `report/go/receipts.go`
 refuses a nested receipt that carries it, as it refuses `opening`.
 
 **Byte for byte (requirement 9).** The bundle and the report of a shared copy with no line chosen
@@ -170,7 +171,8 @@ part 1) and loosens nothing above.
   holder's journal, and the consent screen says so. **An old deal's approval and check result** travel
   the same way, as whole journal records: the approval, the verdict it approves and the check the
   verdict answers, which is what a payment cites (`P:115-118`, `:607-614`), each with its inclusion
-  proof, and the `said_commitment` opening. They disclose more than the line: new and previous limits
+  proof, and, for an answer given in words, the `said_commitment` opening. An `agent_card` answer has none
+  (`I/deal_profile.go:1359-1363`) and reads "answered without words". They disclose more than the line: new and previous limits
   and the options shown (`I/deal_profile.go:524-540`, `:1356-1369`), and the rules' `limit` and
   `value` in the verdict. So they need the limit's yes too, and the consent screen lists each of
   these values before it. The reader's page draws any limit as its own line. **Open** (section 7).
