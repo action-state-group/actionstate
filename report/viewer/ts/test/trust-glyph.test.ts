@@ -36,8 +36,13 @@ describe("trustGlyphState", () => {
       }),
     ).toBe("sealed");
   });
-  it("a verified banner with no witness receipt, or one this page could not check, is incomplete", () => {
-    for (const witness of ["absent", "not-checked", undefined] as const)
+  it("a verified banner with no witness receipt reads Checks passed, never sealed (#3418)", () => {
+    expect(
+      trustGlyphState({ bannerState: "verified", witness: "absent" }),
+    ).toBe("checked");
+  });
+  it("a verified banner with a witness this page could not check is incomplete", () => {
+    for (const witness of ["not-checked", "invalid", undefined] as const)
       expect(trustGlyphState({ bannerState: "verified", witness })).toBe(
         "incomplete",
       );
@@ -61,6 +66,11 @@ describe("the drawn glyph", () => {
     );
     expect(new Set(outlines).size).toBe(3);
   });
+  it("Checks passed draws the open ball, under its own name", () => {
+    const svg = trustBall(document, "checked");
+    expect(svg.getAttribute("aria-label")).toBe("Checks passed");
+    expect(svg.innerHTML).toBe(trustBall(document, "incomplete").innerHTML);
+  });
   it("names its state in words for assistive technology", () => {
     for (const s of STATES) {
       const svg = trustBall(document, s, 16);
@@ -73,6 +83,7 @@ describe("the drawn glyph", () => {
   it("the seal character's posture agrees with the state", () => {
     expect(TRUST_GLYPH_MOOD).toEqual({
       sealed: "done",
+      checked: "waiting",
       incomplete: "waiting",
       conflicting: "not_as_agreed",
     });

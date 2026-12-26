@@ -5997,6 +5997,19 @@
     var leg = ownLeg(model);
     return leg !== null && leg.status === "settled" ? leg : null;
   }
+  // A deposit (#3307, Sherlock): the recorder's one settled payment is less than the sealed price, in the price's own unit and
+  // scale, so the page says a deposit was recorded and never reads as the whole price paid. Null otherwise: no price, several
+  // payments, another unit, or the price paid in full.
+  function depositLeg(model) {
+    var legs = ownLegs(model).filter(function (s) { return !s.refund && s.leg !== null && vof(s.leg).status === "settled"; });
+    if (legs.length !== 1 || model.price === null || model.price.value === null || model.price.value.minor === null) return null;
+    var money = own(legs[0].money, "amount") ? legs[0].money.amount.value : own(legs[0].money, "received") ? legs[0].money.received.value : null;
+    var currency = model.price.value.currency;
+    if (money === null || !isMap(money) || str(get(money, "assetCode")) !== currency) return null;
+    var scale = currency === "BTC" ? 11 : own(EXPONENT, currency) ? EXPONENT[currency] : 2;
+    if (int(get(money, "assetScale")) !== scale || !/^[0-9]+$/.test(String(get(money, "value")))) return null;
+    return BigInt(String(get(money, "value"))) < BigInt(String(model.price.value.minor)) ? legs[0] : null;
+  }
   // What each side has said about each term, from the statements the copy carries: the holder's book and the other
   // side's, by term id (a later statement replaces an earlier one). A term nobody has spoken to has no entry. The
   // headline says who is still to speak from this, never from a row status alone (#680).
@@ -6402,6 +6415,16 @@
       var cashMoney = this.rawMoney(cashStep, "received");
       unsignedTop = "deal.top.unsigned." + verdict.line + ".cash" + (this.ownPage(model) ? "" : ".other");
       values.amount = cashMoney !== null ? this.val(cashMoney.value, cashMoney.src, "amount") : this.dash();
+    }
+    // Where the other side signed nothing, "payment recorded" alone would read as confirmed: the line says whose record it is (#3307).
+    if (model.shop_unsigned && unsignedTop === null && key.indexOf("deal.top.paid_only") === 0) unsignedTop = "deal.top.unsigned.paid_only" + (model.role === "seller" ? ".seller" : "") + (this.ownPage(model) ? "" : ".other");
+    var deposit = verdict.line.indexOf("paid_") === 0 ? depositLeg(model) : null;
+    if (deposit !== null) {
+      var paid = this.rawMoney(deposit, own(deposit.money, "amount") ? "amount" : "received");
+      // Cash stays named inside the deposit words (#3433); only the receiving side records cash.
+      var cashDeposit = model.role === "seller" && vof(deposit.leg).cash === true;
+      unsignedTop = "deal.top.deposit" + (cashDeposit ? ".cash" : "") + (model.role === "seller" ? ".seller" : "") + (this.ownPage(model) ? "" : ".other");
+      values = { amount: paid !== null ? this.val(paid.value, paid.src, "amount") : this.dash(), total: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") };
     }
     var text = unsignedTop !== null ? this.say(model, unsignedTop, values) : verdict.line === "state.not_started" && this.termsOnly(model) ? w("deal.top.terms_recorded") : this.say(model, key + form, values);
     var tone = verdict.mood === "done" ? "done" : verdict.mood === "not_as_agreed" ? "against" : "plain";
@@ -7936,6 +7959,7 @@
     var own = this.ownPage(model), side = cash === null ? null : cashSide(model, cash, own);
     if (side !== null && model.sealed_steps.every(function (s) { return s.leg === null || (!s.refund && vof(s.leg).cash && vof(s.leg).status === "settled" && cashSide(model, s, own) === side); }))
       return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.cash" + side)]);
+    if (words.length === 1 && depositLeg(model) !== null) return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.deposit")]);
     var status = words.length === 1 ? words[0] : d.el("span", {}, words.reduce(function (acc, wd, i) { return acc.concat(i ? [" and ", wd] : [wd]); }, []));
     return d.el("span", { "data-surface": "payment-note" }, [" ", w("deal.closing.paid", { status: status })]);
   };
