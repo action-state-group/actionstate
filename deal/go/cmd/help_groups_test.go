@@ -121,7 +121,7 @@ func TestDealHelpGroups(t *testing.T) {
 	bin := buildLauncher(t, t.TempDir(), "capsulectl-deal")
 	checkOwnCommandsOnly(t, bin, "deal")
 	checkHelp(t, bin, nil, []helpSection{
-		{"Check", []string{"admit", "check"}},
+		{"Check", []string{"admit", "check", "sample"}},
 		{"Record", []string{"agree", "close", "dispute", "note", "offer", "order-checks", "pack", "perform", "receive", "rules-result", "ruling", "settle", "statement", "terms-leg", "terms-result", "verifier-statement"}},
 		{"Ask", []string{"decline", "held", "refuse", "request", "respond"}},
 		{"Verify", []string{"countersign", "settlement", "verify-email", "verify-object", "verify-statement"}},
@@ -159,6 +159,7 @@ func TestDealHelpGroups(t *testing.T) {
 	for args, want := range map[string][]string{
 		"offer":  {"cancel", "decline"},
 		"canary": {"run", "watch"},
+		"sample": {"over-limit", "pay"},
 		"host":   {"init", "join"},
 		// `tick`'s group does not reach the cadence the core grafts here.
 		"cll checkpoint": {"cadence", "create", "publish", "status"},

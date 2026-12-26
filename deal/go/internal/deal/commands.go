@@ -16,11 +16,11 @@ const Vendor = "action-state-group"
 const Name = "deal"
 
 // DealMetadata is capsulectl-deal's cli-plugin-metadata answer.
-var DealMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: []string{"init", "check", "note", "close", "report", "export", "list", "history", "deadlines", "disclosures", "settlement", "terms-leg", "audit-host", "found-later", "countersign", "verify-email", "verify-object", "verifier-statement", "verify-statement", "tick", "checkpoint", "witness", "compose", "request", "respond", "held", "decline", "refuse", "terms-result", "rules-result", "order-checks", "canary", "standard-history", "rules-verdict", "set-version", "pin", "doctor", "offer", "admit", "pack", "agree", "receive", "dispute", "ruling", "perform", "statement", "settle", "node", "window", "host"}, Presentations: dealViewPresentations()}
+var DealMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: []string{"init", "check", "note", "close", "report", "export", "list", "history", "deadlines", "disclosures", "settlement", "terms-leg", "audit-host", "found-later", "countersign", "verify-email", "verify-object", "verifier-statement", "verify-statement", "tick", "checkpoint", "witness", "compose", "request", "respond", "held", "decline", "refuse", "terms-result", "rules-result", "order-checks", "canary", "sample", "standard-history", "rules-verdict", "set-version", "pin", "doctor", "offer", "admit", "pack", "agree", "receive", "dispute", "ruling", "perform", "statement", "settle", "node", "window", "host"}, Presentations: dealViewPresentations()}
 
 // DealCommands are capsulectl-deal's own commands: `capsulectl deal ...`.
 func DealCommands() []*cobra.Command {
-	return quoteCommandsInUsage(setHelpGroups(withCheckAdapter(dealCommands()))).Commands()
+	return quoteCommandsInUsage(setHelpGroups(withCheckAdapter(withSample(dealCommands())))).Commands()
 }
 
 // quoteCommandsInUsage writes a command a flag's help quotes in backticks with
@@ -42,7 +42,7 @@ func quoteCommandsInUsage(c *cobra.Command) *cobra.Command {
 // DealGroup is the deal commands under one `deal` command, as the core tree
 // holds a plugin's: what tests run `deal ...` against.
 func DealGroup() *cobra.Command {
-	return quoteCommandsInUsage(setHelpGroups(withCheckAdapter(dealCommands())))
+	return quoteCommandsInUsage(setHelpGroups(withCheckAdapter(withSample(dealCommands()))))
 }
 
 // dealCommands' own request, respond and compose: a deal profile's copies.

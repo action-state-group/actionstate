@@ -84,6 +84,7 @@ without `--json` prints lines). `--help` on each gives every flag.
 | `deal list [--json] [--since D] [--until D]` | Every deal in the store with its state; read-only. |
 | `deal audit-host --executions FILE` | The daily check of host actions (below). |
 | `deal pin [--materiality FILE\|builtin:neutral\|""] [--rules-checker FILE\|""]` | Replaces or clears an existing deal profile's materiality predicate or legacy rules checker (the user's to run, never the agent's); a check-plugin pin is changed with `profile update --rules-checker`. |
+| `deal sample pay`, `deal sample over-limit` | One check result without a purchase: a scripted DEMO sample under the rules `asg/everyday/0.3.8`, within the sample's limit (passes) or over it (asks). No payment is made, no network or model is used, and nothing is kept: it runs in a temporary store. |
 | `deal doctor` | Checks the profile's materiality pin: a notice when none, the predicate's digest when good, exit 3 when it cannot be read or changed since pinned. |
 | `deal set-version x-deal-v1 --migrate` | Moves a store made before x-deal-v1 was the default to the new layout, once, keeping a backup. The user's step: never run it yourself. |
 
