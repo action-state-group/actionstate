@@ -1,0 +1,28 @@
+{
+  "wording_pack_version": "aac.wording-pack/v0",
+  "id": "capsuleviewer.first-screen.wording/v0",
+  "locale": "en",
+  "entries": {
+    "subject.version": "v{version}",
+    "headline.not-met": "{n} of {total} rule checks {were} not met.",
+    "headline.met": "{n} of {total} rule checks {were} met.",
+    "limits.title": "Limits",
+    "limit.failed": "Failed",
+    "limit.not-run": "Not checked here",
+    "limit.missing": "Missing from file",
+    "limit.witness.missing": "Witness time-stamp: no receipt in this file",
+    "limit.witness.not-run": "Witness time-stamp: this page did not verify the receipt",
+    "limit.witness.failed": "Witness time-stamp: the receipt did not verify",
+    "limit.judge": "Judge identity: reported by the producer",
+    "judge": "Judge · {model}",
+    "generated": "Report generated {time}",
+    "check.kicker": "This page · record integrity",
+    "check.passed": "{n} report checks passed",
+    "check.failed": "{failed} report checks failed, {passed} passed",
+    "fold.evidence": "Evidence · signer and recheck command",
+    "fold.evidence.no-command": "Evidence · signer and fingerprint",
+    "fold.full": "Full record and individual checks",
+    "evidence.result": "Result",
+    "evidence.signer": "Signer key"
+  }
+}
