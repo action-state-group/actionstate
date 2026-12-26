@@ -77,12 +77,10 @@ function unreadHistory(
     const why = named
       ? `names ${profile}. This page checks the signature of a History answer only under ${HISTORY_PROFILE}, so it did not check this one.`
       : "does not name an evidence-interop version this page can read, so this page did not check its signature.";
+    const reader =
+      named && OLDER_PROFILE.test(profile) ? " capsulectl v0.1.27 checks it: capsulectl verify --bundle FILE." : "";
     return [
-      `${m.id}: this History answer ${why} The signature may be valid or not; this page can't say.${
-        named && OLDER_PROFILE.test(profile)
-          ? " capsulectl v0.1.27 checks it: capsulectl verify --bundle FILE."
-          : ""
-      }`,
+      `${m.id}: this History answer ${why} The signature may be valid or not; this page can't say.${reader}`,
     ];
   });
 }
