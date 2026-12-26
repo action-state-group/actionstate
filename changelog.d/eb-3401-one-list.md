@@ -1,0 +1,1 @@
+- Receipt page: "What happened" opens with the place of the person's own words, counts sealed steps apart from private notes, and says once when the file holds one side's records only (#3401).

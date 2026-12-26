@@ -7002,7 +7002,14 @@
     var count = derivedNode(d, "count", steps.length, steps.map(function (s) { return idSrc(s.record); }));
     var head = [d.el("h4", { class: "cv-rcpt-h" }, [w("deal.happened.title")])];
     // The count is the whole line (Sherlock2 ruled the lede out, #713 step 6b): "3 steps".
-    head.push(this.note(w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count })));
+    // Sealed steps and private notes are counted apart (#3401): a held order is the holder's own note, never a sealed record.
+    var sealed = w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count });
+    var notes = own ? seq(model.held) : [];
+    head.push(this.note(notes.length ? d.el("span", {}, [sealed, " · ", w(notes.length === 1 ? "deal.steps.notes.one" : "deal.steps.notes", { count: derivedNode(d, "length", notes.length, notes.map(function (h) { return h.at.src; })) })]) : sealed, { "data-step-count": "" }));
+    // The place of the person's own words, at the top of the list, though no file carries them yet (#3401).
+    head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
+    // A file that holds one side's records says so once, at the top of the list (#3401).
+    if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) head.push(this.note(w("deal.happened.one_book"), { "data-one-book": "" }));
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
     var held = own ? seq(model.held) : [];
     if (!steps.length && !held.length) return d.el("section", { class: "cv-rcpt-panel", "data-surface": "steps" }, head.concat([this.note(w("deal.steps.none"))]));
