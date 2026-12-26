@@ -2855,7 +2855,7 @@ const isCapsulectlReading = (f: PageReportFailure): boolean =>
   f === "countersign";
 const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   "other-side-signature":
-    "Didn't verify: a producer signature on the other side's records that this file carries did not pass this page's check.",
+    "The other side's signed agreement in this file did not pass this page's check. If this is your own copy, your records are still in your book: make a new copy from there.",
   verifier:
     "Didn't verify: capsulectl deal verify reported that the deal report carried outside the log did not pass.",
   // The copy's counterparty half, the other side's signed agreement, did not verify (#557): its own line, so the
@@ -8250,10 +8250,11 @@ async function drawVerifiedContext(
   // fails this page's check is refused like one that did not verify: no
   // module, no fallback page, AAC's refused banner, and the failed
   // conditions in the checks (#412).
-  // A copy read with capsulectl's report has its own check of the carried half (#701,
-  // `checkCounterpartyHalfLines`); every other page counts its signatures here.
+  // The other side's producer signatures count on every page that draws, a copy read with capsulectl's report
+  // included (#3079); a report that failed has failed the page already. What the carried half says beside them is
+  // `checkCounterpartyHalfLines`' (#701).
   const otherSideSigned =
-    bundleDrawable(verification) && reading === null
+    bundleDrawable(verification) && reading?.kind !== "fail"
       ? await otherSideSignatures(
           context,
           options.candidateKeys && [...options.candidateKeys],

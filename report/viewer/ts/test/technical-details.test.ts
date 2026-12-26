@@ -392,7 +392,7 @@ describe.each(ENTRIES)(
 
     // Only the full page runs its own check on the half; `renderReceipt` says what the verifier reported.
     it.skipIf(entry === "renderReceipt")(
-      "says the other side's half under rung 9: passed where the page ran it, failed where it is wrong",
+      "says the other side's half under rung 9: passed where the page ran it, refused where a signature is wrong",
       async () => {
         const report = run("kestrel-ruled.verify.json");
         const good = await drawnFrom(run("kestrel-ruled.bundle.json"), report);
@@ -404,7 +404,11 @@ describe.each(ENTRIES)(
         const sig = record["signature"] as string;
         record["signature"] = (sig[0] === "0" ? "1" : "0") + sig.slice(1);
         const bad = await drawnFrom(bundle, report);
-        expect(halfLines(bad)).toEqual(["failed", "failed", "failed"]);
+        // A failed signature of the other side refuses the page: no receipt, so no rungs (#3079).
+        expect(
+          bad.querySelector("[data-verify]")?.getAttribute("data-verdict"),
+        ).toBe("invalid");
+        expect(bad.querySelector("li[data-rung]")).toBeNull();
       },
     );
 

@@ -78,29 +78,19 @@ describe("the other side's half as its own page (#708)", () => {
     expect(drawer).toEqual(["signature", "keys", "same"]);
   });
 
-  it("two pages that fail overall but draw different lines never share an id", async () => {
-    // A changed signature: the half does not verify, so only the signature line ran (failed). A half taken from another
-    // deal verifies but names other keys and terms: every line ran and failed.
-    const sig = await edited("kestrel-ruled", (b) => {
-      const records = (
-        (b["extensions"] as Obj)[HALF] as { bundle: { records: Obj[] } }
-      ).bundle.records;
-      const s = records[0]!["signature"] as string;
-      records[0]!["signature"] = (s[0] === "0" ? "1" : "0") + s.slice(1);
-    });
+  it("a page that fails a half never shares an id with the intact one", async () => {
+    // A half taken from another deal verifies but names other keys and terms: every line ran and failed.
     const swapped = await edited("kestrel-ruled", (b) => {
       const other = ARD_RUN.find(
         (f) => f.name === "ard-run/alder-clean",
       )!.bundle() as Obj;
       (b["extensions"] as Obj)[HALF] = (other["extensions"] as Obj)[HALF];
     });
-    const a = page(await drawPage(sig.fixture, null, sig.bundle))!;
-    const b = page(await drawPage(swapped.fixture, null, swapped.bundle))!;
-    expect(a.id).toMatch(/-fail-fnn-own$/u);
-    expect(b.id).toMatch(/-fail-f[a-z]{2}-own$/u);
-    expect(a.id).not.toBe(b.id);
-    expect(states(a)).toEqual(["failed", "failed", "failed"]);
-    expect(states(b)).toEqual(["failed", "failed", "failed"]);
+    const intact = page(await drawPage(run("kestrel-ruled"), null))!;
+    const broken = page(await drawPage(swapped.fixture, null, swapped.bundle))!;
+    expect(broken.id).toMatch(/-fail-f[a-z]{2}-own$/u);
+    expect(broken.id).not.toBe(intact.id);
+    expect(states(broken)).toEqual(["failed", "failed", "failed"]);
   });
 
   it("capsulectl silent, the page ran the check: still linked, drawn from the page's result", async () => {
@@ -127,7 +117,7 @@ describe("the other side's half as its own page (#708)", () => {
     );
   });
 
-  it("a half whose signature was changed is linked and its checks are failed, never reported", async () => {
+  it("a half whose signature was changed refuses the page: no link and no half page", async () => {
     const { fixture, bundle } = await edited("kestrel-ruled", (b) => {
       const records = (
         (b["extensions"] as Obj)[HALF] as { bundle: { records: Obj[] } }
@@ -136,21 +126,8 @@ describe("the other side's half as its own page (#708)", () => {
       records[0]!["signature"] = (sig[0] === "0" ? "1" : "0") + sig.slice(1);
     });
     const root = await drawPage(fixture, null, bundle);
-    expect(link(root)).not.toBeNull();
-    expect(states(page(root)!)).toEqual(["failed", "failed", "failed"]);
-  });
-
-  it("an intact half and the same half with a changed signature never share a page id", async () => {
-    const intact = page(await drawPage(run("kestrel-ruled"), null))!;
-    const { fixture, bundle } = await edited("kestrel-ruled", (b) => {
-      const records = (
-        (b["extensions"] as Obj)[HALF] as { bundle: { records: Obj[] } }
-      ).bundle.records;
-      const sig = records[0]!["signature"] as string;
-      records[0]!["signature"] = (sig[0] === "0" ? "1" : "0") + sig.slice(1);
-    });
-    const broken = page(await drawPage(fixture, null, bundle))!;
-    expect(broken.id).not.toBe(intact.id);
+    expect(link(root)).toBeNull();
+    expect(page(root)).toBeNull();
   });
 
   it("says the half's record time on the holder's own page only, never on a page or report made to show others", async () => {

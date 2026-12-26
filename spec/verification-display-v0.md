@@ -217,10 +217,7 @@ no record, a state that is not failed is incomplete and `data-verdict` is `incom
 unwitnessed `valid` included. The part never makes the state better than the bundle's own
 checks give. Anyone who can edit the file can therefore make its page fail by adding a broken
 part. That is accepted: the page then shows less trust, never more. Signatures that pass do not
-show that the part belongs to the same deal. This rule does not cover a copy the page reads
-with capsulectl's report: there a report that failed fails the page, and for a report that
-passed, the page's own check of the carried part is reported beside it and the banner does not
-count it.
+show that the part belongs to the same deal.
 
 The banner's line for each state, and the details line under it naming the checks behind an
 incomplete or failed verdict and the missing witness behind an unwitnessed one, are the core's own fixed text, like the lists of section 6.1.
