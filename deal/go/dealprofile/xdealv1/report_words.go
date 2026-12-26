@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package xdealv1
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/checkpointed-local-log/go/mmr"
+)
+
+// verifyWords is the checks of a keep copy's words member (actionstate#3405).
+// Every checkpoint is signed by the key the agreement names as its
+// checkpoint_key; every line's record is this deal's intent or approval, is
+// the payload its journal header commits to, that header is the one the
+// Capsule commits to, the Capsule is included under its checkpoint, and each
+// text opens its commitment.
+func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
+	if audience != dealprofile.AudienceKeep {
+		return fmt.Errorf("the words are carried on a keep copy only, not a %s copy", audience)
+	}
+	if len(w.Checkpoints) == 0 || len(w.Lines) == 0 {
+		return fmt.Errorf("the words carry no checkpoint or no line")
+	}
+	checkpoints := make([]evidencebook.Checkpoint, len(w.Checkpoints))
+	for i, raw := range w.Checkpoints {
+		var listed evidencebook.Checkpoint
+		if err := strictUnmarshal(raw, &listed); err != nil {
+			return fmt.Errorf("the words' checkpoint %d: %w", i, err)
+		}
+		signed, err := evidencebook.VerifyCheckpoints([]evidencebook.Checkpoint{listed}, nil, ag.CheckpointKey)
+		if err != nil {
+			return fmt.Errorf("the words' checkpoint %d: %w", i, err)
+		}
+		checkpoints[i] = signed
+	}
+	seen := map[string]bool{}
+	for i, line := range w.Lines {
+		if line.Checkpoint < 0 || line.Checkpoint >= len(checkpoints) {
+			return fmt.Errorf("the words' line %d names no checkpoint", i)
+		}
+		if seen[line.RecordID] {
+			return fmt.Errorf("the words' line %d repeats record %s", i, line.RecordID)
+		}
+		seen[line.RecordID] = true
+		if err := verifyWordsLine(line, checkpoints[line.Checkpoint], dealID, ag); err != nil {
+			return fmt.Errorf("the words' line %d: %w", i, err)
+		}
+	}
+	return nil
+}
+
+func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, ag AgreeBody) error {
+	if err := Check(line.Record); err != nil {
+		return fmt.Errorf("its record: %w", err)
+	}
+	digest, err := Digest(line.Record)
+	if err != nil {
+		return err
+	}
+	if digest != line.RecordID {
+		return fmt.Errorf("record_id %s is not the record's digest", line.RecordID)
+	}
+	var header struct {
+		BookID     string   `json:"book_id"`
+		RecordType string   `json:"record_type"`
+		Payloads   []string `json:"payload_commitments"`
+		Links      []any    `json:"links"`
+	}
+	headerDoc, err := decodeJSON(line.Header)
+	if err != nil {
+		return fmt.Errorf("its header: %w", err)
+	}
+	if err := json.Unmarshal(line.Header, &header); err != nil {
+		return fmt.Errorf("its header: %w", err)
+	}
+	if header.BookID != cp.LogID || header.RecordType != "deal_step" || len(header.Links) != 0 ||
+		len(header.Payloads) != 1 || header.Payloads[0] != digest {
+		return fmt.Errorf("its header is not the journal record of this payload")
+	}
+	headerDigest, err := canonical.JSONDigest(headerDoc)
+	if err != nil {
+		return fmt.Errorf("its header: %w", err)
+	}
+	capsuleDoc, err := decodeJSON(line.Capsule)
+	if err != nil {
+		return fmt.Errorf("its Capsule: %w", err)
+	}
+	capsule, ok := capsuleDoc.(map[string]any)
+	if !ok {
+		return fmt.Errorf("its Capsule is not an object")
+	}
+	var committed struct {
+		ModelAttestation struct {
+			ComputeAttestation struct {
+				AgentInputDigest string `json:"agent_input_digest"`
+			} `json:"compute_attestation"`
+		} `json:"model_attestation"`
+	}
+	if err := json.Unmarshal(line.Capsule, &committed); err != nil {
+		return fmt.Errorf("its Capsule: %w", err)
+	}
+	if committed.ModelAttestation.ComputeAttestation.AgentInputDigest != headerDigest {
+		return fmt.Errorf("its Capsule does not commit to its header")
+	}
+	id, err := canonical.ComputeCapsuleID(capsule)
+	if err != nil {
+		return fmt.Errorf("its Capsule: %w", err)
+	}
+	if capsule["capsule_id"] != id {
+		return fmt.Errorf("its Capsule's id does not recompute")
+	}
+	if err := verifyWordsInclusion(line.Inclusion, cp, id); err != nil {
+		return err
+	}
+
+	rec, err := Decode(line.Record)
+	if err != nil {
+		return fmt.Errorf("its record: %w", err)
+	}
+	member, commitment, err := WordsCommitment(rec, digest, dealID, ag)
+	if err != nil {
+		return err
+	}
+	if len(line.Openings) != 1 || line.Openings[0].Member != member {
+		return fmt.Errorf("it opens something other than the record's %s", member)
+	}
+	o := line.Openings[0]
+	if !nonceHex.MatchString(o.Nonce) {
+		return fmt.Errorf("the opening's nonce is not 64 lowercase hex")
+	}
+	got, err := dealprofile.CommitText(o.Nonce, o.Text)
+	if err != nil {
+		return err
+	}
+	if got != commitment {
+		return fmt.Errorf("the text does not open the record's %s", member)
+	}
+	return nil
+}
+
+// WordsCommitment is the member of the deal's journal record that the words
+// member opens, and its commitment: the intent the agreement cites
+// (verbatim_commitment), or an approval (said_commitment) of this deal by its
+// deal_id, or a confirm_limits approval of the cited intent. Any other record
+// is refused.
+func WordsCommitment(rec Record, digest, dealID string, ag AgreeBody) (member, commitment string, err error) {
+	switch body := rec.Body.(type) {
+	case *IntentBody:
+		if ag.Intent == nil || ag.Intent.Digest != digest {
+			return "", "", fmt.Errorf("its intent is not the intent the agreement cites")
+		}
+		return WordsVerbatim, body.VerbatimCommitment, nil
+	case *ApprovalBody:
+		cites := body.Choice == "confirm_limits" && ag.Intent != nil && citesDigest(rec, ag.Intent.Digest)
+		if rec.Block.DealID != dealID && !cites {
+			return "", "", fmt.Errorf("its approval is another deal's")
+		}
+		return WordsSaid, body.SaidCommitment, nil
+	}
+	return "", "", fmt.Errorf("a %s record carries no words", rec.Block.RecordType)
+}
+
+func citesDigest(rec Record, digest string) bool {
+	for _, ref := range rec.Block.Refs {
+		if ref.Digest == digest {
+			return true
+		}
+	}
+	return false
+}
+
+func verifyWordsInclusion(p WordsInclusion, cp evidencebook.Checkpoint, capsuleID string) error {
+	bad := fmt.Errorf("its inclusion proof does not show it under the checkpoint")
+	root, err := hex.DecodeString(cp.Root)
+	if err != nil || p.V != 1 || p.Kind != "inclusion" || p.Size != cp.TreeSize {
+		return bad
+	}
+	proof := mmr.InclusionProof{V: p.V, Kind: p.Kind, Size: p.Size, LeafIndex: p.LeafIndex}
+	for _, list := range []struct {
+		from []string
+		to   *[][]byte
+	}{{p.Witness, &proof.Witness}, {p.PeaksLeft, &proof.PeaksLeft}, {p.PeaksRight, &proof.PeaksRight}} {
+		*list.to = make([][]byte, len(list.from))
+		for i, text := range list.from {
+			b, err := hex.DecodeString(text)
+			if err != nil || hex.EncodeToString(b) != text {
+				return bad
+			}
+			(*list.to)[i] = b
+		}
+	}
+	format := mmr.LeafFormat(p.Leaf)
+	if p.Leaf == "" {
+		format = mmr.LeafFormatCLL02
+	}
+	if format != mmr.LeafFormatCLL02 && format != mmr.LeafFormatMMR01 {
+		return bad
+	}
+	if !mmr.VerifyHexInclusionWithLeafFormat(format, root, p.Size, p.LeafIndex, capsuleID, proof) {
+		return bad
+	}
+	return nil
+}

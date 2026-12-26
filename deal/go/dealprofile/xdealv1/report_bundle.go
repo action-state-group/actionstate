@@ -54,7 +54,57 @@ type ReportBook struct {
 	// there is no second agreement.
 	ReceivedOther []ReportReceived `json:"received_other,omitempty"`
 	Opening       *ReportOpening   `json:"opening,omitempty"`
+	Words         *ReportWords     `json:"words,omitempty"`
 }
+
+// ReportWords is the member only a holder's stand-alone keep copy may carry
+// (actionstate#3405): the holder's own words, each with the journal record
+// that commits to it and that record's inclusion under a checkpoint of the
+// journal. Nothing of any other journal record is carried beyond the hashes
+// a proof needs. The list is not said to be complete.
+type ReportWords struct {
+	Checkpoints []json.RawMessage `json:"checkpoints"`
+	Lines       []WordsLine       `json:"lines"`
+}
+
+// WordsLine is one intent or approval record of the deal. RecordID is the
+// record's digest; Header and Capsule are the journal record that commits to
+// it; Inclusion is that Capsule's proof under Checkpoints[Checkpoint].
+type WordsLine struct {
+	Checkpoint int             `json:"checkpoint"`
+	RecordID   string          `json:"record_id"`
+	Record     json.RawMessage `json:"record"`
+	Header     json.RawMessage `json:"header"`
+	Capsule    json.RawMessage `json:"capsule"`
+	Inclusion  WordsInclusion  `json:"inclusion"`
+	Openings   []WordsOpening  `json:"openings"`
+}
+
+// WordsInclusion is an MMR inclusion proof as a bundle states it; Leaf is
+// the leaf format, absent for the default.
+type WordsInclusion struct {
+	V          uint64   `json:"v"`
+	Kind       string   `json:"kind"`
+	Size       uint64   `json:"size"`
+	LeafIndex  uint64   `json:"leaf_index"`
+	Witness    []string `json:"witness"`
+	PeaksLeft  []string `json:"peaks_left"`
+	PeaksRight []string `json:"peaks_right"`
+	Leaf       string   `json:"leaf,omitempty"`
+}
+
+// WordsOpening opens one commitment of a line's record.
+type WordsOpening struct {
+	Member string `json:"member"`
+	Nonce  string `json:"nonce"`
+	Text   string `json:"text"`
+}
+
+// The members of a record a WordsOpening opens.
+const (
+	WordsVerbatim = "verbatim_commitment"
+	WordsSaid     = "said_commitment"
+)
 
 // ReportOpening is the member only a holder's stand-alone keep copy may carry
 // (evidencebook#1174; Steven's u561 item 3, door confirmed by Sherlock2, ops
@@ -276,6 +326,11 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 	}
 	if x.Book.Opening != nil {
 		if err := verifyOpening(*x.Book.Opening, r.Audience, ag); err != nil {
+			return bad("%v", err)
+		}
+	}
+	if x.Book.Words != nil {
+		if err := verifyWords(*x.Book.Words, r.Audience, first.Record.Block.DealID, ag); err != nil {
 			return bad("%v", err)
 		}
 	}

@@ -1,0 +1,305 @@
+{
+ "agreement": {
+  "header": {
+   "book_id": "deal/9245a542d1199804643b384674d2b87b",
+   "committed_at": "2026-09-27T18:00:00Z",
+   "epistemic_type": "producer_claim",
+   "links": [],
+   "payload_commitments": [
+    "0cc7f4f3eb5102dc2fbb479d0862b2a9fe28a65db7d9c9a459162eb938d02c77"
+   ],
+   "record_type": "deal_step",
+   "retention_state": "AVAILABLE",
+   "seq": 1,
+   "subject_ref": "deal-1dde3d7364b807d4",
+   "v": 1
+  },
+  "payload": {
+   "body": {
+    "adjudicator": {
+     "key_id": "adjudicator-key",
+     "rules_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "rules_url": "https://rules.test/r"
+    },
+    "admit": {
+     "digest": "1c88d91cf2d3d4489c2eda8d05cf3d31fc71bc9b06d272d279d6be0f9e0770d1",
+     "digest_alg": "SHA-256",
+     "type": "deal-record"
+    },
+    "checkpoint_key": "a49ff99c8f7e67b57054a28b78e1c24375a64b6b243ce0211307c21e9b6f8ef5",
+    "counterparty_key": "a69a90e58786649d358d5d34318a18f17ffa5dc4f7105254521cac827a22ad46",
+    "counterparty_layer": true,
+    "forums": [
+     "auto:twin"
+    ],
+    "intent": {
+     "digest": "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262",
+     "digest_alg": "SHA-256",
+     "type": "deal-record"
+    },
+    "kind": "agreement",
+    "offer": {
+     "digest": "42a922a71cf8b2a9d25e38151c5e9b2bac7a8edeadfc1f8aded1fec177da92f0",
+     "digest_alg": "SHA-256",
+     "type": "deal-record"
+    },
+    "role": "buyer",
+    "rows_digest": "27740f0f61a0226d56da6ebc8394f47d1d87aefab938b9efd00a0d1cbd8e7254",
+    "shelf_log_id": "deal-cadence/0c2fe475f3c5add5",
+    "side": "offerer",
+    "witnesses": []
+   },
+   "x-deal-v1": {
+    "at": "2026-09-27T18:00:00Z",
+    "canonicalization": "jcs",
+    "deal_id": "deal-1dde3d7364b807d4",
+    "profile": "x-deal-v1",
+    "record_type": "agree",
+    "seen": "7795be972cfca2be3635318f9cd83ac871cc2c123947516ec46188c2ef88a9f6",
+    "seq": 1
+   }
+  },
+  "record": {
+   "action_id": "deal/9245a542d1199804643b384674d2b87b#1",
+   "action_type": "fyi",
+   "assurance": {
+    "attestation_mode": "self_attested",
+    "effect_mode": "not_applicable",
+    "ledger_mode": "standalone"
+   },
+   "canonicalization_id": "jcs",
+   "capsule_id": "a918192ce120ca85243606b05fc332f6060053da6e3c55cecf7855e4ad555027",
+   "developer": "capsulectl-deal",
+   "evidence_time_marker": {
+    "rule": 1
+   },
+   "format_version": "4",
+   "key_id": "e269b08c1a5a60238fa13056f3888f92540b68f04211eeb800da2a03cf941b3d",
+   "model_attestation": {
+    "compute_attestation": {
+     "agent_input_digest": "61425b573981d8326ec6e6175566a8561c738bd5a2aa8c164b03b80fff500912"
+    }
+   },
+   "operator": "deal",
+   "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820e269b08c1a5a60238fa13056f3888f92540b68f04211eeb800da2a03cf941b3d0127a05820a918192ce120ca85243606b05fc332f6060053da6e3c55cecf7855e4ad55502758401e634fa28723a68a033a6f94b25e388b74fe046f674036352134c33f5c4eec61ec02de21f3b0f8cc53576551a86f29813a5ee024ef6beaf66b1eceef7e7e430e",
+   "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+   "timestamp": "2026-09-27T18:00:00Z"
+  }
+ },
+ "other_key_checkpoint": {
+  "kind": "cll",
+  "log_id": "journal",
+  "id": "7b2d5abe28d5b86e8e30675eff22caf4440675a42f702b383f3dd454c570d4a7:16",
+  "entries": 9,
+  "root": "7b2d5abe28d5b86e8e30675eff22caf4440675a42f702b383f3dd454c570d4a7",
+  "tree_size": 16,
+  "key_id": "fd1724385aa0c75b64fb78cd602fa1d991fdebf76b13c58ed702eac835e9f618",
+  "issued_at": "1970-01-01T00:00:00Z",
+  "statement": "0oRYXKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCD9FyQ4WqDHW2T7eM1gL6HZkf3r92sTxY7XAurINen2GA+iAWdqb3VybmFsAmdqb3VybmFsoFispmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplEGlpc3N1ZWRfYXR0MTk3MC0wMS0wMVQwMDowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WEWCWCAeOCiItGOnGdAanaqfdgGwPHTB58L79ZxqPkPUOREWtVggIvyRdvlRyVwNyUaFPjHPCLFep7qT7ww9OrzDFn8mzg1vcHJldl9jb21taXRtZW50QFhABud1NfuuQ5o2tFuBrHsDTVcnuJSCQvnufAvpFto9XaAHXwgaWd2FZDETIYtX9K/ryheB8HZ6ZFjV4jYJuyy5Cw=="
+ },
+ "record_key_checkpoint": {
+  "kind": "cll",
+  "log_id": "journal",
+  "id": "7b2d5abe28d5b86e8e30675eff22caf4440675a42f702b383f3dd454c570d4a7:16",
+  "entries": 9,
+  "root": "7b2d5abe28d5b86e8e30675eff22caf4440675a42f702b383f3dd454c570d4a7",
+  "tree_size": 16,
+  "key_id": "e269b08c1a5a60238fa13056f3888f92540b68f04211eeb800da2a03cf941b3d",
+  "issued_at": "1970-01-01T00:00:00Z",
+  "statement": "0oRYXKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCDiabCMGlpgI4+hMFbziI+SVAto8EIR7rgA2ioDz5QbPQ+iAWdqb3VybmFsAmdqb3VybmFsoFispmRraW5kbmNsbC1jaGVja3BvaW50aGxvZ19zaXplEGlpc3N1ZWRfYXR0MTk3MC0wMS0wMVQwMDowMDowMFppcHJldl9zaXplAGpjb21taXRtZW50WEWCWCAeOCiItGOnGdAanaqfdgGwPHTB58L79ZxqPkPUOREWtVggIvyRdvlRyVwNyUaFPjHPCLFep7qT7ww9OrzDFn8mzg1vcHJldl9jb21taXRtZW50QFhAGpj1tD3fsSZwgz3nA8xdlqc90MY6dYp/AU+1/VCeqprtTpUM/+dlJ5U+qbNGCvJ4PUsNjMLMUygb/ZmcehIiAQ=="
+ },
+ "words": {
+  "checkpoints": [
+   {
+    "entries": 9,
+    "id": "7b2d5abe28d5b86e8e30675eff22caf4440675a42f702b383f3dd454c570d4a7:16",
+    "issued_at": "2026-09-30T18:00:00Z",
+    "key_id": "a49ff99c8f7e67b57054a28b78e1c24375a64b6b243ce0211307c21e9b6f8ef5",
+    "kind": "cll",
+    "log_id": "journal",
+    "root": "7b2d5abe28d5b86e8e30675eff22caf4440675a42f702b383f3dd454c570d4a7",
+    "statement": "0oRYXKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCkn/mcj35ntXBUoot44cJDdaZLayQ84CETB8Iem2+O9Q+iAWdqb3VybmFsAmdqb3VybmFsoFkBeadka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZRBpaXNzdWVkX2F0dDIwMjYtMDktMzBUMTg6MDA6MDBaaXByZXZfc2l6ZQ9qY29tbWl0bWVudFhFglggHjgoiLRjpxnQGp2qn3YBsDx0wefC+/Wcaj5D1DkRFrVYICL8kXb5UclcDclGhT4xzwixXqe6k+8MPTq8wxZ/Js4Nb3ByZXZfY29tbWl0bWVudFgjgVggHjgoiLRjpxnQGp2qn3YBsDx0wefC+/Wcaj5D1DkRFrVxY29uc2lzdGVuY3lfcHJvb2alZnNpemVfYQ9mc2l6ZV9iEGd3aXRuZXNzgYBpbmV3X3BlYWtzglggHjgoiLRjpxnQGp2qn3YBsDx0wefC+/Wcaj5D1DkRFrVYICL8kXb5UclcDclGhT4xzwixXqe6k+8MPTq8wxZ/Js4NaW9sZF9wZWFrc4FYIB44KIi0Y6cZ0Bqdqp92AbA8dMHnwvv1nGo+Q9Q5ERa1WED4f0B7CVIrUesruaGsyhu6TA/7zmpq+GBj2VGbT25BLEfAs/NGm6PFDsmxXDjMXmN9eGZWdW1fQPumTnqOTtUA",
+    "tree_size": 16
+   }
+  ],
+  "lines": [
+   {
+    "capsule": {
+     "action_id": "journal#2",
+     "action_type": "fyi",
+     "assurance": {
+      "attestation_mode": "self_attested",
+      "effect_mode": "not_applicable",
+      "ledger_mode": "standalone"
+     },
+     "canonicalization_id": "jcs",
+     "capsule_id": "f7676f7ac213ea07341334ffc01baaf177c83144168ed52530b53de501c91a85",
+     "developer": "capsulectl-deal",
+     "evidence_time_marker": {
+      "rule": 1
+     },
+     "format_version": "4",
+     "model_attestation": {
+      "compute_attestation": {
+       "agent_input_digest": "97be7fb2cd3519f172afc935c05318454f7b41913bf6ba194785fc6df27adfee"
+      }
+     },
+     "operator": "deal",
+     "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+     "timestamp": "2026-09-27T18:00:00Z"
+    },
+    "checkpoint": 0,
+    "header": {
+     "book_id": "journal",
+     "committed_at": "2026-09-27T18:00:00Z",
+     "epistemic_type": "producer_claim",
+     "links": [],
+     "payload_commitments": [
+      "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262"
+     ],
+     "record_type": "deal_step",
+     "retention_state": "AVAILABLE",
+     "seq": 2,
+     "v": 1
+    },
+    "inclusion": {
+     "kind": "inclusion",
+     "leaf_index": 1,
+     "peaks_left": [],
+     "peaks_right": [
+      "22fc9176f951c95c0dc946853e31cf08b15ea7ba93ef0c3d3abcc3167f26ce0d"
+     ],
+     "size": 16,
+     "v": 1,
+     "witness": [
+      "c9e378d1623f9408572af4b9fb88e3128efc141296c772ca3b0c6e3c8c1edff3",
+      "be7c1d2c07cd37d1e7d77938b111c74ab84c672aac61a729e58703fac6033ea1",
+      "92164b0a3d89138ab3f5cf9aba546b9cf5397de85bd46d77afad086d57df9d09"
+     ]
+    },
+    "openings": [
+     {
+      "member": "verbatim_commitment",
+      "nonce": "cdd2c18dbf3e9cb3c336ddaed4eb866e59d7f460bb43bd7431343002b9885e8e",
+      "text": "buy the lamp, at most 50 dollars"
+     }
+    ],
+    "record": {
+     "body": {
+      "max_total_minor": 5000,
+      "party_role": "buyer",
+      "seller": {
+       "domain_commitment": "46631b7e2f0e741e516f8f49f68d0c9163af8cc90129f23fe1954c8f9ae2d391",
+       "key": "a69a90e58786649d358d5d34318a18f17ffa5dc4f7105254521cac827a22ad46",
+       "name_commitment": "9b8295eaf2f08d2056606ecffcc809d4c1d19a2f63aa5b69e1dbacc1b9f510c5"
+      },
+      "verbatim_commitment": "c55bb22ed644f41da6910e41fe31c568508d6ed503eb4adddb20e9086d8b6850"
+     },
+     "x-deal-v1": {
+      "at": "2026-09-27T18:00:00Z",
+      "canonicalization": "jcs",
+      "commit_alg": "sha256-jcs-nonce256",
+      "producer": {
+       "commit": "unknown",
+       "name": "capsulectl",
+       "version": "0.1.0-dev"
+      },
+      "profile": "x-deal-v1",
+      "record_type": "intent"
+     }
+    },
+    "record_id": "baef9725f0dd72ad3192efbbe827afb8d349a5f5bfda91412eef9c5cfcc99262"
+   },
+   {
+    "capsule": {
+     "action_id": "journal#9",
+     "action_type": "fyi",
+     "assurance": {
+      "attestation_mode": "self_attested",
+      "effect_mode": "not_applicable",
+      "ledger_mode": "standalone"
+     },
+     "canonicalization_id": "jcs",
+     "capsule_id": "686aa94345163a3145d328c1d59e783a289d6a76154c50896f0da246e0d7aa8d",
+     "developer": "capsulectl-deal",
+     "evidence_time_marker": {
+      "rule": 1
+     },
+     "format_version": "4",
+     "model_attestation": {
+      "compute_attestation": {
+       "agent_input_digest": "c77566f77d168a8824b7b36702d7818ffe7ac95e5bcca5cbf447f62c184975ed"
+      }
+     },
+     "operator": "deal",
+     "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+     "timestamp": "2026-09-30T18:00:00Z"
+    },
+    "checkpoint": 0,
+    "header": {
+     "book_id": "journal",
+     "committed_at": "2026-09-30T18:00:00Z",
+     "epistemic_type": "producer_claim",
+     "links": [],
+     "payload_commitments": [
+      "05253e40eb7dc427ac6a438806a6c58e0d199753adde5cdc431431376eaeaf98"
+     ],
+     "record_type": "deal_step",
+     "retention_state": "AVAILABLE",
+     "seq": 9,
+     "v": 1
+    },
+    "inclusion": {
+     "kind": "inclusion",
+     "leaf_index": 8,
+     "peaks_left": [
+      "1e382888b463a719d01a9daa9f7601b03c74c1e7c2fbf59c6a3e43d4391116b5"
+     ],
+     "peaks_right": [],
+     "size": 16,
+     "v": 1,
+     "witness": []
+    },
+    "openings": [
+     {
+      "member": "said_commitment",
+      "nonce": "edafe32a651a07f8e70744202370eaf847f3ccdc4b939b376a7b91b005d30da5",
+      "text": "no, not at that price"
+     }
+    ],
+    "record": {
+     "body": {
+      "approver": "user",
+      "card_commitment": "377aa18331776952b7fd11839d39f449d9def19ae9ffd65d2686b04c84350c3f",
+      "choice": "hold",
+      "nonce": "46a098ed3a8fd68a7777b6e0e34fd36986c7aa925bbebff9bc52ab4b5e40200f",
+      "proceed": false,
+      "said_commitment": "86b4564e07006baa3025230c1881c14fafe22fc1ebb915a3a461db26b7bc7953"
+     },
+     "x-deal-v1": {
+      "at": "2026-09-30T18:00:00Z",
+      "canonicalization": "jcs",
+      "commit_alg": "sha256-jcs-nonce256",
+      "deal_id": "deal-1dde3d7364b807d4",
+      "producer": {
+       "commit": "unknown",
+       "name": "capsulectl",
+       "version": "0.1.0-dev"
+      },
+      "profile": "x-deal-v1",
+      "record_type": "approval",
+      "refs": [
+       {
+        "digest": "f0a3f7b29b496e14f911c82e04f34e222f6b369f69ceeec7037f626a99ac26ac",
+        "digest_alg": "SHA-256",
+        "rel": "approves",
+        "type": "deal-record"
+       }
+      ]
+     }
+    },
+    "record_id": "05253e40eb7dc427ac6a438806a6c58e0d199753adde5cdc431431376eaeaf98"
+   }
+  ]
+ }
+}
