@@ -124,7 +124,7 @@ func pageCases(ctx context.Context, opened openedBook, path string, producerKeys
 // checkpoint is one of the log logID: the request pins that checkpoint, so a
 // windowed store answers it from that log's window, whichever window's book
 // holds the page's seal.
-func answeringBook(ctx context.Context, opened openedBook, logID string) (*evidencebook.Book, error) {
+func answeringBook(ctx context.Context, opened openedBook, logID string) (*store.Book, error) {
 	if opened.shelf == nil {
 		return opened.book, nil
 	}
@@ -287,9 +287,9 @@ func serveHoldNotice(profile string, windowed bool) string {
 // answers no request, so it has no manifest to serve either. A page's cases
 // are records of the log they were sealed in, so a new log, or a later window
 // of a windowed store, needs them sealed again.
-func answersRequests(book *evidencebook.Book) error {
-	_, err := book.Manifest(evidencebook.ManifestOptions{Bindings: []string{evidencebook.BindingStream}})
-	if errors.Is(err, evidencebook.ErrOlderLog) {
+func answersRequests(book *store.Book) error {
+	_, err := book.Manifest(store.ManifestOptions{Bindings: []string{store.BindingStream}})
+	if errors.Is(err, store.ErrOlderLog) {
 		return cli.InputError("nothing to serve: " + err.Error() + ". The cases a page lists stay in the old log: seal them and their page again in the new one, or in the current window of a store that is already on a newer log")
 	}
 	return err

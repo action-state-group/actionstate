@@ -291,7 +291,7 @@ func TestAFetchShowsWhyTheHolderRefuses(t *testing.T) {
 	cp := sealedCasePage(t)
 	key, err := cli.PrivateKey(cp.p.Signing)
 	require.NoError(t, err)
-	signer, err := evidencebook.NewEd25519Signer(key)
+	signer, err := store.NewEd25519Signer(key)
 	require.NoError(t, err)
 	for name, c := range map[string]struct{ note, shown string }{
 		"none":    {"", ""},
@@ -300,15 +300,15 @@ func TestAFetchShowsWhyTheHolderRefuses(t *testing.T) {
 		"long":    {strings.Repeat("x", fetchNoteMax+1), `; the holder adds, unchecked: "` + strings.Repeat("x", fetchNoteMax) + `…"`},
 	} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+			w.Header().Set("Content-Type", store.MediaTypeJSON)
 			if r.URL.Path == serveManifestPath {
 				_, _ = w.Write([]byte(`{"bindings":["http"],"request_url":"` + serveRequestPath + `"}`))
 				return
 			}
 			raw, _ := io.ReadAll(r.Body)
 			sum := sha256.Sum256(raw)
-			refusal, err := evidencebook.Refusal{RequestDigest: hex.EncodeToString(sum[:]), Reason: evidencebook.ReasonRequestMalformed,
-				IssuedAt: evidencerequest.ProfileTime(time.Now().UTC()), KeyID: evidencebook.KeyID(signer), Detail: c.note}.Sign(r.Context(), signer)
+			refusal, err := store.Refusal{RequestDigest: hex.EncodeToString(sum[:]), Reason: store.ReasonRequestMalformed,
+				IssuedAt: evidencerequest.ProfileTime(time.Now().UTC()), KeyID: store.KeyID(signer), Detail: c.note}.Sign(r.Context(), signer)
 			if err == nil {
 				err = json.NewEncoder(w).Encode(refusal.Value())
 			}

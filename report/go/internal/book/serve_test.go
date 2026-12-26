@@ -240,7 +240,7 @@ func TestServeRefusesABookOnAnOlderLog(t *testing.T) {
 	}
 	require.NoError(t, cli.SaveProfile(p, false))
 	_, err := invoke(t, "", "serve", "--profile", p.Name, "--page", "none.html", "--listen", "127.0.0.1:0", "--endpoint", "http://127.0.0.1:1")
-	require.ErrorContains(t, err, "nothing to serve: "+evidencebook.ErrOlderLog.Error())
+	require.ErrorContains(t, err, "nothing to serve: "+store.ErrOlderLog.Error())
 	require.ErrorContains(t, err, "seal them and their page again")
 
 	cp := sealedCasePage(t)
@@ -436,7 +436,7 @@ func TestServeAsksTheBookThatAnswers(t *testing.T) {
 	_, _, err = runReportBuild(t, bundlePath, "--card", "outcome", "--holder-checkpoint-key", cp.checkpointKey, "--profile", cp.p.Name, "--seal")
 	require.NoError(t, err)
 
-	verified, err := evidencebook.VerifyBundle(bundle)
+	verified, err := store.VerifyBundle(bundle)
 	require.NoError(t, err)
 	opened, err := openBook(t.Context(), cp.p, true)
 	require.NoError(t, err)
