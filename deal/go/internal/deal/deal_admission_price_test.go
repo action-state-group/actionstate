@@ -21,7 +21,8 @@ func TestAnOfferWithNoPriceSaysWhatToAddAndANewOfferIsAdmitted(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp, at most 50 dollars","max_total_minor":5000}`), "--opening", writeJSON(t, v1Opening))
 
 	out, code := runWhole(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
-	assert.NotZero(t, code)
+	assert.Equal(t, 2, code)
+	assert.Equal(t, false, out["retryable"])
 	assert.Equal(t, "input", out["requirement"])
 	assert.Equal(t, "The offer doesn't state the item's price, so your shopping rules can't check this order. Nothing was ordered or paid. Your agent can make the offer again with the price.", out["say"])
 	assert.Equal(t, out["say"], out["reason"])
