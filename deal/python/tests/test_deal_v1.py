@@ -526,3 +526,18 @@ def test_the_counterparty_log_of_one_agreement_has_no_others(monkeypatch):
     monkeypatch.setattr(naming, "agreement_logs", lambda held, sender: sorted({h.received.log_id for h in held}))
     assert naming.counterparty_agreement_log([], "s", []) == ("", [])
     assert naming.counterparty_agreement_log([_held("deal/aa", "d", 1)], "s", []) == ("deal/aa", [])
+
+
+_WORDS = json.loads((Path(__file__).parents[3] / "testdata/deal-v1/own-words/cases.json").read_text())
+
+
+@pytest.mark.parametrize("case", _WORDS, ids=[c["name"] for c in _WORDS])
+def test_own_words_vectors(case):
+    from actionstate_deal.v1.report_bundle import verify_words
+
+    args = (case["words"], case["audience"], case["deal_id"], case["checkpoint_key"], case["intent"])
+    if case["ok"]:
+        verify_words(*args)
+        return
+    with pytest.raises(ValueError):
+        verify_words(*args)
