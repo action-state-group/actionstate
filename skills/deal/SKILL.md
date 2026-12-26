@@ -475,7 +475,9 @@ its carrier and tracking number: they cannot be added to it afterwards.
 `--reached-by` is how the user says they sent the claim, not proof it arrived.
 `--cancel-request` first only shows what it would seal; add `--confirm` once the
 user agrees. It cancels and refunds nothing by itself. A tracking number can
-identify a person: it is sealed in the record and goes wherever that record goes.
+identify a person: it is sealed in the record, goes wherever that record goes,
+and no share check holds it back. Before you make a shared copy of a deal whose
+records carry one, tell the user the copy may carry it and ask.
 
 ## When the delivered row reads `not_met`
 
