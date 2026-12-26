@@ -2645,7 +2645,7 @@ function renderRecordsList(
       // The space before "·" never breaks, so a line breaks only before the id (#1229).
       const dot = element("span", " ·");
       dot.className = "td-dot";
-      name.prepend(said);
+      if (said) name.prepend(said);
       name.append(dot, " ", element("code", shortHex(capsuleId)));
       head.append(name, status, element("span"));
       head.lastElementChild!.className = "td-chev";
