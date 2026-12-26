@@ -2666,19 +2666,19 @@ def ard_return_item(seller: str, condition: str, words: str, item: str = "") -> 
     """Return the item on the deal paid to ``seller``, as ``used`` or ``unused`` (what the person says it is).
     ``words`` is what the person said, copied exactly, never written for them; they must say used or unused: if the
     person did not, ask them first. When they then only name the item, ``words`` stays their earlier used or unused answer. ``item`` is what the person said naming which item goes back, copied exactly ("The
-    Tallbrook dock."), or "" if they named none: never guess it. With more than one paid item not yet returned, nothing
-    is returned until ``item`` names one. The return is an event on that deal: the shop records it received, and the two records pair on the History card.
+    Tallbrook dock."), or "" if they named none: never guess it. With more than one item bought, nothing is returned
+    until ``item`` names one. The return is an event on that deal: the shop records it received, and the two records pair on the History card.
     Returns stay free; only returns both sides record as used count toward a shop's used-returns rule."""
     s = session()
     key = _seller_key(seller)
     deal = s.latest(key)
-    open_deals = [d for d in s.deals if buyer.paid(s.home, d) and not buyer_b._noted(s.maya, buyer_b.RETURN_SENT, d.deal_id)]
-    if len(open_deals) > 1:
-        rows = [(SELLERS[d.seller]["label"], _b_title(d.seller, d), d.deal_id) for d in open_deals]
+    if len(s.deals) > 1:  # every deal here was paid or ordered: more than one, and the person's words must name it
+        rows = [(SELLERS[d.seller]["label"], _b_title(d.seller, d), d.deal_id) for d in s.deals]
         chosen = buyer_b.which_return(rows, item)
-        if chosen is None or open_deals[chosen].seller != key:
-            raise Said(f"{buyer_b.which_question(rows)}.")
-        deal = open_deals[chosen]
+        if chosen is None or s.deals[chosen].seller != key:
+            back = frozenset(d.deal_id for d in s.deals if buyer_b._noted(s.maya, buyer_b.RETURN_SENT, d.deal_id))
+            raise Said(f"{buyer_b.which_question(rows, back)}.")
+        deal = s.deals[chosen]
     if deal is None:
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is paid in this window. Nothing was sent.")
     try:
