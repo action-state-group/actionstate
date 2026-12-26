@@ -203,9 +203,6 @@ type PaymentResult struct {
 	Excluded    []string               `json:"excluded,omitempty"`
 	NotChecked  []string               `json:"not_checked,omitempty"`
 	Settlement  *settlement.Settlement `json:"settlement,omitempty"`
-	// Replaced are the payment legs a later payment leg supersedes, which
-	// the check did not read.
-	Replaced []string `json:"-"`
 }
 
 // settlementWire is what the check reads of a leg's settlement member,
@@ -409,11 +406,6 @@ func PaymentCheck(in PaymentInput) (PaymentResult, error) {
 			if sp.key == l.read.KeyID && sp.target == RefTo(l.read.Digest) && l.read.Seq < sp.seq && (l.refund || sp.payment) {
 				superseded[l.read.Digest] = true
 			}
-		}
-	}
-	for _, l := range legs {
-		if !l.refund && superseded[l.read.Digest] {
-			out.Replaced = append(out.Replaced, l.read.Digest)
 		}
 	}
 	// A refund or remedy that is a payment needs its own terms leg, which

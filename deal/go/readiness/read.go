@@ -20,9 +20,9 @@ type entry struct {
 	digest string
 	role   string
 	status string // a payment leg's settlement status, "" for any other record
-	// replaced is a payment leg a later payment leg supersedes, as the
-	// payment check reads them.
-	replaced bool
+	// unread is a settle record the payment check does not read as one of
+	// the payment's legs: replaced, refused, or of another terms leg.
+	unread bool
 }
 
 // Read verifies a deal file's sealed report with its x-deal-v1 extension
@@ -92,9 +92,9 @@ func Read(report, ext []byte) (Facts, error) {
 			}
 		}
 	}
-	// Which payment leg replaces which is the payment check's reading
-	// (PROFILE section 8). Where it cannot run, none is replaced, so two
-	// rails that disagree read as not recorded.
+	// Which legs are the payment's own is the payment check's reading
+	// (PROFILE section 8). Where it cannot run, every payer leg counts, so
+	// two rails that disagree read as not recorded.
 	if ids := xdealv1.PaymentRows(xdealv1.TermsRows{Rows: rows}); len(ids) == 1 && agreement.CounterpartyKey.V != nil {
 		acceptor := first.KeyID
 		if acceptor == offerKey {
@@ -103,7 +103,7 @@ func Read(report, ext []byte) (Facts, error) {
 		if res, err := xdealv1.PaymentCheck(xdealv1.PaymentInput{Offer: x.Book.Offer, OfferDigest: offerDigest,
 			AcceptorKey: acceptor, Row: ids[0], Legs: legs}); err == nil {
 			for i := range entries {
-				entries[i].replaced = slices.Contains(res.Replaced, entries[i].digest)
+				entries[i].unread = !slices.Contains(res.CheckedOver, entries[i].digest)
 			}
 		}
 	}
@@ -168,7 +168,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			if b.Reverses != nil {
 				continue
 			}
-			if buyer && b.Leg == xdealv1.LegPayer && b.RemedyFor == nil && !e.replaced {
+			if buyer && b.Leg == xdealv1.LegPayer && b.RemedyFor == nil && !e.unread {
 				if b.Rail != "" {
 					f.Rails = append(f.Rails, b.Rail)
 				}

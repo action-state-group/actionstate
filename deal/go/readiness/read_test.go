@@ -101,7 +101,7 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 	paidAgain := sealed(buyer, "again", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Supersedes: &xdealv1.Ref{Digest: "pay"}})
 	paidAgain.rec.Block.Seq = 2
 	paid := sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"})
-	paid.replaced = true
+	paid.unread = true
 	assert.Equal(t, []string{"lightning"}, read(paid, paidAgain).Rails)
 	// A refund naming the payment in supersedes replaces no payment leg.
 	undo := sealed(buyer, "undo", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{Digest: "pay"}, Supersedes: &xdealv1.Ref{Digest: "pay"}})
