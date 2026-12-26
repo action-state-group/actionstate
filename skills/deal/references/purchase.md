@@ -91,7 +91,11 @@ A retail checkout is almost always the second shape.
    the list needs their own answer, `--remove`).
 2. **The offer.** Write the offer's members to a file (the role, the other
    side's key in `to`, the terms, the admission pack's digest, `agree_by`,
-   the rows each side owes, who referees a dispute and where) and run:
+   the rows each side owes, who referees a dispute and where). The terms of a
+   purchase carry `price_minor`, the item's price in the currency's smallest
+   unit (`"terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"}`
+   is $60.00, 6000 cents): the retail rules refuse an offer without it. Then
+   run:
 
    ```sh
    capsulectl --profile deal deal offer --input offer.json --out offer.sent.json
@@ -130,7 +134,8 @@ A retail checkout is almost always the second shape.
    says what they asked you to do: `"allowed": []` when they only asked for
    options, the actions (`["pay"]`) when they asked you to act, and left out
    only when they handed you the whole deal; left out, nothing is
-   restricted. `max_total_minor` is their limit. Then the journey, as notes
+   restricted. `max_total_minor` is their limit, in `asked.currency` or else the
+   offer's currency; the intent has no top-level `currency`. Then the journey, as notes
    (see "The user picked from options"), and the intent for the user's pick.
    The first intent's output prints `intent`, its journal digest: `deal agree`
    cites it by default, and on the buyer's side it names the seller.

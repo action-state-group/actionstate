@@ -653,7 +653,8 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 		return f, cli.InputError("deal " + d.DealID + "'s offer is not an x-deal-v1 propose record")
 	}
 	if prop.Terms.PriceMinor == nil || *prop.Terms.PriceMinor <= 0 {
-		return f, cli.InputError("the retail rules pack is for purchases: deal " + d.DealID + "'s offer states no price (terms.price_minor absent or 0), so it is not admitted under it")
+		return f, s.refusedNoPrice(ctx, d, "the retail rules pack is for purchases: deal "+d.DealID+"'s offer states no price (terms.price_minor absent or 0), so it is not admitted under it. "+
+			"The offer is sealed, so editing the file does not change it: make a new offer whose terms carry price_minor, the item's price in the currency's smallest unit, record the intent with its opening on that new deal (deal note --kind intent --opening), then admit it")
 	}
 	cur := strings.ToUpper(prop.Terms.Currency)
 	scale, ok := dealprofile.AssetScale(cur)
@@ -1179,4 +1180,11 @@ func admittedNoCard(w cli.Wording, ev *dealAdmission) string {
 		return ""
 	}
 	return w.Line("retail.admitted.no_card", nil)
+}
+
+// refusedNoPrice is an order whose offer states no price: the agent can put it
+// right, so the sentence says what is missing and what to do.
+func (s *dealSession) refusedNoPrice(ctx context.Context, d *v1Deal, msg string) error {
+	w, _ := cli.ActiveWording(s.p)
+	return &rulesRefusal{error: cli.InputError(msg), reason: w.Line("retail.refused.no_price", map[string]string{"money": s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")}), requirement: "input"}
 }
