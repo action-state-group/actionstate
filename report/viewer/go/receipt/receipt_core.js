@@ -5928,8 +5928,9 @@
   // one only when one applies: the legs the payment term relies on when the report names any, else the
   // holder's own legs in the copy, refunds aside. Several, or none: null, and the page names no amount.
   function ownLegs(model) {
-    var want = model.role === "seller" ? "payee" : "payer";
-    var mine = function (leg) { return leg.leg.indexOf(want) === 0; };
+    // Where the copy does not say the holder's side, the direction is unknown and no leg is the holder's.
+    var want = model.role === "seller" ? "payee" : model.role === "buyer" ? "payer" : null;
+    var mine = function (leg) { return want !== null && leg.leg.indexOf(want) === 0; };
     // Only the holder's own book: where the seller owes a row, the buyer's receipt is a "payee" leg too, and it is not
     // money the seller received, nor may it say which of the holder's legs the terms rest on.
     var held = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) === "holder" && mine(s.leg.value); });
@@ -7563,6 +7564,8 @@
     var money = legStep && own(legStep.money, moneyKey) ? legStep.money[moneyKey] : null;
     var amountLabel = mode === "keep" && model.role === "buyer" ? "deal.tile.paid" : mode === "keep" && model.role === "seller" ? "deal.tile.received" : "deal.tile.amount";
     if (money !== null) {
+      // "Paid" and "Received" name money that moved: a leg not recorded as settled is an amount.
+      if (leg.status !== "settled") amountLabel = "deal.tile.amount";
       var status = failed ? w("deal.card.payment.failed") : leg.status === "settled" ? w(model.role === "seller" ? "deal.card.payment.received" : "deal.card.payment.settled") : w("deal.card.payment.status", { status: this.val(leg.status, at(leg.src, "/status")) });
       var testNote = !failed && testMoneyV1(model) ? w("deal.tile.test_money") : null;
       // A settled test payment says so in one sentence (Sherlock a6a31c3c): "Payment recorded. Test payment. No real money moved."; the

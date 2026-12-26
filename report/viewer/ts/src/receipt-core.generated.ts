@@ -5985,8 +5985,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // one only when one applies: the legs the payment term relies on when the report names any, else the
   // holder's own legs in the copy, refunds aside. Several, or none: null, and the page names no amount.
   function ownLegs(model) {
-    var want = model.role === "seller" ? "payee" : "payer";
-    var mine = function (leg) { return leg.leg.indexOf(want) === 0; };
+    // Where the copy does not say the holder's side, the direction is unknown and no leg is the holder's.
+    var want = model.role === "seller" ? "payee" : model.role === "buyer" ? "payer" : null;
+    var mine = function (leg) { return want !== null && leg.leg.indexOf(want) === 0; };
     // Only the holder's own book: where the seller owes a row, the buyer's receipt is a "payee" leg too, and it is not
     // money the seller received, nor may it say which of the holder's legs the terms rest on.
     var held = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) === "holder" && mine(s.leg.value); });
@@ -7620,6 +7621,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var money = legStep && own(legStep.money, moneyKey) ? legStep.money[moneyKey] : null;
     var amountLabel = mode === "keep" && model.role === "buyer" ? "deal.tile.paid" : mode === "keep" && model.role === "seller" ? "deal.tile.received" : "deal.tile.amount";
     if (money !== null) {
+      // "Paid" and "Received" name money that moved: a leg not recorded as settled is an amount.
+      if (leg.status !== "settled") amountLabel = "deal.tile.amount";
       var status = failed ? w("deal.card.payment.failed") : leg.status === "settled" ? w(model.role === "seller" ? "deal.card.payment.received" : "deal.card.payment.settled") : w("deal.card.payment.status", { status: this.val(leg.status, at(leg.src, "/status")) });
       var testNote = !failed && testMoneyV1(model) ? w("deal.tile.test_money") : null;
       // A settled test payment says so in one sentence (Sherlock a6a31c3c): "Payment recorded. Test payment. No real money moved."; the
@@ -9076,7 +9079,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "677c8d08b88aa52a8cea9d714c21bcf08e5f4c166c9a1f1a6d722dd4de65401e",
+      "script_sha256": "cb423f7b959839c687e8c2948086c1a5929d2b02741742ba733a76a2e686fc8d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9123,7 +9126,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "675b89d73ce1e3b0e1a41671e39d33decf78449da40be3e7518495c728b8fd46",
+      "script_sha256": "b01941e90c5b1d6779cddf5d2cc3608ce28007df3dc8a638e018128e57aed332",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9169,7 +9172,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ca32736ef90551a33561b47aed279c04e959c3ad6bf64492b2bd8b4e260d2591",
+      "script_sha256": "e5f8af2d4d6ef7babeb56d5978b5b9d82f16a0d2039389e61d7a7289eaf336c0",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9217,7 +9220,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "23341a1f796eadfc5d04e1c37128733e73422e2105a989155ef939390ddb65aa",
+      "script_sha256": "1194c225295da152b1a12928d1e95297f3810c0e9587b2a38ed2f2d768f68efd",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9259,7 +9262,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2306ce932cb562afce4d04ce3d4ca88ca4a77544bc7ab30aa501d75e570fd165",
+      "script_sha256": "7b743ab3c1ab2b53480356d5c3f0ae4cab5d7c869b44195e8ceb938927a97e6a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
