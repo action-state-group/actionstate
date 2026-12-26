@@ -45,7 +45,9 @@ func everydayEngine(t *testing.T) string {
 			return
 		}
 		everydayEnginePath = filepath.Join(dir, "capsule-engine")
-		out, err := testtmp.Exec("go", "build", "-o", everydayEnginePath, "github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine")
+		out, err := onceAQueue("capsule-engine", everydayEnginePath, func(to string) ([]byte, error) {
+			return testtmp.Exec("go", "build", "-o", to, "github.com/action-state-group/actionstate/engine/go/cmd/capsule-engine")
+		})
 		if err != nil {
 			everydayEngineErr = fmt.Errorf("go build capsule-engine: %v: %s", err, out)
 		}

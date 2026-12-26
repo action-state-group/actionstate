@@ -1379,6 +1379,12 @@ if queued_run "queued: one failing test fails the pass" 1 "$rec" CAPSULE_TEST_JO
     fails=$((fails + 1))
   fi
 fi
+# Every batch process is given one folder to share the programs its tests build (actionstate#2699).
+printf 'package a\n\nimport (\n\t"os"\n\t"testing"\n)\n\nfunc TestSharedBinFolder(t *testing.T) {\n\tif st, err := os.Stat(os.Getenv("CAPSULE_TEST_BIN_CACHE")); err != nil || !st.IsDir() {\n\t\tt.Fatal("no shared folder for built programs")\n\t}\n}\n' > "$qmod/a/bin_test.go"
+if queued_run "queued: the batch processes share a folder for built programs" 0 "$qmod/rec-bin" CAPSULE_TEST_JOBS=2 CAPSULE_TEST_PKGS=./a; then
+  printf 'ok   queued: the batch processes share a folder for built programs\n'
+fi
+rm "$qmod/a/bin_test.go"
 rec="$qmod/rec3"
 for shard in 1/2 2/2; do
   queued_run "queued: shard $shard" 0 "$rec" CAPSULE_TEST_JOBS=2 CAPSULE_TEST_SHARD=$shard || true
