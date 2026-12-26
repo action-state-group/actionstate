@@ -490,7 +490,7 @@ func runV1Report(c *cobra.Command) (err error) {
 			// have no journey event to carry it (evidencebook#787).
 			gated := file
 			if share == dealprofile.AudienceCounterparty {
-				gated = s.v1WithoutAgreedPlace(ctx, file, snap.Book)
+				gated = v1WithoutAgreedPlace(file, snap.Book)
 			}
 			if err := v1GateScrubbed(gated, events, share, v1OwnIDs(dealID, snap.Book)...); err != nil {
 				if share == dealprofile.AudienceAudit && strings.Contains(err.Error(), "would carry a private value") {
@@ -1055,10 +1055,11 @@ func v1OwnIDs(dealID string, book xdealv1.ReportBook) []string {
 // (actionstate#3418): the other side signed the agreed offer, so that
 // offer's own terms.place is no secret from them. Only that member is
 // blanked, by structure, and only when it is the place of the offer the
-// copy's agreement names, read from the signed records: the same words
+// copy's agreement names, read from
+// the signed records the copy holds: the same words
 // anywhere else, or in a longer address, are still read. The file written is
 // the copy as it is; data with no such member is returned as it is.
-func (s *dealSession) v1WithoutAgreedPlace(ctx context.Context, data []byte, book xdealv1.ReportBook) []byte {
+func v1WithoutAgreedPlace(data []byte, book xdealv1.ReportBook) []byte {
 	read, err := xdealv1.VerifyBook(book.Agreement)
 	if err != nil {
 		return data
@@ -1067,11 +1068,11 @@ func (s *dealSession) v1WithoutAgreedPlace(ctx context.Context, data []byte, boo
 	if !ok || ag.Kind != xdealv1.KindAgreement {
 		return data
 	}
-	held, err := s.offerByDigest(ctx, ag.Offer.Digest)
-	if err != nil || held == nil {
+	offer, err := xdealv1.VerifySent(book.Offer, nil)
+	if err != nil || offer.Digest != ag.Offer.Digest {
 		return data
 	}
-	prop, ok := proposeOf(held.Record)
+	prop, ok := proposeOf(offer.Record)
 	if !ok || prop.Terms.Place == "" {
 		return data
 	}

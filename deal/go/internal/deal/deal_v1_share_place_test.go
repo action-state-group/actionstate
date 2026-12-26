@@ -86,7 +86,7 @@ func TestOnlyTheAgreedOffersOwnPlaceIsReadPast(t *testing.T) {
 		events, err := s.v1Events(t.Context(), h.dealID)
 		require.NoError(t, err)
 		gate := func(data []byte) error {
-			return v1GateScrubbed(s.v1WithoutAgreedPlace(t.Context(), data, held.Book), events, dealprofile.AudienceCounterparty, v1OwnIDs(h.dealID, held.Book)...)
+			return v1GateScrubbed(v1WithoutAgreedPlace(data, held.Book), events, dealprofile.AudienceCounterparty, v1OwnIDs(h.dealID, held.Book)...)
 		}
 		require.NoError(t, gate(file))
 		assert.Error(t, v1GateScrubbed(file, events, dealprofile.AudienceCounterparty, v1OwnIDs(h.dealID, held.Book)...), "without the exemption it is refused")
@@ -102,8 +102,8 @@ func TestOnlyTheAgreedOffersOwnPlaceIsReadPast(t *testing.T) {
 		terms["place"] = agreedPlace + " 12"
 		other, err := json.Marshal(doc)
 		require.NoError(t, err)
-		assert.Equal(t, string(other), string(s.v1WithoutAgreedPlace(t.Context(), other, held.Book)), "another place is left to the gate")
+		assert.Equal(t, string(other), string(v1WithoutAgreedPlace(other, held.Book)), "another place is left to the gate")
 
-		assert.Equal(t, string(file), string(s.v1WithoutAgreedPlace(t.Context(), file, xdealv1.ReportBook{})), "no agreement, nothing read past")
+		assert.Equal(t, string(file), string(v1WithoutAgreedPlace(file, xdealv1.ReportBook{})), "no agreement, nothing read past")
 	})
 }

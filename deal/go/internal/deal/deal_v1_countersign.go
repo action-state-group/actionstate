@@ -207,7 +207,7 @@ func (s *dealSession) writeV1Withheld(c *cobra.Command, dealID string, d *v1Deal
 	if err != nil {
 		return err
 	}
-	if err := v1GateScrubbed(s.v1WithoutAgreedPlace(ctx, file, snap.Book), events, dealprofile.AudienceCounterparty, v1OwnIDs(dealID, snap.Book)...); err != nil {
+	if err := v1GateScrubbed(file, events, dealprofile.AudienceCounterparty, v1OwnIDs(dealID, snap.Book)...); err != nil {
 		return err
 	}
 	if err := writeNewFile(out, file); err != nil {
