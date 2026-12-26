@@ -459,6 +459,8 @@ export interface CheckedOverview {
   readonly command?: string | undefined;
   /** Failures the page's lists hold beyond the numbered checks. */
   readonly pageFailed: number;
+  /** The page-list ids a numbered check already counts. */
+  readonly covered?: ReadonlySet<string>;
 }
 
 /** The overview's words (the report page's wording pack). */
@@ -540,9 +542,18 @@ function liftDigest(root: HTMLElement, rows: string): HTMLElement | undefined {
     const own = (copy.textContent ?? "").replace(/^"(.*)"$/u, "$1");
     return /^[0-9a-f]{64}$/u.test(own) ? own : undefined;
   };
-  const digest = [...root.querySelectorAll<HTMLElement>(rows)].find(
-    (dd) => hex(dd) !== undefined,
+  // The row marked as the digest, else the first that holds one: a digest
+  // that could not be computed never gives way to a later value (the
+  // checkpoint root).
+  const all = [...root.querySelectorAll<HTMLElement>(rows)];
+  const marked = all.filter((dd) => dd.dataset.bundleDigest !== undefined);
+  const first = (marked.length > 0 ? marked : all).find(
+    (dd) =>
+      hex(dd) !== undefined ||
+      (dd.textContent ?? "").startsWith("uncomputable"),
   );
+  const digest =
+    first !== undefined && hex(first) !== undefined ? first : undefined;
   const label = digest?.previousElementSibling;
   // The line saying what the value identifies stays with it.
   const value = digest === undefined ? undefined : hex(digest);
@@ -609,12 +620,20 @@ export function layoutCheckedOverview(
   const failedChecks = [...checks].filter(
     (li) => li.dataset.checkStatus === "fail",
   );
-  // The list under the count holds that many: where the page's own list
-  // already does, the numbered checks are not said a second time.
-  const listed = result.querySelectorAll(
-    'ul[data-checks="failed"] > li',
-  ).length;
-  if (failedChecks.length > 0 && listed !== failed) {
+  // The list under the count holds what was counted: the numbered checks and
+  // the page's failures outside their ground. What the page's own lists say
+  // of a numbered check follows the counts, not counted again.
+  const detail = make("ul", "cv-over-detail");
+  detail.dataset.failedDetail = "";
+  if (failedChecks.length > 0)
+    detail.append(
+      ...[
+        ...result.querySelectorAll<HTMLElement>(
+          'ul[data-checks="failed"] > li',
+        ),
+      ].filter((li) => overview.covered?.has(li.dataset.check ?? "") === true),
+    );
+  if (failedChecks.length > 0) {
     const list = make("ul", "cv-over-failed");
     list.dataset.failedChecks = "";
     for (const li of failedChecks) {
@@ -635,6 +654,7 @@ export function layoutCheckedOverview(
     totals.append(part);
   }
   result.append(totals);
+  if (detail.childElementCount > 0) result.append(detail);
   box.append(result);
 
   const notChecked = page.querySelector<HTMLElement>(
@@ -692,13 +712,15 @@ export function layoutCheckedOverview(
         make(
           "span",
           "cv-over-count",
-          // A list with no failure of its own, on a failed page, says the
-          // failure and no pass.
+          // A list with no failure of its own, on a page where this page or
+          // the verifier found one, says the failure and no pass.
           (own.failed > 0
             ? word("fold-failed", own)
             : failed > 0
               ? word("fold-outside", { n: failed })
-              : word("fold-passed", own)) +
+              : readingFailed
+                ? ""
+                : word("fold-passed", own)) +
             (readingFailed ? word("fold-verifier") : ""),
         ),
       );

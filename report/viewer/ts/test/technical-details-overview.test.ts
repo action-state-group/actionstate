@@ -270,19 +270,29 @@ describe("what the overview lifts and counts (actionstate#3307)", () => {
 
   it("lists as many failures as it counts", () => {
     const page = dom(
-      list("failed", "<li>contents</li><li>closure</li>") +
-        "<ol><li data-check-status='fail'>Closure</li></ol>",
+      list(
+        "failed",
+        '<li data-check="contents">contents</li><li data-check="closure">closure</li>',
+      ) + "<ol><li data-check-status='fail'>Closure</li></ol>",
     );
     layoutCheckedOverview(page, {
       digest: undefined,
       command: undefined,
       pageFailed: 1,
+      covered: new Set(["closure"]),
     });
     const box = page.querySelector<HTMLElement>("[data-overview]")!;
     expect(box.querySelector('[data-total="failed"] strong')!.textContent).toBe(
       "2",
     );
-    expect(box.querySelectorAll(".cv-over-result li")).toHaveLength(2);
+    // One outside the numbered checks and the numbered one: two listed; what
+    // the page's list said of the numbered one follows, not dropped.
+    expect(
+      box.querySelectorAll(".cv-over-result ul:not([data-failed-detail]) li"),
+    ).toHaveLength(2);
+    expect(box.querySelector("[data-failed-detail]")!.textContent).toBe(
+      "closure",
+    );
 
     const ladder = dom(
       "<ol><li data-rung='1' data-rung-status='PASS'></li></ol>" +
@@ -292,6 +302,31 @@ describe("what the overview lifts and counts (actionstate#3307)", () => {
     expect(
       ladder.querySelector('[data-total="failed"] strong')!.textContent,
     ).toBe("2");
+  });
+
+  it("never takes the checkpoint root for a digest that could not be computed", () => {
+    const root = dom(
+      "<ol><li data-rung='1' data-rung-status='PASS'></li></ol>" +
+        `<dl class="td-foot"><dt>Fingerprint</dt><dd>uncomputable</dd><dt>checkpoint root</dt><dd>${"b".repeat(64)}</dd></dl>`,
+    );
+    layoutLadderOverview(root);
+    expect(root.querySelector(".cv-over-digest")).toBeNull();
+    expect(root.querySelectorAll("dl.td-foot > dd")).toHaveLength(2);
+  });
+
+  it("says no pass count on a fold when only the verifier found a failure", () => {
+    const page = dom(
+      "<h4>Checks</h4><ol><li data-check-status='pass'>a</li></ol>" +
+        list("capsulectl", "<li>did not pass</li>"),
+    );
+    layoutCheckedOverview(page, {
+      digest: undefined,
+      command: undefined,
+      pageFailed: 0,
+    });
+    expect(page.querySelector(".cv-over-count")!.textContent).toBe(
+      " · the verifier reported a failure",
+    );
   });
 
   it("offers a deal's page command before the downloaded proof's", () => {

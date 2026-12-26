@@ -3752,6 +3752,7 @@ async function renderVerificationPage(
       layoutCheckedOverview(page, {
         digest: model.bundleDigest,
         command: verifierHint,
+        covered: NUMBERED_CHECK_GROUND,
         pageFailed: countChecks({
           ...model,
           checks: pageChecks,
