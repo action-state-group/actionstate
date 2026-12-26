@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -161,4 +162,52 @@ func TestReadVerifiesTheFileAndReadsOnlyWhatItCarries(t *testing.T) {
 		read[c.Name] = true
 	}
 	assert.True(t, read["keep-copy"])
+}
+
+// The payment check vectors' own offer and legs: a leg of another terms leg,
+// a superseded one and a refused one are not the payment's.
+func TestOnlyTheLegsThePaymentCheckReadsAreThePayments(t *testing.T) {
+	var vectors struct {
+		Payment []struct {
+			Name  string `json:"name"`
+			Input struct {
+				Offer       json.RawMessage   `json:"offer"`
+				OfferDigest string            `json:"offer_digest"`
+				AcceptorKey string            `json:"acceptor_key"`
+				Row         string            `json:"row"`
+				Legs        []json.RawMessage `json:"legs"`
+			} `json:"input"`
+		} `json:"payment"`
+	}
+	data, err := os.ReadFile("../../../testdata/deal-v1/payment/vectors.json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &vectors))
+	seen := 0
+	for _, c := range vectors.Payment {
+		if c.Name != "other-terms-leg-superseding-short-payment-fails" && c.Name != "superseded-and-other-terms-passed-over" {
+			continue
+		}
+		seen++
+		in := xdealv1.PaymentInput{Offer: c.Input.Offer, OfferDigest: c.Input.OfferDigest, AcceptorKey: c.Input.AcceptorKey, Row: c.Input.Row}
+		var entries []entry
+		for _, leg := range c.Input.Legs {
+			in.Legs = append(in.Legs, leg)
+			read, err := xdealv1.VerifyBook(leg)
+			require.NoError(t, err)
+			entries = append(entries, entry{rec: read.Record, digest: read.Digest})
+		}
+		res, err := xdealv1.PaymentCheck(in)
+		require.NoError(t, err)
+		markUnread(in, entries)
+		unread := 0
+		for _, e := range entries {
+			assert.Equal(t, !slices.Contains(res.CheckedOver, e.digest), e.unread, c.Name)
+			if e.unread {
+				unread++
+			}
+		}
+		assert.Positive(t, unread, c.Name)
+		assert.Less(t, unread, len(entries), c.Name)
+	}
+	assert.Equal(t, 2, seen)
 }

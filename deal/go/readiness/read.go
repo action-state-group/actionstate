@@ -100,14 +100,22 @@ func Read(report, ext []byte) (Facts, error) {
 		if acceptor == offerKey {
 			acceptor = *agreement.CounterpartyKey.V
 		}
-		if res, err := xdealv1.PaymentCheck(xdealv1.PaymentInput{Offer: x.Book.Offer, OfferDigest: offerDigest,
-			AcceptorKey: acceptor, Row: ids[0], Legs: legs}); err == nil {
-			for i := range entries {
-				entries[i].unread = !slices.Contains(res.CheckedOver, entries[i].digest)
-			}
-		}
+		markUnread(xdealv1.PaymentInput{Offer: x.Book.Offer, OfferDigest: offerDigest,
+			AcceptorKey: acceptor, Row: ids[0], Legs: legs}, entries)
 	}
 	return factsOf(agreement, rows, entries), nil
+}
+
+// markUnread marks every entry the payment check did not run over, when it
+// can run; a payer leg so marked is not the payment's.
+func markUnread(in xdealv1.PaymentInput, entries []entry) {
+	res, err := xdealv1.PaymentCheck(in)
+	if err != nil {
+		return
+	}
+	for i := range entries {
+		entries[i].unread = !slices.Contains(res.CheckedOver, entries[i].digest)
+	}
 }
 
 // legStatus is the settlement status a verified book pair's Capsule states.
