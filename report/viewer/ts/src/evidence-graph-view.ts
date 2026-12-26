@@ -1064,7 +1064,8 @@ async function ruleReportFirstScreen(
   const headline =
     plain === undefined || input.qualifier === undefined
       ? plain
-      : `${input.qualifier} ${plain}`;
+      : // What names the judge leaves the sentence in lower case (#3497).
+        `${input.qualifier} ${plain.charAt(0).toLowerCase()}${plain.slice(1)}`;
   const generated = new Date(result.generatedAt);
   const failed = input.failed || totals.failed > 0;
   return {

@@ -8,3 +8,4 @@
 - A withheld record reads "Record k of n · id: content withheld", and the set's case list is headed "The case list" where its link lands.
 - With every record of a number withheld its button reads "Show 7 records behind 6 checks not met", and a withheld record is numbered by its place in the whole list.
 - The out-of-scope list's button reads "… behind N checks out of scope" where every record it cites is withheld.
+- The first screen's headline says every state in one sentence ("Of 190 rule checks: 26 not met, 2 could not be decided, 162 met."), its limit, evidence and date lines are reworded, and a claim's assurance line reads "evidence status, as the producer sealed it: …".

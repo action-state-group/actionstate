@@ -6,6 +6,7 @@
 
 import { CORE_STRIP_CSS } from "./core-strip.js";
 import { firstScreenWord as word } from "./first-screen-wording.js";
+import { tallySentence } from "./tally-sentence.js";
 import { copyTile } from "./technical-details-tree.js";
 import { trustSeal, type TrustGlyphState } from "./trust-glyph.js";
 
@@ -78,25 +79,35 @@ export function stripTiles(root: ParentNode): FirstScreenTile[] {
   );
 }
 
-/** "26 of 190 rule checks were not met.", or the met count with none not met. */
+/** The headline's states, in the order it says them: not met first. */
+const HEADLINE_PARTS = [
+  ["not-met", "not_met"],
+  ["undecided", "not_evaluable"],
+  ["out-of-scope", "out_of_scope"],
+  ["met", "met"],
+] as const;
+
+/**
+ * "Of 190 rule checks: 26 not met, 2 could not be decided, 162 met.": the form
+ * ruled for a set (#3497), over the strip's own tiles.
+ */
 export function ruleHeadline(
   tiles: readonly FirstScreenTile[],
 ): string | undefined {
   const num = (text: string): number => Number(text.replace(/[,\s]/gu, ""));
-  const total = tiles.reduce((sum, t) => sum + num(t.value), 0);
   const of = (bucket: string): number =>
     tiles
       .filter((t) => t.bucket === bucket)
       .reduce((sum, t) => sum + num(t.value), 0);
-  if (!Number.isFinite(total) || total === 0) return undefined;
-  const notMet = of("not_met");
-  const n = notMet > 0 ? notMet : of("met");
-  return word(notMet > 0 ? "headline.not-met" : "headline.met", {
-    n: n.toLocaleString("en-US"),
-    total: total.toLocaleString("en-US"),
-    checks: total === 1 ? "check" : "checks",
-    were: n === 1 ? "was" : "were",
-  });
+  return tallySentence(
+    HEADLINE_PARTS.map(([key, bucket]) => [key, of(bucket)] as const),
+    {
+      one: (key) => word(`headline.one.${key}`),
+      all: (total) => word("headline.all", { total }),
+      of: (total) => word("headline.of", { total }),
+      part: (key, n) => word(`headline.part.${key}`, { n }),
+    },
+  );
 }
 
 export function renderFirstScreen(

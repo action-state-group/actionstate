@@ -27,7 +27,7 @@ import {
 
 const model: FirstScreenModel = {
   subject: "rules · v1",
-  headline: "1 of 2 rule checks was not met.",
+  headline: "Of 2 rule checks: 1 not met, 1 met.",
   limits: [
     { kind: "missing", text: "witness" },
     { kind: "not-run", text: "judge" },
@@ -79,19 +79,43 @@ describe("the first screen's drawing (actionstate#3307)", () => {
     ).toBeUndefined();
   });
 
-  it("fills the headline from the tiles", () => {
+  it("fills the headline from the tiles, every state in one sentence (#3307)", () => {
     const tile = (bucket: string, value: string) => ({
       bucket,
       value,
       label: bucket,
     });
-    expect(ruleHeadline([tile("met", "164"), tile("not_met", "26")])).toBe(
-      "26 of 190 rule checks were not met.",
+    const said = (...tiles: [string, string][]): string | undefined =>
+      ruleHeadline(tiles.map(([bucket, value]) => tile(bucket, value)));
+    expect(
+      said(["met", "1,162"], ["not_met", "26"], ["not_evaluable", "2"]),
+    ).toBe(
+      "Of 1,190 rule checks: 26 not met, 2 could not be decided, 1,162 met.",
     );
-    expect(ruleHeadline([tile("met", "1"), tile("not_met", "0")])).toBe(
-      "1 of 1 rule check was met.",
+    // A state with none is left out; a recomputed row's second tile adds up.
+    expect(
+      said(
+        ["met", "3"],
+        ["not_met", "0"],
+        ["not_evaluable", "1"],
+        ["not_evaluable", "1"],
+        ["out_of_scope", "1"],
+      ),
+    ).toBe(
+      "Of 6 rule checks: 2 could not be decided, 1 out of scope, 3 met.",
     );
-    expect(ruleHeadline([])).toBeUndefined();
+    expect(said(["met", "190"], ["not_met", "0"])).toBe(
+      "All 190 rule checks were met.",
+    );
+    expect(said(["met", "1"], ["not_met", "0"])).toBe(
+      "The one rule check was met.",
+    );
+    expect(said(["not_met", "1"])).toBe("The one rule check was not met.");
+    expect(said(["not_evaluable", "1"])).toBe(
+      "The one rule check could not be decided.",
+    );
+    expect(said(["met", "0"])).toBeUndefined();
+    expect(said()).toBeUndefined();
   });
 });
 
@@ -496,7 +520,7 @@ describe("a rule report's page (actionstate#3307)", () => {
       records[1]!["key_id"] = TEST_KEYS.b;
     });
     expect(said(root)).toBe(
-      "These records are signed by 2 keys; this page cannot tell whether they belong to different parties. No outside witness registered them.",
+      "These records are signed by 2 keys; this page cannot tell whether they belong to different parties. This file carries no outside witness's receipt.",
     );
   });
 
@@ -616,7 +640,7 @@ describe("a rule report's page (actionstate#3307)", () => {
       data("eu-case-set-week.options.json"),
     );
     expect(root.querySelector(".cv-first-headline")!.textContent).toMatch(
-      /^Mock judge: [\d,]+ of [\d,]+ rule checks/u,
+      /^Mock judge: (of [\d,]+ rule checks:|all [\d,]+ rule checks were met)/u,
     );
   });
 });
