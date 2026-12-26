@@ -93,7 +93,7 @@ digests.
   `thread_opened`, `sale_unpost`, `counterparty_profile`, `disclosure`, and a journey record
   sealed before any offer.
 
-A journey record (`message`, `claim`, `evidence`, `detail_change`, `agent_move`) and a journal
+A journey record (`message`, `sent_message`, `claim`, `evidence`, `detail_change`, `agent_move`) and a journal
 `ask` or `answer` cannot show on their own which case they are: the sealer knows whether the
 offer exists and whether the ask is of an admission. `xdealv1.CheckSealed` takes that context
 (`SealContext`) and applies the rule; `xdealv1.Check` admits either.
@@ -581,7 +581,7 @@ the digest could try each likely content against it.
   one (`report.checkReceiptBundle`), whatever a verifier says of the member.
 - `xdealv1.CheckAuthorizations` refuses a journal in which two records share a nonce or a
   `verbatim_commitment`.
-- A record sent whole (an offer, a decline, a cancellation; section 7) is exempt. Its content
+- A record sent whole (an offer, a sent message, a decline, a cancellation; section 7) is exempt. Its content
   leaves with it, so its digest tells nobody anything the record does not.
 - The citation stays a plain digest ref, and the lookup in the holder's journal is unchanged, as
   with `reason_commitment`.

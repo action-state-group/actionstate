@@ -256,6 +256,11 @@ def _check_rows(tr):
                 raise bad("record", f"row {row['id']} hangs on {d['after']}, which is not named")
 
 
+def _check_messages(m):
+    if m is not None and m["sent"] is None and m["seen"] is None:
+        raise bad("record", "messages names at least one message")
+
+
 def check_body(rec):
     blk, body = rec[PROFILE], rec["body"]
     t = blk["record_type"]
@@ -263,7 +268,11 @@ def check_body(rec):
         _check_witnesses(body["witnesses"])
         _check_forums(body["adjudicator"], body["forums"])
         _check_rows(body["terms_rows"])
+        if "messages" in body and not body.get("conversation"):
+            raise bad("record", "an offer that names messages carries their conversation")
+        _check_messages(body.get("messages"))
     elif t == "agree":
+        _check_messages(body.get("messages"))
         _check_witnesses(body.get("witnesses"))
         if body["kind"] == "agreement":
             _check_forums(body["adjudicator"], body["forums"])
@@ -316,6 +325,8 @@ def stage_record(rec):
     else:
         if seq != 0 or any(k in blk for k in ("prev", "agreement_ref", "seen")):
             raise bad("record", "a journal record carries no seq, prev, agreement_ref or seen, so a record sent whole shows no place in the journal")
+        if t == "sent_message" and any(k in blk for k in ("refs", "marks", "counterparty")):
+            raise bad("record", "a sent message carries no refs, marks or counterparty fingerprint: it cites only previous and seen")
         if t == "propose" and "refs" in blk:
             raise bad("record", "an offer, sent whole, carries no refs: it cites only through counter_to")
         if t == "agree" and any(k in blk for k in ("refs", "marks", "counterparty")):

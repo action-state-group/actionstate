@@ -65,14 +65,16 @@ type OfferContext struct {
 
 // VerifySent checks a sent pair on its own (§3.5, "How a third party checks
 // a declined buyer's copy"): the Capsule verifies and its signature is the
-// key_id's; it is a standalone sent Capsule (action_id "<deal_id>/sent",
-// fyi, no references, no evidence_record_header); its agent_input_digest is
-// SHA-256 over the JCS bytes of agent_input; and agent_input is a v1 propose,
-// decline or cancellation that passes Check and whose deal_id is the
-// action_id's. Given the offer, a decline must cite its record digest and be
-// signed by the key the offer was sent to, and a cancellation must cite it
-// and be signed by the offer's signer. Only an offer's Capsule may carry a
-// settlement member, and then it is exactly the offer's TermsLeg (§6.3).
+// key_id's; it is a standalone sent Capsule (action_id "<deal_id>/sent", or
+// "<conversation>/sent" for a sent_message; fyi, no references, no
+// evidence_record_header); its agent_input_digest is SHA-256 over the JCS
+// bytes of agent_input; and agent_input is a v1 propose, sent_message,
+// decline or cancellation that passes Check and whose deal_id, or
+// conversation, is the action_id's. Given the offer, a decline must cite its
+// record digest and be signed by the key the offer was sent to, and a
+// cancellation must cite it and be signed by the offer's signer. Only an
+// offer's Capsule may carry a settlement member, and then it is exactly the
+// offer's TermsLeg (§6.3).
 func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 	bad := func(format string, args ...any) (Sent, error) {
 		return Sent{}, stageErr(StageSent, format, args...)
