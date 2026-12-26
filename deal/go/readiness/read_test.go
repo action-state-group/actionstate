@@ -101,6 +101,17 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 		assert.Equal(t, []string{want}, gets, reason)
 	}
 	assert.True(t, bare.Unwritten["cancellation_date"])
+	assert.Contains(t, bare.Why["expected_date_or_address"], "states no delivery date or address")
+	assert.Contains(t, bare.Why["purchase_description"], "seals no request of yours")
+	sealedRequest := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer, Intent: &xdealv1.Ref{}}, nil, nil)
+	sealedRequest.Rails = []string{"card"}
+	pack13, err := Embedded()
+	require.NoError(t, err)
+	var says []string
+	for _, r := range Evaluate(pack13, sealedRequest, "13.1", "cardholder").Rows {
+		says = append(says, r.Say)
+	}
+	assert.Contains(t, says, SayNotOpened)
 	assert.Equal(t, Unseen, bare.Held["credit_due"], "no key names the seller")
 	key := strings.Repeat("ab", 32)
 	named := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer, CounterpartyKey: xdealv1.Some(key)}, nil, nil)

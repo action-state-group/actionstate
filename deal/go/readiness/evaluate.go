@@ -39,6 +39,8 @@ type Facts struct {
 	// Unwritten are unseen facts whose field exists and that nothing writes
 	// into a deal yet.
 	Unwritten map[string]bool
+	// Why says in its own words why an unseen fact cannot be held here.
+	Why map[string]string
 	// CancelReached is a cancel request that reached the seller or that the
 	// seller answered.
 	CancelReached bool
@@ -110,7 +112,7 @@ const (
 	SayDoesNotApply = "does not apply to this payment"
 	SayNoMethod     = "payment method not recorded; it is noted when the payment is recorded"
 	SayUnwritten    = "nothing can add it to this record yet"
-	SayNotOpened    = "your own words are sealed in this file and cannot be read yet"
+	SayNotOpened    = "your request is sealed in this file and cannot be read yet"
 	SayNotHeld      = "not in this file"
 	SayUnseen       = "this record has no field for it yet"
 	SayNoAuth       = "authentication result: not available in this flow"
@@ -319,6 +321,9 @@ func answerRow(row Row, f Facts) (verdict, say string) {
 		// The words exist; nothing here can read them.
 		return NotEvaluable, SayNotOpened
 	case Unseen:
+		if why := f.Why[row.Check]; why != "" {
+			return NotEvaluable, why
+		}
 		if f.Unwritten[row.Check] {
 			return NotEvaluable, SayUnwritten
 		}

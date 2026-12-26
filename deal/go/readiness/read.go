@@ -199,7 +199,7 @@ const referenceGet = "the refund's reference from your payment provider, and rec
 // factsOf is the field table Sherlock accepted (actionstate#3420,
 // issuecomment-8084475558): where it is not plain, a fact is not held.
 func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) Facts {
-	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}, Unwritten: map[string]bool{}}
+	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}, Unwritten: map[string]bool{}, Why: map[string]string{}}
 	// Nothing a deal file carries can hold these today: each is a gap in the
 	// format (a statement says a row and met or not, no words; a carrier's
 	// confirmation and an authentication result have no record). The two
@@ -210,8 +210,12 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		f.Held[fact] = Unseen
 	}
 	// The buyer's request is committed by the agreement, never opened here.
-	if agreement.Intent != nil {
-		f.Held["item_description"], f.Held["purchase_description"] = NotOpened, NotOpened
+	for _, fact := range []string{"item_description", "purchase_description"} {
+		if agreement.Intent != nil {
+			f.Held[fact] = NotOpened
+		} else {
+			f.Why[fact] = "your agreement seals no request of yours, and nothing can add one after agreement"
+		}
 	}
 	delivery := map[string]bool{}
 	for _, r := range rows {
@@ -374,6 +378,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	// The offer is what both sides signed: a date or address it does not
 	// state cannot be added to this deal.
 	if f.Held["expected_date_or_address"] != Held {
+		f.Why["expected_date_or_address"] = "the agreed offer states no delivery date or address, and nothing can add one after agreement"
 		f.Held["expected_date_or_address"] = Unseen
 	}
 	// A receipt is a statement on a delivery row: an offer without one has

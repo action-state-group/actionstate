@@ -183,7 +183,7 @@
      ]
     ],
     "say": {
-     "purchase_description": "your own words are sealed in this file and cannot be read yet"
+     "purchase_description": "your request is sealed in this file and cannot be read yet"
     }
    }
   },
@@ -923,7 +923,7 @@
      ]
     ],
     "say": {
-     "item_description": "your own words are sealed in this file and cannot be read yet"
+     "item_description": "your request is sealed in this file and cannot be read yet"
     }
    }
   },
@@ -1265,7 +1265,7 @@
      ]
     ],
     "say": {
-     "purchase_description": "your own words are sealed in this file and cannot be read yet"
+     "purchase_description": "your request is sealed in this file and cannot be read yet"
     }
    }
   },
