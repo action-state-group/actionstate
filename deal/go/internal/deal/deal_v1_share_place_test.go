@@ -26,8 +26,13 @@ func offerWithPlace(place string) func(string) string {
 // opening, so each holds the place as a value of its own.
 func placeDeal(t *testing.T) *handshakeV1 {
 	t.Helper()
+	return placeDealOffering(t, offerWithPlace(agreedPlace))
+}
+
+func placeDealOffering(t *testing.T, offer func(key string) string) *handshakeV1 {
+	t.Helper()
 	usePluginVerify(t)
-	h := agreedBoth(t, offerWithPlace(agreedPlace))
+	h := agreedBoth(t, offer)
 	h.buyer.act(t)
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
 	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
@@ -106,4 +111,28 @@ func TestOnlyTheAgreedOffersOwnPlaceIsReadPast(t *testing.T) {
 
 		assert.Equal(t, string(file), string(v1WithoutAgreedPlace(file, xdealv1.ReportBook{})), "no agreement, nothing read past")
 	})
+}
+
+// The exemption is the counterparty's alone. The adjudicator's copy carries no
+// offer, and is written as before.
+func TestTheAdjudicatorsCopyCarriesNoOfferPlace(t *testing.T) {
+	h := placeDealOffering(t, func(key string) string {
+		return strings.Replace(disputeOffer(key, "auto:twin"), `"terms": {`, `"terms": {"place": "`+agreedPlace+`",`, 1)
+	})
+	path := filepath.Join(t.TempDir(), "copy.json")
+	dealRun(t, "report", "--deal", h.dealID, "--share", "adjudicator", "--to", "the reader", "--bundle", path)
+	assert.NotContains(t, string(mustRead(t, path)), agreedPlace)
+}
+
+// A second place the holder keeps in their own journal still refuses a copy
+// that would carry it, though the agreed offer's place no longer does.
+func TestAnotherPlaceOfTheHoldersStillRefusesTheCounterpartyCopy(t *testing.T) {
+	h := placeDealOffering(t, func(key string) string {
+		return strings.Replace(offerTo(key), `"terms": {`, `"terms": {"place": "`+agreedPlace+`", "conditions": {"pickup_note": "or Juniper Court"},`, 1)
+	})
+	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"share_contact","disclosing_to":"counterparty","description":"tell the shop where","disclosing":["pickup_location"]}`))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "ok", "--shown-card", shownCard(t, check["card"].(string)))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "disclosure", "--input", writeJSON(t, `{"fields":[{"class":"pickup_location","value":"Juniper Court"}]}`))
+	out, err := invoke(t, "", shareArgs(h.dealID, "counterparty", filepath.Join(t.TempDir(), "copy.json"))...)
+	assert.ErrorContains(t, err, "would carry a private value", out)
 }
