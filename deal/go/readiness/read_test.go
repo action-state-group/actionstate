@@ -6,7 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -16,7 +18,7 @@ import (
 )
 
 func sealed(role, digest string, body xdealv1.Body) entry {
-	return entry{rec: xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest: digest, role: role, status: "settled"}
+	return entry{rec: xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest: digest, role: role, status: "settled", reference: "r0"}
 }
 
 var deliveryRows = []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, Due: xdealv1.Date{At: "2026-12-05T00:00:00Z"}}}
@@ -28,7 +30,7 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	answer := func(names xdealv1.StatementNames, a string) *xdealv1.StatementBody {
 		return &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}, Names: &names, Answer: a}
 	}
-	f := factsOf(&xdealv1.AgreeBody{Intent: &xdealv1.Ref{}}, deliveryRows, []entry{
+	f := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer, Intent: &xdealv1.Ref{}}, deliveryRows, []entry{
 		sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"}),
 		sealed(seller, "refund", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Reverses: &xdealv1.Ref{}}),
 		sealed(seller, "ship", &xdealv1.PerformBody{Act: "delivery", Carrier: "Post", Tracking: "T1"}),
@@ -45,10 +47,15 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	}
 	assert.Equal(t, []string{"card"}, f.Rails, "a refund leg's rail is not the payment's")
 	assert.True(t, f.CancelReached, "the seller answered the cancel request")
-	assert.Equal(t, Absent, f.Held["delivery_proof"])
-	assert.Equal(t, "the seller states carrier Post and tracking T1; not confirmed by the carrier", f.Notes["delivery_proof"])
-	assert.Equal(t, "as the buyer states it: carrier Post and tracking R1", f.Notes["return_details"])
-	assert.Equal(t, "the seller answered: ship met", f.Notes["attempt_to_resolve"])
+	assert.Equal(t, Unseen, f.Held["delivery_proof"])
+	for _, note := range f.Notes {
+		for _, typed := range []string{"Post", "T1", "R1"} {
+			assert.NotContains(t, note, typed, "an answer repeats nothing a side typed")
+		}
+	}
+	assert.Equal(t, "as the seller's record states carrier and tracking; "+notByCarrier, f.Notes["delivery_proof"])
+	assert.Equal(t, "as your own record states carrier and tracking; "+notByCarrier, f.Notes["return_details"])
+	assert.Equal(t, "as the seller's record answers it: met", f.Notes["attempt_to_resolve"])
 	assert.Equal(t, NotOpened, f.Held["item_description"])
 	assert.Equal(t, Unseen, f.Held["participation_denied"])
 
@@ -62,9 +69,53 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 		sealed(seller, "cancel", cancel),
 	})
 	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_made", "return_details", "date_received",
-		"claim_answered", "credit_issued", "credit_due", "item_description"} {
-		assert.Equal(t, Absent, swapped.Held[fact], fact)
+		"claim_answered", "credit_issued", "credit_due"} {
+		want := Absent
+		switch fact {
+		case "attempt_to_resolve", "cancellation_date", "return_details", "claim_answered":
+			want = Unseen // no command writes it yet
+		}
+		assert.Equal(t, want, swapped.Held[fact], fact)
 	}
+	// Nothing a deal file carries holds these.
+	for _, fact := range []string{"item_not_received", "problem_described", "item_description", "purchase_description"} {
+		assert.Equal(t, Unseen, swapped.Held[fact], fact)
+	}
+	// A date the offer does not state, and a receipt with no delivery row to
+	// say it on, have no place in this deal.
+	bare := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil, nil)
+	assert.Equal(t, Unseen, bare.Held["expected_date_or_address"])
+	assert.Equal(t, Unseen, bare.Held["date_received"])
+	assert.Equal(t, "your own record of the day it arrived", bare.Gets["date_received"])
+	// Only a cancelled order may never have arrived (13.7).
+	pack, err := Embedded()
+	require.NoError(t, err)
+	bare.Rails = []string{"card"}
+	for reason, want := range map[string]string{"13.3": "your own record of the day it arrived", "13.7": "your own record of the day it arrived, " + neverArrived} {
+		var gets []string
+		for _, r := range Evaluate(pack, bare, reason, "cardholder").Rows {
+			if strings.HasPrefix(r.Get, "your own record of the day") {
+				gets = append(gets, r.Get)
+			}
+		}
+		assert.Equal(t, []string{want}, gets, reason)
+	}
+	assert.True(t, bare.Unwritten["cancellation_date"])
+	assert.Contains(t, bare.Why["expected_date_or_address"], "states no delivery date or address")
+	assert.Contains(t, bare.Why["purchase_description"], "seals no request of yours")
+	sealedRequest := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer, Intent: &xdealv1.Ref{}}, nil, nil)
+	sealedRequest.Rails = []string{"card"}
+	pack13, err := Embedded()
+	require.NoError(t, err)
+	var says []string
+	for _, r := range Evaluate(pack13, sealedRequest, "13.1", "cardholder").Rows {
+		says = append(says, r.Say)
+	}
+	assert.Contains(t, says, SayNotOpened)
+	assert.Equal(t, Unseen, bare.Held["credit_due"], "no key names the seller")
+	key := strings.Repeat("ab", 32)
+	named := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer, CounterpartyKey: xdealv1.Some(key)}, nil, nil)
+	assert.Equal(t, Absent, named.Held["credit_due"])
 }
 
 func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
@@ -74,7 +125,7 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 		sealed(seller, "cancel-answer", &xdealv1.StatementBody{
 			Names: &xdealv1.StatementNames{CancelRequest: &xdealv1.Ref{Digest: "nobody's"}}, Answer: "accepted"}),
 	})
-	assert.Equal(t, Absent, f.Held["attempt_to_resolve"])
+	assert.Equal(t, Unseen, f.Held["attempt_to_resolve"])
 	assert.Equal(t, Absent, f.Held["credit_due"], "an answer to a request the file does not hold")
 	assert.False(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})}).CancelReached,
 		"a request with no sign it reached the seller")
@@ -87,7 +138,7 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 	f = factsOf(&xdealv1.AgreeBody{}, nil, []entry{
 		sealed(buyer, "claim", &xdealv1.DisputeBody{Kind: "dispute", ReachedBy: "deal_channel"}),
 	})
-	assert.Equal(t, "no answer recorded", f.Notes["attempt_to_resolve"])
+	assert.Equal(t, "as the buyer's record of the claim states; no answer recorded", f.Notes["attempt_to_resolve"])
 }
 
 func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
@@ -134,10 +185,16 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 }
 
 func TestReadTakesALegsStatusFromItsCapsule(t *testing.T) {
-	status, err := legStatus([]byte(`{"record":{"settlement":{"status":"pending"}}}`))
+	status, reference, err := legStatus([]byte(`{"record":{"settlement":{"status":"pending","payment_ref":{"value":"you are eligible"}}}}`))
+	assert.Equal(t, referenceNotShown, reference, "words are not printed as a reference")
+	for in, want := range map[string]string{"": "", "order-0001": "order-0001", "eligible-1": referenceNotShown, "win-2": referenceNotShown, "REFUNDABC": referenceNotShown} {
+		_, got, err := legStatus([]byte(`{"record":{"settlement":{"payment_ref":{"value":"` + in + `"}}}}`))
+		require.NoError(t, err)
+		assert.Equal(t, want, got, in)
+	}
 	require.NoError(t, err)
 	assert.Equal(t, "pending", status)
-	_, err = legStatus([]byte(`{`))
+	_, _, err = legStatus([]byte(`{`))
 	assert.Error(t, err)
 }
 
@@ -167,7 +224,13 @@ func TestReadVerifiesTheFileAndReadsOnlyWhatItCarries(t *testing.T) {
 		require.NoError(t, err, c.Name)
 		assert.Equal(t, f, again, c.Name)
 		assert.Equal(t, Unseen, f.Held["participation_denied"], c.Name)
-		assert.Equal(t, Absent, f.Held["delivery_proof"], c.Name)
+		assert.Equal(t, Unseen, f.Held["delivery_proof"], c.Name)
+		if c.Name == "adjudicator-copy" {
+			assert.Contains(t, f.Why["expected_date_or_address"], "does not carry the agreed offer")
+			for _, note := range f.Notes {
+				assert.NotContains(t, note, "has no delivery row")
+			}
+		}
 		read[c.Name] = true
 	}
 	assert.True(t, read["keep-copy"])
@@ -219,4 +282,102 @@ func TestOnlyTheLegsThePaymentCheckReadsAreThePayments(t *testing.T) {
 		assert.Less(t, unread, len(entries), c.Name)
 	}
 	assert.Equal(t, 2, seen)
+}
+
+// What the other side's other agreement book holds is read like any record.
+func TestTheOtherSidesSecondBookIsRead(t *testing.T) {
+	var vectors struct {
+		Cases []struct {
+			Extension json.RawMessage `json:"extension"`
+		} `json:"cases"`
+	}
+	data, err := os.ReadFile("../../../testdata/deal-v1/report-bundle/vectors.json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &vectors))
+	moved := 0
+	for _, c := range vectors.Cases {
+		var x xdealv1.ReportBundle
+		if json.Unmarshal(c.Extension, &x) != nil {
+			continue // a vector refused for its shape
+		}
+		book := x.Book
+		want, err := FromBook(book)
+		if err != nil || len(book.ReliedOn) == 0 {
+			continue
+		}
+		bare := book
+		bare.ReliedOn = map[string]json.RawMessage{}
+		without, err := FromBook(bare)
+		require.NoError(t, err)
+		bare.ReceivedOther = []xdealv1.ReportReceived{{Records: book.ReliedOn}}
+		got, err := FromBook(bare)
+		require.NoError(t, err)
+		assert.Equal(t, want.Held, got.Held)
+		assert.Equal(t, want.Rails, got.Rails)
+		assert.Equal(t, want.PaidAt, got.PaidAt)
+		if !reflect.DeepEqual(want, without) {
+			moved++
+		}
+	}
+	assert.Positive(t, moved, "no vector's records state a fact, so this shows nothing")
+}
+
+// A settled refund with no reference is missing, and says how to make it
+// whole; one with a reference, then or later, is held.
+func TestASettledRefundNeedsItsReference(t *testing.T) {
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
+	leg := func(digest, reference string) entry {
+		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}})
+		e.reference = reference
+		return e
+	}
+	bare := factsOf(agreement, nil, []entry{leg("a", "")})
+	assert.Equal(t, Absent, bare.Held["credit_issued"])
+	assert.Equal(t, "your own record says it settled, with no payment reference, so nothing shows the refund itself", bare.Notes["credit_issued"])
+	assert.Equal(t, referenceGet, bare.Gets["credit_issued"])
+	bare.Rails = []string{"card"}
+	pack, err := Embedded()
+	require.NoError(t, err)
+	got := Evaluate(pack, bare, "13.6", "merchant")
+	assert.Equal(t, Missing, got.State)
+	assert.Equal(t, referenceGet, got.Rows[0].Get)
+	assert.Equal(t, bare.Notes["credit_issued"], got.Rows[0].Say)
+	for _, entries := range [][]entry{{leg("a", ""), leg("b", "r1")}, {leg("b", "r1"), leg("a", "")}} {
+		f := factsOf(agreement, nil, entries)
+		assert.Equal(t, Held, f.Held["credit_issued"])
+		assert.Empty(t, f.Gets)
+		assert.Contains(t, f.Notes["credit_issued"], "(reference: r1)")
+	}
+}
+
+// 13.7 takes either day: the one it arrived, or the one the offer says it was
+// due. Neither is not enough.
+func TestACancelledOrderTakesTheExpectedOrTheReceivedDay(t *testing.T) {
+	pack, err := Embedded()
+	require.NoError(t, err)
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}
+	undated := []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery}}
+	got := sealed(xdealv1.RoleBuyer, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}})
+	row := func(f Facts) RowAnswer {
+		f.Rails = []string{"card"}
+		for _, r := range Evaluate(pack, f, "13.7", "cardholder").Rows {
+			if r.ID == "r13_7_cardholder_date_received" {
+				return r
+			}
+		}
+		t.Fatal("no date row")
+		return RowAnswer{}
+	}
+	expected := row(factsOf(agreement, deliveryRows, nil))
+	assert.Equal(t, Met, expected.Verdict)
+	assert.Equal(t, SayExpectedDate, expected.Say)
+	received := row(factsOf(agreement, undated, []entry{got}))
+	assert.Equal(t, Met, received.Verdict)
+	assert.Equal(t, "as your own record states", received.Say)
+	assert.NotEqual(t, Met, row(factsOf(agreement, undated, nil)).Verdict)
+	relative := []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, Due: xdealv1.Date{After: "shipment"}}}
+	assert.NotEqual(t, Met, row(factsOf(agreement, relative, nil)).Verdict, "nothing shipped, so no day yet")
+	span := factsOf(agreement, relative, nil)
+	assert.Equal(t, Unseen, span.Held["expected_date_or_address"])
+	assert.Contains(t, span.Why["expected_date_or_address"], "states the date as a time after an event")
 }

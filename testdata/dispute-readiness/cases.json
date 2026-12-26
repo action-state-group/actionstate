@@ -163,7 +163,7 @@
      "card"
     ],
     "held": {
-     "item_not_received": 0,
+     "item_not_received": 3,
      "expected_date_or_address": 1,
      "purchase_description": 2,
      "attempt_to_resolve": 1
@@ -171,7 +171,7 @@
     "PaidAt": "2026-12-01T00:00:00Z"
    },
    "want": {
-    "state": "missing",
+    "state": "not_evaluable",
     "missing": [
      [
       "item_not_received",
@@ -183,7 +183,7 @@
      ]
     ],
     "say": {
-     "purchase_description": "held on the device, not opened in this file"
+     "purchase_description": "your request is sealed in this file and cannot be read yet"
     }
    }
   },
@@ -204,7 +204,8 @@
    "want": {
     "state": "ready",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.1 merchant: refunded without credit_issued",
@@ -232,7 +233,8 @@
       "11.11.2.6"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.1 merchant: ready, received",
@@ -280,7 +282,8 @@
       "11.11.2.6"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.1 merchant: nothing to answer with",
@@ -308,7 +311,8 @@
       "11.11.2.6"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.3 merchant: ready, refunded",
@@ -328,7 +332,8 @@
    "want": {
     "state": "ready",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.3 merchant: refunded without credit_issued",
@@ -361,7 +366,8 @@
       "11.11.4.6"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.3 merchant: ready, as described",
@@ -474,7 +480,8 @@
       "11.11.4.6"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.7 merchant: ready, refunded",
@@ -894,7 +901,7 @@
      "card"
     ],
     "held": {
-     "problem_described": 0,
+     "problem_described": 3,
      "date_received": 1,
      "item_description": 2,
      "attempt_to_resolve": 1,
@@ -904,7 +911,7 @@
     "PaidAt": "2026-12-01T00:00:00Z"
    },
    "want": {
-    "state": "missing",
+    "state": "not_evaluable",
     "missing": [
      [
       "problem_described",
@@ -916,7 +923,7 @@
      ]
     ],
     "say": {
-     "item_description": "held on the device, not opened in this file"
+     "item_description": "your request is sealed in this file and cannot be read yet"
     }
    }
   },
@@ -1037,6 +1044,30 @@
      "attempt_to_resolve": 1
     },
     "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 cardholder: it never arrived: the expected day is the date",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "return_details": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "ExpectedDate": true
    },
    "want": {
     "state": "ready",
@@ -1226,7 +1257,7 @@
     "PaidAt": "2026-12-01T00:00:00Z"
    },
    "want": {
-    "state": "missing",
+    "state": "not_evaluable",
     "missing": [
      [
       "purchase_description",
@@ -1234,7 +1265,7 @@
      ]
     ],
     "say": {
-     "purchase_description": "held on the device, not opened in this file"
+     "purchase_description": "your request is sealed in this file and cannot be read yet"
     }
    }
   },

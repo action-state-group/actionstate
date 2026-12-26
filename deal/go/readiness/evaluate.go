@@ -33,9 +33,19 @@ type Facts struct {
 	// Notes is what a row says beside its verdict: whose statement a fact is,
 	// what the file holds instead, or how a claim was answered.
 	Notes map[string]string
+	// Gets are what to get for a fact the file is short of in its own way,
+	// by fact name; its note then says how.
+	Gets map[string]string
+	// Unwritten are unseen facts whose field exists and that nothing writes
+	// into a deal yet.
+	Unwritten map[string]bool
+	// Why says in its own words why an unseen fact cannot be held here.
+	Why map[string]string
 	// CancelReached is a cancel request that reached the seller or that the
 	// seller answered.
 	CancelReached bool
+	// ExpectedDate is a day the agreed offer states the delivery was due.
+	ExpectedDate bool
 	// PaidAt is when the disputed payment was made; zero when unknown.
 	PaidAt time.Time
 	// Authentication is the cardholder authentication result the flow gave
@@ -101,7 +111,8 @@ const (
 const (
 	SayDoesNotApply = "does not apply to this payment"
 	SayNoMethod     = "payment method not recorded; it is noted when the payment is recorded"
-	SayNotOpened    = "held on the device, not opened in this file"
+	SayUnwritten    = "nothing can add it to this record yet"
+	SayNotOpened    = "your request is sealed in this file and cannot be read yet"
 	SayNotHeld      = "not in this file"
 	SayUnseen       = "this record has no field for it yet"
 	SayNoAuth       = "authentication result: not available in this flow"
@@ -144,6 +155,8 @@ const (
 	factPurchaseDescription = "purchase_description"
 	// SayCancelAttempt is the attempt row met by a cancellation.
 	SayCancelAttempt = "the cancellation counts as the attempt"
+	// SayExpectedDate is the 13.7 date row met by the day it was due.
+	SayExpectedDate = "the agreed offer states the day it was expected"
 )
 
 // The card gate: `card` is a word the pack reads on a settle record's rail,
@@ -215,12 +228,24 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		}
 		verdict, say := answerRow(row, f)
 		if verdict != Met && row.Check == checkAttempt && f.CancelReached && slices.Contains(cancelIsAttempt, reason) {
-			verdict, say = Met, SayCancelAttempt
+			verdict, say = Met, join(SayCancelAttempt, f.Notes["cancellation_date"])
+		}
+		// 13.7 (11.11.8.5) asks the day it was expected or received.
+		if verdict != Met && row.Check == checkDateReceived && reason == reasonCancelled && f.ExpectedDate {
+			verdict, say = Met, SayExpectedDate
 		}
 		say = join(say, f.Notes[row.Check])
+		get := row.Get
+		if own, ok := f.Gets[row.Check]; ok && verdict != Met {
+			// The file says why it is short, in place of the pack's words.
+			say, get = f.Notes[row.Check], own
+			if row.Check == checkDateReceived && reason == reasonCancelled {
+				get += ", " + neverArrived
+			}
+		}
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer}
 		if verdict != Met {
-			r.Get = row.Get
+			r.Get = get
 		}
 		a.Rows = append(a.Rows, r)
 		switch {
@@ -278,6 +303,13 @@ func (a *Answer) oneOf(names []string, answers map[string]string) {
 	}
 }
 
+// A cancelled order may never have arrived: its day is then the one expected.
+const (
+	checkDateReceived = "date_received"
+	reasonCancelled   = "13.7"
+	neverArrived      = "or, if it never did, the date you expected it"
+)
+
 func answerRow(row Row, f Facts) (verdict, say string) {
 	if row.Check == checkAuthenticatedOrEarlier {
 		return authenticatedOrEarlier(row, f)
@@ -286,8 +318,15 @@ func answerRow(row Row, f Facts) (verdict, say string) {
 	case Held:
 		return Met, ""
 	case NotOpened:
-		return NotMet, SayNotOpened
+		// The words exist; nothing here can read them.
+		return NotEvaluable, SayNotOpened
 	case Unseen:
+		if why := f.Why[row.Check]; why != "" {
+			return NotEvaluable, why
+		}
+		if f.Unwritten[row.Check] {
+			return NotEvaluable, SayUnwritten
+		}
 		return NotEvaluable, SayUnseen
 	}
 	return NotMet, SayNotHeld
@@ -303,6 +342,9 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 	}
 	if f.Authentication == "" {
 		say = SayNoAuth
+	}
+	if f.Held[row.Check] == Unseen {
+		return NotEvaluable, join(say, SayUnseen)
 	}
 	purchases, identifiers := row.Limits["min_prior_purchases"], row.Limits["min_matching_identifiers"]
 	youngest, oldest := row.Limits["min_age_days"], row.Limits["max_age_days"]

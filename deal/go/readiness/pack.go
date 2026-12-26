@@ -10,6 +10,7 @@
 package readiness
 
 import (
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -73,3 +74,12 @@ func Load(data []byte) (Pack, error) {
 func (p Pack) cell(reason, side string) []Row {
 	return slices.DeleteFunc(slices.Clone(p.Rows), func(r Row) bool { return r.Reason != reason || r.Side != side })
 }
+
+// embedded is packs/dispute-readiness/compiled/compiled.json, copied here so
+// that an installed capsulectl carries the pack; a test holds them equal.
+//
+//go:embed pack.json
+var embedded []byte
+
+// Embedded is the dispute readiness pack this build carries.
+func Embedded() (Pack, error) { return Load(embedded) }

@@ -2989,6 +2989,11 @@ func dealCloseCommand() *cobra.Command {
 
 func dealReportCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "report", Short: "Report the deal in three parts (what you asked, what the agent did, anomalies); --html writes one local page. An x-deal-v1 deal's report is each row's status; --out seals it", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+		// --dispute-readiness asks the dispute readiness pack about the deal and
+		// writes nothing (deal_readiness.go).
+		if c.Flags().Changed(readinessFlag) {
+			return runReadiness(c)
+		}
 		// An x-deal-v1 deal has its own report (deal_v1_report.go), read
 		// before any of the x-deal-v0 flag rules below.
 		if v1, err := v1DealOfFlag(c); err != nil {
@@ -3276,6 +3281,7 @@ func dealReportCommand() *cobra.Command {
 	cmd.Flags().String("deal", "", dealFlagHelp)
 	cmd.Flags().String("html", "", "Write the report as one local, self-contained page to this new file")
 	cmd.Flags().String("email", "", "Write the receipt as a ready-to-send email (.eml, no sender or recipient) to this new file, for the agent host's own email tool to send")
+	addReadinessFlag(cmd)
 	cmd.Flags().String("bundle", "", "Write the deal's Evidence Bundle (for `capsulectl deal verify --bundle`) to this new file. On an x-deal-v1 deal: your deal book at the report's checkpoint, with the sealed report beside it; with --share counterparty, adjudicator or audit, a disclose act, put on record before the file is written. A shared bundle carries your deal book's records with their contents and the other side's records your report relies on, except that an adjudicator's copy carries no offer record: send the signed offer beside it. Your own copy also lists the orders a check paused, with your limits and your answers; a copy made for someone else never does")
 	cmd.Flags().String("share", dealprofile.AudienceKeep, "Who the copy is for: keep (your own copy, nothing withheld), counterparty or adjudicator (a shared copy, put on record first), or, for an x-deal-v1 deal, audit (a copy with --bundle or --out for an outside reader who is not a party: no personal detail, parties shown by key)")
 	cmd.Flags().String("to", "", "With --share: who the shared copy is for, as sealed in the disclosure record. On an x-deal-v1 adjudicator's copy it is a label for who it is for; the copy is recorded for the adjudicator key the agreement names")

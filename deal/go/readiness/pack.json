@@ -1,0 +1,431 @@
+{
+  "contract": "dispute-readiness/v1",
+  "contract_ref": "dispute-readiness@0.1.0",
+  "scope": "deal",
+  "title": "Dispute readiness, Visa card purchases",
+  "statement": "Which facts the card rules ask for does this deal's file hold, per dispute reason and side. It reports what the record holds; it does not say a rule is met or how a dispute ends. For a refund the rule asks for evidence of the credit; this pack takes a settled record with a reference as that, and nothing less. Not covered: a cardholder who no longer disputes; under 13.3 a return not tried or not arrived, or an attempted return; under 13.1 a late delivery, the seller's own cancellation date, or a dispute before the due date; under 13.6 the explanation for a credit asked over 120 days on; under 13.7 goods sent before the cancellation, timeshares and guaranteed reservations; the Europe rows; whether the bank reported an earlier purchase as fraud.",
+  "evaluator": "dispute_readiness",
+  "rows": [
+    {
+      "id": "r13_1_cardholder_item_not_received",
+      "statement": "You say what did not arrive",
+      "tier": "recomputed",
+      "check": "item_not_received",
+      "proves": [
+        "item_not_received"
+      ],
+      "reason": "13.1",
+      "side": "cardholder",
+      "rule": "11.11.2.5",
+      "rule_text": "The bank states that the goods or service did not arrive",
+      "get": "Your own words naming what did not arrive",
+      "row_digest": "ea81fcab293744cd73f94a28070134a8fa3e6827614580a182458ea5760bd094"
+    },
+    {
+      "id": "r13_1_cardholder_expected_date_or_address",
+      "statement": "The file says when or where it was due",
+      "tier": "recomputed",
+      "check": "expected_date_or_address",
+      "proves": [
+        "expected_date_or_address"
+      ],
+      "reason": "13.1",
+      "side": "cardholder",
+      "rule": "11.11.2.5",
+      "rule_text": "The bank states the date it was due, or the full agreed place",
+      "get": "The seller's stated delivery date or address, as they gave it to you",
+      "row_digest": "4bf3bdab2e76dccc972456e5c6c39b915a9570c8600245b9cdedd38306638f6c"
+    },
+    {
+      "id": "r13_1_cardholder_purchase_description",
+      "statement": "The file says what was bought (the card record may already carry one, which this file cannot know)",
+      "tier": "recomputed",
+      "check": "purchase_description",
+      "proves": [
+        "purchase_description"
+      ],
+      "reason": "13.1",
+      "side": "cardholder",
+      "rule": "11.11.2.5",
+      "rule_text": "The bank describes what was bought beyond what the card statement shows",
+      "get": "A description of the goods or service bought",
+      "row_digest": "32a846ec04e7eed26d5d1d19d96d1aa1bddd82abb411da4b1ef81817269ea96b"
+    },
+    {
+      "id": "r13_1_cardholder_attempt_to_resolve",
+      "statement": "You tried to resolve it with the seller first",
+      "tier": "recomputed",
+      "check": "attempt_to_resolve",
+      "proves": [
+        "attempt_to_resolve"
+      ],
+      "reason": "13.1",
+      "side": "cardholder",
+      "rule": "11.11.2.5",
+      "rule_text": "The cardholder tried to settle it with the seller first; from 23 October 2027 with the date, the contact used and the outcome",
+      "get": "A dated message from you to the seller, how you reached them and what they answered",
+      "row_digest": "dccdcb070c0abfd5d4b4995021a2554036781a90a4f5e660b66fa59d31a334f3"
+    },
+    {
+      "id": "r13_1_merchant_credit_issued",
+      "statement": "You had already refunded or reversed it",
+      "tier": "recomputed",
+      "check": "credit_issued",
+      "proves": [
+        "credit_issued"
+      ],
+      "reason": "13.1",
+      "side": "merchant",
+      "rule": "11.11.2.6",
+      "rule_text": "A credit or reversal the seller issued that the bank did not take into account also answers it",
+      "get": "if the refund was paid, record it as settled with its reference; if it was not, there is no record to add",
+      "answer": "refunded",
+      "row_digest": "e6cfad4215ae34b68467af97b4e453e40c292ddbd778221381aabe939ce0f5ce"
+    },
+    {
+      "id": "r13_3_merchant_credit_issued",
+      "statement": "You had already refunded or reversed it",
+      "tier": "recomputed",
+      "check": "credit_issued",
+      "proves": [
+        "credit_issued"
+      ],
+      "reason": "13.3",
+      "side": "merchant",
+      "rule": "11.11.4.6",
+      "rule_text": "A credit or reversal the seller issued that the bank did not take into account also answers it",
+      "get": "if the refund was paid, record it as settled with its reference; if it was not, there is no record to add",
+      "answer": "refunded",
+      "row_digest": "46fa0db716c3cf78e1dbaaa007d53a72690646809b86a3bfc0594d25ba064728"
+    },
+    {
+      "id": "r13_7_merchant_credit_issued",
+      "statement": "You had already refunded or reversed it",
+      "tier": "recomputed",
+      "check": "credit_issued",
+      "proves": [
+        "credit_issued"
+      ],
+      "reason": "13.7",
+      "side": "merchant",
+      "rule": "11.11.8.6",
+      "rule_text": "A credit or reversal the seller issued that the bank did not take into account also answers it",
+      "get": "if the refund was paid, record it as settled with its reference; if it was not, there is no record to add",
+      "answer": "refunded",
+      "row_digest": "3ddd1da39f6f7fc46deda3a7297afeeec935a0547faa2adcc25b7fdd118c90d1"
+    },
+    {
+      "id": "r13_1_merchant_delivery_proof",
+      "statement": "There is proof the goods or service were received",
+      "tier": "recomputed",
+      "check": "delivery_proof",
+      "proves": [
+        "delivery_proof"
+      ],
+      "reason": "13.1",
+      "side": "merchant",
+      "rule": "11.11.2.6",
+      "rule_text": "The seller shows the cardholder received it: goods with the full delivery address, a service at the agreed place or by the agreed date",
+      "get": "The carrier's delivery confirmation with the full address or a signed collection record; for a service, proof it was given where or when agreed",
+      "answer": "received",
+      "row_digest": "bca14b52a4b4bc5e0958dd38137a33e161de33a00d7069db967e9e64373e5ba8"
+    },
+    {
+      "id": "r13_3_cardholder_problem_described",
+      "statement": "You say what was wrong",
+      "tier": "recomputed",
+      "check": "problem_described",
+      "proves": [
+        "problem_described"
+      ],
+      "reason": "13.3",
+      "side": "cardholder",
+      "rule": "11.11.4.5",
+      "rule_text": "The bank explains what differed from the description or was faulty",
+      "get": "Your own words on what was wrong",
+      "row_digest": "2b8b27384c06c5afc38d7bb7a0d8366a3aa4b7416dd8eb441774503d01796103"
+    },
+    {
+      "id": "r13_3_cardholder_date_received",
+      "statement": "The file says when it arrived",
+      "tier": "recomputed",
+      "check": "date_received",
+      "proves": [
+        "date_received"
+      ],
+      "reason": "13.3",
+      "side": "cardholder",
+      "rule": "11.11.4.5",
+      "rule_text": "The bank states the day the cardholder received it",
+      "get": "Record on this deal that it arrived, with a statement on the delivery row",
+      "row_digest": "0ad922869ef32f1ffa1915d83f180754a1915c7d5295551d95ac493ac703ea0e"
+    },
+    {
+      "id": "r13_3_cardholder_item_description",
+      "statement": "The file says what was bought",
+      "tier": "recomputed",
+      "check": "item_description",
+      "proves": [
+        "item_description"
+      ],
+      "reason": "13.3",
+      "side": "cardholder",
+      "rule": "11.11.4.5",
+      "rule_text": "The bank describes what was bought beyond what the card statement shows",
+      "get": "A description of the goods or service bought",
+      "row_digest": "33a771ee4f3e83b85e678d3acc7ec0723ab99d7d1062487cba579bfa27cbf3a6"
+    },
+    {
+      "id": "r13_3_cardholder_attempt_to_resolve",
+      "statement": "You tried to resolve it with the seller first",
+      "tier": "recomputed",
+      "check": "attempt_to_resolve",
+      "proves": [
+        "attempt_to_resolve"
+      ],
+      "reason": "13.3",
+      "side": "cardholder",
+      "rule": "11.11.4.5",
+      "rule_text": "The cardholder tried to settle it with the seller first, and cancelling counts as that attempt; from 23 October 2027 with the date, the contact used and the outcome",
+      "get": "A dated message from you to the seller, how you reached them and what they answered",
+      "row_digest": "dea34b1d5ca6f5d41df2f9dd96218d2d733da4efbbde11b1dc4c5dd8396ff4a5"
+    },
+    {
+      "id": "r13_3_cardholder_return_made",
+      "statement": "You returned the goods (goods only: the file cannot tell goods from services; an attempted return is not covered)",
+      "tier": "recomputed",
+      "check": "return_made",
+      "proves": [
+        "return_made"
+      ],
+      "reason": "13.3",
+      "side": "cardholder",
+      "rule": "11.11.4.2",
+      "rule_text": "Before the dispute the cardholder returns the goods",
+      "get": "Record the return of the goods on this deal (this version covers goods only; for a service the rule asks for a cancellation, or a credit request if the service was already given)",
+      "row_digest": "7d57576ee0a4e89069b9775943e7edb40220d341beb0364c5aa58f78f9a696e6"
+    },
+    {
+      "id": "r13_3_cardholder_return_details",
+      "statement": "The file says how you sent the return",
+      "tier": "recomputed",
+      "check": "return_details",
+      "proves": [
+        "return_details"
+      ],
+      "reason": "13.3",
+      "side": "cardholder",
+      "rule": "11.11.4.5",
+      "rule_text": "For returned goods the bank gives the carrier, the tracking number and the day the seller received them, where there are any; it is not refused without them",
+      "get": "The carrier, the tracking number and the day the seller received the return",
+      "row_digest": "fcfb7599bfdfe48a7b76c193fee7d462a19351ef5b5465076383d9cc64c1aaa6"
+    },
+    {
+      "id": "r13_3_merchant_matched_description",
+      "statement": "What you sent matched what was described, or was not faulty",
+      "tier": "recomputed",
+      "check": "matched_description",
+      "proves": [
+        "matched_description"
+      ],
+      "reason": "13.3",
+      "side": "merchant",
+      "rule": "11.11.4.6",
+      "rule_text": "The seller shows it matched the description or was not damaged or faulty",
+      "get": "The description shown at purchase and evidence of the goods' condition",
+      "answer": "as described",
+      "row_digest": "2bea3421a72da646a331a33b2bdf7b5e9bdc59291281b698724adc98e8c79bcb"
+    },
+    {
+      "id": "r13_3_merchant_claim_answered",
+      "statement": "You answered the claim",
+      "tier": "recomputed",
+      "check": "claim_answered",
+      "proves": [
+        "claim_answered"
+      ],
+      "reason": "13.3",
+      "side": "merchant",
+      "rule": "11.11.4.6",
+      "rule_text": "The seller answers the cardholder's claim",
+      "get": "Your dated answer to the claim",
+      "answer": "as described",
+      "row_digest": "8c0277a24f4251b15d0362aacbe0ffc5d92f95ec9afb5a10e70714fbb9eac898"
+    },
+    {
+      "id": "r13_6_cardholder_credit_due",
+      "statement": "A record says money is owed back to you",
+      "tier": "recomputed",
+      "check": "credit_due",
+      "proves": [
+        "credit_due"
+      ],
+      "reason": "13.6",
+      "side": "cardholder",
+      "rule": "11.11.7.5",
+      "rule_text": "The bank gives a credit slip, a cancelled slip or another record that a refund is due",
+      "get": "Ask the seller to record the refund on this deal and send you the record",
+      "row_digest": "6c9d20f252e39557704edd077a8a4d3f5b379013ff4817b0bc6fcb1cc5b41291"
+    },
+    {
+      "id": "r13_6_merchant_credit_issued",
+      "statement": "The refund was paid",
+      "tier": "recomputed",
+      "check": "credit_issued",
+      "proves": [
+        "credit_issued"
+      ],
+      "reason": "13.6",
+      "side": "merchant",
+      "rule": "11.11.7.6",
+      "rule_text": "The seller shows a refund or reversal the bank did not take into account",
+      "get": "if the refund was paid, record it as settled with its reference; if it was not, there is no record to add",
+      "row_digest": "6e735e29f05b7486a2f9ceaf28684cc1ee0d316339d5d9b13603c585432b2dff"
+    },
+    {
+      "id": "r13_7_cardholder_cancellation_date",
+      "statement": "The file says when you cancelled or returned",
+      "tier": "recomputed",
+      "check": "cancellation_date",
+      "proves": [
+        "cancellation_date"
+      ],
+      "reason": "13.7",
+      "side": "cardholder",
+      "rule": "11.11.8.5",
+      "rule_text": "The bank states the day of the cancellation or return",
+      "get": "Your dated cancellation request, as you sent it",
+      "row_digest": "f65ee6bcaf15b5286ffb7872f524448c6b216fb9bbe71a06532f1fd878fb390f"
+    },
+    {
+      "id": "r13_7_cardholder_purchase_description",
+      "statement": "The file says what was bought (the card record may already carry one, which this file cannot know)",
+      "tier": "recomputed",
+      "check": "purchase_description",
+      "proves": [
+        "purchase_description"
+      ],
+      "reason": "13.7",
+      "side": "cardholder",
+      "rule": "11.11.8.5",
+      "rule_text": "The bank describes what was bought beyond what the card statement shows",
+      "get": "A description of the goods or service bought",
+      "row_digest": "cb40d8e956ced2bf43a0069a01087aee605377f96e08f29c4e800699fc1a877d"
+    },
+    {
+      "id": "r13_7_cardholder_date_received",
+      "statement": "The file says when it was expected or arrived",
+      "tier": "recomputed",
+      "check": "date_received",
+      "proves": [
+        "date_received"
+      ],
+      "reason": "13.7",
+      "side": "cardholder",
+      "rule": "11.11.8.5",
+      "rule_text": "The bank states the day it was expected or received",
+      "get": "If it arrived, record that on this deal with a statement on the delivery row; if it never did, keep the date you expected it outside the record",
+      "row_digest": "bbae0afa3b06d723faaf5752b7acbf7b06073c3c86638acdd6324ff0da3dc6e3"
+    },
+    {
+      "id": "r13_7_cardholder_return_details",
+      "statement": "The file says how you returned the goods",
+      "tier": "recomputed",
+      "check": "return_details",
+      "proves": [
+        "return_details"
+      ],
+      "reason": "13.7",
+      "side": "cardholder",
+      "rule": "11.11.8.5",
+      "rule_text": "For goods sent back the bank gives the carrier, the invoice or tracking number and the day the seller received them",
+      "get": "The carrier, the tracking number and the day the seller received the return",
+      "row_digest": "775814aa511ccd43faaade680acff4caf86b54890956f2a8fdef27bf439bc039"
+    },
+    {
+      "id": "r13_7_cardholder_attempt_to_resolve",
+      "statement": "You tried to resolve it with the seller first",
+      "tier": "recomputed",
+      "check": "attempt_to_resolve",
+      "proves": [
+        "attempt_to_resolve"
+      ],
+      "reason": "13.7",
+      "side": "cardholder",
+      "rule": "11.11.8.2",
+      "rule_text": "The cardholder tried to settle it with the seller first, and cancelling counts as that attempt",
+      "get": "The dated cancellation as it reached the seller",
+      "row_digest": "4ac31b03fde6a22a4034c9d84831a0b889c21e66d1e364973e6f44bfc97603f4"
+    },
+    {
+      "id": "r13_7_merchant_limited_policy_shown",
+      "statement": "You showed the limited return policy before purchase",
+      "tier": "recomputed",
+      "check": "limited_policy_shown",
+      "proves": [
+        "limited_policy_shown"
+      ],
+      "reason": "13.7",
+      "side": "merchant",
+      "rule": "11.11.8.6",
+      "rule_text": "The seller shows the cardholder was told of the limited return or cancellation policy at purchase",
+      "get": "The policy as you showed it before payment, and that the buyer saw it",
+      "answer": "policy shown",
+      "row_digest": "9df32e20ca1e1b7e534963f9b2fc8dca789d1c7209e2792a5c9e7d21a813b7fb"
+    },
+    {
+      "id": "r13_7_merchant_policy_not_followed",
+      "statement": "The buyer was given the policy and did not cancel by it",
+      "tier": "recomputed",
+      "check": "policy_not_followed",
+      "proves": [
+        "policy_not_followed"
+      ],
+      "reason": "13.7",
+      "side": "merchant",
+      "rule": "11.11.8.6",
+      "rule_text": "The seller shows the cardholder received the policy and did not cancel as the shown policy requires",
+      "get": "What your policy required and what the buyer did instead",
+      "answer": "policy not followed",
+      "row_digest": "efdda4bc94dd19274d4496f50be6cbbd4fb356df5390ae6725acd1a50dc57630"
+    },
+    {
+      "id": "r10_4_cardholder_participation_denied",
+      "statement": "You deny the purchase",
+      "tier": "recomputed",
+      "check": "participation_denied",
+      "proves": [
+        "participation_denied"
+      ],
+      "reason": "10.4",
+      "side": "cardholder",
+      "rule": "11.8.5.5",
+      "rule_text": "The bank certifies that the cardholder denies allowing or taking part in the purchase",
+      "get": "Your own dated statement to your bank, kept with this file",
+      "row_digest": "3bb2dd267014a3f37b0577091e6a51c412ce8f0372ca3f1b813c325ea981b590"
+    },
+    {
+      "id": "r10_4_merchant_authenticated_or_earlier_purchases",
+      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, on the same card and each described as this one is, match at least 2 of the cardholder's identifiers (the rule counts from the dispute's date, which the file does not hold, so some purchases it accepts read as outside; the file holds the payment's date, not the network's processing date, and the two can differ by a day or more)",
+      "tier": "recomputed",
+      "check": "authenticated_or_earlier_purchases",
+      "proves": [
+        "authenticated_or_earlier_purchases"
+      ],
+      "reason": "10.4",
+      "side": "merchant",
+      "rule": "11.8.5.3",
+      "rule_text": "Two undisputed earlier purchases on the same card, over 120 and within 365 days of the dispute, each described like this one, share the device or network address and one more identifier; authenticated means 3-D Secure with its proof value in the authorization",
+      "get": "The authentication result, or the two earlier purchases on the same card with their identifiers and what was bought (or the order number sent to the cardholder) for them and for this one",
+      "limits": {
+        "min_prior_purchases": 2,
+        "min_age_days": 121,
+        "max_age_days": 245,
+        "min_matching_identifiers": 2
+      },
+      "row_digest": "60d16fb7ef2cfb8ae343c41cc71b140422fb3f8f53331f72c31d30b160c97ca1"
+    }
+  ],
+  "definition_digest": "44b68081ab4dcda9e3469fe2d0affc1cd45ebc0b0caae770ae9cf5a6a0958d89",
+  "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
+}
