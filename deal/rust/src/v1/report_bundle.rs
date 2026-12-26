@@ -546,7 +546,8 @@ fn verify_unchecked_legs(
             let Some(reverses) = &body.reverses else {
                 continue;
             };
-            if body.remedy_for.as_ref().is_some_and(|r| r.row == row.id)
+            if leg.record.block.marks.as_ref().is_some_and(|m| !m.is_empty())
+                || body.remedy_for.as_ref().is_some_and(|r| r.row == row.id)
                 || body.statements.iter().any(|s| s.row == row.id)
             {
                 continue;
@@ -567,7 +568,17 @@ fn verify_unchecked_legs(
                 Body::Settle(t) if t.reverses.is_none() && t.remedy_for.is_none() => {}
                 _ => return Err(refused()),
             }
-            if terms_ref.is_empty() || terms_ref != paid_ref {
+            // Or a carried leg of the same terms supersedes the target: an
+            // earlier observation of its payment.
+            let superseded = || {
+                carried.values().any(|(c, c_ref)| {
+                    matches!(&c.record.body, Body::Settle(s) if s.supersedes.as_ref().is_some_and(|r| r.digest == target.digest))
+                        && c.key_id == target.key_id
+                        && c.log_id == target.log_id
+                        && c_ref == terms_ref
+                })
+            };
+            if terms_ref.is_empty() || (terms_ref != paid_ref && !superseded()) {
                 return Err(refused());
             }
         }

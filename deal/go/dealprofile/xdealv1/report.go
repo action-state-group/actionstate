@@ -522,7 +522,8 @@ func paymentLegs(b StatusBooks, rb RowBooks) (map[string][]recRef, error) {
 // uncheckedLegs are the refunds and remedy payments a row's payment check
 // lists in NotChecked that the row relies on too (actionstate#3473), in that
 // order. A refund is listed only when it reverses a payment leg of its
-// signer's own book that the check read, or that one it read supersedes; that
+// signer's own book that the check read, or that one it read directly
+// supersedes; that
 // leg is listed with it. A remedy payment is listed only when it names a row
 // of the agreed terms.
 func uncheckedLegs(b StatusBooks, rb RowBooks, held map[string]recRef, res PaymentResult) ([]recRef, error) {
@@ -536,21 +537,16 @@ func uncheckedLegs(b StatusBooks, rb RowBooks, held map[string]recRef, res Payme
 	if !ok {
 		return nil, fmt.Errorf("the offer is not a propose")
 	}
-	// A leg the check read, or one such a leg supersedes, by its book.
+	// A leg the check read, or one such a leg directly supersedes, by its
+	// book. No further: a verifier follows only what the copy carries.
 	paid := map[recRef]bool{}
 	for _, d := range res.CheckedOver[1:] {
 		ref := held[d]
-		for !paid[ref] {
-			paid[ref] = true
-			body, ok := bodyOf[SettleBody](at(ref).Body)
-			if !ok || body == nil || body.Supersedes == nil {
-				break
+		paid[ref] = true
+		if body, ok := bodyOf[SettleBody](at(ref).Body); ok && body != nil && body.Supersedes != nil {
+			if older, ok := held[body.Supersedes.Digest]; ok && older.book == ref.book {
+				paid[older] = true
 			}
-			next, ok := held[body.Supersedes.Digest]
-			if !ok || next.book != ref.book {
-				break
-			}
-			ref = next
 		}
 	}
 	var out []recRef

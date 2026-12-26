@@ -588,8 +588,9 @@ func verifyOpening(op ReportOpening, audience string, ag AgreeBody) error {
 // payments, which the payment check read none of (actionstate#3473): a refund
 // reverses a payment leg the copy carries, of its signer's own book and the
 // same terms leg, and a remedy names a row of the report. A row that a refund
-// states or is a remedy for relied on it before this rule, with or without
-// the leg it reverses, and is not held to it.
+// states or is a remedy for, and every row for a refund carrying a named
+// mark, relied on it before this rule, with or without the leg it reverses,
+// and is not held to it.
 func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]BookRead, rows []ReportRow) error {
 	byID := map[string]BookRead{}
 	for _, leg := range carried {
@@ -608,7 +609,7 @@ func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]Bo
 			if body.RemedyFor != nil && !slices.ContainsFunc(rows, func(r ReportRow) bool { return r.ID == body.RemedyFor.Row }) {
 				return fmt.Errorf("relied_on %s is a remedy for %q, which is no row of the report", leg.RecordID, body.RemedyFor.Row)
 			}
-			if body.Reverses == nil || (body.RemedyFor != nil && body.RemedyFor.Row == row.ID) ||
+			if body.Reverses == nil || len(leg.Record.Block.Marks) > 0 || (body.RemedyFor != nil && body.RemedyFor.Row == row.ID) ||
 				slices.ContainsFunc(body.Statements, func(s StatementItem) bool { return s.Row == row.ID }) {
 				continue
 			}
@@ -621,12 +622,26 @@ func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]Bo
 			if !ok || paid == nil || paid.Reverses != nil || paid.RemedyFor != nil {
 				return bad
 			}
-			if ref := termsRefOf(pairs[leg.RecordID]); ref == "" || ref != termsRefOf(pairs[target.RecordID]) {
+			ref := termsRefOf(pairs[leg.RecordID])
+			if ref == "" || (ref != termsRefOf(pairs[target.RecordID]) && !supersededUnder(pairs, carried, target, ref)) {
 				return bad
 			}
 		}
 	}
 	return nil
+}
+
+// supersededUnder says a carried leg of target's signer answering the terms
+// leg ref supersedes target: target is an earlier observation of its payment.
+func supersededUnder(pairs map[string]json.RawMessage, carried map[string]BookRead, target BookRead, ref string) bool {
+	for _, leg := range carried {
+		body, ok := bodyOf[SettleBody](leg.Record.Body)
+		if ok && body != nil && body.Supersedes != nil && body.Supersedes.Digest == target.Digest &&
+			leg.KeyID == target.KeyID && leg.LogID == target.LogID && termsRefOf(pairs[leg.RecordID]) == ref {
+			return true
+		}
+	}
+	return false
 }
 
 // termsRefOf is the terms leg a book pair's settlement member answers, ""

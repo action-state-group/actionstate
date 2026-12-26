@@ -90,6 +90,17 @@ func newPaymentDealCiting(t *testing.T, edit func(*ProposeBody), terms bool, int
 // (buyer true) or the seller's, and returns its book pair.
 func (d *paymentDeal) leg(t *testing.T, buyer bool, body *SettleBody, member map[string]any) []byte {
 	t.Helper()
+	return d.sealLeg(t, buyer, nil, body, member)
+}
+
+// markedLeg is the buyer's leg carrying the named mark.
+func (d *paymentDeal) markedLeg(t *testing.T, mark string, body *SettleBody, member map[string]any) []byte {
+	t.Helper()
+	return d.sealLeg(t, true, []string{mark}, body, member)
+}
+
+func (d *paymentDeal) sealLeg(t *testing.T, buyer bool, marks []string, body *SettleBody, member map[string]any) []byte {
+	t.Helper()
 	p, log, last, ag, seen, seq := d.seller, d.sellerLog, &d.sellerLast, d.sellerAg, d.buyerAgID, &d.sellerSeq
 	if buyer {
 		p, log, last, ag, seen, seq = d.buyer, d.buyerLog, &d.buyerLast, d.buyerAg, d.sellerAgID, &d.buyerSeq
@@ -97,7 +108,7 @@ func (d *paymentDeal) leg(t *testing.T, buyer bool, body *SettleBody, member map
 	*seq++
 	b := journalBlock(TypeSettle, "2026-11-01T10:20:00Z", true)
 	pr, ar := RefTo(mustDigest(t, *last)), RefTo(mustDigest(t, ag))
-	b.Seq, b.Prev, b.AgreementRef, b.Seen = *seq, &pr, &ar, Some(seen)
+	b.Seq, b.Prev, b.AgreementRef, b.Seen, b.Marks = *seq, &pr, &ar, Some(seen), marks
 	r := Record{Block: b, Body: body}
 	require.NoError(t, Check(r))
 	raw, err := json.Marshal(member)

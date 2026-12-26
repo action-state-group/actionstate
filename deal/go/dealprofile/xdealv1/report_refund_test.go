@@ -195,31 +195,53 @@ func refundBundleCases(t *testing.T) []bundleCase {
 	require.ErrorAs(t, err, &se)
 	bad := bundleCase{Name: "a-refund-without-the-payment-it-reverses", Report: hex.EncodeToString(p), Extension: extJSON(t, bx)}
 	bad.Want.Stage, bad.Want.Error = se.Stage, want
-	return append(cases, bad, earlierRefundCopy(t))
+	return append(append(cases, bad), earlierRefundCopies(t)...)
 }
 
-// An earlier release relies on a refund that is its row's first remedy, or
-// that states the row, without the payment it reverses (here one the check
-// excluded): such a copy still passes.
+// An earlier release relies on a refund that is a row's first remedy, that
+// states the row, or that carries a named mark, without the payment it
+// reverses (here one the check excluded): such a copy still passes.
 func TestACopyOfAnEarlierReleaseWithARefundStillPasses(t *testing.T) {
-	earlierRefundCopy(t)
+	earlierRefundCopies(t)
 }
 
-// earlierRefundCopy is that copy, as a shared vector.
-func earlierRefundCopy(t *testing.T) bundleCase {
+// earlierRefundCopies are those copies, as shared vectors.
+func earlierRefundCopies(t *testing.T) []bundleCase {
 	t.Helper()
-	d := newBundleDeal(t)
-	remedy := d.leg(t, false, &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, d.excluded))),
-		RemedyFor: &RemedyFor{Row: "as_described"}}, d.payerMember("settled", "6000"))
-	d.buyer.receive(remedy, nil)
-	_, err := d.buyer.recStampTick()
-	require.NoError(t, err)
-	_, pair, x := d.bundle(t, keepCopy(d.at))
-	require.Contains(t, x.Book.ReliedOn, idOfPair(t, remedy), "the row's first remedy")
-	require.NotContains(t, x.Book.ReliedOn, idOfPair(t, d.excluded))
-	read, err := VerifyReportBundle(pair, extJSON(t, x))
-	require.NoError(t, err)
-	c := bundleCase{Name: "a-first-remedy-refund-without-the-leg-it-reverses", Report: hex.EncodeToString(pair), Extension: extJSON(t, x)}
-	c.Want.KeyID = read.KeyID
-	return c
+	var cases []bundleCase
+	for _, c := range []struct {
+		name string
+		edit func(*SettleBody)
+		mark string
+	}{
+		{"a-first-remedy-refund", func(b *SettleBody) { b.RemedyFor = &RemedyFor{Row: "as_described"} }, ""},
+		{"a-refund-that-states-a-row", func(b *SettleBody) { b.Statements = statements(item("as_described", ValueNotMet)) }, ""},
+		{"a-refund-with-a-named-mark", func(*SettleBody) {}, "paid"},
+	} {
+		d := newBundleDeal(t)
+		body := &SettleBody{Leg: LegPayer, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, d.excluded)))}
+		c.edit(body)
+		var pair []byte
+		if c.mark == "" {
+			pair = d.leg(t, false, body, d.payerMember("settled", "6000"))
+		} else {
+			// The named record is the buyer's: the buyer's refund received.
+			body.Leg = LegPayee
+			pair = d.markedLeg(t, c.mark, body, d.payeeMember("settled", "6000"))
+		}
+		if c.mark == "" {
+			d.buyer.receive(pair, nil)
+		}
+		_, err := d.buyer.recStampTick()
+		require.NoError(t, err)
+		_, report, x := d.bundle(t, keepCopy(d.at))
+		require.Contains(t, x.Book.ReliedOn, idOfPair(t, pair), c.name)
+		require.NotContains(t, x.Book.ReliedOn, idOfPair(t, d.excluded), c.name)
+		read, err := VerifyReportBundle(report, extJSON(t, x))
+		require.NoError(t, err, c.name)
+		bc := bundleCase{Name: c.name + "-without-the-leg-it-reverses", Report: hex.EncodeToString(report), Extension: extJSON(t, x)}
+		bc.Want.KeyID = read.KeyID
+		cases = append(cases, bc)
+	}
+	return cases
 }

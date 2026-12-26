@@ -304,7 +304,8 @@ def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list) -> None:
     ``verifyUncheckedLegs``): a refund reverses a payment leg the copy
     carries, of its signer's own book and the same terms leg, and a remedy
     names a row of the report. A row that a refund states or is a remedy for
-    relied on it before this rule and is not held to it."""
+    relied on it before this rule and is not held to it; nor is a refund with a
+    named mark."""
     def terms_ref(rid: str) -> str:
         member = _settlement_member(_record_members(rawjson._b(pairs[rid])).get(SETTLEMENT_MEMBER))
         return "" if member is None else member["terms_ref"]
@@ -321,7 +322,7 @@ def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list) -> None:
             if remedy is not None and remedy["row"] not in ids:
                 raise _bad(f"relied_on {leg.record_id} is a remedy for {_go_quote(remedy['row'])}, "
                            f"which is no row of the report")
-            if (body["reverses"] is None or (remedy is not None and remedy["row"] == row["id"])
+            if (body["reverses"] is None or leg.record.block.get("marks") or (remedy is not None and remedy["row"] == row["id"])
                     or any(s["row"] == row["id"] for s in body["statements"] or [])):
                 continue
             refusal = (f"the refund {leg.record_id} reverses {body['reverses']['digest']}, "
@@ -333,7 +334,12 @@ def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list) -> None:
             if paid is None or paid["reverses"] is not None or paid["remedy_for"] is not None:
                 raise _bad(refusal)
             ref = terms_ref(leg.record_id)
-            if ref == "" or ref != terms_ref(target.record_id):
+            superseded = any(
+                c.record.record_type == TYPE_SETTLE and c.record.body["supersedes"] is not None
+                and c.record.body["supersedes"]["digest"] == target.digest and c.key_id == target.key_id
+                and c.log_id == target.log_id and terms_ref(c.record_id) == ref
+                for c in carried.values())
+            if ref == "" or (ref != terms_ref(target.record_id) and not superseded):
                 raise _bad(refusal)
 
 
