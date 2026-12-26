@@ -41,7 +41,7 @@ threads already open (see [LEGACY-X-DEAL-V0.md](../LEGACY-X-DEAL-V0.md)).
   earlier leg with `--supersedes`.
 - **Cash the user received** has no rail and no reference: give
   `--payment-ref-type x-deal-v1.cash` alone, with no `--payment-ref`. The record
-  is the user's own statement that they received it, and says nothing a rail or
+  takes no `--rail`, is the user's own statement that they received it, and says nothing a rail or
   the buyer confirms. Running the same amounts again adds no second record.
 - **A Lightning payment the user received** can also seal its proof of
   payment: the preimage whose SHA-256 is the payment hash, which the payer also

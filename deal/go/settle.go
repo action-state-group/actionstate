@@ -591,8 +591,8 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 	if err != nil {
 		return Acted{}, err
 	}
-	if ref["type"] == xdealv1.CashType && in.Rail != "" && in.Rail != xdealv1.RailSimulated {
-		return Acted{}, fieldError("rail", " is left out for cash, which runs on no rail (or is simulated)")
+	if ref["type"] == xdealv1.CashType && in.Rail != "" {
+		return Acted{}, fieldError("rail", " is left out for cash, which runs on no rail and is never simulated")
 	}
 	if in.Proof != nil {
 		if err := checkProof(in.Proof, in, ref); err != nil {

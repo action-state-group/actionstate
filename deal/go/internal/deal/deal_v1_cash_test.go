@@ -28,6 +28,7 @@ func TestCashReceivedIsRecordedWithNoReference(t *testing.T) {
 	b := dealRun(t, cashArgs(h.dealID, "4000", second)...)
 	assert.NotEqual(t, a["digest"], b["digest"], "two amounts, two records")
 	assert.Contains(t, v1Err(t, cashArgs(h.dealID, "100", filepath.Join(dir, "rail.json"), "--rail", "lightning")...), "runs on no rail")
+	assert.Contains(t, v1Err(t, cashArgs(h.dealID, "100", filepath.Join(dir, "rail.json"), "--rail", xdealv1.RailSimulated)...), "never simulated")
 	again := dealRun(t, cashArgs(h.dealID, "4000", filepath.Join(dir, "3.json"))...)
 	assert.Equal(t, b["digest"], again["digest"])
 	for _, file := range []string{first, second} {
