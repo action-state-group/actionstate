@@ -21,6 +21,7 @@
  * no longer occurs, so a fix must remove its entry. Rendering and fixture
  * errors are never KNOWN. Skipped where there is no Chromium.
  */
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import {
   buildVerifiedBundleContext,
   jcs,
@@ -681,6 +682,7 @@ describe.skipIf(executablePath === undefined)(
       });
       await context.setOffline(true);
       const page = await context.newPage();
+      await page.addInitScript(openFirstFold);
       page.on("request", (r) => {
         const url = r.url();
         if (

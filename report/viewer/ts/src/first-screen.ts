@@ -24,6 +24,7 @@ export interface FirstScreenModel {
   readonly counts: readonly {
     readonly value: string;
     readonly label: string;
+    readonly bucket?: string;
   }[];
   readonly story?: string;
   /** What the counts count, where the page says so itself (#1044, #2416). */
@@ -135,6 +136,7 @@ export function renderFirstScreen(
     const counts = make("ul", "cv-first-counts");
     for (const count of model.counts) {
       const item = make("li", "");
+      if (count.bucket) item.dataset.bucket = count.bucket;
       item.append(
         make("strong", "", count.value),
         make("span", "", count.label),
@@ -224,6 +226,7 @@ export function foldBehind(
     receipt,
   );
   root.append(screen, short, paper, full);
+  linkNotMet(screen, full as HTMLDetailsElement, body);
   // A link on the folded page still opens what it points at.
   full.addEventListener("click", (event) => {
     const at = (event.target as Element).closest?.("a[href^='#']");
@@ -242,6 +245,38 @@ const FOLDED_HEADER_CSS = CORE_STRIP_CSS.split("\n")
   )
   .join("\n");
 
+/**
+ * The "Not met" count is the link to what was not met (#605): it opens the
+ * fold and follows the page's own link to the one row, or, with several rows,
+ * lands on the page's list of those links.
+ */
+function linkNotMet(
+  screen: HTMLElement,
+  full: HTMLDetailsElement,
+  body: HTMLElement,
+): void {
+  const tile = screen.querySelector<HTMLElement>('li[data-bucket="not_met"]');
+  const links = body.querySelectorAll<HTMLAnchorElement>(
+    "[data-core-counts] [data-failed-rows] a[href^='#']",
+  );
+  const first = links[0];
+  if (tile === null || first === undefined) return;
+  const link = screen.ownerDocument.createElement("a");
+  link.setAttribute("href", first.getAttribute("href")!);
+  link.append(...tile.childNodes);
+  tile.append(link);
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    full.open = true;
+    if (links.length === 1) {
+      first.click();
+      return;
+    }
+    first.focus();
+    first.scrollIntoView?.({ block: "center" });
+  });
+}
+
 export const FIRST_SCREEN_CSS = `
 .cv-first{margin:0 0 0;padding:20px 20px 16px;color:var(--aac-fg,#172b40);text-align:left;}
 .cv-first-subject,.cv-first-kicker{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in srgb,#2f8aa8 50%,currentColor);overflow-wrap:anywhere;}
@@ -255,6 +290,7 @@ export const FIRST_SCREEN_CSS = `
 .cv-first-story{margin:0 0 14px;font-size:16px;}
 .cv-first-counts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;max-width:520px;margin:0 0 16px;padding:0;list-style:none;}
 .cv-first-counts li{display:flex;flex-direction:column;margin:0;font-size:12px;line-height:1.3;}
+.cv-first-counts a{display:flex;flex-direction:column;color:inherit;text-decoration:underline;text-underline-offset:3px;}
 .cv-first-counts strong{font-size:22px;}
 .cv-first-note{margin:-8px 0 14px;font-size:13px;}
 .cv-first-facts{margin:0 0 14px;font-size:15px;font-weight:700;}
