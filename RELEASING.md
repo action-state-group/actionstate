@@ -55,7 +55,7 @@ registry). The old names get a final pointer release each (see "Final releases o
    the prep merge; afterwards change only the pin's SHA and check that the tree is equal.
 
    The dry run of step 4 is used twice for this. Run it on the stacked pair before the prep merge: there the `plan`
-   job refuses each launcher pin as `commit ... is not on origin/main` and the later jobs are skipped, which is
+   job refuses the viewer pins of `deal/go` and `report/go` as `commit ... is not on origin/main` and the later jobs are skipped, which is
    expected when nothing else is refused (the runtime is checked by `scripts/pageruntime.sh`). Run it again on the pin pull request's merge commit, and **tag only if it passes**. It refuses a
    `ts/` that changed since the runtime was built, naming the files, before any tag exists.
 
