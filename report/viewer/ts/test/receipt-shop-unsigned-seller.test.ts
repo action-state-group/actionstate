@@ -44,7 +44,7 @@ describe("a seller's page where the buyer signed nothing", () => {
       "This is your own record. The buyer did not sign it, so it does not show that they agreed to its terms. You can't raise a dispute on this sale from here yet. Contact the buyer directly.",
     );
     expect(el.querySelector("[data-headline]")?.textContent).toBe(
-      `Your agent recorded the payment as received. You've said how it went. ${NO_ANSWER}`,
+      "Your agent recorded a deposit of $40.00 received. No record shows the rest of the $240.00 price paid.",
     );
     expect(
       el.querySelector('[data-shop-delivery="shop"]')?.textContent,
@@ -59,7 +59,7 @@ describe("a seller's page where the buyer signed nothing", () => {
   it("the copy the seller made: speaks of the seller and the buyer", async () => {
     const el = await draw("seller-shared");
     expect(el.querySelector("[data-headline]")?.textContent).toBe(
-      `The seller's agent recorded the payment as received. The seller has said how it went. ${NO_ANSWER}`,
+      "The seller's agent recorded a deposit of $40.00 received. No record shows the rest of the $240.00 price paid.",
     );
     expect(
       el.querySelector('[data-shop-delivery="shop"]')?.textContent,
