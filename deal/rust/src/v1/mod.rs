@@ -90,7 +90,8 @@ pub use report::{
     REMEDY_NOT_COUNTED, ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR,
 };
 pub use report_bundle::{
-    verify_report_bundle, Opened, OpeningTexts, ReportBook, ReportBundle, ReportOpening,
+    verify_report_bundle, verify_words, Opened, OpeningTexts, ReportBook, ReportBundle,
+    ReportOpening,
 };
 pub use report_verify::{report_pair, verify_report, ReportRead, STAGE_REPORT};
 pub use sent::{

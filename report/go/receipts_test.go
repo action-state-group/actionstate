@@ -241,6 +241,11 @@ func TestAReceiptCarryingAnOpeningIsRefused(t *testing.T) {
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "carries the buyer's opening")
 	assert.ErrorContains(t, err, "not carried in a settlement report")
+	// Nor its holder's own words (actionstate#3405).
+	worded := Receipt{Exchange: exchange(t), Bundle: strings.Replace(string(mustRead(t, settlementReceipt)), `"extensions":{`, `"extensions":{"x-deal-v1":{"book":{"words":{}}},`, 1)}
+	err = checkReceiptBundle("d1", worded, modules)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "carries the holder's own words")
 	// Nor the held orders of a keep copy (evidencebook#2107).
 	held := Receipt{Exchange: exchange(t), Bundle: strings.Replace(string(mustRead(t, settlementReceipt)), `"extensions":{`, `"extensions":{"x-deal-held-orders/v0":{"held_orders":[]},`, 1)}
 	require.Contains(t, held.Bundle, "x-deal-held-orders/v0")
@@ -256,21 +261,23 @@ func TestAReceiptCarryingAnOpeningIsRefused(t *testing.T) {
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "repeats a member")
 	for text, want := range map[string]receiptScan{
-		`{"a":1,"b":{"c":[{"d":1,"d":2}]}}`:                                           {Repeated: "d", HasRepeat: true},
-		`{"a":1,"a":2}`:                                                               {Repeated: "a", HasRepeat: true},
-		`{"":0,"":1}`:                                                                 {Repeated: "", HasRepeat: true},
-		`{"a":[{"x":1},{"x":2}],"b":{"x":1}}`:                                         {},
-		`[{"k":1},{"k":2}]`:                                                           {},
-		`{"extensions":{"x-deal-v1":{"book":{"opening":{}}}}}`:                        {Opening: true},
-		`{"Extensions":{"X-Deal-V1":{"Book":{"Opening":null}}}}`:                      {Opening: true},
-		`{"extensions":{"x-deal-v1":{"book":{"\u006fpening":1}}}}`:                    {Opening: true},
-		`{"extensions":{"x-deal-v0":{"book":{"opening":1}}}}`:                         {},
-		`{"extensions":{"x-deal-v1":{"book":{"agreement":1}},"other":{"opening":1}}}`: {},
+		`{"a":1,"b":{"c":[{"d":1,"d":2}]}}`:                                                           {Repeated: "d", HasRepeat: true},
+		`{"a":1,"a":2}`:                                                                               {Repeated: "a", HasRepeat: true},
+		`{"":0,"":1}`:                                                                                 {Repeated: "", HasRepeat: true},
+		`{"a":[{"x":1},{"x":2}],"b":{"x":1}}`:                                                         {},
+		`[{"k":1},{"k":2}]`:                                                                           {},
+		`{"extensions":{"x-deal-v1":{"book":{"opening":{}}}}}`:                                        {Opening: true},
+		`{"Extensions":{"X-Deal-V1":{"Book":{"Opening":null}}}}`:                                      {Opening: true},
+		`{"extensions":{"x-deal-v1":{"book":{"\u006fpening":1}}}}`:                                    {Opening: true},
+		`{"extensions":{"x-deal-v0":{"book":{"opening":1}}}}`:                                         {},
+		`{"extensions":{"x-deal-v1":{"book":{"Words":null}}}}`:                                        {Words: true},
+		`{"extensions":{"x-deal-v0":{"book":{"words":1}}}}`:                                           {},
+		`{"extensions":{"x-deal-v1":{"book":{"agreement":1}},"other":{"opening":1}}}`:                 {},
 		`{"extensions":{"x-deal-v1":{"book":{"note":"opening","list":["opening",{"k":"opening"}]}}}}`: {},
-		`{"x-deal-v1":1,"b":{"opening":1}}`:                           {},
-		`{"extensions":{"x-deal-held-orders/v0":{"held_orders":[]}}}`: {HeldOrders: true},
-		`{"extensions":{"X-Deal-Held-Orders/v0":null}}`:               {HeldOrders: true},
-		`{"extensions":{"x-deal-code-checks/v0":{"rules":[]}}}`:       {CodeChecks: true},
+		`{"x-deal-v1":1,"b":{"opening":1}}`:                                                           {},
+		`{"extensions":{"x-deal-held-orders/v0":{"held_orders":[]}}}`:                                 {HeldOrders: true},
+		`{"extensions":{"X-Deal-Held-Orders/v0":null}}`:                                               {HeldOrders: true},
+		`{"extensions":{"x-deal-code-checks/v0":{"rules":[]}}}`:                                       {CodeChecks: true},
 	} {
 		got, err := scanReceipt([]byte(text))
 		require.NoError(t, err, text)

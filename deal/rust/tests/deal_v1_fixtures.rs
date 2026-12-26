@@ -500,3 +500,22 @@ fn sent_message_vectors() {
         }
     }
 }
+
+/// A keep copy's words (actionstate#3405): what a reader decides on each.
+#[test]
+fn own_words_vectors() {
+    let cases = read(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/own-words/cases.json"),
+    );
+    for c in cases.as_array().unwrap() {
+        let text = |name: &str| c[name].as_str().unwrap();
+        let got = v1::verify_words(
+            &c["words"],
+            text("audience"),
+            text("deal_id"),
+            text("checkpoint_key"),
+            text("intent"),
+        );
+        assert_eq!(got.is_ok(), c["ok"] == true, "{}: {got:?}", c["name"]);
+    }
+}

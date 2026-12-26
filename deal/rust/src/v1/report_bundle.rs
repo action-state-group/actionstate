@@ -13,6 +13,7 @@ use serde_json::Value;
 use super::book::verify_book;
 use super::check::{check, check_text, record_digest, stage_err};
 use super::exact::{exact_object, Spec};
+use super::gotime;
 use super::names::*;
 use super::record::{decode, Body};
 use super::report::{ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR};
@@ -23,6 +24,7 @@ use super::types::{AgreeBody, Null, Seller};
 use crate::keys::commit_text;
 use crate::names::{AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP};
 use crate::Error;
+use agent_action_capsule::canonical::{compute_capsule_id, json_digest};
 
 /// A member kept as written when it is `null`, as Go's `json.RawMessage`
 /// keeps it (a null is the bytes `null`, not an absent member).
@@ -57,6 +59,9 @@ pub struct ReportBook {
     /// A keep copy's opening (Go `ReportBook.Opening`; evidencebook#1174).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opening: Option<ReportOpening>,
+    /// A keep copy's words (Go `ReportBook.Words`; actionstate#3405).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub words: Option<Value>,
 }
 
 /// The member only a holder's stand-alone keep copy may carry (Go
@@ -210,6 +215,7 @@ const EXTENSION: Spec = Spec::Obj(&[
             ("agreement", Spec::Leaf),
             ("relied_on", Spec::Leaf),
             ("offer", Spec::Leaf),
+            ("words", Spec::Leaf),
             (
                 "opening",
                 Spec::Obj(&[
@@ -352,6 +358,17 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
     };
     if let Some(op) = &book.opening {
         verify_opening(op, &r.audience, &ag).map_err(bad)?;
+    }
+    if let Some(words) = &book.words {
+        let intent = ag.intent.as_ref().map_or("", |i| i.digest.as_str());
+        verify_words(
+            words,
+            &r.audience,
+            &first.record.block.deal_id,
+            &ag.checkpoint_key,
+            intent,
+        )
+        .map_err(bad)?;
     }
     let mut side_of: BTreeMap<String, &str> = BTreeMap::new();
     side_of.insert(first.key_id.clone(), ag.role.as_str());
@@ -562,4 +579,294 @@ fn verify_opening(op: &ReportOpening, audience: &str, ag: &AgreeBody) -> Result<
         (c, Some(d)) => open("domain", d, c),
         _ => Ok(()),
     }
+}
+
+type Object = serde_json::Map<String, Value>;
+
+/// `v` as an object with every member of `members` and no other than those
+/// and `optional`.
+fn object<'a>(
+    v: &'a Value,
+    members: &[&str],
+    optional: &[&str],
+    what: &str,
+) -> Result<&'a Object, String> {
+    v.as_object()
+        .filter(|o| {
+            members.iter().all(|m| o.contains_key(*m))
+                && o.keys()
+                    .all(|k| members.contains(&k.as_str()) || optional.contains(&k.as_str()))
+        })
+        .ok_or_else(|| format!("the words' {what} does not carry exactly its members"))
+}
+
+const NOT_INCLUDED: &str = "a line's inclusion proof does not show it under the checkpoint";
+
+/// The checks of a keep copy's words member (Go `verifyWords`): every
+/// checkpoint is signed by the agreement's `checkpoint_key`; every line's
+/// record is this deal's intent or approval, the payload its journal header
+/// commits to; the header is the one the Capsule commits to; the Capsule is
+/// included under its checkpoint; and each text opens its commitment.
+pub fn verify_words(
+    words: &Value,
+    audience: &str,
+    deal_id: &str,
+    checkpoint_key: &str,
+    intent: &str,
+) -> Result<(), String> {
+    if audience != AUDIENCE_KEEP {
+        return Err(format!(
+            "the words are carried on a keep copy only, not a {audience} copy"
+        ));
+    }
+    let words = object(words, &["checkpoints", "lines"], &[], "member")?;
+    let (Some(listed), Some(lines)) = (words["checkpoints"].as_array(), words["lines"].as_array())
+    else {
+        return Err("the words carry no checkpoint or no line".into());
+    };
+    if listed.is_empty() || lines.is_empty() {
+        return Err("the words carry no checkpoint or no line".into());
+    }
+    let checkpoints = listed
+        .iter()
+        .map(|c| words_checkpoint(c, checkpoint_key))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut seen = BTreeSet::new();
+    for line in lines {
+        let line = object(
+            line,
+            &[
+                "checkpoint",
+                "record_id",
+                "record",
+                "header",
+                "capsule",
+                "inclusion",
+                "openings",
+            ],
+            &[],
+            "line",
+        )?;
+        let checkpoint = line["checkpoint"]
+            .as_u64()
+            .and_then(|i| checkpoints.get(i as usize))
+            .ok_or("a line of the words names no checkpoint")?;
+        if !seen.insert(line["record_id"].as_str().unwrap_or_default().to_string()) {
+            return Err("the words repeat a record".into());
+        }
+        words_line(line, checkpoint, deal_id, intent)?;
+    }
+    Ok(())
+}
+
+fn words_checkpoint(
+    listed: &Value,
+    pinned: &str,
+) -> Result<cll::checkpoint::DecodedCheckpointCose, String> {
+    use base64::Engine as _;
+    let o = object(
+        listed,
+        &[
+            "kind",
+            "log_id",
+            "id",
+            "entries",
+            "root",
+            "tree_size",
+            "key_id",
+            "issued_at",
+            "statement",
+        ],
+        &[],
+        "checkpoint",
+    )?;
+    let statement = o["statement"]
+        .as_str()
+        .and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok())
+        .ok_or("the words' checkpoint carries no signed statement")?;
+    let verified = cll::checkpoint::verify_checkpoint_cose_offline(&statement);
+    let signed = verified
+        .decoded
+        .filter(|_| verified.ok)
+        .ok_or("the words' checkpoint signature does not verify")?;
+    if pinned.is_empty() || signed.key_id != pinned {
+        return Err(format!(
+            "the words' checkpoint is signed by {}, not the agreement's checkpoint_key",
+            signed.key_id
+        ));
+    }
+    let entries = cll::mmr::leaf_count(signed.mmr_size)
+        .map_err(|_| "the words' checkpoint size is not a complete MMR")?;
+    let text = |name: &str| o[name].as_str().unwrap_or_default();
+    let issued = gotime::parse(text("issued_at"));
+    if text("kind") != "cll"
+        || text("log_id") != signed.log_id
+        || text("id") != format!("{}:{}", signed.root, signed.mmr_size)
+        || o["entries"].as_u64() != Some(entries)
+        || text("root") != signed.root
+        || o["tree_size"].as_u64() != Some(signed.mmr_size)
+        || text("key_id") != signed.key_id
+        || issued.is_err()
+        || issued.ok() != gotime::parse(&signed.timestamp).ok()
+    {
+        return Err("the words' checkpoint lists what its statement does not sign".into());
+    }
+    Ok(signed)
+}
+
+fn words_line(
+    line: &Object,
+    checkpoint: &cll::checkpoint::DecodedCheckpointCose,
+    deal_id: &str,
+    intent: &str,
+) -> Result<(), String> {
+    let record = &line["record"];
+    let raw = serde_json::to_vec(record).map_err(|e| e.to_string())?;
+    check(&raw).map_err(|e| format!("a line's record: {e}"))?;
+    let decoded = decode(&raw).map_err(|e| format!("a line's record: {e}"))?;
+    let digest = record_digest(&decoded).map_err(|e| e.to_string())?;
+    if line["record_id"].as_str() != Some(digest.as_str()) {
+        return Err("a line's record_id is not the record's digest".into());
+    }
+    let header = &line["header"];
+    let links = match header.get("links") {
+        None | Some(Value::Null) => false,
+        Some(Value::Array(l)) => !l.is_empty(),
+        Some(_) => true,
+    };
+    if header["book_id"].as_str() != Some(checkpoint.log_id.as_str())
+        || header["record_type"] != "deal_step"
+        || links
+        || header["payload_commitments"] != serde_json::json!([digest])
+    {
+        return Err("a line's header is not the journal record of this payload".into());
+    }
+    let capsule = line["capsule"]
+        .as_object()
+        .ok_or("a line's Capsule is not an object")?;
+    // The id recomputes without these members, so one would carry anything.
+    if let Some(name) = ["signature", "key_id"]
+        .into_iter()
+        .find(|name| capsule.contains_key(*name))
+    {
+        return Err(format!(
+            "a line's Capsule carries {name:?}, which its id does not commit to"
+        ));
+    }
+    let header_digest = json_digest(header).map_err(|e| e.to_string())?;
+    if line["capsule"]["model_attestation"]["compute_attestation"]["agent_input_digest"].as_str()
+        != Some(header_digest.as_str())
+    {
+        return Err("a line's Capsule does not commit to its header".into());
+    }
+    let capsule_id = compute_capsule_id(capsule).map_err(|e| e.to_string())?;
+    if line["capsule"]["capsule_id"].as_str() != Some(capsule_id.as_str()) {
+        return Err("a line's Capsule id does not recompute".into());
+    }
+    words_inclusion(&line["inclusion"], checkpoint, &capsule_id)?;
+
+    let block = &record["x-deal-v1"];
+    let body = &record["body"];
+    let member = match block["record_type"].as_str() {
+        Some("intent") => {
+            if intent.is_empty() || intent != digest {
+                return Err("a line's intent is not the intent the agreement cites".into());
+            }
+            "verbatim_commitment"
+        }
+        Some("approval") => {
+            // The limits confirmed for the cited intent may precede the deal's id.
+            let approved: Vec<&Value> = block["refs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|r| r["rel"] == "approves")
+                .collect();
+            let cites = body["choice"] == "confirm_limits"
+                && !intent.is_empty()
+                && approved.len() == 1
+                && approved[0]["digest"] == intent;
+            if block["deal_id"].as_str().unwrap_or_default() != deal_id && !cites {
+                return Err("a line's approval is another deal's".into());
+            }
+            "said_commitment"
+        }
+        _ => return Err("a line's record carries no words".into()),
+    };
+    let opening = match line["openings"].as_array().map(Vec::as_slice) {
+        Some([one]) => object(one, &["member", "nonce", "text"], &[], "opening")?,
+        _ => {
+            return Err(format!(
+                "a line opens something other than the record's {member}"
+            ))
+        }
+    };
+    let (nonce, said) = (
+        opening["nonce"].as_str().unwrap_or_default(),
+        opening["text"].as_str(),
+    );
+    if opening["member"] != member
+        || !nonce_hex(nonce)
+        || said.is_none_or(|t| Some(commit_text(nonce, t).as_str()) != body[member].as_str())
+    {
+        return Err(format!("a line's text does not open the record's {member}"));
+    }
+    Ok(())
+}
+
+fn words_inclusion(
+    proof: &Value,
+    checkpoint: &cll::checkpoint::DecodedCheckpointCose,
+    capsule_id: &str,
+) -> Result<(), String> {
+    let o = object(
+        proof,
+        &[
+            "v",
+            "kind",
+            "size",
+            "leaf_index",
+            "witness",
+            "peaks_left",
+            "peaks_right",
+        ],
+        &["leaf"],
+        "inclusion proof",
+    )?;
+    // The default leaf format is the only one this reader takes.
+    if !matches!(
+        o.get("leaf").map(|l| l.as_str()),
+        None | Some(Some("cll-02"))
+    ) {
+        return Err(NOT_INCLUDED.into());
+    }
+    let list = |name: &str| -> Result<Vec<String>, String> {
+        serde_json::from_value(o[name].clone()).map_err(|_| NOT_INCLUDED.into())
+    };
+    let number = |name: &str| o[name].as_u64().ok_or_else(|| NOT_INCLUDED.to_string());
+    let built = cll::mmr::InclusionProof {
+        v: u32::try_from(number("v")?).map_err(|_| NOT_INCLUDED)?,
+        kind: o["kind"].as_str().unwrap_or_default().to_string(),
+        size: number("size")?,
+        leaf_index: number("leaf_index")?,
+        witness: list("witness")?,
+        peaks_left: list("peaks_left")?,
+        peaks_right: list("peaks_right")?,
+    };
+    let hash = |h: &str| -> Result<cll::mmr::Hash, String> {
+        hex::decode(h)
+            .ok()
+            .and_then(|b| b.try_into().ok())
+            .ok_or_else(|| NOT_INCLUDED.into())
+    };
+    if !cll::mmr::verify_inclusion(
+        &hash(&checkpoint.root)?,
+        checkpoint.mmr_size,
+        built.leaf_index,
+        &hash(capsule_id)?,
+        &built,
+    ) {
+        return Err(NOT_INCLUDED.into());
+    }
+    Ok(())
 }

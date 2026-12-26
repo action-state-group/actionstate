@@ -12,6 +12,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 )
 
 // The x-deal-v1 bundle extension (design §9, "The bundle extension";
@@ -54,7 +55,123 @@ type ReportBook struct {
 	// there is no second agreement.
 	ReceivedOther []ReportReceived `json:"received_other,omitempty"`
 	Opening       *ReportOpening   `json:"opening,omitempty"`
+	Words         *ReportWords     `json:"words,omitempty"`
 }
+
+// ReportWords is the member only a holder's stand-alone keep copy may carry
+// (actionstate#3405): the holder's own words, each with the journal record
+// that commits to it and that record's inclusion under a checkpoint of the
+// journal. Nothing of any other journal record is carried beyond the hashes
+// a proof needs. The list is not said to be complete.
+type ReportWords struct {
+	Checkpoints []json.RawMessage `json:"checkpoints"`
+	Lines       []WordsLine       `json:"lines"`
+}
+
+// WordsLine is one intent or approval record of the deal. RecordID is the
+// record's digest; Header and Capsule are the journal record that commits to
+// it; Inclusion is that Capsule's proof under Checkpoints[Checkpoint].
+type WordsLine struct {
+	Checkpoint int             `json:"checkpoint"`
+	RecordID   string          `json:"record_id"`
+	Record     json.RawMessage `json:"record"`
+	Header     json.RawMessage `json:"header"`
+	Capsule    json.RawMessage `json:"capsule"`
+	Inclusion  WordsInclusion  `json:"inclusion"`
+	Openings   []WordsOpening  `json:"openings"`
+}
+
+// WordsInclusion is an MMR inclusion proof as a bundle states it; Leaf is
+// the leaf format, absent for the default.
+type WordsInclusion struct {
+	V          uint64   `json:"v"`
+	Kind       string   `json:"kind"`
+	Size       uint64   `json:"size"`
+	LeafIndex  uint64   `json:"leaf_index"`
+	Witness    []string `json:"witness"`
+	PeaksLeft  []string `json:"peaks_left"`
+	PeaksRight []string `json:"peaks_right"`
+	Leaf       string   `json:"leaf,omitempty"`
+}
+
+// The words' objects state every member of theirs, none null, so that a
+// reader in any language decides alike: a member left out is refused, never
+// read as zero.
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (w *ReportWords) UnmarshalJSON(data []byte) error {
+	type plain ReportWords
+	if err := statedMembers(data, "the words", "checkpoints", "lines"); err != nil {
+		return err
+	}
+	return json.Unmarshal(data, (*plain)(w))
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (w *WordsLine) UnmarshalJSON(data []byte) error {
+	type plain WordsLine
+	if err := statedMembers(data, "a line of the words", "checkpoint", "record_id", "record", "header", "capsule", "inclusion", "openings"); err != nil {
+		return err
+	}
+	return json.Unmarshal(data, (*plain)(w))
+}
+
+// UnmarshalJSON implements json.Unmarshaler. The leaf format is left out,
+// or is the default's name: the only one every reader takes.
+func (w *WordsInclusion) UnmarshalJSON(data []byte) error {
+	type plain WordsInclusion
+	if err := statedMembers(data, "an inclusion proof of the words", "v", "kind", "size", "leaf_index", "witness", "peaks_left", "peaks_right"); err != nil {
+		return err
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(data, &members); err != nil {
+		return err
+	}
+	if raw, ok := members["leaf"]; ok {
+		var leaf string
+		if err := json.Unmarshal(raw, &leaf); err != nil || leaf != string(mmr.LeafFormatCLL02) {
+			return fmt.Errorf("an inclusion proof of the words is in a leaf format no reader takes")
+		}
+	}
+	return json.Unmarshal(data, (*plain)(w))
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (w *WordsOpening) UnmarshalJSON(data []byte) error {
+	type plain WordsOpening
+	if err := statedMembers(data, "an opening of the words", "member", "nonce", "text"); err != nil {
+		return err
+	}
+	return json.Unmarshal(data, (*plain)(w))
+}
+
+// statedMembers is an error unless data is an object that states every one
+// of members and none as null.
+func statedMembers(data []byte, what string, members ...string) error {
+	var stated map[string]json.RawMessage
+	if err := json.Unmarshal(data, &stated); err != nil {
+		return fmt.Errorf("%s: %w", what, err)
+	}
+	for _, m := range members {
+		if v, ok := stated[m]; !ok || string(v) == "null" {
+			return fmt.Errorf("%s does not state its %q", what, m)
+		}
+	}
+	return nil
+}
+
+// WordsOpening opens one commitment of a line's record.
+type WordsOpening struct {
+	Member string `json:"member"`
+	Nonce  string `json:"nonce"`
+	Text   string `json:"text"`
+}
+
+// The members of a record a WordsOpening opens.
+const (
+	WordsVerbatim = "verbatim_commitment"
+	WordsSaid     = "said_commitment"
+)
 
 // ReportOpening is the member only a holder's stand-alone keep copy may carry
 // (evidencebook#1174; Steven's u561 item 3, door confirmed by Sherlock2, ops
@@ -276,6 +393,11 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 	}
 	if x.Book.Opening != nil {
 		if err := verifyOpening(*x.Book.Opening, r.Audience, ag); err != nil {
+			return bad("%v", err)
+		}
+	}
+	if x.Book.Words != nil {
+		if err := verifyWords(*x.Book.Words, r.Audience, first.Record.Block.DealID, ag); err != nil {
 			return bad("%v", err)
 		}
 	}
