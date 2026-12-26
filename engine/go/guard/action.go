@@ -693,11 +693,10 @@ func isListingClasses(cs []string) bool {
 	return true
 }
 
-// listingClassesOf is action.py listing_classes_of: raw as
-// Action.ListingClasses, its class tokens sorted and each named once (empty
-// when the list is empty), or nil when it is not a list of class tokens. A
-// value out of shape is dropped whole.
-func listingClassesOf(raw json.RawMessage) []string {
+// sortedUniqueStrings decodes raw as a JSON array of strings where every
+// element satisfies allow, returning them sorted and deduplicated (empty when
+// the array is empty), or nil when raw is not such a list.
+func sortedUniqueStrings(raw json.RawMessage, allow func(string) bool) []string {
 	var items []json.RawMessage
 	if json.Unmarshal(raw, &items) != nil || items == nil {
 		return nil
@@ -705,7 +704,7 @@ func listingClassesOf(raw json.RawMessage) []string {
 	out := []string{}
 	for _, it := range items {
 		c, ok := stringOf(it)
-		if !ok || !classToken.MatchString(c) {
+		if !ok || !allow(c) {
 			return nil
 		}
 		if !slices.Contains(out, c) {
@@ -716,27 +715,20 @@ func listingClassesOf(raw json.RawMessage) []string {
 	return out
 }
 
+// listingClassesOf is action.py listing_classes_of: raw as
+// Action.ListingClasses, its class tokens sorted and each named once (empty
+// when the list is empty), or nil when it is not a list of class tokens. A
+// value out of shape is dropped whole.
+func listingClassesOf(raw json.RawMessage) []string {
+	return sortedUniqueStrings(raw, classToken.MatchString)
+}
+
 // repeatDisclosuresOf is action.py repeat_disclosures_of: raw as
 // Action.RepeatDisclosures, its classes sorted and each named once (empty
 // when the list is), or nil when it is not a list of DisclosedClassNames
 // members. One unknown member drops the whole value.
 func repeatDisclosuresOf(raw json.RawMessage) []string {
-	var items []json.RawMessage
-	if json.Unmarshal(raw, &items) != nil || items == nil {
-		return nil
-	}
-	out := []string{}
-	for _, it := range items {
-		c, ok := stringOf(it)
-		if !ok || !slices.Contains(DisclosedClassNames, c) {
-			return nil
-		}
-		if !slices.Contains(out, c) {
-			out = append(out, c)
-		}
-	}
-	slices.Sort(out)
-	return out
+	return sortedUniqueStrings(raw, func(c string) bool { return slices.Contains(DisclosedClassNames, c) })
 }
 
 // errKeyAndDigest is action.py's refusal of an action that carries both an
