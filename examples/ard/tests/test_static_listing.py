@@ -95,6 +95,7 @@ def test_a_publisher_or_origin_that_is_not_the_sites_own_is_refused(sellers, ori
 def test_the_publisher_may_be_the_parent_domain(sellers):
     files = built(sellers, publisher="example.ai")
     assert b"urn:air:example.ai:print:aldermoss" in files[".well-known/ard.json"]
+    assert json.loads(files[".well-known/ard.json"])["host"]["identifier"] == "did:web:example.ai"
 
 
 @pytest.mark.parametrize("page", ["commitments/alder.json", "policy", ard.WELL_KNOWN.lstrip("/")])
