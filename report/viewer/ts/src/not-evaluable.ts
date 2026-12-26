@@ -82,6 +82,15 @@ function unusable(
   if (input === undefined) return unknown;
   if (input.state === "withheld") return { say: "absent", field };
   if (input.state !== "disclosed") return unknown;
+  // A case set's claim cites a case_bundle record: that record is disclosed while the case's own
+  // payloads are left out of it, and it says so.
+  const header = isObj(input.payload) ? input.payload : {};
+  if (
+    header.record_type === "case_bundle" &&
+    isObj(header.statement) &&
+    header.statement.payloads === "none"
+  )
+    return { say: "absent", field };
   const value = valueAt(input.payload, path);
   return value === undefined ? unknown : { say: "shown", field, value };
 }

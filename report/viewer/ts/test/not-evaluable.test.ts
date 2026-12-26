@@ -136,6 +136,23 @@ for (const [page, optIn] of [
     expect(root.textContent).not.toContain("'retail'");
   });
 
+  it(`${page}: a case bundle that leaves the case's payloads out says the value is not here`, async () => {
+    const bundled = (statement?: Obj): Obj => ({
+      record_type: "case_bundle",
+      ...(statement === undefined ? {} : { statement }),
+    });
+    const member = { ...MEMBER, path: "case.domain" };
+    const { root } = await one(member, bundled({ payloads: "none" }));
+    expect(lines(root)).toEqual([ABSENT]);
+    // Anything that does not say so, or a record the claim does not cite, stays unknown.
+    for (const [m, day] of [
+      [member, bundled({ payloads: "selected" })],
+      [member, bundled()],
+      [{ ...member, record: "day-1" }, bundled({ payloads: "none" })],
+    ] as [Obj, Obj][])
+      expect(lines((await one(m, day)).root)).toEqual([UNKNOWN]);
+  });
+
   it(`${page}: anything not proven gets the sentence without a value`, async () => {
     const cases: [Obj, Obj?][] = [
       [{ kind: "unusable_value", field: "domain" }],

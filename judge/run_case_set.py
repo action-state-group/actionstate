@@ -445,6 +445,15 @@ def cite_conversation_bundles(document, records, set_id):
         claim["evidence"] = copy.deepcopy(refs)
         if isinstance(claim.get("presentation"), dict):
             claim["presentation"]["evidence"] = copy.deepcopy(refs)
+        # The record an unusable value was read from moves with the evidence: the page tells a value
+        # this copy leaves out from an unknown one only through a record the claim cites.
+        member = claim.get("x-not-evaluable")
+        if member and "record" in member:
+            if member["record"] in records:
+                member["record"] = records[member["record"]]
+            else:
+                del member["record"]
+                member.pop("path", None)
     for requirement in (doc.get("coverage_report") or {}).get("requirements") or []:
         for source in requirement.get("sources") or []:
             source["evidence"] = [_digest_ref(r) for r in bundles_of(
