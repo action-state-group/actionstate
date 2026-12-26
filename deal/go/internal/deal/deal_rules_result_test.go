@@ -79,7 +79,7 @@ func TestRulesResultOfAHeldPayment(t *testing.T) {
 	out := rulesResultOf(t, h.dealID, check)
 	assert.Equal(t, rulesResultSealed, out["status"], "%v", out)
 	assert.Equal(t, dealRulesLogID(h.dealID), out["log_id"])
-	assert.Contains(t, out["contract_ref"], "asg/everyday@0.3.10")
+	assert.Contains(t, out["contract_ref"], "asg/everyday@0.3.11")
 	claim := claimOf(t, out, capsRuleID)
 	assert.Equal(t, "SATISFIED", claim["sufficiency"])
 	assert.Equal(t, "not_met", claim["verdict"])

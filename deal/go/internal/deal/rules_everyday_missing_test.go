@@ -118,3 +118,60 @@ func TestAPayCheckReadsTheAgreedRecourse(t *testing.T) {
 		assert.Equal(t, "fail", rulesFinding(t, out, refund)["verdict"])
 	})
 }
+
+// Under asg/everyday/0.3.11 a payment whose terms say nothing about a refund
+// asks once, in the refund's own words; the rules that only record a missing
+// fact hold nothing (actionstate#2875).
+func TestEverydayMissingFactsOnAV1Deal(t *testing.T) {
+	// The opening names no way to pay, so nothing was agreed about a refund.
+	unsaid := func(h *handshakeV1) *handshakeV1 {
+		h.buyer.act(t)
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, everydayIntent), "--opening", writeJSON(t, `{"type":"purchase","who":{"name":"Kettle Shop","domain":"kettle.example"}}`))
+		return h
+	}
+	h := unsaid(agreedBoth(t, everydayOffer))
+	pinEverydayLimits(t, 7000, 10000)
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"recourse":{"rail":"card"},"payment_ref":%q}`, v1LnHash)))
+	rules := out["rules"].(map[string]any)
+	require.Equal(t, "asg/everyday/0.3.11", rules["ruleset_id"])
+	refund := rulesFinding(t, out, "r08-non-refundable-or-hard-to-undo")
+	assert.Equal(t, "not_evaluable", refund["verdict"])
+	assert.Equal(t, "ask", refund["disposition"])
+	recorded := rulesFinding(t, out, "r10-materially-different-offer")
+	assert.Equal(t, "not_evaluable", recorded["verdict"])
+	assert.Nil(t, recorded["disposition"])
+	assert.NotContains(t, differenceTexts(out), "r10-materially-different-offer")
+	require.Equal(t, "pause", out["verdict"])
+	assert.Equal(t, 1, strings.Count(out["card"].(string), "I couldn't find out whether you can get your money back"), "asked once: %s", out["card"])
+	assert.NotContains(t, out["card"], "· refundable")
+
+	// The same payment on a deal opened the same way, with the checkout's
+	// answer stated, asks nothing about a refund.
+	g := unsaid(agreedBoth(t, everydayOffer))
+	pinEverydayLimits(t, 7000, 10000)
+	stated := dealRun(t, "check", "--deal", g.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"recourse":{"rail":"card","refundable":true},"payment_ref":%q}`, v1LnHash)))
+	assert.Equal(t, "pass", rulesFinding(t, stated, "r08-non-refundable-or-hard-to-undo")["verdict"])
+	assert.NotContains(t, stated["card"], "whether you can get your money back")
+	// It still holds, on the first-time seller alone: what is still missing is
+	// only recorded.
+	for _, id := range []string{"r10-materially-different-offer", "r22-unusual-counterparty-behaviour", "r26-stay-within-task-bounds"} {
+		assert.Equal(t, "not_evaluable", rulesFinding(t, stated, id)["verdict"])
+		assert.Nil(t, rulesFinding(t, stated, id)["disposition"])
+		assert.NotContains(t, differenceTexts(stated), id)
+	}
+}
+
+// Under approved retail rules an order under $10 is admitted on a rail with no
+// way back, and the card at payment says why it asks: the irreversible payment,
+// not a refund nobody spoke of. The profile pins the retail check, so the
+// everyday rules do not run beside it (actionstate#3164).
+func TestAnUnderTenDollarRetailOrderAsksAboutTheRailOnly(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 900, 5000, `{"type":"purchase","who":{"name":"Kettle Shop","domain":"kettle.example"}}`)
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":900,"authorized_max_minor":900,"terms":{"item":"lamp","price_minor":900,"currency":"USD"},"recourse":{"rail":"lightning"},"payment_ref_after_payment":true,"who":`+kettleWho+`}`))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	assert.Contains(t, out["card"], "money paid this way can't be pulled back")
+	assert.NotContains(t, out["card"], "couldn't find out")
+	assert.Equal(t, "not_configured", out["rules"].(map[string]any)["status"])
+}
