@@ -447,3 +447,29 @@ fn a_report_ruling_with_challenge_by_is_refused_by_the_frozen_port() {
     .expect_err("challenge_by");
     assert!(err.to_string().contains("challenge_by"), "{err}");
 }
+
+/// dispute-fields (`testdata/deal-v1/records/`, evidencebook#3406): each
+/// record passes or is refused at its stage, as in Go.
+#[test]
+fn dispute_field_vectors() {
+    let v = read(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/deal-v1/records/dispute-fields.json"),
+    );
+    let cases = v["cases"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let name = c["name"].as_str().unwrap();
+        let got = v1::check(&serde_json::to_vec(&c["record"]).unwrap());
+        if c["valid"].as_bool().unwrap() {
+            got.unwrap_or_else(|e| panic!("{name}: {e}"));
+        } else {
+            let err = got.expect_err(name);
+            assert_eq!(
+                err.stage().map(|s| s.stage),
+                c["stage"].as_str(),
+                "{name}: {err}"
+            );
+        }
+    }
+}

@@ -1835,6 +1835,16 @@
     "omitzero": true
    },
    {
+    "name": "reached_by",
+    "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "answer_by",
+    "type": "string",
+    "omitzero": true
+   },
+   {
     "name": "ruling",
     "type": {
      "ptr": {
@@ -2035,6 +2045,16 @@
    },
    {
     "name": "answers",
+    "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "carrier",
+    "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "tracking",
     "type": "string",
     "omitzero": true
    }
@@ -2945,6 +2965,26 @@
      }
     },
     "omitzero": true
+   },
+   {
+    "name": "reached_by",
+    "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "answer_by",
+    "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "cancel_request",
+    "type": "bool",
+    "omitzero": true
+   },
+   {
+    "name": "answer",
+    "type": "string",
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.StatementItem": [
@@ -2983,6 +3023,24 @@
    },
    {
     "name": "dispute",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile.Ref"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "claim",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile.Ref"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "cancel_request",
     "type": {
      "ptr": {
       "struct": "dealprofile.Ref"

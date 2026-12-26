@@ -477,6 +477,20 @@ def test_challenge_by_in_the_frozen_port(case):
         check(raw)
 
 
+DISPUTE_FIELDS = json.loads((REPO / "testdata" / "deal-v1" / "records" / "dispute-fields.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", DISPUTE_FIELDS, ids=lambda c: c["name"])
+def test_dispute_field_records(case):
+    raw = text(case["record"])
+    if case["valid"]:
+        check(raw)
+        return
+    with pytest.raises(StageError) as exc:
+        check(raw)
+    assert exc.value.stage == case["stage"]
+
+
 def _held(log_id, digest, at, position=1, sender="s"):
     from datetime import datetime, timezone
     from types import SimpleNamespace
