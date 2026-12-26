@@ -86,16 +86,22 @@ declines, cancellations, sent messages). Crossed messages are fixed by their own
 binding of a record with no `deal_id` to this deal is the holder's own.
 
 **The root.** Each leaf is SHA-256(JCS({nonce, record digest})), one fresh nonce per record. The
-set is padded with random leaves to 4096, and `root` is the Checkpointed Local Log root over those
-4096. A deal with more records than that writes no pin. An opened line travels with its nonce and
-inclusion proof; every proof has the same length, so none shows the count.
+set is padded with random leaves to the next multiple of 4096 (at least 4096), and `root` is the
+Checkpointed Local Log root over them. The root and an opened line's inclusion proof then show at
+most how many blocks of 4096 the set has, never the count. An opened line travels with its nonce
+and inclusion proof.
+
+**What a reader sees beside an opened line.** With a pin that checks: the record was in the set its
+holder sealed at this agreement; that it belongs to this deal is the holder's statement. With no pin
+on the agreement (a deal from before, or a side that wrote none): "no pin; a line opened later
+cannot be shown to have existed at agreement".
 
 **A settlement pin, later and not ruled here.** Padding and "the later pin extends the earlier" do
-not pull against each other if each block is padded: the settlement pin is the root of the same log
-after a second block of 4096 (the records sealed since, padded). A CLL consistency proof from size
-4096 to size 8192 shows the first block unchanged; both sizes are fixed, so it shows no count. The
-member would be a new one on a later deal-book record, and nothing in this change needs to move for
-it. What this change must fix for ever is the block size and the leaf form.
+not pull against each other if each step is padded: the settlement pin is the root of the same log
+after further blocks of 4096 (the records sealed since, padded). A CLL consistency proof between
+the two sizes, both multiples of 4096, shows the earlier blocks unchanged and no count. The member
+would be a new one on a later deal-book record, and nothing in this change needs to move for it.
+What this change must fix for ever is the block size and the leaf form.
 
 **What no page or doc says:** that the set was complete. It shows that an opened record was in the
 set sealed at agreement. It shows nothing sealed afterwards, and does not answer a side that opens
@@ -107,13 +113,26 @@ only the favourable lines.
 |---|---|---|
 | The sent message's members | no release has sealed one | readers keep accepting it for ever |
 | `messages` on offer and agreement, `conversation` on the offer | no release has sealed one | a reader from before refuses a record that carries them |
-| `journal_pin`: leaf form and block size 4096 | no release has sealed one | a second member beside it, never a change to it |
+| `journal_pin`: leaf form, block size 4096 and padding to a multiple of it | no release has sealed one | a second member beside it, never a change to it |
 
-## 8. `of: message` in #3405
+## 8. Noted messages, and `of: message` in #3405
 
-With signed messages, a crossed message needs no words record: both sides hold its text. A words
-record of a message would then cover only what a side sent outside the tool, which section 4 draws
-as a note. Recommend dropping `of: message`.
+With signed messages a crossed message needs no words record: both sides hold its text. Against a
+counterparty with no layer, though, everything it said is only our note, and the page for the other
+side must show what we saw from it. A note is a journal record that is never sent (`P:123`), and a
+shared copy may show words only when a sealed record it carries commits them
+(`spec/verification-display-v0.md` 7.1). So `of: message` stays, **for noted messages only**:
+
+- A words record (#3405's note, section 3) with `of: message` and `from` (`self` or
+  `counterparty`), sealed beside each noted message, committing the text with the note's own
+  `content_commitment` nonce, so the two commitments are equal.
+- A shared copy opens it as #3405 opens any line: chosen by the person, with their yes for that
+  reader, as the pair and `{nonce, text}` in `book.opened`.
+- The page reads "noted by <side> as received from the other side" (or "as sent"), never as that
+  party's words. Its time is the noting side's clock.
+- A note sealed before this ships has no words record and is not opened.
+
+Steven holds this member (#3405 pull request 3); it is confirmed at the head, not dropped.
 
 ## 9. Pull requests
 
@@ -122,9 +141,8 @@ as a note. Recommend dropping `of: message`.
 the heads; the pin is computed. 4. Messages in a copy, and the verifiers. 5. The page. 2 and 3
 stack on 1, 4 on 2, 5 on 4. PR 1 and PR 3 need Steven's approval at the exact head.
 
-## 10. Open for Sherlock
+## 10. Settled
 
-1. `messages: {sent, seen}`, both heads, where the ruling says "the last crossed message".
-2. The block size 4096, and no pin for a deal with more records.
-3. A record with no `deal_id` is in the set on the holder's own binding: acceptable?
-4. Drop `of: message` (section 8).
+[Sherlock's answers](https://github.com/action-state-group/actionstate/pull/3415#issuecomment-8081479911):
+both heads; pad to the next multiple of 4096 rather than writing no pin; records with no `deal_id`
+are in the set on the holder's binding; `of: message` stays for noted messages (section 8).
