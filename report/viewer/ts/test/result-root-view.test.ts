@@ -571,15 +571,8 @@ it.each([
     await renderEvidenceGraph(bundle, hinted, undefined, {
       verifierHint: "check-this-file",
     });
-    expect(
-      hinted.querySelectorAll("[data-recheck]").length,
-    ).toBeLessThanOrEqual(1);
-    const commands = [...hinted.querySelectorAll("[data-recheck] *")].filter(
-      (node) =>
-        node.childElementCount === 0 &&
-        node.textContent!.includes("check-this-file"),
-    );
-    expect(commands.length).toBeLessThanOrEqual(1);
+    expect(hinted.querySelectorAll("[data-recheck]")).toHaveLength(1);
+    expect(hinted.querySelectorAll("[data-verifier-hint]")).toHaveLength(1);
     hinted.remove();
     const failed = root.querySelector('[data-total="failed"] strong');
     if (failed !== null) expect(Number(failed.textContent)).toBeGreaterThan(0);
