@@ -571,6 +571,10 @@ export function plainBannerDetail(detail: string): string {
   );
 }
 
+/** The Outcomes report's status box, where only the witness is missing (#3446). */
+const OUTCOMES_NO_WITNESS_LINE =
+  "Incomplete: no outside witness has registered these records.";
+
 function renderVerificationBanner(
   root: HTMLElement,
   model: VerificationBanner,
@@ -692,6 +696,19 @@ function renderVerificationBanner(
   // The Outcomes report's evidence status: one compact line in place of the
   // full-width banner (#2434). A failed bundle never gets one.
   if (compact && model.state !== "failed") {
+    // The Outcomes report's status box says what is missing (#3446, Sherlock): where the missing witness is the only
+    // reason, it reads Incomplete and says so; any other reason keeps the box's own words.
+    if (trust === "checked") {
+      const box = bar.querySelector(".cv-trust-word") as HTMLElement | null;
+      if (box !== null) {
+        box.textContent = OUTCOMES_NO_WITNESS_LINE;
+        box.dataset.trustWord = "incomplete";
+      }
+      bar
+        .querySelector("[data-trust-glyph]")
+        ?.setAttribute("aria-label", TRUST_GLYPH_WORDS.incomplete);
+      root.dataset.trustState = "incomplete";
+    }
     const noWitness = model.line === VERIFICATION_BANNER_LINES.noWitness;
     // "Passed" only where the verification passed: a page that is incomplete for another reason says it, never "Passed".
     const onlyWitness =

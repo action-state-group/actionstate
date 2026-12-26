@@ -6,7 +6,10 @@
 // every check passed and the file carries no witness receipt, "Incomplete" only
 // where something the file should hold is not checked.
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { CHECKS_PASSED_LIMIT, trustGlyphState } from "../src/trust-glyph.js";
 import { drawPage, read } from "./helpers/receipt-deal-v1-pages.js";
 
@@ -65,5 +68,24 @@ describe("the headline state", () => {
     );
     expect(el.querySelector(".cv-pill")?.textContent).toBe(CHECKS_PASSED_LIMIT);
     expect(el.querySelector('[data-trust-glyph="sealed"]')).toBeNull();
+  });
+
+  it("the Outcomes report's status box names the witness where it is all that is missing (#3446)", async () => {
+    const testdata = (file: string): Record<string, unknown> =>
+      JSON.parse(
+        readFileSync(resolve(process.cwd(), "test", "testdata", file), "utf8"),
+      ) as Record<string, unknown>;
+    document.body.replaceChildren();
+    const page = document.body.appendChild(document.createElement("main"));
+    await renderEvidenceGraph(
+      testdata("airline-case-set-week.bundle.json"),
+      page,
+      undefined,
+      testdata("airline-case-set-week.options.json"),
+    );
+    expect(
+      page.querySelector(".cv-status-line .cv-trust-word")?.textContent,
+    ).toBe("Incomplete: no outside witness has registered these records.");
+    expect(page.textContent).not.toContain("Checks passed");
   });
 });
