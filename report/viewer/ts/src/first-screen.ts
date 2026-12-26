@@ -113,6 +113,36 @@ export function ruleHeadline(
   );
 }
 
+/**
+ * The first screen where a part of the report cannot be read (#3541): the
+ * failure comes first and says why, no tally, count or note is shown, and the
+ * file reads neither as passing nor as merely incomplete.
+ */
+export function withUnreadable(
+  model: FirstScreenModel,
+  totals: { readonly passed: number; readonly failed: number },
+): FirstScreenModel {
+  const { headline: _headline, notes: _notes, ...rest } = model;
+  // One failed check where no other check says it.
+  const failed = Math.max(totals.failed, 1);
+  return {
+    ...rest,
+    limits: [
+      { kind: "failed", text: word("limit.unreadable") },
+      ...model.limits,
+    ],
+    counts: [],
+    check: {
+      failed: true,
+      line: word(failed === 1 ? "check.failed.one" : "check.failed", {
+        failed,
+        passed: totals.passed,
+      }),
+    },
+    seal: "conflicting",
+  };
+}
+
 export function renderFirstScreen(
   doc: Document,
   model: FirstScreenModel,

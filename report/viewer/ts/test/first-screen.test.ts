@@ -21,6 +21,7 @@ import {
 import {
   renderFirstScreen,
   ruleHeadline,
+  withUnreadable,
   stripTiles,
   type FirstScreenModel,
 } from "../src/first-screen.js";
@@ -52,6 +53,32 @@ describe("the first screen's drawing (actionstate#3307)", () => {
     expect(order(screen).indexOf("cv-first-limits")).toBeLessThan(
       order(screen).indexOf("cv-first-check"),
     );
+  });
+
+  it("leads with the failure where a part cannot be read (#3541)", () => {
+    const unreadable = withUnreadable(
+      { ...model, notes: ["26 of 190 rule checks"] },
+      { passed: 10, failed: 0 },
+    );
+    const screen = renderFirstScreen(document, unreadable);
+    expect(screen.querySelector(".cv-first-headline")).toBeNull();
+    expect(screen.querySelector(".cv-first-counts")).toBeNull();
+    expect(screen.querySelector(".cv-first-note")).toBeNull();
+    expect(screen.querySelector("[data-limit]")!.textContent).toBe(
+      "Failed · This part of the report cannot be read, so its numbers are not shown.",
+    );
+    const check = screen.querySelector<HTMLElement>(".cv-first-check")!;
+    expect(check.dataset["failed"]).toBe("true");
+    expect(check.querySelector(".cv-first-mark")).toBeNull();
+    expect(check.textContent).toContain("1 report check failed, 10 passed");
+    expect(unreadable.seal).toBe("conflicting");
+    expect(order(screen).indexOf("cv-first-check")).toBeLessThan(
+      order(screen).indexOf("cv-first-limits"),
+    );
+    // A check that already failed for it is not counted twice.
+    expect(
+      withUnreadable(model, { passed: 9, failed: 2 }).check.line,
+    ).toContain("2 report checks failed, 9 passed");
   });
 
   it("puts a failure before any limit", () => {
