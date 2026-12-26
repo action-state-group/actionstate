@@ -300,20 +300,25 @@ and rebuilt on `ErrBusy`; a host writing its own deal-book records does the same
 and a host write never seal two records for one place.
 
 - **A claim and its answer** (evidencebook#3406). A statement with a `not_met` row and no `names`
-  is a claim, and so is a `dispute`. It MAY carry `reached_by`, a token for how the other side was
-  reached (`email`, `seller_chat`), and `answer_by`, the claimant's own date (RFC 3339 UTC to the
+  is a claim, and so is a `dispute`. It MAY carry `reached_by`, how the other side was
+  reached: `deal_channel` (agent to agent, through the deal itself) or x-deal-v0's `channel` list
+  (`marketplace`, `web`, `email`, `phone_call`, `sms`, `app_chat`, `whatsapp`, `telegram`,
+  `signal`, `in_person`, `other`), anything else namespaced as v0 has it (`com.example.ticket`); `other` has no free text beside it. A
+  reader draws a value it does not know as another way and does not refuse the record, and draws
+  every value as what this side states; absent, it says it is not in this file. It MAY carry `answer_by`, the claimant's own date (RFC 3339 UTC to the
   second with `Z`) by which they look for an answer. `answer_by` binds no one, and a reader never
   presents it as a period to wait before going to a bank or anyone else. The other side answers a
   claim statement with a statement whose `names.claim` is the claim's record digest and which
   carries at least one statement, so a claim is answered on a deal with no adjudicator. The claim's
   date is its `at`, the claimant's clock. No outcome is the answer's rows; no answer by `answer_by`
-  is the reader's own finding from what it holds.
+  is the reader's own finding from what it holds. An absent `answer_by` reads as not in this file.
 - **A request to cancel** (evidencebook#3406). The buyer asks to cancel a placed order with a
   statement carrying `cancel_request: true`, empty `statements` allowed, in its deal book, which
   begins at the agreement, so none is sealed before it. It is not the withdrawal of an offer
   (`agree` `cancellation`) and authorizes no refund (a `cancel` check does). The seller answers
   with a statement whose `names.cancel_request` is its record digest and whose `answer` is
-  `accepted` or `refused`. A statement with `cancel_request` carries no `names`, and `answer`
+  `accepted` or `refused`. `accepted` is never presented as refunded (a refund is its own record),
+  and a request with no answer held reads as no answer in this file. A statement with `cancel_request` carries no `names`, and `answer`
   appears only with `names.cancel_request`. A reader reads no request from a statement the seller's
   book carries with `cancel_request`.
 
