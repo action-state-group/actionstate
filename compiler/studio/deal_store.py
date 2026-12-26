@@ -43,7 +43,10 @@ the same sale members (evidencebook deal/go/internal/deal, deal_v1_list.go and d
                     received (records[].settlement, leg payee_observed, status settled, in
                     minor units of the offer's currency, stated at that currency's own
                     assetScale: 11 for BTC (msat, the ARD demo's), else 2; a leg a later one
-                    supersedes and a refund leg are not the payment). On a v1 deal the seller's commit is the
+                    supersedes, a refund leg and a remedy leg are not the payment). Only a leg
+                    the seller's key signed counts: the buyer records receiving what the seller
+                    owes under the same leg name. The seller's key is the one the holder's own
+                    agreement gives (x-deal-v1.book.agreement); without it there is no price. On a v1 deal the seller's commit is the
                     agreed price, so a payment that differs from the offer is only visible
                     here: price_as_offered reads "the seller was paid the price offered"
     paid_at         that settlement record's observed_at
@@ -185,6 +188,20 @@ def _one(items):
     return items[0] if len(items) == 1 else None
 
 
+def _seller_key(book):
+    """The seller's record key as the holder's own signed agreement gives it: its signer when the holder
+    sells, else the counterparty it names; None when it names none."""
+    agreement = book.get("agreement") or {}
+    body = (agreement.get("payload") or {}).get("body") or {}
+    if body.get("role") == "seller":
+        key = (agreement.get("record") or {}).get("key_id")
+    elif body.get("role") == "buyer":
+        key = body.get("counterparty_key")
+    else:
+        return None
+    return key if isinstance(key, str) and key else None
+
+
 def sale_from_bundle(deal_id, bundle):
     """One normalized sale from an x-deal-v1 deal's Evidence Bundle (`deal report --bundle`)."""
     if not isinstance(bundle, dict):
@@ -195,27 +212,31 @@ def sale_from_bundle(deal_id, bundle):
     terms = (((book.get("offer") or {}).get("agent_input") or {}).get("body") or {}).get("terms")
     if isinstance(terms, dict) and _minor(terms.get("price_minor")) is not None:
         sale["offered_price"] = terms["price_minor"]
-    # The deal's payment: the payee-observed legs a later observation has not superseded (a pending leg
-    # replaced by its settled one) and that are not a refund. A settle payload names what it supersedes or
-    # reverses in body.supersedes / body.reverses, by the digest of that record's payload; a capsule's own
-    # payload is the one its disclosure's payload_commitments names.
+    # The deal's payment: the seller's payee-observed legs a later one of them has not superseded (a pending
+    # leg replaced by its settled one) and that are neither a refund nor a remedy. A settle payload names what
+    # it supersedes or reverses in body.supersedes / body.reverses, by the digest of that record's payload; a
+    # capsule's own payload is the one its disclosure's payload_commitments names.
     by_digest = _payloads(bundle)
-    replaced = {((p.get("body") or {}).get("supersedes") or {}).get("digest") for p in by_digest.values()}
     disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
+    seller = _seller_key(book)
 
     def payload_of(record):
         commits = (((disclosures.get(record.get("capsule_id")) or {}).get("agent_input") or {}).get("payload_commitments")) or []
         return commits[0] if len(commits) == 1 else None
-    legs = []
+    own = []  # (payload digest, body, settlement) of each leg that can be the payment
     for r in bundle.get("records") or []:
         if not isinstance(r, dict) or not isinstance(r.get("settlement"), dict) or r["settlement"].get("leg") != "payee_observed":
             continue
+        if seller is None or r.get("key_id") != seller:
+            continue
         digest = payload_of(r)
-        body = (by_digest.get(digest) or {}).get("body") or {}
         if digest is None or digest not in by_digest:
             continue  # a leg whose payload the bundle does not carry cannot be told from a replaced or refund one
-        if digest not in replaced and not body.get("reverses"):
-            legs.append(r["settlement"])
+        body = by_digest[digest].get("body") or {}
+        if not body.get("reverses") and not body.get("remedy_for"):
+            own.append((digest, body, r["settlement"]))
+    replaced = {(body.get("supersedes") or {}).get("digest") for _, body, _ in own}
+    legs = [settlement for digest, _, settlement in own if digest not in replaced]
     leg = _one(legs)
     if leg and leg.get("status") == "settled":
         got = leg.get("received") if isinstance(leg.get("received"), dict) else {}
