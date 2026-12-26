@@ -638,8 +638,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "6 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "6 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2325,7 +2333,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -3033,8 +3041,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "6 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "6 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -4542,7 +4558,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -5254,8 +5270,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "6 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "6 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -6763,7 +6787,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7486,8 +7510,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -8295,7 +8327,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8910,8 +8942,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -9609,7 +9649,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10232,8 +10272,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -10931,7 +10979,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11566,8 +11614,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "5 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "5 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -11638,6 +11690,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Payment recorded as received: 2 sat"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -11734,6 +11790,10 @@
     "text": "The holder said delivery and payment as agreed were met"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "The holder's own sealed statement."
    },
@@ -11805,6 +11865,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said delivery and payment as agreed were met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -12784,7 +12848,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13423,8 +13487,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "5 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "5 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -13495,6 +13563,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Payment recorded as received: 2 sat"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -13591,6 +13663,10 @@
     "text": "The holder said delivery and payment as agreed were met"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "The holder's own sealed statement."
    },
@@ -13662,6 +13738,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said delivery and payment as agreed were met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -14641,7 +14721,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15280,8 +15360,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "5 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "5 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -15352,6 +15436,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Payment recorded as received: 2 sat"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -15448,6 +15536,10 @@
     "text": "The holder said delivery and payment as agreed were met"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "The holder's own sealed statement."
    },
@@ -15519,6 +15611,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said delivery and payment as agreed were met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -16498,7 +16594,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -17144,8 +17240,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -18106,7 +18210,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18802,8 +18906,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -19646,7 +19758,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20346,8 +20458,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -21190,7 +21310,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21921,8 +22041,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -22891,7 +23019,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23587,8 +23715,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -24431,7 +24567,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25131,8 +25267,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -25975,7 +26119,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26694,8 +26838,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -27656,7 +27808,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28352,8 +28504,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -29196,7 +29356,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29896,8 +30056,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -30740,7 +30908,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31451,8 +31619,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "2 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "2 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -32538,7 +32714,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33234,8 +33410,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "2 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "2 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -34195,7 +34379,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34895,8 +35079,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "2 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "2 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -35856,7 +36048,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36599,8 +36791,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -36746,6 +36942,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": "data-time=2026-09-27T18:00:00Z",
     "text": "@2026-09-27T18:00:00Z"
    },
@@ -36795,6 +36995,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "You said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -36857,6 +37061,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -37882,7 +38090,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38590,8 +38798,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -38721,6 +38933,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -38766,6 +38982,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -38824,6 +39044,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -39778,7 +40002,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40490,8 +40714,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -40621,6 +40849,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -40666,6 +40898,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -40724,6 +40960,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -41678,7 +41918,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42393,8 +42633,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "2 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "2 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -43165,7 +43409,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43807,8 +44051,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "2 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "2 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -44579,7 +44827,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45221,8 +45469,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "2 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "2 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -45993,7 +46245,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46635,8 +46887,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "3 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "3 sealed steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -47501,7 +47753,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48139,8 +48391,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "3 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "3 sealed steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -49005,7 +49257,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49643,8 +49895,8 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "3 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "3 sealed steps"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -50509,7 +50761,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51175,8 +51427,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -51322,6 +51578,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": "data-time=2026-09-27T18:00:00Z",
     "text": "@2026-09-27T18:00:00Z"
    },
@@ -51371,6 +51631,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "You said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -51433,6 +51697,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -52446,7 +52714,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53154,8 +53422,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -53285,6 +53557,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -53330,6 +53606,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -53388,6 +53668,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -54330,7 +54614,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55042,8 +55326,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -55173,6 +55461,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -55218,6 +55510,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -55276,6 +55572,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -56218,7 +56518,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56961,8 +57261,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -57108,6 +57412,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": "data-time=2026-09-27T18:00:00Z",
     "text": "@2026-09-27T18:00:00Z"
    },
@@ -57157,6 +57465,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "You said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -57219,6 +57531,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -58232,7 +58548,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58940,8 +59256,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -59071,6 +59391,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -59116,6 +59440,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -59174,6 +59502,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -60116,7 +60448,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60828,8 +61160,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -60959,6 +61295,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -61004,6 +61344,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -61062,6 +61406,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -62004,7 +62352,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62747,8 +63095,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -62894,6 +63246,10 @@
     "text": "Payment recorded as settled: $44.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": "data-time=2026-09-27T18:00:00Z",
     "text": "@2026-09-27T18:00:00Z"
    },
@@ -62943,6 +63299,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "You said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -63005,6 +63365,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -64018,7 +64382,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64726,8 +65090,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -64857,6 +65225,10 @@
     "text": "Payment recorded as settled: $44.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -64902,6 +65274,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -64960,6 +65336,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -65902,7 +66282,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66614,8 +66994,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -66745,6 +67129,10 @@
     "text": "Payment recorded as settled: $44.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -66790,6 +67178,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -66848,6 +67240,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -67790,7 +68186,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68509,8 +68905,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -69856,7 +70260,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70548,8 +70952,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -71757,7 +72169,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72453,8 +72865,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -73662,7 +74082,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74381,8 +74801,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -75728,7 +76156,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76420,8 +76848,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -77629,7 +78065,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78325,8 +78761,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -79534,7 +79978,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80281,8 +80725,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -80432,6 +80880,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": "data-time=2026-09-27T18:00:00Z",
     "text": "@2026-09-27T18:00:00Z"
    },
@@ -80481,6 +80933,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "You said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -80543,6 +80999,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -81560,7 +82020,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82268,8 +82728,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -82399,6 +82863,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -82444,6 +82912,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -82502,6 +82974,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -83448,7 +83924,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84160,8 +84636,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -84291,6 +84771,10 @@
     "text": "Payment recorded as settled: $45.00"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -84336,6 +84820,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -84394,6 +84882,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -85340,7 +85832,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86110,8 +86602,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "3 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "3 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -86192,6 +86688,10 @@
     "text": "The holder said payment as agreed was met"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "The holder's own sealed statement."
    },
@@ -86248,6 +86748,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -87047,7 +87551,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87756,8 +88260,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "3 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "3 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -87838,6 +88346,10 @@
     "text": "The holder said payment as agreed was met"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "The holder's own sealed statement."
    },
@@ -87894,6 +88406,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -88693,7 +89209,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89402,8 +89918,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "3 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "3 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -89484,6 +90004,10 @@
     "text": "The holder said payment as agreed was met"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "The holder's own sealed statement."
    },
@@ -89540,6 +90064,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -90339,7 +90867,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91040,8 +91568,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "3 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "3 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -91114,6 +91646,10 @@
     "text": "The holder said payment as agreed was met"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "The holder's own sealed statement."
    },
@@ -91170,6 +91706,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -91969,7 +92509,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92670,8 +93210,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "3 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "3 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -92744,6 +93288,10 @@
     "text": "The holder said payment as agreed was met"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "The holder's own sealed statement."
    },
@@ -92800,6 +93348,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -93599,7 +94151,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94300,8 +94852,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "3 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "3 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -94374,6 +94930,10 @@
     "text": "The holder said payment as agreed was met"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "The holder's own sealed statement."
    },
@@ -94430,6 +94990,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Said payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -95229,7 +95793,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95941,8 +96505,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -97009,7 +97581,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97725,8 +98297,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -98793,7 +99373,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99509,8 +100089,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "4 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "4 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -100577,7 +101165,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101332,8 +101920,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "7 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "7 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -101414,6 +102006,10 @@
     "text": "Payment recorded as settled: 1 sat"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -101459,6 +102055,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Shipped 150 of 200, said delivery was not met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -101521,6 +102121,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said delivery was not met and payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -102821,7 +103425,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103572,8 +104176,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "7 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "7 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -103654,6 +104262,10 @@
     "text": "Payment recorded as settled: 1 sat"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -103699,6 +104311,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Shipped 150 of 200, said delivery was not met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -103761,6 +104377,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said delivery was not met and payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -105061,7 +105681,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105812,8 +106432,12 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "7 steps"
+    "at": ".cv-muted data-step-count=",
+    "text": "7 sealed steps"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -105894,6 +106518,10 @@
     "text": "Payment recorded as settled: 1 sat"
    },
    {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
+   },
+   {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "A payment record, sealed in the book of the side that made it."
    },
@@ -105939,6 +106567,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "Shipped 150 of 200, said delivery was not met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=agrees",
+    "text": "Other book: agrees"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -106001,6 +106633,10 @@
    {
     "at": ".cv-rcpt-step__title",
     "text": "The holder said delivery was not met and payment as agreed was met"
+   },
+   {
+    "at": ".cv-rcpt-step__who data-step-other=absent",
+    "text": "Other book: not here"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -107301,7 +107937,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -108010,8 +108646,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "Your words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -108980,7 +109624,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109727,8 +110371,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -110579,7 +111231,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111330,8 +111982,16 @@
     "text": "What happened"
    },
    {
-    "at": ".cv-muted",
-    "text": "1 step"
+    "at": ".cv-muted data-step-count=",
+    "text": "1 sealed step"
+   },
+   {
+    "at": ".cv-muted data-own-words=absent",
+    "text": "The holder's words are not in this file."
+   },
+   {
+    "at": ".cv-muted data-one-book=",
+    "text": "This file holds one side's records only."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -112182,7 +112842,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3fec4b9d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 80b04bf5… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
