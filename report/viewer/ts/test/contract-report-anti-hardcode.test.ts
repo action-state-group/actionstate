@@ -46,6 +46,7 @@ import { conversationsOf, makeCaseSet } from "./helpers/case-set.js";
 import { judgedSplit, totalsCaveats } from "../src/contract-report.js";
 import { readCompliancePresentation } from "./helpers/compliance-alias-reader.js";
 import { check } from "./helpers/receipt-anti-hardcode.js";
+import FIRST_SCREEN from "../src/wording/first-screen.en.json" with { type: "json" };
 import {
   jsonDigest,
   buildResultRoot,
@@ -280,7 +281,7 @@ const problemsIn = (d: Drawn): string[] =>
     check(
       region,
       d.inputs,
-      { ...d.inputs.words.entries },
+      { ...d.inputs.words.entries, ...FIRST_SCREEN.entries },
       reportAdapter(d.inputs),
     ).map((p) => `${p.what} @ ${p.at}`),
   );

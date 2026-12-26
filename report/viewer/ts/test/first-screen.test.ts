@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // @vitest-environment jsdom
+import { citedCase } from "../src/report-levels.js";
 import { sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -170,6 +171,25 @@ describe("a rule report's page (actionstate#3307)", () => {
       expect(items.at(-1)).toBe("The case list (not a conversation)");
       expect(items.length).toBe(said + 1);
     }
+  });
+
+  it("reads no one case where a cited record cannot be read (#3307)", () => {
+    const record = (payload: unknown) => ({
+      agentInput: { state: "disclosed", payload },
+    });
+    const result = {
+      records: new Map([
+        ["a", record({ record_type: "case_bundle", statement: { case: "1" } })],
+        ["b", { agentInput: { state: "withheld", payload: undefined } }],
+      ]),
+    } as unknown as Parameters<typeof citedCase>[1];
+    const claim = (...digests: string[]) =>
+      ({
+        evidence: digests.map((digest) => ({ digest })),
+      }) as unknown as Parameters<typeof citedCase>[0];
+    expect(citedCase(claim("a"), result)).toBe("1");
+    expect(citedCase(claim("a", "b"), result)).toBeUndefined();
+    expect(citedCase(claim("a", "not-in-bundle"), result)).toBeUndefined();
   });
 
   it("opens on the first screen with the whole page behind a fold", async () => {
