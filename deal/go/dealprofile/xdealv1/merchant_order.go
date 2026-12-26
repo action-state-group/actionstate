@@ -18,6 +18,11 @@ import (
 // A generic verifier reads a pair of legs under it as unjoined.
 const MerchantOrderType = "x-deal-v1.merchant_order"
 
+// CashType is the private payment-ref type of cash received: the recorder's
+// own statement, with no rail and no reference (actionstate#3418). Its value
+// is "" and it has no qualifiers; only a payee leg carries it.
+const CashType = "x-deal-v1.cash"
+
 // NormalOrigin is a checkout origin in normal form: the scheme and the host,
 // lowercased, the host in punycode, nothing else. A path, a query, a
 // fragment, user info or a port other than the scheme's own is refused, so

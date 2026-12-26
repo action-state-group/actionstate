@@ -290,7 +290,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 			return PaymentSent{}, err
 		}
 	}
-	ref, err := checkPaymentRef(rawRef, true)
+	ref, err := checkPaymentRef(rawRef, true, false)
 	if err != nil {
 		return PaymentSent{}, err
 	}
@@ -531,7 +531,7 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 			return Acted{}, err
 		}
 	}
-	ref, err := checkPaymentRef(rawRef, in.Status == LegFailed || send.RefType == xdealv1.MerchantOrderType)
+	ref, err := checkPaymentRef(rawRef, in.Status == LegFailed || send.RefType == xdealv1.MerchantOrderType, false)
 	if err != nil {
 		return Acted{}, err
 	}

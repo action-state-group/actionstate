@@ -303,8 +303,9 @@ func sameButObservedAt(a, b json.RawMessage) bool {
 // flat form: a registered type with its value and exactly the qualifiers the
 // type names, or x-deal-v1's own merchant order (xdealv1.MerchantOrderType)
 // with its order number and the checkout origin in normal form. No value may
-// be a card number (evidencebook#771).
-func checkPaymentRef(raw json.RawMessage, emptyOrder bool) (map[string]any, error) {
+// be a card number (evidencebook#771). A payee leg may also name cash
+// (xdealv1.CashType), with the value "" and nothing else.
+func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (map[string]any, error) {
 	bad := func(why string) (map[string]any, error) { return nil, fieldError("payment_ref", " "+why) }
 	var ref map[string]any
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -321,6 +322,15 @@ func checkPaymentRef(raw json.RawMessage, emptyOrder bool) (map[string]any, erro
 	}
 	typ, _ := text("type")
 	value, ok := text("value")
+	if typ == xdealv1.CashType {
+		switch {
+		case !payee:
+			return bad("type " + typ + " goes only on what you received")
+		case !ok || value != "" || len(ref) != 2:
+			return bad("type " + typ + ` has the value "" and no other member`)
+		}
+		return ref, nil
+	}
 	// A merchant order may have no order number yet (a pay check made before
 	// the checkout showed one) or none at all (a checkout that failed), where
 	// the caller says so; every other reference has a value.
@@ -577,7 +587,7 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 		r := xdealv1.RefTo(in.Supersedes)
 		body.Supersedes = &r
 	}
-	ref, err := checkPaymentRef(in.PaymentRef, false)
+	ref, err := checkPaymentRef(in.PaymentRef, false, true)
 	if err != nil {
 		return Acted{}, err
 	}

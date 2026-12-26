@@ -71,6 +71,12 @@ func (p paymentRefFlags) member() (map[string]any, error) {
 	if p.Type == merchantOrderType {
 		return p.merchantOrder()
 	}
+	if p.Type == xdealv1.CashType {
+		if p != (paymentRefFlags{Type: p.Type}) {
+			return nil, cli.InputError(xdealv1.CashType + " has no reference and no qualifiers: give --payment-ref-type alone")
+		}
+		return map[string]any{"type": p.Type, "value": ""}, nil
+	}
 	t, ok := aacsettlement.PaymentRefTypes[p.Type]
 	if !ok {
 		names := make([]string, 0, len(aacsettlement.PaymentRefTypes)+1)
@@ -310,6 +316,8 @@ func dealSettleCommand() *cobra.Command {
 				return cli.InputError("--check-record-request goes with --finish-check-record")
 			case in.sent && !payer:
 				return cli.InputError("--sent goes with --check: the check the payment rests on")
+			case in.ref.Type == xdealv1.CashType && (payer || in.sent):
+				return cli.InputError(xdealv1.CashType + " goes only on what you received: not with --check or --sent")
 			case in.noRef && (!payer || in.sent):
 				return cli.InputError("--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying")
 			case in.approval != "" && !in.sent:
