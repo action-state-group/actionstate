@@ -30,10 +30,11 @@ book_ok() {
 # version_check_line: the `version_check` field of `capsulectl plugin install` (stdin), as the line this script prints. A
 # development build's "not checked: ..." says not what was not checked: the plugin's core_version (the capsulectl version it
 # was built for) against this capsulectl's.
-# Any other value is printed as it is (only `plugin install`'s output goes through here).
+# The line starts "book plugin: ": the field alone ("matches capsulectl v...") does not say what matched. Only the book
+# plugin's `plugin install` output goes through here.
 version_check_line() {
   jq -r '.version_check | if type == "string" and startswith("not checked: this capsulectl is a development build")
-    then . + "; the capsulectl version this plugin was built for was not compared with this capsulectl'"'"'s" else . end'
+    then . + "; the capsulectl version this plugin was built for was not compared with this capsulectl'"'"'s" else . end | "book plugin: \(.)"'
 }
 # logged <command...>: the command's output goes to $BUILD_LOG (go's and npm's download lines, npm's notices), so the
 # set-up's own lines stay readable; a command that fails prints what it wrote to stderr (the log's last lines) and fails.
@@ -310,7 +311,7 @@ install_company() {
   CLI_PLUGIN_V=$V
   if company_installed; then
     refused_note
-    echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: already installed. Not included: deal, actionstate"
+    echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: already installed"
     return 0
   fi
   fetch_asset "capsulectl-$CORE_V-$P" core
@@ -334,7 +335,7 @@ install_company() {
     || die "capsulectl does not load release $CAPSULECTL_TAG's plugins (the lines above say what it reported); $AGAIN"
   company_put || die "capsulectl does not load release $CAPSULECTL_TAG's plugins just installed (capsulectl plugin ls says why)"
   refused_note
-  echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: installed. Not included: deal, actionstate"
+  echo "capsulectl $CORE_V and capsule-engine (~/.local/bin) and nine plugins at $V (~/.local/lib/capsulectl/plugins), from release $CAPSULECTL_TAG: installed"
 }
 
 if [ "${1:-}" = --main ]; then

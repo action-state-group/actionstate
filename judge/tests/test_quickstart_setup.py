@@ -140,7 +140,7 @@ class SetUp(unittest.TestCase):
         runbook = (ROOT / "examples" / "quickstart" / "RUNBOOK.md").read_text()
         self.assertIn("cd ~/outcome-report/evidencebook-skills && . .venv/bin/activate\n"
                       'export PATH="$VIRTUAL_ENV/bin:$HOME/.local/bin:$PATH"\n', runbook)
-        self.assertIn(f"Set-up is done at evidencebook {self.second[:7]}, capsulectl v0.0.1", run.stdout)
+        self.assertIn(f"Set-up is done at actionstate {self.second[:7]}, capsulectl v0.0.1", run.stdout)
 
     def test_the_two_printed_lines_work_from_any_folder_and_an_active_venv(self):
         """Typed as printed, from another folder and in a terminal with another venv active, they enter the checkout
@@ -185,7 +185,7 @@ class SetUp(unittest.TestCase):
         self.log.write_text("")
         run = self.run_setup()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertIn(f"evidencebook: already at {self.second[:7]}", run.stdout)
+        self.assertIn(f"actionstate: already at {self.second[:7]}", run.stdout)
         self.assertIn("already made", run.stdout)
         log = self.logged()
         # install_capsulectl.sh is asked again: its own check decides whether a newer release is there (test_install_capsulectl_release.CompanyRelease)
@@ -771,11 +771,11 @@ class VersionCheckLine(unittest.TestCase):
 
     def test_a_development_build_names_what_was_not_checked(self):
         got = self.line("not checked: this capsulectl is a development build (main-abc1234)")
-        self.assertEqual(got, "not checked: this capsulectl is a development build (main-abc1234); "
+        self.assertEqual(got, "book plugin: not checked: this capsulectl is a development build (main-abc1234); "
                               "the capsulectl version this plugin was built for was not compared with this capsulectl's")
 
-    def test_any_other_value_is_printed_as_it_is(self):
-        self.assertEqual(self.line("ok: core_version 1.2.3 matches"), "ok: core_version 1.2.3 matches")
+    def test_any_other_value_is_printed_after_what_it_is_about(self):
+        self.assertEqual(self.line("ok: core_version 1.2.3 matches"), "book plugin: ok: core_version 1.2.3 matches")
 
 
 if __name__ == "__main__":

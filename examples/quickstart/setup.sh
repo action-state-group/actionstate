@@ -105,7 +105,7 @@ move_origin() {
 checkout_step() {
   local want head target
   if [ ! -e "$SKILLS" ]; then
-    say "Downloading evidencebook into $SKILLS ..."
+    say "Downloading actionstate into $SKILLS ..."
     mkdir -p "$DIR" || stop "$DIR could not be made."
     clone_history "$REPO_URL" "$SKILLS" || stop "could not download $REPO_URL. Check the network, then run this again."
   fi
@@ -128,9 +128,9 @@ checkout_step() {
   fi
   head=$(git -C "$SKILLS" rev-parse HEAD)
   if [ "$head" = "$target" ]; then
-    say "evidencebook: already at ${target:0:7}"
+    say "actionstate: already at ${target:0:7}"
   else
-    say "Setting evidencebook to ${target:0:7} ($want) ..."
+    say "Setting actionstate to ${target:0:7} ($want) ..."
     git -C "$SKILLS" checkout -q --detach "$target" || stop "could not move $SKILLS to ${target:0:7}."
   fi
 }
@@ -243,7 +243,7 @@ main() {
   fi
   venv_step
   say ""
-  say "Set-up is done at evidencebook $(git -C "$SKILLS" rev-parse --short=7 HEAD), $("$HOME/.local/bin/capsulectl" --version)."
+  say "Set-up is done at actionstate $(git -C "$SKILLS" rev-parse --short=7 HEAD), $("$HOME/.local/bin/capsulectl" --version)."
   say "Next, in this terminal and in every new one you use for the runbook, type these two lines:"
   say ""
   # activate first (it resets PATH when a venv was already active), then put the venv ahead of ~/.local/bin
