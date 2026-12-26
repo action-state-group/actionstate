@@ -134,7 +134,8 @@ A retail checkout is almost always the second shape.
    says what they asked you to do: `"allowed": []` when they only asked for
    options, the actions (`["pay"]`) when they asked you to act, and left out
    only when they handed you the whole deal; left out, nothing is
-   restricted. `max_total_minor` is their limit. Then the journey, as notes
+   restricted. `max_total_minor` is their limit, in `asked.currency` or else the
+   offer's currency; the intent has no top-level `currency`. Then the journey, as notes
    (see "The user picked from options"), and the intent for the user's pick.
    The first intent's output prints `intent`, its journal digest: `deal agree`
    cites it by default, and on the buyer's side it names the seller.
