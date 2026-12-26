@@ -4,8 +4,8 @@
   "locale": "en",
   "entries": {
     "subject.version": "v{version}",
-    "headline.not-met": "{n} of {total} rule checks {were} not met.",
-    "headline.met": "{n} of {total} rule checks {were} met.",
+    "headline.not-met": "{n} of {total} rule {checks} {were} not met.",
+    "headline.met": "{n} of {total} rule {checks} {were} met.",
     "limits.title": "Limits",
     "limit.failed": "Failed",
     "limit.not-run": "Not checked here",

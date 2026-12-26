@@ -8,6 +8,7 @@
 // not-met link opens every card that holds one of its row's not-met claims
 // and puts focus on the first. The same bundle without the notice keeps
 // today's look and no band label.
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import {
   existsSync,
   mkdtempSync,
@@ -174,6 +175,7 @@ describe.skipIf(executablePath === undefined)(
         viewport: { width, height: 900 },
       });
       const page = await context.newPage();
+      await page.addInitScript(openFirstFold);
       const violations: string[] = [];
       page.on("console", (m) => {
         if (/Content Security Policy/u.test(m.text()))
@@ -1893,6 +1895,7 @@ describe.skipIf(executablePath === undefined)(
       });
       try {
         const page = await context.newPage();
+        await page.addInitScript(openFirstFold);
         // Frames are held until released, so the check that follows the next
         // frame runs after the resize.
         await page.addInitScript(() => {

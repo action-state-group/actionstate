@@ -972,15 +972,19 @@ async function ruleReportFirstScreen(
     readonly seal: FirstScreenModel["seal"];
     readonly copy: "private" | "shared";
     readonly notice: string | undefined;
+    readonly notes: readonly string[];
   },
 ): Promise<FirstScreenModel> {
   const { result, totals } = input;
   const operator = bundleRecord(input.bundle, result.capsuleId)?.["operator"];
+  // A pack's plain name reads as words; a namespaced reference stays as it is.
+  const spoken = (id: string): string =>
+    id.includes(":") ? id : id.replaceAll("-", " ");
   const subject = [
     ...packRefs(result.claims).map((ref) => {
       const at = ref.lastIndexOf("@");
       return at > 0
-        ? `${ref.slice(0, at).replaceAll("-", " ")} · ${firstScreenWord("subject.version", { version: ref.slice(at + 1) })}`
+        ? `${spoken(ref.slice(0, at))} · ${firstScreenWord("subject.version", { version: ref.slice(at + 1) })}`
         : ref;
     }),
     ...(typeof operator === "string" && operator !== "" ? [operator] : []),
@@ -1016,6 +1020,7 @@ async function ruleReportFirstScreen(
     limits,
     counts: tiles,
     ...(input.notice === undefined ? {} : { story: input.notice }),
+    notes: input.notes,
     ...(models.length === 0
       ? {}
       : {
@@ -9921,8 +9926,7 @@ async function drawVerifiedContext(
     chrome === COMPLIANCE_CHROME &&
     selected?.module.manifest.id === CONTRACT_REPORT_MANIFEST.id &&
     strip !== undefined &&
-    checkTotals !== undefined &&
-    options.format !== "embedded"
+    checkTotals !== undefined
   ) {
     const model = await ruleReportFirstScreen(root, {
       result: strip.result,
@@ -9932,13 +9936,23 @@ async function drawVerifiedContext(
       failed: bannerModel.state === "failed",
       seal: trust,
       copy: copyOf(options),
-      notice: strip.notice === undefined ? undefined : strip.words.t(`front.${strip.notice}`),
+      notice:
+        strip.notice === undefined
+          ? undefined
+          : strip.words.t(`front.${strip.notice}`),
+      notes: [strip.unitsNote, strip.sealedNote].filter(
+        (note): note is string => note !== undefined,
+      ),
     });
     const own = bundleRecord(bundle, strip.result.capsuleId);
     foldBehind(root, renderFirstScreen(root.ownerDocument, model), {
       result: strip.result.capsuleId,
       ...(typeof own?.["key_id"] === "string" ? { signer: own["key_id"] } : {}),
     });
+    // An address that names a depth view asks for the report itself.
+    const search = root.ownerDocument.defaultView?.location.search ?? "";
+    if (options.format !== "embedded" && readDepthView(search) !== undefined)
+      root.querySelector('[data-first-fold="full"]')!.setAttribute("open", "");
   }
   // A page opened at a record's address shows that record.
   revealRecordsByHash(root.ownerDocument);

@@ -127,7 +127,9 @@ it("a host pack setting report.* and row.* words the title, the summary and the 
       "verdict.not_met": "missed",
     }),
   );
-  expect(root.querySelector("h1")!.textContent).toBe("Airline week");
+  expect(root.querySelector(".cv-first-body h1")!.textContent).toBe(
+    "Airline week",
+  );
   expect(root.querySelector("[data-report-summary]")!.textContent).toBe(
     "Three requirements, one claim each.",
   );
@@ -157,7 +159,9 @@ it("a host pack setting only report.title and report.summary leaves every row an
     source(),
     pack({ "report.title": "Only a title", "report.summary": "And a line." }),
   );
-  expect(root.querySelector("h1")!.textContent).toBe("Only a title");
+  expect(root.querySelector(".cv-first-body h1")!.textContent).toBe(
+    "Only a title",
+  );
   expect(root.querySelector("[data-report-summary]")!.textContent).toBe(
     "And a line.",
   );

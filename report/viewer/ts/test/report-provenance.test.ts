@@ -115,7 +115,7 @@ for (const { card, file, page } of CARDS) {
           (d as HTMLElement).dataset.trustExtra,
       ),
     ).toEqual(["producer-signatures", "witness-receipts", "judge"]);
-    expect(b.querySelectorAll("details details")).toHaveLength(0);
+    expect(b.querySelectorAll(":scope details details")).toHaveLength(0);
     // The witness and judge provenance lines are inside the trust section, in the module's words; the verifier
     // line (it names the tool) is Technical details' "Verified by" row (#693).
     expect(

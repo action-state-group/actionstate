@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -127,6 +128,7 @@ describe.skipIf(executablePath === undefined)(
         bootstrap: `const RECEIPTS = ${escapeJsonForHtmlScript(JSON.stringify(receipts ?? {}))}; renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${options});`,
       });
       const page = await browser.newPage();
+      await page.addInitScript(openFirstFold);
       const requests: string[] = [];
       page.on("request", (request) => {
         if (!request.url().startsWith("file:")) requests.push(request.url());
@@ -225,7 +227,7 @@ describe.skipIf(executablePath === undefined)(
         expect(new Set(links).size).toBe(3);
         for (const link of links) expect(await page.$(link!)).not.toBeNull();
         // The page's own link opens the page's section, not a receipt's.
-        await page.click("#app > .cv-shell-bar a.cv-shell-link");
+        await page.click(".cv-first-body > .cv-shell-bar a.cv-shell-link");
         const opened = await page.$$eval("details[data-checked]", (nodes) =>
           nodes
             .filter((node) => (node as HTMLDetailsElement).open)

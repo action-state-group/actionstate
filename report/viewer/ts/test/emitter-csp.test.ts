@@ -174,7 +174,7 @@ describe("emitter Content-Security-Policy", () => {
     expect(lines.map((line) => line.split(" ")[1])).toEqual(
       CORE_RUNTIME_STYLE_ENTRIES.map(([name]) => name),
     );
-    expect(lines).toHaveLength(12);
+    expect(lines).toHaveLength(13);
   });
 });
 

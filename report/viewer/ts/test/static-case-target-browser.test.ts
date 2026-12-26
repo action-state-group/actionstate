@@ -109,6 +109,7 @@ describe.skipIf(executablePath === undefined)(
           try {
             const page = await context.newPage();
             await page.goto(pathToFileURL(path).href);
+            await page.locator('[data-first-fold="full"] > summary').click();
             // A reader who opened another view first.
             if (before !== undefined)
               await page
@@ -147,6 +148,7 @@ describe.skipIf(executablePath === undefined)(
         try {
           const page = await printed.newPage();
           await page.goto(pathToFileURL(path).href);
+          await page.locator('[data-first-fold="full"] > summary').click();
           await page
             .locator(
               '[data-viewset] > details[data-view-choice="contact"] > summary',
@@ -178,6 +180,7 @@ describe.skipIf(executablePath === undefined)(
         try {
           const page = await context.newPage();
           await page.goto(pathToFileURL(scriptedPath).href);
+          await page.locator('[data-first-fold="full"] > summary').click();
           const target = page.locator(`[id="${card.id}"]`);
           await target.waitFor({ state: "attached" });
           const visible = (): Promise<boolean> =>

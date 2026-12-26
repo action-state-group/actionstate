@@ -15,7 +15,6 @@
  * one that puts anything before it, or changes it, is discarded for the
  * refusal like one that alters the banner (evidence-graph-view.ts).
  */
-import { FIRST_SCREEN_CSS } from "./first-screen.js";
 import { copyTime } from "./report-trust.js";
 import {
   utcDateOf,
@@ -94,8 +93,7 @@ header[data-presentation="header"] h1[data-presentation-field="title"]{display:i
 header[data-presentation="header"] .cv-title-date{white-space:nowrap}
 ` +
   REPORT_TOKENS_CSS +
-  caseSetCoreCss() +
-  FIRST_SCREEN_CSS;
+  caseSetCoreCss();
 
 /** The check counts' marker attribute: the core's alone, like the strip's. */
 export const CORE_COUNTS_ATTRIBUTE = "data-core-counts";

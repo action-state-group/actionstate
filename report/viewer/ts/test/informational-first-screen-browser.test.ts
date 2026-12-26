@@ -158,18 +158,30 @@ describe.skipIf(executablePath === undefined)(
           const page = await context.newPage();
           try {
             await page.goto(pathToFileURL(pages.get(report.name)!).href);
-            await page.waitForSelector(".counts-failed a[href]");
-            await page.waitForSelector('[data-sealed-counts="informational"]');
+            await page.waitForSelector(".counts-failed a[href]", {
+              state: "attached",
+            });
+            await page.waitForSelector('[data-sealed-counts="informational"]', {
+              state: "attached",
+            });
             expect(await page.locator("[data-refusal]").count()).toBe(0);
             const note = page.locator('[data-sealed-counts="informational"]');
             expect(await note.count()).toBe(1);
             expect(await note.textContent()).toBe(report.note);
             // On the first screen: the whole sentence, before any scroll.
-            const box = (await page
-              .locator('.cv-strip [data-sealed-counts="informational"]')
-              .boundingBox())!;
+            // A rule report says it on its first screen (actionstate#3307),
+            // an Outcomes report on its strip, as before.
+            const folded =
+              (await page.locator("[data-first-fold]").count()) > 0;
+            const first = folded
+              ? page.locator(".cv-first-note", { hasText: report.note ?? "" })
+              : page.locator('.cv-strip [data-sealed-counts="informational"]');
+            const box = (await first.boundingBox())!;
             expect(box.y).toBeGreaterThanOrEqual(0);
             expect(box.y + box.height).toBeLessThanOrEqual(900);
+            // The links to the Not met rows are on the page behind the fold.
+            if (folded)
+              await page.locator('[data-first-fold="full"] > summary').click();
             const links = page.locator(".counts-failed a");
             const texts = await links.allTextContents();
             expect(texts.length).toBeGreaterThan(1);
