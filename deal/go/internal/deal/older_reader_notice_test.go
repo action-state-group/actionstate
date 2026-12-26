@@ -83,6 +83,14 @@ func TestDealFilesWarnAboutOlderReaders(t *testing.T) {
 	t.Run("an x-deal-v1 deal", func(t *testing.T) {
 		h := newHandshakeV1(t)
 		says(t, "deal", "report", "--deal", h.dealID, "--bundle", at("w.json"), "--withheld")
+		sent := at("sent.json")
+		says(t, "deal", "report", "--deal", h.dealID, "--bundle", at("own.json"))
+		says(t, "deal", "report", "--deal", h.dealID, "--html", at("own.html"))
+		says(t, "deal", "report", "--deal", h.dealID, "--bundle", sent, "--share", "counterparty", "--to", "a reader")
+		says(t, "deal", "report", "--copy", sent, "--html", at("copy.html"))
+		times, stated := noticeOf(t, "deal", "report", "--deal", h.dealID, "--out", at("signed.json"))
+		assert.Zero(t, times, "the signed report alone holds no bundle")
+		assert.Nil(t, stated)
 		says(t, "deal", "history", "--deal", h.dealID, "--to", "a reader", "--out", at("h.json"), "--html", at("h.html"))
 	})
 }
