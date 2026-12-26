@@ -3,6 +3,7 @@ package book
 import (
 	"context"
 	stdhtml "html"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -77,19 +78,25 @@ var (
 // EVIDENCEBOOK_CHROME unset the test is skipped.
 func reasonPageText(t *testing.T, page []byte) string {
 	t.Helper()
+	return namedPageText(t, "page.html", page)
+}
+
+// namedPageText is reasonPageText of a page saved under name.
+func namedPageText(t *testing.T, name string, page []byte) string {
+	t.Helper()
 	chrome := os.Getenv("EVIDENCEBOOK_CHROME")
 	if chrome == "" {
 		t.Skip("EVIDENCEBOOK_CHROME is not set; the reason words are drawn by the page's runtime in a browser")
 	}
 	dir := t.TempDir()
-	file := filepath.Join(dir, "page.html")
+	file := filepath.Join(dir, name)
 	require.NoError(t, os.WriteFile(file, page, 0o600))
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	defer cancel()
 	// Read once the page has drawn its check counts, not when a --dump-dom
 	// virtual-time budget runs out, which on a loaded host was before the
 	// frame that draws them (evidencebook#3084).
-	drawn, err := drawndom.DOM(ctx, chrome, dir, "UTC", "file://"+file, time.Now(), 60*time.Second)
+	drawn, err := drawndom.DOM(ctx, chrome, dir, "UTC", (&url.URL{Scheme: "file", Path: file}).String(), time.Now(), 60*time.Second)
 	require.NoError(t, err)
 	// <wbr> marks where a long word may break and adds no character to what a reader reads or copies.
 	words := strings.ReplaceAll(reasonCodeBlocks.ReplaceAllString(drawn.HTML, ""), "<wbr>", "")
@@ -99,7 +106,7 @@ func reasonPageText(t *testing.T, page []byte) string {
 
 // `report build` passes the viewer core the command that re-checks the page
 // (capsule-viewer#532), so a reader of the drawn page sees
-// `capsulectl verify --bundle <the file's name>`: the plain bundle page and
+// `capsulectl verify --bundle <the name of the file they open>`: the plain bundle page and
 // the contract page. A name the shell would read is quoted.
 func TestReportBuildPagesNameTheReCheckCommand(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
@@ -125,8 +132,12 @@ func TestReportBuildPagesNameTheReCheckCommand(t *testing.T) {
 			// changes the script's hash, so the CSP is dropped, as above.
 			opened := strings.Replace(string(mustRead(t, out)), `{"audience":"*"`, `{"audience":"*","depth":"L2"`, 1)
 			opened = regexp.MustCompile(`<meta http-equiv="Content-Security-Policy"[^>]*>`).ReplaceAllString(opened, "")
-			text := reasonPageText(t, []byte(opened))
+			// The drawn command names the file the reader has open
+			// (actionstate#3331): the name it was built under, or its new one.
+			text := namedPageText(t, "my report.html", []byte(opened))
 			assert.Contains(t, text, "capsulectl verify --bundle 'my report.html'")
+			renamed := namedPageText(t, "copy.html", []byte(opened))
+			assert.Contains(t, renamed, "capsulectl verify --bundle copy.html")
 		})
 	}
 }
