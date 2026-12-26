@@ -1,5 +1,5 @@
-# The agent-action-capsule commit every job that took its main takes instead: the
-# commit of go/v0.35.0, with agent-action-capsule#1125, the last change evidence-interop/3 needs.
-# Every released agent-action-capsule package carries it. This file goes in the next pull request, once the
-# jobs pass on agent-action-capsule main: https://github.com/action-state-group/capsule-evidence/issues/1167
-f01e887eb20c3ecf5b04676a29f3cbdcf82c4044
+# The agent-action-capsule commit every job that would take its main takes instead: go/v0.36.0, the
+# release go.mod requires. Its main is ahead of every release with breaking changes (its #1164 and
+# #1179). This file and .github/cll-ref go with the change that requires go/v0.37.0:
+# https://github.com/action-state-group/capsule-evidence/issues/1167
+6c637cd18a4e6c7167ce97cacb25a2a00cde90ee

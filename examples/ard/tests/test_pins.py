@@ -157,7 +157,7 @@ def test_fast_ci_follows_the_siblings_main():
     fast = (HERE.parents[1] / ".github" / "workflows" / "skills.yml").read_text()
     assert not re.search(r"(?m)^\s+[A-Z_]+_REF: [0-9a-f]{40}", fast), "skills.yml pins a sibling"
     assert not re.search(r"CAPSULECTL_VERSION|CAPSULE_CLI_REF|EVIDENCEBOOK_REF", fast)
-    # AAC alone is held at .github/aac-ref until the consumers speak evidence-interop/3 (capsule-evidence#1167)
+    # AAC alone is held at .github/aac-ref until this repository requires go/v0.37.0 (capsule-evidence#1167)
     assert re.search(r"repository: action-state-group/agent-action-capsule\n\s+ref: \$\{\{ env\.AAC_REF \}\}\n", fast) and ".github/aac-ref" in fast
     assert "action-state-group/capsule-cli" not in fast and "scripts/build-core-main.sh" in fast, "the core is built from capsule-evidence's main"
     assert "GITHUB_STEP_SUMMARY" in fast
