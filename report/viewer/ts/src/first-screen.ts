@@ -25,8 +25,12 @@ export interface FirstScreenModel {
     readonly value: string;
     readonly label: string;
     readonly bucket?: string;
+    /** The strip's own mark where the claims give another number. */
+    readonly mismatch?: string;
   }[];
   readonly story?: string;
+  /** That every record behind the Result was backfilled (#303). */
+  readonly imported?: string;
   /** What the counts count, where the page says so itself (#1044, #2416). */
   readonly notes?: readonly string[];
   /** That nobody but the record holder stands behind the file (#3440). */
@@ -42,6 +46,7 @@ export interface FirstScreenTile {
   readonly bucket: string;
   readonly value: string;
   readonly label: string;
+  readonly mismatch?: string;
 }
 
 /** The report strip's tiles; the judge label inside a caption is left out. */
@@ -54,7 +59,9 @@ export function stripTiles(root: ParentNode): FirstScreenTile[] {
         | undefined;
       for (const extra of caption?.querySelectorAll(".agg-judge") ?? [])
         extra.remove();
+      const mismatch = tile.querySelector("[data-count-mismatch]")?.textContent;
       return {
+        ...(mismatch ? { mismatch } : {}),
         bucket:
           ["met", "not_met", "not_evaluable", "out_of_scope"].find((b) =>
             tile.classList.contains(b),
@@ -134,6 +141,8 @@ export function renderFirstScreen(
   }
   if (model.story !== undefined)
     screen.append(make("p", "cv-first-story", model.story));
+  if (model.imported !== undefined)
+    screen.append(make("p", "cv-first-story", model.imported));
   if (model.counts.length > 0) {
     const counts = make("ul", "cv-first-counts");
     for (const count of model.counts) {
@@ -143,6 +152,8 @@ export function renderFirstScreen(
         make("strong", "", count.value),
         make("span", "", count.label),
       );
+      if (count.mismatch !== undefined)
+        item.append(make("em", "cv-first-mismatch", count.mismatch));
       counts.append(item);
     }
     screen.append(counts);
@@ -296,6 +307,7 @@ export const FIRST_SCREEN_CSS = `
 .cv-first-counts li{display:flex;flex-direction:column;margin:0;font-size:12px;line-height:1.3;}
 .cv-first-counts a{display:flex;flex-direction:column;color:inherit;text-decoration:underline;text-underline-offset:3px;}
 .cv-first-counts strong{font-size:22px;}
+.cv-first-mismatch{font-style:normal;font-weight:600;color:color-mix(in srgb,#d92d20 75%,currentColor);}
 .cv-first-note{margin:-8px 0 14px;font-size:13px;}
 .cv-first-alone{margin:0 0 14px;font-size:16px;font-weight:600;}
 .cv-first-facts{margin:0 0 14px;font-size:15px;font-weight:700;}
