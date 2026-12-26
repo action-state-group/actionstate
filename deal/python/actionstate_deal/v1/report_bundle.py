@@ -374,6 +374,8 @@ def _checkpoint(listed, pinned: str):
     _object(listed, _CHECKPOINT, "checkpoint")
     try:
         statement = base64.b64decode(listed["statement"], validate=True)
+        if base64.b64encode(statement).decode() != listed["statement"]:
+            raise ValueError("a checkpoint of the words states a statement that is not canonical base64")
         signed = read_checkpoint(statement)
     except (InvalidError, binascii.Error, TypeError) as exc:
         raise ValueError(f"the words' checkpoint: {exc}") from None

@@ -3,7 +3,7 @@
 package xdealv1
 
 import (
-	"bytes"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -29,7 +29,8 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 	}
 	checkpoints := make([]evidencebook.Checkpoint, len(w.Checkpoints))
 	for i, raw := range w.Checkpoints {
-		if err := checkpointMembers(raw); err != nil {
+		raw, err := plainCheckpoint(raw)
+		if err != nil {
 			return fmt.Errorf("the words' checkpoint %d: %w", i, err)
 		}
 		var listed evidencebook.Checkpoint
@@ -58,25 +59,42 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 	return nil
 }
 
-// checkpointMembers is an error unless a listed checkpoint states exactly its
-// members, by their exact names, its statement as text: what every reader
-// takes.
-func checkpointMembers(raw []byte) error {
+// plainCheckpoint is a listed checkpoint as every reader takes it: exactly
+// its members, by their exact names, its statement canonical base64. Its
+// strings are written again without JSON escapes, which the other readers
+// undo before they read and a time.Time does not.
+func plainCheckpoint(raw []byte) ([]byte, error) {
 	members := []string{"kind", "log_id", "id", "entries", "root", "tree_size", "key_id", "issued_at", "statement"}
 	if err := statedMembers(raw, "a checkpoint of the words", members...); err != nil {
-		return err
+		return nil, err
 	}
 	var stated map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &stated); err != nil {
-		return err
+		return nil, err
 	}
 	if len(stated) != len(members) {
-		return fmt.Errorf("a checkpoint of the words states a member it does not have")
+		return nil, fmt.Errorf("a checkpoint of the words states a member it does not have")
 	}
-	if !bytes.HasPrefix(stated["statement"], []byte(`"`)) {
-		return fmt.Errorf("a checkpoint of the words does not state its statement as text")
+	for name, v := range stated {
+		if name == "entries" || name == "tree_size" {
+			continue
+		}
+		var text string
+		if err := json.Unmarshal(v, &text); err != nil {
+			return nil, fmt.Errorf("a checkpoint of the words does not state its %q as text", name)
+		}
+		if name == "statement" {
+			if b, err := base64.StdEncoding.DecodeString(text); err != nil || base64.StdEncoding.EncodeToString(b) != text {
+				return nil, fmt.Errorf("a checkpoint of the words states a statement that is not canonical base64")
+			}
+		}
+		plain, err := json.Marshal(text)
+		if err != nil {
+			return nil, err
+		}
+		stated[name] = plain
 	}
-	return nil
+	return json.Marshal(stated)
 }
 
 func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, ag AgreeBody) error {

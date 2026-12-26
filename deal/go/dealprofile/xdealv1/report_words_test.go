@@ -143,6 +143,15 @@ func wordsCases(t *testing.T) []wordsCase {
 		}
 		checkpoint(w)["statement"] = list
 	})
+	add("a checkpoint statement with a line break", false, func(_ *wordsCase, w map[string]any) {
+		text := checkpoint(w)["statement"].(string)
+		checkpoint(w)["statement"] = text[:4] + "\n" + text[4:]
+	})
+	add("a checkpoint time written with a JSON escape", true, func(_ *wordsCase, w map[string]any) {
+		at := checkpoint(w)["issued_at"].(string)
+		require.True(t, strings.HasSuffix(at, "Z"), at)
+		checkpoint(w)["issued_at"] = json.RawMessage(`"` + strings.TrimSuffix(at, "Z") + `\u005a"`)
+	})
 	add("a checkpoint with a null issued_at", false, func(_ *wordsCase, w map[string]any) { checkpoint(w)["issued_at"] = nil })
 	return cases
 }
