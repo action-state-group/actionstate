@@ -24,7 +24,7 @@ func TestAnOfferWithNoPriceSaysWhatToAddAndANewOfferIsAdmitted(t *testing.T) {
 	assert.Equal(t, 2, code)
 	assert.Equal(t, false, out["retryable"])
 	assert.Equal(t, "input", out["requirement"])
-	assert.Equal(t, "The offer doesn't state the item's price, so your shopping rules can't check this order. Nothing was ordered or paid. Your agent can make the offer again with the price.", out["say"])
+	assert.Equal(t, "The offer doesn't state the item's price, so your shopping rules can't check this order. Nothing was ordered or paid. I can make the offer again with the price.", out["say"])
 	assert.Equal(t, out["say"], out["reason"])
 	// What a caller branches on.
 	assert.Equal(t, "invalid_input", out["error_class"])

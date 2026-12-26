@@ -330,7 +330,7 @@
     "retail.refused.no_approver": "You can't approve the shopping rules here yet, because approving them needs a key of your own and none is set up. Until then I can't place orders under them.",
     "retail.refused.no_approver_undeny": "You can't take a shop off your list here yet, because that needs a key of your own and none is set up.",
     "retail.refused.no_limit": "I can't place this order until you tell me the most you want to pay.",
-    "retail.refused.no_price": "The offer doesn't state the item's price, so your shopping rules can't check this order.{money} Your agent can make the offer again with the price.",
+    "retail.refused.no_price": "The offer doesn't state the item's price, so your shopping rules can't check this order.{money} I can make the offer again with the price.",
     "retail.refused.not_approved": "You haven't approved the shopping rules yet, so I can't place this order.",
     "retail.refused.nothing": "Nothing was ordered or paid.",
     "retail.refused.nothing_paid": "Nothing was paid.",
