@@ -429,7 +429,8 @@ const CHECKED_OVERVIEW_CSS = `
 .cv-over-bar{display:flex;justify-content:space-between;align-items:center}
 .cv-over-copy{min-width:60px;padding:6px 10px;cursor:pointer}
 .cv-over code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
-.cv-over code.cv-over-command{white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.cv-over code.cv-over-command{overflow-wrap:normal;overflow-x:auto}
+.cv-over-command span{white-space:nowrap}
 .cv-over-group{border-bottom:1px solid #d3dfe4;padding:8px 0}
 .cv-over-group>summary{cursor:pointer}
 .cv-over-group>summary h4,.cv-over-group>summary h3{display:inline}
@@ -602,6 +603,13 @@ export function layoutCheckedOverview(
   const passed = count("pass");
   const failed = count("fail") + overview.pageFailed;
 
+  const reading = page.querySelector('ul[data-checks="capsulectl"]');
+  const readingFailed = verifierFailed(reading);
+  // The verifier's failure with no failed check beside it is one failure, so
+  // the totals never say none failed over it. Beside a failed check it may be
+  // the same one, and is not counted twice.
+  const unlisted = readingFailed && failed === 0 ? 1 : 0;
+  const totalFailed = failed + unlisted;
   const style = make("style", "");
   style.textContent = TECHNICAL_DETAILS_REPORT_CSS;
   const box = make("div", "cv-over");
@@ -611,8 +619,6 @@ export function layoutCheckedOverview(
   // The failed checks are open above the folds: the failed list, and any
   // failed numbered check.
   lift(result, page.querySelector('ul[data-checks="failed"]'));
-  const reading = page.querySelector('ul[data-checks="capsulectl"]');
-  const readingFailed = verifierFailed(reading);
   if (readingFailed) {
     box.dataset.failed = String(failed + 1);
     lift(result, reading);
@@ -644,9 +650,9 @@ export function layoutCheckedOverview(
   }
   const totals = make("div", "cv-over-totals");
   for (const [key, value, label] of [
-    ["run", passed + failed, word("run")],
+    ["run", passed + totalFailed, word("run")],
     ["passed", passed, word("passed")],
-    ["failed", failed, word("failed")],
+    ["failed", totalFailed, word("failed")],
   ] as const) {
     const part = make("div", "");
     part.dataset.total = key;
@@ -654,6 +660,17 @@ export function layoutCheckedOverview(
     totals.append(part);
   }
   result.append(totals);
+  // The page's own line counts the file's checks apart from those made on
+  // this page; the totals add them, so the split is said under the totals.
+  if (count("fail") > 0 && overview.pageFailed > 0) {
+    const split = make(
+      "p",
+      "cv-over-split",
+      `${word("split-file", { failed: count("fail"), total: checks.length })} · ${word("split-page", { n: overview.pageFailed })}`,
+    );
+    split.dataset.failedSplit = "";
+    result.append(split);
+  }
   if (detail.childElementCount > 0) result.append(detail);
   box.append(result);
 
@@ -759,6 +776,14 @@ function copyTile(
     word("copy-label", { label: label.toLowerCase() }),
   );
   const code = make("code", `cv-over-${kind}`, value);
+  // A command wraps at its spaces only, so no flag or file name is split.
+  if (kind === "command")
+    code.replaceChildren(
+      ...value.split(" ").flatMap((part, i) => {
+        const span = make("span", "", part);
+        return i === 0 ? [span] : [" ", span];
+      }),
+    );
   copy.addEventListener("click", () => {
     const view = doc.defaultView;
     const range = doc.createRange();

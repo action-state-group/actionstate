@@ -314,6 +314,38 @@ describe("what the overview lifts and counts (actionstate#3307)", () => {
     expect(root.querySelectorAll("dl.td-foot > dd")).toHaveLength(2);
   });
 
+  it("never counts none failed over the verifier's failure, and splits file checks from page checks", () => {
+    const only = dom(
+      "<ol><li data-check-status='pass'>a</li></ol>" +
+        list("capsulectl", "<li>did not pass</li>"),
+    );
+    layoutCheckedOverview(only, {
+      digest: undefined,
+      command: "x verify --bundle a-b.html",
+      pageFailed: 0,
+    });
+    const total = (page: HTMLElement, key: string): string =>
+      page.querySelector(`[data-total="${key}"] strong`)!.textContent!;
+    expect([total(only, "run"), total(only, "failed")]).toEqual(["2", "1"]);
+    expect(only.querySelector("[data-failed-split]")).toBeNull();
+    const command = only.querySelector(".cv-over-command")!;
+    expect(command.textContent).toBe("x verify --bundle a-b.html");
+    expect(command.querySelectorAll("span")).toHaveLength(4);
+
+    const both = dom(
+      "<ol><li data-check-status='fail'>a</li><li data-check-status='pass'>b</li></ol>",
+    );
+    layoutCheckedOverview(both, {
+      digest: undefined,
+      command: undefined,
+      pageFailed: 2,
+    });
+    expect(total(both, "failed")).toBe("3");
+    expect(both.querySelector("[data-failed-split]")!.textContent).toBe(
+      "1 of 2 checks failed · 2 on this page",
+    );
+  });
+
   it("says no pass count on a fold when only the verifier found a failure", () => {
     const page = dom(
       "<h4>Checks</h4><ol><li data-check-status='pass'>a</li></ol>" +
