@@ -1,0 +1,1 @@
+- The `examples/tau2-live` recorded case is recorded again: its report page says the copy keeps the conversation text, and the evaluator's checkpoint public key is beside it.

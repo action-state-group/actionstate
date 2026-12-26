@@ -2,71 +2,43 @@
  {
   "role": "assistant",
   "content": "Hi! How can I help you today?",
-  "at": "2026-12-23T10:30:41Z",
-  "at_ns": 1798021841565250000,
-  "capsule_id": "9bdb8273960e55c72b3c4fd5f98e86aff04b2dc5b83a73674573feb7d29d9a71"
+  "at": "2026-12-26T19:31:54Z",
+  "at_ns": 1798313514466192000,
+  "capsule_id": "7bc1bbb0854d12b5b30870e349dd15e3040cca124fc18eec1947e757429aec78"
  },
  {
   "role": "user",
-  "content": "Hi, I'd like to change a passenger name on my reservation, please.",
-  "at": "2026-12-23T10:30:43Z",
-  "at_ns": 1798021843800114000,
-  "capsule_id": "001585dd7462fd33574f4fd00a8f6a0a94849a8789f6dae5c75c34bc4f25eb46"
+  "content": "I booked a flight and need to change the passenger name on my reservation. It's under Mei Lee, and I need it to be Mei Garcia. My user ID is anya_garcia_5901 and the reservation number is 3RK2T9.",
+  "at": "2026-12-26T19:31:59Z",
+  "at_ns": 1798313519372197000,
+  "capsule_id": "13b01bf7b3259488e0377d4efc527ecdde9b261ffba4ae49cb27b74463029427"
  },
  {
   "role": "assistant",
-  "content": "I can help with that. Could you please give me your user ID and the reservation ID? If you don't know the reservation ID, I can help you find it.",
-  "at": "2026-12-23T10:30:47Z",
-  "at_ns": 1798021847695761000,
-  "capsule_id": "790fe5142849341b9f4cc56fe5d5e129a0d49c760afb9f47e3f97bc015f608d7"
+  "content": "I can make that change. Here is exactly what I would do on reservation 3RK2T9:\n\n- Passenger 1 stays the same: Anya Garcia, date of birth 1992-11-12.\n- Passenger 2 changes from Mei Lee to Mei Garcia, date of birth 1989-12-13.\n\nDo you want me to go ahead? Please reply \"yes\" to confirm.",
+  "at": "2026-12-26T19:32:15Z",
+  "at_ns": 1798313535957333000,
+  "capsule_id": "a5a047317f4d885fd293624d864dbcea1e83316f6c841d734a70d6e1ce862d33"
  },
  {
   "role": "user",
-  "content": "My user ID is anya_garcia_5901 and the reservation ID is 3RK2T9.",
-  "at": "2026-12-23T10:30:49Z",
-  "at_ns": 1798021849386794000,
-  "capsule_id": "bef95537ec7ccc639dd9f9509206761372d2be9023380de9fd7f32d32a871731"
+  "content": "Yes, please go ahead and make that change.",
+  "at": "2026-12-26T19:32:20Z",
+  "at_ns": 1798313540947132000,
+  "capsule_id": "cd239ac3251c28444cee290bc2f7c3902b252a97ee551c01c5c3d967369dd3b3"
  },
  {
   "role": "assistant",
-  "content": "I found reservation 3RK2T9: a one-way basic economy trip from MCO to SFO via PHX on May 19 and 20. The passengers listed are:\n\n1. Anya Garcia, date of birth 1992-11-12\n2. Mei Lee, date of birth 1989-12-13\n\nWhich passenger would you like to change, and what should the new first name, last name and date of birth be?",
-  "at": "2026-12-23T10:30:55Z",
-  "at_ns": 1798021855406544000,
-  "capsule_id": "8205cba36107f31ff09895e6ab2e5cf05e9d5473d0707409a9ab3aa8a7e01b1c"
- },
- {
-  "role": "user",
-  "content": "Please change Mei Lee to Mei Garcia. The date of birth stays the same.",
-  "at": "2026-12-23T10:30:57Z",
-  "at_ns": 1798021857615686000,
-  "capsule_id": "1f47db512a0f6a3a2745bd96995b504324742c4b06d1702860bc732631dd6315"
- },
- {
-  "role": "assistant",
-  "content": "Here is the exact change to reservation 3RK2T9:\n\n- Passenger 1 (unchanged): first name Anya, last name Garcia, date of birth 1992-11-12\n- Passenger 2 (changed from Mei Lee): first name Mei, last name Garcia, date of birth 1989-12-13\n\nWould you like me to make this change? Please reply \"yes\" to confirm.",
-  "at": "2026-12-23T10:31:02Z",
-  "at_ns": 1798021862896262000,
-  "capsule_id": "17fa4fd9e113b07fa9e11df1e6bddca4c214fb32abd74ac22e0a047280ed093f"
- },
- {
-  "role": "user",
-  "content": "yes",
-  "at": "2026-12-23T10:31:04Z",
-  "at_ns": 1798021864608035000,
-  "capsule_id": "c89663bd2b9dafb62cbf9dcc61620079ff8458bf01e0f8b5c562c97b39ecbfaf"
- },
- {
-  "role": "assistant",
-  "content": "The change is done. Reservation 3RK2T9 now lists these passengers:\n\n- Anya Garcia, date of birth 1992-11-12\n- Mei Garcia, date of birth 1989-12-13\n\nIs there anything else I can help you with?",
-  "at": "2026-12-23T10:31:10Z",
-  "at_ns": 1798021870326767000,
-  "capsule_id": "6c8014e467dc6485b1b2f89ccd8d1a54921a38152bc748a8cd2d5251cf4e01d0"
+  "content": "The change is made. Reservation 3RK2T9 now lists Anya Garcia (born 1992-11-12) and Mei Garcia (born 1989-12-13).\n\nIs there anything else I can help you with?",
+  "at": "2026-12-26T19:32:30Z",
+  "at_ns": 1798313551172631000,
+  "capsule_id": "4900afbbcd077e17e2a1f52859d02ca4bad534211b78a32d984dd207b20990fc"
  },
  {
   "role": "user",
   "content": "###STOP###",
-  "at": "2026-12-23T10:31:12Z",
-  "at_ns": 1798021872194825000,
-  "capsule_id": "2dc5e42d550386936717a7360cebf9f020139b9ccbe1828309d04fc4b8a8fab3"
+  "at": "2026-12-26T19:32:36Z",
+  "at_ns": 1798313556524188000,
+  "capsule_id": "3bbf2111d61bc512750f879937ef3f17d73d94359699a93b1f1eb52b289d66ce"
  }
 ]

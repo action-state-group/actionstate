@@ -334,7 +334,7 @@ def older_copy(tmp_path) -> Path:
 def test_an_older_trace_and_the_recorded_sample_export_the_same_capsule_links(tmp_path):
     raw = {s["context"]["span_id"].removeprefix("0x"): s["attributes"].get("receipt.digest")
            for s in spans_of(SAMPLE / "spans.jsonl")}
-    assert sum(1 for v in raw.values() if v) == 11 and sum(1 for v in raw.values() if not v) == 3
+    assert sum(1 for v in raw.values() if v) == 7 and sum(1 for v in raw.values() if not v) == 3
     for case in (SAMPLE, older_copy(tmp_path)):
         assert {s["span_id"]: s["capsule_id"] for s in export_walkthrough.export(case)["spans"]} == raw
 

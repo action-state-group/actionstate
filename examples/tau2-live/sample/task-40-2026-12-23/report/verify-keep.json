@@ -1,5 +1,5 @@
 {
- "bundle_digest": "b6b0bd313ec14d9e55e8ba27c4c288578358b9a18f89d1c61ff2b7711968a8bd",
+ "bundle_digest": "e9599339351d1d64c59528d0da03fa3c8d82a17322cd3ebacc5f0cfff3f11b6e",
  "checked_against": {
   "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
   "checks": "aac-strict"
@@ -11,12 +11,12 @@
  "countersignatures": [],
  "disclosures": [
   {
-   "capsule_id": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764",
+   "capsule_id": "7bbc11f482660f28b3e6ce7c689fd683410dc5e5a36a0ab3c8ca83866f5d0115",
    "member": "agent_input",
    "status": "disclosure_match"
   },
   {
-   "capsule_id": "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79",
+   "capsule_id": "8120c57dc1bcfea77326df7fa9a2fdad90f1460e67b7a22144f9f89599cdb1b1",
    "member": "agent_input",
    "status": "disclosure_match"
   }
@@ -27,16 +27,20 @@
    "status": "uninterpreted"
   },
   {
+   "kind": "x-deal-code-checks/v0",
+   "status": "uninterpreted"
+  },
+  {
    "kind": "x-deal-report/v0",
    "status": "uninterpreted"
   },
   {
-   "as_of": "as of 2026-12-23T10:31:24Z (the holder's time, when it computed the report; no witness attests it)",
+   "as_of": "as of 2026-12-26T19:33:42Z (the holder's time, when it computed the report; no witness attests it)",
    "claims": [],
    "kind": "x-deal-v1",
    "read_by": "capsulectl-deal",
    "report": "standalone",
-   "sealed_report": "c979e83ed66b130b26facbd38f4fd3260307f8f9961e6d2cb049bc1ebda8e191",
+   "sealed_report": "2fb93c7d7baccbcbb4c55d6422ef38dee58e6b02f6fc700b462ec1d2ed4aff0a",
    "status": "pass"
   }
  ],
@@ -57,12 +61,12 @@
   "findings": []
  },
  "record_identity": {
-  "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "passed",
-  "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "passed"
+  "7bbc11f482660f28b3e6ce7c689fd683410dc5e5a36a0ab3c8ca83866f5d0115": "passed",
+  "8120c57dc1bcfea77326df7fa9a2fdad90f1460e67b7a22144f9f89599cdb1b1": "passed"
  },
  "record_signatures": {
-  "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "authored",
-  "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "authored"
+  "7bbc11f482660f28b3e6ce7c689fd683410dc5e5a36a0ab3c8ca83866f5d0115": "authored",
+  "8120c57dc1bcfea77326df7fa9a2fdad90f1460e67b7a22144f9f89599cdb1b1": "authored"
  },
  "spec_version": "capsule-cli-result/v1",
  "verdict": "VALID",

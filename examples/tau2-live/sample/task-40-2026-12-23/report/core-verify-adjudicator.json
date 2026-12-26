@@ -1,5 +1,5 @@
 {
- "bundle_digest": "739fcc4450b28fbfb27aa3bc734bd5050b7e0a5f7f37cb2bb4a59c33c6b5458b",
+ "bundle_digest": "50ee222e4415fa28307e0afa73e2e1d6ad80aefe8d67fd2f59ea040eac8e82d3",
  "checked_against": {
   "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
   "checks": "aac-strict"
@@ -11,12 +11,12 @@
  "countersignatures": [],
  "disclosures": [
   {
-   "capsule_id": "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764",
+   "capsule_id": "7bbc11f482660f28b3e6ce7c689fd683410dc5e5a36a0ab3c8ca83866f5d0115",
    "member": "agent_input",
    "status": "disclosure_match"
   },
   {
-   "capsule_id": "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79",
+   "capsule_id": "8120c57dc1bcfea77326df7fa9a2fdad90f1460e67b7a22144f9f89599cdb1b1",
    "member": "agent_input",
    "status": "disclosure_match"
   }
@@ -52,12 +52,12 @@
   "findings": []
  },
  "record_identity": {
-  "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "passed",
-  "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "passed"
+  "7bbc11f482660f28b3e6ce7c689fd683410dc5e5a36a0ab3c8ca83866f5d0115": "passed",
+  "8120c57dc1bcfea77326df7fa9a2fdad90f1460e67b7a22144f9f89599cdb1b1": "passed"
  },
  "record_signatures": {
-  "6b30cb0a807a300098e331c65aa8895be6491867ef1560e083c90ae7a4af1764": "authored",
-  "b6d79fe4db01443ba85104e29cf124b32e50471b57f85d977d69912121c39c79": "authored"
+  "7bbc11f482660f28b3e6ce7c689fd683410dc5e5a36a0ab3c8ca83866f5d0115": "authored",
+  "8120c57dc1bcfea77326df7fa9a2fdad90f1460e67b7a22144f9f89599cdb1b1": "authored"
  },
  "spec_version": "capsule-cli-result/v1",
  "verdict": "VALID",
