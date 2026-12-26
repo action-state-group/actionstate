@@ -1,0 +1,1 @@
+- Receipt page: a deposit is headed as a deposit, with the price it leaves unrecorded, and its closing line never reads as the whole price settled; where the other side signed nothing, the headline says whose record the payment is (#3307).
