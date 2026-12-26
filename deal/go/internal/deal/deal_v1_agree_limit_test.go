@@ -7,12 +7,14 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func init() { requireNotedRequest = false }
+
 // `deal agree` seals nothing the person was not asked about (actionstate#3499):
 // an offer above the most a buyer will pay or below the least a seller will
 // take, their own or a received one, and a deal with no noted request.
 func TestAgreeHoldsThePersonsPriceLimit(t *testing.T) {
-	keepRequestUnnoted = true
-	t.Cleanup(func() { keepRequestUnnoted = false })
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
 	// The buyer offers a lamp at 60.00; the seller takes the offer.
 	setup := func(t *testing.T) (seller, buyer v1Side, offer, dealID string) {
 		seller, buyer = newV1Side(t), newV1Side(t)

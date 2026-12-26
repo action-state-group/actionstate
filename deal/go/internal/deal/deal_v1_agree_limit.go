@@ -11,6 +11,11 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 )
 
+// requireNotedRequest is on in the command. The package's tests that are
+// about what follows an agreement turn it off, rather than note a request on
+// each of their deals; TestAgreeHoldsThePersonsPriceLimit turns it on.
+var requireNotedRequest = true
+
 // agreementWithinLimits refuses an agreement the person was not asked about
 // (actionstate#3499): one on a deal whose request is not noted, and one whose
 // price is above the most a buyer will pay, or below the least a seller will
@@ -57,6 +62,9 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 		noted = noted || se.Event.Kind == "intent"
 	}
 	if !noted {
+		if !requireNotedRequest {
+			return nil
+		}
 		return cli.Hint(cli.ErrRefused, "not agreed: what the person asked for is not noted on this deal. Note it in their own words, with "+bound+" as "+field+
 			": "+note+". Leave "+field+" out only if the person said there is no limit; never make one up")
 	}
