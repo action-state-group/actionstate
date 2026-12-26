@@ -68,7 +68,22 @@
         }
       },
       "then": {
-        "$ref": "#/$defs/deal"
+        "if": {
+          "required": [
+            "evaluator"
+          ],
+          "properties": {
+            "evaluator": {
+              "const": "dispute_readiness"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/$defs/dispute_readiness"
+        },
+        "else": {
+          "$ref": "#/$defs/deal"
+        }
       }
     },
     {
@@ -590,6 +605,202 @@
         "accept",
         "tiers",
         "budget",
+        "rows"
+      ]
+    },
+    "dispute_readiness": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "deal"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
+        "pack_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "pack_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "evaluator": {
+          "const": "dispute_readiness"
+        },
+        "rulebook_edition": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "statement": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "tier": {
+                "const": "recomputed"
+              },
+              "check": {
+                "enum": [
+                  "attempt_to_resolve",
+                  "authenticated_or_earlier_purchases",
+                  "cancellation_date",
+                  "claim_answered",
+                  "credit_due",
+                  "credit_issued",
+                  "date_received",
+                  "delivery_proof",
+                  "expected_date_or_address",
+                  "item_description",
+                  "item_not_received",
+                  "limited_policy_shown",
+                  "matched_description",
+                  "participation_denied",
+                  "policy_not_followed",
+                  "problem_described",
+                  "purchase_description",
+                  "return_details",
+                  "return_made"
+                ]
+              },
+              "proves": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "attempt_to_resolve",
+                    "authenticated_or_earlier_purchases",
+                    "cancellation_date",
+                    "claim_answered",
+                    "credit_due",
+                    "credit_issued",
+                    "date_received",
+                    "delivery_proof",
+                    "expected_date_or_address",
+                    "item_description",
+                    "item_not_received",
+                    "limited_policy_shown",
+                    "matched_description",
+                    "participation_denied",
+                    "policy_not_followed",
+                    "problem_described",
+                    "purchase_description",
+                    "return_details",
+                    "return_made"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 1
+              },
+              "reason": {
+                "enum": [
+                  "10.4",
+                  "13.1",
+                  "13.3",
+                  "13.6",
+                  "13.7"
+                ]
+              },
+              "side": {
+                "enum": [
+                  "cardholder",
+                  "merchant"
+                ]
+              },
+              "rule": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "rule_text": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "get": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "limits": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "max_age_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "min_age_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "min_matching_identifiers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "min_prior_purchases": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  }
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "statement",
+              "tier",
+              "check",
+              "proves",
+              "reason",
+              "side",
+              "rule",
+              "rule_text",
+              "get"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "pack_id",
+        "pack_version",
+        "title",
+        "statement",
+        "evaluator",
+        "rulebook_edition",
         "rows"
       ]
     },

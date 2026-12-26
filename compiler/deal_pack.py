@@ -46,12 +46,17 @@ import sys
 import rfc8785
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "evaluators"))
+import dispute_readiness  # noqa: E402
 import transaction  # noqa: E402
 
 SCOPE_KIND = "deal"
-EVALUATORS = {"transaction": transaction}
+DISPUTE = "dispute_readiness"
+EVALUATORS = {"transaction": transaction}  # the folds over a sale; a dispute readiness pack is read by deal/go/readiness
 TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "judge", "sample_policy"}
 ROW_KEYS = {"id", "statement", "tier", "check", "proves", "ask"}
+# A dispute readiness pack (actionstate#3420) has its own members, and every row is recomputed.
+DISPUTE_TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
+DISPUTE_ROW_KEYS = {"id", "statement", "tier", "check", "proves", "reason", "side", "rule", "rule_text", "get", "limits"}
 TIERS = ("recomputed", "judged")
 JUDGE_KEYS = {"model_id", "min_confidence"}
 SAMPLE_KEYS = {"sales", "seed"}
@@ -71,7 +76,11 @@ def _nonempty(v):
 
 def validate_deal(source):
     """Every issue found, as pack_compile.validate_source returns them."""
-    issues = [f"{k} is not a deal pack member" for k in sorted(set(source) - TOP_KEYS, key=str)]
+    dispute = source.get("evaluator") == DISPUTE
+    top_keys, row_keys = (DISPUTE_TOP_KEYS, DISPUTE_ROW_KEYS) if dispute else (TOP_KEYS, ROW_KEYS)
+    issues = [f"{k} is not a deal pack member" for k in sorted(set(source) - top_keys, key=str)]
+    if dispute and not _nonempty(source.get("rulebook_edition")):
+        issues.append("rulebook_edition must be a non-empty string")
     for key in ("pack_id", "pack_version", "title", "statement", "evaluator"):
         if not _nonempty(source.get(key)):
             issues.append(f"{key} must be a non-empty string")
@@ -79,8 +88,8 @@ def validate_deal(source):
         issues.append("pack_id must be lowercase letters, digits, - and _")
     if _nonempty(source.get("pack_version")) and not _VERSION.match(source["pack_version"]):
         issues.append("pack_version must look like 0.1.0")
-    if _nonempty(source.get("evaluator")) and source["evaluator"] not in EVALUATORS:
-        issues.append(f"evaluator must be one of {sorted(EVALUATORS)}, got {source['evaluator']!r}")
+    if _nonempty(source.get("evaluator")) and source["evaluator"] not in (*EVALUATORS, DISPUTE):
+        issues.append(f"evaluator must be one of {sorted([*EVALUATORS, DISPUTE])}, got {source['evaluator']!r}")
     rows = source.get("rows")
     if not isinstance(rows, list) or not rows:
         return issues + ["rows must be a non-empty list"]
@@ -92,7 +101,7 @@ def validate_deal(source):
             continue
         if _nonempty(row.get("id")):
             where += f" ({row['id']!r})"
-        issues += [f"{where}.{k} is not a row member (only {sorted(ROW_KEYS)})" for k in sorted(set(row) - ROW_KEYS, key=str)]
+        issues += [f"{where}.{k} is not a row member (only {sorted(row_keys)})" for k in sorted(set(row) - row_keys, key=str)]
         if not _nonempty(row.get("id")) or not _ID.match(row["id"]):
             issues.append(f"{where}.id must be lowercase letters, digits and _")
         elif row["id"] in seen:
@@ -102,6 +111,9 @@ def validate_deal(source):
         if not _nonempty(row.get("statement")):
             issues.append(f"{where}.statement must be the term in words")
         tier = row.get("tier")
+        if dispute:
+            issues += _dispute_row_issues(where, row)
+            continue
         if tier not in TIERS:
             issues.append(f"{where}.tier must be one of {list(TIERS)}")
         if tier == "judged":
@@ -126,9 +138,40 @@ def validate_deal(source):
                 issues.append(f"{where}.statement must say {parsed[1]}, the number in its check {row['check']!r}")
             if reads and sorted(proves) != sorted(reads):
                 issues.append(f"{where}.proves must be {list(reads)}, the fields {parsed[0]} reads")
+    if dispute:
+        return issues
     issues += _judge_issues(source, any(isinstance(r, dict) and r.get("tier") == "judged" for r in rows))
     if not issues:
         issues += _frame_issues(source)
+    return issues
+
+
+def _dispute_row_issues(where, row):
+    issues = []
+    if row.get("tier") != "recomputed":
+        issues.append(f"{where}.tier must be recomputed: no model decides what a record holds")
+    for key, known in (("reason", dispute_readiness.REASONS), ("side", dispute_readiness.SIDES),
+                       ("check", dispute_readiness.FACTS)):
+        if not isinstance(row.get(key), str) or row[key] not in known:
+            issues.append(f"{where}.{key} must be one of {list(known)}")
+    for key in ("rule", "rule_text", "get"):
+        if not _nonempty(row.get(key)):
+            issues.append(f"{where}.{key} must be a non-empty string")
+    if isinstance(row.get("check"), str) and row.get("proves") != [row["check"]]:
+        issues.append(f"{where}.proves must be the one fact its check names")
+    if "limits" not in row:
+        return issues
+    limits = row["limits"]
+    if not isinstance(limits, dict) or not limits or any(k not in dispute_readiness.LIMITS for k in limits):
+        return issues + [f"{where}.limits must be a mapping of {list(dispute_readiness.LIMITS)}"]
+    for key in dispute_readiness.LIMITS:
+        if key not in limits:
+            continue
+        n = limits[key]
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 100000:
+            issues.append(f"{where}.limits.{key} must be a whole number from 1 to 100000")
+        elif not re.search(rf"(?<!\d){n}(?!\d)", str(row.get("statement"))):
+            issues.append(f"{where}.statement must say {n}, its limit {key}")
     return issues
 
 
@@ -186,12 +229,13 @@ def _judge_issues(source, any_judged):
 
 
 def row_digest(row):
-    return hashlib.sha256(rfc8785.dumps({k: row[k] for k in sorted(ROW_KEYS) if k in row})).hexdigest()
+    keys = ROW_KEYS | DISPUTE_ROW_KEYS  # a row that validates holds only its own evaluator's members
+    return hashlib.sha256(rfc8785.dumps({k: row[k] for k in sorted(keys) if k in row})).hexdigest()
 
 
 def definition_digest(source):
     body = {"pack_id": source["pack_id"], "pack_version": source["pack_version"], "rows": source["rows"]}
-    for key in ("judge", "sample_policy"):
+    for key in ("judge", "sample_policy", "rulebook_edition"):
         if source.get(key):
             body[key] = source[key]  # the model that judges and the sample it is shown are part of what the pack says
     return hashlib.sha256(rfc8785.dumps(body)).hexdigest()
@@ -207,7 +251,7 @@ def compiled(source):
         "evaluator": source["evaluator"],
         "rows": [dict(row, row_digest=row_digest(row)) for row in source["rows"]],
         "definition_digest": definition_digest(source),
-        **{k: source[k] for k in ("judge", "sample_policy") if source.get(k)},
+        **{k: source[k] for k in ("judge", "sample_policy", "rulebook_edition") if source.get(k)},
     }
 
 
@@ -216,6 +260,13 @@ def from_deal(source):
     row, its statement and how it is recomputed, in words."""
     requirements = []
     for r in source["rows"]:
+        if source["evaluator"] == DISPUTE:
+            requirements.append({
+                "id": r["id"], "profile": "outcome", "statement": r["statement"], "tier": "must_have",
+                "evidence_rule": f"Recomputed with no model from the deal's own records: {r['check']}, for reason "
+                                 f"{r['reason']}, {r['side']} side (rule {r['rule']}, edition {source['rulebook_edition']}).",
+                "forward_verdict": "DETERMINISTIC", "backward_verdict": "DETERMINISTIC"})
+            continue
         if r["tier"] == "judged":
             requirements.append({
                 "id": r["id"], "profile": "outcome", "statement": r["statement"], "tier": "must_have",

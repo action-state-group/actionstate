@@ -114,6 +114,8 @@ def load_pack(src):
         raise TermsError(f"cannot read {src}: {e}")
     if not deal_pack.is_deal(source):
         raise TermsError(f"{src} is not a deal terms pack (scope.kind: deal)")
+    if source.get("evaluator") == deal_pack.DISPUTE:
+        raise TermsError(f"{src} is a dispute readiness pack; the terms studio runs sale terms only")
     issues = lint_issues(source)
     if issues:
         raise TermsError("; ".join(issues))
