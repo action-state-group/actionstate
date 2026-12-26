@@ -727,6 +727,23 @@ fn read_row(r: &Row, input: &Inputs, p: &Pack) -> RowResult {
             (None, true) => RowResult { reason: REASON_NO_DISPUTE_TALLY.to_string(), ..not_read() },
             _ => not_read(),
         },
+        // One outcome of the claims the card's holder raised, out of all it
+        // raised; the pack sets each threshold (evaluate.go).
+        c if c.starts_with("card.claims_raised_") => match (input.card.disputes.and_then(|d| d.raised), verified) {
+            (Some(t), true) => {
+                let n = match &c["card.claims_raised_".len()..] {
+                    "open" => t.open,
+                    "for" => t.for_holder,
+                    "against" => t.against,
+                    "split" => t.split,
+                    "no_finding" => t.no_finding,
+                    _ => t.withdrawn,
+                };
+                counted(of(n <= param(r, "max")), n, t.of)
+            }
+            (None, true) => RowResult { reason: REASON_NO_DISPUTE_TALLY.to_string(), ..not_read() },
+            _ => not_read(),
+        },
         "card.self_reported_served_periods" => served_periods(r, input),
         "card.referee_verdicts" => referee_verdicts(r, input),
         "card.verdicts_corroborated" => verdicts_corroborated(r, input),

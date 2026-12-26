@@ -491,6 +491,12 @@ def reference_decide(pack, inp, rows=None):
                     no_tally.add(r["id"])
                     return "not_read"
                 return "pass" if decided["against"] <= p["max"] else "fail"
+            if c.startswith("card.claims_raised_"):
+                raised = (card.get("disputes") or {}).get("raised")
+                if raised is None:
+                    no_tally.add(r["id"])
+                    return "not_read"
+                return "pass" if raised[c[len("card.claims_raised_"):]] <= p["max"] else "fail"
         return "not_read"  # selection, vouch, stake, judged rows: none are in these cases
 
     used = [r for r in pack["rows"] if tiers.index(r["from"]) <= min(deal, top)]

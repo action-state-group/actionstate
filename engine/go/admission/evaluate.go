@@ -3,6 +3,7 @@ package admission
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -216,7 +217,8 @@ type Disputes struct {
 	// a caller that fills only Open and Of never passes card.disputes_against.
 	Decided *Decided `json:"decided,omitempty"`
 	// Raised are the disputes the card's holder raised, by how they ended;
-	// nil when the card's raised tally was not read. No row reads it yet. It
+	// nil when the card's raised tally was not read, which the
+	// card.claims_raised_* rows record as no_dispute_tally. It
 	// is not written with the received tally, whose vectors pin that form; the
 	// input form reads it by its own member (json.go).
 	Raised *Raised `json:"-"`
@@ -234,6 +236,23 @@ type Raised struct {
 	Split     int64 `json:"split"`
 	NoFinding int64 `json:"no_finding"`
 	Withdrawn int64 `json:"withdrawn"`
+}
+
+// outcome is the count of one outcome, named as a card names it.
+func (r *Raised) outcome(name string) int64 {
+	switch name {
+	case "open":
+		return r.Open
+	case "for":
+		return r.For
+	case "against":
+		return r.Against
+	case "split":
+		return r.Split
+	case "no_finding":
+		return r.NoFinding
+	}
+	return r.Withdrawn
 }
 
 // Decided are the disputes others raised about the counterparty that were
@@ -778,6 +797,12 @@ var predicates = map[string]predicate{
 	"card.band_history_or_stake":        {SourceCard, []string{"k", "step_decades", "max_adverse_permille"}},
 	"card.open_disputes":                {SourceCard, []string{"max"}},
 	"card.disputes_against":             {SourceCard, []string{"max"}},
+	"card.claims_raised_open":           {SourceCard, []string{"max"}},
+	"card.claims_raised_for":            {SourceCard, []string{"max"}},
+	"card.claims_raised_against":        {SourceCard, []string{"max"}},
+	"card.claims_raised_split":          {SourceCard, []string{"max"}},
+	"card.claims_raised_no_finding":     {SourceCard, []string{"max"}},
+	"card.claims_raised_withdrawn":      {SourceCard, []string{"max"}},
 	"card.self_reported_served_periods": {SourceCard, []string{"window", "min_periods"}},
 	"card.referee_verdicts":             {SourceCard, []string{"window", "min_periods"}},
 	"card.verdicts_corroborated":        {SourceCard, []string{"window"}},
@@ -1283,6 +1308,20 @@ func readRow(r Row, in Inputs, accept map[string]Unit, roots TrustRoots) RowResu
 			}
 			c := in.Card.Disputes.Decided
 			return counted(of(c.Against <= r.Params["max"]), c.Against, c.Of)
+		case "card.claims_raised_open", "card.claims_raised_for", "card.claims_raised_against",
+			"card.claims_raised_split", "card.claims_raised_no_finding", "card.claims_raised_withdrawn":
+			// One outcome of the claims the card's holder raised, out of all
+			// it raised. The pack sets the threshold on each outcome it reads;
+			// none is counted against anyone by the check itself (#3586).
+			if in.Card.State != CardVerified {
+				return RowResult{Result: NotRead}
+			}
+			if in.Card.Disputes == nil || in.Card.Disputes.Raised == nil {
+				return RowResult{Result: NotRead, Reason: ReasonNoDisputeTally}
+			}
+			c := in.Card.Disputes.Raised
+			n := c.outcome(strings.TrimPrefix(r.Check, "card.claims_raised_"))
+			return counted(of(n <= r.Params["max"]), n, c.Of)
 		case "card.self_reported_served_periods":
 			return servedPeriods(r, in.Card)
 		case "card.referee_verdicts":
