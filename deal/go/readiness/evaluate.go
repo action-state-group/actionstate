@@ -30,6 +30,9 @@ type Facts struct {
 	Rails []string
 	// Held is each named fact's state.
 	Held map[string]State
+	// Notes is what a row says beside its verdict: whose statement a fact is,
+	// what the file holds instead, or how a claim was answered.
+	Notes map[string]string
 	// PaidAt is when the disputed payment was made; zero when unknown.
 	PaidAt time.Time
 	// Authentication is the cardholder authentication result the flow gave
@@ -81,7 +84,7 @@ const (
 	SayNoMethod     = "payment method not recorded; it is noted when the payment is recorded"
 	SayNotOpened    = "held on the device, not opened in this file"
 	SayNotHeld      = "not in this file"
-	SayUnseen       = "this file cannot show it"
+	SayUnseen       = "this record has no field for it yet"
 	SayNoAuth       = "authentication result: not available in this flow"
 	SayNoRows       = "the pack checks nothing for this reason and side"
 )
@@ -165,6 +168,7 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 	a.State = Ready
 	for _, row := range rows {
 		verdict, say := answerRow(row, f)
+		say = join(say, f.Notes[row.Check])
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule}
 		if verdict != Met {
 			r.Get = row.Get
@@ -238,6 +242,9 @@ func days(n int) time.Duration { return time.Duration(n) * 24 * time.Hour }
 func join(a, b string) string {
 	if a == "" {
 		return b
+	}
+	if b == "" {
+		return a
 	}
 	return a + "; " + b
 }

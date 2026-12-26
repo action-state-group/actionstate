@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package readiness
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+)
+
+func sealed(role, digest string, body xdealv1.Body) entry {
+	return entry{xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest, role}
+}
+
+var deliveryRows = []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, Due: xdealv1.Date{At: "2026-12-05T00:00:00Z"}}}
+
+func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
+	buyer, seller := xdealv1.RoleBuyer, xdealv1.RoleSeller
+	claim := &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "not_met"}}, ReachedBy: "email"}
+	cancel := &xdealv1.StatementBody{CancelRequest: true}
+	answer := func(names xdealv1.StatementNames, a string) *xdealv1.StatementBody {
+		return &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}, Names: &names, Answer: a}
+	}
+	f := factsOf(&xdealv1.AgreeBody{Intent: &xdealv1.Ref{}}, deliveryRows, []entry{
+		sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"}),
+		sealed(seller, "refund", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Reverses: &xdealv1.Ref{}}),
+		sealed(seller, "ship", &xdealv1.PerformBody{Act: "delivery", Carrier: "Post", Tracking: "T1"}),
+		sealed(buyer, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}}),
+		sealed(buyer, "back", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "R1"}),
+		sealed(buyer, "claim", claim),
+		sealed(buyer, "cancel", cancel),
+		sealed(seller, "answer", answer(xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}, "")),
+		sealed(seller, "accept", answer(xdealv1.StatementNames{CancelRequest: &xdealv1.Ref{Digest: "cancel"}}, "accepted")),
+	})
+	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_made", "return_details", "date_received",
+		"expected_date_or_address", "claim_answered", "credit_issued", "credit_due"} {
+		assert.Equal(t, Held, f.Held[fact], fact)
+	}
+	assert.Equal(t, []string{"card"}, f.Rails, "a refund leg's rail is not the payment's")
+	assert.Equal(t, Absent, f.Held["delivery_proof"])
+	assert.Equal(t, "the seller states carrier Post and tracking T1; not confirmed by the carrier", f.Notes["delivery_proof"])
+	assert.Equal(t, "as the buyer states it: carrier Post and tracking R1", f.Notes["return_details"])
+	assert.Equal(t, "the seller answered: ship met", f.Notes["attempt_to_resolve"])
+	assert.Equal(t, NotOpened, f.Held["item_description"])
+	assert.Equal(t, Unseen, f.Held["participation_denied"])
+
+	// The same records signed by the other side are none of those facts.
+	swapped := factsOf(&xdealv1.AgreeBody{}, deliveryRows, []entry{
+		sealed(seller, "pay", &xdealv1.SettleBody{Leg: "payee"}),
+		sealed(buyer, "refund", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}}),
+		sealed(seller, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}}),
+		sealed(seller, "back", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "R1"}),
+		sealed(seller, "claim", claim),
+		sealed(seller, "cancel", cancel),
+	})
+	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_made", "return_details", "date_received",
+		"claim_answered", "credit_issued", "credit_due", "item_description"} {
+		assert.Equal(t, Absent, swapped.Held[fact], fact)
+	}
+}
+
+func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
+	buyer, seller := xdealv1.RoleBuyer, xdealv1.RoleSeller
+	f := factsOf(&xdealv1.AgreeBody{}, nil, []entry{
+		sealed(buyer, "claim", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "not_met"}}}),
+		sealed(seller, "cancel-answer", &xdealv1.StatementBody{
+			Names: &xdealv1.StatementNames{CancelRequest: &xdealv1.Ref{Digest: "nobody's"}}, Answer: "accepted"}),
+	})
+	assert.Equal(t, Absent, f.Held["attempt_to_resolve"])
+	assert.Equal(t, Absent, f.Held["credit_due"], "an answer to a request the file does not hold")
+	f = factsOf(&xdealv1.AgreeBody{}, nil, []entry{
+		sealed(buyer, "claim", &xdealv1.DisputeBody{Kind: "dispute", ReachedBy: "deal_channel"}),
+	})
+	assert.Equal(t, "no answer recorded", f.Notes["attempt_to_resolve"])
+}
+
+func TestReadVerifiesTheFileAndReadsOnlyWhatItCarries(t *testing.T) {
+	var vectors struct {
+		Cases []struct {
+			Name      string          `json:"name"`
+			Report    string          `json:"report"` // hex
+			Extension json.RawMessage `json:"extension"`
+		} `json:"cases"`
+	}
+	data, err := os.ReadFile("../../../testdata/deal-v1/report-bundle/vectors.json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &vectors))
+	read := map[string]bool{}
+	for _, c := range vectors.Cases {
+		report, err := hex.DecodeString(c.Report)
+		require.NoError(t, err, c.Name)
+		f, err := Read(report, c.Extension)
+		_, verified := xdealv1.VerifyReportBundle(report, c.Extension)
+		if verified != nil {
+			assert.Error(t, err, c.Name)
+			continue
+		}
+		require.NoError(t, err, c.Name)
+		again, err := Read(report, c.Extension)
+		require.NoError(t, err, c.Name)
+		assert.Equal(t, f, again, c.Name)
+		assert.Equal(t, Unseen, f.Held["participation_denied"], c.Name)
+		assert.Equal(t, Absent, f.Held["delivery_proof"], c.Name)
+		read[c.Name] = true
+	}
+	assert.True(t, read["keep-copy"])
+}

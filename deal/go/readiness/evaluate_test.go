@@ -159,3 +159,13 @@ func TestLoadRefusesWhatCannotBeAnsweredFrom(t *testing.T) {
 		assert.Error(t, err, bad)
 	}
 }
+
+func TestARowSaysWhatTheFileNotesBesideItsVerdict(t *testing.T) {
+	p := testPack(t)
+	f := card(map[string]State{"attempt_to_resolve": Held, "item_not_received": Unseen})
+	f.Notes = map[string]string{"attempt_to_resolve": "no answer recorded"}
+	got := Evaluate(p, f, "13.1", "cardholder")
+	assert.Equal(t, SayUnseen, got.Rows[0].Say)
+	assert.Equal(t, "get not_received", got.Rows[0].Get, "what to keep")
+	assert.Equal(t, "no answer recorded", got.Rows[1].Say)
+}
