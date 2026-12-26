@@ -226,12 +226,15 @@ not ruled, not sized here). *Stays:* the words record for the person's request a
 `{nonce, text}` opening and `book.opened`, since those lines still never cross. *Changes:* a message
 that crosses would be a record the sender signs and sends, so `of: message` would cover only what
 stays private, and messages received need no `from` on a words record. `journal_pin` would be needed
-at settlement as well as at agreement, and a reader would show unopened entries from it, so the
-list in `lines` would rest on the pin instead of the holder's word; showing which entries are
-messages or answers would need the pin to say each entry's kind, which section "The pin at
-agreement" does not. *Unnecessary:* nothing built by pull requests 1 and 2; in 3 and 4, only the
+at settlement as well as at agreement. As drawn above it would not be enough for unopened lines to
+show as unopened: a reader cannot match `lines`' record digests to salted entries without each
+entry's nonce, and two pins drawn separately do not show that the later one kept the earlier. The
+pin would need the same nonce per entry in both, the earlier array as the later one's prefix, a
+nonce revealed for every listed line, and each entry's kind.
+*Unnecessary:* nothing built by pull requests 1 and 2; in 3 and 4, only the
 words record for a message that crosses. The mandate is a new signed statement and uses none of
-this. The one choice to hold until the ruling is `journal_pin`'s entry shape.
+this. So `journal_pin`'s
+entry shape is the one choice to hold until the ruling.
 
 ## 8. Pull requests
 
