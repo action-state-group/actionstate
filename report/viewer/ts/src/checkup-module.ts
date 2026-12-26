@@ -112,7 +112,7 @@ export const CHECKUP_MANIFEST: PresentationManifest = Object.freeze({
   executable: {
     carrier: "core-runtime",
     style_sha256: [
-      "ce60c43b92e52d72a1fb1f9bdedfde1067e232a43ab10ff5e6551bb9e4b64250",
+      "5f1024d8aace2e08aad686e75aaa218bac98f1b891064ab91f4b562f5040f439",
     ],
   },
 }) as PresentationManifest;

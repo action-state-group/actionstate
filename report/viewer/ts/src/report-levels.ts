@@ -1125,18 +1125,24 @@ export function evidenceAction(
       ? w.p("evidence.show", listed, { n })
       : w.p("evidence.show.for", listed, { what, n });
   const summary = element("summary", label);
-  if ([...apart].some((digest) => caseList.has(digest)))
-    summary.append(packWord("span", "records.case-list.suffix"));
-  const unsaid = [...apart].filter((digest) => unknown.has(digest)).length;
-  if (unsaid > 0)
-    summary.append(
-      packWord(
-        "span",
-        unsaid === 1
-          ? "records.withheld.suffix"
-          : "records.withheld.suffix.many",
-      ),
-    );
+  if (apart.size > 0) {
+    // One box, so a chip laid out as a row does not part the words, and a
+    // phone can wrap them.
+    const said = el("span", "cv-ev-said", label);
+    summary.replaceChildren(said);
+    if ([...apart].some((digest) => caseList.has(digest)))
+      said.append(packWord("span", "records.case-list.suffix"));
+    const unsaid = [...apart].filter((digest) => unknown.has(digest)).length;
+    if (unsaid > 0)
+      said.append(
+        packWord(
+          "span",
+          unsaid === 1
+            ? "records.withheld.suffix"
+            : "records.withheld.suffix.many",
+        ),
+      );
+  }
   summary.setAttribute("aria-label", `${summary.textContent}: ${name}`);
   details.append(summary);
   const body = el("div", "cv-ev-body");
@@ -1997,6 +2003,7 @@ ${s} details.lv1.line > .convs,${s} details.lv1.line > .why-missed{margin-top:8p
 ${s} tr.drill-row > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
 ${s} details.cv-ev{display:block;margin-top:2px;font-weight:400;text-align:left}
 ${s} details.cv-ev > summary{cursor:pointer;font-size:11.5px;font-weight:600;color:var(--navy);white-space:nowrap}
+@media (max-width:600px){${s} .cv-ev-said{white-space:normal}}
 ${s} details.cv-ev > .cv-ev-body{white-space:normal;margin:6px 0;padding:8px 10px;border:1px dashed var(--aac-lit-dash,#BFC4CC);border-radius:8px;background:var(--aac-lit-paper,#FAF8F4);font-size:12px;min-width:16em}
 ${s} .cv-ev-k{margin:0 0 4px;color:var(--slate)}
 ${s} ul.cv-ev-list{margin:0;padding-left:16px;display:grid;gap:2px}
