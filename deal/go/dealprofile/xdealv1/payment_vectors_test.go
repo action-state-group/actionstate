@@ -391,6 +391,12 @@ func TestPaymentVectors(t *testing.T) {
 		} {
 			add(c.name, d, c.leg)
 		}
+		// A cash refund the buyer received: the buyer is the payee of that leg.
+		paid, err := VerifyBook(payer)
+		require.NoError(t, err)
+		back := payeeBody()
+		back.Reverses = ptr(RefTo(paid.Digest))
+		add("cash/a-refund-the-buyer-received", d, payer, d.leg(t, true, back, cash(d.payeeMember("settled", "6000"), bare)))
 		books = append(books, bookVectorOf("a-strangers-leg", strangerLeg), bookVectorOf("a-sent-pair", d.offerPair))
 	}
 

@@ -481,9 +481,9 @@ defines a second private payment-ref type, `x-deal-v1.cash` (Settlement Records 
 - only a payee leg carries it: the record is the recorder's own statement that they received cash,
   and no payer leg or send is made under it;
 - it carries no `rail`: a cash payment is real and is never `simulated`;
-- its amount counts as received on the payee's own statement: a reader shows it as "the seller
-  says they received cash", with no reference to check it against, and the buyer's copy shows a
-  cash payment only when it holds the seller's leg;
+- its amount counts as received on the payee's own statement: a reader shows it as that side's
+  own statement, with no reference to check it against, and the other side's copy shows a cash
+  payment only when it holds the payee's leg;
 - two cash legs share no reference, so a reader tells payments apart by record, never by
   `payment_ref`;
 - a generic verifier does not recognize the type;
