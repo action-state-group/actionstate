@@ -12,7 +12,7 @@ import (
 
 // Received is a record from the other side that the caller verified on its
 // own and that evidencebook.Shelf.Receive stored (or already held): one sent
-// whole (an offer, a decline or a cancellation; xdealv1.VerifySent) or one
+// whole (an offer, a message, a decline or a cancellation; xdealv1.VerifySent) or one
 // of the other side's deal-book records (xdealv1.VerifyBook).
 type Received struct {
 	Sent *xdealv1.Sent
@@ -55,6 +55,9 @@ func (s *Store) NoteReceived(ctx context.Context, r Received) error {
 			return err
 		}
 		return tx.Commit()
+	case r.Sent != nil && r.Sent.Record.Block.RecordType == xdealv1.TypeSentMessage:
+		// A message ends nothing; this release notes no more of it (#3410).
+		return nil
 	case r.Sent != nil:
 		state := "declined"
 		if ag, ok := agreeOf(r.Sent.Record); ok && ag.Kind == xdealv1.KindCancellation {
