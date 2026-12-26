@@ -164,8 +164,8 @@ type Lift struct {
 	MaxDecade map[string]int
 }
 
-// sourceFile is pack-definition.json: the pack source as evidencebook-skills'
-// pack_compile.py compiles it, every optional field written out. A pointer
+// sourceFile is pack-definition.json: the pack source as `capsule-engine pack
+// compile` writes it, every optional field written out. A pointer
 // marks a number that may be 0 but not absent (noNulls has refused every
 // null).
 type sourceFile struct {
@@ -234,9 +234,9 @@ var (
 )
 
 // Load reads an admission pack from its pack-definition.json bytes, the
-// pinned artifact pack_compile.py writes from a pack-source.yaml. The
-// evaluator reads no YAML: two YAML readers read one source two ways, so the
-// compiler's is the only one. The bytes must be exactly the JCS (RFC 8785)
+// pinned artifact `capsule-engine pack compile` writes from a
+// pack-source.yaml. The evaluator reads no YAML: two YAML readers read one
+// source two ways, so only the compilers read it. The bytes must be exactly the JCS (RFC 8785)
 // encoding of their own parse, which refuses duplicate keys, other
 // whitespace or key order and non-integer numbers; they are then decoded
 // strictly. A pinned pack is loaded with LoadPinned, which also checks the

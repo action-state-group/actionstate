@@ -11,10 +11,10 @@ It compiles the rest:
     contract.json (the Evidence Contract) and pack-definition.json (the engine's pack definition and its
     definition_digest, also printed by `project`); a fold `file` it names is read relative to the source's
     directory, as capsule-engine reads it.
-  - `scope: {kind: admission}` (docs/skills/admission-pack-profile-v0.md): compiler/admission_pack.py validates it,
-    and `compile` writes contract.json and pack-definition.json, the pinned artifact the evaluator reads.
   - disclosure packs: compiler/disclosure_pack.py.
-A deal pack is validated here (compiler/deal_pack.py) and compiled by the Go compiler, `capsule-engine pack compile`.
+A deal pack and an admission pack (`scope: {kind: admission}`, docs/skills/admission-pack-profile-v0.md) are
+validated here (compiler/deal_pack.py, compiler/admission_pack.py) and compiled by the Go compiler,
+`capsule-engine pack compile`.
 
 Validation of a pack with a report template asks capsulectl's own wording-pack check (`capsulectl book report
 check-wording`, from the capsulectl-book plugin; through compiler/wording_pack.py), so a word the page would refuse is refused

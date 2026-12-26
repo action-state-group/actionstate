@@ -15,8 +15,8 @@ One product, two packs:
   `packs/airline-support-outcomes/README.md`, lists the known gaps (no per-row fixtures, an unfixed
   extra-cancellation case, tau2 data and the Jev judge only); read it before claiming a result.
 - `packs/airline-support-admission` is a demo-only admission pack: one row, the customer is not on the airline's
-  deny list. Edit `pack-source.yaml`, then recompile with `compiler/pack_compile.py compile <source> --out
-  packs/airline-support-admission/compiled`. `examples/tau2-live/records.py` is the only script that loads
+  deny list. Edit `pack-source.yaml`, then recompile with `capsule-engine pack compile <source> --out
+  packs/airline-support-admission/compiled` (engine/go). `examples/tau2-live/records.py` is the only script that loads
   `compiled/pack-definition.json`. Use [`tau2-live`](../tau2-live/SKILL.md) to run it.
 
 The general procedure for drafting and judging an outcome pack is [`outcome-pack-author`](../outcome-pack-author/SKILL.md);

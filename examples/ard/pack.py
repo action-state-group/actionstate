@@ -57,9 +57,9 @@ def skills_checkout() -> Path:
 
 
 def engine() -> str:
-    exe = os.environ.get("CAPSULE_ENGINE")
+    exe = os.environ.get("CAPSULE_ENGINE") or shutil.which("capsule-engine")
     if not exe or not os.access(exe, os.X_OK):
-        raise PackError("set CAPSULE_ENGINE to a capsule-engine binary")
+        raise PackError("set CAPSULE_ENGINE to a capsule-engine binary, or put capsule-engine on PATH")
     return exe
 
 
@@ -97,6 +97,7 @@ def compile_source(text: str, version: str, work: Path | None = None) -> Pack:
     this process ends; one a killed process left stays under the gitignored ``demo-ard/``, as does the shared
     ``v<version>`` folder older checkouts made, which nothing reads any more."""
     root = skills_checkout()
+    compiler = os.path.abspath(engine())  # before a folder is made, so no engine leaves none
     # ARD_PACK_WORK names a subfolder of demo-ard/ to keep one process's folders apart from another's (the test workers).
     parent = work or root / "demo-ard" / os.environ.get("ARD_PACK_WORK", "")
     parent.mkdir(parents=True, exist_ok=True)
@@ -104,7 +105,7 @@ def compile_source(text: str, version: str, work: Path | None = None) -> Pack:
     _OWN.append((os.getpid(), out_dir))
     src = out_dir / "pack-source.yaml"
     src.write_text(text)
-    run = subprocess.run([os.path.abspath(engine()), "pack", "compile", str(src), "--out", str(out_dir / "compiled")],
+    run = subprocess.run([compiler, "pack", "compile", str(src), "--out", str(out_dir / "compiled")],
                          cwd=out_dir.parent, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
     if run.returncode != 0:
         shutil.rmtree(out_dir, ignore_errors=True)
