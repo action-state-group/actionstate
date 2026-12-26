@@ -1194,21 +1194,17 @@ export function evidenceAction(
             k: claimsDerived(
               w,
               `withheld-place:${digest}`,
-              claims,
+              // The list's claims are named once, on its summary's count.
+              [],
               (among.indexOf(digest) + 1).toLocaleString(),
             ),
             n: claimsDerived(
               w,
               `withheld-of:${digest}`,
-              claims,
+              [],
               (apart.has(digest) ? among.length : listed).toLocaleString(),
             ),
-            id: claimsDerived(
-              w,
-              `withheld-id:${digest}`,
-              claims,
-              shortHex(digest),
-            ),
+            id: claimsDerived(w, `withheld-id:${digest}`, [], shortHex(digest)),
           })
         : element("a", names.get(digest));
     link.setAttribute("href", `#${recordAddress(digest)}`);

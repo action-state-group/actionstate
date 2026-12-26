@@ -274,10 +274,22 @@ export function deriveReport(
   }
   const held = /^withheld-(place|of|id|count)(?::([0-9a-f]+))?$/u.exec(how);
   if (held !== null) {
-    const read = ids.map(library);
+    const [, what, digest = ""] = held;
+    // A list's item names no claims of its own: they are the ones its
+    // summary's count names.
+    const named =
+      what === "count"
+        ? refs.join(" ")
+        : el
+            ?.closest("details.cv-ev")
+            ?.querySelector('summary [data-derive="evidence-records"]')
+            ?.getAttribute("data-ptr");
+    const read = (named ?? "").split(" ").map((ref) => {
+      const claim = resolveReport(ref, inputs!) as { id?: unknown } | undefined;
+      return library(typeof claim?.id === "string" ? claim.id : undefined);
+    });
     if (read.some((c) => c === undefined)) return null;
     const lists = recordLists(read as ResultClaim[], inputs);
-    const [, what, digest = ""] = held;
     if (what === "count") return lists.withheld.length.toLocaleString();
     if (!lists.withheld.includes(digest)) return null;
     if (what === "id") return `${digest.slice(0, 4)}…${digest.slice(-4)}`;

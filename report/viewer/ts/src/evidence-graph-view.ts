@@ -2621,7 +2621,9 @@ function renderRecordsList(
       kind === "case_set"
         ? `${firstScreenWord("records.case-list.item")} · `
         : "";
-    const label = `${said}${capsuleId} · ${kind ?? "kind not stated"} · `;
+    const label = said
+      ? `${said}${kind} · ${capsuleId} · `
+      : `${capsuleId} · ${kind ?? "kind not stated"} · `;
     const read = entries.read.get(capsuleId);
     if (!entries.verified || read === undefined) {
       item.append(document.createTextNode(label), status);
