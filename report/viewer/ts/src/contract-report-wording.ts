@@ -680,6 +680,8 @@ const EARLIER_LOCKED_WORDS: Readonly<Record<string, string>> = {
     "The checkpoint: {facts}; the bundle carries no signature for it.",
   "record.rung.6.check": "Not available in the tools yet.",
   "record.rung.8.check": "Not available in the tools yet.",
+  "spot.gap.when":
+    "This report states only each rule's wording, not when it counts as met or when it cannot be decided.",
 };
 /** Whether `text` is the words a locked line had before they changed (#1299). */
 const earlierWords = (key: string, text: string): boolean =>
