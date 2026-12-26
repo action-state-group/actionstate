@@ -366,7 +366,7 @@ pub struct Receipts {
 
 /// The disputes others raised about the counterparty that its card shows:
 /// those still open, out of all of them, and, when the caller read them,
-/// those decided (evaluate.go Disputes).
+/// those decided (evaluate.go Disputes), and the ones it raised.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Disputes {
     pub open: i64,
@@ -374,6 +374,23 @@ pub struct Disputes {
     /// None when the caller did not read the decided disputes, so a caller
     /// that fills only `open` and `of` never passes card.disputes_against.
     pub decided: Option<Decided>,
+    /// The disputes the card's holder raised, by how they ended; None when
+    /// the card's raised tally was not read. No row reads it yet.
+    pub raised: Option<Raised>,
+}
+
+/// The claims a card's holder raised, out of all of them, by outcome
+/// (evaluate.go Raised). `for_holder` and `against` are for and against the
+/// holder, so `against` are the claims it lost.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Raised {
+    pub of: i64,
+    pub open: i64,
+    pub for_holder: i64,
+    pub against: i64,
+    pub split: i64,
+    pub no_finding: i64,
+    pub withdrawn: i64,
 }
 
 /// The disputes others raised about the counterparty that were decided

@@ -14,7 +14,7 @@ use capsule_engine::admission::{
     standard_history_6_counts, standard_history_counts, AdjudicationVerdict, AdmitError, AdmitRefs, BandCount,
     BuyerLimit, Card, CardCheckpoint, CardCheckpoints, Checkpoint, Claims, ContradictedPeriod, CoverageAsk, Decided,
     Decision, Disputes, Inputs, Judgement, Operator, OwnHistory, Pack, PackRef, Payment, Pin, Platform, RailPin,
-    Receipts, Selection, Served, ServedPeriod, Stake, Streams, Timestamp, Verdict, Vouch,
+    Raised, Receipts, Selection, Served, ServedPeriod, Stake, Streams, Timestamp, Verdict, Vouch,
     INFERENCE_SERVICE_HISTORY_PROPERTIES,
 };
 use capsule_engine::canon;
@@ -244,13 +244,26 @@ fn decode_input(raw: &Value) -> Inputs {
                 .collect()
         }),
         disputes: null_or(card, "disputes").map(|d| {
-            let d = object(d, &["open", "of", "decided"], "card.disputes");
+            let d = object(d, &["open", "of", "decided", "raised"], "card.disputes");
             Disputes {
                 open: int(d, "open"),
                 of: int(d, "of"),
                 decided: null_or(d, "decided").map(|c| {
                     let c = object(c, &["against", "of"], "card.disputes.decided");
                     Decided { against: int(c, "against"), of: int(c, "of") }
+                }),
+                raised: null_or(d, "raised").map(|c| {
+                    let keys = ["of", "open", "for", "against", "split", "no_finding", "withdrawn"];
+                    let c = object(c, &keys, "card.disputes.raised");
+                    Raised {
+                        of: int(c, "of"),
+                        open: int(c, "open"),
+                        for_holder: int(c, "for"),
+                        against: int(c, "against"),
+                        split: int(c, "split"),
+                        no_finding: int(c, "no_finding"),
+                        withdrawn: int(c, "withdrawn"),
+                    }
                 }),
             }
         }),
@@ -815,6 +828,8 @@ fn run_standard_history_vectors(file: &str, read: Reader) {
                             against: d["decided"]["against"].as_i64().unwrap(),
                             of: d["decided"]["of"].as_i64().unwrap(),
                         }),
+                        // Not part of the pinned form (evaluate.go Raised).
+                        raised: disputes.raised,
                     },
                     "{name}: disputes"
                 );
