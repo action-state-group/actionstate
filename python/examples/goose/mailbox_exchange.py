@@ -200,14 +200,16 @@ def poll(node: gn.Node, request_event_id: str, relay_factory: Any = None,
          now: Callable[[], datetime] | None = None) -> dict:
     """Poll the asked node's mailbox once for the reply to ``request_event_id``.
 
-    ``status`` is ``answered`` (a reply in time, verified under the node's listed keys and recorded;
-    ``outcome`` says artifact or refusal), ``pending`` (before the deadline, nothing yet), or
-    ``absent`` (the deadline passed and no reply came: the absence is recorded against the node),
-    ``reply_failed_verification`` (the deadline passed and only replies that do not verify came: that is recorded,
-    and it does not say who sent them), or ``transport_error`` (no relay could be read before an outcome was recorded: nothing is recorded,
-    ``error`` says why, poll again). A recorded answer is returned without reading the relays.
-    ``late`` is true when a reply arrived after the deadline: it is signature-checked and kept beside
-    the record that closed the request as a ``goose_mailbox_late`` record, and that record is not rewritten."""
+    ``status`` is ``answered`` (a reply in time that the node signed for this request, and recorded; ``outcome``
+    says what it is: only ``artifact`` is evidence that verified, ``refusal`` is a signed refusal, and
+    ``artifact_verification_failed`` and ``refusal_nonconformant`` failed a check), ``pending`` (before the
+    deadline, nothing yet), or ``absent`` (the deadline passed and no reply came: the absence is recorded against
+    the node), ``reply_failed_verification`` (the deadline passed and only replies that do not verify came: that is
+    recorded, and it does not say who sent them), or ``transport_error`` (no relay could be read before an outcome
+    was recorded: nothing is recorded, ``error`` says why, poll again). A recorded answer is returned without
+    reading the relays. ``late`` is true when a reply arrived after the deadline: it is signature-checked and kept
+    beside the record that closed the request as a ``goose_mailbox_late`` record, and that record is not
+    rewritten."""
     asked_note = next((r for r in node.notes(ASKED) if r["statement"]["request_event_id"] == request_event_id), None)
     if asked_note is None:
         raise Refused("this node's book holds no such request")
