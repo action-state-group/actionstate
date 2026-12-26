@@ -10088,6 +10088,7 @@ async function drawVerifiedContext(
       bundle,
       context,
       totals: checkTotals,
+      unreadable: strip.result.claims.some(isUnreadable),
       failed: bannerModel.state === "failed",
       seal: trust,
       witnessOnly: onlyWitnessMissing(bannerModel, coverage.uncheckpointed),

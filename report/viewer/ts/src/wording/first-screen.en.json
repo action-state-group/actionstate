@@ -50,7 +50,7 @@
     "records.withheld.suffix.many": ", and {n} records whose content is withheld",
     "claim.no-conversation": "This page does not show the conversation for this claim.",
     "fold.evidence": "Evidence · who signed, and the command to check it again",
-    "fold.evidence.no-command": "Evidence · who signed, and the key's fingerprint",
+    "fold.evidence.no-command": "Evidence · who signed, and the signer's key",
     "fold.full": "Full record and individual checks",
     "evidence.result": "Result ID",
     "evidence.signer": "Signer key"

@@ -552,6 +552,19 @@ it.each([
     expect(check.querySelector("details")!.textContent).toContain(
       "a requirement claim carries a reconcile body",
     );
+    // The first screen leads with the failure and shows no tally (#3541). The
+    // outcome report has no first screen.
+    if (name !== "outcome-report-bundle.json") {
+      const screen = root.querySelector("[data-first-screen]")!;
+      expect(screen.querySelector(".cv-first-headline")).toBeNull();
+      expect(screen.querySelector(".cv-first-counts")).toBeNull();
+      expect(screen.querySelector("[data-limit]")!.textContent).toBe(
+        `Failed · ${UNREADABLE_LINE}`,
+      );
+      expect(
+        screen.querySelector<HTMLElement>(".cv-first-check")!.dataset["failed"],
+      ).toBe("true");
+    }
     // Listing the reasons adds no re-check box, and says no command twice.
     expect(root.querySelectorAll("[data-recheck]")).toHaveLength(0);
     const hinted = document.body.appendChild(document.createElement("main"));
