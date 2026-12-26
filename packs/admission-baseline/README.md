@@ -14,8 +14,8 @@ or the compiler ([#2881](https://github.com/action-state-group/actionstate/issue
 
 1. In `pack-source.yaml`, under `trust_roots`, replace `placeholder-witness` with the witness names you accept,
    `placeholder-controller` with the controllers you accept and `placeholder-judge` with your judges.
-2. Recompile in place (the compiler writes only inside the repository; it needs `capsule-engine` on `PATH`):
-   `python compiler/pack_compile.py compile packs/admission-baseline/pack-source.yaml --out packs/admission-baseline/compiled`
+2. Recompile in place with the Go `capsule-engine` command (from a release, or built from `engine/go`):
+   `capsule-engine pack compile packs/admission-baseline/pack-source.yaml --out packs/admission-baseline/compiled`
 3. Evaluate with the new `compiled/pack-definition.json`. Its digest is new, so a `--digest` pin of the shipped
    pack no longer matches.
 

@@ -118,8 +118,8 @@ SHA-256 of the decision block's JCS bytes, written by `go test ./admission -upda
 the `admission-*-<version>/` pack copies (each pack version's `pack-definition.json`, with its
 fixtures when the source pack has them, copied from evidencebook-skills at the commit
 `PROVENANCE.json` names; a version stays while a consumer pins it). The evaluators read no YAML:
-an admission pack is authored as `pack-source.yaml` and compiled by evidencebook-skills'
-`pack_compile.py` to `pack-definition.json`, JCS bytes pinned by `pack_id` and
+an admission pack is authored as `pack-source.yaml` and compiled by `capsule-engine pack compile`
+(engine/go) to `pack-definition.json`, JCS bytes pinned by `pack_id` and
 `definition_digest` (their SHA-256), and that is all a loader reads. The test packs'
 `.json` files under `packs/` are compiled the same way from the `.yaml` beside them. A
 change to what a loader accepts changes the lint there (`scripts/admission_pack.py`) in a

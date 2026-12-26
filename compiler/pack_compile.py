@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a pack source, and compile the live, admission and disclosure ones.
+"""Validate a pack source, and compile the live and disclosure ones.
 
 An after-the-fact pack (`scope: {kind: after_the_fact}`, or a private `conduct` one) is compiled by
 `capsulectl book pack compile SOURCE --out DIR` (engine/go/pack; actionstate#2937). This script still validates it,
@@ -1129,19 +1129,6 @@ def write_live_pack(source, out_dir, base_dir=None):
     (out_dir / "pack-definition.json").write_bytes(live_pack.projection_bytes(source, base_dir))
 
 
-def write_admission_pack(source, out_dir):
-    """An admission pack compiles to its Evidence Contract and pack-definition.json,
-    the pinned artifact capsule-engine#265's evaluator reads (JCS bytes, cited by
-    pack_id and their SHA-256)."""
-    import evidence_contract  # imports this module, so not at the top
-    out_dir.mkdir(parents=True, exist_ok=True)
-    # Both are built before either is written, so a failure leaves no half.
-    contract = evidence_contract.to_bytes(admission_pack.from_admission(source))
-    pinned = admission_pack.compiled_bytes(source)
-    (out_dir / "contract.json").write_bytes(contract)
-    (out_dir / "pack-definition.json").write_bytes(pinned)
-
-
 def resolve_out_dir(out_arg):
     """--out must resolve inside this repo's root, at least two segments deep. A compiled pack
     lives beside its source, packs/<name>/compiled/ (#709); no script derives the repo root from the
@@ -1168,6 +1155,8 @@ def resolve_out_dir(out_arg):
 
 AFTER_THE_FACT = ("an after-the-fact pack is compiled by `capsulectl book pack compile SOURCE --out DIR`, "
                   "not by this script")
+ADMISSION = ("an admission pack is compiled by `capsule-engine pack compile SOURCE --out DIR` (engine/go), "
+             "not by this script")
 DEAL = "a deal pack is compiled by `capsule-engine pack compile SOURCE --out DIR` (engine/go), not by this script"
 
 
@@ -1189,16 +1178,7 @@ def write_compiled(source, source_dir, out_abs, out_rel):
         }
 
     if admission_pack.is_admission(source):
-        write_admission_pack(source, out_abs)
-        return {
-            "valid": True,
-            "pack_id": source["pack_id"],
-            "pack_version": source["pack_version"],
-            "scope": "admission",
-            "out": out_rel,
-            "files": [f"{out_rel}/contract.json", f"{out_rel}/pack-definition.json"],
-            "definition_digest": hashlib.sha256(admission_pack.compiled_bytes(source)).hexdigest(),
-        }
+        raise ValueError(ADMISSION)
 
     if disclosure_pack.is_disclosure(source):
         out_abs.mkdir(parents=True, exist_ok=True)
@@ -1271,7 +1251,7 @@ def main(argv):
     try:
         summary = write_compiled(source, args.source.parent, out_abs, out_rel)
     except (ValueError, wording_pack.PackError) as e:  # a pack the page refuses, or no capsulectl to ask
-        return failure_exit.refused([str(e)], "refused" if str(e) in (AFTER_THE_FACT, DEAL) else "input")
+        return failure_exit.refused([str(e)], "refused" if str(e) in (AFTER_THE_FACT, ADMISSION, DEAL) else "input")
     print(json.dumps(summary, indent=2))
     return 0
 
