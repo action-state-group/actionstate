@@ -96,7 +96,8 @@ And the tier a claim states (agent-action-capsule `spec/evidence-plan-ir-v0.md:1
 
 **The contract.** The pinned pack the check ran, read from the verdict record's rules block (`ruleset_id`,
 `definition_digest`), never a version this note assumes. The ARD pins no pack, so `guard check` runs its buyer default,
-`asg/everyday/0.3.10` today (`guard_check.go:288-291`). `contract_ref` is that id written by the rule
+`asg/everyday/0.3.10` at the commits above (`guard_check.go:288-291`) and `asg/everyday/0.3.11` since `engine/go`
+v0.46.0; this note's examples and line numbers are 0.3.10's. `contract_ref` is that id written by the rule
 `agentact.packContractRef` already applies (`agentact/agentact.go:191`): the last `/` becomes `@`, so
 `asg/everyday@0.3.10`. The pack is the Evidence Contract here, as it is for `EvaluatePack` and for u549's referee.
 
