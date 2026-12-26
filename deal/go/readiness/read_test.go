@@ -377,4 +377,7 @@ func TestACancelledOrderTakesTheExpectedOrTheReceivedDay(t *testing.T) {
 	assert.NotEqual(t, Met, row(factsOf(agreement, undated, nil)).Verdict)
 	relative := []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, Due: xdealv1.Date{After: "shipment"}}}
 	assert.NotEqual(t, Met, row(factsOf(agreement, relative, nil)).Verdict, "nothing shipped, so no day yet")
+	span := factsOf(agreement, relative, nil)
+	assert.Equal(t, Unseen, span.Held["expected_date_or_address"])
+	assert.Contains(t, span.Why["expected_date_or_address"], "states the date as a time after an event")
 }

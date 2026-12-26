@@ -228,14 +228,15 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		}
 	}
 	delivery := map[string]bool{}
+	afterEvent := false // a due date stated as a time after an event
 	for _, r := range rows {
 		if r.Kind != xdealv1.RowKindDelivery {
 			continue
 		}
 		delivery[r.ID] = true
-		if r.Due.At != "" || r.Due.After != "" {
-			// A span after an event names no day until that event happens.
-			f.ExpectedDate = f.ExpectedDate || r.Due.At != ""
+		afterEvent = afterEvent || r.Due.After != ""
+		if r.Due.At != "" {
+			f.ExpectedDate = true
 			f.Held["expected_date_or_address"] = Held
 			f.Notes["expected_date_or_address"] = "as the agreed offer states it"
 		}
@@ -389,6 +390,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	// state cannot be added to this deal.
 	if f.Held["expected_date_or_address"] != Held {
 		f.Why["expected_date_or_address"] = "the agreed offer states no delivery date or address, and nothing can add one after agreement"
+		if afterEvent {
+			f.Why["expected_date_or_address"] = "the agreed offer states the date as a time after an event, and this check does not work that out yet"
+		}
 		f.Held["expected_date_or_address"] = Unseen
 	}
 	// A receipt is a statement on a delivery row: an offer without one has
