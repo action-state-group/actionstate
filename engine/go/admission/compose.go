@@ -33,26 +33,22 @@ func Compose(packs []*Pack, in Inputs) (Decision, error) {
 		return Evaluate(packs[0], in), nil
 	}
 	ds := [2]Decision{Evaluate(packs[0], in), Evaluate(packs[1], in)}
-	// A shared row that fails in either copy fails in both.
-	other := func(i int) *Pack { return packs[1-i] }
-	var forced [2]map[string]bool
-	changed := false
-	for i := range ds {
-		for _, r := range ds[i].Rows {
-			if r.Result != Fail || !hasRow(other(i), r.Row) {
-				continue
-			}
-			for j := range ds {
-				if forced[j] == nil {
-					forced[j] = map[string]bool{}
+	// A shared row that fails in either copy fails in both. A forced failure
+	// can take back an amount lift, which moves the deal up a tier and reads
+	// more rows, so this repeats until no shared row newly fails.
+	forced := map[string]bool{}
+	for more := true; more; {
+		more = false
+		for i := range ds {
+			for _, r := range ds[i].Rows {
+				if r.Result == Fail && !forced[r.Row] && hasRow(packs[1-i], r.Row) {
+					forced[r.Row], more = true, true
 				}
-				forced[j][r.Row] = true
 			}
-			changed = true
 		}
-	}
-	if changed {
-		ds = [2]Decision{evaluate(packs[0], in, forced[0]), evaluate(packs[1], in, forced[1])}
+		if more {
+			ds = [2]Decision{evaluate(packs[0], in, forced), evaluate(packs[1], in, forced)}
+		}
 	}
 
 	// The outcome class: the lower the stricter.

@@ -37,10 +37,10 @@ type wireInputs struct {
 			Digest  string `json:"digest"`
 		} `json:"checkpoints"`
 		Disputes *struct {
-			Open    int64    `json:"open"`
-			Of      int64    `json:"of"`
-			Decided *Decided `json:"decided"`
-			Raised  *Raised  `json:"raised"`
+			Open    int64       `json:"open"`
+			Of      int64       `json:"of"`
+			Decided *Decided    `json:"decided"`
+			Raised  *wireRaised `json:"raised"`
 		} `json:"disputes"`
 		Bands *[]struct {
 			Currency string `json:"currency"`
@@ -136,6 +136,32 @@ type wireInputs struct {
 	} `json:"buyer_limit"`
 }
 
+// wireRaised is an input's raised tally, each count a pointer so an absent one
+// is told from 0.
+type wireRaised struct {
+	Of        *int64 `json:"of"`
+	Open      *int64 `json:"open"`
+	For       *int64 `json:"for"`
+	Against   *int64 `json:"against"`
+	Split     *int64 `json:"split"`
+	NoFinding *int64 `json:"no_finding"`
+	Withdrawn *int64 `json:"withdrawn"`
+}
+
+// whole is the tally, or nil when any count is absent or negative: a part of a
+// tally is not read, so it passes no threshold.
+func (w *wireRaised) whole() *Raised {
+	if w == nil {
+		return nil
+	}
+	for _, n := range []*int64{w.Of, w.Open, w.For, w.Against, w.Split, w.NoFinding, w.Withdrawn} {
+		if n == nil || *n < 0 {
+			return nil
+		}
+	}
+	return &Raised{Of: *w.Of, Open: *w.Open, For: *w.For, Against: *w.Against, Split: *w.Split, NoFinding: *w.NoFinding, Withdrawn: *w.Withdrawn}
+}
+
 // DecodeInputs reads Inputs from their JSON form. Unknown members and
 // unparsable times are refused, so a misspelt input is never read as absent.
 func DecodeInputs(raw []byte) (Inputs, error) {
@@ -189,7 +215,7 @@ func DecodeInputs(raw []byte) (Inputs, error) {
 		in.Card.Claims = &Claims{Held: v.Card.Claims.Held, Total: v.Card.Claims.Total}
 	}
 	if v.Card.Disputes != nil {
-		in.Card.Disputes = &Disputes{Open: v.Card.Disputes.Open, Of: v.Card.Disputes.Of, Decided: v.Card.Disputes.Decided, Raised: v.Card.Disputes.Raised}
+		in.Card.Disputes = &Disputes{Open: v.Card.Disputes.Open, Of: v.Card.Disputes.Of, Decided: v.Card.Disputes.Decided, Raised: v.Card.Disputes.Raised.whole()}
 	}
 	if v.Card.Bands != nil {
 		in.Card.Bands = []BandCount{}

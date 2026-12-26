@@ -1,0 +1,45 @@
+# Composing where a forced failure takes back a lift, and the rows the higher
+# tier then reads fail in turn (actionstate#3586). Every number is a placeholder.
+pack_id: asg/admission_compose_lift_b_test/0.1.0
+pack_version: 0.1.0
+scope:
+  kind: admission
+source: actionstate#3586
+outcomes: ["GO", "LIMIT", "NO"]
+missing: "LIMIT"
+accept:
+  USD: {band: USD, scale: 0}
+tiers:
+  - id: T0
+    max_decade: {USD: 0}
+  - id: T1
+    max_decade: {USD: 2}
+  - id: T2
+    max_decade: {USD: 4}
+budget:
+  max_asks: 0
+  deadline_s: 3600
+trust_roots:
+  controllers: []
+  witnesses: []
+  judges: []
+rows:
+  - id: deny-list
+    statement: The counterparty is not on the operator's deny list.
+    source: operator
+    check: operator.not_deny_listed
+    from: T0
+    on_fail: "NO"
+  - id: claims-lost
+    statement: A test row for composing.
+    source: card
+    check: card.claims_raised_split
+    params: {max: 0}
+    from: T1
+    on_fail: "record"
+  - id: t2-flag
+    statement: A test row for composing.
+    source: operator
+    check: operator.not_deny_listed
+    from: T2
+    on_fail: "LIMIT"

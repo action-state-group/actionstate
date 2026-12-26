@@ -50,15 +50,21 @@ pub fn compose(packs: &[&Pack], input: &Inputs) -> Result<Decision, ComposeError
     let mut ds = [evaluate(a, input), evaluate(b, input)];
     // A shared row that fails in either copy fails in both.
     let has = |p: &Pack, id: &str| p.rows.iter().any(|r| r.id == id);
+    // A forced failure can take back an amount lift, which moves the deal up
+    // a tier and reads more rows, so this repeats until none newly fails.
     let mut failed = BTreeSet::new();
-    for (d, other) in [(&ds[0], b), (&ds[1], a)] {
-        for r in &d.rows {
-            if r.result == super::RowStatus::Fail && has(other, &r.row) {
-                failed.insert(r.row.clone());
+    loop {
+        let mut more = false;
+        for (d, other) in [(&ds[0], b), (&ds[1], a)] {
+            for r in &d.rows {
+                if r.result == super::RowStatus::Fail && has(other, &r.row) {
+                    more |= failed.insert(r.row.clone());
+                }
             }
         }
-    }
-    if !failed.is_empty() {
+        if !more {
+            break;
+        }
         ds = [evaluate_forced(a, input, &failed), evaluate_forced(b, input, &failed)];
     }
 

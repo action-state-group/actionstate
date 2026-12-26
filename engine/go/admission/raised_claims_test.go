@@ -35,3 +35,21 @@ func TestRaisedClaims(t *testing.T) {
 		}
 	}
 }
+
+// A supplied input whose raised tally misses a count carries no tally.
+func TestDecodeInputsPartialRaised(t *testing.T) {
+	for raised, read := range map[string]bool{
+		`{}`: false,
+		`{"of":1,"open":0,"for":0,"against":0,"split":0,"no_finding":0}`:                false,
+		`{"of":1,"open":0,"for":0,"against":-1,"split":0,"no_finding":0,"withdrawn":0}`: false,
+		`{"of":0,"open":0,"for":0,"against":0,"split":0,"no_finding":0,"withdrawn":0}`:  true,
+	} {
+		in, err := DecodeInputs([]byte(`{"now":"2026-10-30T12:00:00Z","amount":"1","currency":"USD","card":{"state":"verified","disputes":{"open":0,"of":0,"raised":` + raised + `}}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := in.Card.Disputes.Raised != nil; got != read {
+			t.Errorf("%s: read %v, want %v", raised, got, read)
+		}
+	}
+}

@@ -716,10 +716,16 @@ func noNulls(src []byte) error {
 	}
 }
 
+// liftedUnit is one tier's ceiling in one band unit, which one row may lift.
+type liftedUnit struct {
+	tier int
+	band string
+}
+
 // lintCeilings checks an amount lift's decades (profile section 4.1): each
 // raises the ceiling its tier names, stays under the next tier that names the
 // unit, and only one row lifts a tier's unit.
-func lintCeilings(p *Pack, r Row, lifting map[string]string, bad func(string, ...any)) {
+func lintCeilings(p *Pack, r Row, lifting map[liftedUnit]string, bad func(string, ...any)) {
 	where := fmt.Sprintf("row %s", r.ID)
 	tier := p.Tiers[r.Lift.Tier]
 	if len(r.Lift.MaxDecade) == 0 {
@@ -745,7 +751,7 @@ func lintCeilings(p *Pack, r Row, lifting map[string]string, bad func(string, ..
 				break
 			}
 		}
-		key := tier.ID + " " + band
+		key := liftedUnit{r.Lift.Tier, band}
 		if other, taken := lifting[key]; taken {
 			bad("%s: row %s already lifts tier %s in %s", where, other, tier.ID, band)
 		}
@@ -776,7 +782,7 @@ func lintLifts(p *Pack, bad func(string, ...any)) {
 			verifiedFrom = r.From
 		}
 	}
-	lifting := map[string]string{}
+	lifting := map[liftedUnit]string{}
 	for _, r := range p.Rows {
 		if r.Lift == nil {
 			continue

@@ -108,7 +108,7 @@ source compiles to.
 | `on_fail` | `"NO"`, `"LIMIT"` or `"record"`. A judged row's is `{cap: <tier>}` |
 | `on_unread` | optional, on a `LIMIT` row with no `ask` only. `"record"`, on a `card.disputes_against` row only: when the card verified but carries no dispute tally, the row is recorded and does not limit (§4, step 4); an unverified card and a failing row still limit; it is an interim (§3.3). `"no_card"`, on a `card` row only: when no card was received (absent, refused or unanswered, §2), the row is recorded and does not limit (§4, step 4); a card that was received (any state but absent, refused or unanswered, an unknown one included) and reads `not_read` still limits, and so does a failing row (#1715) |
 | `ask` | optional `{derivation}`, on a `LIMIT` row only: the Evidence Request it makes when it does not pass |
-| `lift` | optional `{tier, unless_fail}`, on an `own.settled` row that is `record` only: the lift of §4.1 |
+| `lift` | optional, in one of two forms (§4.1): `{tier, unless_fail}` on an `own.settled` row that is `record` only, or `{tier, max_decade: {<band unit>: <decade>}}` on a `card` row |
 
 `record` means the row is read and sealed with the decision but decides nothing.
 
@@ -143,11 +143,11 @@ source compiles to.
 - A ladder whose `k` is 0: a band is earned by at least one subject.
 - A ceiling in a unit `accept` does not name, a ceiling that does not rise,
   or a unit in `accept` that no tier names.
-- A `lift` on any row but an `own.settled` row whose `on_fail` is `"record"`; one whose
+- A `lift: {tier, unless_fail}` on any row but an `own.settled` row whose `on_fail` is `"record"`; one whose
   `tier` is not a tier at or above the row's `from`; one whose `unless_fail` is empty,
   repeats a row, names the lifting row itself, names no row, names a row that is not
   an `own_history` row, or names a row read only from a tier above `lift.tier`; and a pack with a `lift`
-  but no `card.verified` row from `lift.tier` or below.
+  but no `card.verified` row from `lift.tier` or below. A `lift: {tier, max_decade}` has its own refusals (§4.1).
 - A field of the wrong type. It is reported, never raised.
 
 ## 2. Predicates
@@ -222,7 +222,7 @@ never through a float. 5 sat is decade 0, 1,000,000 msat is 1,000 sat or decade
 - A zero amount is free and has no band. It sits in the lowest tier. A tier
   that names no unit (`max_decade: {}`) holds only a free deal.
 - The deal's tier is the first tier whose `max_decade` for the band unit holds
-  the decade.
+  the decade, with any amount lift that took effect (§4.1) applied.
 - A band above the highest tier that names its unit is `above_tier`. The deal is
   then held to that tier: the baseline names `sat` up to T1 only, so a sat deal
   above T1 is held at T1.
@@ -530,7 +530,9 @@ is NO.
 
 No step sums, weights or ranks rows. There is no score.
 
-### 4.1 The own-settled lift
+### 4.1 Lifts
+
+#### The own-settled lift
 
 Steven's ruling of 2026-11-17 (evidencebook-skills#154): a person's own settled
 deals with a counterparty may lift it to GO when it served no card, and only
@@ -563,6 +565,26 @@ for nothing. Every other row is read as written, so a `LIMIT` row on our own
 book (`own.no_conflicting`) still limits, and a `NO` row still decides NO. The
 lift's row reports effect `lift` and the decision's `rows` still list each card
 row as `not_read`.
+
+#### The amount lift
+
+A good card can raise a tier's limit, to a higher limit the pack names and by
+nothing otherwise (actionstate#3586). A `card` row with
+`lift: {tier, max_decade}` does this: when that row and every `card` row from a
+tier at or below `lift.tier` pass, tier `lift.tier`'s ceiling in each band unit
+named is the lift's decade, from §3 on: the deal is placed in its tier, and two
+composed packs compare ceilings (§5.1), by the raised one. No card, a card that
+does not verify, or one card row that fails or is `not_read` (a `record` row
+included) lifts nothing. The lifting row keeps its own `on_fail`, and reports
+effect `lift` when the lift took effect. A limit moves by whole decades: a lift
+cannot name an amount inside a decade.
+
+The lint refuses a `max_decade` lift on a row that is not a `card` row; one with
+`unless_fail` as well; an empty `max_decade`; a unit the tier does not name; a
+decade that does not rise above the tier's own (it lifts nothing) or does not
+stay below the next tier that names the unit; a second row lifting the same tier
+and unit; and a pack whose `card.verified` is not read from the lowest tier any
+`card` row is. A pack with no such lift decides, and compiles, as before.
 
 ## 5. Inputs and the decision
 
@@ -663,7 +685,8 @@ pack's row.
   change it. Otherwise either pack's `ASK` is `ASK`, with the asks of both,
   one per derivation. Otherwise `LIMIT` if either says it (an admitting
   `LIMIT`), else `GO`. When both give the same outcome class with a `LIMIT`,
-  the lower ceiling applies, compared in the deal's own currency (a tier's ceiling in its pack's band unit less the scale that pack gives the deal's currency, since two packs may name their bands differently; a tier that does not name the deal's band holds none of it and is lower than any ceiling), and the block's
+  the lower ceiling applies (a shared row that fails in either copy fails in
+  both, repeated until none newly fails), compared in the deal's own currency (a tier's ceiling in its pack's band unit less the scale that pack gives the deal's currency, since two packs may name their bands differently; a tier that does not name the deal's band holds none of it and is lower than any ceiling), and the block's
   `tier_pack` names the pack the tier belongs to; tier names are not compared
   across packs.
 - **The block.** A composed decision's `reads` holds one policy entry per pack,
