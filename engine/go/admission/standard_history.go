@@ -183,6 +183,7 @@ func standardHistoryCounts(artifact []byte, token string) ([]BandCount, *Dispute
 		if err != nil {
 			return nil, nil, err
 		}
+		d.Raised = raisedClaims(disputes["raised"], true)
 		return bands, d, nil
 	}
 	var outcome [5]int64
@@ -197,7 +198,36 @@ func standardHistoryCounts(artifact []byte, token string) ([]BandCount, *Dispute
 	// held to 2^53 − 1 as every card integer is. A verified card's outcomes
 	// partition of (§4), so it never reaches that.
 	decided := min(outcome[1]+outcome[2]+outcome[3]+outcome[4], maxSafeInteger)
-	return bands, &Disputes{Open: outcome[0], Of: of, Decided: &Decided{Against: outcome[2], Of: decided}}, nil
+	return bands, &Disputes{Open: outcome[0], Of: of, Decided: &Decided{Against: outcome[2], Of: decided}, Raised: raisedClaims(disputes["raised"], false)}, nil
+}
+
+// raisedClaims reads a card's disputes.raised tally, nil when any part of it
+// does not read: the received tally and the bands are what refuse a card, so a
+// card read before this tally was is still read. finality is a /7 or later
+// card's, whose rulings count only in their _final parts.
+func raisedClaims(raw json.RawMessage, finality bool) *Raised {
+	var r, byOutcome map[string]json.RawMessage
+	if json.Unmarshal(raw, &r) != nil || json.Unmarshal(r["by_outcome"], &byOutcome) != nil {
+		return nil
+	}
+	ok := true
+	read := func(v json.RawMessage) int64 {
+		n, err := cardCount(v)
+		ok = ok && err == nil
+		return n
+	}
+	ruled := func(k string) int64 {
+		if finality {
+			return read(byOutcome[k+"_final"])
+		}
+		return read(byOutcome[k])
+	}
+	out := &Raised{Of: read(r["of"]), Open: read(byOutcome["open"]), For: ruled("for"), Against: ruled("against"),
+		Split: ruled("split"), NoFinding: ruled("no_finding"), Withdrawn: read(byOutcome["withdrawn"])}
+	if !ok {
+		return nil
+	}
+	return out
 }
 
 // finalDisputes reads a /7, /8 or /9 card's received by_outcome (§16.2): the decided

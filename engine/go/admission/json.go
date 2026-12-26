@@ -40,6 +40,7 @@ type wireInputs struct {
 			Open    int64    `json:"open"`
 			Of      int64    `json:"of"`
 			Decided *Decided `json:"decided"`
+			Raised  *Raised  `json:"raised"`
 		} `json:"disputes"`
 		Bands *[]struct {
 			Currency string `json:"currency"`
@@ -188,7 +189,7 @@ func DecodeInputs(raw []byte) (Inputs, error) {
 		in.Card.Claims = &Claims{Held: v.Card.Claims.Held, Total: v.Card.Claims.Total}
 	}
 	if v.Card.Disputes != nil {
-		in.Card.Disputes = &Disputes{Open: v.Card.Disputes.Open, Of: v.Card.Disputes.Of, Decided: v.Card.Disputes.Decided}
+		in.Card.Disputes = &Disputes{Open: v.Card.Disputes.Open, Of: v.Card.Disputes.Of, Decided: v.Card.Disputes.Decided, Raised: v.Card.Disputes.Raised}
 	}
 	if v.Card.Bands != nil {
 		in.Card.Bands = []BandCount{}

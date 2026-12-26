@@ -215,6 +215,25 @@ type Disputes struct {
 	// Decided is nil when the caller did not read the decided disputes, so
 	// a caller that fills only Open and Of never passes card.disputes_against.
 	Decided *Decided `json:"decided,omitempty"`
+	// Raised are the disputes the card's holder raised, by how they ended;
+	// nil when the card's raised tally was not read. No row reads it yet. It
+	// is not written with the received tally, whose vectors pin that form; the
+	// input form reads it by its own member (json.go).
+	Raised *Raised `json:"-"`
+}
+
+// Raised are the claims a card's holder raised, out of all of them, by
+// outcome (AAC standard-history-v0 §5.4). For and Against are for and against
+// the holder, so Against are the claims it lost. On a /7 or later card only a
+// final ruling counts in For, Against, Split and NoFinding.
+type Raised struct {
+	Of        int64 `json:"of"`
+	Open      int64 `json:"open"`
+	For       int64 `json:"for"`
+	Against   int64 `json:"against"`
+	Split     int64 `json:"split"`
+	NoFinding int64 `json:"no_finding"`
+	Withdrawn int64 `json:"withdrawn"`
 }
 
 // Decided are the disputes others raised about the counterparty that were
