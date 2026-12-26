@@ -113,8 +113,8 @@ side's own. Records are closed, so a reader from before refuses a record that ca
    `said_commitment`.
 3. After the purchase the buyer picks that one line for the seller. The tool prints the exact text
    and the reader's name and asks for the yes (section 2).
-4. Checks before writing: the yes verifies over that text and reader; the words record's commitment
-   equals the approval's; the share gate runs over the opened text as well as the copy and refuses a
+4. Checks before writing: the agent records the person's yes for that text and reader (B: nothing
+   verifies it was the person's); the words record's commitment equals the approval's; the share gate runs over the opened text as well as the copy and refuses a
    private value.
 5. Files written: the counterparty bundle, today's content plus `book.opened` with that one pair and
    its `{nonce, text}`; in the journal the opening record; in the disclosure log the share record,
@@ -131,8 +131,9 @@ side's own. Records are closed, so a reader from before refuses a record that ca
 where `record` is that record's digest, so two messages or two answers to one check stay apart and
 an opened pair is matched to its place. It holds no text, commitment or answer. It tells the reader
 how many messages and answers exist. It is the holder's own list at share time, and nothing stops
-the holder leaving one out: with a pin held since the agreement a reader could check it, without
-one they cannot.
+the holder leaving one out. A reader cannot check it: the pin below shows only that an opened record
+was sealed by the agreement, since its other entries are opaque and nothing after the agreement is
+in it.
 
 A copy with nothing opened has no `book.opened` (byte for byte today's), so its page cannot tell an
 old deal, a wordless answer and an unopened line apart. On it the request, and an approval for each
@@ -160,7 +161,14 @@ part 1) and loosens nothing above.
   numbers.
 - **Old deals.** There is no words record, so the request travels only as the whole intent, limit
   included: it needs both yeses, the screen says the limit goes with it, and the reader's page still
-  draws the limit as its own line.
+  draws the limit as its own line. It travels as `book.opened.intent`, `{record, inclusion,
+  openings}`: the intent record as the journal holds it, its inclusion proof under the journal's
+  signed checkpoint, and the `{nonce, text}` of `verbatim_commitment` (`P:504`), tied to the deal by
+  the agreement's `intent` ref. The reader checks the proof, that the agreement cites this record's
+  digest, and that the commitment recomputes; an approval of that deal travels as its journal record
+  with proof, with the `said_commitment` opening. An intent the agreement does not cite cannot
+  travel. The proof tells that reader the size of the holder's journal, and the consent screen says
+  so.
 
 **The sealed contact** (#3406 part 4, [ruled](https://github.com/action-state-group/actionstate/issues/3406#issuecomment-8080069552)).
 The contact is committed with `sha256-jcs-nonce256` in the offer or agreement, for a business too,
