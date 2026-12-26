@@ -1064,7 +1064,8 @@ class NoJudgeSpec(unittest.TestCase):
         code, log = self.run_case_set("run", "--cases", "person=p1")
         self.assertEqual(code, 0, log)
         title = self.load()["results"][0]["view"]["title"]
-        self.assertRegex(title, r": (1 conversation|all \d+ conversations of one person in these records)$")
+        # the stand-in shelf hands back its three books whatever --cases names
+        self.assertTrue(title.endswith(": all 3 conversations of one person in these records"), title)
         self.assertNotIn("shelf", title)
         self.assertNotIn("p1", title)
 
