@@ -254,7 +254,7 @@ KIND1 = json.loads((Path(__file__).resolve().parents[3] / "testdata" / "deal-v1"
 
 @pytest.mark.parametrize("case", KIND1, ids=lambda c: c["name"])
 def test_sent_message_vectors(case):
-    """The vectors Go writes (sent_message_test.go, #3410): records and sent pairs."""
+    """The vectors Go writes (message_test.go, #3410): records and sent pairs."""
     member = "pair" if "pair" in case else "record"
     raw = json.dumps(case[member]).encode()
     read = v1sent.verify_sent if member == "pair" else check
