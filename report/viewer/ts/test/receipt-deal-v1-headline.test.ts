@@ -28,7 +28,7 @@ const run = (name: string) => {
   return f;
 };
 const FAILED =
-  "The payment is recorded as failed. No completed payment is recorded.";
+  "The payment is recorded as failed. No completed payment for the purchase is recorded.";
 const text = (e: Element | null): string =>
   (e?.textContent ?? "").replace(/\s+/gu, " ").trim();
 const headline = (root: ParentNode): string =>
@@ -381,6 +381,8 @@ describe("the headline follows who has spoken", () => {
       };
       m.sealed_steps.push({
         ...step,
+        // The seller's record sits in the other side's book.
+        book: { ...step.book, value: "other" },
         leg: {
           ...step.leg,
           value: { ...step.leg.value, leg: "payee", status: "settled" },

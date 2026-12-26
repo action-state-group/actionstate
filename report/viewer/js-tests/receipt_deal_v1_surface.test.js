@@ -1439,7 +1439,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       // A payment recorded as failed: the buyer's payment is said to have failed (Sherlock 92a86c11); pending and reversed stay open.
       expect(q(host.L0, "[data-top-line]").textContent).toBe(
         status === "failed"
-          ? "The buyer's payment is recorded as failed. No completed payment is recorded."
+          ? "The buyer's payment is recorded as failed. No completed payment for the sale is recorded."
           : "Still open: each step is below",
       );
     }
