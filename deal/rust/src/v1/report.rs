@@ -502,7 +502,7 @@ fn payment_legs(b: &StatusBooks, rb: &RowBooks) -> Result<BTreeMap<String, Vec<R
 /// `not_checked` that the row relies on too (actionstate#3473), in that order
 /// (Go `uncheckedLegs`). A refund is listed only when it reverses a payment
 /// leg of its signer's own book that the check read, or that one it read
-/// directly supersedes; that leg is listed with it. A remedy payment is listed only
+/// supersedes; that leg is listed with it. A remedy payment is listed only
 /// when it names a row of the agreed terms.
 fn unchecked_legs(
     b: &StatusBooks,
@@ -523,17 +523,19 @@ fn unchecked_legs(
     let Body::Propose(offer) = &b.offer.body else {
         return Err(report_err("the offer is not a propose".to_string()));
     };
-    // A leg the check read, or one such a leg directly supersedes, by its
-    // book. No further: a verifier follows only what the copy carries.
+    // A leg the check read, or one such a leg supersedes, by its book.
     let mut paid: Vec<RecRef> = Vec::new();
     for d in res.checked_over.iter().skip(1) {
-        let rf = held[d];
-        paid.push(rf);
-        let older = settle(rf)
-            .and_then(|s| s.supersedes.as_ref())
-            .and_then(|r| held.get(&r.digest));
-        if let Some(&older) = older.filter(|o| o.book == rf.book) {
-            paid.push(older);
+        let mut rf = held[d];
+        while !paid.iter().any(|p| p.book == rf.book && p.i == rf.i) {
+            paid.push(rf);
+            let older = settle(rf)
+                .and_then(|s| s.supersedes.as_ref())
+                .and_then(|r| held.get(&r.digest));
+            let Some(&older) = older.filter(|o| o.book == rf.book) else {
+                break;
+            };
+            rf = older;
         }
     }
     let mut out = Vec::new();
@@ -557,7 +559,10 @@ fn unchecked_legs(
             let Some(&target) = held.get(&reverses.digest) else {
                 continue;
             };
-            if target.book != rf.book || !paid.iter().any(|p| p.book == target.book && p.i == target.i)
+            if target.book != rf.book
+                || !paid
+                    .iter()
+                    .any(|p| p.book == target.book && p.i == target.i)
             {
                 continue;
             }

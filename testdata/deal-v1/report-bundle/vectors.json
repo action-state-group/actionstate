@@ -17946,6 +17946,678 @@
       }
     },
     {
+      "name": "a-later-refund-with-a-named-mark-is-no-named-record",
+      "report": "7b226167656e745f696e707574223a7b2261735f6f66223a22323032362d31312d30315430393a30353a30305a222c2261756469656e6365223a226b656570222c226465616c5f636865636b706f696e74223a7b226c6f675f6964223a226465616c2f3965653232353362616465613965663032383139363637326564383632643864222c226d6d725f73697a65223a372c22726f6f74223a2261313466616430326461623036663730343064306637616633653764313462666236376131613765333332653534613765353461303064646465663731663961227d2c226465616c5f6964223a226465616c2d36613166306339336232376434653538222c226e6f6e6365223a2261616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161222c227061636b5f646967657374223a2263393463646161636431396264366562343038356462633031303233643632666134623064336239313037333763373464616135303535353865363066346533222c2270726f66696c65223a22782d6465616c2d7631222c227265706f7274223a7b7d2c2272657374735f6f6e223a7b22636f756e7465727061727479223a7b22636f756e746564223a332c22666f726b5f6174223a302c226c617374223a2230393039353331373061656262353035653837356134353263323032306638373765643465646531353132646266323564316165333232626563386131663639222c226c6f675f6964223a226465616c2f3863633461623033343231313165346230666230633166643131356661336234227d2c22636f756e74657270617274795f6b696e64223a6e756c6c2c22636f756e74657270617274795f6c61796572223a747275652c22636f756e74657270617274795f70726f6f66223a2268656c64222c226f776e223a7b226c617374223a2265343531643733626130383038636430666564636365373532646664333738653962353936323339333439346636633064303034623136363038636465313363222c226c6f675f6964223a226465616c2f3965653232353362616465613965663032383139363637326564383632643864222c2273697a65223a347d2c227769746e6573736573223a5b7b226b65795f6964223a2238306165363239353333636232366664326264323830653964333434356631663866306630373162363265333731326466306336393831303839333661616433222c2275726c223a2268747470733a2f2f7769746e6573732e6578616d706c65227d5d7d2c22726f7773223a5b7b22636865636b223a22706173736564222c22647565223a22323032362d31312d30315432333a35393a35395a222c226964223a22706169645f61735f616772656564222c226c617465223a7b226469737075746573223a5b5d2c2273746174656d656e7473223a5b5d7d2c226c6f63616c223a747275652c226f776564223a7b22616d6f756e745f6d696e6f72223a363030302c2263757272656e6379223a22555344227d2c226f7765645f6279223a226275796572222c2272656c6965645f6f6e223a5b7b227265636f7264223a2261666234656439333861656362356164333633303332363232663132653932613934663038333839396239613430656130316564353837386535393333333231222c2273696465223a226275796572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d2c7b227265636f7264223a2235336133316137393130393435623765303230303762383132343632336631616238346332646166303734343263346462623163336163363064356634636664222c2273696465223a226275796572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d2c7b227265636f7264223a2262366165646665343963646636306534336438663566363136636137366532613231663935626436646632633333666561316162373330343437306236383536222c2273696465223a2273656c6c6572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d2c7b227265636f7264223a2265343531643733626130383038636430666564636365373532646664333738653962353936323339333439346636633064303034623136363038636465313363222c2273696465223a226275796572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d5d2c2272656d656479223a6e756c6c2c2272656d6564795f6d616465223a66616c73652c2272756c696e67223a6e756c6c2c22737461747573223a2277616974696e67222c2276616c7565223a226d6574222c2277696e646f775f656e64223a22323032362d31312d30345432333a35393a35395a227d2c7b22636865636b223a226e6f745f7265636f6d7075746564222c22647565223a226e6f745f736574222c226964223a2264656c697665726564222c226c617465223a7b226469737075746573223a5b5d2c2273746174656d656e7473223a5b5d7d2c226c6f63616c223a66616c73652c226f776564223a7b226974656d223a22636572616d6963206c616d70222c227175616e74697479223a317d2c226f7765645f6279223a2273656c6c6572222c2272656c6965645f6f6e223a5b7b227265636f7264223a2261666234656439333861656362356164333633303332363232663132653932613934663038333839396239613430656130316564353837386535393333333231222c2273696465223a226275796572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d2c7b227265636f7264223a2265343531643733626130383038636430666564636365373532646664333738653962353936323339333439346636633064303034623136363038636465313363222c2273696465223a226275796572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d5d2c2272656d656479223a6e756c6c2c2272656d6564795f6d616465223a66616c73652c2272756c696e67223a6e756c6c2c22737461747573223a226e6f745f647565222c2276616c7565223a6e756c6c2c2277696e646f775f656e64223a226e6f745f736574227d2c7b22636865636b223a226e6f745f7265636f6d7075746564222c22647565223a226e6f745f736574222c226964223a2261735f646573637269626564222c226c617465223a7b226469737075746573223a5b5d2c2273746174656d656e7473223a5b5d7d2c226c6f63616c223a66616c73652c226f776564223a7b226c697374696e67223a226173207075626c6973686564227d2c226f7765645f6279223a2273656c6c6572222c2272656c6965645f6f6e223a5b7b227265636f7264223a2261666234656439333861656362356164333633303332363232663132653932613934663038333839396239613430656130316564353837386535393333333231222c2273696465223a226275796572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d2c7b227265636f7264223a2265343531643733626130383038636430666564636365373532646664333738653962353936323339333439346636633064303034623136363038636465313363222c2273696465223a226275796572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d5d2c2272656d656479223a6e756c6c2c2272656d6564795f6d616465223a66616c73652c2272756c696e67223a6e756c6c2c22737461747573223a226e6f745f647565222c2276616c7565223a6e756c6c2c2277696e646f775f656e64223a226e6f745f736574227d5d2c22726f77735f7374617465223a226c6973746564222c22736574746c6564223a66616c73652c227374617274223a7b226279223a226163636570746f725f6e616d6564222c226c6f63616c223a66616c73652c227374617465223a2273746172746564227d2c227374617475735f66616374223a7b2263757272656e74223a747275657d2c2274797065223a226465616c5f7265706f7274227d2c227265636f7264223a7b22616374696f6e5f6964223a2263617073756c6563746c2d6465616c2d7265706f7274222c22616374696f6e5f74797065223a22667969222c226173737572616e6365223a7b226174746573746174696f6e5f6d6f6465223a2273656c665f6174746573746564222c226566666563745f6d6f6465223a226e6f745f6170706c696361626c65222c226c65646765725f6d6f6465223a227374616e64616c6f6e65227d2c2263616e6f6e6963616c697a6174696f6e5f6964223a226a6373222c2263617073756c655f6964223a2265653032373030393238303033623463313562313330633539396665653562373138643534313962643066343637623662613064383035313239383136323332222c22646576656c6f706572223a22786465616c76312d74657374222c22666f726d61745f76657273696f6e223a2234222c226b65795f6964223a2230633832653531393231613465353337666162393134636364366234623732356362356466646132383365326139303639623465633232323239626136323062222c226d6f64656c5f6174746573746174696f6e223a7b22636f6d707574655f6174746573746174696f6e223a7b226167656e745f696e7075745f646967657374223a2230643661616265613939653339326234626165363261626665316635303163306237663135363338353864363633396161346538643136373232663663653937227d7d2c226f70657261746f72223a226275796572222c227369676e6174757265223a226432383435383463613330333738323336313730373036633639363336313734363936663665326636313637363536653734326436313633373436393666366532643633363137303733373536633635326436393634303435383230306338326535313932316134653533376661623931346363643662346237323563623564666461323833653261393036396234656332323232396261363230623031323761303538323065653032373030393238303033623463313562313330633539396665653562373138643534313962643066343637623662613064383035313239383136323332353834303937623133383133336230343733393636666161623233356333663461383936626365306433646235303366376337393263663939643539376233633536303636633564376632313137306266383931613732343539613064616433343431636262353162653837306335323330306239333938336234313430333865363063222c22737065635f76657273696f6e223a2264726166742d6d69682d73636974742d6167656e742d616374696f6e2d63617073756c652d3035222c2274696d657374616d70223a22323032362d31312d32315431323a30303a30305a227d7d",
+      "extension": {
+        "sealed_report": "ee02700928003b4c15b130c599fee5b718d5419bd0f467b6ba0d805129816232",
+        "book": {
+          "agreement": {
+            "header": {
+              "book_id": "deal/9ee2253badea9ef028196672ed862d8d",
+              "committed_at": "2026-11-01T09:03:00Z",
+              "epistemic_type": "producer_claim",
+              "links": [],
+              "payload_commitments": [
+                "33e38b76e0c467d9c60b6d5cb2e434ff04ba393fa7e96885a38689f42afec969"
+              ],
+              "record_type": "deal_step",
+              "retention_state": "AVAILABLE",
+              "seq": 1,
+              "subject_ref": "deal-6a1f0c93b27d4e58",
+              "v": 1
+            },
+            "payload": {
+              "body": {
+                "adjudicator": {
+                  "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+                  "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+                  "rules_url": "https://adjudicator.example/rules"
+                },
+                "admit": {
+                  "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "checkpoint_key": "1632c0bad59527ac452166e2d5c01ebdf2646569dc2d56d5b9393f3964a591eb",
+                "counterparty_key": "2804653a1777e79341841bc271a7e1715c5e65a8e3cbf0399f321f2e5d0ae7c3",
+                "counterparty_layer": true,
+                "forums": [
+                  "auto:ref"
+                ],
+                "intent": {
+                  "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "kind": "agreement",
+                "offer": {
+                  "digest": "7b1210c352a07d2d21c1b8276a52529bdd7f103e372816127ba86493b3056f7b",
+                  "digest_alg": "SHA-256",
+                  "type": "deal-record"
+                },
+                "role": "buyer",
+                "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+                "shelf_log_id": "deal-cadence/0123456789abcdef",
+                "side": "offerer",
+                "witnesses": [
+                  {
+                    "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+                    "url": "https://witness.example"
+                  }
+                ]
+              },
+              "x-deal-v1": {
+                "at": "2026-11-01T10:00:00Z",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "profile": "x-deal-v1",
+                "record_type": "agree",
+                "seen": "2a50561a0e575ca3b5b9663abbd7e15f9c0b9c0d00c51162e7432c648702d4a4",
+                "seq": 1
+              }
+            },
+            "record": {
+              "action_id": "deal/9ee2253badea9ef028196672ed862d8d#1",
+              "action_type": "fyi",
+              "assurance": {
+                "attestation_mode": "self_attested",
+                "effect_mode": "not_applicable",
+                "ledger_mode": "standalone"
+              },
+              "canonicalization_id": "jcs",
+              "capsule_id": "6a4509d46cded9d454f6c69188a2da2265490ab2c07998ee5a54f57ccb9f024a",
+              "developer": "evidencebook",
+              "evidence_time_marker": {
+                "rule": 1
+              },
+              "format_version": "4",
+              "key_id": "0c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b",
+              "model_attestation": {
+                "compute_attestation": {
+                  "agent_input_digest": "eb030024878eda2f7865a89cf71f8c94f20cac4444b1fb6b68a76434a02eef4c"
+                }
+              },
+              "operator": "buyer",
+              "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458200c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b0127a058206a4509d46cded9d454f6c69188a2da2265490ab2c07998ee5a54f57ccb9f024a5840a07f759be24ef68ff6ce0c47a573143771a2f8175af1bfb6b435d95505eedc274a1a69a7796918bdad9bb0eb0c8318bae5873ef1192f9f072ba20f91c9f43c0a",
+              "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+              "timestamp": "2026-11-01T09:03:00Z"
+            }
+          },
+          "relied_on": {
+            "53a31a7910945b7e02007b8124623f1ab84c2daf07442c4dbb1c3ac60d5f4cfd": {
+              "header": {
+                "book_id": "deal/9ee2253badea9ef028196672ed862d8d",
+                "committed_at": "2026-11-01T09:04:00Z",
+                "epistemic_type": "producer_claim",
+                "links": [
+                  {
+                    "target": "6a4509d46cded9d454f6c69188a2da2265490ab2c07998ee5a54f57ccb9f024a",
+                    "type": "cites"
+                  }
+                ],
+                "payload_commitments": [
+                  "702770553054be9976137d59f4bffd4832ef1b44e0bc050ccd02610fb74c0c50"
+                ],
+                "record_type": "deal_step",
+                "retention_state": "AVAILABLE",
+                "seq": 2,
+                "subject_ref": "deal-6a1f0c93b27d4e58",
+                "v": 1
+              },
+              "payload": {
+                "body": {
+                  "check": {
+                    "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "leg": "payer",
+                  "statements": [
+                    {
+                      "row": "paid_as_agreed",
+                      "value": "met"
+                    }
+                  ]
+                },
+                "x-deal-v1": {
+                  "agreement_ref": {
+                    "digest": "33e38b76e0c467d9c60b6d5cb2e434ff04ba393fa7e96885a38689f42afec969",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "at": "2026-11-01T10:20:00Z",
+                  "canonicalization": "jcs",
+                  "deal_id": "deal-6a1f0c93b27d4e58",
+                  "prev": {
+                    "digest": "33e38b76e0c467d9c60b6d5cb2e434ff04ba393fa7e96885a38689f42afec969",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "profile": "x-deal-v1",
+                  "record_type": "settle",
+                  "seen": "2a50561a0e575ca3b5b9663abbd7e15f9c0b9c0d00c51162e7432c648702d4a4",
+                  "seq": 2
+                }
+              },
+              "record": {
+                "action_id": "deal/9ee2253badea9ef028196672ed862d8d#2",
+                "action_type": "fyi",
+                "assurance": {
+                  "attestation_mode": "self_attested",
+                  "effect_mode": "not_applicable",
+                  "ledger_mode": "standalone"
+                },
+                "canonicalization_id": "jcs",
+                "capsule_id": "53a31a7910945b7e02007b8124623f1ab84c2daf07442c4dbb1c3ac60d5f4cfd",
+                "developer": "evidencebook",
+                "evidence_time_marker": {
+                  "rule": 1
+                },
+                "format_version": "4",
+                "key_id": "0c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b",
+                "model_attestation": {
+                  "compute_attestation": {
+                    "agent_input_digest": "0903c66b13f524fc888034b2ae1ac06e113c9723b33897fae6f7c0566ce89d0d"
+                  }
+                },
+                "operator": "buyer",
+                "references": [
+                  {
+                    "digest": "6a4509d46cded9d454f6c69188a2da2265490ab2c07998ee5a54f57ccb9f024a",
+                    "digest_alg": "SHA-256",
+                    "type": "agent-action-capsule"
+                  }
+                ],
+                "settlement": {
+                  "amount": {
+                    "assetCode": "USD",
+                    "assetScale": 2,
+                    "value": "6000"
+                  },
+                  "leg": "payer_observed",
+                  "observed_at": "2026-11-01T10:15:00Z",
+                  "payment_ref": {
+                    "type": "acp.order_id",
+                    "value": "order-0001"
+                  },
+                  "sealer_role": "payer",
+                  "status": "settled",
+                  "terms_ref": "920dafec2a0afda85d3dc43702dd84c328134a1b31242b6903550fb7d264dedf",
+                  "version": "0"
+                },
+                "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458200c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b0127a0582053a31a7910945b7e02007b8124623f1ab84c2daf07442c4dbb1c3ac60d5f4cfd5840797d0ba9e2b267945651d9d1f44bbab8142b51f4bf69e588509628c421c9225a16ddf0a712f3c0424557385fd5824709acd5dc6472028f69a233462a3f62520d",
+                "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+                "timestamp": "2026-11-01T09:04:00Z"
+              }
+            },
+            "afb4ed938aecb5ad363032622f12e92a94f083899b9a40ea01ed5878e5933321": {
+              "header": {
+                "book_id": "deal/9ee2253badea9ef028196672ed862d8d",
+                "committed_at": "2026-11-01T09:06:00Z",
+                "epistemic_type": "producer_claim",
+                "links": [
+                  {
+                    "target": "53a31a7910945b7e02007b8124623f1ab84c2daf07442c4dbb1c3ac60d5f4cfd",
+                    "type": "cites"
+                  }
+                ],
+                "payload_commitments": [
+                  "3408c8d770898a3664f68946b61b2fd77e34ee8d39047513feed21c59ddfbeb4"
+                ],
+                "record_type": "deal_step",
+                "retention_state": "AVAILABLE",
+                "seq": 3,
+                "subject_ref": "deal-6a1f0c93b27d4e58",
+                "v": 1
+              },
+              "payload": {
+                "body": {
+                  "check": {
+                    "digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "leg": "payee",
+                  "reverses": {
+                    "digest": "0ba307d909bcb67fae1e53273ea0be9d9bdac75e94a90b9684c20f0d09f94613",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "statements": []
+                },
+                "x-deal-v1": {
+                  "agreement_ref": {
+                    "digest": "33e38b76e0c467d9c60b6d5cb2e434ff04ba393fa7e96885a38689f42afec969",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "at": "2026-11-01T10:20:00Z",
+                  "canonicalization": "jcs",
+                  "deal_id": "deal-6a1f0c93b27d4e58",
+                  "marks": [
+                    "paid"
+                  ],
+                  "prev": {
+                    "digest": "702770553054be9976137d59f4bffd4832ef1b44e0bc050ccd02610fb74c0c50",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "profile": "x-deal-v1",
+                  "record_type": "settle",
+                  "seen": "2a50561a0e575ca3b5b9663abbd7e15f9c0b9c0d00c51162e7432c648702d4a4",
+                  "seq": 3
+                }
+              },
+              "record": {
+                "action_id": "deal/9ee2253badea9ef028196672ed862d8d#3",
+                "action_type": "fyi",
+                "assurance": {
+                  "attestation_mode": "self_attested",
+                  "effect_mode": "not_applicable",
+                  "ledger_mode": "standalone"
+                },
+                "canonicalization_id": "jcs",
+                "capsule_id": "afb4ed938aecb5ad363032622f12e92a94f083899b9a40ea01ed5878e5933321",
+                "developer": "evidencebook",
+                "evidence_time_marker": {
+                  "rule": 1
+                },
+                "format_version": "4",
+                "key_id": "0c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b",
+                "model_attestation": {
+                  "compute_attestation": {
+                    "agent_input_digest": "91432efa7d6f8f610193c9fea0c3b41a2cf7bda3291b78ccb4efacc3e3126049"
+                  }
+                },
+                "operator": "buyer",
+                "references": [
+                  {
+                    "digest": "53a31a7910945b7e02007b8124623f1ab84c2daf07442c4dbb1c3ac60d5f4cfd",
+                    "digest_alg": "SHA-256",
+                    "type": "agent-action-capsule"
+                  }
+                ],
+                "settlement": {
+                  "leg": "payee_observed",
+                  "observed_at": "2026-11-01T10:18:00Z",
+                  "payment_ref": {
+                    "type": "acp.order_id",
+                    "value": "order-0001"
+                  },
+                  "receive_fee": {
+                    "assetCode": "USD",
+                    "assetScale": 2,
+                    "value": "0"
+                  },
+                  "received": {
+                    "assetCode": "USD",
+                    "assetScale": 2,
+                    "value": "6000"
+                  },
+                  "sealer_role": "payee",
+                  "status": "settled",
+                  "terms_ref": "920dafec2a0afda85d3dc43702dd84c328134a1b31242b6903550fb7d264dedf",
+                  "version": "0"
+                },
+                "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458200c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b0127a05820afb4ed938aecb5ad363032622f12e92a94f083899b9a40ea01ed5878e59333215840db580bded1aac64256383ae1476f89b91501f25c1edc38d2212afde74fc0afd20863dfc0e09552fa24ffedf34dead6c5cce3cffaa30054535ecee150b707fe0c",
+                "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+                "timestamp": "2026-11-01T09:06:00Z"
+              }
+            },
+            "b6aedfe49cdf60e43d8f5f616ca76e2a21f95bd6df2c33fea1ab7304470b6856": {
+              "header": {
+                "book_id": "deal/8cc4ab0342111e4b0fb0c1fd115fa3b4",
+                "committed_at": "2026-11-01T09:03:00Z",
+                "epistemic_type": "producer_claim",
+                "links": [
+                  {
+                    "target": "2a50561a0e575ca3b5b9663abbd7e15f9c0b9c0d00c51162e7432c648702d4a4",
+                    "type": "cites"
+                  }
+                ],
+                "payload_commitments": [
+                  "2eb475414da6a8488afd6cd38890649b36dc6d3b28235f02697c322478bb5794"
+                ],
+                "record_type": "deal_step",
+                "retention_state": "AVAILABLE",
+                "seq": 2,
+                "subject_ref": "deal-6a1f0c93b27d4e58",
+                "v": 1
+              },
+              "payload": {
+                "body": {
+                  "leg": "payee",
+                  "statements": []
+                },
+                "x-deal-v1": {
+                  "agreement_ref": {
+                    "digest": "1f78dfbc1d91d584152ec8ab585e4678b36ddf598ed6f116b45b92282388d891",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "at": "2026-11-01T10:20:00Z",
+                  "canonicalization": "jcs",
+                  "deal_id": "deal-6a1f0c93b27d4e58",
+                  "prev": {
+                    "digest": "1f78dfbc1d91d584152ec8ab585e4678b36ddf598ed6f116b45b92282388d891",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "profile": "x-deal-v1",
+                  "record_type": "settle",
+                  "seen": "6a4509d46cded9d454f6c69188a2da2265490ab2c07998ee5a54f57ccb9f024a",
+                  "seq": 2
+                }
+              },
+              "record": {
+                "action_id": "deal/8cc4ab0342111e4b0fb0c1fd115fa3b4#2",
+                "action_type": "fyi",
+                "assurance": {
+                  "attestation_mode": "self_attested",
+                  "effect_mode": "not_applicable",
+                  "ledger_mode": "standalone"
+                },
+                "canonicalization_id": "jcs",
+                "capsule_id": "b6aedfe49cdf60e43d8f5f616ca76e2a21f95bd6df2c33fea1ab7304470b6856",
+                "developer": "evidencebook",
+                "evidence_time_marker": {
+                  "rule": 1
+                },
+                "format_version": "4",
+                "key_id": "2804653a1777e79341841bc271a7e1715c5e65a8e3cbf0399f321f2e5d0ae7c3",
+                "model_attestation": {
+                  "compute_attestation": {
+                    "agent_input_digest": "242cc1bc5f1287c4e52a0c6abfd7029d2b3da70f874d7260392336c2de591126"
+                  }
+                },
+                "operator": "seller",
+                "references": [
+                  {
+                    "digest": "2a50561a0e575ca3b5b9663abbd7e15f9c0b9c0d00c51162e7432c648702d4a4",
+                    "digest_alg": "SHA-256",
+                    "type": "agent-action-capsule"
+                  }
+                ],
+                "settlement": {
+                  "leg": "payee_observed",
+                  "observed_at": "2026-11-01T10:18:00Z",
+                  "payment_ref": {
+                    "type": "acp.order_id",
+                    "value": "order-0001"
+                  },
+                  "receive_fee": {
+                    "assetCode": "USD",
+                    "assetScale": 2,
+                    "value": "0"
+                  },
+                  "received": {
+                    "assetCode": "USD",
+                    "assetScale": 2,
+                    "value": "6000"
+                  },
+                  "sealer_role": "payee",
+                  "status": "settled",
+                  "terms_ref": "920dafec2a0afda85d3dc43702dd84c328134a1b31242b6903550fb7d264dedf",
+                  "version": "0"
+                },
+                "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458202804653a1777e79341841bc271a7e1715c5e65a8e3cbf0399f321f2e5d0ae7c30127a05820b6aedfe49cdf60e43d8f5f616ca76e2a21f95bd6df2c33fea1ab7304470b685658401233197f92eb56cdcae02a9ead702026970b09de4a78e95da08d4b33ad6e02a464aa468535abb7a188ac67ea338f35094b0b18c8ce1a33dd144bd201e64be806",
+                "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+                "timestamp": "2026-11-01T09:03:00Z"
+              }
+            },
+            "e451d73ba0808cd0fedcce752dfd378e9b5962393494f6c0d004b16608cde13c": {
+              "header": {
+                "book_id": "deal/9ee2253badea9ef028196672ed862d8d",
+                "committed_at": "2026-11-01T09:07:00Z",
+                "epistemic_type": "producer_claim",
+                "links": [
+                  {
+                    "target": "afb4ed938aecb5ad363032622f12e92a94f083899b9a40ea01ed5878e5933321",
+                    "type": "cites"
+                  }
+                ],
+                "payload_commitments": [
+                  "4d2a904ca3e63bb9bb1bb18986339a617b8cdcf00c01d5a61247401d7b21fc1f"
+                ],
+                "record_type": "deal_step",
+                "retention_state": "AVAILABLE",
+                "seq": 4,
+                "subject_ref": "deal-6a1f0c93b27d4e58",
+                "v": 1
+              },
+              "payload": {
+                "body": {
+                  "check": {
+                    "digest": "2222222222222222222222222222222222222222222222222222222222222222",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "leg": "payee",
+                  "reverses": {
+                    "digest": "0ba307d909bcb67fae1e53273ea0be9d9bdac75e94a90b9684c20f0d09f94613",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "statements": []
+                },
+                "x-deal-v1": {
+                  "agreement_ref": {
+                    "digest": "33e38b76e0c467d9c60b6d5cb2e434ff04ba393fa7e96885a38689f42afec969",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "at": "2026-11-01T10:20:00Z",
+                  "canonicalization": "jcs",
+                  "deal_id": "deal-6a1f0c93b27d4e58",
+                  "marks": [
+                    "paid"
+                  ],
+                  "prev": {
+                    "digest": "3408c8d770898a3664f68946b61b2fd77e34ee8d39047513feed21c59ddfbeb4",
+                    "digest_alg": "SHA-256",
+                    "type": "deal-record"
+                  },
+                  "profile": "x-deal-v1",
+                  "record_type": "settle",
+                  "seen": "2a50561a0e575ca3b5b9663abbd7e15f9c0b9c0d00c51162e7432c648702d4a4",
+                  "seq": 4
+                }
+              },
+              "record": {
+                "action_id": "deal/9ee2253badea9ef028196672ed862d8d#4",
+                "action_type": "fyi",
+                "assurance": {
+                  "attestation_mode": "self_attested",
+                  "effect_mode": "not_applicable",
+                  "ledger_mode": "standalone"
+                },
+                "canonicalization_id": "jcs",
+                "capsule_id": "e451d73ba0808cd0fedcce752dfd378e9b5962393494f6c0d004b16608cde13c",
+                "developer": "evidencebook",
+                "evidence_time_marker": {
+                  "rule": 1
+                },
+                "format_version": "4",
+                "key_id": "0c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b",
+                "model_attestation": {
+                  "compute_attestation": {
+                    "agent_input_digest": "2f8e49bd050a8ee7a7112bb596c17b10159033acb6c4ecf7c806c81a9e5ac237"
+                  }
+                },
+                "operator": "buyer",
+                "references": [
+                  {
+                    "digest": "afb4ed938aecb5ad363032622f12e92a94f083899b9a40ea01ed5878e5933321",
+                    "digest_alg": "SHA-256",
+                    "type": "agent-action-capsule"
+                  }
+                ],
+                "settlement": {
+                  "leg": "payee_observed",
+                  "observed_at": "2026-11-01T10:18:00Z",
+                  "payment_ref": {
+                    "type": "acp.order_id",
+                    "value": "order-0001"
+                  },
+                  "receive_fee": {
+                    "assetCode": "USD",
+                    "assetScale": 2,
+                    "value": "0"
+                  },
+                  "received": {
+                    "assetCode": "USD",
+                    "assetScale": 2,
+                    "value": "100"
+                  },
+                  "sealer_role": "payee",
+                  "status": "settled",
+                  "terms_ref": "920dafec2a0afda85d3dc43702dd84c328134a1b31242b6903550fb7d264dedf",
+                  "version": "0"
+                },
+                "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458200c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b0127a05820e451d73ba0808cd0fedcce752dfd378e9b5962393494f6c0d004b16608cde13c58401652614da574da31e0bbf66ef16f4b202a751e6b2d6b220aa4b22ca5269ee0ccca11a047d36d9cb1e9c2c0f531551a91435086fdf82073aa21a0edb3740e0700",
+                "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+                "timestamp": "2026-11-01T09:07:00Z"
+              }
+            }
+          },
+          "offer": {
+            "agent_input": {
+              "body": {
+                "adjudicator": {
+                  "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+                  "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+                  "rules_url": "https://adjudicator.example/rules"
+                },
+                "agree_by": "2026-11-02T23:59:59Z",
+                "ask": {
+                  "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+                  "url": "https://buyer.example/ask"
+                },
+                "forums": [
+                  "auto:ref"
+                ],
+                "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+                "role": "buyer",
+                "stated_at": "2026-11-01T09:30:00Z",
+                "terms": {
+                  "currency": "USD",
+                  "item": "ceramic lamp",
+                  "price_minor": 6000,
+                  "quantity": 1
+                },
+                "terms_rows": {
+                  "named": {
+                    "paid": {
+                      "latest": "2026-11-04T23:59:59Z",
+                      "side": "buyer"
+                    },
+                    "received": {
+                      "latest": "2026-12-01T23:59:59Z",
+                      "side": "buyer"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "due": {
+                        "at": "2026-11-01T23:59:59Z"
+                      },
+                      "id": "paid_as_agreed",
+                      "owed": {
+                        "amount_minor": 6000,
+                        "currency": "USD"
+                      },
+                      "owed_by": "buyer",
+                      "recomputed": true,
+                      "window_end": {
+                        "at": "2026-11-04T23:59:59Z"
+                      }
+                    },
+                    {
+                      "due": {
+                        "after": "paid",
+                        "seconds": 345600
+                      },
+                      "id": "delivered",
+                      "owed": {
+                        "item": "ceramic lamp",
+                        "quantity": 1
+                      },
+                      "owed_by": "seller",
+                      "window_end": {
+                        "after": "paid",
+                        "seconds": 604800
+                      }
+                    },
+                    {
+                      "due": {
+                        "after": "received",
+                        "seconds": 0
+                      },
+                      "id": "as_described",
+                      "owed": {
+                        "listing": "as published"
+                      },
+                      "owed_by": "seller",
+                      "window_end": {
+                        "after": "received",
+                        "seconds": 1209600
+                      }
+                    }
+                  ]
+                },
+                "to": "2804653a1777e79341841bc271a7e1715c5e65a8e3cbf0399f321f2e5d0ae7c3",
+                "witnesses": []
+              },
+              "x-deal-v1": {
+                "at": "2026-11-01T09:30:00Z",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "profile": "x-deal-v1",
+                "record_type": "propose"
+              }
+            },
+            "record": {
+              "action_id": "deal-6a1f0c93b27d4e58/sent",
+              "action_type": "fyi",
+              "assurance": {
+                "attestation_mode": "self_attested",
+                "effect_mode": "not_applicable",
+                "ledger_mode": "standalone"
+              },
+              "canonicalization_id": "jcs",
+              "capsule_id": "920dafec2a0afda85d3dc43702dd84c328134a1b31242b6903550fb7d264dedf",
+              "developer": "evidencebook",
+              "format_version": "4",
+              "key_id": "0c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b",
+              "model_attestation": {
+                "compute_attestation": {
+                  "agent_input_digest": "7b1210c352a07d2d21c1b8276a52529bdd7f103e372816127ba86493b3056f7b"
+                }
+              },
+              "operator": "buyer",
+              "settlement": {
+                "amount": {
+                  "assetCode": "USD",
+                  "assetScale": 2,
+                  "value": "6000"
+                },
+                "leg": "terms",
+                "sealer_role": "payer",
+                "version": "0"
+              },
+              "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458200c82e51921a4e537fab914ccd6b4b725cb5dfda283e2a9069b4ec22229ba620b0127a05820920dafec2a0afda85d3dc43702dd84c328134a1b31242b6903550fb7d264dedf5840866a47f9e3debdd6a3a0032afaecda8cd209c4a70679288c830856f9a8ef252d78f871856d67283fd9064dadceec0de96f66e409a68c332ed9ddc460b0f37b0b",
+              "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+              "timestamp": "2026-11-01T09:02:00Z"
+            }
+          }
+        }
+      },
+      "want": {
+        "stage": "report",
+        "error": "as a payment leg of the same side"
+      }
+    },
+    {
       "name": "keep-copy-opening",
       "report": "7b226167656e745f696e707574223a7b2261735f6f66223a22323032362d31312d30315430393a30353a30305a222c2261756469656e6365223a226b656570222c226465616c5f636865636b706f696e74223a7b226c6f675f6964223a226465616c2f3965653232353362616465613965663032383139363637326564383632643864222c226d6d725f73697a65223a332c22726f6f74223a2263316538313564613065343138316364353465623330383634376238373530643162343965636439316635363764323536396265663866653632653661656630227d2c226465616c5f6964223a226465616c2d36613166306339336232376434653538222c226e6f6e6365223a2261616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161222c227061636b5f646967657374223a2263393463646161636431396264366562343038356462633031303233643632666134623064336239313037333763373464616135303535353865363066346533222c2270726f66696c65223a22782d6465616c2d7631222c227265706f7274223a7b7d2c2272657374735f6f6e223a7b22636f756e7465727061727479223a7b22636f756e746564223a332c22666f726b5f6174223a302c226c617374223a2263326537653639666634636430343363313564316537353838623263623966373166376532376235636235666161303563336663626339303364303231383364222c226c6f675f6964223a226465616c2f3863633461623033343231313165346230666230633166643131356661336234227d2c22636f756e74657270617274795f6b696e64223a6e756c6c2c22636f756e74657270617274795f6c61796572223a747275652c22636f756e74657270617274795f70726f6f66223a2268656c64222c226f776e223a7b226c617374223a2232313861653239393430363739656561333761653463636366653634323764626131343730626238323031353965663965383430303635393839353864303733222c226c6f675f6964223a226465616c2f3965653232353362616465613965663032383139363637326564383632643864222c2273697a65223a327d2c227769746e6573736573223a5b7b226b65795f6964223a2238306165363239353333636232366664326264323830653964333434356631663866306630373162363265333731326466306336393831303839333661616433222c2275726c223a2268747470733a2f2f7769746e6573732e6578616d706c65227d5d7d2c22726f7773223a5b7b22636865636b223a22706173736564222c22647565223a22323032362d31312d30315432333a35393a35395a222c226964223a22706169645f61735f616772656564222c226c617465223a7b226469737075746573223a5b5d2c2273746174656d656e7473223a5b5d7d2c226c6f63616c223a747275652c226f776564223a7b22616d6f756e745f6d696e6f72223a363030302c2263757272656e6379223a22555344227d2c226f7765645f6279223a226275796572222c2272656c6965645f6f6e223a5b7b227265636f7264223a2232313861653239393430363739656561333761653463636366653634323764626131343730626238323031353965663965383430303635393839353864303733222c2273696465223a226275796572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d2c7b227265636f7264223a2233646163656561653632333263373235303663333761316362346338313534363030643034323834303062343339616137323030613433633562353232333366222c2273696465223a2273656c6c6572222c2274696d65223a6e756c6c2c227769746e6573736564223a66616c73657d5d2c2272656d656479223a6e756c6c2c2272656d6564795f6d616465223a66616c73652c2272756c696e67223a6e756c6c2c22737461747573223a2277616974696e67222c2276616c7565223a226d6574222c2277696e646f775f656e64223a22323032362d31312d30345432333a35393a35395a227d2c7b22636865636b223a226e6f745f7265636f6d7075746564222c22647565223a226e6f745f736574222c226964223a2264656c697665726564222c226c617465223a7b226469737075746573223a5b5d2c2273746174656d656e7473223a5b5d7d2c226c6f63616c223a66616c73652c226f776564223a7b226974656d223a22636572616d6963206c616d70222c227175616e74697479223a317d2c226f7765645f6279223a2273656c6c6572222c2272656c6965645f6f6e223a5b5d2c2272656d656479223a6e756c6c2c2272656d6564795f6d616465223a66616c73652c2272756c696e67223a6e756c6c2c22737461747573223a226e6f745f647565222c2276616c7565223a6e756c6c2c2277696e646f775f656e64223a226e6f745f736574227d2c7b22636865636b223a226e6f745f7265636f6d7075746564222c22647565223a226e6f745f736574222c226964223a2261735f646573637269626564222c226c617465223a7b226469737075746573223a5b5d2c2273746174656d656e7473223a5b5d7d2c226c6f63616c223a66616c73652c226f776564223a7b226c697374696e67223a226173207075626c6973686564227d2c226f7765645f6279223a2273656c6c6572222c2272656c6965645f6f6e223a5b5d2c2272656d656479223a6e756c6c2c2272656d6564795f6d616465223a66616c73652c2272756c696e67223a6e756c6c2c22737461747573223a226e6f745f647565222c2276616c7565223a6e756c6c2c2277696e646f775f656e64223a226e6f745f736574227d5d2c22726f77735f7374617465223a226c6973746564222c22736574746c6564223a66616c73652c227374617274223a7b226279223a226163636570746f725f6e616d6564222c226c6f63616c223a66616c73652c227374617465223a2273746172746564227d2c227374617475735f66616374223a7b2263757272656e74223a747275657d2c2274797065223a226465616c5f7265706f7274227d2c227265636f7264223a7b22616374696f6e5f6964223a2263617073756c6563746c2d6465616c2d7265706f7274222c22616374696f6e5f74797065223a22667969222c226173737572616e6365223a7b226174746573746174696f6e5f6d6f6465223a2273656c665f6174746573746564222c226566666563745f6d6f6465223a226e6f745f6170706c696361626c65222c226c65646765725f6d6f6465223a227374616e64616c6f6e65227d2c2263616e6f6e6963616c697a6174696f6e5f6964223a226a6373222c2263617073756c655f6964223a2265323835383133393631383139623938376166363337366535643564616562313334336533306564643466326135393233633465333431386665653739303739222c22646576656c6f706572223a22786465616c76312d74657374222c22666f726d61745f76657273696f6e223a2234222c226b65795f6964223a2230633832653531393231613465353337666162393134636364366234623732356362356466646132383365326139303639623465633232323239626136323062222c226d6f64656c5f6174746573746174696f6e223a7b22636f6d707574655f6174746573746174696f6e223a7b226167656e745f696e7075745f646967657374223a2262323336323632643762366338653734333032666261386239613439313737663931616539366662653866386463623964633063326161386434356233373734227d7d2c226f70657261746f72223a226275796572222c227369676e6174757265223a226432383435383463613330333738323336313730373036633639363336313734363936663665326636313637363536653734326436313633373436393666366532643633363137303733373536633635326436393634303435383230306338326535313932316134653533376661623931346363643662346237323563623564666461323833653261393036396234656332323232396261363230623031323761303538323065323835383133393631383139623938376166363337366535643564616562313334336533306564643466326135393233633465333431386665653739303739353834306639326164613963313834626630303032323636313664343733316434626464353166386533626137346262653764326363383336663938343736623639333838323864313531633762633263383632363638333063633166633339346661343037663566383332333630666564383635393366373265633331323961373065222c22737065635f76657273696f6e223a2264726166742d6d69682d73636974742d6167656e742d616374696f6e2d63617073756c652d3035222c2274696d657374616d70223a22323032362d31312d32315431323a30303a30305a227d7d",
       "extension": {

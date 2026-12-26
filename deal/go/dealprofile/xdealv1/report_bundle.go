@@ -401,6 +401,7 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 			return bad("%v", err)
 		}
 	}
+	var termNames map[string]Named // the terms', nil when the copy carries no offer
 	sideOf := map[string]string{first.KeyID: ag.Role}
 	if ag.CounterpartyKey.V != nil {
 		sideOf[*ag.CounterpartyKey.V] = other
@@ -431,6 +432,12 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 			return bad("the offer %s is not the offer %s the agreement cites", sent.Digest, ag.Offer.Digest)
 		case sent.KeyID != offerer:
 			return bad("the offer is not signed by the deal's offerer")
+		}
+		if of, ok := asPropose(sent.Record.Body); ok {
+			termNames = of.TermsRows.Named
+			if termNames == nil {
+				termNames = map[string]Named{}
+			}
 		}
 		if of, _ := asPropose(sent.Record.Body); r.Audience == dealprofile.AudienceAudit && of.Ask != nil {
 			// The offer travels whole, and an ask is a way to reach the
@@ -477,7 +484,7 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 		carried[b.Digest] = b
 	}
 	if r.RowsState == RowsListed {
-		if err := verifyUncheckedLegs(x.Book.ReliedOn, carried, r.Rows); err != nil {
+		if err := verifyUncheckedLegs(x.Book.ReliedOn, carried, r.Rows, sideOf, termNames); err != nil {
 			return bad("%v", err)
 		}
 	}
@@ -587,11 +594,13 @@ func verifyOpening(op ReportOpening, audience string, ag AgreeBody) error {
 // verifyUncheckedLegs is the checks of the relied-on refunds and remedy
 // payments, which the payment check read none of (actionstate#3473): a refund
 // reverses a payment leg the copy carries, of its signer's own book and the
-// same terms leg, and a remedy names a row of the report. A row that a refund
-// states or is a remedy for, and every row for a refund carrying a named
-// mark, relied on it before this rule, with or without the leg it reverses,
+// under the refund's terms leg one is carried, and a remedy names a row of
+// the report. A row that a refund
+// states or is a remedy for, and every row for a named record of the
+// terms, relied on it before this rule, with or without the leg it reverses,
 // and is not held to it.
-func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]BookRead, rows []ReportRow) error {
+func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]BookRead, rows []ReportRow,
+	sideOf map[string]string, named map[string]Named) error {
 	byID := map[string]BookRead{}
 	for _, leg := range carried {
 		byID[leg.RecordID] = leg
@@ -606,11 +615,14 @@ func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]Bo
 			if !ok || body == nil {
 				continue
 			}
+			// Relied on before this rule, and read as it was then.
+			if isNamedRecord(leg, carried, rows, sideOf, named) || slices.ContainsFunc(body.Statements, func(s StatementItem) bool { return s.Row == row.ID }) {
+				continue
+			}
 			if body.RemedyFor != nil && !slices.ContainsFunc(rows, func(r ReportRow) bool { return r.ID == body.RemedyFor.Row }) {
 				return fmt.Errorf("relied_on %s is a remedy for %q, which is no row of the report", leg.RecordID, body.RemedyFor.Row)
 			}
-			if body.Reverses == nil || len(leg.Record.Block.Marks) > 0 || (body.RemedyFor != nil && body.RemedyFor.Row == row.ID) ||
-				slices.ContainsFunc(body.Statements, func(s StatementItem) bool { return s.Row == row.ID }) {
+			if body.Reverses == nil || (body.RemedyFor != nil && body.RemedyFor.Row == row.ID) {
 				continue
 			}
 			bad := fmt.Errorf("the refund %s reverses %s, which this copy does not carry as a payment leg of the same side", leg.RecordID, body.Reverses.Digest)
@@ -622,8 +634,7 @@ func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]Bo
 			if !ok || paid == nil || paid.Reverses != nil || paid.RemedyFor != nil {
 				return bad
 			}
-			ref := termsRefOf(pairs[leg.RecordID])
-			if ref == "" || (ref != termsRefOf(pairs[target.RecordID]) && !supersededUnder(pairs, carried, target, ref)) {
+			if ref := termsRefOf(pairs[leg.RecordID]); ref == "" || !paidUnder(pairs, carried, leg, ref) {
 				return bad
 			}
 		}
@@ -631,13 +642,36 @@ func verifyUncheckedLegs(pairs map[string]json.RawMessage, carried map[string]Bo
 	return nil
 }
 
-// supersededUnder says a carried leg of target's signer answering the terms
-// leg ref supersedes target: target is an earlier observation of its payment.
-func supersededUnder(pairs map[string]json.RawMessage, carried map[string]BookRead, target BookRead, ref string) bool {
+// isNamedRecord says leg is a named record of the terms (§4.4), which every
+// row lists: the first carried record of the named side's book with the
+// name's mark. A copy that carries no offer (named nil) names none, so any
+// mark is read as a name there.
+func isNamedRecord(leg BookRead, carried map[string]BookRead, rows []ReportRow, sideOf map[string]string, named map[string]Named) bool {
+	for _, row := range rows {
+		if !slices.ContainsFunc(row.ReliedOn, func(s ReportSource) bool { return s.Record == leg.RecordID }) {
+			return false
+		}
+	}
+	return slices.ContainsFunc(leg.Record.Block.Marks, func(mark string) bool {
+		if n, ok := named[mark]; named != nil && (!ok || n.Side != sideOf[leg.KeyID]) {
+			return false
+		}
+		for _, other := range carried {
+			if other.KeyID == leg.KeyID && other.LogID == leg.LogID && other.Seq < leg.Seq && slices.Contains(other.Record.Block.Marks, mark) {
+				return false
+			}
+		}
+		return true
+	})
+}
+
+// paidUnder says the copy carries a payment leg of refund's signer answering
+// the terms leg ref: the one it reverses, or a later observation of it.
+func paidUnder(pairs map[string]json.RawMessage, carried map[string]BookRead, refund BookRead, ref string) bool {
 	for _, leg := range carried {
 		body, ok := bodyOf[SettleBody](leg.Record.Body)
-		if ok && body != nil && body.Supersedes != nil && body.Supersedes.Digest == target.Digest &&
-			leg.KeyID == target.KeyID && leg.LogID == target.LogID && termsRefOf(pairs[leg.RecordID]) == ref {
+		if ok && body != nil && body.Reverses == nil && body.RemedyFor == nil &&
+			leg.KeyID == refund.KeyID && leg.LogID == refund.LogID && termsRefOf(pairs[leg.RecordID]) == ref {
 			return true
 		}
 	}

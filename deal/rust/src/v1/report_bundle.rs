@@ -15,10 +15,10 @@ use super::check::{check, check_text, record_digest, stage_err};
 use super::exact::{exact_object, Spec};
 use super::gotime;
 use super::names::*;
+use super::payment::member_of;
 use super::record::{decode, Body};
 use super::report::{ReportRow, ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR};
 use super::report_verify::{verify_report, ReportRead, STAGE_REPORT};
-use super::payment::member_of;
 use super::sent::{verify_sent, SETTLEMENT_MEMBER};
 use super::start::STATE_STARTED;
 use super::types::{AgreeBody, Null, Seller};
@@ -371,6 +371,8 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
         )
         .map_err(bad)?;
     }
+    // The terms' named records, None when the copy carries no offer.
+    let mut term_names = None;
     let mut side_of: BTreeMap<String, &str> = BTreeMap::new();
     side_of.insert(first.key_id.clone(), ag.role.as_str());
     if let Some(k) = ag.counterparty_key.value() {
@@ -404,6 +406,9 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
                 "the offer {} is not the offer {} the agreement cites",
                 sent.digest, ag.offer.digest
             )));
+        }
+        if let Body::Propose(offer) = &sent.record.body {
+            term_names = Some(offer.terms_rows.named.clone());
         }
         if sent.key_id != offerer {
             return Err(bad("the offer is not signed by the deal's offerer".into()));
@@ -480,7 +485,7 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
         carried.insert(b.digest.clone(), (b, terms_ref));
     }
     if listed {
-        verify_unchecked_legs(&carried, &r.rows)?;
+        verify_unchecked_legs(&carried, &r.rows, &side_of, term_names.as_ref())?;
     }
     if !listed {
         return Ok(read);
@@ -513,6 +518,41 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
     Ok(read)
 }
 
+/// Whether `leg` is a named record of the terms (PROFILE 4.4), which every row
+/// lists: the first carried record of the named side's book with the name's
+/// mark (Go `isNamedRecord`). A copy that carries no offer (`named` None)
+/// names none, so any mark is read as a name there.
+fn is_named_record(
+    leg: &BookRead,
+    carried: &BTreeMap<String, (BookRead, String)>,
+    rows: &[ReportRow],
+    side: Option<&str>,
+    named: Option<&BTreeMap<String, super::types::Named>>,
+) -> bool {
+    if !rows
+        .iter()
+        .all(|row| row.relied_on.iter().any(|s| s.record == leg.record_id))
+    {
+        return false;
+    }
+    leg.record.block.marks.iter().flatten().any(|mark| {
+        if let Some(named) = named {
+            if named
+                .get(mark)
+                .is_none_or(|n| Some(n.side.as_str()) != side)
+            {
+                return false;
+            }
+        }
+        !carried.values().any(|(o, _)| {
+            o.key_id == leg.key_id
+                && o.log_id == leg.log_id
+                && o.seq < leg.seq
+                && o.record.block.marks.iter().flatten().any(|m| m == mark)
+        })
+    })
+}
+
 /// The checks of the relied-on refunds and remedy payments, which the payment
 /// check read none of (actionstate#3473; Go `verifyUncheckedLegs`): a refund
 /// reverses a payment leg the copy carries, of its signer's own book and the
@@ -522,6 +562,8 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
 fn verify_unchecked_legs(
     carried: &BTreeMap<String, (BookRead, String)>,
     rows: &[ReportRow],
+    side_of: &BTreeMap<String, &str>,
+    named: Option<&BTreeMap<String, super::types::Named>>,
 ) -> Result<(), Error> {
     let by_id: BTreeMap<&str, &(BookRead, String)> = carried
         .values()
@@ -535,6 +577,12 @@ fn verify_unchecked_legs(
             let Body::Settle(body) = &leg.record.body else {
                 continue;
             };
+            // Relied on before this rule, and read as it was then.
+            if is_named_record(leg, carried, rows, side_of.get(&leg.key_id).copied(), named)
+                || body.statements.iter().any(|s| s.row == row.id)
+            {
+                continue;
+            }
             if let Some(remedy) = &body.remedy_for {
                 if !rows.iter().any(|r| r.id == remedy.row) {
                     return Err(bad(format!(
@@ -546,10 +594,7 @@ fn verify_unchecked_legs(
             let Some(reverses) = &body.reverses else {
                 continue;
             };
-            if leg.record.block.marks.as_ref().is_some_and(|m| !m.is_empty())
-                || body.remedy_for.as_ref().is_some_and(|r| r.row == row.id)
-                || body.statements.iter().any(|s| s.row == row.id)
-            {
+            if body.remedy_for.as_ref().is_some_and(|r| r.row == row.id) {
                 continue;
             }
             let refused = || {
@@ -558,7 +603,7 @@ fn verify_unchecked_legs(
                     leg.record_id, reverses.digest
                 ))
             };
-            let Some((target, paid_ref)) = carried.get(&reverses.digest) else {
+            let Some((target, _)) = carried.get(&reverses.digest) else {
                 return Err(refused());
             };
             if target.key_id != leg.key_id || target.log_id != leg.log_id {
@@ -568,17 +613,15 @@ fn verify_unchecked_legs(
                 Body::Settle(t) if t.reverses.is_none() && t.remedy_for.is_none() => {}
                 _ => return Err(refused()),
             }
-            // Or a carried leg of the same terms supersedes the target: an
-            // earlier observation of its payment.
-            let superseded = || {
-                carried.values().any(|(c, c_ref)| {
-                    matches!(&c.record.body, Body::Settle(s) if s.supersedes.as_ref().is_some_and(|r| r.digest == target.digest))
-                        && c.key_id == target.key_id
-                        && c.log_id == target.log_id
-                        && c_ref == terms_ref
-                })
-            };
-            if terms_ref.is_empty() || (terms_ref != paid_ref && !superseded()) {
+            // A payment leg of the signer under the refund's terms is carried:
+            // the one it reverses, or a later observation of it.
+            let paid_under = carried.values().any(|(c, c_ref)| {
+                matches!(&c.record.body, Body::Settle(s) if s.reverses.is_none() && s.remedy_for.is_none())
+                    && c.key_id == leg.key_id
+                    && c.log_id == leg.log_id
+                    && c_ref == terms_ref
+            });
+            if terms_ref.is_empty() || !paid_under {
                 return Err(refused());
             }
         }

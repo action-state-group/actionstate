@@ -227,6 +227,7 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
         except ValueError as exc:
             raise _bad(str(exc)) from None
     other = ROLE_SELLER if ag["role"] == ROLE_BUYER else ROLE_BUYER
+    term_names = None  # the terms', None when the copy carries no offer
     side_of = {first.key_id: ag["role"]}
     if isinstance(ag.get("counterparty_key"), str):
         side_of[ag["counterparty_key"]] = other
@@ -246,6 +247,8 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
             raise _bad(f"the offer {sent.digest} is not the offer {ag['offer']['digest']} the agreement cites")
         if sent.key_id != offerer:
             raise _bad("the offer is not signed by the deal's offerer")
+        if sent.record.record_type == TYPE_PROPOSE:
+            term_names = sent.record.body["terms_rows"].get("named") or {}
         # The offer travels whole, and an ask is a way to reach the offerer: an
         # audit copy never carries such an offer (evidencebook#1058).
         if r["audience"] == AUDIENCE_AUDIT and sent.record.body.get("ask") is not None:
@@ -279,7 +282,7 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
         sides[rid] = side
         carried[b.digest] = b
     if listed:
-        _verify_unchecked_legs(relied_on, carried, r["rows"])
+        _verify_unchecked_legs(relied_on, carried, r["rows"], side_of, term_names)
     if not listed:
         return read
     named: set[str] = set()
@@ -298,14 +301,30 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
     return read
 
 
-def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list) -> None:
+def _is_named_record(leg, carried: dict, rows: list, side_of: dict, named: dict | None) -> bool:
+    """Whether leg is a named record of the terms (PROFILE 4.4), which every
+    row lists: the first carried record of the named side's book with the
+    name's mark (Go ``isNamedRecord``). A copy that carries no offer (named
+    None) names none, so any mark is read as a name there."""
+    if not all(any(s["record"] == leg.record_id for s in row["relied_on"]) for row in rows):
+        return False
+    for mark in leg.record.block.get("marks") or []:
+        if named is not None and (mark not in named or named[mark]["side"] != side_of.get(leg.key_id)):
+            continue
+        if not any(o.key_id == leg.key_id and o.log_id == leg.log_id and o.seq < leg.seq
+                   and mark in (o.record.block.get("marks") or []) for o in carried.values()):
+            return True
+    return False
+
+
+def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list, side_of: dict, named: dict | None) -> None:
     """The checks of the relied-on refunds and remedy payments, which the
     payment check read none of (actionstate#3473; Go
     ``verifyUncheckedLegs``): a refund reverses a payment leg the copy
     carries, of its signer's own book and the same terms leg, and a remedy
     names a row of the report. A row that a refund states or is a remedy for
-    relied on it before this rule and is not held to it; nor is a refund with a
-    named mark."""
+    relied on it before this rule and is not held to it; nor is a named
+    record of the terms."""
     def terms_ref(rid: str) -> str:
         member = _settlement_member(_record_members(rawjson._b(pairs[rid])).get(SETTLEMENT_MEMBER))
         return "" if member is None else member["terms_ref"]
@@ -319,11 +338,13 @@ def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list) -> None:
                 continue
             body = leg.record.body
             remedy = body["remedy_for"]
+            # Relied on before this rule, and read as it was then.
+            if _is_named_record(leg, carried, rows, side_of, named) or any(s["row"] == row["id"] for s in body["statements"] or []):
+                continue
             if remedy is not None and remedy["row"] not in ids:
                 raise _bad(f"relied_on {leg.record_id} is a remedy for {_go_quote(remedy['row'])}, "
                            f"which is no row of the report")
-            if (body["reverses"] is None or leg.record.block.get("marks") or (remedy is not None and remedy["row"] == row["id"])
-                    or any(s["row"] == row["id"] for s in body["statements"] or [])):
+            if body["reverses"] is None or (remedy is not None and remedy["row"] == row["id"]):
                 continue
             refusal = (f"the refund {leg.record_id} reverses {body['reverses']['digest']}, "
                        f"which this copy does not carry as a payment leg of the same side")
@@ -334,12 +355,14 @@ def _verify_unchecked_legs(pairs: dict, carried: dict, rows: list) -> None:
             if paid is None or paid["reverses"] is not None or paid["remedy_for"] is not None:
                 raise _bad(refusal)
             ref = terms_ref(leg.record_id)
-            superseded = any(
-                c.record.record_type == TYPE_SETTLE and c.record.body["supersedes"] is not None
-                and c.record.body["supersedes"]["digest"] == target.digest and c.key_id == target.key_id
-                and c.log_id == target.log_id and terms_ref(c.record_id) == ref
+            # A payment leg of the signer under the refund's terms is carried:
+            # the one it reverses, or a later observation of it.
+            paid_under = any(
+                c.record.record_type == TYPE_SETTLE and c.record.body["reverses"] is None
+                and c.record.body["remedy_for"] is None and c.key_id == leg.key_id and c.log_id == leg.log_id
+                and terms_ref(c.record_id) == ref
                 for c in carried.values())
-            if ref == "" or (ref != terms_ref(target.record_id) and not superseded):
+            if ref == "" or not paid_under:
                 raise _bad(refusal)
 
 

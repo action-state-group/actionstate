@@ -559,14 +559,14 @@ func TestReportVectors(t *testing.T) {
 func uncheckedCases(t *testing.T, b StatusBooks, add func(string, ReportBooks, ReportCopy)) {
 	t.Helper()
 	const as = "2026-11-28T12:00:00Z"
-	payments := func(b StatusBooks, skip *StatusRecord) (StatusBooks, []string) {
+	payments := func(b StatusBooks, skip ...StatusRecord) (StatusBooks, []string) {
 		var legs []StatusRecord
 		var unchecked []string
 		for _, book := range [][]StatusRecord{b.Own, b.Counterpart} {
 			for _, r := range book {
 				body, ok := bodyOf[SettleBody](r.Record.Body)
 				switch {
-				case !ok || body == nil || (skip != nil && r.RecordID == skip.RecordID):
+				case !ok || body == nil || slices.ContainsFunc(skip, func(s StatusRecord) bool { return s.RecordID == r.RecordID }):
 				case body.Reverses != nil || body.RemedyFor != nil:
 					d, err := Digest(r.Record)
 					require.NoError(t, err)
@@ -607,7 +607,7 @@ func uncheckedCases(t *testing.T, b StatusBooks, add func(string, ReportBooks, R
 		}
 		assert.Equal(t, want, refunds, name)
 	}
-	recorded, unchecked := payments(heldAt(b, as), nil)
+	recorded, unchecked := payments(heldAt(b, as))
 	relied("appendix-a-refunds", recorded, len(unchecked))
 
 	// The seller's payment leg, superseded after the refund named it.
@@ -629,10 +629,27 @@ func uncheckedCases(t *testing.T, b StatusBooks, add func(string, ReportBooks, R
 	superseded := base
 	superseded.Counterpart = append(append([]StatusRecord(nil), base.Counterpart...),
 		StatusRecord{Record: again, RecordID: label("the seller's payment leg again"), Time: KnownTime("2026-11-27T10:00:00Z")})
-	superseded, unchecked = payments(superseded, &paid)
+	superseded, unchecked = payments(superseded, paid)
 	relied("appendix-a-refunds-of-a-superseded-leg", superseded, len(unchecked))
 
-	unread, unchecked := payments(heldAt(b, as), &paid)
+	// Superseded twice: the refund still names the first observation.
+	d1, err := Digest(again)
+	require.NoError(t, err)
+	third := again
+	thirdBody := body
+	thirdBody.Supersedes = ptr(RefTo(d1))
+	third.Body = &thirdBody
+	third.Block.Seq, third.Block.At = again.Block.Seq+1, "2026-11-27T11:00:00Z"
+	twice := heldAt(b, as)
+	twice.Counterpart = append(append([]StatusRecord(nil), base.Counterpart...),
+		StatusRecord{Record: again, RecordID: label("the seller's payment leg again"), Time: KnownTime("2026-11-27T10:00:00Z")},
+		StatusRecord{Record: third, RecordID: label("the seller's payment leg a third time"), Time: KnownTime("2026-11-27T11:00:00Z")})
+	var older []StatusRecord
+	older = append(older, paid, twice.Counterpart[len(twice.Counterpart)-2])
+	twice, unchecked = payments(twice, older...)
+	relied("appendix-a-refunds-of-a-twice-superseded-leg", twice, len(unchecked))
+
+	unread, unchecked := payments(heldAt(b, as), paid)
 	relied("appendix-a-refund-of-a-leg-not-read", unread, len(unchecked)-1)
 }
 

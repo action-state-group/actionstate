@@ -195,7 +195,7 @@ func refundBundleCases(t *testing.T) []bundleCase {
 	require.ErrorAs(t, err, &se)
 	bad := bundleCase{Name: "a-refund-without-the-payment-it-reverses", Report: hex.EncodeToString(p), Extension: extJSON(t, bx)}
 	bad.Want.Stage, bad.Want.Error = se.Stage, want
-	return append(append(cases, bad), earlierRefundCopies(t)...)
+	return append(append(append(cases, bad), earlierRefundCopies(t)...), laterMarkedRefundCase(t))
 }
 
 // An earlier release relies on a refund that is a row's first remedy, that
@@ -244,4 +244,48 @@ func earlierRefundCopies(t *testing.T) []bundleCase {
 		cases = append(cases, bc)
 	}
 	return cases
+}
+
+// A later refund carrying a named record's mark is no named record: without
+// the payment it reverses it is refused.
+func TestALaterRefundWithANamedMarkIsRefused(t *testing.T) {
+	laterMarkedRefundCase(t)
+}
+
+// laterMarkedRefundCase is that copy, as a shared vector.
+func laterMarkedRefundCase(t *testing.T) bundleCase {
+	t.Helper()
+	d := newBundleDeal(t)
+	back := func() *SettleBody {
+		return &SettleBody{Leg: LegPayee, Statements: statements(), Check: ref('2'), Reverses: ptr(RefTo(digestOfPair(t, d.excluded)))}
+	}
+	named := d.markedLeg(t, "paid", back(), d.payeeMember("settled", "6000"))
+	later := d.markedLeg(t, "paid", back(), d.payeeMember("settled", "100"))
+	_, err := d.buyer.recStampTick()
+	require.NoError(t, err)
+	r, _, x := d.bundle(t, keepCopy(d.at))
+	require.Contains(t, x.Book.ReliedOn, idOfPair(t, named))
+	require.NotContains(t, x.Book.ReliedOn, idOfPair(t, later))
+	bad := r
+	bad.Rows = slices.Clone(r.Rows)
+	for i := range bad.Rows {
+		bad.Rows[i].ReliedOn = append(slices.Clone(bad.Rows[i].ReliedOn), ReportSource{Record: idOfPair(t, later), Side: RoleBuyer})
+	}
+	payload, err := ReportPayload(bad)
+	require.NoError(t, err)
+	report := sealReport(t, "buyer", payload, "")
+	sealed, err := VerifyReport(report, x.Book.Agreement)
+	require.NoError(t, err)
+	bx := x
+	bx.SealedReport = sealed.CapsuleID
+	bx.Book.ReliedOn = maps.Clone(x.Book.ReliedOn)
+	bx.Book.ReliedOn[idOfPair(t, later)] = later
+	const want = "as a payment leg of the same side"
+	_, err = VerifyReportBundle(report, extJSON(t, bx))
+	require.ErrorContains(t, err, want)
+	var se *StageError
+	require.ErrorAs(t, err, &se)
+	c := bundleCase{Name: "a-later-refund-with-a-named-mark-is-no-named-record", Report: hex.EncodeToString(report), Extension: extJSON(t, bx)}
+	c.Want.Stage, c.Want.Error = se.Stage, want
+	return c
 }

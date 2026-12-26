@@ -257,7 +257,7 @@ def _unchecked_legs(b: _Books, held: dict[str, tuple[str, int]], over: list[str]
     ``not_checked`` that the row relies on too (actionstate#3473), in that
     order (Go ``uncheckedLegs``). A refund is listed only when it reverses a
     payment leg of its signer's own book that the check read, or that one it
-    read directly supersedes; that leg is listed with it. A remedy payment is listed
+    read supersedes; that leg is listed with it. A remedy payment is listed
     only when it names a row of the agreed terms."""
     books = {"o": b.own, "c": b.counterpart}
 
@@ -266,17 +266,19 @@ def _unchecked_legs(b: _Books, held: dict[str, tuple[str, int]], over: list[str]
         return record.body if record.record_type == TYPE_SETTLE else None
 
     rows = {row["id"] for row in b.offer.body["terms_rows"]["rows"] or []}
-    # A leg the check read, or one such a leg directly supersedes, by its
-    # book. No further: a verifier follows only what the copy carries.
+    # A leg the check read, or one such a leg supersedes, by its book.
     paid: set[tuple[str, int]] = set()
     for d in over[1:]:
         ref = held[d]
-        paid.add(ref)
-        body = body_of(ref)
-        if body is not None and body["supersedes"] is not None:
+        while ref not in paid:
+            paid.add(ref)
+            body = body_of(ref)
+            if body is None or body["supersedes"] is None:
+                break
             older = held.get(body["supersedes"]["digest"])
-            if older is not None and older[0] == ref[0]:
-                paid.add(older)
+            if older is None or older[0] != ref[0]:
+                break
+            ref = older
     out: list[tuple[str, int]] = []
     for d in not_checked:
         if d not in held:

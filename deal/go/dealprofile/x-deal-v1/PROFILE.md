@@ -787,9 +787,10 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   terms leg and is not superseded). A leg is listed only when it is signed by the key the
   agreement names for its side and is of this deal, and, for a refund, when its `reverses` names
   a payment leg of its signer's own book under the same terms leg, which the row then also
-  lists; any other such leg is listed nowhere. A refund that the row already relies on as its remedy, or because it states the row, stays
-  listed for that reason, with or without the payment leg it reverses; a verifier does not
-  refuse it, and a reader shows it as it did before this rule, not as "not checked". A listed leg is the record of the side that signed
+  lists; any other such leg is listed nowhere. A refund that the row already relies on as its remedy, because it states the row, or because
+  it is a named record of the terms, stays listed for that reason, with or without the payment
+  leg it reverses; a verifier does not refuse it, and a reader shows it as it did before this
+  rule, not as "not checked". A listed leg is the record of the side that signed
   it: a reader shows it as that side's own statement and as not checked; the copy carries no mark
   for this, the record's `reverses` or `remedy_for` says it. The payment check read none of it
   and `check` is unchanged. It never counts as money returned to the holder, and no status,
