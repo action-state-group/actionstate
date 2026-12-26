@@ -1,0 +1,1 @@
+- deal: an offer with no price is refused with what to add (`terms.price_minor`, in the currency's smallest unit) and that a new offer is needed; the skill and the lamp demo offer show it (#3599).

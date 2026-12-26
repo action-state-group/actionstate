@@ -91,7 +91,11 @@ A retail checkout is almost always the second shape.
    the list needs their own answer, `--remove`).
 2. **The offer.** Write the offer's members to a file (the role, the other
    side's key in `to`, the terms, the admission pack's digest, `agree_by`,
-   the rows each side owes, who referees a dispute and where) and run:
+   the rows each side owes, who referees a dispute and where). The terms of a
+   purchase carry `price_minor`, the item's price in the currency's smallest
+   unit (`"terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"}`
+   is $60.00, 6000 cents): the retail rules refuse an offer without it. Then
+   run:
 
    ```sh
    capsulectl --profile deal deal offer --input offer.json --out offer.sent.json
