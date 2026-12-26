@@ -161,23 +161,32 @@ func TestAV1KeepCopyCarriesTheWordsOfEveryWindow(t *testing.T) {
 }
 
 // Words that hold the mark of one of the page writer's slots do not stop the
-// page: that line is left off the page and stays in the --bundle file.
+// page: that line is left off the page and stays in the --bundle file. Other
+// text that only looks like a mark stays on the page.
 func TestAV1PageIsWrittenWhateverTheWordsSay(t *testing.T) {
 	usePluginVerify(t)
 	pay := `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"payment_ref":"` + strings.Repeat("ab", 32) + `"}`
-	dealID := noLayerAgreed(t)
-	check, card := pausedV1Check(t, dealID, pay)
-	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check, "--choice", "proceed", "--said", "yes __TITLE_SLOT__", "--shown-card", card)
-	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
+	for _, c := range []struct {
+		said   string
+		onPage bool
+	}{
+		{"yes __TITLE_SLOT__", false},
+		{"yes, use __DELIVERY_SLOT__", true},
+	} {
+		dealID := noLayerAgreed(t)
+		check, card := pausedV1Check(t, dealID, pay)
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check, "--choice", "proceed", "--said", c.said, "--shown-card", card)
+		require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
 
-	page := filepath.Join(t.TempDir(), "own.html")
-	dealRun(t, "report", "--deal", dealID, "--html", page)
-	drawn, ok := pageBundleText(string(mustRead(t, page)))
-	require.True(t, ok)
-	assert.NotContains(t, drawn, "yes __TITLE_SLOT__")
-	file := filepath.Join(t.TempDir(), "keep.json")
-	dealRun(t, "report", "--deal", dealID, "--bundle", file)
-	raw, err := json.Marshal(wordsOf(t, file))
-	require.NoError(t, err)
-	assert.Contains(t, string(raw), "yes __TITLE_SLOT__")
+		page := filepath.Join(t.TempDir(), "own.html")
+		dealRun(t, "report", "--deal", dealID, "--html", page)
+		drawn, ok := pageBundleText(string(mustRead(t, page)))
+		require.True(t, ok)
+		assert.Equal(t, c.onPage, strings.Contains(drawn, c.said), c.said)
+		file := filepath.Join(t.TempDir(), "keep.json")
+		dealRun(t, "report", "--deal", dealID, "--bundle", file)
+		raw, err := json.Marshal(wordsOf(t, file))
+		require.NoError(t, err)
+		assert.Contains(t, string(raw), c.said)
+	}
 }

@@ -972,7 +972,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   copy when any line fails. A copy of another audience that carries the member, and a receipt that
   would, are refused. A reader older than the member refuses the copy by its name. A page that draws
   the words says: "These are your words at the start and your answers on this deal. If your limit
-  changed later, that change and your yes to it are not on this copy." Where the cited intent carries
+  changed later, that change and your yes to it are not on this copy." A page
+  writer that cannot embed a line's text (one holding the mark of one of its own slots) leaves that
+  line off its page; the copy file carries it. Where the cited intent carries
   the limit as a number (`max_total_minor`) with its currency (`asked.currency`), and the agreed
   price is above it in that currency, the page also says at the price: "The price is above the limit
   in these words. A later change to the limit, and the yes to it, are not on this copy." Without

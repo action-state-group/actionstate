@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -196,10 +197,14 @@ func (s *dealSession) v1Words(ctx context.Context, dealID string, audience strin
 	return words, nil
 }
 
-// pageWords is the words a page's bundle carries. A record is free text, and
-// the page writer refuses a bundle that holds the mark of one of its own
-// slots, so a line that holds one is left off the page; a --bundle file
-// carries it.
+// pageSlots are the marks the page writer (report/viewer's emitter) fills,
+// and refuses a bundle for holding.
+var pageSlots = []string{"__CSP_SLOT__", "__TITLE_SLOT__", "__THEME_SLOT__", "__BUNDLE_SLOT__",
+	"__CORE_RUNTIME_SLOT__", "__MODULE_SLOT__", "__BOOTSTRAP_SLOT__"}
+
+// pageWords is the words a page's bundle carries. A record is free text, so
+// a line that holds one of pageSlots is left off the page, which could not be
+// written with it; a --bundle file carries it.
 func pageWords(words *xdealv1.ReportWords) (*xdealv1.ReportWords, error) {
 	if words == nil {
 		return nil, nil
@@ -210,7 +215,7 @@ func pageWords(words *xdealv1.ReportWords) (*xdealv1.ReportWords, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !bytes.Contains(raw, []byte("_SLOT__")) {
+		if !slices.ContainsFunc(pageSlots, func(slot string) bool { return bytes.Contains(raw, []byte(slot)) }) {
 			kept.Lines = append(kept.Lines, line)
 		}
 	}
