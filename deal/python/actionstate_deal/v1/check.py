@@ -645,7 +645,8 @@ def _until(date: dict, named: dict, happened: dict, at: str) -> bool:
         return False
 
 
-def match_ask(*, deal_id: str, offer: dict, counterparty: str, adjudicator: str, ask: dict, at: str,
+def match_ask(*, deal_id: str, offer: dict, counterparty: str, adjudicator: str, holder: str,
+              ask: dict, at: str,
               request: bytes, named: dict) -> dict:
     """What an ask is inside (Go ``MatchAsk``): ``result`` is inside, unchecked
     or outside; only ``rows`` can be stated not met on the ask, and the
@@ -676,7 +677,8 @@ def match_ask(*, deal_id: str, offer: dict, counterparty: str, adjudicator: str,
     unchecked_rows: list[str] = []
     unauthenticated = expired = False
     for e in offer.get("sharing") or ():
-        if what not in e["what"]:
+        held = any(r["id"] == e["row"] and r["owed_by"] == holder for r in offer["terms_rows"].get("rows") or ())
+        if not held or what not in e["what"]:
             continue
         who = e["who"]
         key, unchecked = who.get("key_id") or "", False

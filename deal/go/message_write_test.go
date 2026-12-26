@@ -44,6 +44,7 @@ func TestNotWrittenYet(t *testing.T) {
 		"an agreement's messages": xdealv1.AgreeBody{Messages: &xdealv1.Messages{}},
 		"an agreement's pin":      &xdealv1.AgreeBody{JournalPin: &xdealv1.JournalPin{}},
 		"a message":               &xdealv1.SentMessageBody{},
+		"a type embedding an ask": struct{ xdealv1.AskBody }{xdealv1.AskBody{To: xdealv1.AskToHolder}},
 		"a sharing term":          xdealv1.ProposeBody{Sharing: []xdealv1.SharingEntry{{}}},
 		"a sharing row":           xdealv1.ProposeBody{TermsRows: xdealv1.TermsRows{Rows: []xdealv1.Row{{Kind: xdealv1.RowKindSharing}}}},
 		"an ask received":         &xdealv1.AskBody{To: xdealv1.AskToHolder},

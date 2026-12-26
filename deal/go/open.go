@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"slices"
 	"time"
@@ -18,23 +19,35 @@ import (
 // (PROFILE.md, "Two releases"): an earlier reader refuses a record that
 // carries one of these, so no writer of this release seals one.
 func notWrittenYet(body xdealv1.Body) error {
+	if body == nil {
+		return nil
+	}
+	// The members are read from what would be written, so a pointer to a
+	// body, or a type that embeds one, is held to the same rule.
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
 	refused := false
-	switch b := body.(type) {
-	case xdealv1.ProposeBody:
+	switch body.RecordType() {
+	case xdealv1.TypePropose:
+		var b xdealv1.ProposeBody
+		err = json.Unmarshal(raw, &b)
 		refused = b.Conversation != "" || b.Messages != nil || b.Replaces != nil || b.Sharing != nil ||
 			slices.ContainsFunc(b.TermsRows.Rows, func(r xdealv1.Row) bool { return r.Kind == xdealv1.RowKindSharing })
-	case *xdealv1.ProposeBody:
-		return notWrittenYet(*b)
-	case xdealv1.AgreeBody:
+	case xdealv1.TypeAgree:
+		var b xdealv1.AgreeBody
+		err = json.Unmarshal(raw, &b)
 		refused = b.Messages != nil || b.JournalPin != nil
-	case *xdealv1.AgreeBody:
-		return notWrittenYet(*b)
-	case xdealv1.AskBody:
+	case xdealv1.TypeAsk:
+		var b xdealv1.AskBody
+		err = json.Unmarshal(raw, &b)
 		refused = b.Term != nil || b.Asker != nil || b.Signature != "" || b.To == xdealv1.AskToHolder
-	case *xdealv1.AskBody:
-		return notWrittenYet(*b)
-	case xdealv1.SentMessageBody, *xdealv1.SentMessageBody:
+	case xdealv1.TypeSentMessage:
 		refused = true
+	}
+	if err != nil {
+		return err
 	}
 	if refused {
 		return inputError("conversation, messages, replaces, journal_pin, sent_message and the sharing term are not written by this release")

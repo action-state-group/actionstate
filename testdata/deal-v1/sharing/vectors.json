@@ -55,13 +55,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -73,7 +85,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -85,7 +97,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -97,7 +109,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -118,6 +142,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -199,13 +224,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -217,7 +254,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -229,7 +266,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -241,7 +278,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -262,6 +311,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -340,13 +390,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -358,7 +420,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -370,7 +432,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -382,7 +444,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -403,6 +477,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -482,13 +557,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -500,7 +587,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -512,7 +599,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -524,7 +611,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -545,6 +644,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -624,13 +724,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -642,7 +754,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -654,7 +766,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -666,7 +778,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -687,6 +811,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -766,13 +891,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -784,7 +921,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -796,7 +933,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -808,7 +945,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -829,6 +978,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -908,13 +1058,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -926,7 +1088,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -938,7 +1100,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -950,7 +1112,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -971,6 +1145,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -1049,13 +1224,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1067,7 +1254,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1079,7 +1266,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1091,7 +1278,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1112,6 +1311,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -1191,13 +1391,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1209,7 +1421,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1221,7 +1433,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1233,7 +1445,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1254,6 +1478,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -1333,13 +1558,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1351,7 +1588,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1363,7 +1600,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1375,7 +1612,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1396,6 +1645,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -1480,13 +1730,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1498,7 +1760,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1510,7 +1772,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1522,7 +1784,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1543,6 +1817,7 @@
     },
     "counterparty": "",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -1622,13 +1897,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1640,7 +1927,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1652,7 +1939,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1664,7 +1951,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1685,6 +1984,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -1764,13 +2064,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1782,7 +2094,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1794,7 +2106,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1806,7 +2118,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1827,6 +2151,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -1906,13 +2231,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1924,7 +2261,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1936,7 +2273,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1948,7 +2285,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -1969,6 +2318,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -2049,13 +2399,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2067,7 +2429,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2079,7 +2441,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2091,7 +2453,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2112,6 +2486,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -2189,13 +2564,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2207,7 +2594,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2219,7 +2606,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2231,7 +2618,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2252,6 +2651,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -2331,13 +2731,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2349,7 +2761,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2361,7 +2773,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2373,7 +2785,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2394,6 +2818,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -2471,13 +2896,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2489,7 +2926,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2501,7 +2938,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2513,7 +2950,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2534,6 +2983,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -2613,13 +3063,25 @@
        "until": {
         "at": "2027-01-01T00:00:00Z"
        }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
       }
      ],
      "terms_rows": {
       "rows": [
        {
         "id": "s1",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2631,7 +3093,7 @@
        },
        {
         "id": "s2",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2643,7 +3105,7 @@
        },
        {
         "id": "s3",
-        "owed_by": "holder",
+        "owed_by": "buyer",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2655,7 +3117,19 @@
        },
        {
         "id": "s4",
-        "owed_by": "holder",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
         "owed": "share",
         "due": {
          "at": "2027-01-01T00:00:00Z"
@@ -2676,6 +3150,7 @@
     },
     "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
     "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
     "ask": {
      "request": {
       "type": "deal-record",
@@ -2698,6 +3173,674 @@
     "rows": [],
     "unchecked_rows": [],
     "reason": "expired"
+   }
+  },
+  {
+   "name": "the other side's row is its own to answer",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "seller",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "5fc01fe7bd64b60d83e056ee8dfc8d54d4258b3e8fca450863c4b51125dde562"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     },
+     "signature": "2952ba8ad033b38a919a5f8f5b2300931aeff2dbdbbab41fb6605ae4f514ca2430828e72b74722c9db30b548669bf8af3b2d8563791832227c1fbb72988ce207"
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "inside",
+    "rows": [
+     "s5"
+    ],
+    "unchecked_rows": [],
+    "reason": ""
+   }
+  },
+  {
+   "name": "a member spelled another way",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cd1acf7e515e226b6add383ad31be6b3ba5bd50af57a677c98b075b0bd175ddc"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "{\"derivation\":\"deal_shared_book/1\",\"subject\":{\"Correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "no_such_subject"
+   }
+  },
+  {
+   "name": "a request that is not an object",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "2026-12-01T00:00:00Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "counterparty",
+      "key_id": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c"
+     }
+    },
+    "at": "2026-11-15T00:00:00Z",
+    "request": "null",
+    "named": {}
+   },
+   "want": {
+    "result": "outside",
+    "rows": [],
+    "unchecked_rows": [],
+    "reason": "request_mismatch"
+   }
+  },
+  {
+   "name": "an end past the year 9999",
+   "input": {
+    "deal_id": "0e2b7c1a-0000-4000-8000-000000003416",
+    "offer": {
+     "sharing": [
+      {
+       "row": "s1",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s2",
+       "who": {
+        "role": "carrier"
+       },
+       "what": [
+        "deal_book",
+        "signed_messages"
+       ],
+       "until": {
+        "after": "delivery",
+        "seconds": 86400
+       }
+      },
+      {
+       "row": "s3",
+       "who": {
+        "key_id": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+       },
+       "what": [
+        "signed_inputs"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s4",
+       "who": {
+        "role": "adjudicator"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      },
+      {
+       "row": "s5",
+       "who": {
+        "role": "counterparty"
+       },
+       "what": [
+        "deal_book"
+       ],
+       "until": {
+        "at": "2027-01-01T00:00:00Z"
+       }
+      }
+     ],
+     "terms_rows": {
+      "rows": [
+       {
+        "id": "s1",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s2",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s3",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s4",
+        "owed_by": "buyer",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       },
+       {
+        "id": "s5",
+        "owed_by": "seller",
+        "owed": "share",
+        "due": {
+         "at": "2027-01-01T00:00:00Z"
+        },
+        "window_end": {
+         "at": "2027-02-01T00:00:00Z"
+        },
+        "kind": "sharing"
+       }
+      ],
+      "named": {
+       "delivery": {
+        "side": "seller",
+        "latest": "9999-12-31T23:59:59Z"
+       }
+      }
+     }
+    },
+    "counterparty": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "adjudicator": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+    "holder": "buyer",
+    "ask": {
+     "request": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "c98d4e7a0ad035fdd4f4b37c65fc743f2e987e3d912eb21b74c86ff0be5e5a68"
+     },
+     "to": "holder",
+     "asker": {
+      "role": "carrier"
+     }
+    },
+    "at": "9999-12-31T23:59:59Z",
+    "request": "{\"derivation\":\"deal_shared_messages/1\",\"subject\":{\"correlation\":\"0e2b7c1a-0000-4000-8000-000000003416\"}}",
+    "named": {}
+   },
+   "want": {
+    "result": "unchecked",
+    "rows": [],
+    "unchecked_rows": [
+     "s2"
+    ],
+    "reason": ""
    }
   }
  ],

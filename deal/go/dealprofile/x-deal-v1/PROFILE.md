@@ -246,7 +246,8 @@ its subject, so a signature cannot be moved to another deal. A reader decides wh
 inside from the entries, never from `term`: the request's bytes hash to `request`, its subject
 is this deal, its derivation is one of `deal_shared_book/1` (`deal_book`),
 `deal_shared_messages/1` (`signed_messages`) or `deal_shared_inputs/1` (`signed_inputs`), and an
-entry gives that thing to that asker at the ask record's time. The result is one of:
+entry gives that thing to that asker at the ask record's time. Only entries whose row is owed
+by the holder's role are read: the other side's rows are its own to answer. The result is one of:
 
 - `inside`: an entry covers an asker that is checked. A role with a key (the counterparty, whose
   key the agreement names, or a key the entry names) is that asker only with its signature; the

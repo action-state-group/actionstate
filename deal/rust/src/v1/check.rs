@@ -709,7 +709,10 @@ pub struct SharedAsk<'a> {
     pub deal_id: &'a str,
     /// The agreed offer's sharing term and named records.
     pub sharing: &'a [SharingEntry],
-    pub named: &'a BTreeMap<String, Named>,
+    pub terms_rows: &'a TermsRows,
+    /// The holder's role: an entry is the holder's to answer only when its
+    /// row is owed by it.
+    pub holder: &'a str,
     /// The keys the agreement names, "" when it names none.
     pub counterparty: &'a str,
     pub adjudicator: &'a str,
@@ -750,7 +753,11 @@ fn still_open(a: &SharedAsk, until: &Date) -> bool {
     let limit = if until.after.is_empty() {
         gotime::parse(&until.at).map(|t| t.0)
     } else {
-        let latest = a.named.get(&until.after).map_or("", |n| n.latest.as_str());
+        let latest = a
+            .terms_rows
+            .named
+            .get(&until.after)
+            .map_or("", |n| n.latest.as_str());
         let start = match a.happened.get(&until.after) {
             Some(t) if t.as_str() <= latest => t.as_str(),
             _ => latest,
@@ -770,7 +777,8 @@ pub fn match_ask(a: &SharedAsk) -> AskMatch {
     let digest = hex::encode(Sha256::digest(a.request));
     let req: Option<Value> = check_text(a.request)
         .ok()
-        .and_then(|()| serde_json::from_slice(a.request).ok());
+        .and_then(|()| serde_json::from_slice(a.request).ok())
+        .filter(Value::is_object);
     let Some(req) = req.filter(|_| digest == a.ask.request.digest) else {
         return outside("request_mismatch");
     };
@@ -788,7 +796,12 @@ pub fn match_ask(a: &SharedAsk) -> AskMatch {
     let mut out = outside("");
     let (mut unauthenticated, mut expired) = (false, false);
     for e in a.sharing {
-        if !e.what.iter().any(|w| w == what) {
+        let held = a
+            .terms_rows
+            .rows
+            .iter()
+            .any(|r| r.id == e.row && r.owed_by == a.holder);
+        if !held || !e.what.iter().any(|w| w == what) {
             continue;
         }
         let mut key = e.who.key_id.as_str();

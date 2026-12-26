@@ -26,6 +26,7 @@ type sharingInput struct {
 	Offer        json.RawMessage   `json:"offer"`
 	Counterparty string            `json:"counterparty"`
 	Adjudicator  string            `json:"adjudicator"`
+	Holder       string            `json:"holder"`
 	Ask          AskBody           `json:"ask"`
 	At           string            `json:"at"`
 	Request      string            `json:"request"`
@@ -77,7 +78,7 @@ func sharingCases(t *testing.T) sharingFile {
 		return hex.EncodeToString(ed25519.Sign(k, AskSigningBytes(digest(req))))
 	}
 	row := func(id string) Row {
-		return Row{ID: id, OwedBy: "holder", Owed: json.RawMessage(`"share"`), Kind: RowKindSharing,
+		return Row{ID: id, OwedBy: "buyer", Owed: json.RawMessage(`"share"`), Kind: RowKindSharing,
 			Due: Date{At: "2027-01-01T00:00:00Z"}, WindowEnd: Date{At: "2027-02-01T00:00:00Z"}}
 	}
 	seconds := int64(86400)
@@ -87,8 +88,13 @@ func sharingCases(t *testing.T) sharingFile {
 		{Row: "s3", Who: Party{KeyID: pub(carrier)}, What: []string{ShareSignedInputs}, Until: Date{At: "2027-01-01T00:00:00Z"}},
 		{Row: "s4", Who: Party{Role: AskerAdjudicator}, What: []string{ShareDealBook}, Until: Date{At: "2027-01-01T00:00:00Z"}},
 	}
+	// The other side shares too, on a row of its own.
+	theirs := row("s5")
+	theirs.OwedBy = "seller"
+	entries = append(entries, SharingEntry{Row: "s5", Who: Party{Role: AskerCounterparty}, What: []string{ShareDealBook},
+		Until: Date{At: "2027-01-01T00:00:00Z"}})
 	offer, err := json.Marshal(map[string]any{"sharing": entries, "terms_rows": TermsRows{
-		Rows:  []Row{row("s1"), row("s2"), row("s3"), row("s4")},
+		Rows:  []Row{row("s1"), row("s2"), row("s3"), row("s4"), theirs},
 		Named: map[string]Named{"delivery": {Side: "seller", Latest: "2026-12-01T00:00:00Z"}},
 	}})
 	require.NoError(t, err)
@@ -97,7 +103,7 @@ func sharingCases(t *testing.T) sharingFile {
 	messages := request(dealID, "deal_shared_messages/1")
 	inputs := request(dealID, "deal_shared_inputs/1")
 	match := func(name, req string, asker Party, signature, at string, want sharingWant, edit ...func(*sharingInput)) sharingMatch {
-		in := sharingInput{DealID: dealID, Offer: offer, Counterparty: pub(seller), Adjudicator: pub(other), At: at, Request: req,
+		in := sharingInput{DealID: dealID, Offer: offer, Counterparty: pub(seller), Adjudicator: pub(other), Holder: "buyer", At: at, Request: req,
 			Named: map[string]string{}, Ask: AskBody{To: AskToHolder, Asker: &asker, Signature: signature,
 				Request: Ref{Type: "deal-record", DigestAlg: "SHA-256", Digest: digest(req)}}}
 		for _, f := range edit {
@@ -149,6 +155,14 @@ func sharingCases(t *testing.T) sharingFile {
 			delivered("2026-11-01T00:00:00Z")),
 		match("an event after its latest date counts as that date", messages, carry, "", "2026-12-02T00:00:01Z",
 			outside(AskEntryNoLongerHolds), delivered("2026-12-20T00:00:00Z")),
+		match("the other side's row is its own to answer", book, them, sign(seller, book), now, inside("s5"),
+			func(in *sharingInput) { in.Holder = "seller" }),
+		match("a member spelled another way", `{"derivation":"deal_shared_book/1","subject":{"Correlation":"`+dealID+`"}}`, them, "", now,
+			outside(AskNoSuchSubject)),
+		match("a request that is not an object", `null`, them, "", now, outside(AskRequestMismatch)),
+		match("an end past the year 9999", messages, carry, "", "9999-12-31T23:59:59Z", unchecked("s2"), func(in *sharingInput) {
+			in.Offer = json.RawMessage(strings.ReplaceAll(string(in.Offer), "2026-12-01T00:00:00Z", "9999-12-31T23:59:59Z"))
+		}),
 	}}
 
 	ask := func(k ed25519.PrivateKey, req string) AskBody {
@@ -257,7 +271,7 @@ func TestSharingVectors(t *testing.T) {
 			var offer ProposeBody
 			require.NoError(t, json.Unmarshal(c.Input.Offer, &offer))
 			in := c.Input
-			got := MatchAsk(SharedAsk{DealID: in.DealID, Offer: offer, Counterparty: in.Counterparty, Adjudicator: in.Adjudicator,
+			got := MatchAsk(SharedAsk{DealID: in.DealID, Offer: offer, Counterparty: in.Counterparty, Adjudicator: in.Adjudicator, Holder: in.Holder,
 				Ask: in.Ask, At: in.At, Request: []byte(in.Request), Named: in.Named})
 			assert.Equal(t, c.Want, sharingWant{Result: got.Result, Rows: append([]string{}, got.Rows...),
 				UncheckedRows: append([]string{}, got.UncheckedRows...), Reason: got.Reason})

@@ -3,6 +3,7 @@
 package xdealv1
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -81,6 +82,9 @@ type SharedAsk struct {
 	DealID string
 	// Offer is the agreed offer's body.
 	Offer ProposeBody
+	// Holder is the holder's role in the deal. An entry is the holder's to
+	// answer only when its row is owed by that role.
+	Holder string
 	// Counterparty and Adjudicator are the keys the agreement names, "" when
 	// it names none.
 	Counterparty, Adjudicator string
@@ -131,19 +135,19 @@ const (
 func MatchAsk(a SharedAsk) AskMatch {
 	sum := sha256.Sum256(a.Request)
 	digest := hex.EncodeToString(sum[:])
-	var req struct {
-		Subject struct {
-			Correlation string `json:"correlation"`
-		} `json:"subject"`
-		Derivation string `json:"derivation"`
-	}
-	if digest != a.Ask.Request.Digest || checkText(a.Request) != nil || json.Unmarshal(a.Request, &req) != nil {
+	// Members are read by their exact names, as the other readers read them.
+	var req map[string]any
+	d := json.NewDecoder(bytes.NewReader(a.Request))
+	d.UseNumber()
+	if digest != a.Ask.Request.Digest || checkText(a.Request) != nil || !json.Valid(a.Request) || d.Decode(&req) != nil || req == nil {
 		return AskMatch{Result: AskOutside, Reason: AskRequestMismatch}
 	}
-	if a.DealID == "" || req.Subject.Correlation != a.DealID {
+	subject, _ := req["subject"].(map[string]any)
+	if correlation, _ := subject["correlation"].(string); a.DealID == "" || correlation != a.DealID {
 		return AskMatch{Result: AskOutside, Reason: AskNoSuchSubject}
 	}
-	what, ok := shareDerivations[req.Derivation]
+	derivation, _ := req["derivation"].(string)
+	what, ok := shareDerivations[derivation]
 	if !ok {
 		return AskMatch{Result: AskOutside, Reason: AskUnsupported}
 	}
@@ -155,7 +159,8 @@ func MatchAsk(a SharedAsk) AskMatch {
 	out := AskMatch{}
 	var unauthenticated, expired bool
 	for _, e := range a.Offer.Sharing {
-		if !slices.Contains(e.What, what) {
+		held := slices.ContainsFunc(a.Offer.TermsRows.Rows, func(r Row) bool { return r.ID == e.Row && r.OwedBy == a.Holder })
+		if !held || !slices.Contains(e.What, what) {
 			continue
 		}
 		key, unchecked := e.Who.KeyID, false
@@ -218,25 +223,22 @@ func signedBy(key, signature, digest string) bool {
 // after its latest date, from the latest date the offer states for it, so an
 // entry never stays open for want of an event.
 func until(d Date, named map[string]Named, happened map[string]string, at string) bool {
-	end := d.At
+	from, seconds := d.At, int64(0)
 	if d.After != "" {
-		from, ok := happened[d.After]
+		var ok bool
+		from, ok = happened[d.After]
 		if latest := named[d.After].Latest; !ok || from > latest {
 			from = latest
 		}
-		t, err := time.Parse(time.RFC3339, from)
-		if err != nil {
-			return false
-		}
-		var s int64
 		if d.Seconds != nil {
-			s = *d.Seconds
+			seconds = *d.Seconds
 		}
-		end = t.Add(time.Duration(s) * time.Second).UTC().Format(time.RFC3339)
 	}
+	// The times are compared as times: an end past the year 9999 has no
+	// spelling.
 	t, err1 := time.Parse(time.RFC3339, at)
-	e, err2 := time.Parse(time.RFC3339, end)
-	return err1 == nil && err2 == nil && !t.After(e)
+	end, err2 := time.Parse(time.RFC3339, from)
+	return err1 == nil && err2 == nil && !t.After(end.Add(time.Duration(seconds)*time.Second))
 }
 
 // DistinctAsks is the indices of the asks that are not a replay of an

@@ -515,15 +515,16 @@ fn sharing_vectors() {
         let input = &c["input"];
         let sharing: Vec<v1::SharingEntry> =
             serde_json::from_value(input["offer"]["sharing"].clone()).unwrap();
-        let named: BTreeMap<String, v1::Named> =
-            serde_json::from_value(input["offer"]["terms_rows"]["named"].clone()).unwrap();
+        let terms_rows: v1::TermsRows =
+            serde_json::from_value(input["offer"]["terms_rows"].clone()).unwrap();
         let happened: BTreeMap<String, String> =
             serde_json::from_value(input["named"].clone()).unwrap();
         let ask: v1::AskBody = serde_json::from_value(input["ask"].clone()).unwrap();
         let got = v1::match_ask(&v1::SharedAsk {
             deal_id: input["deal_id"].as_str().unwrap(),
             sharing: &sharing,
-            named: &named,
+            terms_rows: &terms_rows,
+            holder: input["holder"].as_str().unwrap(),
             counterparty: input["counterparty"].as_str().unwrap(),
             adjudicator: input["adjudicator"].as_str().unwrap(),
             ask: &ask,
