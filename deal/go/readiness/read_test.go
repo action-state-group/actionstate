@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -46,9 +47,14 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	assert.Equal(t, []string{"card"}, f.Rails, "a refund leg's rail is not the payment's")
 	assert.True(t, f.CancelReached, "the seller answered the cancel request")
 	assert.Equal(t, Absent, f.Held["delivery_proof"])
-	assert.Equal(t, "the seller states carrier Post and tracking T1; not confirmed by the carrier", f.Notes["delivery_proof"])
-	assert.Equal(t, "as the buyer states it: carrier Post and tracking R1", f.Notes["return_details"])
-	assert.Equal(t, "the seller answered: ship met", f.Notes["attempt_to_resolve"])
+	for _, note := range f.Notes {
+		for _, typed := range []string{"Post", "T1", "R1"} {
+			assert.NotContains(t, note, typed, "an answer repeats nothing a side typed")
+		}
+	}
+	assert.Equal(t, sellerShipment, f.Notes["delivery_proof"])
+	assert.Equal(t, buyerShipment, f.Notes["return_details"])
+	assert.Equal(t, "the seller answered: met", f.Notes["attempt_to_resolve"])
 	assert.Equal(t, NotOpened, f.Held["item_description"])
 	assert.Equal(t, Unseen, f.Held["participation_denied"])
 
@@ -219,4 +225,42 @@ func TestOnlyTheLegsThePaymentCheckReadsAreThePayments(t *testing.T) {
 		assert.Less(t, unread, len(entries), c.Name)
 	}
 	assert.Equal(t, 2, seen)
+}
+
+// What the other side's other agreement book holds is read like any record.
+func TestTheOtherSidesSecondBookIsRead(t *testing.T) {
+	var vectors struct {
+		Cases []struct {
+			Extension json.RawMessage `json:"extension"`
+		} `json:"cases"`
+	}
+	data, err := os.ReadFile("../../../testdata/deal-v1/report-bundle/vectors.json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &vectors))
+	moved := 0
+	for _, c := range vectors.Cases {
+		var x xdealv1.ReportBundle
+		if json.Unmarshal(c.Extension, &x) != nil {
+			continue // a vector refused for its shape
+		}
+		book := x.Book
+		want, err := FromBook(book)
+		if err != nil || len(book.ReliedOn) == 0 {
+			continue
+		}
+		bare := book
+		bare.ReliedOn = map[string]json.RawMessage{}
+		without, err := FromBook(bare)
+		require.NoError(t, err)
+		bare.ReceivedOther = []xdealv1.ReportReceived{{Records: book.ReliedOn}}
+		got, err := FromBook(bare)
+		require.NoError(t, err)
+		assert.Equal(t, want.Held, got.Held)
+		assert.Equal(t, want.Rails, got.Rails)
+		assert.Equal(t, want.PaidAt, got.PaidAt)
+		if !reflect.DeepEqual(want, without) {
+			moved++
+		}
+	}
+	assert.Positive(t, moved, "no vector's records state a fact, so this shows nothing")
 }

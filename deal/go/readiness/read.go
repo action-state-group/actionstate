@@ -81,6 +81,11 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 	if book.Received != nil {
 		pairs = append(pairs, book.Received.Records)
 	}
+	// The other side's other agreement books, when you hold more than one:
+	// what they hold is held too.
+	for _, other := range book.ReceivedOther {
+		pairs = append(pairs, other.Records)
+	}
 	entries := []entry{{rec: first.Record, digest: first.Digest, role: agreement.Role}}
 	seen := map[string]bool{first.Digest: true}
 	var legs [][]byte
@@ -113,8 +118,15 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 		markUnread(xdealv1.PaymentInput{Offer: book.Offer, OfferDigest: offerDigest,
 			AcceptorKey: acceptor, Row: ids[0], Legs: legs}, entries)
 	}
+	var received []map[string]json.RawMessage
 	if book.Received != nil {
-		for _, pair := range book.Received.Records {
+		received = append(received, book.Received.Records)
+	}
+	for _, other := range book.ReceivedOther {
+		received = append(received, other.Records)
+	}
+	for _, set := range received {
+		for _, pair := range set {
 			read, err := xdealv1.VerifyBook(pair)
 			if err != nil {
 				return Facts{}, err
@@ -218,10 +230,10 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				f.Held["return_made"] = Held
 				if b.Carrier != "" && b.Tracking != "" {
 					f.Held["return_details"] = Held
-					f.Notes["return_details"] = "as the buyer states it: " + shipment(b)
+					f.Notes["return_details"] = buyerShipment
 				}
 			case !buyer && b.Carrier != "" && b.Tracking != "":
-				f.Notes["delivery_proof"] = "the seller states " + shipment(b) + "; not confirmed by the carrier"
+				f.Notes["delivery_proof"] = sellerShipment
 			}
 		case *xdealv1.StatementBody:
 			if buyer && metAny(b.Statements, delivery) {
@@ -260,7 +272,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				f.Held["claim_answered"] = Held
 				var values []string
 				for _, s := range b.Statements {
-					values = append(values, s.Row+" "+s.Value)
+					values = append(values, s.Value)
 				}
 				f.Notes["attempt_to_resolve"] = "the seller answered: " + strings.Join(values, ", ")
 			}
@@ -296,9 +308,12 @@ func supersededLegs(entries []entry) map[string]bool {
 	return out
 }
 
-func shipment(b *xdealv1.PerformBody) string {
-	return "carrier " + b.Carrier + " and tracking " + b.Tracking
-}
+// What a side states about a shipment. The words and numbers it typed are not
+// repeated: they are whatever that side wrote, and an answer prints none of it.
+const (
+	buyerShipment  = "the buyer states carrier and tracking; not confirmed by the carrier"
+	sellerShipment = "the seller states carrier and tracking; not confirmed by the carrier"
+)
 
 func notMet(s xdealv1.StatementItem) bool { return s.Value == "not_met" }
 

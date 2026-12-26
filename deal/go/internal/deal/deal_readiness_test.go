@@ -139,7 +139,7 @@ func TestDisputeReadinessRefusals(t *testing.T) {
 }
 
 func refusedValue(flag, file string) string {
-	if flag == "guest-run" || flag == "withheld" {
+	if flag == "guest-run" || flag == "withheld" || flag == includeAgentClaimsFlag || flag == includeUnauthorizedFlag {
 		return "true"
 	}
 	return file
