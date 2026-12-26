@@ -375,6 +375,28 @@ func TestPaymentVectors(t *testing.T) {
 			add(c.name, d, payer, payee, c.leg)
 		}
 		add("excluded/the-payees-only-leg-malformed", d, payer, badMember)
+		cash := func(member map[string]any, ref map[string]any) map[string]any {
+			member["payment_ref"] = ref
+			return member
+		}
+		bare := map[string]any{"type": CashType, "value": ""}
+		add("cash/the-payees-only-leg", d, d.leg(t, false, payeeBody(), cash(d.payeeMember("settled", "6000"), bare)))
+		for _, c := range []struct {
+			name string
+			leg  []byte
+		}{
+			{"excluded/a-payer-cash-leg", d.leg(t, true, payerBody(), cash(d.payerMember("settled", "6000"), bare))},
+			{"excluded/cash-with-a-reference", d.leg(t, false, payeeBody(), cash(d.payeeMember("settled", "6000"), map[string]any{"type": CashType, "value": "receipt-7"}))},
+			{"excluded/cash-with-a-qualifier", d.leg(t, false, payeeBody(), cash(d.payeeMember("settled", "6000"), map[string]any{"type": CashType, "value": "", "network": "base"}))},
+		} {
+			add(c.name, d, c.leg)
+		}
+		// A cash refund the buyer received: the buyer is the payee of that leg.
+		paid, err := VerifyBook(payer)
+		require.NoError(t, err)
+		back := payeeBody()
+		back.Reverses = ptr(RefTo(paid.Digest))
+		add("cash/a-refund-the-buyer-received", d, payer, d.leg(t, true, back, cash(d.payeeMember("settled", "6000"), bare)))
 		books = append(books, bookVectorOf("a-strangers-leg", strangerLeg), bookVectorOf("a-sent-pair", d.offerPair))
 	}
 

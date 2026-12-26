@@ -144,6 +144,20 @@ def _settlement_member(raw: str | None) -> dict | None:
     return out
 
 
+def _bad_cash(raw: str, sealer_role: str) -> bool:
+    """Whether a settlement member names cash (Go ``CashType``) other than as
+    a payee's receipt: with the value "" and no other member."""
+    text = raw.strip(" \t\r\n")
+    if not text.startswith("{"):
+        return False
+    ref = dict(rawjson.members(text.encode("utf-8", "surrogateescape"))).get("payment_ref")
+    if ref is None or not ref.startswith("{"):
+        return False
+    got = dict(rawjson.members(ref.encode("utf-8", "surrogateescape")))
+    text = {k: goscan.go_unquote(v.encode("utf-8", "surrogateescape")) for k, v in got.items() if v.startswith('"')}
+    return text.get("type") == "x-deal-v1.cash" and (sealer_role != "payee" or len(got) != 2 or text.get("value") != "")
+
+
 def payment_check(inp: PaymentInput) -> PaymentResult:
     """The check of a payment row (design §6.3; Go ``PaymentCheck``): pass
     when the payer's and the payee's legs answering the offer's terms leg
@@ -218,6 +232,9 @@ def payment_check(inp: PaymentInput) -> PaymentResult:
             continue
         if member["terms_ref"] != sent.capsule_id:
             continue  # it answers another terms leg
+        if _bad_cash(members.get(SETTLEMENT_MEMBER), member["sealer_role"]):
+            out.excluded.append(read.digest)
+            continue
         refund = body["reverses"] is not None or body["remedy_for"] is not None
         if not refund and (body["leg"] != role or member["leg"] != role + "_observed" or member["sealer_role"] != role):
             out.excluded.append(read.digest)

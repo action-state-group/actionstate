@@ -10,13 +10,18 @@ import (
 	"golang.org/x/net/idna"
 )
 
-// MerchantOrderType is x-deal-v1's one private payment_ref type (PROFILE §5;
+// MerchantOrderType is one of x-deal-v1's private payment_ref types (PROFILE §5;
 // settlement-records-01: types named x- are private and never registered):
 // a merchant's order number on a card checkout, whose rail has no reference
 // of its own (evidencebook#771). Its value is the order id as shown,
 // trimmed; its origin is the checkout's origin in normal form (NormalOrigin).
 // A generic verifier reads a pair of legs under it as unjoined.
 const MerchantOrderType = "x-deal-v1.merchant_order"
+
+// CashType is the private payment-ref type of cash received: the recorder's
+// own statement, with no rail and no reference (actionstate#3418). Its value
+// is "" and it has no qualifiers; only a payee leg carries it.
+const CashType = "x-deal-v1.cash"
 
 // NormalOrigin is a checkout origin in normal form: the scheme and the host,
 // lowercased, the host in punycode, nothing else. A path, a query, a

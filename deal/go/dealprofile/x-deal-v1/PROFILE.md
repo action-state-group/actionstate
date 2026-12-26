@@ -460,7 +460,7 @@ the body MUST be valid under v0's closed `body_check`.
 
 **The merchant order reference.** A pay check's `payment_ref` is the reference the payment will be
 made under. A card checkout on a website has no rail reference of its own, so this profile defines
-one private payment-ref type, `x-deal-v1.merchant_order` (Settlement Records -01: a type named
+a private payment-ref type, `x-deal-v1.merchant_order` (Settlement Records -01: a type named
 `x-` is private and never registered; Sherlock2, evidencebook#771):
 - its `value` is the merchant's order number as shown, trimmed, and its `origin` is the checkout's
   origin, the scheme and the host lowercased with the host in punycode and nothing else, so two
@@ -473,6 +473,23 @@ one private payment-ref type, `x-deal-v1.merchant_order` (Settlement Records -01
   and left no order number has a payer leg whose `value` is `""`;
 - a generic verifier does not recognize the type and reads a pair of legs under it as `unjoined`
   (Settlement Records -01), so such a pair is not matched against each other.
+
+**The cash reference.** A payment received in cash has no rail and no reference, so this profile
+defines a second private payment-ref type, `x-deal-v1.cash` (Settlement Records -01: a type named
+`x-` is private and never registered):
+- its `value` is `""`, and it carries no qualifiers;
+- only a payee leg carries it: the record is the recorder's own statement that they received cash,
+  and no payer leg or send is made under it;
+- it carries no `rail`: a cash payment is real and is never `simulated`;
+- its amount counts as received on the payee's own statement: a reader shows it as that side's
+  own statement, with no reference to check it against, and the other side's copy shows a cash
+  payment only when it holds the payee's leg;
+- two cash legs share no reference, so a reader tells payments apart by record, never by
+  `payment_ref`;
+- a generic verifier does not recognize the type;
+- this profile's payment check leaves out a cash leg that is a payer's, or whose reference has a
+  value or any other member (`excluded`): such a leg counts toward no total, and the page names it
+  as left out and why, never drops it silently.
 
 **A journal record whose digest leaves the holder carries its own secret**
 (`docs/design/461-deal-profile.md` §3.3: the admission decision, and what the person checked, stay

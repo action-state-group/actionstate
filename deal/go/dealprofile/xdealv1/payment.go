@@ -213,6 +213,18 @@ type settlementWire struct {
 	TermsRef   string `json:"terms_ref"`
 }
 
+// badCash is whether a settlement member names cash (CashType) other than as
+// a payee's receipt: with the value "" and no other member. AAC's verifier
+// accepts a type it does not know, so the profile refuses it here.
+func badCash(member json.RawMessage, sealerRole string) bool {
+	var m map[string]json.RawMessage
+	var ref map[string]any
+	if json.Unmarshal(member, &m) != nil || json.Unmarshal(m["payment_ref"], &ref) != nil || ref["type"] != CashType {
+		return false
+	}
+	return sealerRole != "payee" || len(ref) != 2 || ref["value"] != ""
+}
+
 // PaymentCheck runs the check of a payment row (design §6.3; Settlement
 // Records -01): pass when the payer's and the payee's legs answering the
 // offer's terms leg are agreed, with status settled and the terms' amount;
@@ -354,6 +366,10 @@ func PaymentCheck(in PaymentInput) (PaymentResult, error) {
 		}
 		if member.TermsRef != sent.CapsuleID {
 			continue // it answers another terms leg
+		}
+		if badCash(m, member.SealerRole) {
+			out.Excluded = append(out.Excluded, read.Digest)
+			continue
 		}
 		refund := body.Reverses != nil || body.RemedyFor != nil
 		if !refund && (body.Leg != role || member.Leg != role+"_observed" || member.SealerRole != role) {
