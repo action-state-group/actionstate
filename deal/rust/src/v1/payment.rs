@@ -212,6 +212,10 @@ pub fn payment_check(input: &PaymentInput) -> Result<PaymentResult, Error> {
         if member.terms_ref != sent.capsule_id {
             continue; // it answers another terms leg
         }
+        if bad_cash(capsule.get(SETTLEMENT_MEMBER), &member.sealer_role) {
+            out.excluded.push(read.digest.clone());
+            continue;
+        }
         let refund = body.reverses.is_some() || body.remedy_for.is_some();
         if !refund
             && (body.leg != role
@@ -373,6 +377,21 @@ struct Member {
     leg: String,
     sealer_role: String,
     terms_ref: String,
+}
+
+/// Whether a settlement member names cash (Go `CashType`) other than as a
+/// payee's receipt: with the value "" and no other member.
+fn bad_cash(member: Option<&Value>, sealer_role: &str) -> bool {
+    let Some(r) = member
+        .and_then(|m| m.get("payment_ref"))
+        .and_then(Value::as_object)
+    else {
+        return false;
+    };
+    r.get("type").and_then(Value::as_str) == Some("x-deal-v1.cash")
+        && (sealer_role != "payee"
+            || r.len() != 2
+            || r.get("value").and_then(Value::as_str) != Some(""))
 }
 
 fn member_of(v: &Value) -> Option<Member> {
