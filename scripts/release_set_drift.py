@@ -193,16 +193,30 @@ def drop_go_dir() -> None:
 atexit.register(drop_go_dir)
 
 
+def blobless(env: dict) -> dict:
+    """env with git told to fetch commits and trees and leave file contents until one is read: a lookup needs the history
+    and a go.mod, and a whole copy of this repository is large enough that the fetch passed go_origin's limit (#3603)."""
+    n = int(env.get("GIT_CONFIG_COUNT") or 0)
+    pairs = (("remote.origin.promisor", "true"), ("remote.origin.partialclonefilter", "blob:none"))
+    for i, (key, value) in enumerate(pairs, n):
+        env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"] = key, value
+    env["GIT_CONFIG_COUNT"] = str(n + len(pairs))
+    return env
+
+
 def go_origin(module: str, version: str) -> tuple[str, str]:
     """(repository URL, full commit) of a module version, asked of the source repository with this run's own module cache
     (go_dir), so Go itself validates a pseudo-version's base and timestamp and no answer cached before the run stands in. A version Go refuses raises Drift;
     anything else that fails (network, a missing tool, an answer without the commit) raises Cannot."""
-    tmp = go_dir()
-    env = dict(os.environ, GOPROXY="direct", GONOPROXY="", GOPRIVATE="", GOWORK="off", GO111MODULE="on",
-               GOFLAGS="-modcacherw", GOTOOLCHAIN="local", GOMODCACHE=os.path.join(tmp, "mod"), GIT_TERMINAL_PROMPT="0")
+    env = blobless(dict(os.environ, GOPROXY="direct", GONOPROXY="", GOPRIVATE="", GOWORK="off", GO111MODULE="on",
+                        GOFLAGS="-modcacherw", GOTOOLCHAIN="local", GIT_TERMINAL_PROMPT="0"))
     # A full fetch of a large repository can stall or drop, so a run or read that fails is tried once more
     # (actionstate#3486); a version Go refuses is a verdict and is not asked again.
     for attempt in (1, 2):
+        if attempt == 2:
+            drop_go_dir()  # a killed or failed git can leave the cache locked (#3603), so the retry starts an empty one
+        tmp = go_dir()
+        env["GOMODCACHE"] = os.path.join(tmp, "mod")
         try:
             r = subprocess.run(["go", "list", "-m", "-json", f"{module}@{version}"], cwd=tmp, env=env, capture_output=True,
                                text=True, stdin=subprocess.DEVNULL, timeout=150)  # both together as one was
