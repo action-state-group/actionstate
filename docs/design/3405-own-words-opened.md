@@ -168,7 +168,8 @@ part 1) and loosens nothing above.
   signed checkpoint, and the `{nonce, text}` of `verbatim_commitment` (`P:504`), tied to the deal by
   the agreement's `intent` ref. The reader checks the proof, that the agreement cites this record's
   digest, and that the commitment recomputes. An intent the agreement does not cite cannot travel. The proof tells that reader the size of the
-  holder's journal, and the consent screen says so. **An old deal's approval and check result** travel
+  journal log it is under (on a journal split by window, that window's), and the consent screen says
+  so. **An old deal's approval and check result** travel
   the same way, as whole journal records: the approval, the verdict it approves and the check the
   verdict answers, which is what a payment cites (`P:115-118`, `:607-614`), each with its inclusion
   proof, and, for an answer given in words, the `said_commitment` opening. An `agent_card` answer has none
