@@ -176,7 +176,7 @@ that the list was complete, or anything about the journal afterwards; later reco
 pins. It tells every reader of the agreement the count. It is a one-way door: an older reader
 refuses the agreement, and no deal made before it can gain a pin. A no changes nothing else here,
 and the page then says the line is this side's own record.
-[Answer in full](https://github.com/action-state-group/actionstate/issues/3405).
+[Answer in full](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8080164737).
 
 ## 7. Open for Sherlock
 
