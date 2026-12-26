@@ -83,7 +83,7 @@ func (p paymentRefFlags) member() (map[string]any, error) {
 		for n := range aacsettlement.PaymentRefTypes {
 			names = append(names, n)
 		}
-		names = append(names, merchantOrderType)
+		names = append(names, merchantOrderType, xdealv1.CashType)
 		slices.Sort(names)
 		return nil, cli.InputError("--payment-ref-type must be one of " + strings.Join(names, ", "))
 	}
@@ -220,6 +220,8 @@ recorded.
 What you received is a payee leg: --received and --receive-fee (0 when none was
 taken) in minor units, --status pending, settled or failed, and the payment's
 reference. A later observation of it names the earlier one with --supersedes.
+Cash has no reference: give --payment-ref-type x-deal-v1.cash alone. It is your
+own statement that you received it, and nothing is paid in it under a check.
 
 For a Lightning payment you received (--status settled, --payment-ref-type
 ln.payment_hash), --preimage-file names a file holding the payment's preimage,
@@ -367,7 +369,7 @@ func dealSettleCommand() *cobra.Command {
 	f.String("row", "", "The payment row (default: the offer's only one)")
 	f.String("reverses", "", "A leg of your own book that this leg refunds")
 	f.String("supersedes", "", "An earlier leg of what you received that this observation replaces")
-	f.String("payment-ref-type", "", "The rail's reference type, such as ln.payment_hash or x402.transaction")
+	f.String("payment-ref-type", "", "The rail's reference type, such as ln.payment_hash or x402.transaction; "+xdealv1.CashType+" for cash you received")
 	f.String("payment-ref", "", "The payment's reference on the rail")
 	f.String("payment-ref-network", "", "The network, for x402.transaction")
 	f.Bool("no-payment-ref", false, "With --status settled on a card checkout whose order number came after paying: record the payment with no reference (an order number that looks like a card number)")

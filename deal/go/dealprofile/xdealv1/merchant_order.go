@@ -10,7 +10,7 @@ import (
 	"golang.org/x/net/idna"
 )
 
-// MerchantOrderType is x-deal-v1's one private payment_ref type (PROFILE §5;
+// MerchantOrderType is one of x-deal-v1's private payment_ref types (PROFILE §5;
 // settlement-records-01: types named x- are private and never registered):
 // a merchant's order number on a card checkout, whose rail has no reference
 // of its own (evidencebook#771). Its value is the order id as shown,

@@ -357,7 +357,7 @@ func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (map[string]an
 	} else {
 		t, ok := settlement.PaymentRefTypes[typ]
 		if !ok {
-			return bad("type " + typ + " is neither a registered payment_ref type nor " + xdealv1.MerchantOrderType)
+			return bad("type " + typ + " is neither a registered payment_ref type, " + xdealv1.MerchantOrderType + " nor " + xdealv1.CashType)
 		}
 		for _, q := range t.Qualifiers {
 			if v, ok := text(q); !ok || v == "" {
@@ -590,6 +590,9 @@ func (s *Store) settlePayee(ctx context.Context, dealID string, in SettleIn) (Ac
 	ref, err := checkPaymentRef(in.PaymentRef, false, true)
 	if err != nil {
 		return Acted{}, err
+	}
+	if ref["type"] == xdealv1.CashType && in.Rail != "" && in.Rail != xdealv1.RailSimulated {
+		return Acted{}, fieldError("rail", " is left out for cash, which runs on no rail (or is simulated)")
 	}
 	if in.Proof != nil {
 		if err := checkProof(in.Proof, in, ref); err != nil {
