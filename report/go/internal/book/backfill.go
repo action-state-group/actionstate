@@ -4,8 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
@@ -418,28 +416,28 @@ func (r backfillSourceRecord) hostRecord() map[string]any {
 	return m
 }
 
-// sourceDigest is SHA-256 over the JCS form of the host record. It is the
-// row's Tier A digest and its Tier B Capsule's source_ref: whoever holds the
-// payload can recompute it, and whoever holds the host's store can re-run
-// the reader and compare. raw_digest inside it pins the raw row too.
-func (r backfillSourceRecord) sourceDigest() (string, error) {
-	// Through JSON first, so JCS sees plain JSON values.
-	raw, err := json.Marshal(r.hostRecord())
+// jcsJSONDigest computes SHA-256 hex over the RFC 8785 JCS form of v's JSON
+// representation, preserving integer numbers via UseNumber.
+func jcsJSONDigest(v any) (string, error) {
+	raw, err := json.Marshal(v)
 	if err != nil {
 		return "", err
 	}
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
 	var value any
-	if err = d.Decode(&value); err != nil {
+	if err := d.Decode(&value); err != nil {
 		return "", err
 	}
-	b, err := canonical.JCS(value)
-	if err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:]), nil
+	return canonical.JSONDigest(value)
+}
+
+// sourceDigest is SHA-256 over the JCS form of the host record. It is the
+// row's Tier A digest and its Tier B Capsule's source_ref: whoever holds the
+// payload can recompute it, and whoever holds the host's store can re-run
+// the reader and compare. raw_digest inside it pins the raw row too.
+func (r backfillSourceRecord) sourceDigest() (string, error) {
+	return jcsJSONDigest(r.hostRecord())
 }
 
 // minorWords writes a non-negative minor amount at its currency's own scale

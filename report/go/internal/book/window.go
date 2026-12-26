@@ -1,11 +1,8 @@
 package book
 
 import (
-	"bytes"
 	"context"
 	"crypto/ed25519"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,7 +15,6 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/report/go"
-	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -447,22 +443,7 @@ func requireInCurrentWindow(ctx context.Context, opened openedBook, recordID str
 // chainDigest is the digest a window_chain record names its chain by: SHA-256
 // over the chain's JCS, as Book.RecordWindowChain computes it.
 func chainDigest(chain evidencebook.WindowChain) (string, error) {
-	encoded, err := json.Marshal(chain)
-	if err != nil {
-		return "", err
-	}
-	decoder := json.NewDecoder(bytes.NewReader(encoded))
-	decoder.UseNumber()
-	var value any
-	if err := decoder.Decode(&value); err != nil {
-		return "", err
-	}
-	jcs, err := canonical.JCS(value)
-	if err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(jcs)
-	return hex.EncodeToString(sum[:]), nil
+	return jcsJSONDigest(chain)
 }
 
 // failingWitnessStore is the witness store of a store whose windowed state
