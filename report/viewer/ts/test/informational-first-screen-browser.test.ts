@@ -22,6 +22,7 @@ import { DEFAULT_PACKS } from "../src/contract-report-wording.js";
 import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { visualPages } from "./helpers/visual-pages.js";
 
 const executablePath = [
   process.env.AAC_CHROMIUM_PATH,
@@ -221,5 +222,52 @@ describe.skipIf(executablePath === undefined)(
             await context.close();
           }
         }, 120_000);
+  },
+);
+
+describe.skipIf(executablePath === undefined)(
+  "a rule report on a phone with everything open (#3461)",
+  () => {
+    for (const id of ["report-eu", "report-eu-week"])
+      it(`${id} at 393 px is no wider than the screen`, async () => {
+        const directory = mkdtempSync(join(tmpdir(), "cv-3461-"));
+        const browser = await launchChromium({
+          executablePath: executablePath!,
+        });
+        try {
+          const file = join(directory, "page.html");
+          const report = visualPages().find((p) => p.id === id)!;
+          writeFileSync(file, await report.html("light"));
+          const page = await browser.newPage({
+            viewport: { width: 393, height: 852 },
+          });
+          await page.goto(pathToFileURL(file).href);
+          await page.waitForSelector("[data-first-fold]", {
+            state: "attached",
+          });
+          await page.evaluate(() => {
+            for (const fold of document.querySelectorAll("details"))
+              fold.open = true;
+          });
+          // A rule's name can be one long word with nowhere to break, in the
+          // requirement rows and in the badges under Proofs.
+          const named = await page.evaluate(() => {
+            const names = document.querySelectorAll(
+              "details.rx > summary data, .kind data",
+            );
+            for (const name of names)
+              name.textContent =
+                "airline_rules.consequential_actions_vs_instructions";
+            return names.length;
+          });
+          expect(named).toBeGreaterThan(0);
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBeLessThanOrEqual(393);
+        } finally {
+          await browser.close();
+          rmSync(directory, { recursive: true, force: true });
+        }
+      });
   },
 );

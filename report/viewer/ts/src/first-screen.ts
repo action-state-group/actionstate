@@ -122,7 +122,11 @@ export function renderFirstScreen(
     make("p", "cv-first-kicker", word("check.kicker")),
     make("p", "cv-first-line", model.check.line),
   );
-  check.append(said, trustSeal(doc, model.seal, 56));
+  // The pause mark says what it means in words beside it (#3307).
+  if (!model.check.failed && model.seal === "incomplete")
+    check.append(said, make("p", "cv-first-mark", word("check.limits")));
+  else check.append(said);
+  check.append(trustSeal(doc, model.seal, 56));
   // A failure comes before any limit.
   if (model.check.failed) screen.append(check);
   if (model.limits.length > 0) {
@@ -314,6 +318,7 @@ export const FIRST_SCREEN_CSS = `
 .cv-first-date{margin:0 0 14px;font-size:13px;opacity:.75;}
 .cv-first-check{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid rgba(107,114,128,.3);}
 .cv-first-check p{margin:0;}
+.cv-first-check .cv-first-mark{margin-left:auto;font-size:13px;font-weight:700;text-align:right;}
 .cv-first-check .cv-first-line{font-size:18px;font-weight:700;}
 .cv-first-check[data-failed="true"] .cv-first-line{color:color-mix(in srgb,#d92d20 75%,currentColor);}
 .cv-first-fold>summary{padding:16px 18px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(107,114,128,.3);}

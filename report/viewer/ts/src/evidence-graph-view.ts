@@ -1020,9 +1020,6 @@ async function ruleReportFirstScreen(
       : keys > 1
         ? firstScreenWord("alone.keys", { n: String(keys) })
         : firstScreenWord("alone");
-  const judged = result.claims.filter((c) => c.tier === "judged");
-  if (judged.length > 0)
-    limits.push({ kind: "not-run", text: firstScreenWord("limit.judge") });
   const models = [
     ...new Set(
       (await tallyJudges(result.records, result.claims)).pins.flatMap((pin) =>
@@ -1030,6 +1027,9 @@ async function ruleReportFirstScreen(
       ),
     ),
   ];
+  // The judge is said once: by its model where the file names one (#3307).
+  if (models.length === 0 && result.claims.some((c) => c.tier === "judged"))
+    limits.push({ kind: "not-run", text: firstScreenWord("limit.judge") });
   const tiles = stripTiles(root);
   const plain = ruleHeadline(tiles);
   // A placeholder judge's counts never read as findings (evidencebook-skills#965).
