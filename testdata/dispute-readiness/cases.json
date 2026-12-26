@@ -136,7 +136,7 @@
      "card"
     ],
     "held": {
-     "item_not_received": 2,
+     "item_not_received": 0,
      "expected_date_or_address": 1,
      "purchase_description": 2,
      "attempt_to_resolve": 1
@@ -156,7 +156,6 @@
      ]
     ],
     "say": {
-     "item_not_received": "held on the device, not opened in this file",
      "purchase_description": "held on the device, not opened in this file"
     }
    }
@@ -402,7 +401,7 @@
      "card"
     ],
     "held": {
-     "problem_described": 2,
+     "problem_described": 0,
      "date_received": 1,
      "item_description": 2,
      "attempt_to_resolve": 1,
@@ -424,8 +423,7 @@
      ]
     ],
     "say": {
-     "item_description": "held on the device, not opened in this file",
-     "problem_described": "held on the device, not opened in this file"
+     "item_description": "held on the device, not opened in this file"
     }
    }
   },
@@ -992,7 +990,8 @@
       "11.8.5.3"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "10.4 merchant: trap: an earlier purchase 61 days old",
@@ -1055,7 +1054,8 @@
       "11.8.5.3"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "10.4 merchant: trap: an earlier purchase past the window",
@@ -1118,7 +1118,200 @@
       "11.8.5.3"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "10.4 merchant: trap: an earlier purchase exactly 120 days old",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-08-03T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "10.4 merchant: trap: an earlier purchase 246 days old",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-03-30T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "10.4 merchant: trap: an identifier the rule does not list",
+   "reason": "10.4",
+   "side": "merchant",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {},
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "Earlier": [
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "address",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "address",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-06-01T00:00:00Z"
+     },
+     {
+      "Disputed": false,
+      "Identifiers": [
+       {
+        "Kind": "device",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "device",
+        "Owner": "cardholder"
+       },
+       {
+        "Kind": "email",
+        "Matches": true,
+        "SeenBy": "shop",
+        "Field": "email",
+        "Owner": "cardholder"
+       }
+      ],
+      "At": "2026-05-01T00:00:00Z"
+     }
+    ]
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "authenticated_or_earlier_purchases",
+      "11.8.5.3"
+     ]
+    ]
+   },
+   "evaluator_only": true
   },
   {
    "name": "10.4 merchant: trap: an earlier purchase with no date",
@@ -1180,7 +1373,8 @@
       "11.8.5.3"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "10.4 merchant: trap: an earlier purchase that was disputed",
@@ -1243,7 +1437,8 @@
       "11.8.5.3"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "10.4 merchant: trap: one matching identifier",
@@ -1299,7 +1494,8 @@
       "11.8.5.3"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "10.4 merchant: trap: neither the device nor the network address",
@@ -1362,7 +1558,8 @@
       "11.8.5.3"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "10.4 merchant: trap: the identifiers are the agent host's",
@@ -1425,7 +1622,8 @@
       "11.8.5.3"
      ]
     ]
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "10.4 cardholder: another rail",
@@ -1443,7 +1641,8 @@
    "want": {
     "state": "does_not_apply",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "10.4 cardholder: payment method not recorded",
@@ -1459,7 +1658,8 @@
    "want": {
     "state": "not_evaluable",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.1 cardholder: another rail",
@@ -1480,7 +1680,8 @@
    "want": {
     "state": "does_not_apply",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.1 cardholder: payment method not recorded",
@@ -1499,7 +1700,8 @@
    "want": {
     "state": "not_evaluable",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.3 cardholder: another rail",
@@ -1522,7 +1724,8 @@
    "want": {
     "state": "does_not_apply",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.3 cardholder: payment method not recorded",
@@ -1543,7 +1746,8 @@
    "want": {
     "state": "not_evaluable",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.6 cardholder: another rail",
@@ -1599,7 +1803,8 @@
    "want": {
     "state": "does_not_apply",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   },
   {
    "name": "13.7 cardholder: payment method not recorded",
@@ -1619,7 +1824,8 @@
    "want": {
     "state": "not_evaluable",
     "missing": []
-   }
+   },
+   "evaluator_only": true
   }
  ]
 }

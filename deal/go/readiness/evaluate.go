@@ -61,6 +61,11 @@ type Identifier struct {
 	Owner string
 }
 
+// identifierKinds are the only kinds that count: a device id or fingerprint
+// (one kind, "device"), the network address, the login and the full delivery
+// address.
+var identifierKinds = []string{kindDevice, kindIPAddress, "account", "address"}
+
 // The identifier kinds one of which the earlier purchases must share.
 const (
 	kindDevice    = "device"
@@ -230,7 +235,7 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 		}
 		kinds := map[string]bool{}
 		for _, id := range p.Identifiers {
-			if id.Matches && id.Owner == OwnerCardholder && id.SeenBy != "" && id.Field != "" {
+			if slices.Contains(identifierKinds, id.Kind) && id.Matches && id.Owner == OwnerCardholder && id.SeenBy != "" && id.Field != "" {
 				kinds[id.Kind] = true
 			}
 		}

@@ -104,7 +104,7 @@
     {
       "id": "r13_3_merchant_matched_description",
       "profile": "outcome",
-      "statement": "The goods matched what was described",
+      "statement": "The goods matched what was described, or were not faulty",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: matched_description, for reason 13.3, merchant side (rule 11.11.4.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -212,7 +212,7 @@
     {
       "id": "r10_4_merchant_authenticated_or_earlier_purchases",
       "profile": "outcome",
-      "statement": "The payment was authenticated, or 2 earlier purchases, 120 to 365 days old, match at least 2 of the cardholder's identifiers",
+      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: authenticated_or_earlier_purchases, for reason 10.4, merchant side (rule 11.8.5.3, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",

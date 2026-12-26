@@ -176,7 +176,7 @@
       "id": "dispute-readiness",
       "version": "0.1.0",
       "scope": "deal",
-      "definition_digest": "ae7ecce3e4ccac6735db10d20c9b331323feb40fe427e088fd0f7fae0c7ec777",
+      "definition_digest": "96d5e7af0ba88b773164bd72d896bdf10743b341b03f2afcf1439e92dcdab5c9",
       "source": "packs/dispute-readiness/pack-source.yaml",
       "compiled": "packs/dispute-readiness/compiled",
       "label": "example"

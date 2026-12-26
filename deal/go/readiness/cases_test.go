@@ -40,6 +40,7 @@ func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
 			Reason string `json:"reason"`
 			Side   string `json:"side"`
 			Facts  Facts  `json:"facts"`
+			Only   bool   `json:"evaluator_only"`
 			Want   struct {
 				State   string            `json:"state"`
 				Missing [][2]string       `json:"missing"`
@@ -66,6 +67,7 @@ func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
 	ready, lacking := map[[2]string]bool{}, map[string]bool{}
 	for _, c := range scripted.Cases {
 		cell := [2]string{c.Reason, c.Side}
+		assert.Equal(t, !fromAFile(c.Facts), c.Only, c.Name)
 		got := Evaluate(pack, c.Facts, c.Reason, c.Side)
 		assert.Equal(t, got, Evaluate(pack, c.Facts, c.Reason, c.Side), c.Name)
 		assert.Equal(t, c.Want.State, got.State, c.Name)
@@ -98,6 +100,35 @@ func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
 		}
 	}
 	noVerdictWords(t, string(data), "the pack")
+}
+
+// fromAFile says whether Read can give these facts: a case it cannot give is
+// marked evaluator_only.
+func fromAFile(f Facts) bool {
+	if f.Authentication != "" || len(f.Earlier) > 0 {
+		return false
+	}
+	for fact, state := range f.Held {
+		switch fact {
+		case "matched_description", "limited_policy_shown", "policy_not_followed", "participation_denied":
+			if state != Unseen {
+				return false
+			}
+		case "item_description", "purchase_description":
+			if state != Absent && state != NotOpened {
+				return false
+			}
+		case "item_not_received", "problem_described", "delivery_proof":
+			if state != Absent {
+				return false
+			}
+		default:
+			if state != Absent && state != Held {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func noVerdictWords(t *testing.T, text, where string) {

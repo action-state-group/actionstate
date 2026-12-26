@@ -62,9 +62,9 @@
       "reason": "13.1",
       "side": "cardholder",
       "rule": "11.11.2.5",
-      "rule_text": "The cardholder says when and how they tried to settle it with the seller, and what came of it",
+      "rule_text": "The cardholder tried to settle it with the seller first; from 23 October 2027 with the date, the contact used and the outcome",
       "get": "A dated message to the seller, the contact used and what the seller answered",
-      "row_digest": "dfea73ddffb0042760b84ab495b63bf7cd948e762320f6311898077051c3ba23"
+      "row_digest": "4397872848f61f11d9565f5abe7196c0ad99f87c365d98bd70c3fff32db663c0"
     },
     {
       "id": "r13_1_merchant_delivery_proof",
@@ -137,9 +137,9 @@
       "reason": "13.3",
       "side": "cardholder",
       "rule": "11.11.4.5",
-      "rule_text": "The cardholder says when and how they tried to settle it with the seller, and what came of it",
+      "rule_text": "The cardholder tried to settle it with the seller first; from 23 October 2027 with the date, the contact used and the outcome",
       "get": "A dated message to the seller, the contact used and what the seller answered",
-      "row_digest": "f8fb5dea8b62dedc6360fa9794fe776e423a83bd97bf205c8f109d175d2f15aa"
+      "row_digest": "4d89ec19fcaeff1e1576049e4430df196cb6c74770e4c81c579cb356d92b44c7"
     },
     {
       "id": "r13_3_cardholder_return_made",
@@ -173,7 +173,7 @@
     },
     {
       "id": "r13_3_merchant_matched_description",
-      "statement": "The goods matched what was described",
+      "statement": "The goods matched what was described, or were not faulty",
       "tier": "recomputed",
       "check": "matched_description",
       "proves": [
@@ -182,9 +182,9 @@
       "reason": "13.3",
       "side": "merchant",
       "rule": "11.11.4.6",
-      "rule_text": "The seller shows it matched the description and was not faulty",
+      "rule_text": "The seller shows it matched the description or was not damaged or faulty",
       "get": "The description shown at purchase and evidence of the goods' condition",
-      "row_digest": "55dd5a20677ad26311f71cbd7a4398749b23e8141b35d3db96cdc87feca67bdb"
+      "row_digest": "5f8df6282667618c069768edf057b13f8b59fc5661de4f4077485ef972c8f031"
     },
     {
       "id": "r13_3_merchant_claim_answered",
@@ -302,9 +302,9 @@
       "reason": "13.7",
       "side": "cardholder",
       "rule": "11.11.8.2",
-      "rule_text": "The cardholder says when and how they tried to settle it with the seller, and what came of it",
+      "rule_text": "The cardholder tried to settle it with the seller first, and cancelling counts as that attempt",
       "get": "A dated message to the seller, the contact used and what the seller answered",
-      "row_digest": "5aa833d3c2c7899927f597b0330216bd9fb616d1d335d21d3c21bbc1bdb06d07"
+      "row_digest": "ef2f52e71c6e7fb484467b47fda30f8f48b03ab09a79cbe7cc6340e9bd6d4f23"
     },
     {
       "id": "r13_7_merchant_limited_policy_shown",
@@ -353,7 +353,7 @@
     },
     {
       "id": "r10_4_merchant_authenticated_or_earlier_purchases",
-      "statement": "The payment was authenticated, or 2 earlier purchases, 120 to 365 days old, match at least 2 of the cardholder's identifiers",
+      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers",
       "tier": "recomputed",
       "check": "authenticated_or_earlier_purchases",
       "proves": [
@@ -362,17 +362,17 @@
       "reason": "10.4",
       "side": "merchant",
       "rule": "11.8.5.3",
-      "rule_text": "Two undisputed earlier purchases, 120 to 365 days old, share the device or network address and one more identifier with this one",
+      "rule_text": "Two undisputed earlier purchases, over 120 and within 365 days of the dispute, share the device or network address and one more identifier",
       "get": "The authentication result, or the two earlier purchases with their identifiers",
       "limits": {
         "min_prior_purchases": 2,
-        "min_age_days": 120,
-        "max_age_days": 365,
+        "min_age_days": 121,
+        "max_age_days": 245,
         "min_matching_identifiers": 2
       },
-      "row_digest": "6ea900669708ca3496171c609512a105fd21d637c38e2da62a016a48a824b05d"
+      "row_digest": "c049ceb4f3e08823b1e9162b854010a08d2317df0387b5ad76103c224b38b258"
     }
   ],
-  "definition_digest": "ae7ecce3e4ccac6735db10d20c9b331323feb40fe427e088fd0f7fae0c7ec777",
+  "definition_digest": "96d5e7af0ba88b773164bd72d896bdf10743b341b03f2afcf1439e92dcdab5c9",
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
 }
