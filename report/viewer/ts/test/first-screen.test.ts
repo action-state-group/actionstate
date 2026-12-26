@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // @vitest-environment jsdom
+import { sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "./helpers/eu-pack.js";
+import {
+  bundleDigest,
+  countersignV1SigningInput,
+  createEd25519Identity,
+} from "@action-state-group/agent-action-capsule";
+import { packifyEu, renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { sealEvidenceBundle, TEST_KEYS } from "./helpers/sealed-bundle.js";
 import {
   renderFirstScreen,
@@ -70,7 +76,7 @@ describe("a rule report's page (actionstate#3307)", () => {
   type Obj = Record<string, unknown>;
   async function page(
     source: (bundle: Obj) => void = () => undefined,
-    sealed: (bundle: Obj) => void = () => undefined,
+    sealed: (bundle: Obj) => unknown = () => undefined,
   ): Promise<HTMLElement> {
     const input = JSON.parse(
       readFileSync(
@@ -80,7 +86,7 @@ describe("a rule report's page (actionstate#3307)", () => {
     ) as Obj;
     source(input);
     const { bundle } = await sealEvidenceBundle(input);
-    sealed(bundle);
+    await sealed(bundle);
     const root = document.createElement("main");
     await renderEvidenceGraph(bundle, root, undefined, {
       verifierHint: "example-verifier check.json",
@@ -147,23 +153,67 @@ describe("a rule report's page (actionstate#3307)", () => {
     (disclosed["agent_input"] as Obj)["x-human-regrades"] = { state };
   };
 
-  it.each(["none", "sampled_none_rated"])(
-    "says it where the Result's re-grade state is %s",
-    async (state) => {
-      expect(said(await page(regrades(state)))).toBe(ALONE);
-    },
-  );
+  /** A countersign/v1 entry over the sealed bundle, by a key that signed no record of it. */
+  async function countersignature(bundle: Obj): Promise<Obj> {
+    const identity = createEd25519Identity(new Uint8Array(32).fill(99));
+    const unsigned = {
+      type: "countersign/v1",
+      signer: { id: "checker", key_id: TEST_KEYS.c },
+      // The digest of the bundle the page is given (the helper re-words it).
+      over: await bundleDigest(packifyEu(bundle).bundle as Obj),
+      statement: {
+        checks: [{ name: "chain consistency", result: "established" }],
+        recomputed_at: "2026-09-15T00:00:00Z",
+        scope: { ledger_id: "sealed-fixture-log", closure_depth: 2 },
+      },
+    };
+    const signature = Buffer.from(
+      sign(null, countersignV1SigningInput(unsigned), identity.privateKey),
+    ).toString("hex");
+    return { ...unsigned, signature };
+  }
+
+  const none = (): void => undefined;
 
   it.each([
     ["a person's re-grade", regrades("rated"), () => undefined],
+    ["an empty countersignature", none, (b: Obj) => [{}]],
     [
-      "a re-grade awaiting its summary",
-      regrades("rated_awaiting_summary"),
-      () => undefined,
+      "a countersignature that does not verify",
+      none,
+      async (b: Obj) => [
+        { ...(await countersignature(b)), signature: "00".repeat(64) },
+      ],
     ],
     [
+      "a countersignature this page cannot check",
+      none,
+      async (b: Obj) => [
+        { ...(await countersignature(b)), type: "countersign/v9" },
+      ],
+    ],
+  ])("still says it of a file with %s", async (_, source, entries) => {
+    const root = await page(source, async (bundle) => {
+      const added = await entries(bundle);
+      if (added !== undefined) bundle["countersignatures"] = added;
+    });
+    expect(said(root)).toBe(ALONE);
+  });
+
+  it("says the keys cannot be told apart where records are signed by two", async () => {
+    const root = await page((input) => {
+      const records = input["records"] as Obj[];
+      records[0]!["key_id"] = TEST_KEYS.a;
+      records[1]!["key_id"] = TEST_KEYS.b;
+    });
+    expect(said(root)).toBe(
+      "These records are signed by 2 keys; this page cannot tell whether they belong to different parties. No outside witness registered them.",
+    );
+  });
+
+  it.each([
+    [
       "a witness receipt",
-      () => undefined,
       (bundle: Obj) => {
         (bundle["checkpoint"] as Obj)["witnesses"] = [
           {
@@ -177,21 +227,13 @@ describe("a rule report's page (actionstate#3307)", () => {
       },
     ],
     [
-      "a countersignature",
-      () => undefined,
-      (bundle: Obj) => {
-        bundle["countersignatures"] = [{}];
+      "a countersignature this page verified",
+      async (bundle: Obj) => {
+        bundle["countersignatures"] = [await countersignature(bundle)];
       },
     ],
-    [
-      "a second signing key",
-      (input: Obj) => {
-        (input["records"] as Obj[])[0]!["key_id"] = TEST_KEYS.b;
-      },
-      () => undefined,
-    ],
-  ])("does not say it of a file with %s", async (_, source, sealed) => {
-    const root = await page(source, sealed);
+  ])("does not say it of a file with %s", async (_, sealed) => {
+    const root = await page(none, sealed);
     expect(root.querySelector(".cv-first")).not.toBeNull();
     expect(said(root)).toBeUndefined();
   });

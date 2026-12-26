@@ -960,18 +960,6 @@ function bundleRecord(
     .find((r) => r["capsule_id"] === capsuleId);
 }
 
-/** Whether the Result says a person re-graded any of it (`none` and `sampled_none_rated` say nobody did). */
-function personRegraded(
-  context: VerifiedBundleContext,
-  result: ResultRoot,
-): boolean {
-  const regrades = resultDocument(context, result)?.["x-human-regrades"];
-  return (
-    regrades !== undefined &&
-    !["none", "sampled_none_rated"].includes(String(object(regrades)["state"]))
-  );
-}
-
 /** A rule report's first-screen model, from the Result and what the page's own checks said. */
 async function ruleReportFirstScreen(
   root: HTMLElement,
@@ -985,8 +973,8 @@ async function ruleReportFirstScreen(
     readonly copy: "private" | "shared";
     readonly notice: string | undefined;
     readonly notes: readonly string[];
-    /** The page found no countersignature and no person's re-grade. */
-    readonly noOtherCheck: boolean;
+    /** The page verified a countersignature by a key that signed no record. */
+    readonly countersigned: boolean;
   },
 ): Promise<FirstScreenModel> {
   const { result, totals } = input;
@@ -1014,16 +1002,21 @@ async function ruleReportFirstScreen(
           : "missing";
     limits.push({ kind, text: firstScreenWord(`limit.witness.${kind}`) });
   }
-  // Said only of a file with no witness receipt and no sign of another party:
-  // no countersignature, no re-grade, and one key over every record (#3440).
+  // Said of a file with no witness receipt and no countersignature this page
+  // verified from another key (#3440). A re-grade is the holder's own member,
+  // and a second key is not known to be a second party, so neither ends it.
   const records = object(input.bundle).records;
-  const signers = new Set(
-    (Array.isArray(records) ? records : []).map((r) => object(r)["key_id"]),
-  );
+  const keys = new Set(
+    (Array.isArray(records) ? records : [])
+      .map((r) => object(r)["key_id"])
+      .filter((key) => typeof key === "string"),
+  ).size;
   const alone =
-    witness === "absent" && input.noOtherCheck && signers.size === 1
-      ? firstScreenWord("alone")
-      : undefined;
+    witness !== "absent" || input.countersigned
+      ? undefined
+      : keys > 1
+        ? firstScreenWord("alone.keys", { n: String(keys) })
+        : firstScreenWord("alone");
   const judged = result.claims.filter((c) => c.tier === "judged");
   if (judged.length > 0)
     limits.push({ kind: "not-run", text: firstScreenWord("limit.judge") });
@@ -1061,11 +1054,14 @@ async function ruleReportFirstScreen(
     check: {
       failed,
       line: failed
-        ? firstScreenWord("check.failed", {
-            failed: totals.failed,
-            passed: totals.passed,
-          })
-        : firstScreenWord("check.passed", { n: totals.passed }),
+        ? firstScreenWord(
+            totals.failed === 1 ? "check.failed.one" : "check.failed",
+            { failed: totals.failed, passed: totals.passed },
+          )
+        : firstScreenWord(
+            totals.passed === 1 ? "check.passed.one" : "check.passed",
+            { n: totals.passed },
+          ),
     },
     seal: input.seal,
   };
@@ -9968,9 +9964,10 @@ async function drawVerifiedContext(
       notes: [strip.unitsNote, strip.sealedNote].filter(
         (note): note is string => note !== undefined,
       ),
-      noOtherCheck:
-        rungStates(root, "11").includes("NOT_PRESENT") &&
-        !personRegraded(context, strip.result),
+      countersigned: stamps.some(
+        (stamp) =>
+          stamp.kind === "resolved" || stamp.kind === "unresolved_signer",
+      ),
     });
     const own = bundleRecord(bundle, strip.result.capsuleId);
     foldBehind(root, renderFirstScreen(root.ownerDocument, model), {
