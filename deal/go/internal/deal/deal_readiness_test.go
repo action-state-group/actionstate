@@ -51,7 +51,7 @@ func TestDisputeReadinessMissingThenReady(t *testing.T) {
 	missing := readinessRun(t, "--deal", h.dealID, "--dispute-readiness", "13.6")
 	assert.True(t, strings.HasPrefix(missing, "Rules: Visa "), missing)
 	for _, want := range []string{"13.6 (the buyer says a refund they are owed was not paid), you are the seller (the rules say merchant): missing",
-		readinessNote, "rule 11.11.7.6, The refund was paid: missing (not in this file). Get: if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add."} {
+		readinessNote, "rule 11.11.7.6, You paid the refund: missing (not in this file). Get: if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add."} {
 		assert.Contains(t, missing, want)
 	}
 	assert.NotContains(t, missing, readinessReadyNote)
@@ -93,7 +93,7 @@ func TestDisputeReadinessMissingThenReady(t *testing.T) {
 	ready := readinessRun(t, "--deal", h.dealID, "--dispute-readiness", "13.6")
 	assert.True(t, before[0] == files()[0] && before[1] == files()[1], "nothing is written to the store or its log")
 	assert.Contains(t, ready, "you are the seller (the rules say merchant): ready\n"+readinessReadyNote+"\n"+readinessNote)
-	assert.Contains(t, ready, "The refund was paid: in your file, as your own record that it settled (reference: "+strings.Repeat("71", 32)+").")
+	assert.Contains(t, ready, "You paid the refund: in your file, as your own record that it settled (reference: "+strings.Repeat("71", 32)+").")
 	for _, r := range readinessReasons {
 		readinessRun(t, "--deal", h.dealID, "--dispute-readiness", r.name)
 	}

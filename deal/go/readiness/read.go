@@ -194,10 +194,12 @@ func legStatus(pair []byte) (status, reference string, err error) {
 
 const statusSettled = "settled"
 
+const referenceGet = "the refund's reference from your payment provider, and record it."
+
 // factsOf is the field table Sherlock accepted (actionstate#3420,
 // issuecomment-8084475558): where it is not plain, a fact is not held.
 func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) Facts {
-	f := Facts{Held: map[string]State{}, Notes: map[string]string{}}
+	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}}
 	// No field says these yet: each is a gap in the format.
 	for _, fact := range []string{"matched_description", "limited_policy_shown", "policy_not_followed", "participation_denied"} {
 		f.Held[fact] = Unseen
@@ -241,16 +243,22 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				f.Held["credit_due"] = Held
 				f.Notes["credit_due"] = "as " + whose(e.role) + " record states"
 				if e.status == statusSettled && !replaced[e.digest] {
-					f.Held["credit_issued"] = Held
-					reference := "with no payment reference"
-					switch e.reference {
-					case "":
-					case referenceNotShown:
-						reference = "with a payment reference that is not repeated here"
+					// A bank finds a credit by its reference: a settled leg
+					// with none is the side's word alone.
+					switch {
+					case e.reference == "" && f.Held["credit_issued"] != Held:
+						f.Notes["credit_issued"] = whose(e.role) + " record says it settled, with no payment reference"
+						f.Gets["credit_issued"] = referenceGet
+					case e.reference == "":
 					default:
-						reference = "(reference: " + e.reference + ")"
+						reference := "(reference: " + e.reference + ")"
+						if e.reference == referenceNotShown {
+							reference = "with a payment reference that is not repeated here"
+						}
+						f.Held["credit_issued"] = Held
+						f.Notes["credit_issued"] = "as " + whose(e.role) + " record that it settled " + reference
+						delete(f.Gets, "credit_issued")
 					}
-					f.Notes["credit_issued"] = "as " + whose(e.role) + " record that it settled " + reference
 				}
 			}
 			if b.Reverses != nil {

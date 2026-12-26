@@ -17,7 +17,7 @@ import (
 )
 
 func sealed(role, digest string, body xdealv1.Body) entry {
-	return entry{rec: xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest: digest, role: role, status: "settled"}
+	return entry{rec: xdealv1.Record{Block: xdealv1.Block{At: "2026-12-01T00:00:00Z"}, Body: body}, digest: digest, role: role, status: "settled", reference: "r0"}
 }
 
 var deliveryRows = []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, Due: xdealv1.Date{At: "2026-12-05T00:00:00Z"}}}
@@ -269,4 +269,32 @@ func TestTheOtherSidesSecondBookIsRead(t *testing.T) {
 		}
 	}
 	assert.Positive(t, moved, "no vector's records state a fact, so this shows nothing")
+}
+
+// A settled refund with no reference is missing, and says how to make it
+// whole; one with a reference, then or later, is held.
+func TestASettledRefundNeedsItsReference(t *testing.T) {
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
+	leg := func(digest, reference string) entry {
+		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}})
+		e.reference = reference
+		return e
+	}
+	bare := factsOf(agreement, nil, []entry{leg("a", "")})
+	assert.Equal(t, Absent, bare.Held["credit_issued"])
+	assert.Equal(t, "your own record says it settled, with no payment reference", bare.Notes["credit_issued"])
+	assert.Equal(t, referenceGet, bare.Gets["credit_issued"])
+	bare.Rails = []string{"card"}
+	pack, err := Embedded()
+	require.NoError(t, err)
+	got := Evaluate(pack, bare, "13.6", "merchant")
+	assert.Equal(t, Missing, got.State)
+	assert.Equal(t, referenceGet, got.Rows[0].Get)
+	assert.Equal(t, bare.Notes["credit_issued"], got.Rows[0].Say)
+	for _, entries := range [][]entry{{leg("a", ""), leg("b", "r1")}, {leg("b", "r1"), leg("a", "")}} {
+		f := factsOf(agreement, nil, entries)
+		assert.Equal(t, Held, f.Held["credit_issued"])
+		assert.Empty(t, f.Gets)
+		assert.Contains(t, f.Notes["credit_issued"], "(reference: r1)")
+	}
 }

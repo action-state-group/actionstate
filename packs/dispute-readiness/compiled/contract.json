@@ -5,7 +5,7 @@
     {
       "id": "r13_1_cardholder_item_not_received",
       "profile": "outcome",
-      "statement": "The file says what did not arrive",
+      "statement": "You say what did not arrive",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: item_not_received, for reason 13.1, cardholder side (rule 11.11.2.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -32,7 +32,7 @@
     {
       "id": "r13_1_cardholder_attempt_to_resolve",
       "profile": "outcome",
-      "statement": "The buyer tried to resolve it with the seller first",
+      "statement": "You tried to resolve it with the seller first",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: attempt_to_resolve, for reason 13.1, cardholder side (rule 11.11.2.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -41,7 +41,7 @@
     {
       "id": "r13_1_merchant_credit_issued",
       "profile": "outcome",
-      "statement": "The seller had already refunded or reversed it",
+      "statement": "You had already refunded or reversed it",
       "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: credit_issued, for reason 13.1, merchant side (rule 11.11.2.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). Part of the answer 'refunded': one whole answer of this reason and side is enough.",
       "forward_verdict": "DETERMINISTIC",
@@ -50,7 +50,7 @@
     {
       "id": "r13_3_merchant_credit_issued",
       "profile": "outcome",
-      "statement": "The seller had already refunded or reversed it",
+      "statement": "You had already refunded or reversed it",
       "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: credit_issued, for reason 13.3, merchant side (rule 11.11.4.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). Part of the answer 'refunded': one whole answer of this reason and side is enough.",
       "forward_verdict": "DETERMINISTIC",
@@ -59,7 +59,7 @@
     {
       "id": "r13_7_merchant_credit_issued",
       "profile": "outcome",
-      "statement": "The seller had already refunded or reversed it",
+      "statement": "You had already refunded or reversed it",
       "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: credit_issued, for reason 13.7, merchant side (rule 11.11.8.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). Part of the answer 'refunded': one whole answer of this reason and side is enough.",
       "forward_verdict": "DETERMINISTIC",
@@ -77,7 +77,7 @@
     {
       "id": "r13_3_cardholder_problem_described",
       "profile": "outcome",
-      "statement": "The file says what was wrong",
+      "statement": "You say what was wrong",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: problem_described, for reason 13.3, cardholder side (rule 11.11.4.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -104,7 +104,7 @@
     {
       "id": "r13_3_cardholder_attempt_to_resolve",
       "profile": "outcome",
-      "statement": "The buyer tried to resolve it with the seller first",
+      "statement": "You tried to resolve it with the seller first",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: attempt_to_resolve, for reason 13.3, cardholder side (rule 11.11.4.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -113,7 +113,7 @@
     {
       "id": "r13_3_cardholder_return_made",
       "profile": "outcome",
-      "statement": "The buyer returned the goods (goods only: the file cannot tell goods from services; an attempted return is not covered)",
+      "statement": "You returned the goods (goods only: the file cannot tell goods from services; an attempted return is not covered)",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: return_made, for reason 13.3, cardholder side (rule 11.11.4.2, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -122,7 +122,7 @@
     {
       "id": "r13_3_cardholder_return_details",
       "profile": "outcome",
-      "statement": "The file says how the return was sent",
+      "statement": "The file says how you sent the return",
       "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: return_details, for reason 13.3, cardholder side (rule 11.11.4.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -131,7 +131,7 @@
     {
       "id": "r13_3_merchant_matched_description",
       "profile": "outcome",
-      "statement": "The goods matched what was described, or were not faulty",
+      "statement": "What you sent matched what was described, or was not faulty",
       "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: matched_description, for reason 13.3, merchant side (rule 11.11.4.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). Part of the answer 'as described': one whole answer of this reason and side is enough.",
       "forward_verdict": "DETERMINISTIC",
@@ -140,7 +140,7 @@
     {
       "id": "r13_3_merchant_claim_answered",
       "profile": "outcome",
-      "statement": "The seller answered the claim",
+      "statement": "You answered the claim",
       "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: claim_answered, for reason 13.3, merchant side (rule 11.11.4.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). Part of the answer 'as described': one whole answer of this reason and side is enough.",
       "forward_verdict": "DETERMINISTIC",
@@ -149,7 +149,7 @@
     {
       "id": "r13_6_cardholder_credit_due",
       "profile": "outcome",
-      "statement": "A record says money is owed back",
+      "statement": "A record says money is owed back to you",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: credit_due, for reason 13.6, cardholder side (rule 11.11.7.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -158,7 +158,7 @@
     {
       "id": "r13_6_merchant_credit_issued",
       "profile": "outcome",
-      "statement": "The refund was paid",
+      "statement": "You paid the refund",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: credit_issued, for reason 13.6, merchant side (rule 11.11.7.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -167,7 +167,7 @@
     {
       "id": "r13_7_cardholder_cancellation_date",
       "profile": "outcome",
-      "statement": "The file says when it was cancelled or returned",
+      "statement": "The file says when you cancelled or returned",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: cancellation_date, for reason 13.7, cardholder side (rule 11.11.8.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -194,7 +194,7 @@
     {
       "id": "r13_7_cardholder_return_details",
       "profile": "outcome",
-      "statement": "The file says how the goods were returned",
+      "statement": "The file says how you returned the goods",
       "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: return_details, for reason 13.7, cardholder side (rule 11.11.8.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -203,7 +203,7 @@
     {
       "id": "r13_7_cardholder_attempt_to_resolve",
       "profile": "outcome",
-      "statement": "The buyer tried to resolve it with the seller first",
+      "statement": "You tried to resolve it with the seller first",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: attempt_to_resolve, for reason 13.7, cardholder side (rule 11.11.8.2, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -212,7 +212,7 @@
     {
       "id": "r13_7_merchant_limited_policy_shown",
       "profile": "outcome",
-      "statement": "The limited return policy was shown before purchase",
+      "statement": "You showed the limited return policy before purchase",
       "tier": "informational",
       "evidence_rule": "Recomputed with no model from the deal's own records: limited_policy_shown, for reason 13.7, merchant side (rule 11.11.8.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026). Part of the answer 'policy shown': one whole answer of this reason and side is enough.",
       "forward_verdict": "DETERMINISTIC",
@@ -230,7 +230,7 @@
     {
       "id": "r10_4_cardholder_participation_denied",
       "profile": "outcome",
-      "statement": "The cardholder denies the purchase",
+      "statement": "You deny the purchase",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: participation_denied, for reason 10.4, cardholder side (rule 11.8.5.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",

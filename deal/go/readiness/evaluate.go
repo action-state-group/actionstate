@@ -33,6 +33,9 @@ type Facts struct {
 	// Notes is what a row says beside its verdict: whose statement a fact is,
 	// what the file holds instead, or how a claim was answered.
 	Notes map[string]string
+	// Gets are what to get for a fact the file is short of in its own way,
+	// by fact name; its note then says how.
+	Gets map[string]string
 	// CancelReached is a cancel request that reached the seller or that the
 	// seller answered.
 	CancelReached bool
@@ -218,9 +221,14 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 			verdict, say = Met, join(SayCancelAttempt, f.Notes["cancellation_date"])
 		}
 		say = join(say, f.Notes[row.Check])
+		get := row.Get
+		if own, ok := f.Gets[row.Check]; ok && verdict != Met {
+			// The file says why it is short, in place of the pack's words.
+			say, get = f.Notes[row.Check], own
+		}
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer}
 		if verdict != Met {
-			r.Get = row.Get
+			r.Get = get
 		}
 		a.Rows = append(a.Rows, r)
 		switch {
