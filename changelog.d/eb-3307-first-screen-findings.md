@@ -3,3 +3,4 @@
 - The first screen names the judge's model once, as reported by the producer, writes "Passed, with limits" beside the pause mark, and calls an absent item "Not in this file".
 - On a phone, a long rule name wraps instead of making the report scroll sideways (#3461).
 - A rule report's "Show records" counts each case's own records and names the set's case list apart; a claim on a page with no conversation view says the conversation is not shown; and, where the records show it, the first screen says each check is one rule on one case.
+- A rule report's first screen says "Passed, with limits" only where the missing outside witness is all that keeps the file incomplete, and "Incomplete" otherwise, by the same test as the full record.
