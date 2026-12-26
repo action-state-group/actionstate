@@ -136,6 +136,25 @@ for (const [page, optIn] of [
     expect(root.textContent).not.toContain("'retail'");
   });
 
+  it(`${page}: a case bundle that leaves the case's payloads out says the value is not here`, async () => {
+    const bundled = (statement?: Obj): Obj => ({
+      record_type: "case_bundle",
+      ...(statement === undefined ? {} : { statement }),
+    });
+    const member = { ...MEMBER, path: "case.domain" };
+    const { root } = await one(member, bundled({ payloads: "none" }));
+    expect(lines(root)).toEqual([ABSENT]);
+    // Anything that does not say so, or a record the claim does not cite, stays unknown.
+    for (const [m, day] of [
+      [member, bundled({ payloads: "selected" })],
+      [member, bundled()],
+      [{ ...member, record: "day-1" }, bundled({ payloads: "none" })],
+      // a path that happens to name a member of the header is still not the case's value
+      [{ ...member, path: "statement.case" }, bundled({ case: "case-1" })],
+    ] as [Obj, Obj][])
+      expect(lines((await one(m, day)).root)).toEqual([UNKNOWN]);
+  });
+
   it(`${page}: anything not proven gets the sentence without a value`, async () => {
     const cases: [Obj, Obj?][] = [
       [{ kind: "unusable_value", field: "domain" }],
@@ -202,6 +221,32 @@ for (const [page, optIn] of [
       expect(lines(root)).toEqual([
         withOriginal
           ? "Could not be checked: the field 'domain' holds 'case', which this check can't use."
+          : ABSENT,
+      ]);
+    }
+  });
+
+  it(`${page}: a capsule whose own payload reads like a case bundle still shows its value`, async () => {
+    for (const withOriginal of [true, false]) {
+      const bundle = source(MEMBER, undefined, undefined, optIn);
+      const { carriedId } = await withCarriedCapsule(
+        bundle,
+        { record_type: "case_bundle", statement: { payloads: "none" } },
+        { withOriginal },
+      );
+      const claim = (
+        ((bundle.disclosures as Obj).result as Obj).agent_input as Obj
+      ).claims as Obj[];
+      claim[2]!.evidence = [{ digest_alg: "SHA-256", digest: carriedId }];
+      claim[2]!["x-not-evaluable"] = {
+        ...MEMBER,
+        record: carriedId,
+        path: "record_type",
+      };
+      const { root } = await draw(bundle);
+      expect(lines(root)).toEqual([
+        withOriginal
+          ? "Could not be checked: the field 'domain' holds 'case_bundle', which this check can't use."
           : ABSENT,
       ]);
     }

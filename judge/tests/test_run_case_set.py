@@ -989,6 +989,23 @@ class NoJudgeSpec(unittest.TestCase):
             self.assertEqual(claim["presentation"]["evidence"], claim["evidence"])
         self.assertEqual({c["requirement_ref"]: c["verdict"] for c in doc["claims"]}["refund_amount_matches_payment_record"], "met")
 
+    def test_an_unusable_value_names_a_record_the_claim_cites(self):
+        text = pathlib.Path(self.spec).read_text()
+        head, rest = text.split("  - id: every_conversation_has_tool_activity\n")
+        before, after = rest.split("assert: ", 1)
+        self.spec = self.dir / "unusable.yaml"
+        self.spec.write_text(head + "  - id: every_conversation_has_tool_activity\n" + before
+                             + 'assert: "domain > 0"\n' + after.split("\n", 1)[1])
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        st = self.load()
+        claim = next(c for c in st["results"][0]["claims"]
+                     if c["requirement_ref"] == "every_conversation_has_tool_activity")
+        member = claim["x-not-evaluable"]
+        self.assertEqual((member["kind"], member["field"], member["path"]), ("unusable_value", "domain", "case.domain"))
+        self.assertIn(member["record"], {e["digest"] for e in claim["evidence"]})
+        self.assertIn(member["record"], set(st["bundles"]))
+
     def test_a_claim_cites_only_the_conversations_it_rests_on(self):
         code, log = self.run_case_set("run")
         self.assertEqual(code, 0, log)
