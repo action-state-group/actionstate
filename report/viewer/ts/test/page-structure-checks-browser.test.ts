@@ -306,6 +306,22 @@ describe.skipIf(executablePath === undefined)(
         expect(ALL_CHECKS.V2!(three)).toEqual(["V2:details at level 3 (C)"]);
       });
 
+      it("V5: the first screen's evidence fold and its print copy are skipped, a value repeated on the open page is not (#3307)", async () => {
+        const value = "capsulectl verify abcdef0123456789abcdef";
+        const trust =
+          '<section data-section="trust"><h2>How you can trust this receipt</h2></section>';
+        const folded = `<details class="cv-first-fold" data-first-fold="evidence"><summary>Evidence</summary><div class="cv-first-receipt">${value}</div></details><div class="cv-first-receipt cv-first-print">${value}</div>`;
+        const skipped = await open(synthetic(`${folded}${trust}`));
+        expect(ALL_CHECKS.V5!(skipped)).toEqual([]);
+        const repeated = await open(
+          synthetic(`${folded}<p>${value}</p>${trust}`),
+        );
+        expect(ALL_CHECKS.V5!(repeated)).toEqual([
+          'V5:tool name "capsulectl" above the trust section',
+          'V5:hex run "abcdef0123456789abcd" above the trust section',
+        ]);
+      });
+
       it("V5: nothing a reader should not see above the trust section", async () => {
         const trust =
           '<section data-section="trust"><h2>How you can trust this receipt</h2>capsulectl verify abcdef0123456789abcdef #12 x-deal-v1</section>';
