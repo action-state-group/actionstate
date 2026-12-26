@@ -49,13 +49,13 @@ Run the one block whose label fits you; Action State's own runs use the
 Latest release (default):
 
 ```bash
-f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
 ```
 
 Built from main (`--main`, needs Go, Node and npm):
 
 ```bash
-f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f" --main
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f" --main
 ```
 
 On a machine that already has `~/outcome-report/evidencebook-skills`, run one
@@ -77,7 +77,7 @@ A checkout made before evidencebook-skills moved into evidencebook still points 
 
 The first two blocks run a script from the `main` branch of this repository;
 read it first at
-<https://github.com/action-state-group/evidencebook/blob/main/examples/quickstart/setup.sh>
+<https://github.com/action-state-group/actionstate/blob/main/examples/quickstart/setup.sh>
 if you want to.
 
 The script checks the tools above, clones this repository into
@@ -103,7 +103,7 @@ release or an older main. The builds' own output (go and npm
 downloads, notices) goes to `build.log` in an `evidencebook-setup.<random>` folder of its own in the temp folder (`$TMPDIR`, or `/tmp`), one folder per run; the set-up names it in one line, and a
 failed step prints its last 40 distinct lines and the log's path. Running it again resolves main again and rebuilds.
 
-**Expect:** the last lines say `Set-up is done at evidencebook <commit>, capsulectl <version> (commit <commit>).`, then the two lines to type next. With `--main` only: an earlier line says `Built from (main, recorded in …/resolved.txt): …`, naming the commits. If it stops with `Set-up stopped: <reason>`, fix what it says and run the same block again: it skips what is already done, and the default set-up installs a newer release when one has been published.
+**Expect:** the last lines say `Set-up is done at actionstate <commit>, capsulectl <version> (commit <commit>).`, then the two lines to type next. With `--main` only: an earlier line says `Built from (main, recorded in …/resolved.txt): …`, naming the commits. If it stops with `Set-up stopped: <reason>`, fix what it says and run the same block again: it skips what is already done, and the default set-up installs a newer release when one has been published.
 
 To set up another commit or branch of this repository instead of `main`, such
 as a pull request's head before it merges, run one of the two blocks below. It
@@ -117,13 +117,13 @@ than what you read.
 Latest release (default):
 
 ```bash
-printf 'commit: ' && read -r commit && f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && QUICKSTART_REF="$commit" /bin/bash "$f"
+printf 'commit: ' && read -r commit && f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && QUICKSTART_REF="$commit" /bin/bash "$f"
 ```
 
 Built from main (`--main`, needs Go, Node and npm):
 
 ```bash
-printf 'commit: ' && read -r commit && f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && QUICKSTART_REF="$commit" /bin/bash "$f" --main
+printf 'commit: ' && read -r commit && f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o "$f" && QUICKSTART_REF="$commit" /bin/bash "$f" --main
 ```
 
 Give the same commit on every later run of the set-up too: a run without it
@@ -279,7 +279,7 @@ input tokens in all. Jev's
 price per token is not published (OpenRouter lists `typesafe/jev-router` with a
 variable price), so no dollar figure is stated here, and `run_case_set.py`
 does not record what each call cost: read the spend from your Jev or OpenRouter
-account. For scale, with the mock judge and the `--jobs 8` of steps 8 and 9, one run each on one Mac (Apple M5 Pro, capsulectl v0.1.10): judging the 50 conversations took 40 seconds for the airline pack and 76 seconds for the EU pack (measured on an earlier run of the same 50 conversations). One conversation at a time, the EU report once took about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). A real judge adds its own time for each call: with a live judge, or with `--jobs 1`, plan on minutes to tens of minutes for the EU report. Do not start a real run before you have accepted its cost.
+account. For scale, with the mock judge and the `--jobs 8` of steps 8 and 9, one run each on one Mac (Apple M5 Pro): judging the 50 conversations took 40 seconds for the airline pack and 76 seconds for the EU pack (measured on an earlier run of the same 50 conversations). One conversation at a time, the EU report once took about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). A real judge adds its own time for each call: with a live judge, or with `--jobs 1`, plan on minutes to tens of minutes for the EU report. Do not start a real run before you have accepted its cost.
 
 ## 6. Set up a book
 
@@ -337,7 +337,7 @@ writes the rows, `capsulectl book backfill run --case-books` imports them in
 one pass, and each conversation becomes a **case book** (one book per source
 case, here one per support conversation) with `provenance_mode` `backfilled`,
 and the evidence states that they were imported; the page's proofs say so
-("Every case holds records the holder marks as added later from older logs, not recorded as they happened.", as capsule-viewer go/v0.40.0 words it; later releases may word it differently).
+("Every case holds records the holder marks as added later from older logs, not recorded as they happened.", or in words close to these).
 A real producer seals its own agent
 interactions here instead.
 
@@ -400,11 +400,7 @@ does not come from the bundle. `--payloads selected` seals each conversation's
 text into its case bundle, so the sealed bundle carries the conversation
 text; the default, `--payloads none`, withholds the text by digest. The
 airline report uses `selected`. Its bundle, with the text
-of 50 conversations, is about 9 MiB, over the old 8 MiB limit; it needs a
-`capsulectl` that carries the raised limit (64 MiB,
-[evidencebook#1224](https://github.com/action-state-group/evidencebook/issues/1224)),
-which every `capsulectl` built from evidencebook#1225 on has; an older
-release refuses it. The mock backend needs no key and makes no
+of 50 conversations, is about 9 MiB. The mock backend needs no key and makes no
 network call. These commands are the same for the default set-up and `--main`.
 All 50 conversations, over the one day they were recorded:
 
@@ -698,8 +694,7 @@ python3 judge/run_case_set.py --profile tau2 \
   --from 2025-06-05 --to 2025-06-05 --seal --out ./eu-report --jobs 8 "${judge_args[@]}"
 ```
 
-The report's bundle is about 11.7 MiB, over the old 8 MiB limit, so it needs a
-`capsulectl` built from evidencebook#1225 on, as the airline report does.
+The report's bundle is about 11.7 MiB.
 
 ### The rater re-grades a sample
 
@@ -860,8 +855,8 @@ Verdicts and counts always come from the signed claims.
 - **The record counts.** The footnote on records counts the sealed records the
   bundle carries and says how many this copy shows ("This copy shows X of these
   records. The other Y are included sealed, with nothing of them shown"). The
-  numbers depend on the records your run sealed: one run on capsulectl v0.1.15
-  with viewer go/v0.37.0 read 108 carried and 105 shown, so expect numbers of that
+  numbers depend on the records your run sealed: one run
+  read 108 carried and 105 shown, so expect numbers of that
   size, not those digits. The pack card states the period ("Selection
   period" 2025-06-05).
 - **Conversation text.** The airline report is sealed with
