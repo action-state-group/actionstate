@@ -126,6 +126,8 @@ func TestOnceAQueueBuildsOnce(t *testing.T) {
 		data, err := os.ReadFile(path)
 		require.NoError(t, err)
 		require.Equal(t, "program", string(data))
+		// Changed in place, as a tampering test would: the next process's program must not change with it.
+		require.NoError(t, os.WriteFile(path, []byte("changed"), 0o700))
 	}
 	require.Equal(t, 1, builds)
 
