@@ -860,7 +860,10 @@ pub fn match_ask(a: &SharedAsk) -> AskMatch {
 /// ask; a record whose signature checks stands before one whose signature
 /// does not, then the earliest by its time (`at[i]` is `asks[i]`'s).
 pub fn distinct_asks(asks: &[AskBody], at: &[String]) -> Vec<usize> {
-    let mut best: BTreeMap<(String, String, String), (usize, bool, Option<i64>)> = BTreeMap::new();
+    // Key id, role and request digest; index, whether signed, record time.
+    type Asker = (String, String, String);
+    type Standing = (usize, bool, Option<i64>);
+    let mut best: BTreeMap<Asker, Standing> = BTreeMap::new();
     for (i, a) in asks.iter().enumerate() {
         let p = a.asker.clone().unwrap_or_default();
         let signed = signed_by(&p.key_id, &a.signature, &a.request.digest);
