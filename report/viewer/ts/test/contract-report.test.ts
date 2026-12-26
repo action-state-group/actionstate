@@ -198,6 +198,8 @@ it("the two default packs are aac.wording-pack/v0, one per grouping, and share e
   // (capsule-viewer#801, Sherlock2's review): the only shared keys worded
   // apart.
   const byGrouping = new Set([
+    // Only the groups page defines "met", so only it can point there (#3444).
+    "spot.gap.when",
     "viewset.all",
     "viewset.obligation",
     "viewset.obligation.pick",
@@ -328,6 +330,9 @@ it("every locked line is a default entry, and every default line that states wha
     "groups.verdict.not_evaluable.unjudged",
     "groups.verdict.not_evaluable.withheld",
     "groups.verdict.unsupported",
+    // The legend's names for its sources, not an account of a check (#3441).
+    "legend.src.core",
+    "legend.src.core.is",
     "lines.headline.undecided.one",
     "lines.headline.undecided.other",
     "lines.line.undecided",
