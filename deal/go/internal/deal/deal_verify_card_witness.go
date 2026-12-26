@@ -420,10 +420,9 @@ func publicAddressOnly(_, address string, _ syscall.RawConn) error {
 	return nil
 }
 
-// shopRecordKeys are the Ed25519 record keys the shop at domain publishes, as
-// lowercase hex: the keys[] entries its evidence_link config's record_kids
-// name. An error says why none could be read.
-func shopRecordKeys(ctx context.Context, domain string) ([]string, error) {
+// shopProfileBytes is the business profile the shop at domain publishes, as
+// read. An error says why none could be read.
+func shopProfileBytes(ctx context.Context, domain string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+domain+shopProfilePath, nil)
 	if err != nil {
 		return nil, errors.New("the shop's website " + domain + " cannot be asked for its keys")
@@ -440,6 +439,17 @@ func shopRecordKeys(ctx context.Context, domain string) ([]string, error) {
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, shopProfileLimit+1))
 	if err != nil || len(raw) > shopProfileLimit {
 		return nil, errors.New("the profile at " + domain + shopProfilePath + " could not be read")
+	}
+	return raw, nil
+}
+
+// shopRecordKeys are the Ed25519 record keys the shop at domain publishes, as
+// lowercase hex: the keys[] entries its evidence_link config's record_kids
+// name. An error says why none could be read.
+func shopRecordKeys(ctx context.Context, domain string) ([]string, error) {
+	raw, err := shopProfileBytes(ctx, domain)
+	if err != nil {
+		return nil, err
 	}
 	var profile struct {
 		UCP struct {
