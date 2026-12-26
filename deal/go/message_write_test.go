@@ -57,3 +57,15 @@ func TestSealInBookRefusesTheNewAgreementMembers(t *testing.T) {
 	_, err := seller.store.SealInBook(t.Context(), dealID, BookRecord{Body: xdealv1.AgreeBody{JournalPin: &xdealv1.JournalPin{Root: strings.Repeat("a", 64)}}})
 	assert.Contains(t, inputReason(t, err), "not written by this release")
 }
+
+// Validate holds the record, so a body given by pointer is checked again
+// after it.
+func TestSealInBookChecksTheBodyAfterValidate(t *testing.T) {
+	_, seller, dealID := agreedFull(t)
+	agree := &xdealv1.AgreeBody{Kind: xdealv1.KindAgreement}
+	_, err := seller.store.SealInBook(t.Context(), dealID, BookRecord{Body: agree, Validate: func(xdealv1.Record) error {
+		agree.JournalPin = &xdealv1.JournalPin{Root: strings.Repeat("a", 64)}
+		return nil
+	}})
+	assert.Contains(t, inputReason(t, err), "not written by this release")
+}
