@@ -153,8 +153,8 @@
       "side": "cardholder",
       "rule": "11.11.4.2",
       "rule_text": "Before the dispute the cardholder returns the goods",
-      "get": "A dated record of the return",
-      "row_digest": "991a4498d56596731b97f7bdee9b22c3e1aab19e8874426b2f3eb0613bcbfcb4"
+      "get": "A dated record of the return of the goods (this version covers goods only; for a service the rule asks for a cancellation)",
+      "row_digest": "e3dccc36e2d658b1e6f3b9f6d35cf4c09990def5864bb1b27240826770c0db3b"
     },
     {
       "id": "r13_3_cardholder_return_details",
@@ -373,6 +373,6 @@
       "row_digest": "2f8c5e3eb69d448295aaf3f849875162f14be9125d207866e23d2e4484460c49"
     }
   ],
-  "definition_digest": "c117cf801bc686a2458544024768ddf9c101bf08fd219cfc9458ceb6b52ec5a4",
+  "definition_digest": "a8afd6d6992e1b1974dc209290a0a0a9b5db67ff6560ff0f780db61adabc78d1",
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
 }

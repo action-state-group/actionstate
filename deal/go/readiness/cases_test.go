@@ -150,3 +150,25 @@ func noVerdictWords(t *testing.T, text, where string) {
 		assert.NotContains(t, strings.ToLower(text), word, where)
 	}
 }
+
+// No record says whether a sale was goods or a service (actionstate#3420), so
+// a service, which has no return to hold, reads missing and its line says why.
+func TestAServiceDealReadsMissingAndSaysTheVersionCoversGoodsOnly(t *testing.T) {
+	data, err := os.ReadFile("../../../packs/dispute-readiness/compiled/compiled.json")
+	require.NoError(t, err)
+	pack, err := Load(data)
+	require.NoError(t, err)
+	service := Facts{Rails: []string{"card"}, CancelReached: true, Held: map[string]State{
+		"problem_described": Held, "date_received": Held, "item_description": Held, "cancellation_date": Held}}
+	got := Evaluate(pack, service, "13.3", "cardholder")
+	assert.Equal(t, Missing, got.State)
+	said := false
+	for _, row := range got.Rows {
+		if row.Verdict == Met {
+			continue
+		}
+		said = true
+		assert.Contains(t, row.Get, "this version covers goods only; for a service the rule asks for a cancellation")
+	}
+	assert.True(t, said)
+}
