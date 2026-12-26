@@ -252,10 +252,12 @@ fn decode_input(raw: &Value) -> Inputs {
                     let c = object(c, &["against", "of"], "card.disputes.decided");
                     Decided { against: int(c, "against"), of: int(c, "of") }
                 }),
-                raised: null_or(d, "raised").map(|c| {
+                // json.go wireRaised: a tally with a count absent or negative is no tally.
+                raised: null_or(d, "raised").and_then(|c| {
                     let keys = ["of", "open", "for", "against", "split", "no_finding", "withdrawn"];
                     let c = object(c, &keys, "card.disputes.raised");
-                    Raised {
+                    let whole = keys.iter().all(|k| c.contains_key(*k) && int(c, k) >= 0);
+                    whole.then(|| Raised {
                         of: int(c, "of"),
                         open: int(c, "open"),
                         for_holder: int(c, "for"),
@@ -263,7 +265,7 @@ fn decode_input(raw: &Value) -> Inputs {
                         split: int(c, "split"),
                         no_finding: int(c, "no_finding"),
                         withdrawn: int(c, "withdrawn"),
-                    }
+                    })
                 }),
             }
         }),

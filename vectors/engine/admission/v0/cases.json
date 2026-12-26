@@ -7923,6 +7923,42 @@
     "tier": "T0",
     "block_sha256": "dffc862628f0d87ed32e48eff414f518812b18507149b9dc3bef8369248be51e"
    }
+  },
+  {
+   "case": "rc-partial-raised-tally-limits",
+   "pack": "packs/raised-claims.json",
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 0,
+       "open": 0,
+       "for": 0,
+       "against": 0,
+       "split": 0,
+       "no_finding": 0
+      }
+     }
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "12911656d97defc4d4a13ce60cde86450c2264573e2edcb8462f3416a389fe69"
+   }
   }
  ]
 }
