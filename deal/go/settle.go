@@ -357,7 +357,7 @@ func checkPaymentRef(raw json.RawMessage, emptyOrder, payee bool) (map[string]an
 	} else {
 		t, ok := settlement.PaymentRefTypes[typ]
 		if !ok {
-			return bad("type " + typ + " is neither a registered payment_ref type, " + xdealv1.MerchantOrderType + " nor " + xdealv1.CashType)
+			return bad("type " + typ + " is neither a registered payment_ref type nor " + xdealv1.MerchantOrderType + " (a receipt may also name " + xdealv1.CashType + ")")
 		}
 		for _, q := range t.Qualifiers {
 			if v, ok := text(q); !ok || v == "" {
