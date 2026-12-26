@@ -155,3 +155,92 @@ describe("the share command names who the copy is for", () => {
     expect(seen).toBeGreaterThan(0);
   });
 });
+
+// The holder's own words (actionstate#3405) reach the page on the holder's own copy. The page only lets them through:
+// capsulectl's check reads them, the page reads nothing and draws nothing.
+describe("book.words on a v1 copy", () => {
+  const SAID = "up to sixty dollars, and no more";
+  const WORDS_MEMBER = {
+    checkpoints: [{ log_id: SAID }],
+    lines: [{ openings: [{ member: "verbatim_commitment", text: SAID }] }],
+  };
+  const withWords = (name: string, words: unknown): Obj => {
+    const f = FIXTURES.find((x) => x.name === name);
+    if (f === undefined) throw new Error(`no fixture ${name}`);
+    const bundle = structuredClone(f.bundle()) as Obj;
+    bundle["extensions"]["x-deal-v1"]["book"]["words"] = words;
+    return bundle;
+  };
+  const model = async (bundle: Obj): Promise<Obj> =>
+    core
+      .createModule("deal", {
+        verification: () => ({
+          verifier: "test",
+          outcome: "verified",
+          checks: [],
+        }),
+        assurance: () => ({
+          bundle_digest: "ab".repeat(32),
+          witnesses: "withheld",
+          countersignatures: [],
+          report_checked: "pass",
+        }),
+      })
+      .buildModel({
+        bundle,
+        records: (bundle["records"] as Obj[]).map((r) => r["capsule_id"]),
+        resolvedDisclosures: new Map(),
+        root: null,
+        completeness: { memberships: {} },
+      });
+
+  it("lets the holder's own copy through and draws nothing from them", async () => {
+    const m = await model(withWords("keep-copy", WORDS_MEMBER));
+    expect(m["report"]["audience"]).toBe("keep");
+    const host = {
+      L0: document.createElement("div"),
+      L1: document.createElement("div"),
+      L2: document.createElement("div"),
+      depth: "L2",
+    };
+    core
+      .createModule("deal", {
+        verification: () => ({
+          verifier: "test",
+          outcome: "verified",
+          checks: [],
+        }),
+        assurance: () => ({
+          bundle_digest: "ab".repeat(32),
+          witnesses: "withheld",
+          countersignatures: [],
+          report_checked: "pass",
+        }),
+      })
+      .render(m, host);
+    const drawn = `${host.L0.textContent}${host.L1.textContent}${host.L2.textContent}`;
+    expect(drawn).not.toBe("");
+    expect(drawn).not.toContain(SAID);
+  });
+
+  it.each(["counterparty-copy", "view-model/adjudicator-copy"])(
+    "refuses them on a copy that is not the holder's own: %s",
+    async (name) => {
+      await expect(model(withWords(name, WORDS_MEMBER))).rejects.toThrow(
+        "carries words on a copy that is not the holder's own",
+      );
+    },
+  );
+
+  it.each([
+    ["not an object", "words"],
+    ["no lines", { checkpoints: [{}] }],
+    ["no checkpoint", { checkpoints: [], lines: [{}] }],
+    ["an empty list of lines", { checkpoints: [{}], lines: [] }],
+    ["another member", { checkpoints: [{}], lines: [{}], checked: true }],
+  ])("refuses words that are %s", async (_name, words) => {
+    await expect(model(withWords("keep-copy", words))).rejects.toThrow(
+      "words is not {checkpoints, lines}",
+    );
+  });
+});
