@@ -238,6 +238,8 @@ export const OUTCOME_REPORT_CSS =
 .oi .sec{margin:0 auto 16px;padding:32px var(--inset);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
 .oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 @media (min-width:821px){.oi table.rules th{white-space:nowrap}}
+/* The assurance words would else widen their column and squeeze the rationale a line taller (#3307). */
+@media (min-width:601px){.oi table.crit.pft td.asc{width:14%}}
 @media screen and (max-width:600px){
 .oi table.lines th,.oi table.lines td{padding-left:4px;padding-right:4px}
 .oi .tscroll > table.crit.pft{display:block}

@@ -1609,7 +1609,7 @@ function conversationProofs(
     if (criterion.claim === undefined) tr.append(el("td", "muted", "–"));
     else {
       const [, text, data] = assuranceRow(criterion.claim, w);
-      const cell = element("td", text);
+      const cell = el("td", "asc", text);
       for (const [key, value] of Object.entries(data))
         cell.dataset[key] = value;
       const mark = withheldMark(criterion.claim, w);
