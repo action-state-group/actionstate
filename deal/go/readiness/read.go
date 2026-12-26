@@ -209,6 +209,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			if buyer && b.CancelRequest {
 				f.Held["cancellation_date"] = Held
 				cancels[e.digest] = true
+				if b.ReachedBy != "" {
+					f.CancelReached = true
+				}
 			}
 			if buyer && b.Names == nil && b.ReachedBy != "" && slices.ContainsFunc(b.Statements, notMet) {
 				claims[e.digest] = true
@@ -238,6 +241,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				}
 				f.Notes["attempt_to_resolve"] = "the seller answered: " + strings.Join(values, ", ")
 			}
+		}
+		if ref := b.Names.CancelRequest; ref != nil && cancels[ref.Digest] {
+			f.CancelReached = true
 		}
 		// A refund chosen as a remedy is not read: a remedy is an id the
 		// offer names freely, so it does not say "refund".

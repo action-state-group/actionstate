@@ -38,7 +38,7 @@
     },
     {
       "id": "r13_1_cardholder_purchase_description",
-      "statement": "The file says what was bought",
+      "statement": "The file says what was bought (the card record may already carry one, which this file cannot know)",
       "tier": "recomputed",
       "check": "purchase_description",
       "proves": [
@@ -49,7 +49,7 @@
       "rule": "11.11.2.5",
       "rule_text": "The bank describes what was bought beyond what the card statement shows",
       "get": "A description of the goods or service bought",
-      "row_digest": "8c6063329f3f76d04db729d529f0a6b8f718104785c1f11ee464a221a4234353"
+      "row_digest": "32a846ec04e7eed26d5d1d19d96d1aa1bddd82abb411da4b1ef81817269ea96b"
     },
     {
       "id": "r13_1_cardholder_attempt_to_resolve",
@@ -143,7 +143,7 @@
     },
     {
       "id": "r13_3_cardholder_return_made",
-      "statement": "The buyer returned the goods or cancelled the service, or tried to",
+      "statement": "The buyer returned the goods (goods only: the file cannot tell goods from services; an attempted return is not covered)",
       "tier": "recomputed",
       "check": "return_made",
       "proves": [
@@ -152,9 +152,9 @@
       "reason": "13.3",
       "side": "cardholder",
       "rule": "11.11.4.2",
-      "rule_text": "Before the dispute the cardholder returns or tries to return the goods, or cancels the service",
-      "get": "A dated record of the return, the attempted return or the cancellation",
-      "row_digest": "10bbb8d3c6d32f031383210e92f8c34af2d64139ac46c299492960958f8fa9d5"
+      "rule_text": "Before the dispute the cardholder returns the goods",
+      "get": "A dated record of the return",
+      "row_digest": "991a4498d56596731b97f7bdee9b22c3e1aab19e8874426b2f3eb0613bcbfcb4"
     },
     {
       "id": "r13_3_cardholder_return_details",
@@ -167,9 +167,9 @@
       "reason": "13.3",
       "side": "cardholder",
       "rule": "11.11.4.5",
-      "rule_text": "For returned goods the bank gives the carrier and tracking number where there are any",
+      "rule_text": "For returned goods the bank gives the carrier and tracking number where there are any, and is not refused without them",
       "get": "The carrier and the tracking number of the return",
-      "row_digest": "cd749f002f4a5d4cfc7f06cc26d713ad7e090f6fcd2178e579a01a7f1c283f68"
+      "row_digest": "5bda6768dc06039e90de41c1ccf04b25d9750d7814225613198ece43b53ec96e"
     },
     {
       "id": "r13_3_merchant_matched_description",
@@ -248,7 +248,7 @@
     },
     {
       "id": "r13_7_cardholder_purchase_description",
-      "statement": "The file says what was bought",
+      "statement": "The file says what was bought (the card record may already carry one, which this file cannot know)",
       "tier": "recomputed",
       "check": "purchase_description",
       "proves": [
@@ -259,7 +259,7 @@
       "rule": "11.11.8.5",
       "rule_text": "The bank describes what was bought beyond what the card statement shows",
       "get": "A description of the goods or service bought",
-      "row_digest": "698c9c73a04f1ff6fa3f6bca3087f4da5b491866f0b9c1e68d7630578fc5d732"
+      "row_digest": "cb40d8e956ced2bf43a0069a01087aee605377f96e08f29c4e800699fc1a877d"
     },
     {
       "id": "r13_7_cardholder_date_received",
@@ -288,8 +288,8 @@
       "side": "cardholder",
       "rule": "11.11.8.5",
       "rule_text": "For goods sent back the bank gives the carrier and tracking number",
-      "get": "If goods were sent back, the carrier and the tracking number",
-      "row_digest": "f955eeaf54cecaf157a4d81524e1b026ef21f1b0795a1222636af720020b024a"
+      "get": "The carrier and the tracking number of the return",
+      "row_digest": "5c0871979cc3963802003060042e8a9311fbe09c0d75fb673cd48f5ab01dc032"
     },
     {
       "id": "r13_7_cardholder_attempt_to_resolve",
@@ -353,7 +353,7 @@
     },
     {
       "id": "r10_4_merchant_authenticated_or_earlier_purchases",
-      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers",
+      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers (the rule counts from the dispute's date, which the file does not hold, so some purchases it accepts read as outside; the file holds the payment's date, not the network's processing date)",
       "tier": "recomputed",
       "check": "authenticated_or_earlier_purchases",
       "proves": [
@@ -370,9 +370,9 @@
         "max_age_days": 245,
         "min_matching_identifiers": 2
       },
-      "row_digest": "c049ceb4f3e08823b1e9162b854010a08d2317df0387b5ad76103c224b38b258"
+      "row_digest": "f5d11b73716f5b05f13d926e2e063e2e9807577a78d13c4ae8efe882263fb28f"
     }
   ],
-  "definition_digest": "96d5e7af0ba88b773164bd72d896bdf10743b341b03f2afcf1439e92dcdab5c9",
+  "definition_digest": "81ee8839621070af248f4c74a71a0bf66a081e2ed597ce69105d60aca068df48",
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
 }

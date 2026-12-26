@@ -2,7 +2,7 @@
   "kind": "receipt-obligations/v0",
   "pack_id": "dispute-readiness",
   "pack_version": "0.1.0",
-  "definition_digest": "96d5e7af0ba88b773164bd72d896bdf10743b341b03f2afcf1439e92dcdab5c9",
+  "definition_digest": "81ee8839621070af248f4c74a71a0bf66a081e2ed597ce69105d60aca068df48",
   "obligations": [
     {
       "id": "r13_1_cardholder_item_not_received",
@@ -25,7 +25,7 @@
     {
       "id": "r13_1_cardholder_purchase_description",
       "profile": "outcome",
-      "statement": "The file says what was bought",
+      "statement": "The file says what was bought (the card record may already carry one, which this file cannot know)",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: purchase_description, for reason 13.1, cardholder side (rule 11.11.2.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -88,7 +88,7 @@
     {
       "id": "r13_3_cardholder_return_made",
       "profile": "outcome",
-      "statement": "The buyer returned the goods or cancelled the service, or tried to",
+      "statement": "The buyer returned the goods (goods only: the file cannot tell goods from services; an attempted return is not covered)",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: return_made, for reason 13.3, cardholder side (rule 11.11.4.2, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -151,7 +151,7 @@
     {
       "id": "r13_7_cardholder_purchase_description",
       "profile": "outcome",
-      "statement": "The file says what was bought",
+      "statement": "The file says what was bought (the card record may already carry one, which this file cannot know)",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: purchase_description, for reason 13.7, cardholder side (rule 11.11.8.5, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",
@@ -214,7 +214,7 @@
     {
       "id": "r10_4_merchant_authenticated_or_earlier_purchases",
       "profile": "outcome",
-      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers",
+      "statement": "The payment was authenticated, or 2 earlier purchases, 121 to 245 days before this one, match at least 2 of the cardholder's identifiers (the rule counts from the dispute's date, which the file does not hold, so some purchases it accepts read as outside; the file holds the payment's date, not the network's processing date)",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: authenticated_or_earlier_purchases, for reason 10.4, merchant side (rule 11.8.5.3, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",

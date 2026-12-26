@@ -33,6 +33,9 @@ type Facts struct {
 	// Notes is what a row says beside its verdict: whose statement a fact is,
 	// what the file holds instead, or how a claim was answered.
 	Notes map[string]string
+	// CancelReached is a cancel request that reached the seller or that the
+	// seller answered.
+	CancelReached bool
 	// PaidAt is when the disputed payment was made; zero when unknown.
 	PaidAt time.Time
 	// Authentication is the cardholder authentication result the flow gave
@@ -121,6 +124,18 @@ type RowAnswer struct {
 	Rule      string `json:"rule"`
 }
 
+// The cancellation counts as the attempt to resolve under these two reasons
+// only; the others need a claim or a dispute.
+var cancelIsAttempt = []string{"13.3", "13.7"}
+
+const (
+	checkAttempt       = "attempt_to_resolve"
+	checkReturnDetails = "return_details"
+	factReturnMade     = "return_made"
+	// SayCancelAttempt is the attempt row met by a cancellation.
+	SayCancelAttempt = "the cancellation counts as the attempt"
+)
+
 // The card gate: `card` is a word the pack reads on a settle record's rail,
 // not a profile value. Another rail named here is not a card payment; any
 // other word, `simulated` among them, says nothing about the method.
@@ -179,7 +194,16 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 	}
 	a.State = Ready
 	for _, row := range rows {
+		// The carrier and tracking are asked only of a return that was sent,
+		// and their absence never makes the reason missing.
+		optional := row.Check == checkReturnDetails
+		if optional && f.Held[factReturnMade] != Held {
+			continue
+		}
 		verdict, say := answerRow(row, f)
+		if verdict != Met && row.Check == checkAttempt && f.CancelReached && slices.Contains(cancelIsAttempt, reason) {
+			verdict, say = Met, SayCancelAttempt
+		}
 		say = join(say, f.Notes[row.Check])
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule}
 		if verdict != Met {
@@ -187,6 +211,7 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		}
 		a.Rows = append(a.Rows, r)
 		switch {
+		case optional:
 		case verdict == NotMet:
 			a.State = Missing
 		case verdict != Met && a.State == Ready:

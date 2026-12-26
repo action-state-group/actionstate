@@ -89,6 +89,12 @@ func TestTheShippedPackAnswersEveryScriptedDeal(t *testing.T) {
 		if len(missing) == 1 {
 			lacking[c.Reason+c.Side+missing[0][0]] = true
 		}
+		// An optional row is listed as not given while the reason stays ready.
+		for _, m := range missing {
+			if got.State == Ready {
+				assert.Equal(t, checkReturnDetails, m[0], c.Name)
+			}
+		}
 		out, err := json.Marshal(got)
 		require.NoError(t, err)
 		noVerdictWords(t, string(out), c.Name)

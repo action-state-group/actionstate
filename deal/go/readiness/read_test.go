@@ -44,6 +44,7 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 		assert.Equal(t, Held, f.Held[fact], fact)
 	}
 	assert.Equal(t, []string{"card"}, f.Rails, "a refund leg's rail is not the payment's")
+	assert.True(t, f.CancelReached, "the seller answered the cancel request")
 	assert.Equal(t, Absent, f.Held["delivery_proof"])
 	assert.Equal(t, "the seller states carrier Post and tracking T1; not confirmed by the carrier", f.Notes["delivery_proof"])
 	assert.Equal(t, "as the buyer states it: carrier Post and tracking R1", f.Notes["return_details"])
@@ -75,6 +76,9 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 	})
 	assert.Equal(t, Absent, f.Held["attempt_to_resolve"])
 	assert.Equal(t, Absent, f.Held["credit_due"], "an answer to a request the file does not hold")
+	assert.False(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})}).CancelReached,
+		"a request with no sign it reached the seller")
+	assert.True(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true, ReachedBy: "email"})}).CancelReached)
 	f = factsOf(&xdealv1.AgreeBody{}, nil, []entry{
 		sealed(buyer, "claim", &xdealv1.DisputeBody{Kind: "dispute", ReachedBy: "deal_channel"}),
 	})

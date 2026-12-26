@@ -24,6 +24,33 @@
    "evaluator_only": true
   },
   {
+   "name": "13.1 cardholder: trap: a cancellation is not the attempt under this reason",
+   "reason": "13.1",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "item_not_received": 1,
+     "expected_date_or_address": 1,
+     "purchase_description": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "CancelReached": true
+   },
+   "want": {
+    "state": "missing",
+    "missing": [
+     [
+      "attempt_to_resolve",
+      "11.11.2.5"
+     ]
+    ]
+   },
+   "evaluator_only": true
+  },
+  {
    "name": "13.1 cardholder: missing item_not_received",
    "reason": "13.1",
    "side": "cardholder",
@@ -225,6 +252,30 @@
    "evaluator_only": true
   },
   {
+   "name": "13.3 cardholder: a cancellation that reached the seller is the attempt",
+   "reason": "13.3",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "problem_described": 1,
+     "date_received": 1,
+     "item_description": 1,
+     "return_made": 1,
+     "return_details": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "CancelReached": true
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
    "name": "13.3 cardholder: missing problem_described",
    "reason": "13.3",
    "side": "cardholder",
@@ -365,7 +416,7 @@
    "evaluator_only": true
   },
   {
-   "name": "13.3 cardholder: missing return_details",
+   "name": "13.3 cardholder: ready without carrier and tracking",
    "reason": "13.3",
    "side": "cardholder",
    "facts": {
@@ -382,7 +433,7 @@
     "PaidAt": "2026-12-01T00:00:00Z"
    },
    "want": {
-    "state": "missing",
+    "state": "ready",
     "missing": [
      [
       "return_details",
@@ -586,9 +637,56 @@
      "purchase_description": 1,
      "date_received": 1,
      "return_details": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 cardholder: no return was sent, so carrier and tracking are not asked",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "date_received": 1,
      "attempt_to_resolve": 1
     },
     "PaidAt": "2026-12-01T00:00:00Z"
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
+   "name": "13.7 cardholder: a cancellation that reached the seller is the attempt",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "date_received": 1,
+     "return_details": 1,
+     "return_made": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "CancelReached": true
    },
    "want": {
     "state": "ready",
@@ -608,7 +706,8 @@
      "purchase_description": 1,
      "date_received": 1,
      "return_details": 1,
-     "attempt_to_resolve": 1
+     "attempt_to_resolve": 1,
+     "return_made": 1
     },
     "PaidAt": "2026-12-01T00:00:00Z"
    },
@@ -635,7 +734,8 @@
      "cancellation_date": 1,
      "date_received": 1,
      "return_details": 1,
-     "attempt_to_resolve": 1
+     "attempt_to_resolve": 1,
+     "return_made": 1
     },
     "PaidAt": "2026-12-01T00:00:00Z"
    },
@@ -661,7 +761,8 @@
      "cancellation_date": 1,
      "purchase_description": 1,
      "return_details": 1,
-     "attempt_to_resolve": 1
+     "attempt_to_resolve": 1,
+     "return_made": 1
     },
     "PaidAt": "2026-12-01T00:00:00Z"
    },
@@ -677,7 +778,7 @@
    "evaluator_only": true
   },
   {
-   "name": "13.7 cardholder: missing return_details",
+   "name": "13.7 cardholder: ready without carrier and tracking",
    "reason": "13.7",
    "side": "cardholder",
    "facts": {
@@ -688,12 +789,13 @@
      "cancellation_date": 1,
      "purchase_description": 1,
      "date_received": 1,
-     "attempt_to_resolve": 1
+     "attempt_to_resolve": 1,
+     "return_made": 1
     },
     "PaidAt": "2026-12-01T00:00:00Z"
    },
    "want": {
-    "state": "missing",
+    "state": "ready",
     "missing": [
      [
       "return_details",
@@ -715,7 +817,8 @@
      "cancellation_date": 1,
      "purchase_description": 1,
      "date_received": 1,
-     "return_details": 1
+     "return_details": 1,
+     "return_made": 1
     },
     "PaidAt": "2026-12-01T00:00:00Z"
    },
