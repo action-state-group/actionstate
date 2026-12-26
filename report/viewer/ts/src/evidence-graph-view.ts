@@ -610,10 +610,13 @@ function renderVerificationBanner(
     word.dataset.trustWord = trust;
     bar.append(word, " ");
   }
-  // Under "Checks passed" the pill says what was not checked (#3418).
+  // Under "Checks passed" the pill says what was not checked (#3418). A more exact witness line (the verifier made
+  // the check, or none reported) stays as it is.
   const banner = element(
     "span",
-    trust === "checked" ? CHECKS_PASSED_LIMIT : model.line,
+    trust === "checked" && model.line === VERIFICATION_BANNER_LINES.noWitness
+      ? CHECKS_PASSED_LIMIT
+      : model.line,
   );
   banner.className = "cv-pill";
   banner.dataset.verify = model.state;
