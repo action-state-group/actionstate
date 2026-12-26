@@ -220,7 +220,8 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		}
 		delivery[r.ID] = true
 		if r.Due.At != "" || r.Due.After != "" {
-			f.ExpectedDate = true
+			// A span after an event names no day until that event happens.
+			f.ExpectedDate = f.ExpectedDate || r.Due.At != ""
 			f.Held["expected_date_or_address"] = Held
 			f.Notes["expected_date_or_address"] = "as the agreed offer states it"
 		}
