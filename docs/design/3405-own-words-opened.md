@@ -221,6 +221,18 @@ changes nothing else here.
 the limits, the options shown and the rules' values go with the request and approval, on the limit's
 yes. Is that acceptable, or should an old deal offer the request alone?
 
+**If "three kinds of line" is ruled** ([proposal](https://github.com/action-state-group/actionstate/issues/3410),
+not ruled, not sized here). *Stays:* the words record for the person's request and approvals, the
+`{nonce, text}` opening and `book.opened`, since those lines still never cross. *Changes:* a message
+that crosses would be a record the sender signs and sends, so `of: message` would cover only what
+stays private, and messages received need no `from` on a words record. `journal_pin` would be needed
+at settlement as well as at agreement, and a reader would show unopened entries from it, so the
+list in `lines` would rest on the pin instead of the holder's word; showing which entries are
+messages or answers would need the pin to say each entry's kind, which section "The pin at
+agreement" does not. *Unnecessary:* nothing built by pull requests 1 and 2; in 3 and 4, only the
+words record for a message that crosses. The mandate is a new signed statement and uses none of
+this. The one choice to hold until the ruling is `journal_pin`'s entry shape.
+
 ## 8. Pull requests
 
 1. Own copy: profile text, verifiers in Go, Rust and Python, vectors. 2. Own copy on the page.
