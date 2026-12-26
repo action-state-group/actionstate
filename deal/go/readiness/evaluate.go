@@ -42,6 +42,8 @@ type Facts struct {
 	// CancelReached is a cancel request that reached the seller or that the
 	// seller answered.
 	CancelReached bool
+	// ExpectedDate is a day the agreed offer states the delivery was due.
+	ExpectedDate bool
 	// PaidAt is when the disputed payment was made; zero when unknown.
 	PaidAt time.Time
 	// Authentication is the cardholder authentication result the flow gave
@@ -151,6 +153,8 @@ const (
 	factPurchaseDescription = "purchase_description"
 	// SayCancelAttempt is the attempt row met by a cancellation.
 	SayCancelAttempt = "the cancellation counts as the attempt"
+	// SayExpectedDate is the 13.7 date row met by the day it was due.
+	SayExpectedDate = "the agreed offer states the day it was expected"
 )
 
 // The card gate: `card` is a word the pack reads on a settle record's rail,
@@ -223,6 +227,10 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		verdict, say := answerRow(row, f)
 		if verdict != Met && row.Check == checkAttempt && f.CancelReached && slices.Contains(cancelIsAttempt, reason) {
 			verdict, say = Met, join(SayCancelAttempt, f.Notes["cancellation_date"])
+		}
+		// 13.7 (11.11.8.5) asks the day it was expected or received.
+		if verdict != Met && row.Check == checkDateReceived && reason == reasonCancelled && f.ExpectedDate {
+			verdict, say = Met, SayExpectedDate
 		}
 		say = join(say, f.Notes[row.Check])
 		get := row.Get

@@ -1052,6 +1052,30 @@
    "evaluator_only": true
   },
   {
+   "name": "13.7 cardholder: it never arrived: the expected day is the date",
+   "reason": "13.7",
+   "side": "cardholder",
+   "facts": {
+    "rails": [
+     "card"
+    ],
+    "held": {
+     "cancellation_date": 1,
+     "purchase_description": 1,
+     "return_details": 1,
+     "attempt_to_resolve": 1,
+     "return_made": 1
+    },
+    "PaidAt": "2026-12-01T00:00:00Z",
+    "ExpectedDate": true
+   },
+   "want": {
+    "state": "ready",
+    "missing": []
+   },
+   "evaluator_only": true
+  },
+  {
    "name": "13.7 cardholder: a cancellation that reached the seller is the attempt",
    "reason": "13.7",
    "side": "cardholder",

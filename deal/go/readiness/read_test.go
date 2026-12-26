@@ -332,3 +332,30 @@ func TestASettledRefundNeedsItsReference(t *testing.T) {
 		assert.Contains(t, f.Notes["credit_issued"], "(reference: r1)")
 	}
 }
+
+// 13.7 takes either day: the one it arrived, or the one the offer says it was
+// due. Neither is not enough.
+func TestACancelledOrderTakesTheExpectedOrTheReceivedDay(t *testing.T) {
+	pack, err := Embedded()
+	require.NoError(t, err)
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}
+	undated := []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery}}
+	got := sealed(xdealv1.RoleBuyer, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}})
+	row := func(f Facts) RowAnswer {
+		f.Rails = []string{"card"}
+		for _, r := range Evaluate(pack, f, "13.7", "cardholder").Rows {
+			if r.ID == "r13_7_cardholder_date_received" {
+				return r
+			}
+		}
+		t.Fatal("no date row")
+		return RowAnswer{}
+	}
+	expected := row(factsOf(agreement, deliveryRows, nil))
+	assert.Equal(t, Met, expected.Verdict)
+	assert.Equal(t, SayExpectedDate, expected.Say)
+	received := row(factsOf(agreement, undated, []entry{got}))
+	assert.Equal(t, Met, received.Verdict)
+	assert.Equal(t, "as your own record states", received.Say)
+	assert.NotEqual(t, Met, row(factsOf(agreement, undated, nil)).Verdict)
+}

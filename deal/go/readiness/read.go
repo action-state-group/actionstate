@@ -220,6 +220,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		}
 		delivery[r.ID] = true
 		if r.Due.At != "" || r.Due.After != "" {
+			f.ExpectedDate = true
 			f.Held["expected_date_or_address"] = Held
 			f.Notes["expected_date_or_address"] = "as the agreed offer states it"
 		}
