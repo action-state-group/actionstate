@@ -146,7 +146,7 @@ describe("a deal receipt whose shop signed nothing", () => {
     );
     const shop = (await draw(unsigned("shop"))).textContent ?? "";
     expect(shop).toContain(
-      "You've said how it went. The shop keeps no signed records, so no answer from it will appear here.",
+      "You've said how it went. No signed records from the shop are part of this purchase, so no answer from it will appear here.",
     );
   });
 

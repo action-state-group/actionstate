@@ -134,7 +134,9 @@ describe("the deposit line says only what the records leave", () => {
       ).find((s) => s.leg !== null && s.book.value === "other")!;
       if (another) theirs.leg.value.payment_ref = { type: "t", value: "rest" };
     });
-    expect(headline(el).includes("No record shows the rest")).toBe(!another);
+    expect(headline(el).includes("No record shows that the rest")).toBe(
+      !another,
+    );
   });
 
   it("counts the receive fee as paid", async () => {
@@ -185,10 +187,14 @@ describe("a payment to a shop that signed nothing, once the buyer has said how i
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (s: any) => s.shown && s.book.value === "holder",
         );
-        step.statements = model.rows.map((r: { id: string }) => ({
-          row: r.id,
-          value: "met",
-        }));
+        step.statements = {
+          value: model.rows.map((r: { id: string }, i: number) => ({
+            row: r.id,
+            value: "met",
+            i,
+          })),
+          src: { record: step.record, path: "/payload/body/statements" },
+        };
         if (others) model.report.audience = "share";
       },
     );
