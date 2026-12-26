@@ -1516,6 +1516,8 @@
     "deal.top.unsigned.paid_only.seller": "Your agent recorded the payment as received",
     "deal.top.unsigned.paid_only.seller.other": "The seller's agent recorded the payment as received",
     "deal.top.deposit": "Your agent recorded a deposit of {amount}. No record shows the rest of the {total} price paid.",
+    "deal.top.deposit.cash.seller": "Your agent recorded a deposit of {amount} received in cash. No record shows the rest of the {total} price paid.",
+    "deal.top.deposit.cash.seller.other": "The seller's agent recorded a deposit of {amount} received in cash. No record shows the rest of the {total} price paid.",
     "deal.top.deposit.other": "The buyer's agent recorded a deposit of {amount}. No record shows the rest of the {total} price paid.",
     "deal.top.deposit.seller": "Your agent recorded a deposit of {amount} received. No record shows the rest of the {total} price paid.",
     "deal.top.deposit.seller.other": "The seller's agent recorded a deposit of {amount} received. No record shows the rest of the {total} price paid.",

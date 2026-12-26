@@ -6421,7 +6421,9 @@
     var deposit = verdict.line.indexOf("paid_") === 0 ? depositLeg(model) : null;
     if (deposit !== null) {
       var paid = this.rawMoney(deposit, own(deposit.money, "amount") ? "amount" : "received");
-      unsignedTop = "deal.top.deposit" + (model.role === "seller" ? ".seller" : "") + (this.ownPage(model) ? "" : ".other");
+      // Cash stays named inside the deposit words (#3433); only the receiving side records cash.
+      var cashDeposit = model.role === "seller" && vof(deposit.leg).cash === true;
+      unsignedTop = "deal.top.deposit" + (cashDeposit ? ".cash" : "") + (model.role === "seller" ? ".seller" : "") + (this.ownPage(model) ? "" : ".other");
       values = { amount: paid !== null ? this.val(paid.value, paid.src, "amount") : this.dash(), total: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") };
     }
     var text = unsignedTop !== null ? this.say(model, unsignedTop, values) : verdict.line === "state.not_started" && this.termsOnly(model) ? w("deal.top.terms_recorded") : this.say(model, key + form, values);

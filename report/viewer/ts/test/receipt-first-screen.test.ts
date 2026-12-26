@@ -11,7 +11,11 @@ import {
   renderEvidenceGraph,
 } from "../src/evidence-graph-view.js";
 import { receiptModules } from "../src/receipt.js";
-import { read } from "./helpers/receipt-deal-v1-pages.js";
+import {
+  drawPage,
+  editedDealPage,
+  read,
+} from "./helpers/receipt-deal-v1-pages.js";
 
 async function draw(name: string): Promise<HTMLElement> {
   const registry = createPresentationRegistry();
@@ -50,6 +54,46 @@ describe("a deposit", () => {
     expect(closing(await draw("seller"))).toBe(
       "A deposit is recorded as settled; this page checks no payment proof.",
     );
+  });
+});
+
+const SELLER_DEPOSIT = {
+  name: "shop-unsigned/seller",
+  bundle: () => read("shop-unsigned", "seller.bundle.json"),
+  report: () => read("shop-unsigned", "seller.verify.json"),
+};
+const CASH_ONE = {
+  name: "cash/cash-one",
+  bundle: () => read("cash", "cash-one.bundle.json"),
+  report: () => read("cash", "cash-one.verify.json"),
+};
+type Price = { value: { minor: number; currency: string } };
+
+describe("a deposit on a signed sale, or in cash", () => {
+  it("is headed as a deposit where the buyer signed", async () => {
+    const el = await editedDealPage(SELLER_DEPOSIT, (model) => {
+      model.shop_unsigned = false;
+    });
+    expect(headline(el)).toBe(
+      "Your agent recorded a deposit of $40.00 received. No record shows the rest of the $240.00 price paid.",
+    );
+  });
+
+  it("still says cash", async () => {
+    const el = await editedDealPage(CASH_ONE, (model) => {
+      (model.price as Price).value.minor = 24000;
+    });
+    expect(headline(el)).toBe(
+      "Your agent recorded a deposit of $40.00 received in cash. No record shows the rest of the $240.00 price paid.",
+    );
+    expect(closing(el)).toBe(
+      "A deposit is recorded as settled; this page checks no payment proof.",
+    );
+  });
+
+  it("is not a deposit when the price is paid in full", async () => {
+    const el = await drawPage(CASH_ONE, "page");
+    expect(headline(el)).not.toMatch(/deposit/iu);
   });
 });
 
