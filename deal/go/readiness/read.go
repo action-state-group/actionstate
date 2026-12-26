@@ -200,8 +200,13 @@ const referenceGet = "the refund's reference from your payment provider, and rec
 // issuecomment-8084475558): where it is not plain, a fact is not held.
 func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) Facts {
 	f := Facts{Held: map[string]State{}, Notes: map[string]string{}, Gets: map[string]string{}}
-	// No field says these yet: each is a gap in the format.
-	for _, fact := range []string{"matched_description", "limited_policy_shown", "policy_not_followed", "participation_denied"} {
+	// Nothing a deal file carries can hold these today: each is a gap in the
+	// format (a statement says a row and met or not, no words; a carrier's
+	// confirmation and an authentication result have no record). The two
+	// descriptions are sealed words when the agreement commits the request.
+	for _, fact := range []string{"matched_description", "limited_policy_shown", "policy_not_followed", "participation_denied",
+		"item_not_received", "problem_described", "item_description", "purchase_description", "delivery_proof",
+		"authenticated_or_earlier_purchases"} {
 		f.Held[fact] = Unseen
 	}
 	// The buyer's request is committed by the agreement, never opened here.
@@ -247,7 +252,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					// with none is the side's word alone.
 					switch {
 					case e.reference == "" && f.Held["credit_issued"] != Held:
-						f.Notes["credit_issued"] = whose(e.role) + " record says it settled, with no payment reference"
+						f.Notes["credit_issued"] = whose(e.role) + " record says it settled, with no payment reference, so nothing shows the refund itself"
 						f.Gets["credit_issued"] = referenceGet
 					case e.reference == "":
 					default:
@@ -347,6 +352,26 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			f.Held["credit_due"] = Held
 			f.Notes["credit_due"] = "as " + whose(e.role) + " record states"
 		}
+	}
+	// The format has these fields and no command writes them yet: a record's
+	// reach, a cancel request and a return's carrier. A file that holds one is
+	// read; where it does not, there is nothing its owner can do to add it.
+	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_details", "claim_answered"} {
+		if f.Held[fact] != Held {
+			f.Held[fact] = Unseen
+		}
+	}
+	// The offer is what both sides signed: a date or address it does not
+	// state cannot be added to this deal.
+	if f.Held["expected_date_or_address"] != Held {
+		f.Held["expected_date_or_address"] = Unseen
+	}
+	// A receipt is a statement on a delivery row: an offer without one has
+	// nowhere to hold the day.
+	if agreement.Role == xdealv1.RoleBuyer && len(delivery) == 0 && f.Held["date_received"] != Held {
+		f.Held["date_received"] = Unseen
+		f.Notes["date_received"] = "this record has no field for it yet: the offer has no delivery row"
+		f.Gets["date_received"] = "your own record of the day it arrived"
 	}
 	return f
 }

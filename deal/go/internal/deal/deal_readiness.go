@@ -16,6 +16,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
@@ -209,7 +211,7 @@ func readinessLines(a readiness.Answer, words string) []string {
 		}
 	}
 	for _, r := range a.Rows {
-		line := "rule " + r.Rule + ", " + r.Statement + ": "
+		line := "rule " + r.Rule + ", " + lowerFirst(r.Statement) + ": "
 		ask := ". Get: "
 		switch r.Verdict {
 		case readiness.Met:
@@ -229,7 +231,7 @@ func readinessLines(a readiness.Answer, words string) []string {
 			line += " (" + r.Say + ")"
 		}
 		if r.Get != "" {
-			line += ask + r.Get
+			line += ask + lowerFirst(r.Get)
 		}
 		if r.Answer != "" && len(answers) > 1 {
 			line = "[any one answer is enough: " + r.Answer + "] " + line
@@ -237,4 +239,11 @@ func readinessLines(a readiness.Answer, words string) []string {
 		lines = append(lines, line)
 	}
 	return lines
+}
+
+// lowerFirst is s going on a sentence: the pack's statements and gets start
+// with a capital of their own.
+func lowerFirst(s string) string {
+	first, size := utf8.DecodeRuneInString(s)
+	return string(unicode.ToLower(first)) + s[size:]
 }

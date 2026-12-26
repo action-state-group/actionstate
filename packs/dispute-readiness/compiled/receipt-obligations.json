@@ -2,7 +2,7 @@
   "kind": "receipt-obligations/v0",
   "pack_id": "dispute-readiness",
   "pack_version": "0.1.0",
-  "definition_digest": "f307af5888d3ce9b8ef59922373ccf17609b3510ad1a55a404b068b1b49d8ccd",
+  "definition_digest": "44b68081ab4dcda9e3469fe2d0affc1cd45ebc0b0caae770ae9cf5a6a0958d89",
   "obligations": [
     {
       "id": "r13_1_cardholder_item_not_received",
@@ -160,7 +160,7 @@
     {
       "id": "r13_6_merchant_credit_issued",
       "profile": "outcome",
-      "statement": "You paid the refund",
+      "statement": "The refund was paid",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: credit_issued, for reason 13.6, merchant side (rule 11.11.7.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",

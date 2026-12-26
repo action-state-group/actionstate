@@ -313,6 +313,9 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 	if f.Authentication == "" {
 		say = SayNoAuth
 	}
+	if f.Held[row.Check] == Unseen {
+		return NotEvaluable, join(say, SayUnseen)
+	}
 	purchases, identifiers := row.Limits["min_prior_purchases"], row.Limits["min_matching_identifiers"]
 	youngest, oldest := row.Limits["min_age_days"], row.Limits["max_age_days"]
 	if purchases < 1 || identifiers < 1 || youngest < 1 || oldest < youngest || f.PaidAt.IsZero() {

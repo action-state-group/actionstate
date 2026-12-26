@@ -144,11 +144,15 @@ func fromAFile(f Facts) bool {
 				return false
 			}
 		case "item_description", "purchase_description":
-			if state != Absent && state != NotOpened {
+			if state != Unseen && state != NotOpened {
 				return false
 			}
-		case "item_not_received", "problem_described", "delivery_proof":
-			if state != Absent {
+		case "expected_date_or_address", "attempt_to_resolve", "cancellation_date", "return_details", "claim_answered":
+			if state != Held && state != Unseen {
+				return false
+			}
+		case "item_not_received", "problem_described", "delivery_proof", "authenticated_or_earlier_purchases":
+			if state != Unseen {
 				return false
 			}
 		default:

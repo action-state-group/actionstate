@@ -3,7 +3,7 @@
   "contract_ref": "dispute-readiness@0.1.0",
   "scope": "deal",
   "title": "Dispute readiness, Visa card purchases",
-  "statement": "Which facts the card rules ask for does this deal's file hold, per dispute reason and side. It reports what the record holds; it does not say a rule is met or how a dispute ends. Not covered: a cardholder who no longer disputes; under 13.3 a return not tried or not arrived, or an attempted return; under 13.1 a late delivery, the seller's own cancellation date, or a dispute before the due date; under 13.6 the explanation for a credit asked over 120 days on; under 13.7 goods sent before the cancellation, timeshares and guaranteed reservations; the Europe rows; whether the bank reported an earlier purchase as fraud.",
+  "statement": "Which facts the card rules ask for does this deal's file hold, per dispute reason and side. It reports what the record holds; it does not say a rule is met or how a dispute ends. For a refund the rule asks for evidence of the credit; this pack takes a settled record with a reference as that, and nothing less. Not covered: a cardholder who no longer disputes; under 13.3 a return not tried or not arrived, or an attempted return; under 13.1 a late delivery, the seller's own cancellation date, or a dispute before the due date; under 13.6 the explanation for a credit asked over 120 days on; under 13.7 goods sent before the cancellation, timeshares and guaranteed reservations; the Europe rows; whether the bank reported an earlier purchase as fraud.",
   "evaluator": "dispute_readiness",
   "rows": [
     {
@@ -33,8 +33,8 @@
       "side": "cardholder",
       "rule": "11.11.2.5",
       "rule_text": "The bank states the date it was due, or the full agreed place",
-      "get": "The agreed delivery date, or the agreed address",
-      "row_digest": "7991cb8c83b6b09fcfa8fe01bd78e1892e765aa8fd7a630fcd364ff7b30f801b"
+      "get": "The seller's stated delivery date or address, as they gave it to you",
+      "row_digest": "4bf3bdab2e76dccc972456e5c6c39b915a9570c8600245b9cdedd38306638f6c"
     },
     {
       "id": "r13_1_cardholder_purchase_description",
@@ -63,8 +63,8 @@
       "side": "cardholder",
       "rule": "11.11.2.5",
       "rule_text": "The cardholder tried to settle it with the seller first; from 23 October 2027 with the date, the contact used and the outcome",
-      "get": "A dated message from you to the seller, the contact you used and what the seller answered",
-      "row_digest": "63eef40c2d7104ff07318a86eac202cef53324dbc9dd4036b0f330081a1ac6ee"
+      "get": "A dated message from you to the seller, how you reached them and what they answered",
+      "row_digest": "dccdcb070c0abfd5d4b4995021a2554036781a90a4f5e660b66fa59d31a334f3"
     },
     {
       "id": "r13_1_merchant_credit_issued",
@@ -78,9 +78,9 @@
       "side": "merchant",
       "rule": "11.11.2.6",
       "rule_text": "A credit or reversal the seller issued that the bank did not take into account also answers it",
-      "get": "if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add.",
+      "get": "if the refund was paid, record it as settled with its reference; if it was not, there is no record to add",
       "answer": "refunded",
-      "row_digest": "29b7b12b1722cb47fe3db9c467a2d66627ed0feaa3bb891544083c0bd5a2aed3"
+      "row_digest": "e6cfad4215ae34b68467af97b4e453e40c292ddbd778221381aabe939ce0f5ce"
     },
     {
       "id": "r13_3_merchant_credit_issued",
@@ -94,9 +94,9 @@
       "side": "merchant",
       "rule": "11.11.4.6",
       "rule_text": "A credit or reversal the seller issued that the bank did not take into account also answers it",
-      "get": "if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add.",
+      "get": "if the refund was paid, record it as settled with its reference; if it was not, there is no record to add",
       "answer": "refunded",
-      "row_digest": "d9b0645e7a4227e1dc973ac582b4d355532dc40fbf20ad4e94c59234152c80fd"
+      "row_digest": "46fa0db716c3cf78e1dbaaa007d53a72690646809b86a3bfc0594d25ba064728"
     },
     {
       "id": "r13_7_merchant_credit_issued",
@@ -110,9 +110,9 @@
       "side": "merchant",
       "rule": "11.11.8.6",
       "rule_text": "A credit or reversal the seller issued that the bank did not take into account also answers it",
-      "get": "if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add.",
+      "get": "if the refund was paid, record it as settled with its reference; if it was not, there is no record to add",
       "answer": "refunded",
-      "row_digest": "cb30970672cb770922bcbaf61cfe7e2f492c6413e258433032d8786be86ae618"
+      "row_digest": "3ddd1da39f6f7fc46deda3a7297afeeec935a0547faa2adcc25b7fdd118c90d1"
     },
     {
       "id": "r13_1_merchant_delivery_proof",
@@ -157,8 +157,8 @@
       "side": "cardholder",
       "rule": "11.11.4.5",
       "rule_text": "The bank states the day the cardholder received it",
-      "get": "The day the goods or service arrived, in your own record",
-      "row_digest": "17f0ddbcb944cb97582aac013b63caf997903201fda65001ef43559724087698"
+      "get": "Record on this deal that it arrived, with a statement on the delivery row",
+      "row_digest": "0ad922869ef32f1ffa1915d83f180754a1915c7d5295551d95ac493ac703ea0e"
     },
     {
       "id": "r13_3_cardholder_item_description",
@@ -187,8 +187,8 @@
       "side": "cardholder",
       "rule": "11.11.4.5",
       "rule_text": "The cardholder tried to settle it with the seller first, and cancelling counts as that attempt; from 23 October 2027 with the date, the contact used and the outcome",
-      "get": "A dated message from you to the seller, the contact you used and what the seller answered",
-      "row_digest": "a75beafc1978992cf0aef95c9c791a0488b97aeecc013aa9c7b1240832e02382"
+      "get": "A dated message from you to the seller, how you reached them and what they answered",
+      "row_digest": "dea34b1d5ca6f5d41df2f9dd96218d2d733da4efbbde11b1dc4c5dd8396ff4a5"
     },
     {
       "id": "r13_3_cardholder_return_made",
@@ -202,8 +202,8 @@
       "side": "cardholder",
       "rule": "11.11.4.2",
       "rule_text": "Before the dispute the cardholder returns the goods",
-      "get": "A dated record of the return of the goods (this version covers goods only; for a service the rule asks for a cancellation, or a credit request if the service was already given)",
-      "row_digest": "8b07a92e6b5ef5efcfa21259ddb08037748ef4c82387efd8cf621f757f8eed23"
+      "get": "Record the return of the goods on this deal (this version covers goods only; for a service the rule asks for a cancellation, or a credit request if the service was already given)",
+      "row_digest": "7d57576ee0a4e89069b9775943e7edb40220d341beb0364c5aa58f78f9a696e6"
     },
     {
       "id": "r13_3_cardholder_return_details",
@@ -264,12 +264,12 @@
       "side": "cardholder",
       "rule": "11.11.7.5",
       "rule_text": "The bank gives a credit slip, a cancelled slip or another record that a refund is due",
-      "get": "The seller's signed record that money is owed back",
-      "row_digest": "929f6ab2b75af4f1234e18592ecb0db6eb37c54a59767c19c053cba0b9727ed1"
+      "get": "Ask the seller to record the refund on this deal and send you the record",
+      "row_digest": "6c9d20f252e39557704edd077a8a4d3f5b379013ff4817b0bc6fcb1cc5b41291"
     },
     {
       "id": "r13_6_merchant_credit_issued",
-      "statement": "You paid the refund",
+      "statement": "The refund was paid",
       "tier": "recomputed",
       "check": "credit_issued",
       "proves": [
@@ -279,8 +279,8 @@
       "side": "merchant",
       "rule": "11.11.7.6",
       "rule_text": "The seller shows a refund or reversal the bank did not take into account",
-      "get": "if the refund was paid, record it as settled with its reference. If it was not paid, there is no record to add.",
-      "row_digest": "acd505ab32c2dd23ce20fee8134c48b890173412691410ba5fef41d5761ccf2b"
+      "get": "if the refund was paid, record it as settled with its reference; if it was not, there is no record to add",
+      "row_digest": "6e735e29f05b7486a2f9ceaf28684cc1ee0d316339d5d9b13603c585432b2dff"
     },
     {
       "id": "r13_7_cardholder_cancellation_date",
@@ -294,8 +294,8 @@
       "side": "cardholder",
       "rule": "11.11.8.5",
       "rule_text": "The bank states the day of the cancellation or return",
-      "get": "Your dated cancellation request or return",
-      "row_digest": "8ac0386c29f702254068faa9b165cd492d0c56d3ce89c80e2db11be8c6082964"
+      "get": "Your dated cancellation request, as you sent it",
+      "row_digest": "f65ee6bcaf15b5286ffb7872f524448c6b216fb9bbe71a06532f1fd878fb390f"
     },
     {
       "id": "r13_7_cardholder_purchase_description",
@@ -324,8 +324,8 @@
       "side": "cardholder",
       "rule": "11.11.8.5",
       "rule_text": "The bank states the day it was expected or received",
-      "get": "The day the goods or service arrived, or was due",
-      "row_digest": "3d3e8522420126a804d4141bf5a244184563c2075b998918ed7952ec991130c3"
+      "get": "If it arrived, record that on this deal with a statement on the delivery row; if it never did, keep the date you expected it outside the record",
+      "row_digest": "bbae0afa3b06d723faaf5752b7acbf7b06073c3c86638acdd6324ff0da3dc6e3"
     },
     {
       "id": "r13_7_cardholder_return_details",
@@ -339,8 +339,8 @@
       "side": "cardholder",
       "rule": "11.11.8.5",
       "rule_text": "For goods sent back the bank gives the carrier, the invoice or tracking number and the day the seller received them",
-      "get": "The carrier, the invoice or tracking number and the day the seller received the return",
-      "row_digest": "bcab0caa3d21159ada6ca24565571c83713643a89f70bc99bf46923565259532"
+      "get": "The carrier, the tracking number and the day the seller received the return",
+      "row_digest": "775814aa511ccd43faaade680acff4caf86b54890956f2a8fdef27bf439bc039"
     },
     {
       "id": "r13_7_cardholder_attempt_to_resolve",
@@ -354,8 +354,8 @@
       "side": "cardholder",
       "rule": "11.11.8.2",
       "rule_text": "The cardholder tried to settle it with the seller first, and cancelling counts as that attempt",
-      "get": "Your dated cancellation that reached the seller",
-      "row_digest": "541cb735b822e5057e12d995daffb61c860c0a716fca6b4a3a5397f8342d3f02"
+      "get": "The dated cancellation as it reached the seller",
+      "row_digest": "4ac31b03fde6a22a4034c9d84831a0b889c21e66d1e364973e6f44bfc97603f4"
     },
     {
       "id": "r13_7_merchant_limited_policy_shown",
@@ -426,6 +426,6 @@
       "row_digest": "60d16fb7ef2cfb8ae343c41cc71b140422fb3f8f53331f72c31d30b160c97ca1"
     }
   ],
-  "definition_digest": "f307af5888d3ce9b8ef59922373ccf17609b3510ad1a55a404b068b1b49d8ccd",
+  "definition_digest": "44b68081ab4dcda9e3469fe2d0affc1cd45ebc0b0caae770ae9cf5a6a0958d89",
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
 }

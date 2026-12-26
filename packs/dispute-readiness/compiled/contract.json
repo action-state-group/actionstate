@@ -158,7 +158,7 @@
     {
       "id": "r13_6_merchant_credit_issued",
       "profile": "outcome",
-      "statement": "You paid the refund",
+      "statement": "The refund was paid",
       "tier": "must_have",
       "evidence_rule": "Recomputed with no model from the deal's own records: credit_issued, for reason 13.6, merchant side (rule 11.11.7.6, edition Visa Core Rules and Visa Product and Service Rules, 24 October 2026).",
       "forward_verdict": "DETERMINISTIC",

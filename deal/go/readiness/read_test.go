@@ -46,7 +46,7 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	}
 	assert.Equal(t, []string{"card"}, f.Rails, "a refund leg's rail is not the payment's")
 	assert.True(t, f.CancelReached, "the seller answered the cancel request")
-	assert.Equal(t, Absent, f.Held["delivery_proof"])
+	assert.Equal(t, Unseen, f.Held["delivery_proof"])
 	for _, note := range f.Notes {
 		for _, typed := range []string{"Post", "T1", "R1"} {
 			assert.NotContains(t, note, typed, "an answer repeats nothing a side typed")
@@ -68,9 +68,24 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 		sealed(seller, "cancel", cancel),
 	})
 	for _, fact := range []string{"attempt_to_resolve", "cancellation_date", "return_made", "return_details", "date_received",
-		"claim_answered", "credit_issued", "credit_due", "item_description"} {
-		assert.Equal(t, Absent, swapped.Held[fact], fact)
+		"claim_answered", "credit_issued", "credit_due"} {
+		want := Absent
+		switch fact {
+		case "attempt_to_resolve", "cancellation_date", "return_details", "claim_answered":
+			want = Unseen // no command writes it yet
+		}
+		assert.Equal(t, want, swapped.Held[fact], fact)
 	}
+	// Nothing a deal file carries holds these.
+	for _, fact := range []string{"item_not_received", "problem_described", "item_description", "purchase_description"} {
+		assert.Equal(t, Unseen, swapped.Held[fact], fact)
+	}
+	// A date the offer does not state, and a receipt with no delivery row to
+	// say it on, have no place in this deal.
+	bare := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil, nil)
+	assert.Equal(t, Unseen, bare.Held["expected_date_or_address"])
+	assert.Equal(t, Unseen, bare.Held["date_received"])
+	assert.Equal(t, "your own record of the day it arrived", bare.Gets["date_received"])
 }
 
 func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
@@ -80,7 +95,7 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 		sealed(seller, "cancel-answer", &xdealv1.StatementBody{
 			Names: &xdealv1.StatementNames{CancelRequest: &xdealv1.Ref{Digest: "nobody's"}}, Answer: "accepted"}),
 	})
-	assert.Equal(t, Absent, f.Held["attempt_to_resolve"])
+	assert.Equal(t, Unseen, f.Held["attempt_to_resolve"])
 	assert.Equal(t, Absent, f.Held["credit_due"], "an answer to a request the file does not hold")
 	assert.False(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})}).CancelReached,
 		"a request with no sign it reached the seller")
@@ -179,7 +194,7 @@ func TestReadVerifiesTheFileAndReadsOnlyWhatItCarries(t *testing.T) {
 		require.NoError(t, err, c.Name)
 		assert.Equal(t, f, again, c.Name)
 		assert.Equal(t, Unseen, f.Held["participation_denied"], c.Name)
-		assert.Equal(t, Absent, f.Held["delivery_proof"], c.Name)
+		assert.Equal(t, Unseen, f.Held["delivery_proof"], c.Name)
 		read[c.Name] = true
 	}
 	assert.True(t, read["keep-copy"])
@@ -282,7 +297,7 @@ func TestASettledRefundNeedsItsReference(t *testing.T) {
 	}
 	bare := factsOf(agreement, nil, []entry{leg("a", "")})
 	assert.Equal(t, Absent, bare.Held["credit_issued"])
-	assert.Equal(t, "your own record says it settled, with no payment reference", bare.Notes["credit_issued"])
+	assert.Equal(t, "your own record says it settled, with no payment reference, so nothing shows the refund itself", bare.Notes["credit_issued"])
 	assert.Equal(t, referenceGet, bare.Gets["credit_issued"])
 	bare.Rails = []string{"card"}
 	pack, err := Embedded()
