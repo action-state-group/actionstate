@@ -15,6 +15,7 @@ on the person's yes."""
 from __future__ import annotations
 
 import json
+import re
 import os
 import threading
 import time
@@ -315,6 +316,32 @@ def _collect_receipt(home: Path, p: pt.Party, deal: by.Deal, record_id: str, say
         if time.monotonic() >= stop:
             return False
         time.sleep(0.3)
+
+
+def which_return(open_deals: list[tuple[str, str, str]], named: str) -> int | None:
+    """Which of ``open_deals``, each (seller's name, item's title, deal id), the person's words ``named`` mean: the index of
+    the only one they match, else None, and nothing is picked. A deal is named by its seller's first word, the last word
+    of its item's title, or the 8 characters of its id; everything they name must agree. Words with a "not" or "no", or
+    naming two of a kind, match nothing."""
+    said = " " + " ".join(re.findall(r"[a-z0-9]+", named.lower().replace("\u2019", "'").replace("n't", " not"))) + " "
+    marks = [(seller.split()[0].lower(), title.split()[-1].lower(), deal_id[5:13]) for seller, title, deal_id in open_deals]
+    for modifier in {noun for _, noun, _ in marks}:  # "the laptop dock" names a dock, not a laptop
+        for _, noun, _ in marks:
+            if modifier != noun:
+                said = said.replace(f" {modifier} {noun} ", f" {noun} ")
+    words = set(said.split())
+    named_kinds = [{m[i] for m in marks} & words for i in range(3)]
+    if words & {"not", "no"} or not any(named_kinds) or any(len(k) > 1 for k in named_kinds):
+        return None
+    found = [n for n, m in enumerate(marks) if all(not k or m[i] in k for i, k in enumerate(named_kinds))]
+    return found[0] if len(found) == 1 else None
+
+
+def which_question(open_deals: list[tuple[str, str, str]]) -> str:
+    """The question for a return that does not say which item, naming each; a deal id only where two read the same."""
+    names = [f"the {title} from {seller}" for seller, title, _ in open_deals]
+    each = [f"{n} (deal {d[5:13]})" if names.count(n) > 1 else n for n, (_, _, d) in zip(names, open_deals)]
+    return f"Nothing was returned. Which one should go back: {', or '.join(each)}? Say which one"
 
 
 def return_item(home: Path, p: pt.Party, deal: by.Deal, item: str, who: str, condition: str, say: Callable[[str], None],
