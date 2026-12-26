@@ -181,6 +181,8 @@ describe("a rule report's page (actionstate#3307)", () => {
       records: new Map([
         ["a", record({ record_type: "case_bundle", statement: { case: "1" } })],
         ["b", { agentInput: { state: "withheld", payload: undefined } }],
+        ["c", record({ record_type: "case_bundle", statement: {} })],
+        ["d", record({ record_type: "case_bundle", statement: { case: " " } })],
       ]),
     } as unknown as Parameters<typeof citedCase>[1];
     const claim = (...digests: string[]) =>
@@ -190,6 +192,8 @@ describe("a rule report's page (actionstate#3307)", () => {
     expect(citedCase(claim("a"), result)).toBe("1");
     expect(citedCase(claim("a", "b"), result)).toBeUndefined();
     expect(citedCase(claim("a", "not-in-bundle"), result)).toBeUndefined();
+    expect(citedCase(claim("a", "c"), result)).toBeUndefined();
+    expect(citedCase(claim("a", "d"), result)).toBeUndefined();
   });
 
   it("opens on the first screen with the whole page behind a fold", async () => {

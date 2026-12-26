@@ -996,7 +996,8 @@ export function citedCase(
       | Record<string, unknown>
       | undefined;
     const name = statement?.["case"];
-    if (typeof name === "string") cases.add(name);
+    if (typeof name !== "string" || name.trim() === "") return undefined;
+    cases.add(name);
   }
   return cases.size === 1 ? [...cases][0] : undefined;
 }
