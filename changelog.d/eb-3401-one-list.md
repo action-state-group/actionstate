@@ -1,1 +1,2 @@
 - Receipt page: "What happened" opens with the place of the person's own words, counts sealed steps apart from private notes, and says once when the file holds one side's records only (#3401).
+- Receipt page: on the holder's own page, where the file carries no witness receipt and the page did not check, it now says the file carries none and that your own records, which it did not look in, may hold one (#3457).

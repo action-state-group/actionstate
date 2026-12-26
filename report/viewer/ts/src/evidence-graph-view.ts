@@ -744,6 +744,18 @@ export const WITNESS_NOT_CHECKED_LINE =
   "This page did not check whether a witness vouched for this log";
 
 /**
+ * The same place on the holder's own x-deal-v1 receipt (#3457, Sherlock's words): the file carries no witness receipt,
+ * and the holder's records, which may hold one, are not part of it.
+ */
+export const OWN_COPY_NO_WITNESS_RECEIPT_LINE =
+  "This file carries no witness receipt. Your own records may hold one; this page did not look there.";
+
+const uncheckedWitnessLine = (receipt: ReceiptCore | undefined): string =>
+  receipt?.dealV1 === true
+    ? OWN_COPY_NO_WITNESS_RECEIPT_LINE
+    : WITNESS_NOT_CHECKED_LINE;
+
+/**
  * The holder's own page where the verifier reported no answer for the book's witness check, or withheld it:
  * `deal report --html` without a witness directory leaves the field out, so absent is the same answer as withheld.
  */
@@ -1821,7 +1833,7 @@ function witnessLineOf(
     if (!witnessCheckWithheld(receipt)) return {};
     return {
       witnessLine: {
-        node: element("p", WITNESS_NOT_CHECKED_LINE),
+        node: element("p", uncheckedWitnessLine(receipt)),
         status: "NOT_CHECKED",
         answer: "withheld",
       },
@@ -2726,7 +2738,7 @@ function selfWitnessedLine(receipt: ReceiptCore | undefined): HTMLElement {
       ? receipt?.bookWitness?.status === "withheld" &&
         receipt.bookWitness.r1 === true
         ? withheldWitnessLine(receipt.bookWitness, "rung")
-        : WITNESS_NOT_CHECKED_LINE
+        : uncheckedWitnessLine(receipt)
       : "self-witnessed: no transparency-service receipt",
   );
   line.dataset.witness = unchecked ? "not-checked" : "self";
@@ -8692,7 +8704,7 @@ async function drawVerifiedContext(
           ? receipt?.bookWitness?.status === "withheld" &&
             receipt.bookWitness.r1 === true
             ? withheldWitnessLine(receipt.bookWitness, "banner")
-            : WITNESS_NOT_CHECKED_LINE
+            : uncheckedWitnessLine(receipt)
           : // Under "Checks passed" an x-deal-v1 receipt's pill says what was not checked (#3418). Every other page, and
             // a more exact witness line (the verifier made the check, or none reported), reads as before.
             trust === "checked" &&
