@@ -6,7 +6,7 @@ import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-caps
 import { sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   bundleDigest,
   countersignV1SigningInput,
@@ -303,6 +303,40 @@ describe("a rule report's page (actionstate#3307)", () => {
       "Record 1 of 2 · b: content withheld",
       "Record 2 of 2 · c: content withheld",
     ]);
+  });
+
+  it("counts only the checks that cite a record, with no DOM globals but a document (#3307)", () => {
+    const result = {
+      records: new Map([["b", { agentInput: { state: "withheld" } }]]),
+      claims: [],
+    } as unknown as Parameters<typeof evidenceAction>[3];
+    const words = {
+      t: (key: string) => key,
+      p: (_: string, n: number) => `Show ${n} record`,
+    } as unknown as Parameters<typeof evidenceAction>[4];
+    const claim = (evidence: object[]) =>
+      ({ id: "rule", evidence }) as unknown as NonNullable<
+        Parameters<typeof evidenceAction>[2][number]
+      >;
+    vi.stubGlobal("Node", undefined);
+    try {
+      const toggle = evidenceAction(
+        "k",
+        "rule",
+        [claim([{ digest: "b", resolved: true }]), claim([])],
+        result,
+        words,
+        undefined,
+        undefined,
+        false,
+        "not met",
+      )!;
+      expect(toggle.querySelector("summary")!.textContent).toBe(
+        "Show 1 record behind 1 check not met",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("reads no one case where a cited record cannot be read (#3307)", () => {

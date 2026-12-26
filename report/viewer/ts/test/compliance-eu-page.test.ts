@@ -1196,6 +1196,49 @@ describe("each uncompared re-grade under one reason, and the counts kept apart (
     expect(root.querySelector("[data-weekly-human-check]")).toBeNull();
   });
 
+  it("says out of scope on the fold's button where every record it cites is withheld (#3307)", async () => {
+    const source = testdata("compliance-bundle.json");
+    const disclosures = source.disclosures as Obj;
+    const claims = ((disclosures.result as Obj).agent_input as Obj)
+      .claims as Obj[];
+    const folded = claims.filter(
+      (c) => c.requirement_ref === "art50.disclosure_before_first_turn",
+    );
+    for (const claim of folded) {
+      claim.out_of_scope_allowed = true;
+      claim.verdict = "out_of_scope";
+      claim.sufficiency = "SATISFIED";
+      (claim.presentation as Obj).status = "SATISFIED";
+    }
+    const ids = (verdict: string): string[] =>
+      claims.filter((c) => c.verdict === verdict).map((c) => c.id as string);
+    ((disclosures.result as Obj).agent_input as Obj).aggregate = {
+      ...(((disclosures.result as Obj).agent_input as Obj).aggregate as Obj),
+      buckets: {
+        met: ids("met"),
+        not_met: ids("not_met"),
+        not_evaluable: ids("not_evaluable"),
+        out_of_scope: ids("out_of_scope"),
+      },
+    };
+    // Only a case-set page folds such a requirement away.
+    makeCaseSet(source);
+    // The folded claims cite a record of their own, carried but not disclosed:
+    // the rest of the page still reads as a case set.
+    (source.records as Obj[]).push({ capsule_id: "withheld-record" });
+    for (const claim of folded)
+      claim.evidence = [
+        { ...(claim.evidence as Obj[])[0], digest: "withheld-record" },
+      ];
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    expect(
+      [...root.querySelectorAll('[data-folded="out-of-scope"] summary')].map(
+        text,
+      ),
+    ).toEqual(["Show 1 record behind 2 checks out of scope"]);
+  });
+
   it("every re-grade read and none comparable: a final zero, said as such", async () => {
     const source = withRegrades([
       {

@@ -90,7 +90,7 @@ function packWord(
       }
       const filled = vars[part]!;
       const slot = element("span");
-      slot.append(filled instanceof Node ? filled : String(filled));
+      slot.append(typeof filled === "object" ? filled : String(filled));
       slot.dataset.ph = part;
       value.append(slot);
     });
@@ -1082,6 +1082,8 @@ export function evidenceAction(
   markUncited: (n: string) => string = (n) => n,
   /** The count is of conversations: a list with more records than conversations says why (#2416 E). */
   explainExtra = false,
+  /** The number's column, where `what` does not name it on the button: said when every record is withheld. */
+  column: string | undefined = what,
 ): HTMLElement | undefined {
   if (counted.length === 0) return undefined;
   const claims = counted.filter((c): c is ResultClaim => c !== undefined);
@@ -1154,22 +1156,19 @@ export function evidenceAction(
   // Every record withheld: the button says what the records stand behind,
   // since none of them can say it itself.
   if (unknown.size === cited.size && missing.size === 0) {
+    // Only a check that cites a record stands behind one.
+    const citing = claims.filter((c) => signedEvidence(c).length > 0).length;
     const behind = packWord(
       "span",
-      what === undefined ? "records.behind.plain" : "records.behind",
+      column === undefined ? "records.behind.plain" : "records.behind",
       {
         records: counting("records.count", n, listed),
         checks: counting(
           "checks.count",
-          claimsDerived(
-            w,
-            "withheld-checks",
-            claims,
-            counted.length.toLocaleString(),
-          ),
-          counted.length,
+          claimsDerived(w, "withheld-checks", claims, citing.toLocaleString()),
+          citing,
         ),
-        ...(what === undefined ? {} : { what }),
+        ...(column === undefined ? {} : { what: column }),
       },
     );
     // A phone can wrap the longer words.

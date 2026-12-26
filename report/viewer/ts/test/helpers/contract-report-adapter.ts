@@ -153,7 +153,10 @@ function recordLists(
   return {
     own,
     withheld,
-    aside: apart ? aside : [],
+    // As the page lists them: the case list, then the other withheld records.
+    aside: apart
+      ? [...aside.filter(list), ...aside.filter((d) => !list(d))]
+      : [],
     total: cited.length + missing.size,
     counted: own.length + missing.size,
     apart,
@@ -307,7 +310,10 @@ export function deriveReport(
     if (read.some((c) => c === undefined)) return null;
     const lists = recordLists(read as ResultClaim[], inputs);
     if (what === "count") return lists.withheld.length.toLocaleString();
-    if (what === "checks") return read.length.toLocaleString();
+    if (what === "checks")
+      return read
+        .filter((c) => signedEvidence(c!).length > 0)
+        .length.toLocaleString();
     if (!lists.withheld.includes(digest)) return null;
     if (what === "id") return `${digest.slice(0, 4)}…${digest.slice(-4)}`;
     // Its place in the whole list: the counted records, then those named apart.

@@ -2981,6 +2981,7 @@ function renderRules(
                 n,
               ),
             caseSet,
+            columnWord[column],
           );
           // A case-set page counts in its own unit: the action opens the
           // conversations behind the number, and the records they cite are listed inside (#2416 E).
