@@ -501,6 +501,11 @@ func runV1Report(c *cobra.Command) (err error) {
 				}
 				return err
 			}
+			if share != dealprofile.AudienceCounterparty {
+				if err := v1GateTracking(c, file); err != nil {
+					return err
+				}
+			}
 			record = func() error {
 				rec, err := s.recordV1Share(ctx, p, dealID, kind, share, to, adjKey, file, snap.Book)
 				if err != nil {

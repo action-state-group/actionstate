@@ -1,0 +1,47 @@
+package deal
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+// A typed tracking number leaves for an adjudicator or an auditor only after
+// the person says yes; the other side, which was sent the record, is not asked.
+func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
+	h, adj := adjudicatedDeal(t)
+	dir := t.TempDir()
+	// The seller's receipt states it; the buyer holds that record, so the
+	// buyer's copies carry it. A number JSON escapes is found as well.
+	h.seller.act(t)
+	receipt := filepath.Join(dir, "receipt.json")
+	dealRun(t, "perform", "--deal", h.dealID, "--act", "return_received_unused", "--observed", "carrier_scan",
+		"--carrier", "Post", "--tracking", `R"1\2`, "--statement", "paid_as_agreed=met", "--confirm", "--out", receipt)
+	checkpointDeals(t)
+	h.buyer.act(t)
+	dealRun(t, "receive", receipt)
+	checkpointDeals(t)
+
+	request := adjudicatorRequest(t, h.dealID)
+	answer := filepath.Join(dir, "answer.json")
+	respond := []string{"respond", "--request", request, "--requester", adj.party.signer, "--output", answer}
+	assert.Contains(t, v1Err(t, respond...), trackingNotShared)
+	assert.NoFileExists(t, answer)
+	assert.Empty(t, journalAnswers(t), "nothing says it was answered")
+
+	// The seller's own copies carry their own record.
+	h.seller.act(t)
+	for _, share := range []string{"adjudicator", "audit"} {
+		out := filepath.Join(dir, share+".json")
+		args := []string{"report", "--deal", h.dealID, "--share", share, "--to", "Reader", "--bundle", out}
+		assert.Contains(t, v1Err(t, args...), trackingNotShared, share)
+		assert.NoFileExists(t, out)
+		dealRun(t, append(args, "--include-tracking-numbers")...)
+		assert.FileExists(t, out)
+	}
+	dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "Buyer", "--bundle", filepath.Join(dir, "other.json"))
+	h.buyer.act(t)
+	dealRun(t, append(respond, "--include-tracking-numbers")...)
+	assert.FileExists(t, answer)
+}

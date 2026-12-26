@@ -3301,6 +3301,7 @@ func dealReportCommand() *cobra.Command {
 	cmd.Flags().String("share", dealprofile.AudienceKeep, "Who the copy is for: keep (your own copy, nothing withheld), counterparty or adjudicator (a shared copy, put on record first), or, for an x-deal-v1 deal, audit (a copy with --bundle or --out for an outside reader who is not a party: no personal detail, parties shown by key)")
 	cmd.Flags().String("to", "", "With --share: who the shared copy is for, as sealed in the disclosure record. On an x-deal-v1 adjudicator's copy it is a label for who it is for; the copy is recorded for the adjudicator key the agreement names")
 	addIncludeAgentClaimsFlag(cmd.Flags())
+	cmd.Flags().Bool(includeTrackingFlag, false, "On an x-deal-v1 deal, with --share adjudicator or audit: the person agrees that the copy may carry the tracking numbers its records hold, which can identify a person")
 	cmd.Flags().String("judged", "", "With --judged-pack and --html: put on your own receipt page the rows of this Evidence Result, judged from your deal's bundle, labelled judged (a settled deal only)")
 	cmd.Flags().String("judged-pack", "", "With --judged: the compiled pack the rows are of, for their names")
 	cmd.Flags().String("from-bundle", "", "Render from this deal's earlier bundle file instead of a new one, with any countersignatures it carries (see `deal countersign`)")

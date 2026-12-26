@@ -92,7 +92,7 @@ func readinessReason(given string) (code, words string, err error) {
 
 // readinessRefused are the report flags that write, share or draw something.
 var readinessRefused = []string{"out", "bundle", "html", "share", "to", "email", "withheld", "judged", "judged-pack",
-	"from-bundle", "directory", includeAgentClaimsFlag, includeUnauthorizedFlag, "terms-pack", "ruling", "binding", "revocation", "guest-run", "witness-directory"}
+	"from-bundle", "directory", includeAgentClaimsFlag, includeTrackingFlag, includeUnauthorizedFlag, "terms-pack", "ruling", "binding", "revocation", "guest-run", "witness-directory"}
 
 func runReadiness(c *cobra.Command) (err error) {
 	given, _ := c.Flags().GetString(readinessFlag)

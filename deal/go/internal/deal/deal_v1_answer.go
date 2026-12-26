@@ -172,6 +172,9 @@ func (s *dealSession) respondAdjudicatorCopy(c *cobra.Command, p cli.Profile, ra
 	if err != nil {
 		return err
 	}
+	if err := v1GateTracking(c, file); err != nil {
+		return err
+	}
 	// Everything that can fail on its own runs before the file is linked
 	// into place: the disclosure record, the journal's answer and the
 	// requests log, so none says "answered" for a file that is not there.
