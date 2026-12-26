@@ -89,6 +89,23 @@ describe("the direction of money", () => {
     },
   );
 
+  // The buyer's record of receiving the money is shown as theirs: on their step and in their records.
+  it("the seller's copy says \"recorded as received\" only of the other side's records", async () => {
+    const el = await draw("owed-only-seller");
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let found = 0;
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+      if (!/recorded as received/iu.test(n.textContent ?? "")) continue;
+      found++;
+      const row = n.parentElement!.closest("li");
+      expect(
+        row?.getAttribute("data-step-book") === "other" ||
+          /the other side.s book/u.test(row?.textContent ?? ""),
+      ).toBe(true);
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+
   const note = (el: HTMLElement) =>
     el.querySelector('[data-surface="payment-note"]')?.textContent;
 
@@ -109,7 +126,11 @@ describe("the direction of money", () => {
     "%s: a settled cashback does not hide the purchase's failed payment",
     async (name) => {
       const el = await draw(name);
-      expect(headline(el)).toMatch(/payment is recorded as failed/iu);
+      expect(headline(el)).toBe(
+        name === "failed-buyer"
+          ? "The payment is recorded as failed. No completed payment for the purchase is recorded."
+          : "The buyer's payment is recorded as failed. No completed payment for the sale is recorded.",
+      );
       expect(note(el)).toBe(
         " The payment is recorded as failed; this page checks no payment proof.",
       );
