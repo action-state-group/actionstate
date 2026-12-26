@@ -360,4 +360,14 @@ func TestACancelledOrderTakesTheExpectedOrTheReceivedDay(t *testing.T) {
 	assert.NotEqual(t, Met, row(factsOf(agreement, undated, nil)).Verdict)
 	relative := []xdealv1.Row{{ID: "ship", Kind: xdealv1.RowKindDelivery, Due: xdealv1.Date{After: "shipment"}}}
 	assert.NotEqual(t, Met, row(factsOf(agreement, relative, nil)).Verdict, "nothing shipped, so no day yet")
+	named := map[string]xdealv1.Named{"shipment": {Side: xdealv1.RoleSeller, Latest: "2026-12-10T00:00:00Z"}}
+	shipped := func(side, at string) []entry {
+		e := sealed(side, "ship", &xdealv1.PerformBody{Act: "ship"})
+		e.rec.Block.At, e.rec.Block.Marks = at, []string{"shipment"}
+		return []entry{e}
+	}
+	assert.True(t, dueNamed(relative, named, shipped(xdealv1.RoleSeller, "2026-12-02T00:00:00Z")))
+	assert.False(t, dueNamed(relative, named, shipped(xdealv1.RoleBuyer, "2026-12-02T00:00:00Z")), "not the named side")
+	assert.False(t, dueNamed(relative, named, shipped(xdealv1.RoleSeller, "2026-12-11T00:00:00Z")), "past the latest day")
+	assert.False(t, dueNamed(relative, nil, shipped(xdealv1.RoleSeller, "2026-12-02T00:00:00Z")))
 }
