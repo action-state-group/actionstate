@@ -2,7 +2,7 @@
   "kind": "receipt-obligations/v0",
   "pack_id": "dispute-readiness",
   "pack_version": "0.1.0",
-  "definition_digest": "a8afd6d6992e1b1974dc209290a0a0a9b5db67ff6560ff0f780db61adabc78d1",
+  "definition_digest": "30bb2e73a5da7e703a39ee8181eec3e3a1320911be161912a4ac2150365a661c",
   "obligations": [
     {
       "id": "r13_1_cardholder_item_not_received",

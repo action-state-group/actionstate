@@ -168,7 +168,7 @@ func TestAServiceDealReadsMissingAndSaysTheVersionCoversGoodsOnly(t *testing.T) 
 			continue
 		}
 		said = true
-		assert.Contains(t, row.Get, "this version covers goods only; for a service the rule asks for a cancellation")
+		assert.Contains(t, row.Get, "this version covers goods only; for a service the rule asks for a cancellation, or a credit request if the service was already given")
 	}
 	assert.True(t, said)
 }
