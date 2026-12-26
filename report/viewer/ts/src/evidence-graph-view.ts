@@ -1905,14 +1905,25 @@ function renderReceipts(
 
 export { parentWitnessLine };
 
-/** *status*, but never "absent" for a file that carries a witness chain, its own or a composed member's (#3418). */
+/**
+ * *status*, but never "absent" for a file that carries any witness evidence, which the "Checks passed" line says it
+ * does not (#3418): a receipt, a checkpoint witness or a witness chain, its own or a composed member's.
+ */
 export function glyphWitness(
   bundle: unknown,
   status: WitnessStatus,
 ): WitnessStatus {
-  type Bundle = { extensions?: Record<string, unknown> } | undefined;
-  const chain = (b: unknown): boolean => {
-    const e = (b as Bundle)?.extensions;
+  type Bundle = {
+    receipts?: unknown;
+    checkpoint?: { witnesses?: unknown } | null;
+    extensions?: Record<string, unknown> | null;
+  };
+  const held = (v: unknown): boolean =>
+    v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0);
+  const carries = (value: unknown): boolean => {
+    const b = value as Bundle | null | undefined;
+    if (held(b?.receipts) || held(b?.checkpoint?.witnesses)) return true;
+    const e = b?.extensions;
     if (e === undefined || e === null) return false;
     if (WITNESS_CHAIN_EXTENSIONS.some((name) => e[name] !== undefined))
       return true;
@@ -1920,10 +1931,10 @@ export function glyphWitness(
     const members = composed?.members;
     return (
       Array.isArray(members) &&
-      members.some((m) => chain((m as { bundle?: unknown } | null)?.bundle))
+      members.some((m) => carries((m as { bundle?: unknown } | null)?.bundle))
     );
   };
-  return status === "absent" && chain(bundle) ? "not-checked" : status;
+  return status === "absent" && carries(bundle) ? "not-checked" : status;
 }
 
 // The time the witness recorded the parent checkpoint, seconds since the

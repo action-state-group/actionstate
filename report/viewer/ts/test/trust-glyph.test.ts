@@ -100,6 +100,19 @@ describe("the witness state the glyph is drawn from (#3418)", () => {
   it.each([
     ["no witness evidence", {}, "absent"],
     ["a chain of its own", chain, "not-checked"],
+    ["a top-level receipt", { receipts: [{ witness: "w" }] }, "not-checked"],
+    ["an empty receipt list", { receipts: [] }, "absent"],
+    [
+      "a composed member's checkpoint witness",
+      {
+        extensions: {
+          "composed/v1": {
+            members: [{ bundle: { checkpoint: { witnesses: [{}] } } }],
+          },
+        },
+      },
+      "not-checked",
+    ],
     [
       "a composed member's chain",
       { extensions: { "composed/v1": { members: [{ bundle: chain }] } } },
