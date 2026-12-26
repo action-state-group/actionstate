@@ -923,8 +923,10 @@ else
   printf 'FAIL skills.yml: %s ard-demo and %s tau2-live steps follow deal_page, not 3 and 4\n' "$e2e_steps" "$tau2_steps"; fails=$((fails + 1))
 fi
 # Every install of scripts/skills-requirements.txt, which holds a git requirement, goes through the retry helper (evidencebook#2141).
-if ! grep -qE 'pip install .*-r scripts/skills-requirements.txt' "$file" &&
-  (($(grep -cE 'pip-install-retry.sh -r scripts/skills-requirements.txt' "$file") == 6)); then
+# macos-bash3 installs a copy without capsule-engine, through the helper too.
+if ! grep -qE 'pip install .*-r [^ ]*requirements\.txt' "$file" &&
+  (($(grep -cE 'pip-install-retry.sh -r scripts/skills-requirements.txt' "$file") == 5)) &&
+  (($(grep -cF 'pip-install-retry.sh -r "$RUNNER_TEMP/requirements.txt"' "$file") == 1)); then
   printf 'ok   skills.yml: every install of skills-requirements.txt goes through pip-install-retry.sh\n'
 else
   printf 'FAIL skills.yml: an install of skills-requirements.txt bypasses pip-install-retry.sh\n'; fails=$((fails + 1))
