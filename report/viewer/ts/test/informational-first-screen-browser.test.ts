@@ -22,6 +22,7 @@ import { DEFAULT_PACKS } from "../src/contract-report-wording.js";
 import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { visualPages } from "./helpers/visual-pages.js";
 
 const executablePath = [
   process.env.AAC_CHROMIUM_PATH,
@@ -158,18 +159,30 @@ describe.skipIf(executablePath === undefined)(
           const page = await context.newPage();
           try {
             await page.goto(pathToFileURL(pages.get(report.name)!).href);
-            await page.waitForSelector(".counts-failed a[href]");
-            await page.waitForSelector('[data-sealed-counts="informational"]');
+            await page.waitForSelector(".counts-failed a[href]", {
+              state: "attached",
+            });
+            await page.waitForSelector('[data-sealed-counts="informational"]', {
+              state: "attached",
+            });
             expect(await page.locator("[data-refusal]").count()).toBe(0);
             const note = page.locator('[data-sealed-counts="informational"]');
             expect(await note.count()).toBe(1);
             expect(await note.textContent()).toBe(report.note);
             // On the first screen: the whole sentence, before any scroll.
-            const box = (await page
-              .locator('.cv-strip [data-sealed-counts="informational"]')
-              .boundingBox())!;
+            // A rule report says it on its first screen (actionstate#3307),
+            // an Outcomes report on its strip, as before.
+            const folded =
+              (await page.locator("[data-first-fold]").count()) > 0;
+            const first = folded
+              ? page.locator(".cv-first-note", { hasText: report.note ?? "" })
+              : page.locator('.cv-strip [data-sealed-counts="informational"]');
+            const box = (await first.boundingBox())!;
             expect(box.y).toBeGreaterThanOrEqual(0);
             expect(box.y + box.height).toBeLessThanOrEqual(900);
+            // The links to the Not met rows are on the page behind the fold.
+            if (folded)
+              await page.locator('[data-first-fold="full"] > summary').click();
             const links = page.locator(".counts-failed a");
             const texts = await links.allTextContents();
             expect(texts.length).toBeGreaterThan(1);
@@ -209,5 +222,52 @@ describe.skipIf(executablePath === undefined)(
             await context.close();
           }
         }, 120_000);
+  },
+);
+
+describe.skipIf(executablePath === undefined)(
+  "a rule report on a phone with everything open (#3461)",
+  () => {
+    for (const id of ["report-eu", "report-eu-week"])
+      it(`${id} at 393 px is no wider than the screen`, async () => {
+        const directory = mkdtempSync(join(tmpdir(), "cv-3461-"));
+        const browser = await launchChromium({
+          executablePath: executablePath!,
+        });
+        try {
+          const file = join(directory, "page.html");
+          const report = visualPages().find((p) => p.id === id)!;
+          writeFileSync(file, await report.html("light"));
+          const page = await browser.newPage({
+            viewport: { width: 393, height: 852 },
+          });
+          await page.goto(pathToFileURL(file).href);
+          await page.waitForSelector("[data-first-fold]", {
+            state: "attached",
+          });
+          await page.evaluate(() => {
+            for (const fold of document.querySelectorAll("details"))
+              fold.open = true;
+          });
+          // A rule's name can be one long word with nowhere to break, in the
+          // requirement rows, the check rows and the badges under Proofs.
+          const named = await page.evaluate(() => {
+            const names = document.querySelectorAll(
+              "details.rx > summary data, .ck > .h :not(.pill) > data",
+            );
+            for (const name of names)
+              name.textContent =
+                "airline_rules.consequential_actions_vs_instructions";
+            return names.length;
+          });
+          expect(named).toBeGreaterThan(0);
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBeLessThanOrEqual(393);
+        } finally {
+          await browser.close();
+          rmSync(directory, { recursive: true, force: true });
+        }
+      });
   },
 );

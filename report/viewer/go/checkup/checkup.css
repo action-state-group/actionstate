@@ -38,6 +38,7 @@
 .ck tr.drill-row > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
 .ck details.cv-ev{display:block;margin-top:2px;font-weight:400;text-align:left}
 .ck details.cv-ev > summary{cursor:pointer;font-size:11.5px;font-weight:600;color:var(--navy);white-space:nowrap}
+@media (max-width:600px){.ck .cv-ev-said{white-space:normal}}
 .ck details.cv-ev > .cv-ev-body{white-space:normal;margin:6px 0;padding:8px 10px;border:1px dashed var(--aac-lit-dash,#BFC4CC);border-radius:8px;background:var(--aac-lit-paper,#FAF8F4);font-size:12px;min-width:16em}
 .ck .cv-ev-k{margin:0 0 4px;color:var(--slate)}
 .ck ul.cv-ev-list{margin:0;padding-left:16px;display:grid;gap:2px}
@@ -128,7 +129,7 @@
 .ck dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--aac-lit-surface,#fff);font-size:12.5px}
 .ck dl.prov dt{color:var(--slate);font-weight:600}
 .ck dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
-@media (max-width:760px){.ck dl.pf,.ck dl.prov{grid-template-columns:1fr}.ck .chat li.turn{max-width:100%}.ck .conv-h{grid-template-columns:1fr auto}.ck .conv-h .cmodel{display:none}.ck details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}.ck details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}.ck .conv.session .conv-h .cid{white-space:nowrap}.ck .conv.session .conv-h .pill{white-space:normal}}
+@media (max-width:760px){.ck dl.pf,.ck dl.prov{grid-template-columns:1fr}.ck .chat li.turn{max-width:100%}.ck .conv-h{grid-template-columns:1fr auto}.ck .conv-h .cmodel{display:none}.ck details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}.ck details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]){grid-template-columns:1em auto 1fr auto}.ck details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}.ck .conv.session .conv-h .cid{white-space:nowrap}.ck .conv.session .conv-h .pill{white-space:normal}}
 
 .ck{--inset:clamp(20px,5vw,56px)}
 .ck .front-card{background:var(--aac-lit-surface,#fff);max-width:1080px;margin:0 auto 16px;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset)}
@@ -151,6 +152,8 @@
 .ck tr.x:has(details.rx[open]) + tr.x-detail{display:table-row}
 body:has(.aac-static-notice) .ck tr.x-detail:has(:target){display:table-row}
 .ck tr.x-detail > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
+.ck details.rx > summary data,.ck .ck > .h data{overflow-wrap:anywhere}
+.ck .ck > .h{flex-wrap:wrap}
 .ck details.rx{display:inline;border:0;margin:0;padding:0;background:transparent}
 .ck details.rx > summary{display:inline;padding:0;font-size:inherit;font-weight:inherit;color:inherit}
 .ck table tr.x td details.rx > summary > *{display:inline}

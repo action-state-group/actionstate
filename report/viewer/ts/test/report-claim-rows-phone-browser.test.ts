@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -127,6 +128,7 @@ describe.skipIf(executablePath === undefined)(
         bootstrap: `const RECEIPTS = ${escapeJsonForHtmlScript(JSON.stringify(receipts ?? {}))}; renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${options});`,
       });
       const page = await browser.newPage();
+      await page.addInitScript(openFirstFold);
       const requests: string[] = [];
       page.on("request", (request) => {
         if (!request.url().startsWith("file:")) requests.push(request.url());
@@ -345,6 +347,7 @@ describe.skipIf(executablePath === undefined)(
         ];
         for (const [i, html] of documents.entries()) {
           const page = await browser.newPage();
+          await page.addInitScript(openFirstFold);
           try {
             await page.setViewportSize({ width, height: 900 });
             const file = join(directory, `whole-${width}-${i}.html`);
@@ -405,6 +408,7 @@ describe.skipIf(executablePath === undefined)(
       "at %i px keeps the receipt's stamp labels in their columns",
       async (width) => {
         const page = await browser.newPage();
+        await page.addInitScript(openFirstFold);
         try {
           await page.setViewportSize({ width: width - 15, height: 900 });
           const file = join(directory, `stamps-${width}.html`);
@@ -445,6 +449,7 @@ describe.skipIf(executablePath === undefined)(
 
     it("draws the line-break points over a very long record without failing", async () => {
       const page = await browser.newPage();
+      await page.addInitScript(openFirstFold);
       try {
         const built = await build({
           entryPoints: ["src/technical-details-tree.ts"],

@@ -3,6 +3,7 @@
 // render's record links open that render's own record row. A real browser,
 // since what is under test is where a fragment link lands.
 
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import { packifyEu } from "./helpers/eu-pack.js";
 import {
   existsSync,
@@ -115,6 +116,7 @@ describe.skipIf(executablePath === undefined)(
       hash = "",
     ): Promise<Page> {
       const page = await browser.newPage();
+      await page.addInitScript(openFirstFold);
       await page.goto(hash === "" ? url : `${url}#${hash}`);
       await page.evaluate(
         async ({ text, report, count, how, layout }) => {

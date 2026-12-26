@@ -155,7 +155,7 @@ describe.each(FIXTURES)("depth control on %s", (fixture) => {
     for (const s of summaries) {
       expect(s.textContent).toMatch(/^Show \d+ records?/);
       const listed = s.parentElement!.querySelectorAll(
-        ".cv-ev-list > li[data-cited], .cv-ev-list > li[data-missing]",
+        ".cv-ev-list > li[data-cited]:not([data-case-list]), .cv-ev-list > li[data-missing]",
       ).length;
       expect(Number(/\d+/.exec(s.textContent!)![0])).toBe(listed);
     }

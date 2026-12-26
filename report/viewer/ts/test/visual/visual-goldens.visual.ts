@@ -243,6 +243,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
     width: Width,
     scheme: Scheme,
     mutation?: Mutation,
+    fold: "open" | "closed" = "open",
   ): Promise<Page> {
     const file = join(dir, `${name(page.id, width, scheme)}.html`);
     writeFileSync(file, await page.html(scheme));
@@ -269,6 +270,14 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       await tab.evaluate(
         "Promise.resolve(window.__drawn).then(() => document.fonts.ready).then(() => true)",
       );
+      // A rule report holds its page behind "Full record" (actionstate#3307): it is opened, as a
+      // reader does, so the waits and the picture reach the page. A page without the fold is unchanged.
+      if (fold === "open")
+        await tab.evaluate(() =>
+          document
+            .querySelector('details[data-first-fold="full"]')
+            ?.setAttribute("open", ""),
+        );
       guard.at("wait for drawing");
       // The module draws after the page's checks; its element must be on the page and visible.
       const seen = await tab
@@ -464,21 +473,35 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           },
         );
 
-  // The Outcomes report's first screen (#2434): the evidence-status line is on it at 393 and 1280 px,
+  // The report's first screen (#2434, #3307): the line naming the outside witness is on it at 393 and 1280 px,
   // and the viewport (not the full page) is the golden, so the bar is a real check, not the top of a tall image.
   for (const id of FIRST_SCREEN) {
     const page = pages.find((p) => p.id === id)!;
     for (const width of FIRST_SCREEN_WIDTHS)
       for (const scheme of FIRST_SCREEN_SCHEMES)
         drive(
-          `${id} at ${width} px, ${scheme}, shows the evidence-status line on its first screen`,
+          `${id} at ${width} px, ${scheme}, shows the outside-witness line on its first screen`,
           async () => {
-            const tab = await open(page, width, scheme);
+            // A rule report opens on its first screen, where the witness limit is (#3307): it is
+            // taken as it opens, "Full record" closed, and a closed fold draws no region or view.
+            // A page with no first screen keeps the evidence-status line.
+            const { view: _view, ready: _ready, ...asItOpens } = page;
+            const tab =
+              id === "report-eu-week"
+                ? await open(
+                    { ...asItOpens, region: "[data-first-screen]" },
+                    width,
+                    scheme,
+                    undefined,
+                    "closed",
+                  )
+                : await open(page, width, scheme);
             try {
               await tab.evaluate(() => window.scrollTo(0, 0));
               const bar = await tab.evaluate(() => {
-                const el =
-                  document.querySelector<HTMLElement>(".cv-status-line");
+                const el = document.querySelector<HTMLElement>(
+                  ".cv-first-limits, .cv-status-line",
+                );
                 if (el === null) return null;
                 const r = el.getBoundingClientRect();
                 return {
@@ -488,10 +511,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
                   text: el.textContent ?? "",
                 };
               });
-              expect(
-                bar,
-                "the compact evidence-status line is drawn",
-              ).not.toBeNull();
+              expect(bar, "the outside-witness line is drawn").not.toBeNull();
               expect(bar!.top).toBeGreaterThanOrEqual(0);
               expect(
                 bar!.bottom,

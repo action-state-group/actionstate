@@ -142,6 +142,15 @@ export function readSnapshot(
       // A command a row's closed gloss gives (data-command, #691; the History card gloss, #743) is that row's own: it
       // names the tool where the reader runs it, not a tool named above the checks (#549).
       if (el.closest("[data-command]") !== null) continue;
+      // The first screen's evidence fold (closed on the page; a snapshot opens every toggle) and its printed copy give the Result's digest and the check
+      // command where the reader runs it (actionstate#3307), as a row's closed gloss does. These two only: the
+      // same value anywhere else, in any other fold too, still counts.
+      if (
+        el.closest(
+          'details.cv-first-fold[data-first-fold="evidence"], div.cv-first-receipt.cv-first-print',
+        ) !== null
+      )
+        continue;
       // Stop at the first text node at or after the section's start.
       if (
         stop.contains(n) ||
@@ -225,7 +234,9 @@ export function readSnapshot(
         p !== null;
         p = p.parentElement?.closest("details") ?? null
       )
-        level++;
+        // A first screen's fold holds the page, it is not a level of it
+        // (actionstate#3307), as nestingProblems has it.
+        if (!p.hasAttribute("data-first-fold")) level++;
       // Against every row that holds it (rows may nest): the deepest count wins.
       let rowLevel: number | null = null;
       for (

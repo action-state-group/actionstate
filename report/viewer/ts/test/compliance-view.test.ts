@@ -73,7 +73,12 @@ it("renders the compliance card, not the generic Result page, when eu-ai-act-com
   expect(root.querySelector('[data-page="result"]')).toBeNull();
   // The core's verification section opens L2, the page's last region
   // (presentation contract section 9.1).
-  expect(root.lastElementChild!.getAttribute("data-region")).toBe("L2");
+  // Behind the first screen's fold (actionstate#3307).
+  expect(
+    root
+      .querySelector(".cv-first-body")!
+      .lastElementChild!.getAttribute("data-region"),
+  ).toBe("L2");
   expect(root.querySelector('[data-region="L2-core"]')!.firstElementChild).toBe(
     root.querySelector('[data-page="verification"]')!.closest("[data-checked]"),
   );
@@ -171,7 +176,10 @@ it("two levels: a test opens (toggle 1) into its sessions, each naming every tes
     '[data-view-conversations] details[data-session="tau2:airline:task-0:trial-0"]',
   )!;
   expect(session.dataset.level).toBe("2");
-  expect(session.parentElement!.closest("details")).toBeNull();
+  // The only toggle around it is the first screen's fold (actionstate#3307).
+  expect(
+    session.parentElement!.closest("details:not([data-first-fold])"),
+  ).toBeNull();
   const blocks = session.querySelectorAll<HTMLElement>("[data-crit]");
   expect(blocks).toHaveLength(5);
   const judgedBlock = session.querySelector<HTMLElement>(

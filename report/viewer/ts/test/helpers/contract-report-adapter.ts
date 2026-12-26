@@ -791,9 +791,30 @@ export function deriveReport(
       // report-levels.ts evidenceAction: the records a Show-evidence toggle lists, each cited digest once.
       const read = ids.map(library);
       if (read.some((c) => c === undefined)) return null;
-      return new Set(
-        read.flatMap((c) => signedEvidence(c!).map((r) => r.digest)),
-      ).size.toLocaleString();
+      const refs = read.flatMap((c) => signedEvidence(c!));
+      const cited = new Set(
+        refs.filter((r) => r.resolved).map((r) => r.digest),
+      );
+      const missing = new Set(
+        refs.filter((r) => !r.resolved).map((r) => r.digest),
+      );
+      // A set's case list is not counted with the records it is cited beside.
+      const lists = [...cited].filter(
+        (d) =>
+          pointer(
+            inputs?.bundle,
+            `/disclosures/${d}/agent_input/record_type`,
+          ) === "case_set",
+      ).length;
+      // Nor is a record whose content is withheld.
+      const unknown = [...cited].filter(
+        (d) =>
+          pointer(inputs?.bundle, `/disclosures/${d}/agent_input`) ===
+          undefined,
+      ).length;
+      const aside = lists + unknown;
+      const apart = aside < cited.size || missing.size > 0 ? aside : 0;
+      return (cited.size + missing.size - apart).toLocaleString();
     }
     case "later-calibration": {
       // compliance-view.ts laterCalibrationClaims: the Result's calibration claims that apply from a later date.

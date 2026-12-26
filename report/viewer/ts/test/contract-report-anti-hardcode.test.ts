@@ -46,6 +46,7 @@ import { conversationsOf, makeCaseSet } from "./helpers/case-set.js";
 import { judgedSplit, totalsCaveats } from "../src/contract-report.js";
 import { readCompliancePresentation } from "./helpers/compliance-alias-reader.js";
 import { check } from "./helpers/receipt-anti-hardcode.js";
+import FIRST_SCREEN from "../src/wording/first-screen.en.json" with { type: "json" };
 import {
   jsonDigest,
   buildResultRoot,
@@ -120,8 +121,8 @@ const CASE_SET_KNOWN = [
 const CASE_SET_KNOWN_COUNTS: Readonly<Record<string, readonly number[]>> = {
   // 50, one per conversation: each card is drawn once on the page
   // (capsule-viewer#801), where the drawers and days drew copies (336).
-  "outcome-case-set-none": [50, 2, 27],
-  "eu-case-set-none": [2, 0, 8],
+  "outcome-case-set-none": [50, 2, 0],
+  "eu-case-set-none": [2, 0, 0],
 };
 
 /** The caseDays a case-set case is drawn with: each case_bundle record on its own day, 2025-06-02 left empty so Day by day draws a day with no cases (#931). */
@@ -280,7 +281,7 @@ const problemsIn = (d: Drawn): string[] =>
     check(
       region,
       d.inputs,
-      { ...d.inputs.words.entries },
+      { ...d.inputs.words.entries, ...FIRST_SCREEN.entries },
       reportAdapter(d.inputs),
     ).map((p) => `${p.what} @ ${p.at}`),
   );
@@ -1210,7 +1211,12 @@ it("names what each undecided count counts, on both case-set reports (#2995 A)",
     expect(line.textContent, c.name).toMatch(
       /rule checks? \(each is one rule /u,
     );
-    expect(root.textContent!.split(unit), c.name).toHaveLength(2);
+    // On the report itself; its first screen (actionstate#3307) says it again
+    // beside its own counts.
+    expect(
+      (root.querySelector(".cv-first-body") ?? root).textContent!.split(unit),
+      c.name,
+    ).toHaveLength(2);
     const headline = root.querySelector("[data-headline]")!.textContent!;
     for (const [, n, word] of headline.matchAll(
       /Could not decide: (\d+) (\w+)\./gu,

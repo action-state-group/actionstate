@@ -4,6 +4,7 @@ import { COMPLIANCE_CSS } from "./compliance-styles.js";
 import { COMPOSED_CSS } from "./composed-styles.js";
 import { CHART_CSS } from "./chart-view.js";
 import { CORE_STRIP_CSS } from "./core-strip.js";
+import { FIRST_SCREEN_CSS } from "./first-screen.js";
 import { REPORT_PAGE_CSS } from "./report-page-styles.js";
 import { DEPTH_CONTROL_CSS, VIEWSET_CSS } from "./report-front.js";
 import { GENERIC_REPORT_CSS } from "./generic-report-styles.js";
@@ -37,6 +38,7 @@ export const CORE_RUNTIME_STYLE_ENTRIES: readonly (readonly [
   ["VIEWSET_CSS", VIEWSET_CSS],
   ["TECHNICAL_DETAILS_CSS", TECHNICAL_DETAILS_REPORT_CSS],
   ["DEPTH_CONTROL_CSS", DEPTH_CONTROL_CSS],
+  ["FIRST_SCREEN_CSS", FIRST_SCREEN_CSS],
 ];
 
 export const CORE_RUNTIME_STYLES: readonly string[] =
