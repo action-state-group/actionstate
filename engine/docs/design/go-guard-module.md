@@ -274,7 +274,7 @@ functions and `source.go`'s pack list, which are hand-written in Muse today).
 
 The generator has four sources and nothing else:
 
-- `python/capsule_engine/packs/catalog/<pack>/pack-source.yaml` (a `pack.yaml` until #252);
+- the repository's `packs/<pack>/pack-source.yaml` (actionstate#1659; a `pack.yaml` until #252);
 - `python/capsule_engine/guards/wickets/catalog_defs/`;
 - `python/capsule_engine/folds/catalog_defs/` (spend.weekly, counterparty.seen_before,
   disclosure.\*);

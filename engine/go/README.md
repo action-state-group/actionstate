@@ -9,7 +9,7 @@ capsulectl plugins compile them in.
 |---|---|
 | `canon` | JCS canonical JSON values, used by every digest |
 | `pack` | the pack runtime: loading a pack, its wicket and fold definitions and their digests, pinned at the digests the engine computed |
-| `packs` | the embedded pack versions the Go guard serves (everyday, seller, inference), generated from `../python/capsule_engine/packs/catalog` |
+| `packs` | the embedded pack versions the Go guard serves (everyday, seller, inference), generated from the repository's `packs/<name>/` |
 | `guard/external` | `guard check`'s evaluation: one external-check-input/v0 in, one external-check-result/v0 out |
 | `guard` | the engine: every ported wicket check, the action-class gate, folds, deal records and history, external-check-input/v0 envelopes, sale bundles, and the per-rule report |
 
@@ -34,11 +34,11 @@ The module holds no product's choices. The caller passes:
 ## The embedded packs
 
 `packs/` is generated: `python scripts/generate_go_packs.py` writes it from
-the catalog, together with `packs/embed.go`, `pack/registry_gen.go`,
+the repository's `packs/<name>/`, together with `packs/embed.go`, `pack/registry_gen.go`,
 `packs/engine/` (the action taxonomy and its PROVENANCE.json) and
 `guard/testdata/engine-definitions.json`. Do not edit them by hand. A pack
 version directory, once written, is frozen, so an older pinned pack keeps
-loading at its digest. When the catalog cuts a new version of a served pack,
+loading at its digest. When `packs/<name>/` cuts a new version of a served pack,
 run the generator in the same change.
 
 ## Admission from outside Go

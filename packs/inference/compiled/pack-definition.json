@@ -1,0 +1,69 @@
+{
+  "pack_id": "asg/inference/0.1.0",
+  "definition_digest": "b8410fcf29faa0c027012a76bd275d397e210b788a6aa64098e96c4cd09098ed",
+  "definition": {
+    "pack_id": "asg/inference/0.1.0",
+    "obligations": [
+      {
+        "id": "r01-rate-caps",
+        "statement": "Checks the input and output rates the selected peer advertises, in millisatoshis per million tokens, against the operator's two caps, and refuses a peer over either, recording the rates and the cap exceeded. A peer whose rates cannot be read is refused, naming the rate missing.",
+        "check": "rate_cap",
+        "default_disposition": "NEVER"
+      },
+      {
+        "id": "r02-counterparty-list",
+        "statement": "Checks the node an inference is bought from against the operator's counterparty list: a deny list refuses a listed node and an allow list refuses an unlisted one, or asks about it when the profile says so. It records the entry matched, never the list. With no list set, nothing is refused.",
+        "check": "counterparty_list",
+        "default_disposition": "NEVER"
+      },
+      {
+        "id": "r03-same-purchase-twice",
+        "statement": "Checks whether an inference purchase repeats one already accepted under the same equivalence key, the exchange's id, and refuses the repeat. Two exchanges with the same peer are two purchases.",
+        "check": "dedupe",
+        "default_disposition": "NEVER"
+      }
+    ],
+    "action_semantics": [
+      {
+        "action_type": "inference.purchase",
+        "action_class": "money.purchase",
+        "required_fields": [
+          "target",
+          "equivalence_key"
+        ],
+        "optional_fields": [
+          "input_msat_per_million",
+          "output_msat_per_million"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "wicket_id": "rate_cap/1.0.0",
+        "check": "rate_cap",
+        "digest": "a2628f677ddbeb6cdd6a62ac44403b51ac03f878b40e1c8d1627c95039c13d93"
+      },
+      {
+        "wicket_id": "counterparty_list/1.0.0",
+        "check": "counterparty_list",
+        "digest": "d95162931a6c1f88c763f2fd221d63b238888c1bdd7c6d594123ee5671e18f65"
+      },
+      {
+        "wicket_id": "dedupe/1.0.0",
+        "check": "dedupe",
+        "digest": "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb"
+      }
+    ],
+    "folds": [
+      {
+        "fold_id": "spend.weekly/3.1.0",
+        "digest": "f379cd4b2b12284fa5d682845f23bcd7ab1ae8b8d1dd827cd9b5dd7069735997"
+      }
+    ],
+    "holds_integration": "none",
+    "taxonomy": {
+      "taxonomy_version": "6",
+      "digest": "fc12eb90bc2b3c85bb49c4d3d7be8f384c6e0b8e189bc3b68a753a4f1af5cd94"
+    }
+  }
+}

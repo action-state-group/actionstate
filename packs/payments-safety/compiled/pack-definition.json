@@ -1,0 +1,77 @@
+{
+  "pack_id": "asg/payments-safety/1.0.0",
+  "definition_digest": "81278051db5ca3755956b7adeaea727d333d12a0c14c51c7e030f15ea8b9666f",
+  "definition": {
+    "pack_id": "asg/payments-safety/1.0.0",
+    "obligations": [
+      {
+        "id": "caps-per-scope-window",
+        "statement": "No payment.dispatch action may push an operator's rolling weekly spend -- pooled per developer identity, the same scope the caps check already uses -- over the configured cap without a human approver resolving the hold.",
+        "check": "caps"
+      },
+      {
+        "id": "no-duplicate-dispatch",
+        "statement": "No payment.dispatch action may be recorded twice for the same operator, developer, action type, and counterparty within the dedupe window.",
+        "check": "dedupe"
+      },
+      {
+        "id": "verify-before-dispatch",
+        "statement": "No payment.dispatch action may proceed on a cited authorization capsule that cannot be re-verified, byte-for-byte, against what is actually sitting in the ledger.",
+        "check": "verify_before_dispatch"
+      }
+    ],
+    "action_semantics": [
+      {
+        "action_type": "payment.dispatch",
+        "action_class": "money.transfer",
+        "required_fields": [
+          "amount_minor",
+          "currency",
+          "target"
+        ],
+        "optional_fields": [
+          "cited_mandate_capsule_id",
+          "equivalence_key"
+        ],
+        "field_aliases": {
+          "target": "counterparty_ref"
+        }
+      }
+    ],
+    "constraints": [
+      {
+        "wicket_id": "payments_safety.caps/1.0.0",
+        "check": "caps",
+        "digest": "23369043bfdd8d57f3efdad22dc75fa504f9c924c8c5e4b141893be83663b2e1",
+        "scope": [
+          "developer"
+        ]
+      },
+      {
+        "wicket_id": "payments_safety.dedupe/1.0.0",
+        "check": "dedupe",
+        "digest": "334b37110e239a1d3779562bf5b994c7193f7d1af0b4c62fc1c222caf004ae1c"
+      },
+      {
+        "wicket_id": "payments_safety.verify_before_dispatch/1.0.0",
+        "check": "verify_before_dispatch",
+        "digest": "e60e9eef35f0f4529dac627cea7298f71f4d1c1096bf6317b3f05a46bbaa1c11"
+      }
+    ],
+    "folds": [
+      {
+        "fold_id": "payments_safety.spend.weekly/1.0.0",
+        "digest": "f7ba1ddae6f60ba1c4b8d6d5244c02180a601452442f3360b8ac6c290dd73c60"
+      }
+    ],
+    "holds_integration": "stubbed",
+    "proposers": [
+      {
+        "id": "weekly-cap-proposer",
+        "fold_id": "payments_safety.spend.weekly/1.0.0",
+        "strategy": "percentile",
+        "status": "planned"
+      }
+    ]
+  }
+}

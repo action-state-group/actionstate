@@ -1,0 +1,33 @@
+{
+  "id": "asg/inference/0.1.0",
+  "version": "0.1.0",
+  "requirements": [
+    {
+      "id": "r01-rate-caps",
+      "profile": "outcome",
+      "statement": "Checks the input and output rates the selected peer advertises, in millisatoshis per million tokens, against the operator's two caps, and refuses a peer over either, recording the rates and the cap exceeded. A peer whose rates cannot be read is refused, naming the rate missing.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's rate_cap check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r02-counterparty-list",
+      "profile": "outcome",
+      "statement": "Checks the node an inference is bought from against the operator's counterparty list: a deny list refuses a listed node and an allow list refuses an unlisted one, or asks about it when the profile says so. It records the entry matched, never the list. With no list set, nothing is refused.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's counterparty_list check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "r03-same-purchase-twice",
+      "profile": "outcome",
+      "statement": "Checks whether an inference purchase repeats one already accepted under the same equivalence key, the exchange's id, and refuses the repeat. Two exchanges with the same peer are two purchases.",
+      "tier": "must_have",
+      "evidence_rule": "Deterministic: the guard's dedupe check evaluates this over the action's normalized fields. Default disposition when it fails: NEVER.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    }
+  ]
+}
