@@ -33,6 +33,11 @@ DOCK_AGAIN = ("Tallbrook", "USB4 laptop dock", "deal-cccccccc-3")
     ("don't send the laptop", None),
     ("Keep the laptop", None),
     ("dock, laptop", None),
+    ("dock & laptop", None),
+    ("dock/laptop", None),
+    ("laptop / dock", None),
+    ("dock laptop", None),
+    ("the laptop-dock", 0),
     ("Used. Return the Tallbrook dock.", 0),
     ("the used business laptop", 1),
 ])
@@ -98,6 +103,14 @@ def test_after_one_item_went_back_the_other_still_needs_its_name(two_paid):
     returned.add(DOCK[2])
     out = ds.ard_return_item("Sparrow Refurb", "used", "Used. Return it.")  # a repeated call must not take the laptop
     assert out.startswith("REFUSED:") and "USB4" not in out and "Used business laptop from Sparrow Refurb" in out, out
+    assert not sent
+
+
+def test_when_everything_went_back_there_is_no_question(two_paid):
+    _, sent, returned = two_paid
+    returned.update({DOCK[2], LAPTOP[2]})
+    out = ds.ard_return_item("Tallbrook", "used", "Used. Return it.")
+    assert out == "REFUSED: Nothing was returned. Every item bought here was already returned.", out
     assert not sent
 
 
