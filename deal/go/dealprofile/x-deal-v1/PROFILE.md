@@ -957,14 +957,16 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   may carry `book.words`: `{"checkpoints": [...], "lines": [...]}`, the text the holder said, for
   the records that keep only its commitment: the intent the agreement cites (`verbatim_commitment`)
   and each approval of this deal, or a `confirm_limits` approval whose one `approves` ref is the
-  cited intent (`said_commitment`). Both commitments are `sha256-jcs-nonce256` (display profile §7.1). A line is
+  cited intent (`said_commitment`). An approval record that says no is carried like one that says
+  yes. Both commitments are `sha256-jcs-nonce256` (display profile §7.1). A line is
   `{"checkpoint", "record_id", "record", "header", "capsule", "inclusion", "openings"}`: the
   holder's journal record, the header whose `payload_commitments` is exactly that record's digest,
   the Capsule that commits to the header, its inclusion under the checkpoint at index `checkpoint`,
   and one `{"member", "nonce", "text"}` opening. A checkpoint is a journal checkpoint signed by the
   agreement's `checkpoint_key`, the key that checkpoints the book the copy rests on: a record the
   journal's checkpoint under that key does not cover is not carried, and a page then says its words
-  cannot be shown. On a windowed store each window's journal has its own checkpoint. `header` and `capsule` carry
+  cannot be shown. On a windowed store each window's journal has its own checkpoint. A reader takes `checkpoint_key` from the
+  agreement in the same copy, after checking that agreement's signature. `header` and `capsule` carry
   no other deal's records: the Capsule carries no `signature` or `key_id`, which its id does not
   commit to. The member, its lines, proofs and openings state every member of theirs, none
   `null`; a proof is in the default leaf format (`leaf` left out, or `cll-02`). A reader
@@ -974,7 +976,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   the words says: "These are your words at the start and your answers on this deal. If your limit
   changed later, that change and your yes to it are not on this copy." A page
   writer that cannot embed a line's text (one holding the mark of one of its own slots) leaves that
-  line off its page; the copy file carries it. Where the cited intent carries
+  line off its page and says that one line cannot be shown here; the copy file carries it. Where the cited intent carries
   the limit as a number (`max_total_minor`) with its currency (`asked.currency`), and the agreed
   price is above it in that currency, the page also says at the price: "The price is above the limit
   in these words. A later change to the limit, and the yes to it, are not on this copy." Without
