@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -197,5 +198,44 @@ func TestTheEmbeddedInputSchemaIsTheDealProfilesOwn(t *testing.T) {
 	}
 	if !bytes.Equal(ours, theirs) {
 		t.Fatal("schemas/external-check-input-v0.schema.json differs from deal/go/dealprofile/x-deal-v0/external-check-input-v0.schema.json: copy that file over this one")
+	}
+}
+
+func TestCheckConcurrentCachedSchemasAndPacks(t *testing.T) {
+	in := read(t, filepath.Join("testdata", "ard-hold", "input.json"))
+	limits := read(t, filepath.Join("testdata", "ard-hold", "limits.json"))
+	want, err := Check(in, "", limits, []string{PeriodWindow})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 16)
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			got, err := Check(in, "", limits, []string{PeriodWindow})
+			if err != nil {
+				errs <- err
+				return
+			}
+			if !reflect.DeepEqual(got, want) {
+				errs <- errors.New("concurrent Check result diverged")
+			}
+			gotByID, err := Check(in, want.RulesetID, limits, []string{PeriodWindow})
+			if err != nil {
+				errs <- err
+				return
+			}
+			if !reflect.DeepEqual(gotByID, want) {
+				errs <- errors.New("concurrent Check with packID diverged")
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
 	}
 }

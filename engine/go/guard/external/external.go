@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
@@ -292,37 +293,44 @@ func withUncheckedCaps(e *guard.Engine, periods []string) (*guard.Engine, error)
 	return e, nil
 }
 
+var compiledSchemas sync.Map
+
 // validateAgainst validates raw against an embedded schema. A failure names
 // where in the instance it failed and which keyword, never a value: the input
 // carries values a refusal must not repeat on stderr (a payee keyed per
 // profile, a sale's item reference, the opening of a floor).
 func validateAgainst(name string, raw []byte) error {
-	src, err := checkSchemas.ReadFile("schemas/" + name)
-	if err != nil {
-		return err
-	}
-	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(src))
-	if err != nil {
-		return fmt.Errorf("parse schema %s: %w", name, err)
-	}
-	c := jsonschema.NewCompiler()
-	if err := c.AddResource(name, doc); err != nil {
-		return err
-	}
-	sch, err := c.Compile(name)
-	if err != nil {
-		return err
+	var sch *jsonschema.Schema
+	if v, ok := compiledSchemas.Load(name); ok {
+		sch = v.(*jsonschema.Schema)
+	} else {
+		src, err := checkSchemas.ReadFile("schemas/" + name)
+		if err != nil {
+			return err
+		}
+		doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(src))
+		if err != nil {
+			return fmt.Errorf("parse schema %s: %w", name, err)
+		}
+		c := jsonschema.NewCompiler()
+		if err := c.AddResource(name, doc); err != nil {
+			return err
+		}
+		sch, err = c.Compile(name)
+		if err != nil {
+			return err
+		}
+		compiledSchemas.Store(name, sch)
 	}
 	inst, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
 	if err != nil {
 		return fmt.Errorf("input is not JSON: %w", err)
 	}
 	if err := sch.Validate(inst); err != nil {
-		var ve *jsonschema.ValidationError
-		if !errors.As(err, &ve) {
-			return fmt.Errorf("%s: does not validate", name)
+		if ve, ok := errors.AsType[*jsonschema.ValidationError](err); ok {
+			return fmt.Errorf("%s: does not validate: %s", name, strings.Join(failedAt(ve), "; "))
 		}
-		return fmt.Errorf("%s: does not validate: %s", name, strings.Join(failedAt(ve), "; "))
+		return fmt.Errorf("%s: does not validate", name)
 	}
 	return nil
 }
@@ -362,12 +370,24 @@ func rulesPinOf(raw []byte) (*rulesPin, error) {
 	return env.RulesPin, nil
 }
 
-// partyPacks is the pack a deal is checked against, by party_role.
-var partyPacks = map[string]func() (pack.Pack, error){
-	"":               pack.LoadEveryday0311,
-	pack.PartyBuyer:  pack.LoadEveryday0311,
-	pack.PartySeller: pack.LoadSeller015,
-}
+var (
+	loadEveryday0311 = sync.OnceValues(pack.LoadEveryday0311)
+	loadSeller015    = sync.OnceValues(pack.LoadSeller015)
+	// partyPacks is the pack a deal is checked against, by party_role.
+	partyPacks = map[string]func() (pack.Pack, error){
+		"":               loadEveryday0311,
+		pack.PartyBuyer:  loadEveryday0311,
+		pack.PartySeller: loadSeller015,
+	}
+	cachedEmbedded = sync.OnceValue(func() []func() (pack.Pack, error) {
+		defs := pack.Embedded()
+		out := make([]func() (pack.Pack, error), len(defs))
+		for i, e := range defs {
+			out[i] = sync.OnceValues(e.Load)
+		}
+		return out
+	})
+)
 
 // packFor chooses the pack, in this order: --pack; the acting role's
 // rules_pin; the embedded pack for the deal's party_role. The module chooses
@@ -398,7 +418,7 @@ func packFor(id string, a guard.Action, pin *rulesPin) (pack.Pack, error) {
 		}, "the deal profile pins rules this checker does not carry: re-pin the role to an embedded pack")
 	}
 	if !pack.KnownPartyRole(role) {
-		return pack.LoadEveryday0311()
+		return loadEveryday0311()
 	}
 	return partyPacks[role]()
 }
@@ -406,8 +426,8 @@ func packFor(id string, a guard.Action, pin *rulesPin) (pack.Pack, error) {
 // embeddedPack is the first embedded pack that match accepts. A pin naming a
 // pack not carried is refused, never answered under another pack.
 func embeddedPack(match func(pack.Pack) bool, none string) (pack.Pack, error) {
-	for _, e := range pack.Embedded() {
-		p, err := e.Load()
+	for _, load := range cachedEmbedded() {
+		p, err := load()
 		if err != nil {
 			return pack.Pack{}, err
 		}
