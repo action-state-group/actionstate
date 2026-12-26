@@ -654,7 +654,7 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 	}
 	if prop.Terms.PriceMinor == nil || *prop.Terms.PriceMinor <= 0 {
 		return f, s.refusedNoPrice(ctx, d, "the retail rules pack is for purchases: deal "+d.DealID+"'s offer states no price (terms.price_minor absent or 0), so it is not admitted under it. "+
-			"The offer is sealed, so editing the file does not change it: make a new offer whose terms carry price_minor, the item's price in the currency's smallest unit, then admit that deal")
+			"The offer is sealed, so editing the file does not change it: make a new offer whose terms carry price_minor, the item's price in the currency's smallest unit, record the intent with its opening on that new deal (deal note --kind intent --opening), then admit it")
 	}
 	cur := strings.ToUpper(prop.Terms.Currency)
 	scale, ok := dealprofile.AssetScale(cur)

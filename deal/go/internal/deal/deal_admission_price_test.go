@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -24,7 +25,11 @@ func TestAnOfferWithNoPriceSaysWhatToAddAndANewOfferIsAdmitted(t *testing.T) {
 	assert.Equal(t, "input", out["requirement"])
 	assert.Equal(t, "The offer doesn't state the item's price, so your shopping rules can't check this order. Nothing was ordered or paid. Your agent can make the offer again with the price.", out["say"])
 	assert.Equal(t, out["say"], out["reason"])
-	for _, want := range []string{"terms.price_minor absent or 0", "make a new offer", "price_minor", "smallest unit"} {
+	// What a caller branches on.
+	assert.Equal(t, "invalid_input", out["error_class"])
+	assert.Equal(t, "error", out["voice"])
+	assert.Equal(t, true, out["hold"])
+	for _, want := range []string{"terms.price_minor absent or 0", "make a new offer", "price_minor", "smallest unit", "deal note --kind intent --opening"} {
 		assert.Contains(t, out["error"], want)
 	}
 	assert.NotContains(t, out["error"], "cents", "the unit depends on the currency")
@@ -44,4 +49,11 @@ func TestAPriceInACurrencyWithNoDecimalsIsReadInItsSmallestUnit(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp, at most 5000 yen","max_total_minor":5000}`), "--opening", writeJSON(t, v1Opening))
 	out, code := runWhole(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
 	assert.Zero(t, code, "%v", out)
+	evs := admissionEvents(t, dealID)
+	require.Len(t, evs, 1)
+	var in map[string]any
+	require.NoError(t, json.Unmarshal(evs[0].Inputs, &in))
+	assert.Equal(t, "4000", in["amount"])
+	assert.Equal(t, "JPY", in["currency"])
+	assert.Equal(t, map[string]any{"amount": "5000", "currency": "JPY"}, in["buyer_limit"])
 }
