@@ -15,6 +15,7 @@
     "limit.witness.failed": "Witness time-stamp: the receipt did not verify",
     "limit.judge": "Judge identity: reported by the producer",
     "judge": "Judge · {model}",
+    "alone": "No other party signed these records and no outside witness registered them. What they say rests on the record holder's word.",
     "generated": "Report generated {time}",
     "check.kicker": "This page · record integrity",
     "check.passed": "{n} report checks passed",

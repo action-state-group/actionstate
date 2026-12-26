@@ -29,6 +29,8 @@ export interface FirstScreenModel {
   readonly story?: string;
   /** What the counts count, where the page says so itself (#1044, #2416). */
   readonly notes?: readonly string[];
+  /** That nobody but the record holder stands behind the file (#3440). */
+  readonly alone?: string;
   readonly facts?: string;
   readonly date?: string;
   readonly check: { readonly line: string; readonly failed: boolean };
@@ -147,6 +149,8 @@ export function renderFirstScreen(
   }
   for (const note of model.notes ?? [])
     screen.append(make("p", "cv-first-note", note));
+  if (model.alone !== undefined)
+    screen.append(make("p", "cv-first-alone", model.alone));
   if (model.facts !== undefined)
     screen.append(make("p", "cv-first-facts", model.facts));
   if (model.date !== undefined)
@@ -293,6 +297,7 @@ export const FIRST_SCREEN_CSS = `
 .cv-first-counts a{display:flex;flex-direction:column;color:inherit;text-decoration:underline;text-underline-offset:3px;}
 .cv-first-counts strong{font-size:22px;}
 .cv-first-note{margin:-8px 0 14px;font-size:13px;}
+.cv-first-alone{margin:0 0 14px;font-size:16px;font-weight:600;}
 .cv-first-facts{margin:0 0 14px;font-size:15px;font-weight:700;}
 .cv-first-date{margin:0 0 14px;font-size:13px;opacity:.75;}
 .cv-first-check{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid rgba(107,114,128,.3);}

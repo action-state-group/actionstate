@@ -1985,6 +1985,6 @@ ${s} .pill.ne{background:var(--gold-l);color:var(--aac-lit-amber-ink-8a5a12,#8A5
 ${s} dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--aac-lit-surface,#fff);font-size:12.5px}
 ${s} dl.prov dt{color:var(--slate);font-weight:600}
 ${s} dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
-@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}${s} details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}${s} .conv.session .conv-h .cid{white-space:nowrap}${s} .conv.session .conv-h .pill{white-space:normal}}
+@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}${s} details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]){grid-template-columns:1em auto 1fr auto}${s} details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}${s} .conv.session .conv-h .cid{white-space:nowrap}${s} .conv.session .conv-h .pill{white-space:normal}}
 `;
 }

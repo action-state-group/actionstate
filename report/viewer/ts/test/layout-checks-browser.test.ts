@@ -1219,7 +1219,15 @@ describe.skipIf(executablePath === undefined)(
                 const pill = card.querySelector<HTMLElement>(".conv-h .pill")!;
                 const box = cid.getBoundingClientRect();
                 const edge = pill.getBoundingClientRect();
+                const glyph = card.querySelector(
+                  ".conv-h > [data-trust-glyph]",
+                );
                 return {
+                  // From the icon to the name: the name follows it (#3447).
+                  gap:
+                    glyph === null
+                      ? null
+                      : box.left - glyph.getBoundingClientRect().right,
                   label: cid.textContent,
                   pill: pill.textContent,
                   labelHeight: box.height,
@@ -1240,6 +1248,10 @@ describe.skipIf(executablePath === undefined)(
               h.lineHeight,
             );
             expect(h.pillRight).toBeLessThanOrEqual(h.innerWidth);
+            if (width === 393) {
+              expect(h.gap, h.label ?? "").not.toBeNull();
+              expect(h.gap, h.label ?? "").toBeLessThanOrEqual(16);
+            }
           }
         } finally {
           await tab.context().close();
