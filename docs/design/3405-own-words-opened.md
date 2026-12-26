@@ -83,9 +83,10 @@ that cited intent. An intent sealed after the agreement (`I/deal_v1_agree.go:104
 and reads "recorded after the agreement, so it cannot be tied to this deal". The first PR proves with
 a test that a journal bundle can carry such a record before anything else is built.
 
-**Names.** A shared copy with opened lines carries `book.opened`, an object `{records, lines, intent?}`:
+**Names.** A shared copy with opened lines carries `book.opened`, an object `{records, lines, journal?}`:
 `records` is a list of `{pair, nonce, text}` (a check-result record has its pair only) and `lines`
-is section 5's list, and `intent` is present only on an old deal's bank copy (section 6). It is absent, never empty, when no line is chosen. `report/go/receipts.go`
+is section 5's list, and `journal`, present only on an old deal's bank copy (section 6), is a
+list of `{record, inclusion, openings}` under one journal checkpoint it names. It is absent, never empty, when no line is chosen. `report/go/receipts.go`
 refuses a nested receipt that carries it, as it refuses `opening`.
 
 **Byte for byte (requirement 9).** The bundle and the report of a shared copy with no line chosen
@@ -161,16 +162,18 @@ part 1) and loosens nothing above.
   numbers.
 - **Old deals.** There is no words record, so the request travels only as the whole intent, limit
   included: it needs both yeses, the screen says the limit goes with it, and the reader's page still
-  draws the limit as its own line. It travels as `book.opened.intent`, `{record, inclusion,
+  draws the limit as its own line. It travels in `book.opened.journal`, as `{record, inclusion,
   openings}`: the intent record as the journal holds it, its inclusion proof under the journal's
   signed checkpoint, and the `{nonce, text}` of `verbatim_commitment` (`P:504`), tied to the deal by
   the agreement's `intent` ref. The reader checks the proof, that the agreement cites this record's
   digest, and that the commitment recomputes. An intent the agreement does not cite cannot travel. The proof tells that reader the size of the
-  holder's journal, and the consent screen says so. **An old deal's approval and check result do not
-  travel:** the approval record holds any new and previous limits and the options shown
-  (`I/deal_profile.go:524-540`, `:1356-1369`), and only the verdict ties it to the check a payment
-  cites, which carries the limits too. They read "recorded before this could be opened on its own".
-  **Open** (section 7), since #3406 part 1 asks for the approval and the check result.
+  holder's journal, and the consent screen says so. **An old deal's approval and check result** travel
+  the same way, as whole journal records: the approval, the verdict it approves and the check the
+  verdict answers, which is what a payment cites (`P:115-118`, `:607-614`), each with its inclusion
+  proof, and the `said_commitment` opening. They disclose more than the line: new and previous limits
+  and the options shown (`I/deal_profile.go:524-540`, `:1356-1369`), and the rules' `limit` and
+  `value` in the verdict. So they need the limit's yes too, and the consent screen lists each of
+  these values before it. The reader's page draws any limit as its own line. **Open** (section 7).
 
 **The sealed contact** (#3406 part 4, [ruled](https://github.com/action-state-group/actionstate/issues/3406#issuecomment-8080069552)).
 The contact is committed with `sha256-jcs-nonce256` in the offer or agreement, for a business too,
@@ -211,8 +214,9 @@ code, no: it fixes the deal book, not the journal's count or order (the section 
 gives the `journal_pin` a yes would add). **Steven decides "yes pin".** Either answer builds: a no
 changes nothing else here.
 
-**The old-deal bank copy** (section 6): it can carry the request with its limit, not the approval or
-the check result. Is that enough for #3406 part 1, which asks for all three?
+**The old-deal bank copy** (section 6): it meets #3406 part 1 only by disclosing whole records, so
+the limits, the options shown and the rules' values go with the request and approval, on the limit's
+yes. Is that acceptable, or should an old deal offer the request alone?
 
 ## 8. Pull requests
 
