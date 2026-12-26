@@ -610,14 +610,7 @@ function renderVerificationBanner(
     word.dataset.trustWord = trust;
     bar.append(word, " ");
   }
-  // Under "Checks passed" the pill says what was not checked (#3418). A more exact witness line (the verifier made
-  // the check, or none reported) stays as it is.
-  const banner = element(
-    "span",
-    trust === "checked" && model.line === VERIFICATION_BANNER_LINES.noWitness
-      ? CHECKS_PASSED_LIMIT
-      : model.line,
-  );
+  const banner = element("span", model.line);
   banner.className = "cv-pill";
   banner.dataset.verify = model.state;
   banner.dataset.verdict = model.verdict;
@@ -8700,7 +8693,13 @@ async function drawVerifiedContext(
             receipt.bookWitness.r1 === true
             ? withheldWitnessLine(receipt.bookWitness, "banner")
             : WITNESS_NOT_CHECKED_LINE
-          : said.line;
+          : // Under "Checks passed" an x-deal-v1 receipt's pill says what was not checked (#3418). Every other page, and
+            // a more exact witness line (the verifier made the check, or none reported), reads as before.
+            trust === "checked" &&
+              said.line === VERIFICATION_BANNER_LINES.noWitness &&
+              isDealReceipt(bundle)
+            ? CHECKS_PASSED_LIMIT
+            : said.line;
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.

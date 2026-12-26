@@ -88,4 +88,27 @@ describe("the headline state", () => {
     ).toBe("Incomplete: no outside witness has registered these records.");
     expect(page.textContent).not.toContain("Checks passed");
   });
+
+  it("keeps the old witness line on an x-deal-v0 page", async () => {
+    const bundle = JSON.parse(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "..",
+          "tests",
+          "testdata",
+          "receipt",
+          "main-standalone-keep.bundle.json",
+        ),
+        "utf8",
+      ),
+    ) as Record<string, unknown>;
+    document.body.replaceChildren();
+    const page = document.body.appendChild(document.createElement("main"));
+    await renderEvidenceGraph(bundle, page);
+    expect(page.querySelector(".cv-pill")?.textContent).toContain(
+      "No outside witness has vouched for this log",
+    );
+    expect(page.textContent).not.toContain(CHECKS_PASSED_LIMIT);
+  });
 });
