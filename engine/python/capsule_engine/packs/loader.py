@@ -1481,7 +1481,7 @@ def _read_pack_source(data: dict, pack_id: str) -> None:
         raise PackDefinitionError(
             INVALID_PACK_SOURCE_SCOPE,
             f"scope={scope!r}: a {PACK_SOURCE_FILE} the engine loads declares exactly 'scope: {{kind: live}}' "
-            "(an admission pack source is compiled by `capsule-engine pack compile`, an after_the_fact one by `capsulectl book pack compile`)",
+            "(an after_the_fact or admission pack source is compiled by evidencebook-skills' pack_compile.py)",
         )
     version = pack_id.rsplit("/", 1)[1]
     if data.get("pack_version") != version:
