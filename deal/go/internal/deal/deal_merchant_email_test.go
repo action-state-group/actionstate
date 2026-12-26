@@ -321,7 +321,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 	deal := dealReportOf(b)
 	assert.Contains(t, string(html), dealScopeLine, "the receipt states its scope on its face")
 	assert.Contains(t, deal["did_line"], "no independent source")
-	assert.Equal(t, emailScopeLine, deal["email_scope"])
+	assert.Equal(t, emailScopeAnySender, deal["email_scope"])
 	ext, err := json.Marshal(b["extensions"])
 	require.NoError(t, err)
 	for _, never := range []string{"all activity", "complete history", "complete record"} {
