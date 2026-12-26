@@ -1,0 +1,80 @@
+{
+ "bundle_digest": "d931fa7379c5ae19c6401669e4a9ebbfc2ea28fb0c5d89c788bea923d9a7401e",
+ "checked_against": {
+  "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
+  "checks": "aac-strict"
+ },
+ "checkpoint": {
+  "status": "pass",
+  "findings": []
+ },
+ "countersignatures": [],
+ "disclosures": [
+  {
+   "capsule_id": "2e0425744373d0201f92c867526bdf022459f424772aec5d844a3df0b3af31b3",
+   "member": "agent_input",
+   "status": "disclosure_match"
+  },
+  {
+   "capsule_id": "ea27103c2cae56bfa3e7072d8ae97d0b18eeee4842aab7458f35c1e5f242038b",
+   "member": "agent_input",
+   "status": "disclosure_match"
+  }
+ ],
+ "extensions": [
+  {
+   "kind": "evidencebook/payloads",
+   "status": "uninterpreted"
+  },
+  {
+   "kind": "x-deal-code-checks/v0",
+   "status": "uninterpreted"
+  },
+  {
+   "kind": "x-deal-report/v0",
+   "status": "uninterpreted"
+  },
+  {
+   "as_of": "as of 2026-12-26T07:24:21Z (the holder's time, when it computed the report; no witness attests it)",
+   "claims": [],
+   "kind": "x-deal-v1",
+   "read_by": "capsulectl-deal",
+   "report": "standalone",
+   "sealed_report": "7ad8cad6188a8b84fc0de9c84987c04cd0b15aa8cc6154e3a0e28f7febe22dad",
+   "status": "pass"
+  }
+ ],
+ "graph_closure": {
+  "status": "pass",
+  "findings": []
+ },
+ "interval_coverage": {
+  "status": "pass",
+  "findings": []
+ },
+ "per_record_membership": {
+  "status": "pass",
+  "findings": []
+ },
+ "producer_signatures": {
+  "status": "pass",
+  "findings": []
+ },
+ "record_identity": {
+  "2e0425744373d0201f92c867526bdf022459f424772aec5d844a3df0b3af31b3": "passed",
+  "ea27103c2cae56bfa3e7072d8ae97d0b18eeee4842aab7458f35c1e5f242038b": "passed"
+ },
+ "record_signatures": {
+  "2e0425744373d0201f92c867526bdf022459f424772aec5d844a3df0b3af31b3": "authored",
+  "ea27103c2cae56bfa3e7072d8ae97d0b18eeee4842aab7458f35c1e5f242038b": "authored"
+ },
+ "spec_version": "capsule-cli-result/v1",
+ "verdict": "VALID",
+ "witnesses": {
+  "findings": [
+   "witness_receipt_absent"
+  ],
+  "receipts": [],
+  "status": "withheld"
+ }
+}
