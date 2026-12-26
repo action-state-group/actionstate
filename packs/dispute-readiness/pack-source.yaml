@@ -1,6 +1,7 @@
 # Written for actionstate#3420. A rule is the section number of the public Visa Core Rules and Visa Product
 # and Service Rules; rule_text is our own summary, never the rulebook's sentence.
-scope: {kind: deal}
+scope:
+  kind: deal
 pack_id: dispute-readiness
 pack_version: 0.1.0
 title: Dispute readiness, Visa card purchases
