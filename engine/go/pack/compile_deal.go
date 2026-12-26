@@ -7,6 +7,7 @@ package pack
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -25,7 +26,21 @@ var (
 	dealRowKeys    = []string{"ask", "check", "id", "proves", "statement", "tier"} // sorted
 	dealTiers      = []string{"recomputed", "judged"}
 	dealFields     = []string{"offered_price", "accepted_price", "paid_at", "delivered_at"}
-	dealEvaluators = []string{"transaction"}
+	dealEvaluators = []string{disputeEvaluator, "transaction"}
+
+	// A dispute readiness pack (actionstate#3420) has its own members, and
+	// every row is recomputed. These are compiler/evaluators/dispute_readiness.py.
+	disputeTopKeys = []string{"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "rulebook_edition"}
+	disputeRowKeys = []string{"check", "get", "id", "limits", "proves", "reason", "rule", "rule_text", "side", "statement", "tier"} // sorted
+	disputeReasons = []string{"10.4", "13.1", "13.3", "13.6", "13.7"}
+	disputeSides   = []string{"cardholder", "merchant"}
+	disputeFacts   = []string{
+		"attempt_to_resolve", "authenticated_or_earlier_purchases", "cancellation_date", "claim_answered", "credit_due",
+		"credit_issued", "date_received", "delivery_proof", "expected_date_or_address", "item_description",
+		"item_not_received", "limited_policy_shown", "matched_description", "participation_denied",
+		"policy_not_followed", "problem_described", "purchase_description", "return_details", "return_made",
+	}
+	disputeLimits = []string{"max_age_days", "min_age_days", "min_matching_identifiers", "min_prior_purchases"}
 
 	dealID      = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 	dealVersion = regexp.MustCompile(`^\p{Nd}+\.\p{Nd}+\.\p{Nd}+$`)
@@ -44,6 +59,63 @@ var transactionChecks = map[string]struct {
 }
 
 var transactionCheckNames = []string{"delivered_within_days", "paid_before_delivered", "price_as_offered"}
+
+const disputeEvaluator = "dispute_readiness"
+
+// lineBreaks is compiler/deal_pack.py's LINE_BREAKS.
+const lineBreaks = "\n\r\v\f\x1c\x1d\x1e\u0085\u2028\u2029"
+
+func isDispute(source *pyMap) bool { return source.get("evaluator") == disputeEvaluator }
+
+// disputeRowIssues is _dispute_row_issues, after the checks every row has.
+func disputeRowIssues(where string, row *pyMap) issueList {
+	var issues issueList
+	if row.get("tier") != "recomputed" {
+		issues.add("%s.tier must be recomputed: no model decides what a record holds", where)
+	}
+	for _, m := range []struct {
+		key   string
+		known []string
+	}{{"reason", disputeReasons}, {"side", disputeSides}, {"check", disputeFacts}} {
+		if v, ok := str(row.get(m.key)); !ok || !slices.Contains(m.known, v) {
+			issues.add("%s.%s must be one of %s", where, m.key, pyRepr(m.known))
+		}
+	}
+	for _, key := range []string{"rule", "rule_text", "get"} {
+		if !nonempty(row.get(key)) {
+			issues.add("%s.%s must be a non-empty string", where, key)
+		}
+	}
+	if s, ok := str(row.get("rule_text")); ok && strings.ContainsAny(strip(s), lineBreaks) {
+		issues.add("%s.rule_text must be one line, our own summary of the rule", where)
+	}
+	if check, ok := str(row.get("check")); ok {
+		if proves, _ := row.get("proves").([]any); len(proves) != 1 || proves[0] != check {
+			issues.add("%s.proves must be the one fact its check names", where)
+		}
+	}
+	if !row.has("limits") {
+		return issues
+	}
+	limits, _ := row.get("limits").(*pyMap)
+	if limits == nil || len(limits.keys) == 0 || len(unknownKeys(limits, disputeLimits)) > 0 {
+		issues.add("%s.limits must be a mapping of %s", where, pyRepr(disputeLimits))
+		return issues
+	}
+	for _, key := range disputeLimits {
+		if !limits.has(key) {
+			continue
+		}
+		statement, _ := str(row.get("statement"))
+		switch n, ok := limits.get(key).(int64); {
+		case !ok || n < 1 || n > 100000:
+			issues.add("%s.limits.%s must be a whole number from 1 to 100000", where, key)
+		case !saysNumber(statement, strconv.FormatInt(n, 10)):
+			issues.add("%s.statement must say %d, its limit %s", where, n, key)
+		}
+	}
+	return issues
+}
 
 // parseCheck is transaction.parse_check. arg is the number in ASCII digits
 // without leading zeros, or "" when there is none.
@@ -105,7 +177,11 @@ func unknownKeys(m *pyMap, known []string) []string {
 }
 
 // dealRowIssues is one row of validate_deal; seen holds the ids already used.
-func dealRowIssues(i int, v any, seen map[string]bool) issueList {
+func dealRowIssues(i int, v any, seen map[string]bool, dispute bool) issueList {
+	rowKeys := dealRowKeys
+	if dispute {
+		rowKeys = disputeRowKeys
+	}
 	var issues issueList
 	where := fmt.Sprintf("rows[%d]", i)
 	row, ok := v.(*pyMap)
@@ -116,8 +192,8 @@ func dealRowIssues(i int, v any, seen map[string]bool) issueList {
 	if nonempty(row.get("id")) {
 		where += " (" + pyRepr(row.get("id")) + ")"
 	}
-	for _, k := range unknownKeys(row, dealRowKeys) {
-		issues.add("%s.%s is not a row member (only %s)", where, k, pyRepr(dealRowKeys))
+	for _, k := range unknownKeys(row, rowKeys) {
+		issues.add("%s.%s is not a row member (only %s)", where, k, pyRepr(rowKeys))
 	}
 	id, ok := str(row.get("id"))
 	switch {
@@ -130,6 +206,9 @@ func dealRowIssues(i int, v any, seen map[string]bool) issueList {
 	}
 	if !nonempty(row.get("statement")) {
 		issues.add("%s.statement must be the term in words", where)
+	}
+	if dispute {
+		return append(issues, disputeRowIssues(where, row)...)
 	}
 	if !oneOfValue(row.get("tier"), dealTiers) {
 		issues.add("%s.tier must be one of %s", where, pyRepr(dealTiers))
@@ -253,13 +332,21 @@ func judgeIssues(source *pyMap, anyJudged bool) issueList {
 // validateDeal is validate_deal.
 func validateDeal(source *pyMap) issueList {
 	var issues issueList
-	for _, k := range unknownKeys(source, dealTopKeys) {
+	dispute := isDispute(source)
+	topKeys := dealTopKeys
+	if dispute {
+		topKeys = disputeTopKeys
+	}
+	for _, k := range unknownKeys(source, topKeys) {
 		issues.add("%s is not a deal pack member", k)
 	}
 	for _, key := range []string{"pack_id", "pack_version", "title", "statement", "evaluator"} {
 		if !nonempty(source.get(key)) {
 			issues.add("%s must be a non-empty string", key)
 		}
+	}
+	if dispute && !nonempty(source.get("rulebook_edition")) {
+		issues.add("rulebook_edition must be a non-empty string")
 	}
 	if id, ok := str(source.get("pack_id")); ok && !dealID.MatchString(strings.ReplaceAll(id, "-", "_")) {
 		issues.add("pack_id must be lowercase letters, digits, - and _")
@@ -278,9 +365,12 @@ func validateDeal(source *pyMap) issueList {
 	seen := map[string]bool{}
 	anyJudged := false
 	for i, row := range rows {
-		issues = append(issues, dealRowIssues(i, row, seen)...)
+		issues = append(issues, dealRowIssues(i, row, seen, dispute)...)
 		m, _ := row.(*pyMap)
 		anyJudged = anyJudged || m.get("tier") == "judged"
+	}
+	if dispute {
+		return issues
 	}
 	issues = append(issues, judgeIssues(source, anyJudged)...)
 	if len(issues) == 0 {
@@ -327,7 +417,10 @@ func carriedWords(table *pyMap) map[string]bool {
 // rowDigest is row_digest: SHA-256 over the JCS bytes of the row's members.
 func rowDigest(row *pyMap) (string, error) {
 	members := newMap()
-	for _, k := range dealRowKeys {
+	// A row that validates holds only its own evaluator's members.
+	keys := slices.Concat(dealRowKeys, disputeRowKeys)
+	slices.Sort(keys)
+	for _, k := range slices.Compact(keys) {
 		if row.has(k) {
 			members.set(k, row.get(k))
 		}
@@ -337,7 +430,7 @@ func rowDigest(row *pyMap) (string, error) {
 
 func definitionDigest(source *pyMap) (string, error) {
 	body := newMap("pack_id", source.get("pack_id"), "pack_version", source.get("pack_version"), "rows", source.get("rows"))
-	for _, k := range []string{"judge", "sample_policy"} {
+	for _, k := range []string{"judge", "sample_policy", "rulebook_edition"} {
 		if truthy(source.get(k)) {
 			body.set(k, source.get(k))
 		}
@@ -437,7 +530,11 @@ func dealRequirements(source *pyMap) []any {
 		}
 		list := strings.Join(reads, ", ")
 		var rule, forward, backward string
-		if r.get("tier") == "judged" {
+		if isDispute(source) {
+			rule = fmt.Sprintf("Recomputed with no model from the deal's own records: %s, for reason %s, %s side (rule %s, edition %s).",
+				text(r, "check"), text(r, "reason"), text(r, "side"), text(r, "rule"), text(source, "rulebook_edition"))
+			forward, backward = "DETERMINISTIC", "DETERMINISTIC"
+		} else if r.get("tier") == "judged" {
 			model := text(source.get("judge").(*pyMap), "model_id")
 			rule = fmt.Sprintf("Judged by %s from the sale's own records (%s).", model, list)
 			forward, backward = "UNAVAILABLE-MODEL-REQUIRED", "MODEL-ASSISTED"
@@ -485,7 +582,7 @@ func (c Compiled) writeDeal(dir, rel string) (CompileSummary, error) {
 	compiled := newMap("contract", text(s, "pack_id")+"/v1", "contract_ref", text(s, "pack_id")+"@"+text(s, "pack_version"),
 		"scope", "deal", "title", s.get("title"), "statement", s.get("statement"), "evaluator", s.get("evaluator"),
 		"rows", rows, "definition_digest", digest)
-	for _, k := range []string{"judge", "sample_policy"} {
+	for _, k := range []string{"judge", "sample_policy", "rulebook_edition"} {
 		if truthy(s.get(k)) {
 			compiled.set(k, s.get(k))
 		}
@@ -531,6 +628,9 @@ func (c Compiled) writeDeal(dir, rel string) (CompileSummary, error) {
 		{"receipt-obligations.json", indentedJSON(obligations)},
 		{"history-frame.json", indentedJSON(frame)},
 	}
+	if isDispute(s) {
+		files = files[:3] // no history frame: a readiness pack counts no history
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return CompileSummary{}, err
 	}
@@ -540,6 +640,12 @@ func (c Compiled) writeDeal(dir, rel string) (CompileSummary, error) {
 			return CompileSummary{}, err
 		}
 		names = append(names, rel+"/"+f.name)
+	}
+	if isDispute(s) {
+		// A directory compiled before as a sale pack keeps no stale frame.
+		if err := os.Remove(filepath.Join(dir, "history-frame.json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return CompileSummary{}, err
+		}
 	}
 	return CompileSummary{newMap("valid", true, "pack_id", s.get("pack_id"), "pack_version", s.get("pack_version"), "scope", "deal",
 		"out", rel, "files", names, "definition_digest", digest, "contract_digest", contractDigest)}, nil

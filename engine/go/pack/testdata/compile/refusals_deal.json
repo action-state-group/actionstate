@@ -64,7 +64,7 @@
    ]
   ],
   "issues": [
-   "evaluator must be one of ['transaction'], got \"it's\""
+   "evaluator must be one of ['dispute_readiness', 'transaction'], got \"it's\""
   ]
  },
  {
