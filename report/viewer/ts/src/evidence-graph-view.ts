@@ -204,6 +204,7 @@ import {
   renderCoreIdentity,
   renderCoreResultIds,
   renderCoreStrip,
+  packRefs,
   notMetClaimIds,
   type CoreStripModel,
   type FailedRowLink,
@@ -315,6 +316,15 @@ import {
 import { markUncheckedCheckpoint, relabelBuilt } from "./checkpoint-checked.js";
 import { titleParts } from "./title-dates.js";
 import { checkedLine } from "./report-trust.js";
+import {
+  foldBehind,
+  renderFirstScreen,
+  ruleHeadline,
+  stripTiles,
+  type FirstScreenLimit,
+  type FirstScreenModel,
+} from "./first-screen.js";
+import { firstScreenWord } from "./first-screen-wording.js";
 import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
@@ -938,6 +948,97 @@ function notRunWhy(root: HTMLElement, w: Words): HTMLElement {
     link.append(words);
   }
   return why;
+}
+
+function bundleRecord(
+  bundle: unknown,
+  capsuleId: string,
+): Record<string, unknown> | undefined {
+  const records = object(bundle).records;
+  return (Array.isArray(records) ? records : [])
+    .map((r) => object(r))
+    .find((r) => r["capsule_id"] === capsuleId);
+}
+
+/** A rule report's first-screen model, from the Result and what the page's own checks said. */
+async function ruleReportFirstScreen(
+  root: HTMLElement,
+  input: {
+    readonly result: ResultRoot;
+    readonly bundle: unknown;
+    readonly context: VerifiedBundleContext;
+    readonly totals: { readonly passed: number; readonly failed: number };
+    readonly failed: boolean;
+    readonly seal: FirstScreenModel["seal"];
+    readonly copy: "private" | "shared";
+    readonly notice: string | undefined;
+  },
+): Promise<FirstScreenModel> {
+  const { result, totals } = input;
+  const operator = bundleRecord(input.bundle, result.capsuleId)?.["operator"];
+  const subject = [
+    ...packRefs(result.claims).map((ref) => {
+      const at = ref.lastIndexOf("@");
+      return at > 0
+        ? `${ref.slice(0, at).replaceAll("-", " ")} · ${firstScreenWord("subject.version", { version: ref.slice(at + 1) })}`
+        : ref;
+    }),
+    ...(typeof operator === "string" && operator !== "" ? [operator] : []),
+  ].join(" · ");
+  const limits: FirstScreenLimit[] = [];
+  const witness = witnessStatus(input.bundle, withStrict(input.context));
+  if (witness !== "verified") {
+    const kind =
+      witness === "invalid"
+        ? "failed"
+        : witness === "not-checked"
+          ? "not-run"
+          : "missing";
+    limits.push({ kind, text: firstScreenWord(`limit.witness.${kind}`) });
+  }
+  const judged = result.claims.filter((c) => c.tier === "judged");
+  if (judged.length > 0)
+    limits.push({ kind: "not-run", text: firstScreenWord("limit.judge") });
+  const models = [
+    ...new Set(
+      (await tallyJudges(result.records, result.claims)).pins.flatMap((pin) =>
+        pin.model === undefined ? [] : [pin.model.replace(/^"(.*)"$/u, "$1")],
+      ),
+    ),
+  ];
+  const tiles = stripTiles(root);
+  const headline = ruleHeadline(tiles);
+  const generated = new Date(result.generatedAt);
+  const failed = input.failed || totals.failed > 0;
+  return {
+    subject,
+    ...(headline === undefined ? {} : { headline }),
+    limits,
+    counts: tiles,
+    ...(input.notice === undefined ? {} : { story: input.notice }),
+    ...(models.length === 0
+      ? {}
+      : {
+          facts: firstScreenWord("judge", { model: models.join(", ") }),
+        }),
+    ...(Number.isNaN(generated.getTime())
+      ? {}
+      : {
+          date: firstScreenWord("generated", {
+            time: copyTime(generated, input.copy),
+          }),
+        }),
+    check: {
+      failed,
+      line: failed
+        ? firstScreenWord("check.failed", {
+            failed: totals.failed,
+            passed: totals.passed,
+          })
+        : firstScreenWord("check.passed", { n: totals.passed }),
+    },
+    seal: input.seal,
+  };
 }
 
 /**
@@ -6663,6 +6764,9 @@ function presentationServices(
       badge.dataset.badge = state;
       return badge;
     },
+    firstScreen(model: FirstScreenModel): HTMLElement {
+      return renderFirstScreen(document, model);
+    },
     disclosure(
       capsuleId: string,
       member: "agent_input" | "agent_output",
@@ -9621,6 +9725,7 @@ async function drawVerifiedContext(
       if (gap?.nodeType === 3 && gap.textContent === " ") gap.remove();
     } else summary.textContent = checked.line;
   }
+  let checkTotals: { passed: number; failed: number } | undefined;
   // The first screen's counts, and a link to every Not met row (#605).
   if (countsNode !== undefined) {
     const outcomePage =
@@ -9628,6 +9733,7 @@ async function drawVerifiedContext(
     const notice =
       root.ownerDocument.querySelector<HTMLElement>(CASE_SET_NOTICE);
     const totals = withTrustRows(root, checked.counts, checked.listed);
+    checkTotals = totals;
     fillCoreCounts(
       countsNode,
       totals,
@@ -9804,6 +9910,34 @@ async function drawVerifiedContext(
         (owns ? readDepthView(view.location.search) : undefined) ?? fallback,
       fallback,
       ...(owns ? { address: view, page: root } : {}),
+    });
+  }
+  // A rule report opens on the first screen, the page behind a fold
+  // (actionstate#3307). Every other page is as it was.
+  if (
+    verified &&
+    refusal === undefined &&
+    receipt === undefined &&
+    chrome === COMPLIANCE_CHROME &&
+    selected?.module.manifest.id === CONTRACT_REPORT_MANIFEST.id &&
+    strip !== undefined &&
+    checkTotals !== undefined &&
+    options.format !== "embedded"
+  ) {
+    const model = await ruleReportFirstScreen(root, {
+      result: strip.result,
+      bundle,
+      context,
+      totals: checkTotals,
+      failed: bannerModel.state === "failed",
+      seal: trust,
+      copy: copyOf(options),
+      notice: strip.notice === undefined ? undefined : strip.words.t(`front.${strip.notice}`),
+    });
+    const own = bundleRecord(bundle, strip.result.capsuleId);
+    foldBehind(root, renderFirstScreen(root.ownerDocument, model), {
+      result: strip.result.capsuleId,
+      ...(typeof own?.["key_id"] === "string" ? { signer: own["key_id"] } : {}),
     });
   }
   // A page opened at a record's address shows that record.

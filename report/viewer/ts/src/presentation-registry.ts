@@ -5,6 +5,7 @@
 // With agent-action-capsule 0.8.0, `bundleVerified` is AAC's (re-exported),
 // and the refusal rows and notices AAC's page model dropped are laid over it
 // here (`presentationExtensionRows`, `presentationRefusalNotices`).
+import type { FirstScreenModel } from "./first-screen.js";
 import type { VerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import {
   bundleDrawable,
@@ -137,6 +138,8 @@ export type PresentationBadgeState =
 export interface PresentationServices {
   /** A native `<details>`/`<summary>` disclosure. */
   details(summary: string, open?: boolean): HTMLDetailsElement;
+  /** The one drawing of the first screen, from the model a renderer fills (actionstate#3307). */
+  firstScreen(model: FirstScreenModel): HTMLElement;
   /** A state badge from the core's closed vocabulary. */
   badge(state: PresentationBadgeState): HTMLElement;
   /** A member's disclosure state as the verifier resolved it. */
