@@ -1,0 +1,130 @@
+# The holder's own words, opened on the own copy and line by line on share (#3405)
+
+Status: design note, before code. Nothing here changes code or a spec.
+
+Sources: [the item](https://github.com/action-state-group/actionstate/issues/3405), its
+[sizing](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8079976776) and
+[Sherlock's answers](https://github.com/action-state-group/actionstate/issues/3405#issuecomment-8080001486).
+Code read at `3ab295611`. `P` is `deal/go/dealprofile/x-deal-v1/PROFILE.md`, `I/` is
+`deal/go/internal/deal/`.
+
+## 1. Why new records are needed
+
+- The request's commitment sits in the intent beside `max_total_minor` and `allowed` in the clear
+  (`I/deal_profile.go:627-665`). The digest covers the whole record (`P:77`), so the words cannot
+  be tied to the deal without handing over the limits.
+- No shared record cites an approval, and a journal record is never sent (`P:115`).
+- The words are openable already: each has its own nonce, and `sha256-jcs-nonce256` is a
+  registered mechanism (`spec/verification-display-v0.md` 7.1, 7.2). That spec does not change.
+
+## 2. The person's yes (read this first)
+
+An agent that runs `capsulectl` can pass any flag and type at any terminal it opens. `--said` is
+such a flag (`I/deal.go:2215`), every record is signed by the agent's record key, and no person's
+signature is produced today (`P:637`). So **no check inside the tool stops an agent from setting
+the yes alone**.
+
+| | How the yes is given | Meets "an agent cannot set it alone" |
+|---|---|---|
+| A | A signature by a key that needs the person's presence (for example a passkey), over the digest of {deal, reader, the lines, their exact text digests} | Yes |
+| B | The host's own confirmation prompt, recorded by the agent as the person's yes | No: the reader and the holder rely on the host |
+
+**Recommendation: A, and part b does not ship without it.** A needs a way to enrol the person's
+key and is the signature the profile already defines and nothing produces (agent-action-capsule#627).
+It is a new component, so it needs the product owner's approval. If B is chosen instead, the page
+must say "your agent recorded your yes", never "you approved this opening". Part a (own copy)
+needs neither. **Open for Sherlock.**
+
+## 3. Settled
+
+**The words record.** One per request, per answer given in words, and per message the holder's side
+sent. Members: `of` (`request`, `approval` or `message`), `answer` (`proceed` or `hold`, on an
+approval) and `words_commitment`, with the block's `deal_id` and `at`. No counterparty
+fingerprints, amounts, limits or refs. It is sealed twice, as an offer is (`P:543-548`): in the
+journal, and as a standalone Capsule signed by the holder's record key, which is what travels.
+Reason: a journal inclusion proof would tell the reader the size of the holder's journal.
+
+**Same words.** The words record commits with the **same nonce and text** as the intent's
+`verbatim_commitment` (or the approval's `said_commitment`), so the two commitments are equal. The
+profile states that equal commitments mean equal text here, which section 7.2 of the display spec
+permits only when stated. The holder's verifier requires equality; a referee later handed the
+intent compares the two strings. A later change of the request is a new intent and a new words
+record.
+
+**What the reader may conclude.** "This side recorded saying this", with whose key sealed it and by
+whose clock. Nothing about limits, and nothing about what the intent allows.
+
+**No words, no line.** An `agent_card` answer gets no words record. The holder's own copy draws
+"answered without words".
+
+**Old deals.** No words record is sealed afterwards, so part b offers nothing for them.
+
+**The opening record** is a journal record, not the existing share record. Sherlock's two
+conditions are that it is sealed by the holder's record key in a log that cannot be rewritten
+unseen, and that the holder's own copy can show it. The share record is a bare digest appended to
+the disclosure log (`I/deal_share.go:1940-1975`), is not a Capsule the record key signed, and is in
+no copy. The new record holds the reader's name, the words records' digests, the file's SHA-256 and
+the person's yes. It is appended before the file is written.
+
+**Own copy (part a).** For a new deal it uses the words records' signed Capsules. For an old deal it
+carries the approval's journal record with its inclusion proof under the journal's signed
+checkpoint; the intent is bound as today, by the agreement's `intent` ref. The first PR proves with
+a test that a journal bundle can carry such a record before anything else is built.
+
+**Names.** A shared copy with opened lines carries `book.opened`, a list of
+`{pair, nonce, text}`; absent, never empty, when no line is chosen. `report/go/receipts.go` refuses
+a nested receipt that carries it, as it refuses `opening`.
+
+**Byte for byte (requirement 9).** The bundle and the report of a shared copy with no line chosen
+equal those made before the change. Tests: the `testdata/deal-v1` vectors stay unchanged in Go,
+Rust and Python, and a command-level test compares both files with a fixed nonce and clock. The
+`--html` page is not compared.
+
+## 4. One-way doors
+
+| Door | Reversible while | What would reverse it later |
+|---|---|---|
+| The words record's members, and the equal-nonce rule | no released `capsulectl` has sealed one | only a second record kind beside it; readers keep reading the first for ever |
+| `book.opened` and the own copy's new member | no released `capsulectl` has written one | a new member name; a reader from before refuses a copy with a member it does not know, and reads a copy without one |
+
+## 5. One scenario: a buyer opens one approval line to the seller
+
+1. The buyer's agent asks the buyer for a request within a $50 limit. The intent is sealed as
+   today. A words record `of: request` is sealed with the intent's nonce, journal and signed pair.
+2. The check pauses; the buyer says "yes, buy the blue one". The approval is sealed as today. A
+   words record `of: approval`, `answer: proceed`, is sealed with the approval's nonce.
+3. After the purchase the buyer picks that one line for the seller. The tool prints the exact text
+   and the reader's name and asks for the yes (section 2).
+4. Checks before writing: the yes verifies over that text and reader; the words record's commitment
+   equals the approval's; the share gate runs over the opened text as well as the copy and refuses a
+   private value.
+5. Files written: the counterparty bundle, today's content plus `book.opened` with that one pair and
+   its `{nonce, text}`; in the journal the opening record; in the disclosure log the share record,
+   as today.
+6. The seller's verifier (Go, Rust, Python or the receipt module) verifies the bundle as today,
+   then for the opened line: the pair's Capsule and signature; the signer is the key of the
+   holder's side in this deal; `deal_id` matches; the commitment recomputes from `{nonce, text}`.
+   Any failure refuses the copy.
+7. The page draws the line, marked as what the buyer's side recorded saying. The request line and
+   every other reads "not opened to you". The bundle holds no intent, no limit and no other text.
+
+**The bank copy is another case** ([#3406](https://github.com/action-state-group/actionstate/issues/3406) part 1)
+and loosens nothing above. There the limit is opened only as its own line with its own yes. On an
+old deal the request cannot be separated from the limit: the whole intent travels only when the
+person gave both yeses. **Open for Sherlock:** does that count as "its own line"?
+
+## 6. Open for Sherlock
+
+1. Section 2: A or B.
+2. "The page says so in place" for old deals, and "answered without words", cannot reach a reader
+   of a copy with no opened line: that copy is byte-for-byte today's, so its page cannot tell an old
+   deal, a wordless answer and a line not opened apart. Proposed: the reader's page reads "not
+   opened to you" for all three, and the holder's own copy and the consent step say which it is.
+3. The bank copy's limit on an old deal (section 5).
+
+## 7. Pull requests
+
+1. Own copy: profile text, verifiers in Go, Rust and Python, vectors. 2. Own copy on the page.
+3. The words record, sealed at intent, approval and message. 4. Opening on share, with the yes and
+the opening record. 5. The reader's page. 4 stacks on 1 and 3; 5 on 2 and 4. Each profile change
+needs Steven's approval at its exact head.
