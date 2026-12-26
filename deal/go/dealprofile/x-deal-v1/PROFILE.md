@@ -304,8 +304,8 @@ and a host write never seal two records for one place.
   reached: `deal_channel` (agent to agent, through the deal itself) or x-deal-v0's `channel` list
   (`marketplace`, `web`, `email`, `phone_call`, `sms`, `app_chat`, `whatsapp`, `telegram`,
   `signal`, `in_person`, `other`), anything else namespaced as v0 has it (`com.example.ticket`); `other` has no free text beside it. A
-  reader draws a value it does not know as another way and does not refuse the record, and draws
-  every value as what this side states; absent, it says it is not in this file. It MAY carry `answer_by`, the claimant's own date (RFC 3339 UTC to the
+  reader draws a namespaced value it does not know as another way and does not refuse the record;
+  an unknown bare value is refused, so a new bare value is a breaking change. It draws every value as what this side states; absent, it says it is not in this file. It MAY carry `answer_by`, the claimant's own date (RFC 3339 UTC to the
   second with `Z`) by which they look for an answer. `answer_by` binds no one, and a reader never
   presents it as a period to wait before going to a bank or anyone else. The other side answers a
   claim statement with a statement whose `names.claim` is the claim's record digest and which
