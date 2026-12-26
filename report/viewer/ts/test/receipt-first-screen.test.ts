@@ -86,8 +86,9 @@ describe("a deposit on a signed sale, or in cash", () => {
     expect(headline(el)).toBe(
       "Your agent recorded a deposit of $40.00 received in cash. No record shows the rest of the $240.00 price paid.",
     );
+    // Cash received keeps its own closing line (#3433), deposit or not.
     expect(closing(el)).toBe(
-      "A deposit is recorded as settled; this page checks no payment proof.",
+      "You recorded the payment as received in cash; no payment reference confirms it.",
     );
   });
 
