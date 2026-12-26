@@ -64,6 +64,8 @@ export const CORE_STRIP_CSS =
 .cv-strip .agg-excluded ul{margin:6px 0 0;padding-left:18px}
 .cv-strip .agg-excluded p{margin:6px 0 0}
 .cv-strip .agg-note{font-size:12.5px;color:var(--slate);margin:6px 0 0}
+/* Summary is one screen: the lines that explain the counts are one tap away, and print shows them. */
+@media screen{body:has([data-depth-view="summary"]) .cv-strip [data-count-note]{display:none}}
 .cv-strip .agg-fact{font-size:12.5px;color:var(--slate);margin:6px 2px 0}
 .cv-strip .agg-bucket.met b{color:var(--ok)}
 .cv-strip .agg-bucket.not_met b{color:var(--bad)}
@@ -826,8 +828,11 @@ function appendCountNotes(
   if (
     counts.has("not_checked") &&
     unchecked.startsWith(`${w.t("front.agg.bucket.not_checked")}:`)
-  )
-    out.append(el("p", "agg-note", unchecked));
+  ) {
+    const line = el("p", "agg-note", unchecked);
+    line.dataset.countNote = "";
+    out.append(line);
+  }
   const met = counts.get("met");
   const notMet = counts.get("not_met");
   const sum = [...counts.values()].reduce((a, b) => a + b, 0);
@@ -848,6 +853,7 @@ function appendCountNotes(
     words.push(w.t("front.agg.decided.rest", { m: fmt(total - n) }));
   const note = el("p", "agg-note", words.join(" "));
   note.dataset.decided = String(n);
+  note.dataset.countNote = "";
   out.append(note);
 }
 
