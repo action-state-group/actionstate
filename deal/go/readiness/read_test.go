@@ -78,7 +78,12 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 	assert.Equal(t, Absent, f.Held["credit_due"], "an answer to a request the file does not hold")
 	assert.False(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})}).CancelReached,
 		"a request with no sign it reached the seller")
-	assert.True(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true, ReachedBy: "email"})}).CancelReached)
+	notMet := []xdealv1.StatementItem{{Row: "ship", Value: "not_met"}}
+	assert.True(t, factsOf(&xdealv1.AgreeBody{}, nil, []entry{
+		sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true, Statements: notMet, ReachedBy: "email"})}).CancelReached)
+	got := sealed(buyer, "cancel", &xdealv1.StatementBody{CancelRequest: true})
+	got.received = true
+	assert.True(t, factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleSeller}, nil, []entry{got}).CancelReached, "the seller holds the request")
 	f = factsOf(&xdealv1.AgreeBody{}, nil, []entry{
 		sealed(buyer, "claim", &xdealv1.DisputeBody{Kind: "dispute", ReachedBy: "deal_channel"}),
 	})

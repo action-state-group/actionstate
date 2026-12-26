@@ -23,6 +23,9 @@ type entry struct {
 	// unread is a settle record the payment check does not read as one of
 	// the payment's legs: replaced, refused, or of another terms leg.
 	unread bool
+	// received is a record of the counterparty's book that the holder
+	// received.
+	received bool
 }
 
 // Read verifies a deal file's sealed report with its x-deal-v1 extension
@@ -102,6 +105,17 @@ func Read(report, ext []byte) (Facts, error) {
 		}
 		markUnread(xdealv1.PaymentInput{Offer: x.Book.Offer, OfferDigest: offerDigest,
 			AcceptorKey: acceptor, Row: ids[0], Legs: legs}, entries)
+	}
+	if x.Book.Received != nil {
+		for _, pair := range x.Book.Received.Records {
+			read, err := xdealv1.VerifyBook(pair)
+			if err != nil {
+				return Facts{}, err
+			}
+			for i := range entries {
+				entries[i].received = entries[i].received || entries[i].digest == read.Digest
+			}
+		}
 	}
 	return factsOf(agreement, rows, entries), nil
 }
@@ -209,7 +223,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			if buyer && b.CancelRequest {
 				f.Held["cancellation_date"] = Held
 				cancels[e.digest] = true
-				if b.ReachedBy != "" {
+				// Reached: the request says how it got there, or it is
+				// among the records the seller says it received.
+				if b.ReachedBy != "" || e.received {
 					f.CancelReached = true
 				}
 			}
