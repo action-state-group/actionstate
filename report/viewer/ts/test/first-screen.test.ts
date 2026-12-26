@@ -40,7 +40,7 @@ describe("the first screen's drawing (actionstate#3307)", () => {
       [...screen.querySelectorAll<HTMLElement>("[data-limit]")].map(
         (p) => p.textContent,
       ),
-    ).toEqual(["Missing from file · witness", "Not checked here · judge"]);
+    ).toEqual(["Not in this file · witness", "Not checked here · judge"]);
     expect(order(screen).indexOf("cv-first-limits")).toBeLessThan(
       order(screen).indexOf("cv-first-check"),
     );
@@ -54,6 +54,20 @@ describe("the first screen's drawing (actionstate#3307)", () => {
     expect(order(screen).indexOf("cv-first-check")).toBeLessThan(
       order(screen).indexOf("cv-first-limits"),
     );
+  });
+
+  it("says beside the pause mark what it means, and only there", () => {
+    const mark = (over: Partial<FirstScreenModel>): string | undefined =>
+      renderFirstScreen(document, { ...model, ...over }).querySelector(
+        ".cv-first-check .cv-first-mark",
+      )?.textContent ?? undefined;
+    expect(mark({})).toBe("Passed, with limits");
+    expect(mark({ seal: "sealed" })).toBeUndefined();
+    expect(
+      mark({
+        check: { line: "1 report check failed, 9 passed", failed: true },
+      }),
+    ).toBeUndefined();
   });
 
   it("fills the headline from the tiles", () => {
@@ -93,6 +107,31 @@ describe("a rule report's page (actionstate#3307)", () => {
     });
     return root;
   }
+
+  it("names the judge once: by its model, or else as a limit", async () => {
+    const data = (name: string): Obj =>
+      JSON.parse(
+        readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
+      ) as Obj;
+    const named = document.createElement("main");
+    await renderEvidenceGraph(
+      data("eu-case-set-week.bundle.json"),
+      named,
+      undefined,
+      data("eu-case-set-week.options.json"),
+    );
+    const screen = named.querySelector(".cv-first")!;
+    expect(screen.querySelector(".cv-first-facts")!.textContent).toMatch(
+      /^Judge model: .+, as reported by the producer\. This page did not check it\.$/u,
+    );
+    expect(screen.textContent).not.toContain("Judge identity");
+
+    const unnamed = await page();
+    expect(unnamed.querySelector(".cv-first-facts")).toBeNull();
+    expect(unnamed.querySelector(".cv-first")!.textContent).toContain(
+      "Judge identity: reported by the producer",
+    );
+  });
 
   it("opens on the first screen with the whole page behind a fold", async () => {
     const root = await page();
