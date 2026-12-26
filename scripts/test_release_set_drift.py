@@ -1920,10 +1920,13 @@ def test_go_origin_shares_one_module_cache_across_a_run_and_removes_it_at_the_en
     with pytest.raises(rsd.Cannot, match="cannot run go list"):
         rsd.go_origin("example.com/m/b", "v1.0.0")
     rsd.go_origin("example.com/m/c", "v1.0.0")
-    cache = seen[0][0]
-    assert [c for c, _ in seen] == [cache] * 4 and [had for _, had in seen] == [False, True, True, True]
+    cache, retried = seen[0][0], seen[2][0]
+    # the retry starts an empty cache (#3603), which later lookups then share
+    assert retried != cache and not cache.parent.exists()
+    assert [c for c, _ in seen] == [cache, cache, retried, retried]
+    assert [had for _, had in seen] == [False, True, False, True]
     rsd.drop_go_dir()
-    assert not cache.parent.exists()
+    assert not retried.parent.exists()
 
 
 def test_a_run_of_the_script_leaves_no_go_module_cache_behind(tmp_path):
@@ -1958,6 +1961,69 @@ def test_go_origin_tries_a_failed_fetch_once_more(monkeypatch, first):
     monkeypatch.setattr(rsd.subprocess, "run", run)
     assert rsd.go_origin("example.com/r", "v1.0.0") == ("https://example.com/r", "a" * 40)
     assert not answers
+
+
+@pytest.mark.parametrize("already", [None, "1"])
+def test_go_origin_fetches_without_file_contents(monkeypatch, already):
+    """A whole copy of the repository passed the lookup's limit (#3603); git settings the caller set stay."""
+    for name in ("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"):
+        monkeypatch.delenv(name, raising=False)
+    if already:
+        monkeypatch.setenv("GIT_CONFIG_COUNT", already)
+        monkeypatch.setenv("GIT_CONFIG_KEY_0", "user.name")
+        monkeypatch.setenv("GIT_CONFIG_VALUE_0", "kept")
+    seen = []
+
+    def run(argv, cwd, env, **kwargs):
+        seen.append({env[f"GIT_CONFIG_KEY_{i}"]: env[f"GIT_CONFIG_VALUE_{i}"] for i in range(int(env["GIT_CONFIG_COUNT"]))})
+        return subprocess.CompletedProcess(argv, 0, GO_LIST_OK, "")
+
+    monkeypatch.setattr(rsd.subprocess, "run", run)
+    rsd.go_origin("example.com/r", "v1.0.0")
+    want = {"remote.origin.promisor": "true", "remote.origin.partialclonefilter": "blob:none"}
+    assert seen == [dict(want, **({"user.name": "kept"} if already else {}))]
+
+
+def test_go_origin_believes_a_missing_go_mod_only_from_a_whole_fetch(monkeypatch):
+    monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
+    missing = subprocess.CompletedProcess([], 1, "", "go: m@v9: invalid version: missing go.mod at revision v9")
+    for second, outcome in ((subprocess.CompletedProcess([], 0, GO_LIST_OK, ""), None), (missing, rsd.Drift)):
+        answers, filtered = [missing, second], []
+
+        def run(argv, cwd, env, **kwargs):
+            filtered.append("GIT_CONFIG_COUNT" in env)
+            return answers.pop(0)
+
+        monkeypatch.setattr(rsd.subprocess, "run", run)
+        if outcome is None:
+            assert rsd.go_origin("example.com/r", "v1.0.0")[1] == "a" * 40
+        else:
+            with pytest.raises(outcome):
+                rsd.go_origin("example.com/r", "v1.0.0")
+        assert filtered == [True, False] and not answers
+
+
+@pytest.mark.parametrize("first", [subprocess.TimeoutExpired("go", 150),
+                                   subprocess.CompletedProcess([], 1, "", "git fetch: exit status 128: unexpected EOF")])
+def test_go_origin_cannot_compare_when_the_retry_could_not_fetch_go_mod(monkeypatch, first):
+    missing = subprocess.CompletedProcess([], 1, "", "go: m@v9: invalid version: missing go.mod at revision v9")
+    answers = [first, missing]
+
+    def run(*args, **kwargs):
+        answer = answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(rsd.subprocess, "run", run)
+    with pytest.raises(rsd.Cannot, match="missing go.mod"):
+        rsd.go_origin("example.com/r", "v1.0.0")
+
+
+def test_go_origin_cannot_compare_under_a_broken_git_setting(monkeypatch):
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "bad")
+    with pytest.raises(rsd.Cannot, match="GIT_CONFIG_COUNT"):
+        rsd.go_origin("example.com/r", "v1.0.0")
 
 
 def test_go_origin_gives_up_after_the_second_failure(monkeypatch):
