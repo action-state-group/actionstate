@@ -794,7 +794,7 @@ class CalendarRows(unittest.TestCase):
         self.assertEqual(self.run_case_set("p", "--from", "2026-11-28", "--to", "2026-12-03")[0], 0)
         self.assertTrue(self.load()["results"][-1]["view"]["title"].endswith("2026-11-28 to 2026-12-03 (UTC)"))
         self.assertEqual(self.run_case_set("q")[0], 0)
-        self.assertTrue(self.load()["results"][-1]["view"]["title"].endswith("all cases on the shelf"))
+        self.assertTrue(self.load()["results"][-1]["view"]["title"].endswith(": all 3 conversations in these records"))
 
     def test_a_one_day_period_names_the_day_once_and_an_explicit_label_or_title_is_kept(self):
         day = ("--from", "2026-12-01", "--to", "2026-12-01")
@@ -1081,8 +1081,17 @@ class NoJudgeSpec(unittest.TestCase):
         code, log = self.run_case_set("run", "--cases", "person=p1")
         self.assertEqual(code, 0, log)
         title = self.load()["results"][0]["view"]["title"]
-        self.assertIn("one person's cases on the shelf", title)
+        # the stand-in shelf hands back its three books whatever --cases names
+        self.assertTrue(title.endswith(": all 3 conversations of one person in these records"), title)
+        self.assertNotIn("shelf", title)
         self.assertNotIn("p1", title)
+
+    def test_a_whole_selection_title_counts_the_conversations(self):
+        for cases, total, said in (
+                ("all", 1, "1 conversation"), ("person=p1", 1, "1 conversation"),
+                ("all", 3, "all 3 conversations in these records"),
+                ("person=p1", 2, "all 2 conversations of one person in these records")):
+            self.assertEqual(run_case_set.selection_title({"title": "T"}, cases, total), f"T: {said}")
 
     def test_a_report_spec_is_known_by_its_content_not_only_its_file_name(self):
         # judge/report.sh decides by content; a spec named spec.YAML or with no extension must take the same path

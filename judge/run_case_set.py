@@ -102,7 +102,7 @@ from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, parse_rfc3339, payload, payloads,  # noqa: E402
                               provenance_mode_of, run, seal_request)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
-from result_v0 import CASE_SEPARATOR, _digest_ref, report_title, resolve_contract_ref  # noqa: E402
+from result_v0 import CASE_SEPARATOR, _digest_ref, report_title, resolve_contract_ref, TITLE_SEPARATOR  # noqa: E402
 from rollup import (RollupError, all_criteria_from_clauses, informational_from_clauses,  # noqa: E402
                     never_out_of_scope_from_clauses)
 from rollup_day import (clause_tiers, day_document, granted_out_of_scope, group_reports,  # noqa: E402
@@ -378,6 +378,18 @@ def check_spec_reads_a_case_set(spec):
                                       "source, which reads a book's own records, and a case set holds conversations only")
 
 
+def selection_title(spec, cases, total):
+    """The title of a report over a whole selection (--cases, no period): the spec's or pack's name, then how
+    many conversations it covers. "all" is true of every page that exists: a Result that leaves a selected
+    conversation uncited is refused. Never the person's id: a title is shown to whoever the page is handed to."""
+    if total == 1:
+        said = "1 conversation"
+    else:
+        said = f"all {total} conversations{'' if cases == 'all' else ' of one person'} in these records"
+    name = report_title(spec, "").removesuffix(TITLE_SEPARATOR)
+    return f"{name}: {said}"
+
+
 def build_spec_document(spec, args, final, records, conversations):
     """The no-judge path's step 4: one Result v0 over the whole selection, every claim computed by
     judge/report_spec.py from the conversations (one group, the --date), citing the case_bundle records
@@ -399,7 +411,12 @@ def build_spec_document(spec, args, final, records, conversations):
         raise EvidenceUnavailable(f"report spec {spec['id']}: no claim cites {len(uncited)} of the selection's "
                                   "conversations, and a Result over a case set must cite every case")
     group = next(g for g in groups if g["day"] == args.date)
-    document["view"]["title"] = args.title or report_spec.render_title(spec, args.period_label, group["metrics"])
+    if args.title:
+        document["view"]["title"] = args.title
+    elif args.period_label is None:  # no period asked for
+        document["view"]["title"] = selection_title(spec, args.cases, len(records))
+    else:
+        document["view"]["title"] = report_spec.render_title(spec, args.period_label, group["metrics"])
     return cite_conversation_bundles(document, records, final["set"]), group
 
 
@@ -632,7 +649,8 @@ def build_document(spec, args, final, records, bodies, pin, pin_input):
         judge_pin=(pin, pin_input) if pin else None, pinned_reports=report_pins(bodies, pin))
     if document is None:
         raise EvidenceUnavailable(f"no case rolls up: {json.dumps(skipped)}")
-    document["view"]["title"] = args.title or report_title(spec, args.period_label)
+    document["view"]["title"] = args.title or (selection_title(spec, args.cases, len(records))
+                                               if args.period_label is None else report_title(spec, args.period_label))
     # The case bundles are sealed headers-only, so the clause reports (which carry the judge pin) are not on
     # the page: each judged claim states the pin itself, as result_v0 does, and a recomputed claim states
     # none (no model produced its verdict). The viewer's mock marker can read it from here.
@@ -1276,8 +1294,8 @@ def main(argv):
                          "not in the sealed records, so the bundle does not carry it. Only an Outcomes page over a "
                          "case set with conversations shows it. Never use it for real data.")
     ap.add_argument("--period-label", default=None,
-                    help="what the title says the Result covers; default: the --from/--to period, else the selection "
-                         "(all cases on the shelf, or one person's cases)")
+                    help="what the title says the Result covers; default: the --from/--to period, else how many "
+                         "conversations the report covers")
     ap.add_argument("--subject-tier", choices=subject_history.TIERS, default=None,
                     help="add the pack's subject-history member (judge/subject_history.py): 'operator' for your own "
                          "copy, 'shared' for a copy handed to someone else (handles salted per share, so a contact's "
@@ -1320,12 +1338,8 @@ def main(argv):
     if bool(args.period_from) != bool(args.period_to):
         ap.error("--from and --to are given together")
     args.period = (args.period_from, args.period_to) if args.period_from else None
-    if args.period_label is None:
-        # never the person's id: a title is shown to whoever the page is handed to
-        selection = "all cases on the shelf" if args.cases == "all" else "one person's cases on the shelf"
-        if not args.period:
-            args.period_label = selection
-        elif args.period[0] == args.period[1]:  # one day: the date once, not "D to D" (#1216)
+    if args.period_label is None and args.period:
+        if args.period[0] == args.period[1]:  # one day: the date once, not "D to D" (#1216)
             args.period_label = f"{args.period[0]} (UTC)"
         else:
             args.period_label = f"{args.period[0]} to {args.period[1]} (UTC)"
