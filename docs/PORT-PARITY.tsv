@@ -215,6 +215,8 @@ dealprofile/xdealv1	func	SealRuling	x-deal-v1	frozen #774	ported
 dealprofile/xdealv1	func	SealedRulingBody	x-deal-v1	frozen #782	frozen #782
 dealprofile/xdealv1	func	SellerMatches	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	SharedOperator	x-deal-v1	frozen #782	frozen #782
+dealprofile/xdealv1	func	SharingInForce	x-deal-v1	frozen #3416	frozen #3416
+dealprofile/xdealv1	func	SharingOutside	x-deal-v1	frozen #3416	frozen #3416
 dealprofile/xdealv1	func	SignerKeys	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	func	Some	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	StampTime	x-deal-v1	ported	frozen #653
@@ -244,6 +246,7 @@ dealprofile/xdealv1	type	AdmitBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AgreeBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AnswerBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ApprovalBody	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	ApprovalLimits	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AskAddress	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AskBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	AskMatch	x-deal-v1	ported	not needed
@@ -281,6 +284,7 @@ dealprofile/xdealv1	type	GatheredCase	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	HalfRead	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	type	IntentBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	JournalPin	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	LimitSet	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Messages	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Named	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	Null	x-deal-v1	ported	not needed
@@ -340,6 +344,7 @@ dealprofile/xdealv1	type	SentMessageBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	SettleBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	SharedAsk	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	SharingEntry	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	SharingLimit	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	SideTimes	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	StageError	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	StartBooks	x-deal-v1	ported	ported

@@ -248,8 +248,11 @@ keeps it; one with it takes effect at once only where it narrows, and anything m
 proposal, in force on the person's `confirm_limits`, whose `limits.new.sharing` is then the
 proposed list. A holder's agent does not agree to a term with an entry
 on its own side that no item covers (the same `who`, all of its `what`, `latest` not before the
-last instant the entry can be open). An offer is not held to the limit: it promises nothing until
-agreed. This version reads the limit and does not write it.
+last instant the entry can be open). An entry that runs from a record for which the terms state
+no latest date is covered by no item. An offer is not held to the limit: it promises nothing
+until agreed. This version reads the limit; it does not write it and nothing refuses an
+agreement by it yet. A release without the member refuses an intent or a `confirm_limits` that
+carries it, at the schema, whole.
 
 **An ask the holder received.** `to` is `holder`, `asker` (`role`, `key_id`, or both) says who
 asked, `term` (`{"row"}`, OPTIONAL) is the entry the asker or holder cites, and `signature`
