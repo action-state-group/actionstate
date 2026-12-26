@@ -1379,6 +1379,23 @@ if queued_run "queued: one failing test fails the pass" 1 "$rec" CAPSULE_TEST_JO
     fails=$((fails + 1))
   fi
 fi
+# Every batch process is given the same folder to share the programs its tests build (actionstate#2699).
+{
+  printf 'package a\n\nimport (\n\t"fmt"\n\t"os"\n\t"testing"\n)\n\nfunc sharedBin(t *testing.T) {\n'
+  printf '\tif st, err := os.Stat(os.Getenv("CAPSULE_TEST_BIN_CACHE")); err != nil || !st.IsDir() {\n\t\tt.Fatal("no shared folder for built programs")\n\t}\n'
+  printf '\tf, err := os.OpenFile(os.Getenv("BINREC"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer f.Close()\n'
+  printf '\tfmt.Fprintf(f, "%%d %%s\\n", os.Getpid(), os.Getenv("CAPSULE_TEST_BIN_CACHE"))\n}\n'
+  printf '\nfunc TestSharedBin%s(t *testing.T) { sharedBin(t) }\n' 1 2 3 4
+} > "$qmod/a/bin_test.go"
+if queued_run "queued: the batch processes share a folder for built programs" 0 "$qmod/rec-bin" CAPSULE_TEST_JOBS=2 CAPSULE_TEST_PKGS=./a BINREC="$qmod/rec-binfolders"; then
+  if (($(cut -d' ' -f1 "$qmod/rec-binfolders" | sort -u | wc -l) > 1)) && (($(cut -d' ' -f2- "$qmod/rec-binfolders" | sort -u | wc -l) == 1)); then
+    printf 'ok   queued: the batch processes share a folder for built programs\n'
+  else
+    printf 'FAIL queued: the batch processes do not share one folder:\n%s\n' "$(cat "$qmod/rec-binfolders")"
+    fails=$((fails + 1))
+  fi
+fi
+rm "$qmod/a/bin_test.go"
 rec="$qmod/rec3"
 for shard in 1/2 2/2; do
   queued_run "queued: shard $shard" 0 "$rec" CAPSULE_TEST_JOBS=2 CAPSULE_TEST_SHARD=$shard || true

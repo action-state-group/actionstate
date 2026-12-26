@@ -572,7 +572,9 @@ func builtAllowlist(t *testing.T) string {
 			return
 		}
 		allowlistPath = filepath.Join(dir, "check-allowlist")
-		out, err := testtmp.Exec("go", "build", "-o", allowlistPath, "github.com/action-state-group/actionstate/deal/go/examples/check-allowlist")
+		out, err := onceAQueue("check-allowlist", allowlistPath, func(to string) ([]byte, error) {
+			return testtmp.Exec("go", "build", "-o", to, "github.com/action-state-group/actionstate/deal/go/examples/check-allowlist")
+		})
 		if err != nil {
 			allowlistErr = fmt.Errorf("%w: %s", err, out)
 		}

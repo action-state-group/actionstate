@@ -23,7 +23,9 @@ import (
 func builtSampleChecker(t *testing.T) {
 	t.Helper()
 	bin := filepath.Join(t.TempDir(), "capsulectl-deal")
-	out, err := exec.Command("go", "build", "-o", bin, "../../cmd/capsulectl-deal").CombinedOutput()
+	out, err := onceAQueue("sample-capsulectl-deal", bin, func(to string) ([]byte, error) {
+		return exec.Command("go", "build", "-o", to, "../../cmd/capsulectl-deal").CombinedOutput()
+	})
 	require.NoError(t, err, string(out))
 	old := sampleExecutable
 	sampleExecutable = func() (string, error) { return bin, nil }

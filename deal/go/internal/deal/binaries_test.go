@@ -43,6 +43,33 @@ func installedCapsulectl(t *testing.T) string {
 	return dir
 }
 
+// onceAQueue builds the program name at path. go-test-queue.sh runs the package in many batch processes and names a
+// folder of its own in CAPSULE_TEST_BIN_CACHE: the first process that needs a program leaves it there and the others
+// copy it, instead of each linking it again (actionstate#2699). name tells apart builds with different flags.
+func onceAQueue(name, path string, build func(out string) ([]byte, error)) ([]byte, error) {
+	cache := os.Getenv("CAPSULE_TEST_BIN_CACHE")
+	if cache == "" {
+		return build(path)
+	}
+	shared := filepath.Join(cache, name)
+	data, err := os.ReadFile(shared)
+	if err != nil {
+		// Built beside its name and renamed, so no process reads a half-written program.
+		part := fmt.Sprintf("%s.%d", shared, os.Getpid())
+		if out, err := build(part); err != nil {
+			return out, err
+		}
+		if err := os.Rename(part, shared); err != nil {
+			return nil, err
+		}
+		if data, err = os.ReadFile(shared); err != nil {
+			return nil, err
+		}
+	}
+	// A copy, so a test that changes its program changes no other process's.
+	return nil, os.WriteFile(path, data, 0o700)
+}
+
 // buildInstalled builds the core and the deal plugin once per test run.
 func buildInstalled() (string, error) {
 	installed.once.Do(func() {
@@ -62,7 +89,9 @@ func buildInstalled() (string, error) {
 		} {
 			// One stamp for the core and the plugins, as a release build gives them:
 			// a plugin built for another core version is warned about on every run.
-			out, err := testtmp.Exec("go", "build", "-ldflags", "-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=v0.0.0-test", "-o", path, pkg)
+			out, err := onceAQueue("installed-"+filepath.Base(path), path, func(to string) ([]byte, error) {
+				return testtmp.Exec("go", "build", "-ldflags", "-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=v0.0.0-test", "-o", to, pkg)
+			})
 			if err != nil {
 				installed.err, installed.out = err, string(out)
 				return
@@ -80,4 +109,34 @@ func builtPluginVerify() (string, error) {
 		return "", fmt.Errorf("%w: %s", err, installed.out)
 	}
 	return filepath.Join(dir, "plugins", "capsulectl-deal"), nil
+}
+
+func TestOnceAQueueBuildsOnce(t *testing.T) {
+	builds := 0
+	build := func(to string) ([]byte, error) {
+		builds++
+		return nil, os.WriteFile(to, []byte("program"), 0o700)
+	}
+	t.Setenv("CAPSULE_TEST_BIN_CACHE", t.TempDir())
+	// Two processes of one queue, each with its own folder.
+	for range 2 {
+		path := filepath.Join(t.TempDir(), "prog")
+		_, err := onceAQueue("prog", path, build)
+		require.NoError(t, err)
+		data, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, "program", string(data))
+		// Changed in place, as a tampering test would: the next process's program must not change with it.
+		require.NoError(t, os.WriteFile(path, []byte("changed"), 0o700))
+	}
+	require.Equal(t, 1, builds)
+
+	// A failed build is returned with its output and leaves nothing for the next process to copy.
+	out, err := onceAQueue("broken", filepath.Join(t.TempDir(), "broken"), func(string) ([]byte, error) {
+		return []byte("said why"), os.ErrInvalid
+	})
+	require.ErrorIs(t, err, os.ErrInvalid)
+	require.Equal(t, "said why", string(out))
+	_, err = os.Stat(filepath.Join(os.Getenv("CAPSULE_TEST_BIN_CACHE"), "broken"))
+	require.ErrorIs(t, err, os.ErrNotExist)
 }

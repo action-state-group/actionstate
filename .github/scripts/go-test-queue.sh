@@ -67,6 +67,9 @@ fi
 
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
+# Where the batch processes share the programs their tests build (actionstate#2699: internal/deal's onceAQueue).
+mkdir "$dir/testbin"
+export CAPSULE_TEST_BIN_CACHE="$dir/testbin"
 
 run_queue() {
   local status=0 pkg pdir bin n=0 b total listing pkgs built
