@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -16,6 +17,11 @@ import (
 // one journal evidence record per attempt to agree. It is the holder's own
 // observation, never sent. It does not say the order was agreed: the attempt
 // may fail after it, so its committed detail names the offer it was read for.
+//
+// A step names the record, as every journal record needs, but its local event
+// holds nothing: the file and detail are kept in a table of their own. A
+// step's texts are the deal's private values, which no page may carry, and
+// every word of a shop's file would become one.
 
 const (
 	// shopKeyFileType labels the held file: the sealer's own label, not a
@@ -23,6 +29,8 @@ const (
 	shopKeyFileType = "ucp.business-profile"
 	// shopKeyNotReadSource is the source of a record that holds no file.
 	shopKeyNotReadSource = "shop_key_file"
+	// shopKeyStep is the kind of the local step that names a record.
+	shopKeyStep = "shop_key_read"
 )
 
 // shopKeyRead is the detail a record commits to.
@@ -34,6 +42,8 @@ type shopKeyRead struct {
 	// NotRead says why no file was read, "" when one was.
 	NotRead string `json:"not_read,omitempty"`
 }
+
+const shopKeyTable = `CREATE TABLE IF NOT EXISTS deal_v1_shop_key (seq INTEGER PRIMARY KEY, deal_id TEXT NOT NULL, detail TEXT NOT NULL, nonce TEXT NOT NULL, file BLOB)`
 
 // sealShopKeyRead reads the key file of the shop the buyer is about to agree
 // with and seals what it read, or why it read nothing. It never stops the
@@ -60,49 +70,81 @@ func (s *dealSession) trySealShopKeyRead(ctx context.Context, offerDigest string
 	if err != nil || (d != nil && d.OwnAgreementID != "") {
 		return libErr(err)
 	}
-	s.dkey = dealprofile.DealKey(s.secret, dealID)
-	s.v1 = true
 	events, err := s.v1Events(ctx, dealID)
 	if err != nil {
 		return err
 	}
-	// With no opening there is no website to ask, and a first evidence step
-	// would hide that there is none: nothing is sealed.
+	// With no opening there is no website to ask: nothing is sealed.
 	if len(events) == 0 || events[0].Event.Open == nil {
 		return nil
 	}
 	read := shopKeyRead{Offer: offerDigest}
 	var file []byte
-	switch domain := strings.TrimSpace(events[0].Event.Open.Who.Domain); {
-	case domain == "":
+	if domain := strings.TrimSpace(events[0].Event.Open.Who.Domain); domain == "" {
 		read.NotRead = "the deal's opening names no website of the shop's own"
-	default:
-		if normal, err := dealprofile.Normalize("domain", domain); err != nil {
-			read.Domain, read.NotRead = domain, "the deal's opening names no website that can be asked"
-		} else {
-			read.Domain, read.URL = normal, "https://"+normal+shopProfilePath
-			switch file, err = shopProfileBytes(ctx, normal); {
-			case err != nil:
-				read.NotRead = err.Error()
-			case len(file) == 0:
-				read.NotRead = "the file at " + read.URL + " is empty"
-			}
+	} else if normal, err := dealprofile.Normalize("domain", domain); err != nil {
+		read.Domain, read.NotRead = domain, "the deal's opening names no website that can be asked"
+	} else {
+		read.Domain, read.URL = normal, "https://"+normal+shopProfilePath
+		switch file, err = shopProfileBytes(ctx, normal); {
+		case err != nil:
+			read.NotRead = err.Error()
+		case len(file) == 0:
+			read.NotRead = "the file at " + read.URL + " is empty"
 		}
 	}
 	read.ReadAt = cli.Clock().UTC().Format("2006-01-02T15:04:05Z")
+	return s.sealShopKey(ctx, dealID, events, read, file)
+}
+
+// sealShopKey seals read in the journal as an x-deal-v1 evidence record and
+// keeps what it commits to, and the file.
+func (s *dealSession) sealShopKey(ctx context.Context, dealID string, events []sealedEvent, read shopKeyRead, file []byte) error {
 	detail, err := json.Marshal(read)
 	if err != nil {
 		return err
 	}
-	evidence := &dealEvidence{About: "the shop's key file", Source: shopKeyNotReadSource, Detail: string(detail)}
+	nonce, err := xdealv1.NewNonce()
+	if err != nil {
+		return err
+	}
+	commitment, err := dealprofile.CommitText(nonce, string(detail))
+	if err != nil {
+		return err
+	}
+	body := map[string]any{"source": shopKeyNotReadSource, "verified": false, "detail_commitment": commitment}
 	if read.NotRead == "" {
 		digest, err := wrappedDigest(file, wrappedAsTransmitted)
 		if err != nil {
 			return err
 		}
-		evidence.Source = wrappedSource
-		evidence.Wrapped = &dealWrapped{Type: shopKeyFileType, Octets: wrappedAsTransmitted, Digest: digest, Object: file}
+		body["source"], body["wrapped_held"], body["wrapped_octets"] = wrappedSource, wrappedHeldOctets, wrappedAsTransmitted
+		body["wrapped"] = []any{map[string]any{"type": shopKeyFileType, "digest_alg": "SHA-256", "digest": digest}}
+	} else {
+		file = nil
 	}
-	_, err = s.sealV1Step(ctx, dealID, events, dealEvent{Kind: "evidence", Evidence: evidence})
+	// Kept first: a record with nothing to open it would say nothing.
+	if _, err := s.db.ExecContext(ctx, shopKeyTable); err != nil {
+		return err
+	}
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO deal_v1_shop_key (deal_id, detail, nonce, file) VALUES (?, ?, ?, ?)`, dealID, string(detail), nonce, file); err != nil {
+		return err
+	}
+	_, err = s.storeV1(ctx, dealID, v1PendingStep{ev: &dealEvent{Kind: shopKeyStep}, step: dealapi.JournalStep{Kind: shopKeyStep, Build: func(f dealapi.StepFacts) (dealapi.StepParts, error) {
+		e, err := s.fixStep(dealID, events, dealEvent{Kind: shopKeyStep})
+		if err != nil {
+			return dealapi.StepParts{}, err
+		}
+		if e.N != f.N || e.Prev != f.Prev {
+			return dealapi.StepParts{}, &stepsMovedError{dealID: dealID}
+		}
+		e.At = f.At
+		local, err := json.Marshal(e)
+		if err != nil {
+			return dealapi.StepParts{}, err
+		}
+		return dealapi.StepParts{Local: local, Record: &dealapi.JournalRecord{RecordType: xdealv1.TypeEvidence,
+			Block: map[string]any{"producer": currentProducer(), "commit_alg": dealprofile.CommitAlg}, Body: body}}, nil
+	}}})
 	return err
 }

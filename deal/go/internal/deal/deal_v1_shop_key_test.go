@@ -6,28 +6,41 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// shopKeyReads are the key file reads a deal's journal holds, with the files.
-func shopKeyReads(t *testing.T, dealID string) ([]shopKeyRead, []*dealWrapped) {
+// shopKeyReads are the key file reads of a deal, each with the record its
+// journal holds and the file kept (nil when none was read).
+func shopKeyReads(t *testing.T, dealID string) ([]shopKeyRead, [][]byte) {
 	t.Helper()
 	var reads []shopKeyRead
-	var files []*dealWrapped
+	var files [][]byte
 	withSession(t, func(s *dealSession) {
-		events, err := s.v1Events(t.Context(), dealID)
+		st, err := s.dealStore(t.Context())
 		require.NoError(t, err)
-		for _, e := range events {
-			ev := e.Event.Evidence
-			if ev == nil || (ev.Source != shopKeyNotReadSource && ev.Source != wrappedSource) {
-				continue
+		journal, err := st.DealJournal(t.Context(), dealID)
+		require.NoError(t, err)
+		sealed := 0
+		for _, r := range journal {
+			if b, ok := r.Body.(*dealprofile.EvidenceBody); ok && (b.Source == shopKeyNotReadSource || b.Source == wrappedSource) {
+				sealed++
 			}
-			var read shopKeyRead
-			require.NoError(t, json.Unmarshal([]byte(ev.Detail), &read))
-			require.NotEmpty(t, e.Digest, "the record is in the journal")
-			reads, files = append(reads, read), append(files, ev.Wrapped)
 		}
+		rows, err := s.db.QueryContext(t.Context(), `SELECT detail, file FROM deal_v1_shop_key WHERE deal_id=? ORDER BY seq`, dealID)
+		require.NoError(t, err)
+		defer func() { require.NoError(t, rows.Close()) }()
+		for rows.Next() {
+			var detail string
+			var file []byte
+			require.NoError(t, rows.Scan(&detail, &file))
+			var read shopKeyRead
+			require.NoError(t, json.Unmarshal([]byte(detail), &read))
+			reads, files = append(reads, read), append(files, file)
+		}
+		require.NoError(t, rows.Err())
+		require.Equal(t, len(reads), sealed, "each read is a record in the journal")
 	})
 	return reads, files
 }
@@ -54,8 +67,7 @@ func TestAgreeSealsTheShopsKeyFileAsRead(t *testing.T) {
 	assert.Equal(t, offerOf(t, dealID), reads[0].Offer)
 	assert.NotEmpty(t, reads[0].ReadAt)
 	assert.Empty(t, reads[0].NotRead)
-	require.NotNil(t, files[0])
-	assert.Equal(t, body, string(files[0].Object), "the file as served, whatever it says")
+	assert.Equal(t, body, string(files[0]), "the file as served, whatever it says")
 
 	// A second agree writes the same agreement and reads nothing more.
 	out, err = agreeOffer(t, dealID)
