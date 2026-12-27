@@ -160,9 +160,15 @@ async function committedPayload(
 export async function payloadsMismatched(bundle: unknown): Promise<boolean> {
   const payloads = obj(obj(obj(bundle)["extensions"])["evidencebook/payloads"]);
   for (const [commitment, encoded] of Object.entries(payloads)) {
+    // The same strings the receipt script's own decoder accepts, and no others.
+    if (
+      typeof encoded !== "string" ||
+      !/^[A-Za-z0-9_\-+/]*={0,2}$/u.test(encoded)
+    )
+      return true;
     let bytes: Uint8Array<ArrayBuffer>;
     try {
-      const raw = atob(String(encoded).replace(/-/gu, "+").replace(/_/gu, "/"));
+      const raw = atob(encoded.replace(/-/gu, "+").replace(/_/gu, "/"));
       bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
     } catch {
       return true;

@@ -4,7 +4,9 @@
 // sealed are said as such, never as contents this copy lacks.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { JSDOM } from "jsdom";
+import { describe, expect, it, vi } from "vitest";
+import { renderEvidenceGraph } from "../src/evidence-graph-view.js";
 import { payloadsMismatched } from "../src/counterparty-half.js";
 import { RECEIPT_CORE } from "../src/receipt-core.generated.js";
 
@@ -75,6 +77,8 @@ describe("a step's carried contents (#3799)", () => {
       p[k] = Buffer.from(body).toString("base64url");
     });
     expect(text).toContain(ALTERED);
+    expect(text).toContain("contents in this copy do not match");
+    expect(text).toContain("Does not match");
     expect(text).not.toContain("cancel_reservation");
   });
 
@@ -100,5 +104,41 @@ describe("a bundle's carried payloads (#3799)", () => {
     payloads[Object.keys(payloads)[0]!] =
       Buffer.from("{}").toString("base64url");
     expect(await payloadsMismatched(bundle)).toBe(true);
+  });
+});
+
+// The verification page itself: the Extensions row of the altered block, and
+// the other rows as they were.
+describe("the Extensions rows of a file with a replaced payload (#3799)", () => {
+  async function rows(alter: boolean) {
+    const bundle = JSON.parse(readFileSync(sample, "utf8"));
+    if (alter) {
+      const payloads = bundle.extensions["evidencebook/payloads"];
+      payloads[Object.keys(payloads)[0]!] =
+        Buffer.from("{}").toString("base64url");
+    }
+    const page = new JSDOM().window;
+    vi.stubGlobal("document", page.document);
+    vi.stubGlobal("HTMLElement", page.HTMLElement);
+    vi.stubGlobal("Node", page.Node);
+    vi.stubGlobal("MutationObserver", page.MutationObserver);
+    const host = page.document.createElement("main");
+    page.document.body.append(host);
+    await renderEvidenceGraph(bundle, host, undefined, { depth: "L2" });
+    const found = [...host.querySelectorAll("[data-extension-id]")].map(
+      (row) => [row.getAttribute("data-extension-id"), row.textContent ?? ""],
+    );
+    vi.unstubAllGlobals();
+    return Object.fromEntries(found) as Record<string, string>;
+  }
+
+  it("says does not match on that block alone", async () => {
+    const before = await rows(false);
+    const after = await rows(true);
+    expect(after["evidencebook/payloads"]).toContain(
+      "Holds contents that do not match what their step sealed.",
+    );
+    expect(before["evidencebook/payloads"]).not.toContain("do not match");
+    expect(after["x-deal-v1"]).toBe(before["x-deal-v1"]);
   });
 });

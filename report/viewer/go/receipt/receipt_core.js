@@ -3133,7 +3133,8 @@
           : committedPayload(header, payloads);
       }
       // Contents carried for this step that are not the ones it sealed: said as such, not as absent (#3799).
-      var altered = payload === null && commitment !== null && own(payloads, commitment) && committedPayload(header, payloads) === null;
+      var carried = payload === null && commitment !== null && HEX64.test(commitment) && own(payloads, commitment) ? base64Bytes(payloads[commitment]) : undefined;
+      var altered = carried !== undefined && (carried === null || sha256Hex(carried) !== commitment);
       return { id: id, record: record, header: header, payload: payload, commitment: commitment, altered: altered, where: own(bundled, id) ? bundled[id].where : pairs[id].where, bundled: own(bundled, id) };
     });
     var agreement = raw.find(function (r) { return r.id === agreementId; });
@@ -5984,7 +5985,7 @@
       if (step.seq !== null && vof(step.seq) !== null) place.push(w("deal.drawer.entry", { n: self.val(vof(step.seq), step.seq.src) }));
       var facts = [[w("deal.col.kind"), vof(step.kind) !== null ? self.val(vof(step.kind), step.kind.src) : self.dash()],
         [w("deal.col.place"), self.joined([vof(step.seq) !== null ? self.val(vof(step.seq), step.seq.src) : self.dash(), vof(step.leaf) !== null ? self.val(vof(step.leaf), step.leaf.src) : self.dash()], "dot")],
-        [w("deal.col.shown"), w(step.shown ? "deal.inventory.shown" : "deal.inventory.withheld")]];
+        [w("deal.col.shown"), w(step.shown ? "deal.inventory.shown" : step.altered ? "deal.inventory.altered" : "deal.inventory.withheld")]];
       var leg = vof(step.leg);
       if (leg !== null) {
         facts.push([w("deal.drawer.leg"), self.joined([self.val(leg.leg, at(leg.src, "/leg")), self.val(leg.status, at(leg.src, "/status"))], "dot")]);
@@ -7460,7 +7461,7 @@
     // Whether the full words are in this copy is the line's pill (v14/v11); the separator before it stays with the text it follows.
     // The separator is in the pill's text (so the line's text still reads "· full words in this copy") and hidden by the CSS, so a
     // wrapped line never starts or ends with a "·".
-    parts.push(d.el("span", { class: "cv-rcpt-record__pill", "data-record-words": step.shown ? "here" : "absent" }, [w("deal.sep.dot"), w(step.shown ? "deal.drawer.words.here" : "deal.drawer.words.absent")]));
+    parts.push(d.el("span", { class: "cv-rcpt-record__pill", "data-record-words": step.shown ? "here" : step.altered ? "altered" : "absent" }, [w("deal.sep.dot"), w(step.shown ? "deal.drawer.words.here" : step.altered ? "deal.drawer.words.altered" : "deal.drawer.words.absent")]));
     return d.el("p", { class: "cv-rcpt-record", "data-step-record-line": "" }, parts);
   };
   // The agreement's own terms for its Sealed words box, where the copy states them: what was agreed, the price, when each term
