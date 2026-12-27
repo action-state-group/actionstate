@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"io/fs"
 	"maps"
 	"os"
@@ -51,6 +52,8 @@ const dealReaderName = "capsulectl-deal"
 // dealReader is one bundle's reader: the core builds one per bundle and per
 // composed member, so its state is that bundle's.
 type dealReader struct {
+	// listedTwice is a digest the file read lists contents under twice.
+	listedTwice string
 	// keys are the verifier's own ML-DSA keys, for nested bundles.
 	keys []cosekey.Key
 	// anchored and cadence are the Witnesses result: the cadence claim is the
@@ -112,6 +115,9 @@ func (r *dealReader) Witnesses(ctx *cli.ExtensionContext) (aacbundle.ClaimResult
 
 func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) {
 	switch kind {
+	case evidencebook.ExtensionPayloads:
+		entry, claims := payloadsEntry(ctx.Value, r.listedTwice)
+		return entry, claims, true
 	case DealProfile, DealProfileV1:
 		// One verdict for the deal section: with both extensions the first
 		// names it and the other stays the core's uninterpreted entry, so the
@@ -306,8 +312,9 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			twice := listedTwice(bundle)
 			reader := func() cli.ExtensionReader {
-				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys}
+				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, listedTwice: twice}
 			}
 			return cli.VerifyBundleFileWith(c, bundle, reader)
 		}
