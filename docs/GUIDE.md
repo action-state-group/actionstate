@@ -84,8 +84,7 @@ After deal.open, the rest of the Deal API is package
 
 Example: [a deal from offer to status](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go#example-package-ADealFromOfferToStatus)
 (`deal/go/example_test.go`). It opens a deal between two shelves, checks,
-approves and performs a delivery, and reads the deal's status, importing
-only the `deal/go` module.
+approves and performs a delivery, and reads the deal's status.
 
 Example: [`EvaluatePack`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentact#example-EvaluatePack)
 (`deal/go/agentact/example_frontdoor_test.go`). It records three purchases and evaluates them
@@ -188,10 +187,6 @@ Examples, in package `report` (`report/go/example_test.go`):
 - [`Build`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go#example-Build)
   renders the monthly-outcome presentation fixture and writes exactly the
   committed page.
-- [`Build (Wording)`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go#example-Build-Wording)
-  renders the same fixture as the contract report, worded by a layer.
-- [`Build (Incomplete)`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go#example-Build-Incomplete)
-  gets no page for an `INCOMPLETE` bundle, and reports what is unmet.
 - [`SealPage`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go#example-SealPage)
   seals a page and checks it, untouched and changed.
 

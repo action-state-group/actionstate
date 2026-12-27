@@ -224,7 +224,7 @@ main() {
       -h|--help) say "Sets up the outcome report quickstart (examples/quickstart/RUNBOOK.md, \"1. Set up, once\"). Run it again at any time: it skips what is done."
                  say "  QUICKSTART_DIR=<folder>  hold the checkout there instead of ~/outcome-report"
                  say "  QUICKSTART_REF=<ref>     set up that commit or branch of actionstate instead of main"
-                 say "  --main                   Action State's own runs: build capsulectl and its book plugin (with the viewer's page, from report/viewer) from the current main of actionstate (needs Go, Node and npm)"
+                 say "  --main                   Action State's own runs: build capsulectl from capsule-evidence main and its book and actionstate plugins (with the viewer's page, from report/viewer) from actionstate main (needs Go, Node and npm)"
                  say "  QUICKSTART_SETUP_MAIN=1  the same as --main"
                  say "  --update                 with --main: only resolve main again, rebuild and record the commits"; return 0 ;;
       *) stop "unknown option $arg (the options are --main and --update; see --help)." ;;

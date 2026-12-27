@@ -3,17 +3,18 @@
 `capsulectl-book`, the `capsulectl` plugin over evidence books: the book verbs
 (`capsulectl book close`, `reconcile`, `request`, `respond`, `remote`,
 `result`, `report`, `backfill`, `migrate`, `doctor`, `policy`, `bundle-diff`, `card`) and a book profile's log, which the
-core hands to this plugin (`publish`, `cll`, `store init`, `bundle`). It is
-this library's command-line face, a nested Go module,
-`github.com/action-state-group/actionstate/plugin/go`, with its own
-releases.
+core hands to this plugin (`publish`, `cll`, `store init`, `bundle`). It lives
+in `report/go` (`report/go/cmd/capsulectl-book`, `report/go/internal/book`),
+while `plugin/go` (`github.com/action-state-group/actionstate/plugin/go`) holds
+`capsulectl-actionstate` (`cmd/capsulectl-actionstate`) and this install page.
 
-The module also holds `capsulectl-deal` (`cmd/capsulectl-deal`, `internal/deal`,
-`skills/deal`, `examples/`): the deal verbs (`capsulectl deal ...`) and a deal
+`capsulectl-deal` lives in `deal/go` (`deal/go/cmd/capsulectl-deal`,
+`deal/go/internal/deal`, with `skills/deal/` and `examples/` at the repository
+root): the deal verbs (`capsulectl deal ...`) and a deal
 profile's SQLite store, which `capsulectl verify` cannot check alone: the
 core reports the x-deal-v1 report rule `NOT_CHECKED` until `capsulectl-deal` is
-installed and runs it. The two are separate launchers built from one source
-tree and released together under one tag, and neither links the other's
+installed and runs it. They are separate launchers built from this repository
+and released together under one tag, and neither links the other's
 package, so each carries only its own commands, hooks and wording. It moved
 here from [evidencebook-deal](https://github.com/action-state-group/evidencebook-deal)
 (evidencebook#610) with its history; the deal changelog up to that move is
