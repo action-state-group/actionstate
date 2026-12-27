@@ -1,0 +1,1 @@
+- A Mesh payment receipt names the software its records name where their content records no producer, and says of a missing witness time-stamp that this file carries none ([#3798](https://github.com/action-state-group/actionstate/issues/3798)).
