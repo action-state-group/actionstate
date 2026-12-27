@@ -93,6 +93,36 @@ def test_naming_the_item_returns_that_deal(two_paid):
     assert sent == [(DOCK[2], "Used. Return it.")]  # the condition words reach the record unchanged
 
 
+def test_no_seller_named_asks_which_item(two_paid):
+    _, sent, _ = two_paid
+    out = ds.ard_return_item("", "used", "Used. Return it.")
+    assert out.startswith("REFUSED:") and "Which one should go back" in out and "unknown seller" not in out, out
+    assert not sent
+
+
+def test_no_seller_named_returns_the_named_item(two_paid):
+    _, sent, _ = two_paid
+    out = ds.ard_return_item("", "used", "Used. Return it.", "The Tallbrook dock.")
+    assert not out.startswith("REFUSED:"), out
+    assert sent == [(DOCK[2], "Used. Return it.")]
+
+
+def test_no_seller_named_returns_the_only_item(two_paid):
+    s, sent, _ = two_paid
+    del s.deals[1]
+    out = ds.ard_return_item(" ", "used", "Used. Return it.")
+    assert not out.startswith("REFUSED:"), out
+    assert sent == [(DOCK[2], "Used. Return it.")]
+
+
+def test_no_seller_named_and_nothing_bought(two_paid):
+    s, sent, _ = two_paid
+    s.deals.clear()
+    out = ds.ard_return_item("", "used", "Used. Return it.")
+    assert "No deal is paid in this window" in out, out
+    assert not sent
+
+
 def test_a_seller_argument_that_disagrees_with_the_named_item_is_asked_again(two_paid):
     _, sent, _ = two_paid
     assert ds.ard_return_item("Sparrow Refurb", "used", "Used. Return it.", "the dock").startswith("REFUSED:")
