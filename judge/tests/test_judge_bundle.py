@@ -1450,16 +1450,24 @@ class CarriedPayloadsAreHashedBeforeTheJudgeReads(unittest.TestCase):
     def test_the_untouched_bytes_and_missing_bytes_load(self):
         held = {self.DIGEST: self.filed(self.BYTES)}
         self.assertEqual(self.load(held)["extensions"]["evidencebook/payloads"], held)
-        self.assertEqual(self.load({})["extensions"]["evidencebook/payloads"], {})
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(self.load({})["extensions"]["evidencebook/payloads"], {})
+        self.assertIn(f"does not carry the contents of record {CAPSULE_ID[:8]}; the judge rules without them",
+                      said.getvalue())
+
+    def test_changed_bytes_no_record_names_are_refused_by_their_fingerprint(self):
+        other = hashlib.sha256(b"x").hexdigest()
+        with self.assertRaisesRegex(judge_bundle.BadInput, f"filed as {other[:8]} do not match that fingerprint"):
+            self.load({other: self.filed(b"y")})
 
     def test_replaced_undecodable_or_padded_bytes_are_refused(self):
         for bad in (self.filed(b'{"act": "cancel_reservation"}'), "!!!", self.filed(self.BYTES) + "=", 7):
-            with self.assertRaisesRegex(judge_bundle.BadInput, "are not what was sealed", msg=repr(bad)):
+            with self.assertRaisesRegex(judge_bundle.BadInput, "are not what the record sealed", msg=repr(bad)):
                 self.load({self.DIGEST: bad})
 
     def test_a_key_given_twice_is_refused(self):
         twice = lambda raw: raw.replace(f'"{self.DIGEST}": ', f'"{self.DIGEST}": "e30", "{self.DIGEST}": ', 1)
-        with self.assertRaisesRegex(judge_bundle.BadInput, "twice"):
+        with self.assertRaisesRegex(judge_bundle.BadInput, f"contents under {self.DIGEST[:8]} twice"):
             self.load({self.DIGEST: self.filed(self.BYTES)}, twice)
 
     def test_bytes_no_record_names_never_reach_the_judge(self):
@@ -1468,10 +1476,10 @@ class CarriedPayloadsAreHashedBeforeTheJudgeReads(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()) as said:
             loaded = self.load(held)
         self.assertEqual(list(loaded["extensions"]["evidencebook/payloads"]), [self.DIGEST])
-        self.assertIn("no record in this bundle names", said.getvalue())
+        self.assertIn(f"no record in this file names the contents filed as {hashlib.sha256(extra).hexdigest()[:8]};", said.getvalue())
 
     def test_a_bundle_handed_over_unloaded_is_checked_too(self):
-        with self.assertRaisesRegex(judge_bundle.BadInput, "are not what was sealed"):
+        with self.assertRaisesRegex(judge_bundle.BadInput, "are not what the record sealed"):
             judge_bundle.run(compiled_pack(), self.bundle({self.DIGEST: self.filed(b"{}")}), None, None,
                              "jev-1.13.0", GENERATED_AT, backend=never_called_backend())
 
@@ -1492,7 +1500,7 @@ class CarriedPayloadsAreHashedBeforeTheJudgeReads(unittest.TestCase):
             capture_output=True, text=True, env=dict(os.environ, JEV_JUDGE_BACKEND="no-such-backend"),
         )
         self.assertEqual((proc.returncode, proc.stdout), (1, ""), proc.stderr)
-        self.assertIn("are not what was sealed", proc.stderr)
+        self.assertIn("are not what the record sealed", proc.stderr)
 
 
 class MalformedInputIsBadInputNotATraceback(unittest.TestCase):
@@ -1868,7 +1876,7 @@ class CodeCheckAnswersFirst(CliRun):
         bundle = checked_bundle(False, r2="pass", r8="not_evaluable")
         bundle["extensions"]["evidencebook/payloads"] = {
             hashlib.sha256(b"{}").hexdigest(): base64.urlsafe_b64encode(b"[]").decode().rstrip("=")}
-        with self.assertRaisesRegex(judge_bundle.BadInput, "are not what was sealed"):
+        with self.assertRaisesRegex(judge_bundle.BadInput, "do not match that fingerprint"):
             judge_bundle.run(compiled_pack(), bundle, ["2", "8"], None, "jev-1.13.0", GENERATED_AT,
                              backend=never_called_backend())
 

@@ -180,12 +180,32 @@ PAYLOADS_EXTENSION = "evidencebook/payloads"
 
 
 def no_duplicate_keys(pairs):
-    """A json.loads object_pairs_hook that refuses a key given twice: readers differ on which one they keep."""
-    out = dict(pairs)
-    if len(out) != len(pairs):
-        twice = next(k for i, (k, _) in enumerate(pairs) if k in {p for p, _ in pairs[:i]})
-        raise ValueError(f"the file gives {twice!r} twice. Do not rely on this file: ask whoever sent it for the original.")
-    return out
+    """A json.loads object_pairs_hook that refuses contents listed twice under one digest: readers differ on
+    which one they keep."""
+    seen = set()
+    for key, _ in pairs:
+        if key in seen and re.fullmatch(r"[0-9a-f]{64}", key):
+            raise ValueError(f"the file lists contents under {key[:8]} twice. Do not rely on this file: "
+                             "ask whoever sent it for the original.")
+        seen.add(key)
+    return dict(pairs)
+
+
+def committed_payloads(bundle):
+    """{payload digest: the record that commits to it}, from the disclosed headers of records in the bundle."""
+    held_records = bundle.get("records") if isinstance(bundle.get("records"), list) else []
+    ids = {r["capsule_id"] for r in held_records if isinstance(r, dict) and isinstance(r.get("capsule_id"), str) and r["capsule_id"]}
+    disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
+    committed = {}
+    for record, entry in sorted(disclosures.items()):
+        if record not in ids:
+            continue  # a disclosure of no record in the bundle commits to nothing
+        header = entry.get("agent_input") if isinstance(entry, dict) else None
+        commitments = header.get("payload_commitments") if isinstance(header, dict) else None
+        for digest in commitments if isinstance(commitments, list) else ():
+            if isinstance(digest, str):
+                committed.setdefault(digest, record)
+    return committed
 
 
 def carried_payloads(bundle):
@@ -199,18 +219,7 @@ def carried_payloads(bundle):
     held = extensions[PAYLOADS_EXTENSION]
     if not isinstance(held, dict):
         raise ValueError("the file's carried contents are not readable. Ask whoever sent it for the file again.")
-    committed = {}
-    disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
-    held_records = bundle.get("records") if isinstance(bundle.get("records"), list) else []
-    ids = {r["capsule_id"] for r in held_records if isinstance(r, dict) and isinstance(r.get("capsule_id"), str) and r["capsule_id"]}
-    for record, entry in sorted(disclosures.items()):
-        if record not in ids:
-            continue  # a disclosure of no record in the bundle commits to nothing
-        header = entry.get("agent_input") if isinstance(entry, dict) else None
-        commitments = header.get("payload_commitments") if isinstance(header, dict) else None
-        for digest in commitments if isinstance(commitments, list) else ():
-            if isinstance(digest, str):
-                committed.setdefault(digest, record)
+    committed = committed_payloads(bundle)
     verified, unnamed = {}, []
     for digest, text in sorted(held.items()):
         data = None
@@ -219,9 +228,11 @@ def carried_payloads(bundle):
             if base64.urlsafe_b64encode(data).decode().rstrip("=") != text:
                 data = None  # unused bits set: not the encoding the producer files
         if data is None or hashlib.sha256(data).hexdigest() != digest:
-            of = f"of record {committed[digest]}" if digest in committed else f"filed as {digest}"
-            raise ValueError(f"the contents {of} are not what was sealed. Do not rely on this file: "
-                             "ask whoever sent it for the original.")
+            if digest in committed:
+                wrong = f"the contents this file carries for record {committed[digest][:8]} are not what the record sealed"
+            else:
+                wrong = f"the contents filed as {digest[:8]} do not match that fingerprint"
+            raise ValueError(f"{wrong}. Do not rely on this file: ask whoever sent it for the original.")
         if digest in committed:
             verified[digest] = data
         else:

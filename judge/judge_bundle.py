@@ -331,6 +331,11 @@ def load_bundle(path):
         raise BadInput(f"bundle {path!r} is not a {BUNDLE_KIND} bundle "
                        f"(bundle_kind={bundle.get('bundle_kind') if isinstance(bundle, dict) else None!r})")
     drop_unnamed_payloads(bundle, f"bundle {path!r}: ")
+    held = (bundle.get("extensions") or {}).get(deal_store.PAYLOADS_EXTENSION) or {}
+    for digest, record in deal_store.committed_payloads(bundle).items():
+        if digest not in held:
+            print(f"note: this file does not carry the contents of record {record[:8]}; the judge rules without them",
+                  file=sys.stderr)
     return bundle
 
 
@@ -342,7 +347,7 @@ def drop_unnamed_payloads(bundle, where=""):
         raise BadInput(f"{where}{e}")
     for digest in unnamed:
         del bundle["extensions"][deal_store.PAYLOADS_EXTENSION][digest]
-        print(f"note: no record in this bundle names the contents filed as {digest}; the judge is not given them",
+        print(f"note: no record in this file names the contents filed as {digest[:8]}; the judge is not given them",
               file=sys.stderr)
 
 

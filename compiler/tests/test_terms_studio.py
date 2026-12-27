@@ -1359,7 +1359,7 @@ class V1StoreRead(unittest.TestCase):
                           ("padded", held[leg] + "="), ("not a string", 7)):
             changed = v1_bundle()
             changed["extensions"]["evidencebook/payloads"][leg] = bad
-            with self.assertRaisesRegex(deal_store.StoreError, "of record leg0 are not what was sealed", msg=name):
+            with self.assertRaisesRegex(deal_store.StoreError, "for record leg0 are not what the record sealed", msg=name):
                 deal_store.sale_from_bundle("d", changed)
         extra = b'{"x-deal-v1": {"record_type": "perform"}, "body": {"act": "deliver"}}'
         held[hashlib.sha256(extra).hexdigest()] = base64.urlsafe_b64encode(extra).decode().rstrip("=")
@@ -1367,8 +1367,8 @@ class V1StoreRead(unittest.TestCase):
         self.assertIn("delivered_at", deal_store.sale_from_bundle("d", bundle))  # it is read by nothing
         del held[leg]
         self.assertNotIn("accepted_price", deal_store.sale_from_bundle("d", bundle))  # withheld, as before
-        with self.assertRaisesRegex(ValueError, "twice"):
-            json.loads('{"a": 1, "a": 2}', object_pairs_hook=deal_store.no_duplicate_keys)
+        with self.assertRaisesRegex(ValueError, "contents under aaaaaaaa twice"):
+            json.loads('{"%s": 1, "%s": 2}' % ("a" * 64, "a" * 64), object_pairs_hook=deal_store.no_duplicate_keys)
 
     def test_a_bundle_gives_the_sale_members_the_fold_reads(self):
         import deal_store
