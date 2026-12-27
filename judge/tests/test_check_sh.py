@@ -1000,11 +1000,12 @@ class PullRequestCoverage(unittest.TestCase):
         include = jobs["ard-demo"]["strategy"]["matrix"]["include"]
         chosen = re.fullmatch(r"\$\{\{ fromJSON\(\((.+)\) && '(\[.+?\])' \|\| '(\[.+?\])'\) \}\}", include)
         self.assertIsNotNone(chosen, include)
-        self.assertIn("github.event_name == 'pull_request'", chosen[1])
+        self.assertEqual(chosen[1], "github.event_name == 'push' || github.event_name == 'pull_request'")
         on_pr, otherwise = json.loads(chosen[2]), json.loads(chosen[3])
         self.assertEqual({leg["witness"] for leg in on_pr}, {"local"})
-        self.assertEqual(sorted(leg["e2e"] for leg in on_pr),
-                         ["examples/ard/tests/test_e2e.py", "examples/ard/tests/test_e2e_b.py"])
+        # `first` is the job that also runs the demo's other tests and the two-phase test
+        self.assertEqual(sorted((leg["stories"], leg["e2e"]) for leg in on_pr),
+                         [("b", "examples/ard/tests/test_e2e_b.py"), ("first", "examples/ard/tests/test_e2e.py")])
         self.assertEqual([leg for leg in otherwise if leg["witness"] == "local"], on_pr)
         self.assertEqual([leg["witness"] for leg in otherwise if leg not in on_pr], ["hosted"])
         steps = {s.split("\n", 1)[0]: s for s in workflow.split("\n      - name: ")[1:]}
