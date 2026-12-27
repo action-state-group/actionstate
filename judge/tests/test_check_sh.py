@@ -761,8 +761,8 @@ root=$OUT/root; mkdir -p "$root/plugin/go"; echo "module x" >"$root/plugin/go/go
 gobuild() { echo "gobuild $2 $3 GOFLAGS=$GOFLAGS" >>"$OUT/builds"; head -1 "${GOFLAGS##*-modfile=}" >>"$OUT/modfiles"; printf '%s\n' "$deps/bin/x"; }
 # a module file another run or job left behind, read-only, before either job starts: resolving over it must not fail (evidencebook#2613)
 [ -z "${STALE_MODFILE:-}" ] || { mkdir -p "$tmp/ce-main"; echo stale >"$tmp/ce-main/cli.mod"; chmod 444 "$tmp/ce-main/cli.mod"; }
-job_unit() { ctl_build >/dev/null; }
-job_hosted_unit() { ctl_build >/dev/null; }
+job_unit() { ${BOTH:-ctl_build} >/dev/null; }
+job_hosted_unit() { ${BOTH:-ctl_build} >/dev/null; }
 """
     HASH = "0123456789abcdef0123456789abcdef01234567"
 
@@ -772,7 +772,7 @@ job_hosted_unit() { ctl_build >/dev/null; }
         go.write_text("""#!/bin/sh
 echo "$*" >>"$OUT/go.log"
 case "$1" in
-  get) exit "${GO_GET_RC:-0}" ;;
+  get) sleep "${GO_GET_SLEEP:-0}"; exit "${GO_GET_RC:-0}" ;;
   list) echo v0.0.0-20261217-abcdef123456 ;;
   mod) echo "{\\"Origin\\":{\\"Hash\\":\\"$CE_HASH\\"}}" ;;
 esac
@@ -782,7 +782,7 @@ esac
         git = self.dir / "tools" / "git"
         git.write_text(f"""#!/bin/sh
 for a in "$@"; do
-  [ "$a" != ls-remote ] || {{ printf '%s\\trefs/heads/main\\n' "$CE_HASH"; exit 0; }}
+  [ "$a" != ls-remote ] || {{ echo "$*" >>"$OUT/ls.log"; sleep "${{LS_SLEEP:-0}}"; printf '%s\\trefs/heads/main\\n' "$CE_HASH"; exit 0; }}
 done
 exec "{shutil.which("git")}" "$@"
 """)
@@ -807,6 +807,26 @@ exec "{shutil.which("git")}" "$@"
             self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}}-main GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
         # the copy is what go edits: the checkout's go.mod is never named
         self.assertNotIn(str(self.dir / "root" / "plugin" / "go" / "go.mod"), (self.dir / "go.log").read_text())
+
+    def mkdirs_both_succeed(self):
+        # ubuntu-26.04's uutils mkdir (evidencebook#3734): a mkdir that always takes an existing folder
+        mkdir = self.dir / "tools" / "mkdir"
+        mkdir.write_text(f'#!/bin/sh\nexec "{shutil.which("mkdir")}" -p "$@"\n')
+        mkdir.chmod(0o755)
+
+    # each resolution is slow enough that the second job asks while the first still resolves
+
+    def test_it_resolves_once_where_two_mkdirs_of_one_folder_can_both_succeed(self):
+        self.mkdirs_both_succeed()
+        run = self.run_check(GO_GET_SLEEP="1")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(len(re.findall(r"(?m)^get -modfile=", (self.dir / "go.log").read_text())), 1)
+
+    def test_a_main_is_read_once_where_two_mkdirs_of_one_folder_can_both_succeed(self):
+        self.mkdirs_both_succeed()
+        run = self.run_check(BOTH="main_sha capsule-evidence", LS_SLEEP="1")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(len((self.dir / "ls.log").read_text().splitlines()), 1)
 
     def test_a_module_file_left_behind_is_replaced_not_copied_over(self):
         run = self.run_check(STALE_MODFILE="1")
