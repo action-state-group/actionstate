@@ -41,6 +41,10 @@ DOCK_AGAIN = ("Tallbrook", "USB4 laptop dock", "deal-cccccccc-3")
     ("the laptop-dock", 0),
     ("Used. Return the Tallbrook dock.", 0),
     ("the used business laptop", 1),
+    ("the USB4 laptop", None),  # a word of the dock's title
+    ("the USB4 one and the laptop", None),
+    ("the business dock", None),
+    ("the USB4 dock", 0),
 ])
 def test_which_return_picks_only_a_single_match(named, want):
     assert buyer_b.which_return([DOCK, LAPTOP], named) == want
