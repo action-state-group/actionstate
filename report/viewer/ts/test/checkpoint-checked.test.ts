@@ -39,11 +39,17 @@ describe("a checkpoint checked in an earlier form (#3710)", () => {
     const host = rows();
     markUncheckedCheckpoint(host, context);
     const row = host.querySelector<HTMLElement>("[data-seal]")!;
-    expect(row.textContent).toBe("checkpoint checked, earlier form");
+    expect(row.textContent).toBe("checkpointed, earlier form");
     expect(row.dataset.seal).toBe("earlier_form");
+    const why =
+      "The checkpoint's signature was checked. It is written in the format of an earlier draft, so this page does not call it verified.";
+    expect(row.title).toBe(why);
+    expect(
+      host.querySelector<HTMLElement>("[data-coverage-status]")!.title,
+    ).toBe(why);
     expect(row.classList.contains("seal-checkpointed")).toBe(true);
     expect(host.querySelector("[data-coverage-status]")!.textContent).toBe(
-      "3 × checkpoint checked, earlier form",
+      "3 × checkpointed, earlier form",
     );
     expect(host.querySelector("[data-coverage]")).not.toBeNull();
     expect(host.textContent).not.toMatch(/verified|not checked/);
@@ -56,7 +62,7 @@ describe("a checkpoint checked in an earlier form (#3710)", () => {
     late.dataset.recordStatus = "checkpointed";
     host.append(late);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(late.textContent).toBe("checkpoint checked, earlier form");
+    expect(late.textContent).toBe("checkpointed, earlier form");
     restore();
     expect(host.hasAttribute("data-checkpoint-rows")).toBe(false);
   });

@@ -58,7 +58,9 @@ const FAILED_ROW = "checkpoint did not verify";
 const ROWS = "data-checkpoint-rows";
 const NOT_CHECKED = "not-checked";
 const FAILED = "failed";
-const EARLIER_ROW = "checkpoint checked, earlier form";
+const EARLIER_ROW = "checkpointed, earlier form";
+const EARLIER_TITLE =
+  "The checkpoint's signature was checked. It is written in the format of an earlier draft, so this page does not call it verified.";
 const watching = new WeakMap<HTMLElement, MutationObserver>();
 
 const isRelabelled = (mark: string): boolean =>
@@ -94,6 +96,7 @@ function relabelRows(node: HTMLElement): void {
     if (row.dataset.seal !== undefined) row.dataset.seal = state;
     if (row.dataset.recordStatus !== undefined)
       row.dataset.recordStatus = state;
+    if (state === "earlier_form") row.title = EARLIER_TITLE;
     // A row checked in an earlier form was checked, and keeps that look.
     if (state !== "earlier_form") row.classList.remove("seal-checkpointed");
     row.textContent = said;
@@ -101,6 +104,7 @@ function relabelRows(node: HTMLElement): void {
   for (const count of own('[data-coverage-status="checkpointed"]')) {
     const [state, said] = words(count);
     count.dataset.coverageStatus = state;
+    if (state === "earlier_form") count.title = EARLIER_TITLE;
     count.textContent = `${count.dataset.count} × ${said}`;
   }
   // "0 records uncheckpointed" says every record is under the checkpoint,
