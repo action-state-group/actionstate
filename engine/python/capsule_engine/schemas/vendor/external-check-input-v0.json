@@ -148,6 +148,16 @@
         }
       }
     },
+    "agent_effort": {
+      "description": "Optional: on a check of a buyer's deal, what the agent's own notes hold before the action: searched (a note of where it looked), options_listed (a note of how many options it found), recommended_bought (a recommendation, with its reason, that names the item being bought). The agent's own account of what it recorded, not proof of what it did or told the person. The notes' words are not sent and no record carries this member. A rule that needs it and is given none, or one with a value missing, reports not_evaluable, never a pass.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "searched": {"type": "boolean"},
+        "options_listed": {"type": "boolean"},
+        "recommended_bought": {"type": "boolean"}
+      }
+    },
     "item_ref": {
       "description": "Optional: on a check of a sale's thread, the sale's opaque item reference (256 random bits, lowercase hex), sent only to the profile's own rules checker on the user's device. It is equal across the sale's threads, so a rule can hold the sale to one accepted commitment; no record carries it, only a salted commitment per check (item_ref_commitment).",
       "type": "string",

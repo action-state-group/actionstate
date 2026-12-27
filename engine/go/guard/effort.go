@@ -23,8 +23,7 @@ const (
 )
 
 // recordOnly are the checks whose failure keeps its verdict and does nothing
-// to the action: decide does not count it and it carries no disposition. To
-// have such a check ask or refuse, take it out of here.
+// to the action: decide does not count it and it carries no disposition.
 var recordOnly = map[string]bool{effortCheck: true}
 
 // agentEffort is the input's agent_effort: which points the agent's notes

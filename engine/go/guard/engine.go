@@ -911,9 +911,9 @@ type Decision struct {
 	askChecks map[string]bool
 }
 
-// anyFailed is whether any constraint failed.
+// anyFailed is whether any constraint failed, a record-only one apart.
 func (d Decision) anyFailed() bool {
-	return slices.ContainsFunc(d.Constraints, func(c Constraint) bool { return c.Result == Fail })
+	return slices.ContainsFunc(d.Constraints, func(c Constraint) bool { return c.Result == Fail && !recordOnly[c.ID] })
 }
 
 // Constraint returns the named constraint.

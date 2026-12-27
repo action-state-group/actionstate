@@ -72,3 +72,10 @@ func TestDecodeCheckInputReadsAgentEffort(t *testing.T) {
 		t.Fatalf("agent_effort %s", h.AgentEffort)
 	}
 }
+
+func TestARecordOnlyFailureIsNotAFailedConstraint(t *testing.T) {
+	d := Decision{Constraints: []Constraint{{ID: effortCheck, Result: Fail}}}
+	if d.anyFailed() {
+		t.Fatal("a record-only failure hides that another check was not evaluated")
+	}
+}
