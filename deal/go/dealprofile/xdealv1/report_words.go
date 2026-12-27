@@ -190,11 +190,16 @@ func verifyWordsInclusion(p WordsInclusion, cp evidencebook.Checkpoint, capsuleI
 			(*list.to)[i] = b
 		}
 	}
-	// The default leaf format is the only one every reader takes.
-	if p.Leaf != "" && p.Leaf != string(mmr.LeafFormatCLL02) {
+	// A proof that names no leaf format is a cll-02 one; a journal whose log
+	// has the mmr-profile-01 leaf names it.
+	format := mmr.LeafFormatCLL02
+	if p.Leaf != "" {
+		format = mmr.LeafFormat(p.Leaf)
+	}
+	if format.Validate() != nil {
 		return bad
 	}
-	if !mmr.VerifyHexInclusionWithLeafFormat(mmr.LeafFormatCLL02, root, p.Size, p.LeafIndex, capsuleID, proof) {
+	if !mmr.VerifyHexInclusionWithLeafFormat(format, root, p.Size, p.LeafIndex, capsuleID, proof) {
 		return bad
 	}
 	return nil
