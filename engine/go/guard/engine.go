@@ -75,6 +75,7 @@ var portedDefinitions = map[string]string{
 	"refundability/1.1.0":                "1a471c09254a3db872c34a5e59d9e05e6da47cb396695a6cb6bf2bc055f4d811",
 	"upfront_amount/1.1.0":               "2311833db12bf9465dcb5ecdd9f7aca079dbf638a19ed6dd18d607aad1811c10",
 	"task_authority/1.1.0":               "5d4e54d3a243be2cde9e64c99c1ce351b0dc04e46ed80aaadc2ba147fa9960ab",
+	"effort_recorded/1.0.0":              "496a426bcad1b723707272d76887ff9a9f11679fba1f1e7b1e4b6e4189d11d20",
 	// asg/seller/0.1.0 (capsule-engine #122's merge, ba76a97) cites these
 	// beside the everyday definitions it shares. seller.recipient_role
 	// is recipient_role/1.0.0's check with the seller's closed set (buyer,

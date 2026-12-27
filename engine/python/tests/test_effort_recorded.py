@@ -3,15 +3,21 @@
 the engine's record-only rule are tested on their own."""
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from capsule_engine.guards.action import Action
 from capsule_engine.guards.capsule import ConstraintOutcome
 from capsule_engine.guards.checks.effort_recorded import check_effort_recorded
-from capsule_engine.guards.engine import _decide
+from capsule_engine.guards.engine import GuardEngine, _decide
+from capsule_engine.guards.history import MemoryHistory
+from capsule_engine.guards.wickets.loader import load_definition_file
+from capsule_engine.report.live_check import _default_signer
 
 CLASSES = ["money.purchase"]
+CATALOG = Path(__file__).resolve().parents[1] / "capsule_engine" / "guards" / "wickets" / "catalog_defs"
 ALL = {"searched": True, "options_listed": True, "recommended_bought": True}
 
 
@@ -54,3 +60,20 @@ def test_a_failure_alone_allows_and_adds_nothing(approver):
     assert _decide((effort,), ac) == "allow"
     assert _decide((effort, _outcome("destination_rail")), ac) == "deny"
     assert _decide((effort, _outcome("caps")), ac) == ("escalate" if approver else "deny")
+
+
+def test_the_engine_runs_it_from_its_definition_and_records_only():
+    wicket = load_definition_file(CATALOG / "effort_recorded.yaml")
+    assert wicket.config["action_classes"] == ["money.purchase", "booking.create"]
+    purchase = Action(operator="op", developer="dev", action_type="purchase.make", verb="purchase",
+                      timestamp="2026-12-26T12:00:00Z", action_class="money.purchase", target="shop",
+                      amount_minor=100, currency="USD")
+    nothing = {"searched": False, "options_listed": False, "recommended_bought": False}
+    for member, result in ((nothing, "fail"), (ALL, "pass"), (None, "n/a")):
+        # A fresh engine: a second identical purchase would be a repeat.
+        engine = GuardEngine(history=MemoryHistory(), wickets=(wicket,), caps_fold=None, signer_provider=_default_signer)
+        decision = engine.check(purchase, dry_run=True, agent_effort=member)
+        got = next(c for c in decision.constraints if c.id == "effort_recorded")
+        assert got.result == result
+        assert [c.id for c in decision.constraints if c.result == "fail"] == (["effort_recorded"] if result == "fail" else []), [(c.id, c.result, c.reason) for c in decision.constraints]
+        assert decision.outcome == "allow"

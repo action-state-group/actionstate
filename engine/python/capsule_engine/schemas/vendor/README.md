@@ -44,7 +44,7 @@ upstream to copy byte-for-byte.
   (byte-identical to the copy capsulectl embeds,
   `plugins/internal/plugin/assets/external-check-result-v0.schema.json`), copied from the
   `v0.1.0-rc22` release, commit `e66369627c41ff54a8318b39b7d835c16181beba`, on 2026-10-23.
-- **sha256:** input `68b07a8f906a7154f86a5dcf77ae2bb5fada41e2f07d8bf794cb8098b9afc053`, result
+- **sha256:** input `652e89ef5b398e81376b6478f486407babb227e067545634be45c3916a838a55`, result
   `61e5ffe59b2abc8390e69228c7d7e5ba86562c6550a59008c15fb3990a24dd4d` (pinned by
   `tests/test_engine_plugin.py`)
 - **Form:** the files are byte-for-byte, with no local additions. The checker applies the input

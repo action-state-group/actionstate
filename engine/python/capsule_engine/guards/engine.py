@@ -57,6 +57,7 @@ from .checks import (
     AUTHORIZATION_CHECKS,
     COMMERCIAL_BOUNDS_CHECKS,
     CONFIGURED_CHECKS,
+    EFFORT_CHECKS,
     RUNNABLE_CHECKS,
     STATEMENT_OPENING_CHECKS,
     TASK_AUTHORITY_CHECKS,
@@ -366,6 +367,7 @@ class GuardEngine:
         authorization_record: AuthorizationRecord | None = None,
         commercial_bounds_opening: CommercialBoundsOpening | None = None,
         representing_opening: RepresentingOpening | None = None,
+        agent_effort: Mapping[str, object] | None = None,
         sale_history: History | None = None,
         release_history: History | None = None,
     ) -> GuardDecision:
@@ -533,6 +535,8 @@ class GuardEngine:
                 out = COMMERCIAL_BOUNDS_CHECKS[wicket.check](
                     action, task_authority_record, commercial_bounds_opening, wicket.config
                 )
+            elif wicket.check in EFFORT_CHECKS:
+                out = EFFORT_CHECKS[wicket.check](action, agent_effort, wicket.config)
             elif wicket.check in STATEMENT_OPENING_CHECKS:
                 out = STATEMENT_OPENING_CHECKS[wicket.check](action, representing_opening, wicket.config)
             elif wicket.check in AUTHORIZATION_CHECKS:
