@@ -56,6 +56,9 @@ const listed = (names: readonly string[]): string =>
 
 const UNSAID = "The report does not say which one it rests on.";
 
+const COMPUTED =
+  "This result was computed from the records, not judged. The count uses the computed result.";
+
 /** The sentences of one claim: those shown beside its result, and those on the opened case only. */
 export function otherJudgmentSentences(claim: ResultClaim): {
   readonly differing: readonly string[];
@@ -67,11 +70,13 @@ export function otherJudgmentSentences(claim: ResultClaim): {
   const each = (o: OtherJudgment): string =>
     `A judgment in these records says ${said(o.verdict)}: ${judgeName(o.judge)}${onDay(o.period)}.`;
   // A computed result was decided by no judge, so no sentence names one for it.
-  if (claim.tier === "recomputed")
+  if (claim.tier === "recomputed") {
+    const against = others.filter((o) => differs(claim, o)).map(each);
     return {
-      differing: others.filter((o) => differs(claim, o)).map(each),
+      differing: against.length === 0 ? [] : [...against, COMPUTED],
       agreeing: others.filter((o) => !differs(claim, o)).map(each),
     };
+  }
   if (judge === null) {
     // Judgments are counted, not judges: one judge may have made two.
     if (others.every((o) => !differs(claim, o)))
@@ -123,27 +128,57 @@ export function caseJudgmentLines(claim: ResultClaim): HTMLElement[] {
   return [...lines("differs", differing), ...lines("agrees", agreeing)];
 }
 
+/** A line under the counts, and the results it opens the list of. */
+export interface JudgmentCount {
+  readonly claims: readonly ResultClaim[];
+  readonly line: string;
+}
+
 /**
- * The results with a differing judgment, and the line under the counts; undefined when there is none. A result
- * that was computed, or does not say which judgment it rests on, is not among them: the line says which judge
- * it was counted by.
+ * The lines under the counts, each only where it has a result: a differing judgment beside a judged result,
+ * results that do not say which judgment they rest on, and computed results. The first names the judge a result
+ * was counted by, so it holds neither of the other two.
  */
-export function differingJudgmentCount(claims: readonly ResultClaim[]):
-  | {
-      readonly claims: readonly ResultClaim[];
-      readonly line: string;
-    }
-  | undefined {
+export function differingJudgmentCounts(
+  claims: readonly ResultClaim[],
+): readonly JudgmentCount[] {
   const held = claims.filter(
-    (claim) =>
-      claim.tier !== "recomputed" &&
-      otherJudgmentsOf(claim)?.judge !== null &&
-      otherJudgmentSentences(claim).differing.length > 0,
+    (claim) => otherJudgmentSentences(claim).differing.length > 0,
   );
-  if (held.length === 0) return undefined;
-  const line =
-    held.length === 1
-      ? "1 result has another judgment in these records that differs. It is counted as the judge this report names decided."
-      : `${held.length} results have another judgment in these records that differs. Each is counted as the judge this report names decided.`;
-  return { claims: held, line };
+  const computed = held.filter((claim) => claim.tier === "recomputed");
+  const judged = held.filter((claim) => claim.tier !== "recomputed");
+  const unsaid = judged.filter(
+    (claim) => otherJudgmentsOf(claim)?.judge === null,
+  );
+  const said = judged.filter((claim) => !unsaid.includes(claim));
+  const counted = (
+    of: readonly ResultClaim[],
+    one: string,
+    several: string,
+  ): JudgmentCount[] =>
+    of.length === 0
+      ? []
+      : [
+          {
+            claims: of,
+            line: of.length === 1 ? one : `${of.length} ${several}`,
+          },
+        ];
+  return [
+    ...counted(
+      said,
+      "1 result has another judgment in these records that differs. It is counted as the judge this report names decided.",
+      "results have another judgment in these records that differs. Each is counted as the judge this report names decided.",
+    ),
+    ...counted(
+      unsaid,
+      "1 result does not say which judgment it rests on, and the judgments differ.",
+      "results do not say which judgment they rest on, and the judgments differ.",
+    ),
+    ...counted(
+      computed,
+      "1 computed result has a judgment in these records that differs. It is counted as computed.",
+      "computed results have a judgment in these records that differs. Each is counted as computed.",
+    ),
+  ];
 }

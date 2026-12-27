@@ -20,7 +20,7 @@ import {
 import { resultDocument } from "../src/chart-dataset.js";
 import {
   caseJudgmentLines,
-  differingJudgmentCount,
+  differingJudgmentCounts,
   differingJudgmentLines,
   onDay,
   otherJudgmentSentences,
@@ -100,13 +100,14 @@ describe("a second judgment sealed in a case", () => {
   });
 
   it("counts only the results with a differing judgment", () => {
-    const found = differingJudgmentCount(claims)!;
-    expect(found.claims).toHaveLength(differing.length);
-    expect(found.line).toBe(
+    const [found, ...more] = differingJudgmentCounts(claims);
+    expect(more).toEqual([]);
+    expect(found!.claims).toHaveLength(differing.length);
+    expect(found!.line).toBe(
       "2 results have another judgment in these records that differs. Each is counted as the judge this report names decided.",
     );
-    const one = differingJudgmentCount([claimOf(differing[0]!.rule)])!;
-    expect(one.line).toMatch(/^1 result has another judgment /);
+    const [one] = differingJudgmentCounts([claimOf(differing[0]!.rule)]);
+    expect(one!.line).toMatch(/^1 result has another judgment /);
   });
 
   it("says nothing where a case holds one judgment", () => {
@@ -117,7 +118,7 @@ describe("a second judgment sealed in a case", () => {
         differing: [],
         agreeing: [],
       });
-    expect(differingJudgmentCount(lone)).toBeUndefined();
+    expect(differingJudgmentCounts(lone)).toEqual([]);
   });
 
   it("never reads a recomputed report as a second judge, pinned or not", () => {
@@ -165,10 +166,12 @@ describe("a second judgment sealed in a case", () => {
     expect(lines).toHaveLength(3);
     expect(lines[2]).toBe("The report does not say which one it rests on.");
     expect(lines.slice(0, 2).join(" ")).not.toContain("The count uses");
-    expect(differingJudgmentCount(unsaid)).toBeUndefined();
+    expect(differingJudgmentCounts(unsaid).map((c) => c.line)).toEqual([
+      "2 results do not say which judgment they rest on, and the judgments differ.",
+    ]);
   });
 
-  it("names no judge for a computed result, and does not count it", async () => {
+  it("names no judge for a computed result, and says what the count uses", async () => {
     const bundle = read("case-set.json") as Obj;
     const context = await buildVerifiedBundleContext(bundle);
     const root = await buildResultRoot(context);
@@ -190,10 +193,16 @@ describe("a second judgment sealed in a case", () => {
     )!;
     const { differing: beside, agreeing: onCase } =
       otherJudgmentSentences(found);
-    expect([...beside, ...onCase]).toHaveLength(2);
-    for (const line of [...beside, ...onCase])
+    // Stated as computed, the result still says what the first judge said: both judgments are others.
+    expect([...beside, ...onCase]).toHaveLength(3);
+    expect(beside.at(-1)).toBe(
+      "This result was computed from the records, not judged. The count uses the computed result.",
+    );
+    for (const line of [...beside.slice(0, -1), ...onCase])
       expect(line).toMatch(/^A judgment in these records says /);
-    expect(differingJudgmentCount(out.claims)).toBeUndefined();
+    expect(differingJudgmentCounts(out.claims).map((c) => c.line)).toEqual([
+      "2 computed results have a judgment in these records that differs. Each is counted as computed.",
+    ]);
   });
 
   it("says no day a calendar does not have", () => {
