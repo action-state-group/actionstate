@@ -272,6 +272,39 @@ describe("a second judgment sealed in a case", () => {
     });
     expect(lines).toHaveLength(3);
     for (const line of lines) expect(line).not.toMatch(/count/i);
+    // Not in the {n} of any line under the counts either.
+    expect(differingJudgmentCounts(out.claims)).toEqual([]);
+  });
+
+  it("names each of more than two judgments", () => {
+    const claim = {
+      verdict: "met",
+      tier: "judged",
+      recognized: true,
+    } as ResultClaim;
+    const { differing: beside, agreeing: onCase } = otherJudgmentSentences(
+      claim,
+      {
+        judge: "one",
+        others: [
+          { judge: "two", verdict: "not_met", period: "" },
+          { judge: "three", verdict: "not_evaluable", period: "" },
+          { judge: "four", verdict: "met", period: "" },
+        ],
+      },
+    );
+    expect(beside).toHaveLength(2);
+    expect(beside[0]).toContain("says not met: two.");
+    expect(beside[1]).toContain("says could not decide: three.");
+    expect(onCase).toEqual([
+      "Another judgment in these records gives the same result: four.",
+    ]);
+  });
+
+  it("keeps a result with only an agreeing judgment off the line under the counts", () => {
+    const claim = claimOf(agreeing[0]!.rule);
+    expect(otherJudgmentSentences(claim).agreeing).toHaveLength(1);
+    expect(differingJudgmentCounts([claim])).toEqual([]);
   });
 
   it("lists each of several other judgments", () => {

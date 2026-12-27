@@ -60,11 +60,13 @@ const COMPUTED =
   "This result was computed from the records, not judged. The count uses the computed result.";
 
 /** The sentences of one claim: those shown beside its result, and those on the opened case only. */
-export function otherJudgmentSentences(claim: ResultClaim): {
+export function otherJudgmentSentences(
+  claim: ResultClaim,
+  found = otherJudgmentsOf(claim),
+): {
   readonly differing: readonly string[];
   readonly agreeing: readonly string[];
 } {
-  const found = otherJudgmentsOf(claim);
   // A claim the page cannot check has no result for a judgment to agree or
   // differ with, and is in no count (#3541).
   if (found === undefined || claim.failed || !claim.recognized)
@@ -152,7 +154,9 @@ export function differingJudgmentCounts(
   claims: readonly ResultClaim[],
 ): readonly JudgmentCount[] {
   const held = claims.filter(
-    (claim) => otherJudgmentSentences(claim).differing.length > 0,
+    // A result not yet in force is in no count, so in no line under them.
+    (claim) =>
+      !claim.later && otherJudgmentSentences(claim).differing.length > 0,
   );
   const computed = held.filter((claim) => claim.tier === "recomputed");
   const judged = held.filter((claim) => claim.tier !== "recomputed");
