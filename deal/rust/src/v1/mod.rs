@@ -73,8 +73,9 @@ pub use check::{
     rows_digest, AskMatch, Placement, SealContext, SharedAsk, STAGE_AGREEMENT, STAGE_RECORD,
 };
 pub use dispute_copy::{
-    DisclosedCheckpoint, DisclosureYesBody, DisputePack, DisputeReader, ManifestEntry,
-    TYPE_DISCLOSURE_YES,
+    verify_dispute_copy, DisclosedCheckpoint, DisclosureYesBody, DisputePack, DisputeRead,
+    DisputeReader, ManifestEntry, ReadinessRow, ReportReadiness, ROW_SET_MATCHED,
+    ROW_SET_NOT_EVALUABLE, TYPE_DISCLOSURE_YES,
 };
 #[cfg(feature = "shelf")]
 pub use holder::{

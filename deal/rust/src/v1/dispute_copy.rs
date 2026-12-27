@@ -5,8 +5,20 @@
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
 
+use super::book::verify_book;
+use super::check::{check_text, stage_err};
+use super::names::PROFILE;
+use super::record::{decode, Body};
+use super::report_bundle::{journal_record, object, verify_bundle, words_checkpoint, ReportBundle};
+use super::report_verify::{ReportRead, STAGE_REPORT};
+use super::sent::verify_sent;
+use crate::names::REPORT_EXTENSION;
+use crate::Error;
 use crate::Ref;
+use capsule_evidence_store::canonical::jcs;
 
 /// The journal record of the yes (Go `TypeDisclosureYes`): inert for act
 /// authorization, it travels only as `book.disclosure` of its copy.
@@ -77,10 +89,396 @@ pub(crate) fn repeated(manifest: &[ManifestEntry]) -> Option<&str> {
         .map(|m| m.digest.as_str())
 }
 
+/// A dispute report's rows, apart from the agreement's status rows.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReportReadiness {
+    pub pack: DisputePack,
+    pub rulebook_edition: String,
+    pub reason: String,
+    pub side: String,
+    pub rows: Vec<ReadinessRow>,
+}
+
+/// One dispute row: the holder's verdict, and the records that are evidence
+/// for it when the copy discloses them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReadinessRow {
+    pub id: String,
+    pub verdict: String,
+    pub disclosed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub records: Option<Vec<String>>,
+}
+
+/// The rows are the definition's for the reason and side.
+pub const ROW_SET_MATCHED: &str = "matched";
+/// The reader holds no definition.
+pub const ROW_SET_NOT_EVALUABLE: &str = "not_evaluable";
+
+/// A verified dispute copy (Go `DisputeRead`). `yes` is the holder's record of
+/// an answer, not proof a person gave it.
+#[derive(Clone, Debug)]
+pub struct DisputeRead {
+    pub report: ReportRead,
+    pub yes: DisclosureYesBody,
+    pub at: String,
+    pub row_set: &'static str,
+}
+
+const MAX_READINESS_ROWS: usize = 256;
+const MAX_ROW_RECORDS: usize = 64;
+const PAYLOADS_EXTENSION: &str = "evidencebook/payloads";
+const BUNDLE_MEMBERS: [&str; 10] = [
+    "bundle_kind",
+    "bundle_version",
+    "checkpoint",
+    "completeness",
+    "completeness_certificate",
+    "disclosures",
+    "extensions",
+    "records",
+    "root",
+    "verification",
+];
+
+fn bad(m: impl std::fmt::Display) -> Error {
+    stage_err(STAGE_REPORT, format!("the dispute copy: {m}"))
+}
+
+fn sha256_hex(b: &[u8]) -> String {
+    hex::encode(Sha256::digest(b))
+}
+
+/// Reads a whole dispute copy (Go `VerifyDisputeCopy`, PROFILE §10): the
+/// report and its extension, the recorded yes and its proof, that the file is
+/// the one the yes names, and that it carries nothing the yes does not.
+/// `definition` is the compiled readiness pack the reader holds. The Evidence
+/// Bundle's own proofs are the bundle verifier's.
+pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<DisputeRead, Error> {
+    check_text(bundle)?;
+    let mut doc: Value = serde_json::from_slice(bundle).map_err(bad)?;
+    let top = doc.as_object().ok_or_else(|| bad("not an object"))?;
+    if let Some(name) = top.keys().find(|n| !BUNDLE_MEMBERS.contains(&n.as_str())) {
+        return Err(bad(format!("the bundle has a member {name:?}")));
+    }
+    let exts = top.get("extensions").and_then(Value::as_object);
+    let allowed = [
+        PROFILE,
+        REPORT_EXTENSION,
+        "producer-key/v1",
+        PAYLOADS_EXTENSION,
+    ];
+    if let Some(name) = exts
+        .into_iter()
+        .flat_map(|e| e.keys())
+        .find(|n| !allowed.contains(&n.as_str()))
+    {
+        return Err(bad(format!("the bundle has an extension {name:?}")));
+    }
+    let (Some(ext), Some(report)) = (
+        exts.and_then(|e| e.get(PROFILE)),
+        exts.and_then(|e| e.get(REPORT_EXTENSION)),
+    ) else {
+        return Err(bad(format!(
+            "the bundle carries no {PROFILE} or no {REPORT_EXTENSION} extension"
+        )));
+    };
+    let ext_bytes = serde_json::to_vec(ext).map_err(bad)?;
+    let report_bytes = serde_json::to_vec(report).map_err(bad)?;
+    let read = verify_bundle(&report_bytes, &ext_bytes, true)?;
+    let r = &read.report;
+    let x = ReportBundle::deserialize(ext).map_err(bad)?;
+    let book = x.book.unwrap_or_default();
+    let agreement = book.agreement.as_ref().ok_or_else(|| bad("no agreement"))?;
+    let first = verify_book(&serde_json::to_vec(agreement).map_err(bad)?)?;
+    let Body::Agree(ag) = &first.record.body else {
+        return Err(bad("the first record is not an agreement"));
+    };
+
+    let d = object(
+        book.disclosure.as_ref().unwrap_or(&Value::Null),
+        &[
+            "checkpoint",
+            "record_id",
+            "record",
+            "header",
+            "capsule",
+            "inclusion",
+        ],
+        &[],
+        "book.disclosure",
+    )
+    .map_err(bad)?;
+    let checkpoint = words_checkpoint(&d["checkpoint"], &ag.checkpoint_key)
+        .map_err(|e| bad(format!("the yes's checkpoint: {e}")))?;
+    journal_record(d, &checkpoint).map_err(|e| bad(format!("the yes: {e}")))?;
+    let raw = serde_json::to_vec(&d["record"]).map_err(bad)?;
+    let rec = decode(&raw).map_err(|e| bad(format!("the yes: {e}")))?;
+    let Body::DisclosureYes(yes) = &rec.body else {
+        return Err(bad(format!(
+            "book.disclosure holds a {} record",
+            rec.block.record_type
+        )));
+    };
+
+    // The file is the one the yes names.
+    if let Some(book) = doc
+        .pointer_mut("/extensions/x-deal-v1/book")
+        .and_then(Value::as_object_mut)
+    {
+        book.remove("disclosure");
+    }
+    if sha256_hex(&jcs(&doc)?) != yes.copy_digest {
+        return Err(bad("the file is not the copy the yes names (copy_digest)"));
+    }
+
+    if rec.block.deal_id != r.deal_id {
+        return Err(bad("the yes is of another deal than the report's"));
+    }
+    if yes.agreement.digest != first.digest {
+        return Err(bad("the yes names another agreement"));
+    }
+    let at = &r.deal_checkpoint;
+    if !yes
+        .checkpoints
+        .iter()
+        .any(|c| c.log_id == at.log_id && c.mmr_size == at.mmr_size && c.root == at.root)
+    {
+        return Err(bad(
+            "the report rests on a checkpoint the yes does not name",
+        ));
+    }
+    if !yes.reader.key.is_empty() && ag.counterparty_key.value() == Some(&yes.reader.key) {
+        return Err(bad(
+            "the reader the yes names is the other party of the deal",
+        ));
+    }
+
+    // Every record the copy carries is one the yes names, and no other.
+    let mut carried = BTreeSet::from([first.digest.clone()]);
+    for pair in book.relied_on.iter().flatten().map(|(_, v)| v) {
+        carried.insert(verify_book(&serde_json::to_vec(pair).map_err(bad)?)?.digest);
+    }
+    if let Some(offer) = &book.offer {
+        carried.insert(verify_sent(&serde_json::to_vec(offer).map_err(bad)?, None)?.digest);
+    }
+    let mut named = BTreeSet::new();
+    for m in &yes.manifest {
+        if m.content.is_some() {
+            return Err(bad(
+                "the manifest says whether bytes go of a record that has none",
+            ));
+        }
+        if !carried.contains(&m.digest) {
+            return Err(bad(format!(
+                "the yes names the record {}, which the copy does not carry",
+                m.digest
+            )));
+        }
+        named.insert(m.digest.clone());
+    }
+    if let Some(digest) = carried.difference(&named).next() {
+        return Err(bad(format!(
+            "the copy carries the record {digest}, which the yes does not name"
+        )));
+    }
+    let top = &doc;
+    disclosures(top.get("disclosures"), &named).map_err(bad)?;
+    payloads(top["extensions"].get(PAYLOADS_EXTENSION), &named).map_err(bad)?;
+    let readiness = r.readiness.as_ref().ok_or_else(|| bad("no readiness"))?;
+    let row_set = check_readiness(readiness, yes, &first.digest, definition).map_err(bad)?;
+    Ok(DisputeRead {
+        yes: yes.clone(),
+        at: rec.block.at.clone(),
+        row_set,
+        report: read,
+    })
+}
+
+/// Each bundle disclosure is a record's header alone, committing to named
+/// records.
+fn disclosures(v: Option<&Value>, named: &BTreeSet<String>) -> Result<(), String> {
+    for (id, one) in v.and_then(Value::as_object).into_iter().flatten() {
+        let commitments = one["agent_input"]["payload_commitments"].as_array();
+        if one.as_object().is_none_or(|o| o.len() != 1) || commitments.is_none_or(Vec::is_empty) {
+            return Err(format!(
+                "the disclosure {id} is not a record's header alone"
+            ));
+        }
+        if commitments
+            .into_iter()
+            .flatten()
+            .any(|p| p.as_str().is_none_or(|p| !named.contains(p)))
+        {
+            return Err(format!(
+                "the disclosure {id} is of a record the yes does not name"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Each carried payload is of a named record, keyed by its digest.
+fn payloads(v: Option<&Value>, named: &BTreeSet<String>) -> Result<(), String> {
+    use base64::Engine as _;
+    let Some(v) = v else { return Ok(()) };
+    let all = v
+        .as_object()
+        .ok_or("evidencebook/payloads is not an object")?;
+    for (digest, one) in all {
+        let raw = one.as_str().and_then(|s| {
+            base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .decode(s)
+                .ok()
+        });
+        if raw.is_none_or(|raw| sha256_hex(&raw) != *digest) || !named.contains(digest) {
+            return Err("the bundle carries a payload of a record the yes does not name".into());
+        }
+    }
+    Ok(())
+}
+
+fn check_readiness(
+    rd: &ReportReadiness,
+    yes: &DisclosureYesBody,
+    agreement: &str,
+    definition: Option<&[u8]>,
+) -> Result<&'static str, String> {
+    if rd.pack != yes.pack
+        || rd.rulebook_edition != yes.rulebook_edition
+        || rd.reason != yes.reason
+        || rd.side != yes.side
+    {
+        return Err("the readiness member's pack, edition, reason or side is not the yes's".into());
+    }
+    if rd.rows.len() > MAX_READINESS_ROWS {
+        return Err(format!(
+            "readiness.rows is a list of 0 to {MAX_READINESS_ROWS} rows"
+        ));
+    }
+    let manifest: BTreeSet<&str> = yes.manifest.iter().map(|m| m.digest.as_str()).collect();
+    let mut used = BTreeSet::from([agreement]);
+    let mut ids = BTreeSet::new();
+    for row in &rd.rows {
+        let id = row.id.as_str();
+        if id.is_empty() || !ids.insert(id) {
+            return Err(format!("a readiness row has no id or the id {id:?} twice"));
+        }
+        if !["met", "not_met", "not_evaluable", "does_not_apply"].contains(&row.verdict.as_str()) {
+            return Err(format!("row {id:?}: verdict {:?}", row.verdict));
+        }
+        if !row.disclosed && row.records.is_some() {
+            return Err(format!(
+                "row {id:?}: records on a row that is not disclosed"
+            ));
+        }
+        let records = row.records.as_deref().unwrap_or_default();
+        if row.disclosed && (records.is_empty() || records.len() > MAX_ROW_RECORDS) {
+            return Err(format!(
+                "row {id:?}: a disclosed row has 1 to {MAX_ROW_RECORDS} records"
+            ));
+        }
+        let mut seen = BTreeSet::new();
+        for digest in records {
+            if !seen.insert(digest) || !manifest.contains(digest.as_str()) {
+                return Err(format!(
+                    "row {id:?}: the record {digest} is named twice or not in the manifest"
+                ));
+            }
+            used.insert(digest);
+        }
+    }
+    if let Some(m) = yes
+        .manifest
+        .iter()
+        .find(|m| !used.contains(m.digest.as_str()))
+    {
+        return Err(format!("the record {} is evidence for no row", m.digest));
+    }
+    let Some(definition) = definition else {
+        return Ok(ROW_SET_NOT_EVALUABLE);
+    };
+    let want = definition_rows(definition, yes)?;
+    if !want.iter().eq(rd.rows.iter().map(|r| &r.id)) {
+        return Err(format!(
+            "the rows are not the definition's for reason {:?} and side {:?}, each once, in its order",
+            rd.reason, rd.side
+        ));
+    }
+    Ok(ROW_SET_MATCHED)
+}
+
+/// The ids of a compiled pack's rows for the yes's reason and side, after the
+/// pack's digest, id, version and edition are checked against the yes.
+fn definition_rows(definition: &[u8], yes: &DisclosureYesBody) -> Result<Vec<String>, String> {
+    let pack: Value =
+        serde_json::from_slice(definition).map_err(|e| format!("the definition: {e}"))?;
+    let mut body = serde_json::Map::new();
+    body.insert("pack_id".into(), yes.pack.pack_id.clone().into());
+    body.insert("pack_version".into(), yes.pack.pack_version.clone().into());
+    for key in ["judge", "sample_policy", "rulebook_edition"] {
+        if let Some(v) = pack.get(key) {
+            body.insert(key.into(), v.clone());
+        }
+    }
+    let mut ids = Vec::new();
+    let mut rows = Vec::new();
+    for row in pack["rows"].as_array().into_iter().flatten() {
+        let mut row = row
+            .as_object()
+            .ok_or("the definition: a row is not an object")?
+            .clone();
+        row.remove("row_digest");
+        let is = |k: &str, want: &str| row.get(k).and_then(Value::as_str) == Some(want);
+        if is("reason", &yes.reason) && is("side", &yes.side) {
+            ids.push(row["id"].as_str().unwrap_or_default().to_string());
+        }
+        rows.push(Value::Object(row));
+    }
+    body.insert("rows".into(), rows.into());
+    let canon = jcs(&Value::Object(body)).map_err(|e| format!("the definition: {e}"))?;
+    if sha256_hex(&canon) != yes.pack.definition_digest {
+        return Err("the definition is not the one the yes names (definition_digest)".into());
+    }
+    if pack["contract_ref"] != format!("{}@{}", yes.pack.pack_id, yes.pack.pack_version) {
+        return Err("the definition's contract_ref is not the yes's pack".into());
+    }
+    if pack["rulebook_edition"] != yes.rulebook_edition {
+        return Err("the definition's rulebook_edition is not the yes's".into());
+    }
+    Ok(ids)
+}
+
 #[cfg(test)]
 mod tests {
+    use super::verify_dispute_copy;
     use crate::v1::check;
     use crate::Error;
+
+    /// Replays Go's copies: each is accepted or refused for the same reason.
+    #[test]
+    fn dispute_copies_match_go() {
+        let definition = include_bytes!("../../../go/readiness/pack.json");
+        let cases: Vec<serde_json::Value> = serde_json::from_slice(include_bytes!(
+            "../../../../testdata/deal-v1/dispute-copy/copies.json"
+        ))
+        .unwrap();
+        assert!(cases.len() >= 21);
+        for c in cases {
+            let name = c["name"].as_str().unwrap();
+            let bundle = serde_json::to_vec(&c["bundle"]).unwrap();
+            let got = verify_dispute_copy(&bundle, Some(definition));
+            match c["want"].as_str() {
+                None => assert!(got.is_ok(), "{name}: {:?}", got.err()),
+                Some(want) => {
+                    let err = got.err().unwrap_or_else(|| panic!("{name}: passed"));
+                    assert!(err.to_string().contains(want), "{name}: {err}");
+                }
+            }
+        }
+    }
 
     /// Replays Go's vectors (testdata/deal-v1/dispute-copy/disclosure-yes.json).
     #[test]
