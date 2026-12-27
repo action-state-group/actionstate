@@ -92,6 +92,14 @@ def _returns_sample(th: "Thread", used: int) -> str:
     return f" One of the {used} returns is {cast.BACKFILL_LABEL}."
 
 
+#: A card row's words where they are not its name: ``roles.bought`` counts agreed deals, paid or not (#3717).
+ROW_WORDS = {"bought": "as buyer"}
+
+
+def _rows_text(rows: list[tuple[str, int]]) -> str:
+    return ", ".join(f"{ROW_WORDS.get(name, name.replace('_', ' '))} {n}" for name, n in rows)
+
+
 def _sample(th: "Thread", rows: bool = True) -> str:
     """The label a backfilled buyer history carries wherever its rows are shown (#1818; Sherlock2 on #1920). Once the
     card also counts purchases the run made (a checkpoint a minute: scenario B's Run 8 reads Run 7's purchase), it says
@@ -348,18 +356,18 @@ class SellerB:
         return True
 
     def card_rows(self, th: Thread) -> str:
-        """The card rows the shop relies on, as a person reads them (``bought 7, disputes lost 0``); ``""`` with no card
+        """The card rows the shop relies on, as a person reads them (``as buyer 7, disputes lost 0``); ``""`` with no card
         it could check."""
         r = ot.BuyerRecord(**th.record)
         if r.state != "verified":
             return ""
-        return ", ".join(f"{name.replace('_', ' ')} {n}" for name, n in ot.rows_read(self.t, r)) + _sample(th)
+        return _rows_text(ot.rows_read(self.t, r)) + _sample(th)
 
     def rows_line(self, th: Thread) -> str:
         r = ot.BuyerRecord(**th.record)
         if r.state != "verified":
             return "no checked History card from the buyer, so no record"
-        rows = ", ".join(f"{name.replace('_', ' ')} {n}" for name, n in ot.rows_read(self.t, r))
+        rows = _rows_text(ot.rows_read(self.t, r))
         return f"the buyer's History card: {rows}{_sample(th)}"
 
     def standing_words(self, th: Thread) -> str:

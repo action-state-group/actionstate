@@ -135,7 +135,7 @@ def test_tallbrook_agrees_to_thursday_for_a_buyer_its_standing_approval_covers(w
     assert opening["terms"]["return_days"] == 30  # clean record
     a = _counter(home, becket, tallbrook, opening, {"delivery_days": 2})["answer"]
     assert a["kind"] == "agree" and a["terms"]["delivery_days"] == 2 and a["why"]["cites"] == tallbrook.t.digest
-    assert "deals 7, bought 5, disputes lost 0" in a["why"]["rows"]
+    assert "deals 7, as buyer 5, disputes lost 0" in a["why"]["rows"]
     becket.receive(Path(becket.write("agree.json", a["file"])))
 
 
@@ -373,7 +373,7 @@ def test_every_negotiation_step_holds_the_lock_the_owners_answer_takes(world, mo
 
 
 def test_a_backfilled_buyers_label_says_how_many_purchases_are_sample_once_the_card_counts_live_ones(monkeypatch):
-    # #1920's hand run, Run 8: Becket's card read "deals 8, bought 8" after Run 7's purchase, every one called sample
+    # #1920's hand run, Run 8: Becket's card read "deals 8, as buyer 8" after Run 7's purchase, every one called sample
     import cast
     monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
     th = lambda bought, buyer="becket": sb.Thread("t", buyer, "k", "laptop", {"state": "verified", "deals": bought,
