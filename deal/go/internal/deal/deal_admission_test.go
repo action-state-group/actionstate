@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
@@ -1268,6 +1269,38 @@ func (c shopCard) publishes(t *testing.T, signer string) *[]string {
 	return shopWebsite(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(ucpProfile(t, signer))) })
 }
 
+// mldsaKeyEntry is a published ML-DSA-65 record key (AAC ucp-extension.md §3).
+func mldsaKeyEntry(t *testing.T) string {
+	t.Helper()
+	k, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	require.NoError(t, err)
+	return `{"kid":"records-mldsa","kty":"AKP","alg":"ML-DSA-65","use":"sig","pub":"` +
+		base64.RawURLEncoding.EncodeToString(k.PublicKey().Bytes()) + `"}`
+}
+
+// withMLDSAKey is profile publishing an ML-DSA record key too, with
+// record_kids set to kids.
+func withMLDSAKey(t *testing.T, profile, kids string) string {
+	t.Helper()
+	out := strings.Replace(profile, `"keys":[`, `"keys":[`+mldsaKeyEntry(t)+`,`, 1)
+	out = strings.Replace(out, `"record_kids":["records-2026"]`, `"record_kids":[`+kids+`]`, 1)
+	require.Contains(t, out, `"record_kids":[`+kids+`]`)
+	require.Contains(t, out, `"kty":"AKP"`)
+	return out
+}
+
+// A shop whose records are signed with ML-DSA signs its card with its Ed25519
+// History signer: listing both ties the card (#3595).
+func TestAShopWithAnMLDSARecordKeyAndItsHistorySignerIsTied(t *testing.T) {
+	c := servedShopCard(t, standardhistory.Derivation5)
+	c.buyerFor(t)
+	profile := withMLDSAKey(t, ucpProfile(t, c.signer), `"records-mldsa","records-2026"`)
+	shopWebsite(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(profile)) })
+	res, err := admitWithCard(t, packDeal(t, 4000, 5000, v1Opening), "--card", c.answer, "--card-anchor", c.anchor)
+	require.NoError(t, err, "%v", res)
+	assert.Equal(t, servedCardVerified, cardStateOf(res))
+}
+
 // admitWithCard is the output and error of `deal admit --pack` with a card.
 func admitWithCard(t *testing.T, dealID string, more ...string) (map[string]any, error) {
 	t.Helper()
@@ -1448,7 +1481,9 @@ func TestARetailCardThatCannotBeTiedLimitsThisOrderOnly(t *testing.T) {
 		"too large":         {page(200, named+strings.Repeat(" ", shopProfileLimit)), v1Opening, "could not be read"},
 		"no record_kids":    {page(200, strings.Replace(named, "record_kids", "other", 1)), v1Opening, "publishes no record key"},
 		"not a signing key": {page(200, strings.Replace(named, `"use":"sig"`, `"use":"enc"`, 1)), v1Opening, "publishes no record key"},
-		"a marketplace":     {page(200, named), `{"type": "purchase", "who": {"name": "Kettle", "domain": "etsy.com", "profile_id": "etsy:kettle"}, "recourse": {"rail": "card", "refundable": true}}`, "names no website of the shop's own"},
+		// An ML-DSA record key alone ties no card, and is never "failed" (#3595).
+		"only an ML-DSA key": {page(200, withMLDSAKey(t, named, `"records-mldsa"`)), v1Opening, "publishes no record key"},
+		"a marketplace":      {page(200, named), `{"type": "purchase", "who": {"name": "Kettle", "domain": "etsy.com", "profile_id": "etsy:kettle"}, "recourse": {"rail": "card", "refundable": true}}`, "names no website of the shop's own"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			shopWebsite(t, tc.handler)
