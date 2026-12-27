@@ -11072,7 +11072,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Sale settled, as the holder's records show"
+    "text": "Sale settled, as the seller's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -11193,7 +11193,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the buyer's half matches the seller's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -11244,7 +11244,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the buyer's half matches the seller's"
    },
    {
     "at": ".cv-muted",
@@ -11615,7 +11615,7 @@
    },
    {
     "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "text": "The seller's own words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -11630,7 +11630,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -11662,7 +11662,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1"
+    "text": " · the seller's book, entry 1"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -11681,7 +11681,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -11709,7 +11709,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -11728,7 +11728,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -11752,7 +11752,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3"
+    "text": " · the seller's book, entry 3"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -11771,15 +11771,15 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder said delivery and payment as agreed were met"
+    "text": "The seller said delivery and payment as agreed were met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The holder's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -11825,7 +11825,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4"
+    "text": " · the seller's book, entry 4"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -11844,7 +11844,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -11852,7 +11852,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The buyer's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -11898,7 +11898,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3"
+    "text": " · the buyer's book, entry 3"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -12410,7 +12410,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 1"
+    "text": "the seller's book, entry 1"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -12449,7 +12449,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -12500,7 +12500,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 3"
+    "text": "the seller's book, entry 3"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -12524,7 +12524,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder said delivery and payment as agreed were met "
+    "text": "The seller said delivery and payment as agreed were met "
    },
    {
     "at": ".cv-mono",
@@ -12539,7 +12539,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 4"
+    "text": "the seller's book, entry 4"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -12578,7 +12578,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 3"
+    "text": "the buyer's book, entry 3"
    },
    {
     "at": ".td-cov",
@@ -12618,7 +12618,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the seller's own record of the deal."
    },
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
@@ -12764,7 +12764,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "Each status is the one the holder's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
+    "text": "Each status is the one the seller's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
    },
    {
     "at": ".td-n",
@@ -12846,7 +12846,7 @@
    },
    {
     "at": ".cv-muted data-as-of=2026-11-25T17:49:56Z",
-    "text": "As the holder computed it at . This is not a time any witness attests."
+    "text": "As the seller computed it at . This is not a time any witness attests."
    },
    {
     "at": "data-time=2026-11-25T17:49:56Z data-zone=utc",
@@ -12870,15 +12870,15 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 4 records."
+    "text": "The seller's own log held 4 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 3 records."
+    "text": "The buyer's log was counted to 3 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The buyer keeps its own record of this deal."
    },
    {
     "at": ".cv-muted",
@@ -43357,11 +43357,11 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the buyer's own record of the deal."
    },
    {
     "at": ".cv-muted data-rows-state=withheld data-td-module=",
-    "text": "The holder has not shared each term's status with this reader."
+    "text": "The buyer has not shared each term's status with this reader."
    },
    {
     "at": ".td-n",
@@ -43439,19 +43439,19 @@
    },
    {
     "at": "data-else=whose",
-    "text": "Only the holder's side's records are here."
+    "text": "Only the buyer's records are here."
    },
    {
     "at": ".cv-muted data-local=start",
-    "text": "Holder's time only: this result rests on a record with no time of its own from a named witness, so when it happened is the holder's own word."
+    "text": "The buyer's time only: this result rests on a record with no time of its own from a named witness, so when it happened is the buyer's own word."
    },
    {
     "at": ".cv-muted data-rows-state=withheld",
-    "text": "The holder has not shared each term's status with this reader."
+    "text": "The buyer has not shared each term's status with this reader."
    },
    {
     "at": ".cv-muted data-as-of=2026-09-30T18:00:00Z",
-    "text": "As the holder computed it at . This is not a time any witness attests."
+    "text": "As the buyer computed it at . This is not a time any witness attests."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z data-zone=utc",
@@ -43475,11 +43475,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 2 records."
+    "text": "The buyer's own log held 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    }
   ]
  ],
@@ -47665,11 +47665,11 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the buyer's own record of the deal."
    },
    {
     "at": ".cv-muted data-rows-state=withheld data-td-module=",
-    "text": "The holder has not shared each term's status with this reader."
+    "text": "The buyer has not shared each term's status with this reader."
    },
    {
     "at": ".td-n",
@@ -47747,15 +47747,15 @@
    },
    {
     "at": ".cv-muted data-local=start",
-    "text": "Holder's time only: this result rests on a record with no time of its own from a named witness, so when it happened is the holder's own word."
+    "text": "The buyer's time only: this result rests on a record with no time of its own from a named witness, so when it happened is the buyer's own word."
    },
    {
     "at": ".cv-muted data-rows-state=withheld",
-    "text": "The holder has not shared each term's status with this reader."
+    "text": "The buyer has not shared each term's status with this reader."
    },
    {
     "at": ".cv-muted data-as-of=2026-09-30T18:00:00Z",
-    "text": "As the holder computed it at . This is not a time any witness attests."
+    "text": "As the buyer computed it at . This is not a time any witness attests."
    },
    {
     "at": "data-time=2026-09-30T18:00:00Z data-zone=utc",
@@ -47779,11 +47779,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 2 records."
+    "text": "The buyer's own log held 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    }
   ]
  ],
@@ -86001,7 +86001,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=limit",
@@ -86009,7 +86009,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=settled",
-    "text": "Settled, as the holder's records show"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -86126,7 +86126,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -86173,7 +86173,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -86575,7 +86575,7 @@
    },
    {
     "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "text": "The buyer's own words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -86590,7 +86590,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -86630,7 +86630,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1"
+    "text": " · the buyer's book, entry 1"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -86649,15 +86649,15 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder said payment as agreed was met"
+    "text": "The buyer said payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The holder's own sealed statement."
+    "text": "The buyer's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -86688,7 +86688,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2"
+    "text": " · the buyer's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -86707,7 +86707,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -86715,7 +86715,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -86746,7 +86746,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -87254,7 +87254,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 1"
+    "text": "the buyer's book, entry 1"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -87278,7 +87278,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder said payment as agreed was met "
+    "text": "The buyer said payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -87293,7 +87293,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 2"
+    "text": "the buyer's book, entry 2"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -87332,7 +87332,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -87372,7 +87372,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the buyer's own record of the deal."
    },
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
@@ -87415,7 +87415,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "DetailStatement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+    "text": "DetailStatement: met; Payment check: not recomputed; The buyer's time only: this copy leaves out witness times, so here when it happened is the buyer's own word."
    },
    {
     "at": ".cv-rcpt-sub",
@@ -87447,7 +87447,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "Each status is the one the holder's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
+    "text": "Each status is the one the buyer's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
    },
    {
     "at": ".td-n",
@@ -87529,7 +87529,7 @@
    },
    {
     "at": ".cv-muted data-as-of=2026-11-06T09:00:00Z",
-    "text": "As the holder computed it at . This is not a time any witness attests."
+    "text": "As the buyer computed it at . This is not a time any witness attests."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z data-zone=utc",
@@ -87549,15 +87549,15 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 2 records."
+    "text": "The buyer's own log held 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -90915,7 +90915,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=offer-left-out",
@@ -90927,7 +90927,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=settled",
-    "text": "Settled, as the holder's records show"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -91032,7 +91032,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -91079,7 +91079,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -91481,7 +91481,7 @@
    },
    {
     "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "text": "The buyer's own words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -91496,7 +91496,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -91528,7 +91528,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1"
+    "text": " · the buyer's book, entry 1"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -91547,15 +91547,15 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder said payment as agreed was met"
+    "text": "The buyer said payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The holder's own sealed statement."
+    "text": "The buyer's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -91586,7 +91586,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2"
+    "text": " · the buyer's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -91605,7 +91605,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -91613,7 +91613,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -91644,7 +91644,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -92152,7 +92152,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 1"
+    "text": "the buyer's book, entry 1"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -92176,7 +92176,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder said payment as agreed was met "
+    "text": "The buyer said payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -92191,7 +92191,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 2"
+    "text": "the buyer's book, entry 2"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -92230,7 +92230,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -92270,7 +92270,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the buyer's own record of the deal."
    },
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
@@ -92313,7 +92313,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "DetailStatement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+    "text": "DetailStatement: met; Payment check: not recomputed; The buyer's time only: this copy leaves out witness times, so here when it happened is the buyer's own word."
    },
    {
     "at": ".cv-rcpt-sub",
@@ -92345,7 +92345,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "Each status is the one the holder's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
+    "text": "Each status is the one the buyer's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
    },
    {
     "at": ".td-n",
@@ -92427,7 +92427,7 @@
    },
    {
     "at": ".cv-muted data-as-of=2026-11-06T09:00:00Z",
-    "text": "As the holder computed it at . This is not a time any witness attests."
+    "text": "As the buyer computed it at . This is not a time any witness attests."
    },
    {
     "at": "data-time=2026-11-06T09:00:00Z data-zone=utc",
@@ -92447,15 +92447,15 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 2 records."
+    "text": "The buyer's own log held 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -95781,7 +95781,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=limit",
@@ -95905,7 +95905,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -95952,7 +95952,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -96358,7 +96358,7 @@
    },
    {
     "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "text": "The buyer's own words are not in this file."
    },
    {
     "at": ".cv-muted data-one-book=",
@@ -96377,7 +96377,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -96413,7 +96413,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1"
+    "text": " · the buyer's book, entry 1"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -96432,11 +96432,11 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder disputed payment as agreed"
+    "text": "The buyer disputed payment as agreed"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -96486,7 +96486,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2"
+    "text": " · the buyer's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -96586,11 +96586,11 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder recorded that the ruling on payment as agreed reached them"
+    "text": "The buyer recorded that the ruling on payment as agreed reached them"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -96625,7 +96625,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3"
+    "text": " · the buyer's book, entry 3"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -97133,7 +97133,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 1"
+    "text": "the buyer's book, entry 1"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -97157,7 +97157,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder disputed payment as agreed "
+    "text": "The buyer disputed payment as agreed "
    },
    {
     "at": ".cv-mono",
@@ -97172,7 +97172,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 2"
+    "text": "the buyer's book, entry 2"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -97239,7 +97239,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder recorded that the ruling on payment as agreed reached them "
+    "text": "The buyer recorded that the ruling on payment as agreed reached them "
    },
    {
     "at": ".cv-mono",
@@ -97254,7 +97254,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 3"
+    "text": "the buyer's book, entry 3"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -97290,7 +97290,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the buyer's own record of the deal."
    },
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
@@ -97333,7 +97333,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "DetailRemedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+    "text": "DetailRemedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; The buyer's time only: this copy leaves out witness times, so here when it happened is the buyer's own word."
    },
    {
     "at": ".cv-rcpt-sub",
@@ -97365,7 +97365,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "Each status is the one the holder's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
+    "text": "Each status is the one the buyer's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
    },
    {
     "at": ".td-n",
@@ -97443,15 +97443,15 @@
    },
    {
     "at": "data-else=whose",
-    "text": "Only the holder's side's records are here."
+    "text": "Only the buyer's records are here."
    },
    {
     "at": ".cv-muted data-local=start",
-    "text": "Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+    "text": "The buyer's time only: this copy leaves out witness times, so here when it happened is the buyer's own word."
    },
    {
     "at": ".cv-muted data-as-of=2026-10-03T18:00:00Z",
-    "text": "As the holder computed it at . This is not a time any witness attests."
+    "text": "As the buyer computed it at . This is not a time any witness attests."
    },
    {
     "at": "data-time=2026-10-03T18:00:00Z data-zone=utc",
@@ -97471,15 +97471,15 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 3 records."
+    "text": "The buyer's own log held 3 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -101121,7 +101121,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=limit",
@@ -101261,7 +101261,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -101308,7 +101308,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the holder's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -101737,7 +101737,7 @@
    },
    {
     "at": ".cv-muted data-own-words=absent",
-    "text": "The holder's own words are not in this file."
+    "text": "The buyer's own words are not in this file."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -101752,7 +101752,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -101792,7 +101792,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1"
+    "text": " · the buyer's book, entry 1"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -101811,7 +101811,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -101839,7 +101839,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2"
+    "text": " · the buyer's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -101858,7 +101858,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -101866,7 +101866,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -101901,7 +101901,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3"
+    "text": " · the seller's book, entry 3"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -101920,15 +101920,15 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder said delivery was not met and payment as agreed was met"
+    "text": "The buyer said delivery was not met and payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The holder's own sealed statement."
+    "text": "The buyer's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -101974,7 +101974,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3"
+    "text": " · the buyer's book, entry 3"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -101993,11 +101993,11 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder disputed delivery"
+    "text": "The buyer disputed delivery"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -102062,7 +102062,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4"
+    "text": " · the buyer's book, entry 4"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -102162,11 +102162,11 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The holder"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder recorded that the ruling on delivery reached them"
+    "text": "The buyer recorded that the ruling on delivery reached them"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -102201,7 +102201,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 5"
+    "text": " · the buyer's book, entry 5"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -102713,7 +102713,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 1"
+    "text": "the buyer's book, entry 1"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -102752,7 +102752,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 2"
+    "text": "the buyer's book, entry 2"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -102803,7 +102803,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 3"
+    "text": "the seller's book, entry 3"
    },
    {
     "at": ".td-cov",
@@ -102831,7 +102831,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder said delivery was not met and payment as agreed was met "
+    "text": "The buyer said delivery was not met and payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -102846,7 +102846,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 3"
+    "text": "the buyer's book, entry 3"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -102870,7 +102870,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder disputed delivery "
+    "text": "The buyer disputed delivery "
    },
    {
     "at": ".cv-mono",
@@ -102885,7 +102885,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 4"
+    "text": "the buyer's book, entry 4"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -102952,7 +102952,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder recorded that the ruling on delivery reached them "
+    "text": "The buyer recorded that the ruling on delivery reached them "
    },
    {
     "at": ".cv-mono",
@@ -102967,7 +102967,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the holder's book, entry 5"
+    "text": "the buyer's book, entry 5"
    },
    {
     "at": ".seal-checkpointed data-record-status=checkpointed",
@@ -103003,7 +103003,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal."
+    "text": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the buyer's own record of the deal."
    },
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
@@ -103042,7 +103042,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "DetailStatement: met; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+    "text": "DetailStatement: met; Payment check: not recomputed; The buyer's time only: this copy leaves out witness times, so here when it happened is the buyer's own word."
    },
    {
     "at": ".cv-rcpt-sub",
@@ -103105,7 +103105,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "DetailRemedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word."
+    "text": "DetailRemedy: none ordered; Ruling: not met, against the seller; Payment check: not recomputed; The buyer's time only: this copy leaves out witness times, so here when it happened is the buyer's own word."
    },
    {
     "at": ".cv-rcpt-sub",
@@ -103161,7 +103161,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "Each status is the one the holder's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
+    "text": "Each status is the one the buyer's own tools worked out. Where a row says more than its status, this copy's records show more for that row. Not every row is compared with the records."
    },
    {
     "at": ".td-n",
@@ -103243,7 +103243,7 @@
    },
    {
     "at": ".cv-muted data-as-of=2026-12-01T12:18:14Z",
-    "text": "As the holder computed it at . This is not a time any witness attests."
+    "text": "As the buyer computed it at . This is not a time any witness attests."
    },
    {
     "at": "data-time=2026-12-01T12:18:14Z data-zone=utc",
@@ -103263,15 +103263,15 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 5 records."
+    "text": "The buyer's own log held 5 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 3 records."
+    "text": "The seller's log was counted to 3 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
