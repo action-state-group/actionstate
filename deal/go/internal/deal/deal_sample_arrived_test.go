@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -37,7 +38,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 		t.Fatalf("never-arrived: %v\n%s", err, text)
 	}
 	for _, want := range []string{
-		"the money is simulated", "the shop says nothing", "the shop refunds", "No money moved", "It is not recorded as sent",
+		"the money is simulated", "the shop says nothing", "the shop refunds", "No money moved", "It is not recorded as sent", "a shop you have not bought from before", "not a person's", "can still answer until", "1 to 4: as above",
 		"no dispute can be opened", "Silence is not recorded as a refusal", "nothing shows the shop named that payment",
 		"not the words of your request or your yes", "not a bank's or card issuer's copy", "not all of it",
 	} {
@@ -45,8 +46,11 @@ func TestDealSampleNeverArrived(t *testing.T) {
 			t.Errorf("the text does not say %q:\n%s", want, text)
 		}
 	}
-	if strings.Count(text, "3 Paid") != 2 {
-		t.Errorf("both endings pay:\n%s", text)
+	if strings.Count(text, "3 Paid") != 1 || strings.Count(text, "\n5 The shop") != 2 {
+		t.Errorf("steps 1 to 4 are said once, step 5 for each ending:\n%s", text)
+	}
+	if regexp.MustCompile(`\d{4}-\d\d-\d\dT`).MatchString(text) {
+		t.Errorf("a time is written for a machine:\n%s", text)
 	}
 	if after := tree(t, home); len(after) != len(before) {
 		t.Errorf("the sample left %d files in the home folder", len(after)-len(before))

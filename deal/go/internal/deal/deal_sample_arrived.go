@@ -61,8 +61,8 @@ func neverArrivedCommand() *cobra.Command {
 			}
 			var text strings.Builder
 			text.WriteString("DEMO SAMPLE: the money is simulated; no real payment is made and nothing is sent to anyone.\n")
-			for _, e := range endings {
-				if err := playNeverArrived(c.Context(), e, keep, time.Now().UTC(), &text); err != nil {
+			for i, e := range endings {
+				if err := playNeverArrived(c.Context(), e, keep, i > 0, time.Now().UTC(), &text); err != nil {
 					return err
 				}
 			}
@@ -77,6 +77,15 @@ func neverArrivedCommand() *cobra.Command {
 
 func arrivedFile(ending string) string  { return "lamp-" + ending + ".bundle.json" }
 func arrivedClaim(ending string) string { return "lamp-" + ending + ".claim.json" }
+
+// arrivedTime is a record's time as a person reads it.
+func arrivedTime(at string) string {
+	t, err := time.Parse(time.RFC3339, at)
+	if err != nil {
+		return at
+	}
+	return t.UTC().Format("Jan 2, 2006, 15:04 UTC")
+}
 
 // arrivedOffer is the canary's lamp offer with a delivery row whose date has
 // passed and whose window is still open.
@@ -93,8 +102,12 @@ func arrivedOffer(now time.Time) (string, string, string, error) {
 	return offer, due, end, nil
 }
 
-func playNeverArrived(ctx context.Context, ending, keep string, now time.Time, text *strings.Builder) error {
+// playNeverArrived plays one ending in its own store. After the first ending
+// played, steps 1 to 4 are the same and are not said again.
+func playNeverArrived(ctx context.Context, ending, keep string, again bool, now time.Time, all *strings.Builder) error {
 	return inSampleStore(ctx, func(s *sampleStore) error {
+		var steps strings.Builder // steps 1 to 4
+		text := &steps
 		offer, due, end, err := arrivedOffer(now)
 		if err != nil {
 			return err
@@ -129,8 +142,7 @@ func playNeverArrived(ctx context.Context, ending, keep string, now time.Time, t
 				return err
 			}
 		}
-		fmt.Fprintf(text, "\n== Ending: %s\n", map[string]string{endingSilence: "the shop says nothing", endingRefund: "the shop refunds"}[ending])
-		fmt.Fprintf(text, "1 Agreed: $60 for a desk lamp from %s, a shop paid for the first time. It keeps no records, so this is your side alone.\n", arrivedShop)
+		fmt.Fprintf(text, "1 Agreed: $60 for a desk lamp from %s, a shop you have not bought from before. The shop keeps no signed records, so this is your side alone.\n", arrivedShop)
 
 		checked, err := s.step("check", "--deal", dealID, "--input", in["check.json"])
 		if err != nil {
@@ -146,7 +158,7 @@ func playNeverArrived(ctx context.Context, ending, keep string, now time.Time, t
 			if _, err := s.step("note", "--deal", dealID, "--kind", "approval", "--check", checkID, "--choice", "proceed", "--said", "yes", "--shown-card", cardPath); err != nil {
 				return err
 			}
-			text.WriteString("2 Checked before paying: it asked first, and the sample's yes is recorded.\n")
+			text.WriteString("2 Checked before paying: the check asked first. The yes recorded here is the sample's, not a person's.\n")
 		} else {
 			fmt.Fprintf(text, "2 Checked before paying: %s.\n", verdict)
 		}
@@ -163,8 +175,15 @@ func playNeverArrived(ctx context.Context, ending, keep string, now time.Time, t
 		if _, err := s.step("statement", "--deal", dealID, "--statement", arrivedRow+"=not_met", "--reached-by", "email", "--out", path("claim.json")); err != nil {
 			return err
 		}
-		fmt.Fprintf(text, "4 The lamp was due %s and did not arrive: your statement is recorded, with a file of it for you to email to the shop. It is not recorded as sent. There is no referee in this deal, so no dispute can be opened.\n", due)
+		fmt.Fprintf(text, "4 The lamp was due %s and did not arrive: your statement is recorded, with a file of it for you to email to the shop. It is not recorded as sent. There is no referee in this deal, so no dispute can be opened.\n", arrivedTime(due))
 
+		fmt.Fprintf(all, "\n== Ending: %s\n", map[string]string{endingSilence: "the shop says nothing", endingRefund: "the shop refunds"}[ending])
+		if again {
+			all.WriteString("1 to 4: as above\n")
+		} else {
+			all.WriteString(steps.String())
+		}
+		text = all
 		if ending == endingRefund {
 			leg, _ := paid["digest"].(string)
 			if leg == "" {
@@ -178,7 +197,7 @@ func playNeverArrived(ctx context.Context, ending, keep string, now time.Time, t
 			// When a refund can name the payment it answers (actionstate#3565), this line and the record change here.
 			text.WriteString("5 The shop's refund: recorded as money you say you received back, pointing at your payment's record. The shop recorded nothing, and nothing shows the shop named that payment.\n")
 		} else {
-			fmt.Fprintf(text, "5 The shop says nothing. Silence is not recorded as a refusal. The row's window stays open until %s.\n", end)
+			fmt.Fprintf(text, "5 The shop says nothing. Silence is not recorded as a refusal. The shop can still answer until %s.\n", arrivedTime(end))
 		}
 
 		if _, err := s.step("tick", "--now"); err != nil {
@@ -193,7 +212,7 @@ func playNeverArrived(ctx context.Context, ending, keep string, now time.Time, t
 		if ending == endingRefund {
 			held = "your payment record, your statement and your record of the refund"
 		}
-		fmt.Fprintf(text, "6 The file: the shop's copy. It holds the offer, your agreement, %s; not the words of your request or your yes. It is not a bank's or card issuer's copy.\n", held)
+		fmt.Fprintf(text, "6 The file: a copy made for the shop. It holds the offer, your agreement, %s; not the words of your request or your yes. It is not a bank's or card issuer's copy.\n", held)
 		if keep == "" {
 			text.WriteString("  Nothing is kept: run with --out DIR to keep the files.\n")
 			return nil
