@@ -262,6 +262,24 @@ describe("the control's edge cases", () => {
     );
   });
 
+  it("a redraw without the depth control shows the count notes again (#2995)", async () => {
+    const root = await page("eu-case-set-week");
+    button(root, "Summary").click();
+    expect(root.dataset.depthShown).toBe("summary");
+    await renderEvidenceGraph(
+      testdata("eu-case-set-week.bundle.json"),
+      root,
+      undefined,
+      {
+        trust: FIXED_TRUST,
+        ...testdata("eu-case-set-week.options.json"),
+        noScript: true,
+      },
+    );
+    expect(root.querySelector("[data-depth-control]")).toBeNull();
+    expect(root.dataset.depthShown).toBeUndefined();
+  });
+
   it("a repeated click on the current anchor keeps what it opened when popstate follows", async () => {
     const proto = Element.prototype as { checkVisibility?: () => boolean };
     proto.checkVisibility = function (this: Element) {

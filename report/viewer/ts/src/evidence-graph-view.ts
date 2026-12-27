@@ -9153,6 +9153,8 @@ async function drawVerifiedContext(
   });
   const drawFrame = (): void => {
     root.dataset.trustState = trust;
+    // An earlier draw's view: a redraw without the depth control must not stay on Summary.
+    delete root.dataset.depthShown;
     root.replaceChildren();
     root.classList.remove("cv-shell-chrome");
     renderPresentationHeader(root, bundle, bandLabel, coreTitle);
