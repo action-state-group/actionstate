@@ -60,3 +60,38 @@ func TestAV1ReportOfAnOfferWithNoItemAsksNothing(t *testing.T) {
 	assert.Equal(t, "", got["asked"])
 	assert.NotContains(t, got, "asked_by")
 }
+
+// After a counter-offer the report says the item and author of the offer the
+// agreement cites, on both sides, not those of the deal's first offer.
+func TestAV1ReportAsksWhatTheAgreedCounterOfferSays(t *testing.T) {
+	seller, buyer := newV1Side(t), newV1Side(t)
+	buyer.act(t)
+	first := filepath.Join(t.TempDir(), "first.json")
+	offered := dealRun(t, "offer", "--input", writeJSON(t, offerTo(seller.party.signer)), "--out", first)
+	seller.act(t)
+	dealRun(t, "receive", first)
+	counter := strings.NewReplacer(`"role": "buyer"`, `"role": "seller"`, `"item": "lamp"`, `"item": "desk lamp"`).Replace(offerTo(buyer.party.signer))
+	second := filepath.Join(t.TempDir(), "counter.json")
+	countered := dealRun(t, "offer", "--input", writeJSON(t, counter), "--counter-to", offered["offer"].(string), "--out", second)
+	buyer.act(t)
+	dealRun(t, "receive", second)
+	agreement := filepath.Join(t.TempDir(), "agreement.json")
+	agreed := dealRun(t, "agree", countered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", agreement)
+	buyerDeal := agreed["deal_id"].(string)
+	seller.act(t)
+	dealRun(t, "receive", agreement)
+	mine := filepath.Join(t.TempDir(), "mine.json")
+	sellerAgreed := dealRun(t, "agree", countered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", mine)
+	sellerDeal := sellerAgreed["deal_id"].(string)
+	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
+	for name, side := range map[string]struct {
+		act  func()
+		deal string
+	}{"seller": {func() { seller.act(t) }, sellerDeal}, "buyer": {func() { buyer.act(t) }, buyerDeal}} {
+		side.act()
+		require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"], name)
+		got := dealRun(t, "report", "--deal", side.deal)
+		assert.Equal(t, "desk lamp", got["asked"], name)
+		assert.Equal(t, "seller", got["asked_by"], name)
+	}
+}
