@@ -1,0 +1,1 @@
+- The ARD demo's end-to-end tests are two files, `test_e2e.py` and `test_e2e_b.py` (scenario B), run side by side (#3690).

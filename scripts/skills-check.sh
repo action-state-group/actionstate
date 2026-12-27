@@ -129,7 +129,7 @@ hosted_changed() {
 # STEM.py or quotes STEM. A bare substring never counts, so a short stem such as ard selects nothing by being a word in a
 # test. A change under skills/ also takes judge/tests/test_skill_tree.py and the demo tests that read skill text: the
 # one test that walks the tree for SKILL.md and its byte-identical AGENTS.md copy names no file. Fills unit_tests and
-# ard_tests; test_e2e.py is never taken here (CI's ard-demo job runs it).
+# ard_tests; test_e2e.py and test_e2e_b.py are never taken here (CI's ard-demo job runs them).
 reads_select() {
   local f=$1 name=${1##*/} re t pats=() esc
   esc() { printf '%s' "$1" | sed 's/[][\\.^$*+?(){}|]/\\&/g'; }
@@ -143,7 +143,7 @@ reads_select() {
   while IFS= read -r t; do
     [[ -n "${on_disk[$t]-}" ]] || continue
     case $t in
-      "$d/test_e2e.py") ;;
+      "$d/test_e2e.py" | "$d/test_e2e_b.py") ;;
       examples/ard/tests/*) ard_tests[$t]=1 ;;
       *) t=${t##*/}; unit_tests[${t%.py}]=1 ;;
     esac
@@ -151,7 +151,7 @@ reads_select() {
   if [[ "$f" == skills/* ]]; then
     [[ -z "${on_disk[judge/tests/test_skill_tree.py]-}" ]] || unit_tests[test_skill_tree]=1
     while IFS= read -r t; do
-      [[ -z "${on_disk[$t]-}" || "$t" == "$d/test_e2e.py" ]] || ard_tests[$t]=1
+      [[ -z "${on_disk[$t]-}" || "$t" == "$d/test_e2e.py" || "$t" == "$d/test_e2e_b.py" ]] || ard_tests[$t]=1
     done < <(grep -lE -- 'SKILL\.md|skills/' "$d"/test_*.py 2>/dev/null || true)
   fi
 }
@@ -181,7 +181,7 @@ light_select() {
       examples/ard/hosted/*) hosted_touched=1 ;;
       examples/tau2-live/*) tau2_touched=1 ;;
       examples/backfill/*) backfill_touched=1 ;;
-      "$d/test_e2e.py") ;;
+      "$d/test_e2e.py" | "$d/test_e2e_b.py") ;;
       examples/ard/*)
         for t in "examples/ard/tests/$name" "examples/ard/tests/test_$stem.py" "examples/ard/tests/test_${stem,,}.py" \
           "examples/ard/tests/test_${stem}_${name##*.}.py"; do
@@ -907,7 +907,7 @@ job_ard_demo_unit() {
   # The tests' directory as a variable, for the same reason as in job_tau2_live.
   local eb ce deal core act home py vm words t=examples/ard/tests
   ard_setup
-  (($#)) || set -- "$t" --ignore "$t/test_e2e.py"
+  (($#)) || set -- "$t" --ignore "$t/test_e2e.py" --ignore "$t/test_e2e_b.py"
   # capsule-evidence's UCP reader at this checkout's test/interop pin, as skills.yml's ard-demo job builds it (actionstate#2175)
   (cd test/interop && go build -o "$home/ucp-link" ./ucp-link)
   UCP_LINK_READER="$home/ucp-link" HOME="$home" ARD_VIEWER_MAIN="$vm" ARD_TEST_VIEWER_WORDS="$words" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
@@ -948,7 +948,7 @@ print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))[
     ARD_E2E_WITNESS_URL="$url" ARD_E2E_WITNESS_KEY="$key" SSL_CERT_FILE="$ca" \
     HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 \
     NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1 \
-    python -m pytest -v "$t/test_e2e.py"
+    python -m pytest -v -n 2 --dist loadfile "$t/test_e2e.py" "$t/test_e2e_b.py"
   # the hosted seller's restore between its two stamp phases, on the same witness (evidencebook#1765)
   HOME="$home" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
     ARD_E2E_WITNESS_URL="$url" ARD_E2E_WITNESS_KEY="$key" SSL_CERT_FILE="$ca" \
