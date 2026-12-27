@@ -74,6 +74,23 @@ describe("tip and half-page ids across receipts in one document", () => {
     referencesStayInside(b);
     await first(a);
     expect(ids(a)).toEqual(alone);
+    // Each half link, the drawer's too, sends its own receipt's back link to itself.
+    for (const host of [a, b]) {
+      const links = [
+        ...host.querySelectorAll<HTMLAnchorElement>("a.cv-rcpt-halflink"),
+      ];
+      expect(links.length).toBeGreaterThan(1);
+      for (const link of links) {
+        link.click();
+        const page = document.getElementById(
+          link.getAttribute("href")!.slice(1),
+        )!;
+        expect(host.contains(page)).toBe(true);
+        expect(
+          page.querySelector(".cv-rcpt-halfback")!.getAttribute("href"),
+        ).toBe(`#${link.id}`);
+      }
+    }
     const taken = ids(b);
     await second(b);
     expect(ids(b)).toEqual(taken);

@@ -7156,7 +7156,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (page !== null) {
       var href = page.link.getAttribute("href"), id = href.slice(1) + "-drawer-link";
       var link = d.el("a", { class: "cv-rcpt-halflink", id: id, href: href }, [w("deal.half.open")]);
-      backFrom(link, href, "#" + id);
+      backFrom(link);
       parts.push(w("deal.sep.dot"), link);
     }
     return d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, parts);
@@ -7422,11 +7422,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // (a half for another deal, a bad signature), and as the verifier reported otherwise. Only where the copy carries the
   // half among its steps, so a copy without one has no link; the id follows the half's own record, so receipts of
   // different halves never share one, and two of the same half are told apart as they are drawn (keepIdsOwn).
-  // The half's page has one back link: it returns to whichever of the two links opened the page.
-  function backFrom(link, page, here) {
+  // The half's page has one back link: it returns to whichever of the two links opened the page. Both ids are read at
+  // the click, since a receipt drawn twice has its ids renamed after it is built.
+  function backFrom(link) {
     link.addEventListener("click", function () {
-      var back = link.getRootNode().querySelector(page + " .cv-rcpt-halfback");
-      if (back !== null) back.setAttribute("href", here);
+      var back = link.getRootNode().querySelector(link.getAttribute("href") + " .cv-rcpt-halfback");
+      if (back !== null) back.setAttribute("href", "#" + link.id);
     });
   }
   P.halfPage = function (model) {
@@ -7459,7 +7460,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       model.counterparty_half_page === "checkpoint_not_checked" ? this.p(w("deal.row.counterparty_half.checkpoint_not_checked"), {}) : null,
       d.el("ul", { class: "cv-rcpt-halves", "data-surface": "half-agreement" }, [d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, line)].concat(this.halfChecks(model))),
     ])]);
-    backFrom(link, "#" + id, "#" + id + "-link");
+    backFrom(link);
     return { link: link, page: page };
   };
   // An audit copy's own lines (evidencebook#1058 items 2 and 3): that it is one, its parties by role and short key, what
@@ -9495,7 +9496,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "dd9af12ee261ba8ecc5451dde8085032be97a9e42e2465a5ea05b4941d52042a",
+      "script_sha256": "1f6e539fb2cf8ea6b9592d094832457947bd6d9f9471bf53ef5eb69b577aae64",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9542,7 +9543,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "870dbb80aea867caa44a2dfd3a1beccd46b3c3c4a9276cc205135e89f48faa58",
+      "script_sha256": "08f1e2b9fc9fd0432cce3a582390da76236aa11b3c06ac4569d829211af05f09",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9588,7 +9589,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "361385ecc9aa2351a6577cf3d794c5221d1747461c80bd8da2bdd268c0da56a3",
+      "script_sha256": "b46e9229f909296499e5b27c241096d3f9d588356084ae0549fcbfaf2394b780",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9636,7 +9637,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "796af20b30834aff32c39f95000fbd6e472c9a117c04c90ff0f0e8ef5d77481b",
+      "script_sha256": "40abd454e7443747fe437c44b2b958294f6befc296fca72b62a62bbcfe1e3aeb",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9678,7 +9679,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b61bd6e96203537149c9fe8475a15536c0c15f3641c452f7ca4663406cf4bae8",
+      "script_sha256": "a0109ce5608a97c5447f43711edf70319e98c4976af607c8a05066e52e9f480b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

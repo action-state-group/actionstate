@@ -7407,7 +7407,7 @@
     if (page !== null) {
       var href = page.link.getAttribute("href"), id = href.slice(1) + "-drawer-link";
       var link = d.el("a", { class: "cv-rcpt-halflink", id: id, href: href }, [w("deal.half.open")]);
-      backFrom(link, href, "#" + id);
+      backFrom(link);
       parts.push(w("deal.sep.dot"), link);
     }
     return d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, parts);
@@ -7673,11 +7673,12 @@
   // (a half for another deal, a bad signature), and as the verifier reported otherwise. Only where the copy carries the
   // half among its steps, so a copy without one has no link; the id follows the half's own record, so receipts of
   // different halves never share one, and two of the same half are told apart as they are drawn (keepIdsOwn).
-  // The half's page has one back link: it returns to whichever of the two links opened the page.
-  function backFrom(link, page, here) {
+  // The half's page has one back link: it returns to whichever of the two links opened the page. Both ids are read at
+  // the click, since a receipt drawn twice has its ids renamed after it is built.
+  function backFrom(link) {
     link.addEventListener("click", function () {
-      var back = link.getRootNode().querySelector(page + " .cv-rcpt-halfback");
-      if (back !== null) back.setAttribute("href", here);
+      var back = link.getRootNode().querySelector(link.getAttribute("href") + " .cv-rcpt-halfback");
+      if (back !== null) back.setAttribute("href", "#" + link.id);
     });
   }
   P.halfPage = function (model) {
@@ -7710,7 +7711,7 @@
       model.counterparty_half_page === "checkpoint_not_checked" ? this.p(w("deal.row.counterparty_half.checkpoint_not_checked"), {}) : null,
       d.el("ul", { class: "cv-rcpt-halves", "data-surface": "half-agreement" }, [d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, line)].concat(this.halfChecks(model))),
     ])]);
-    backFrom(link, "#" + id, "#" + id + "-link");
+    backFrom(link);
     return { link: link, page: page };
   };
   // An audit copy's own lines (evidencebook#1058 items 2 and 3): that it is one, its parties by role and short key, what
