@@ -445,6 +445,14 @@ func TestDisputeCopyRefusals(t *testing.T) {
 		{name: "a merchant order on the legs", edit: payerLeg, pays: func(m map[string]any) {
 			m["payment_ref"] = map[string]any{"type": MerchantOrderType, "value": "order-0001", "origin": "https://shop.example"}
 		}},
+		{name: "a long reference on the legs", edit: payerLeg, pays: func(m map[string]any) {
+			m["payment_ref"] = map[string]any{"type": "open_payments.incoming_payment", "value": "https://pay.example/" + strings.Repeat("a", 300)}
+		}},
+		{name: "cash on the payer's leg", edit: payerLeg, pays: func(m map[string]any) {
+			if m["leg"] == "payer_observed" {
+				m["payment_ref"] = map[string]any{"type": CashType, "value": ""}
+			}
+		}, want: "its shape"},
 		{name: "a settlement in the yes's Capsule", after: func(top map[string]any) {
 			d := section(top)["disclosure"].(ReportDisclosure)
 			d.Capsule = []byte(strings.Replace(string(d.Capsule), "{", `{"settlement":{"leg":"terms","sealer_role":"payer","version":"0"},`, 1))

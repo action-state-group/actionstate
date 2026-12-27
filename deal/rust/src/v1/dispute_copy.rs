@@ -497,7 +497,7 @@ mod tests {
             "../../../../testdata/deal-v1/dispute-copy/copies.json"
         ))
         .unwrap();
-        assert!(cases.len() >= 34);
+        assert!(cases.len() >= 36);
         for c in cases {
             let name = c["name"].as_str().unwrap();
             let bundle = serde_json::to_vec(&c["bundle"]).unwrap();
