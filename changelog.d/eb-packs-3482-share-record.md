@@ -1,0 +1,1 @@
+- A shared copy's disclosure record now says `tracking_numbers_included` when the copy, for anyone but the other side, carries a tracking number the person agreed to send (#3482).

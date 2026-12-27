@@ -884,6 +884,8 @@ var v1ShareGate = dealShareGate
 // pair) or bundle, and a bundle's record also names the records it carries
 // beside the deal book (the agreement and every record the rows rely on)
 // and, when it carries the offer, the offer's record digest.
+// A copy for anyone but the other side that carries a tracking number says
+// so: it was written only because the person said yes (v1GateTracking).
 // It carries none of an x-deal-v0 copy's receipt-page fields.
 func (s *dealSession) recordV1Share(ctx context.Context, p cli.Profile, dealID, kind, audience, recipient, adjudicatorKey string, data []byte, book xdealv1.ReportBook) (map[string]any, error) {
 	nonce := make([]byte, 32)
@@ -899,6 +901,15 @@ func (s *dealSession) recordV1Share(ctx context.Context, p cli.Profile, dealID, 
 	}
 	if adjudicatorKey != "" {
 		record["adjudicator_key_id"] = adjudicatorKey
+	}
+	if audience != dealprofile.AudienceCounterparty {
+		var v any
+		if err := json.Unmarshal(data, &v); err != nil {
+			return nil, err
+		}
+		if holdsTracking(v) {
+			record["tracking_numbers_included"] = true
+		}
 	}
 	if kind == "full_bundle" {
 		// A full answer (evidencebook#861): the whole deal book and the
