@@ -346,7 +346,7 @@ writes them.
 |---|---|---|
 | `backup_adjudicator` | offer, agreement | the shape of `adjudicator`, or `null`; absent reads as `null` |
 | `adjudicator_statement` | offer, agreement | `{"operator", "ties", "fee_payer", "record_url"}` about `adjudicator` |
-| `backup_statement` | offer, agreement | the same shape, about `backup_adjudicator` |
+| `backup_adjudicator_statement` | offer, agreement | the same shape, about `backup_adjudicator` |
 | `own_ties` | agreement | `{"adjudicator", "backup_adjudicator"}`: this side's own ties to each; `backup_adjudicator` is `null` with no backup |
 
 - `operator` names who runs the referee: an organization or a key. A writer MUST NOT put a private
@@ -358,12 +358,12 @@ writes them.
   statement, never as the referee's own words. Ties are worked out for each deal (any part the
   operator takes in it, such as running its witness or hosting a party's agent), never a fixed text.
 - `backup_adjudicator` is not `null` only when `adjudicator` is not, and its `key_id` differs from
-  the referee's. `backup_statement` is present exactly when `backup_adjudicator` is not `null`.
+  the referee's. `backup_adjudicator_statement` is present exactly when `backup_adjudicator` is not `null`.
 - An offer that carries `backup_adjudicator` or a statement carries `adjudicator_statement`, and an
   agreement to it carries `own_ties`, with `backup_adjudicator` in it `null` exactly when no backup
   is named. An offer that carries none of these is an offer of the earlier shape, and its
   agreements carry none.
-- The agreement's `backup_adjudicator`, `adjudicator_statement` and `backup_statement` are the
+- The agreement's `backup_adjudicator`, `adjudicator_statement` and `backup_adjudicator_statement` are the
   offer's (`xdealv1.CheckAgreement`), so both sides' agreements name the same referee and backup;
   their `own_ties` may differ.
 - A referee's fee, its deadlines, the largest deal it takes and, for a paid referee, its model and
@@ -392,27 +392,28 @@ the backup signed without it, is refused.
 
 **The times.** Every time below is a witness's: the earliest stamp, by a witness the agreement
 names, that covers a record. No party's or referee's own `at` or `refused_at` starts, ends or
-orders anything here. The **deadline** is the dispute's stamp time plus `ruling_due_seconds`, a
-positive integer that the referee's rules document states; with a backup named, that document MUST
-be a JSON object carrying it. A time **at or before** the deadline is in time.
-
-**The referee's ruling, with a backup named.** Where the deadline can be computed (the dispute has
-a stamp and the reader holds the rules document), a ruling of the referee counts only when its
-stamp is in time, whether or not the backup has ruled. Where it cannot, the reader shows "the
-referee's deadline: not checked" and reads the referee's ruling as before.
+orders anything here. A stamp shows only that the record existed by then: a stamp after a time does
+not show that the record was made after it. The **deadline** is the dispute's stamp time plus
+`ruling_due_seconds`, a positive integer that the referee's rules document states; with a backup
+named, that document MUST be a JSON object carrying it.
 
 **The backup's ruling** counts only when:
 
-- `stepped_in` is `refusal`: the reader holds the referee's refusal notice (`REFUSAL-NOTICE.md`) naming the
-  same dispute, verified against the agreement's `adjudicator`; or
-- `stepped_in` is `deadline`: the deadline can be computed, the backup's ruling has a stamp after it, and
-  the reader holds no ruling of the referee on that dispute that is in time. Otherwise the reader
-  shows "whether the backup could step in: not checked" or "the referee ruled in time".
+- `stepped_in` is `refusal`: the reader holds the referee's refusal notice (`REFUSAL-NOTICE.md`)
+  naming the same dispute, verified against the agreement's `adjudicator`; or
+- `stepped_in` is `deadline`: the deadline can be computed, the backup's ruling has a stamp and its
+  stamp is after the deadline. Where the reader cannot tell, it shows "whether the backup could
+  step in: not checked" and does not count the ruling.
 
-**One ruling per dispute.** Where the backup's ruling counts and a ruling of the referee on the
-same dispute also does, the referee's stands only if its stamp is earlier than the backup's; the
-backup's stands only if both have a stamp and the backup's is not later; where either has no stamp,
-the reader shows both as "which ruling came first: not checked" and counts neither. A refusal notice carries no stamp and orders nothing.
+**One ruling counts.** This is for two rulings of the same dispute, a referee's and a backup's, that
+could each count; a backup's ruling on `deadline` with no stamp could not, so the referee's is read.
+The one stamped first counts, and at the same stamp time the referee's. The order is the stamps',
+never the order a reader received the records in, and a ruling that counts is never replaced by one
+stamped later. So a referee's ruling after the deadline still stands while the backup has ruled
+nothing before it. Where only one of the two is in the reader's records, it is read: of the other,
+the reader says "no ruling of the referee in these records" (or "of the backup"), never that none
+was made. Where both could count and either has no stamp, the reader shows both as "which ruling
+came first: not checked" and counts neither. A refusal notice carries no stamp and orders nothing.
 
 The backup is not the level of appeal for a challenge. A refusal notice is no deal record and is
 sealed in no book; a copy that carries a backup's ruling on a refusal carries the notice with it
