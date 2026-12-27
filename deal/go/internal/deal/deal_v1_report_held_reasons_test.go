@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
@@ -43,13 +42,10 @@ func TestTheHeldReasonsStateTheOverLimitOnce(t *testing.T) {
 	// for it restored by nothing.
 	assert.Equal(t, []string{overText}, reasons(true, perOrder("22000")))
 	// With another rule failing, as on the issue: once, and the rest stay.
-	got := reasons(true, other, perOrder("22000"))
-	require.Len(t, got, 2, "%q", got)
-	assert.Equal(t, overText, got[0])
+	assert.Equal(t, []string{overText, newSeller}, reasons(true, other, perOrder("22000")))
 	// A rule's limit that is another number, a limit over a period, and a
 	// rule's limit where the deal states no difference of its own, are said.
-	assert.Len(t, reasons(true, perOrder("20000")), 2)
-	assert.Len(t, reasons(true, weekly), 2)
-	assert.Len(t, reasons(false, perOrder("22000")), 1)
-	assert.NotEqual(t, []string{overText}, reasons(false, perOrder("22000")))
+	assert.Equal(t, []string{overText, "over your 200 per-order limit"}, reasons(true, perOrder("20000")))
+	assert.Equal(t, []string{overText, "over your 220 7-day limit: 240 in 7 days with this order"}, reasons(true, weekly))
+	assert.Equal(t, []string{"over your 220 per-order limit"}, reasons(false, perOrder("22000")))
 }
