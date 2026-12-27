@@ -38,6 +38,8 @@ def refusal(body: dict, block: dict, absent: Any) -> str | None:
     """Why the record rules refuse the word, ``None`` when they pass (Go ``checkOutsideWord``)."""
     if block.get("refs", absent) not in (absent, None):
         return "an outside party's word carries no refs: a ref would name a record the holder's yes may not list"
+    if block.get("counterparty", absent) not in (absent, None):
+        return "an outside party's word carries no counterparty block: it is not the other side's identifiers"
     basis = CHECKED_BASIS.get(body["checked"])
     if basis is not None and body["basis"] != basis:
         return f"{body['checked']} goes only with basis {basis}"

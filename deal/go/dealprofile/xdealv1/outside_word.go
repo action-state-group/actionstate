@@ -43,8 +43,10 @@ func namesARole(body json.RawMessage) bool {
 }
 
 // checkOutsideWord holds the rules the schema cannot.
-func checkOutsideWord(b *OutsideWordBody, refs []RelRef) error {
+func checkOutsideWord(b *OutsideWordBody, refs []RelRef, counterparty *Counterparty) error {
 	switch {
+	case counterparty != nil:
+		return stageErr(StageRecord, "an outside party's word carries no counterparty block: it is not the other side's identifiers")
 	case refs != nil:
 		return stageErr(StageRecord, "an outside party's word carries no refs: a ref would name a record the holder's yes may not list")
 	case checkedBasis[b.Checked] != "" && checkedBasis[b.Checked] != b.Basis:

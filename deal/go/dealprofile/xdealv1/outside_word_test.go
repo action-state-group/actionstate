@@ -70,7 +70,7 @@ func TestOutsideWordRecords(t *testing.T) {
 		{Name: "a source over 64", Record: record(with("source", strings.Repeat("a", 65))), Stage: StageSchema},
 		{Name: "a counterparty block", Record: record(func(b, _ map[string]any) {
 			b["counterparty"] = map[string]any{"fp_alg": "hmac-sha256-deal-key", "ids": map[string]any{"email": hex}}
-		}), Valid: true},
+		}), Stage: StageRecord},
 		{Name: "a row that is no row id", Record: record(with("row", "Refund #1")), Stage: StageSchema},
 		{Name: "an empty row", Record: record(with("row", "")), Stage: StageSchema},
 		{Name: "null fields", Record: record(with("tie", map[string]any{"how": "not_matched", "fields": nil})), Stage: StageSchema},
