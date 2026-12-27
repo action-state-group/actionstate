@@ -554,6 +554,8 @@ export interface DepthControlInput {
   readonly after: HTMLElement | null;
   /** The control's parent when `after` is none: it goes first in it. */
   readonly into: HTMLElement;
+  /** The report's own root: it records the view shown, so one report's Summary restyles no other. */
+  readonly report: HTMLElement;
   /**
    * On a Result page, the part of level 0 a module draws after the strip, the counts and the identity
    * line: the sheet of rules and cases, which Summary leaves to Review. Everything after the control
@@ -693,6 +695,7 @@ export function installDepthControl(input: DepthControlInput): void {
     for (const [name, button] of buttons)
       button.setAttribute("aria-pressed", String(name === current));
     group.dataset.depthView = current;
+    input.report.dataset.depthShown = current;
     hint.textContent = hints[current];
   };
   const choose = (next: DepthView, write: boolean): void => {

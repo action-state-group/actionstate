@@ -10333,6 +10333,7 @@ async function drawVerifiedContext(
         ? { body: restNode }
         : {}),
       into: regions.L0,
+      report: root,
       initial:
         (owns ? readDepthView(view.location.search) : undefined) ?? fallback,
       fallback,

@@ -65,7 +65,7 @@ export const CORE_STRIP_CSS =
 .cv-strip .agg-excluded p{margin:6px 0 0}
 .cv-strip .agg-note{font-size:12.5px;color:var(--slate);margin:6px 0 0}
 /* Summary is one screen: the lines that explain the counts are one tap away, and print shows them. */
-@media screen{body:has([data-depth-view="summary"]) .cv-strip [data-count-note]{display:none}}
+@media screen{[data-depth-shown="summary"] .cv-strip [data-count-note]{display:none}}
 .cv-strip .agg-fact{font-size:12.5px;color:var(--slate);margin:6px 2px 0}
 .cv-strip .agg-bucket.met b{color:var(--ok)}
 .cv-strip .agg-bucket.not_met b{color:var(--bad)}
