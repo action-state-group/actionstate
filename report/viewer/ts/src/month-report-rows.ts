@@ -12,8 +12,13 @@ import type { OutcomeReportModel } from "@action-state-group/agent-action-capsul
 import { caseCount, casePeriodOf, isCaseSet } from "./case-day.js";
 import type { ComplianceModel } from "./compliance.js";
 
-/** A month page is drawn at this many days of stated period and cases, or more. */
-export const MONTH_DAYS = 28;
+/**
+ * A month page is drawn at this many days of stated period and cases, or more.
+ * 21 days, not 28: a report for the month so far states a period shorter than
+ * the month (the accepted pages state 27 days), while a report of one or two
+ * weeks keeps #3452's page.
+ */
+export const MONTH_DAYS = 21;
 export const MONTH_CASES = 10;
 
 export interface Period {

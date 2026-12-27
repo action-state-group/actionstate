@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   monthHeadline,
   renderMonthReport,
+  shortCite,
   type MonthReportModel,
 } from "../src/month-report.js";
 import {
@@ -61,10 +62,10 @@ describe("which reports are month pages", () => {
     expect(periodDays(to("2026-12-28"))).toBe(28);
   });
 
-  it("needs 28 days and 10 cases", () => {
-    expect(isMonthSize(to("2026-12-28"), 10)).toBe(true);
-    expect(isMonthSize(to("2026-12-27"), 10)).toBe(false);
-    expect(isMonthSize(to("2026-12-28"), 9)).toBe(false);
+  it("needs 21 days and 10 cases", () => {
+    expect(isMonthSize(to("2026-12-21"), 10)).toBe(true);
+    expect(isMonthSize(to("2026-12-20"), 10)).toBe(false);
+    expect(isMonthSize(to("2026-12-21"), 9)).toBe(false);
   });
 });
 
@@ -250,6 +251,20 @@ describe("the page", () => {
     expect(page.querySelector('[data-rule="r"]')!.textContent).toContain(
       "All 4Unchecked",
     );
+  });
+
+  it("cuts a long citation to its article and drops one that names none", () => {
+    expect(
+      shortCite(
+        "Art 5(1)(ba), (bb), (1a), (1b) (inserted by Regulation (EU) 2026/1744)",
+      ),
+    ).toBe("Art 5(1)(ba)");
+    expect(
+      shortCite(
+        "Customer-service practice, not an obligation of Regulation (EU) 2024/1689",
+      ),
+    ).toBeUndefined();
+    expect(shortCite("Art 50(1), (5)")).toBe("Art 50(1), (5)");
   });
 
   it("keeps the page as it was in a closed Full record fold", () => {

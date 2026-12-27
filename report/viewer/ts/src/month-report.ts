@@ -191,6 +191,14 @@ function ruleRow(doc: Document, rule: Rule, named: boolean): HTMLElement {
   return row;
 }
 
+/** The longest citation drawn as a chip; a longer one is cut to its article, or left to the fold. */
+const CITE_MAX = 35;
+
+export function shortCite(cite: string | undefined): string | undefined {
+  if (cite === undefined || cite.length <= CITE_MAX) return cite;
+  return /^Art \d+(\([0-9a-z]+\))*/.exec(cite)?.[0];
+}
+
 /** A group with a result of its own to show; the rest are listed by name only. */
 function decided(group: Group): boolean {
   const c = total(group.rules);
@@ -199,13 +207,12 @@ function decided(group: Group): boolean {
 
 function groupCard(doc: Document, group: Group): HTMLElement {
   const single = group.rules.length === 1;
+  const cite = shortCite(group.cite);
   const card = make(
     doc,
     "section",
     "cv-month-card",
-    group.cite === undefined
-      ? undefined
-      : make(doc, "span", "cv-month-chip", group.cite),
+    cite === undefined ? undefined : make(doc, "span", "cv-month-chip", cite),
     " ",
     make(
       doc,
@@ -231,7 +238,7 @@ function heldList(
   for (const group of groups)
     for (const rule of group.rules.filter(test)) {
       n += 1;
-      const name = group.cite ?? rule.label;
+      const name = shortCite(group.cite) ?? rule.label;
       const at = named.get(name);
       if (at === undefined)
         named.set(name, { title: group.title || rule.label, count: 1 });
@@ -340,11 +347,9 @@ export function renderMonthReport(
     ...model.groups
       .filter((g) => g.rules.length > 0 && decided(g))
       .map((g) => groupCard(doc, g)),
-    heldList(doc, model.groups, "held.unchecked", wholeUnchecked),
-    heldList(doc, model.groups, "held.later", wholeLater),
   );
-  // A rule with checks but no result, neither wholly unchecked nor later,
-  // still has its row: it is never dropped from the page.
+  // A group with no result of its own keeps a row for each rule that is
+  // neither wholly unchecked nor wholly later: none is dropped from the page.
   for (const group of model.groups) {
     if (decided(group)) continue;
     const rest = group.rules.filter(
@@ -355,6 +360,11 @@ export function renderMonthReport(
     );
     if (rest.length > 0) root.append(groupCard(doc, { ...group, rules: rest }));
   }
+  for (const list of [
+    heldList(doc, model.groups, "held.unchecked", wholeUnchecked),
+    heldList(doc, model.groups, "held.later", wholeLater),
+  ])
+    if (list !== undefined) root.append(list);
   if (full !== undefined) {
     const fold = make(
       doc,

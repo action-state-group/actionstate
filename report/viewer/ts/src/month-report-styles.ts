@@ -16,6 +16,7 @@ export const MONTH_REPORT_CSS = `
 .cv-month-limits{margin:0 0 10px;padding:10px 14px;border-left:3px solid #b87817;background:rgba(184,120,23,.1);font-size:13px;}
 .cv-month-check,.cv-month-headline{margin:0 0 10px;font-size:15px;font-weight:700;}
 .cv-month-rule{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;}
+.cv-month-rule>span:first-child{flex:1 1 320px;}
 .cv-month-tier{display:flex;gap:10px;align-items:baseline;font-size:13px;}
 .cv-month-tier strong{font-size:16px;}
 .cv-month-tier [data-state="not-met"]{color:color-mix(in srgb,#d92d20 75%,currentColor);}
