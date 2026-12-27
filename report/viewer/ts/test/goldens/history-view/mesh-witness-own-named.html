@@ -141,6 +141,7 @@
 .cvh-outcome .cvh-status-line .cvh-badge-item::before,.cvh-outcome .cvh-status-line .cvh-badge-item::after,.cvh-outcome .cvh-status-line .cvh-badge-item .cvh-stamp-name::before,.cvh-outcome .cvh-status-line .cvh-stamp-name::after{display:none;content:none}
 .cvh-status-line .cvh-stamp-name{display:inline;font-weight:400;text-transform:uppercase;letter-spacing:.04em;font-size:0.6875rem;color:var(--cvh-slate)}
 .cvh-status-line .cvh-badge-item[data-state=failed]{color:var(--cvh-bad);font-weight:600}
+@media (max-width:520px){.cvh-outcome .cvh-status-line .cvh-badges{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 8px;width:100%}.cvh-outcome .cvh-status-line .cvh-badge-item{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:baseline;justify-items:start}}
 .cvh-badge-item:has(>.cvh-tile-button){cursor:pointer}
 .cvh-tile-button{width:100%;padding:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:inherit}
 .cvh-tile-line{margin:0;font-size:0.8125rem;line-height:1.5;color:var(--cvh-slate);text-align:center}
