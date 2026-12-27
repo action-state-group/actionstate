@@ -497,11 +497,13 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 			// records sit in one book at least.
 			return bad("relied_on %s is in another counterparty book than %s", id, counterpartLog)
 		}
+		// By key, not side: a counterparty that is also the adjudicator signs
+		// with one key.
+		if theirs, ok := asAgree(b.Record.Body); ok && theirs.Kind == KindAgreement && b.KeyID != first.KeyID && !sameAgreedDeal(&theirs, &ag) {
+			return bad("relied_on %s is an agreement to other terms than the holder's", id)
+		}
 		if side == other {
 			counterpartLog = b.LogID
-			if theirs, ok := asAgree(b.Record.Body); ok && theirs.Kind == KindAgreement && !sameAgreedDeal(&theirs, &ag) {
-				return bad("relied_on %s is an agreement to other terms than the holder's", id)
-			}
 		}
 		sides[id] = side
 		carried[b.Digest] = b

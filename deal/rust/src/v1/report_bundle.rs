@@ -483,7 +483,9 @@ pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<
             )));
         };
         let theirs = side == other;
-        if theirs
+        // By key, not side: a counterparty that is also the adjudicator
+        // signs with one key.
+        if b.key_id != first.key_id
             && b.record
                 .agree()
                 .is_some_and(|a| a.kind == KIND_AGREEMENT && !same_agreed_deal(a, &ag))

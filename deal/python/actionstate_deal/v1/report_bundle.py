@@ -303,7 +303,7 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
             raise _bad(f"relied_on {rid} is the counterparty's, and the report counted none of its book")
         # An adjudicator's copy names no counterparty prefix: its records sit
         # in one book at least.
-        if theirs and b.record.record_type == TYPE_AGREE and b.record.body["kind"] == KIND_AGREEMENT \
+        if b.key_id != first.key_id and b.record.record_type == TYPE_AGREE and b.record.body["kind"] == KIND_AGREEMENT \
                 and not same_agreed_deal(b.record.body, ag):
             raise _bad(f"relied_on {rid} is an agreement to other terms than the holder's")
         if theirs and counterpart_log != "" and b.log_id != counterpart_log:
