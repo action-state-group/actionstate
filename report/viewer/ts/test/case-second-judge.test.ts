@@ -18,6 +18,7 @@ import {
   withNestedCases,
 } from "../src/case-nested.js";
 import { resultDocument } from "../src/chart-dataset.js";
+import { renderEvidenceGraph } from "../src/evidence-graph-view.js";
 import {
   caseJudgmentLines,
   differingJudgmentCounts,
@@ -269,5 +270,37 @@ describe("a second judgment sealed in a case", () => {
       ["two", "not_met"],
       ["three", "not_evaluable"],
     ]);
+  });
+});
+
+describe("the drawn page", () => {
+  it("says it under the counts and on each case's claim", async () => {
+    const root = document.createElement("main");
+    document.body.append(root);
+    await renderEvidenceGraph(read("case-set.json") as Obj, root);
+    // The line under the counts is there with every toggle closed.
+    const drill = root.querySelector<HTMLDetailsElement>(
+      '[data-drill="other-judgments-0"]',
+    )!;
+    expect(drill.querySelector("summary")!.textContent).toBe(
+      "2 results have another judgment in these records that differs. Each is counted as the judge this report names decided.",
+    );
+    // Each toggle builds its body when first opened, so open until none is new.
+    for (let i = 0; i < 5; i++)
+      for (const details of root.querySelectorAll("details")) {
+        details.open = true;
+        details.dispatchEvent(new Event("toggle"));
+      }
+    expect(drill.querySelectorAll("li")).toHaveLength(2);
+    const rows = [
+      ...root.querySelectorAll<HTMLElement>(
+        '[data-section="rows"] li[data-claim-ref]',
+      ),
+    ];
+    const said = (kind: string) =>
+      rows.filter((li) => li.querySelector(`[data-other-judgment="${kind}"]`))
+        .length;
+    expect([said("differs"), said("agrees")]).toEqual([2, 1]);
+    root.remove();
   });
 });

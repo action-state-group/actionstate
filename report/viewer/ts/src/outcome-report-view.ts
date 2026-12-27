@@ -81,6 +81,10 @@ import type {
 import { renderLegend, tagSource } from "./report-legend.js";
 import { idText, reasonAmbiguous, reportContradicts } from "./case-nested.js";
 import {
+  caseJudgmentLines,
+  differingJudgmentCounts,
+} from "./case-other-judgments.js";
+import {
   placeholderClaims,
   headlinePlaceholder,
   provenanceLines,
@@ -1035,6 +1039,9 @@ function conversationBody(
     if (mark !== undefined) mark.dataset.row = "";
     if (mark !== undefined) verdictCell.append(mark);
     if (help !== undefined) verdictCell.append(el("small", "vhelp", help));
+    // Every other judgment of the rule sealed in its case, beside the result (#3585).
+    if (criterion.claim !== undefined)
+      verdictCell.append(...caseJudgmentLines(criterion.claim));
     tr.append(verdictCell);
     if (!hasNotes) {
       tbody.append(tr);
@@ -2639,6 +2646,22 @@ function renderLines(
   }
   table.append(tbody);
   section.append(table);
+  // Under the counts: the results with a judgment that differs, each line opening their cases (#3585).
+  differingJudgmentCounts(everyClaim(model)).forEach((count, i) => {
+    const held = new Set(count.claims);
+    section.append(
+      conversationsDrill(
+        count.line,
+        model.conversations.filter((c) =>
+          c.criteria.some((cr) => cr.claim !== undefined && held.has(cr.claim)),
+        ),
+        model,
+        runInfo,
+        `other-judgments-${i}`,
+        w,
+      ),
+    );
+  });
   if (model.notApplicableCount > 0) {
     const na = el(
       "p",

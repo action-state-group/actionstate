@@ -6,6 +6,10 @@ import type {
   ViewSource,
 } from "./report-view-panels.js";
 import { claimText, claimsDerived, expandMarksIn } from "./report-marks.js";
+import {
+  caseJudgmentLines,
+  differingJudgmentCounts,
+} from "./case-other-judgments.js";
 import { markNotMetRow } from "./core-strip.js";
 import { stripMarks } from "./history-marks.js";
 import { caseTextNote } from "./case-text-withheld.js";
@@ -583,6 +587,8 @@ function claimItem(
   item.append(
     claimBox,
     ...(withheldNote === undefined ? [] : [withheldNote]),
+    // Every other judgment of the rule sealed in its case, beside the result (#3585).
+    ...caseJudgmentLines(claim),
     ...reasonLines(claim, w, reasons),
     ...unusableLine(claim, w),
     ...(receipts === undefined ? [] : receiptLine(claim, w, receipts)),
@@ -864,6 +870,33 @@ const GENERIC_DRAW: Readonly<
     counts.dataset.counts = "";
     // The one line stating the Result comes before the banner (#769).
     d.levels.L0open.append(counts);
+    // Under the counts: the results with a judgment that differs, each line opening them (#3585).
+    differingJudgmentCounts(counted).forEach((count, i) => {
+      const details = levelToggle(
+        1,
+        count.line,
+        () => {
+          const list = el("ul", "claims");
+          for (const claim of count.claims) {
+            const item = el("li", "");
+            item.append(
+              tagSource(
+                el("code", "cid", claimText(w, claim, "id", claim.id)),
+                "producer",
+              ),
+              " ",
+              verdictPill(shownVerdict(claim), w, isUnchecked(claim)),
+              ...caseJudgmentLines(claim),
+            );
+            list.append(item);
+          }
+          return list;
+        },
+        { className: "line" },
+      );
+      details.dataset.drill = `other-judgments-${i}`;
+      d.levels.L0.append(details);
+    });
   },
   rows: (d) => {
     const { w, tierOf, reasons, receipts } = d;

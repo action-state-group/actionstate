@@ -7,6 +7,10 @@ import type {
 } from "./report-view-panels.js";
 import { idText, reasonAmbiguous, reportContradicts } from "./case-nested.js";
 import {
+  caseJudgmentLines,
+  differingJudgmentCounts,
+} from "./case-other-judgments.js";
+import {
   caseNotCarriedNote,
   caseTextNote,
   caseTextWithheld,
@@ -2148,6 +2152,8 @@ function sessionBody(
           ),
         ),
       );
+    // Every other judgment of the rule sealed in its case (#3585).
+    if (test.claim !== undefined) box.append(...caseJudgmentLines(test.claim));
     box.append(...regradeRows(test, model, w));
     body.append(box);
   }
@@ -2953,6 +2959,35 @@ function renderReports(
 }
 
 /** Block 3: four tiles, each naming what it counts. */
+/** Under the counts: the results with a judgment that differs, each line opening their sessions (#3585). */
+function renderJudgmentCounts(
+  host: HTMLElement,
+  model: ComplianceModel,
+  presentation: CompliancePresentation,
+  w: Words,
+): void {
+  const claims = model.sessions.flatMap((s) =>
+    s.tests.flatMap((t) => (t.claim === undefined ? [] : [t.claim])),
+  );
+  differingJudgmentCounts(claims).forEach((count, i) => {
+    const held = new Set(count.claims);
+    const ids = model.sessions
+      .filter((s) =>
+        s.tests.some((t) => t.claim !== undefined && held.has(t.claim)),
+      )
+      .map((s) => s.conversationId);
+    const details = levelToggle(
+      1,
+      count.line,
+      () => renderSessionList(ids, model, presentation, w),
+      { className: "line" },
+    );
+    details.dataset.drill = `other-judgments-${i}`;
+    listsCases(details, ids);
+    host.append(details);
+  });
+}
+
 function renderEuTiles(
   host: HTMLElement,
   model: ComplianceModel,
@@ -4121,6 +4156,7 @@ const GROUPS_DRAW: Readonly<
   },
   "eu.tiles": (d) => {
     renderEuTiles(d.levels.L0, d.model, d.w, calibrationClaimsOf(d.result) > 0);
+    renderJudgmentCounts(d.levels.L0, d.model, d.presentation, d.w);
   },
   "summary.tiers": (d) => {
     d.summary = renderSummary(d.views.L1, summaryPaint(d));
