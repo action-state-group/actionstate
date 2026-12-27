@@ -2,7 +2,7 @@
 
 You run the two-merchant story yourself on your Mac. Claude Desktop sets it up; you type the 17 runs into Goose. No money moves: this is the simulated rail, and amounts are in msat (a token amount).
 
-**Version.** Commit `d20e8490a3135ba8f4a8efe4490c74f756112f85`.
+**Version.** Commit `3c39ba4222aff08cf4d39f15e975649fce5e4def`.
 
 **What has been run by hand.** Set-up and Runs 1 to 17 passed by hand on 2026-12-26 at the older commit `80714480` (Run 16 returned the right item; the page layout in the desktop browser was not checked). Set-up, Run 1 and Run 2 passed by hand on 2026-12-27 at the older commit `ca0376fe`. This version has not been run by hand. Still to run by hand, first: Runs 4 to 11, where the shops now decide from their negotiation packs and count a buyer's deals as buyer, paid or not.
 
@@ -45,12 +45,12 @@ Rules:
 - Never ask me for a password, key or token, and never open, print or copy a seed, key or credential file.
 - Type nothing into Goose and click nothing in it. Stop before the first run.
 - Every command starts with these two lines, because each command may run in a new shell:
-export ARD_DEMO_DIR=$HOME/ard-demo ARD_HOME=$HOME/ard-solo-home ARD_ACP_PREFIX=$HOME/ard-demo/acp ARD_SKILLS_REF=d20e8490a3135ba8f4a8efe4490c74f756112f85 ARD_EVIDENCEBOOK_REF=d20e8490a3135ba8f4a8efe4490c74f756112f85 ARD_SCENARIO=b
+export ARD_DEMO_DIR=$HOME/ard-demo ARD_HOME=$HOME/ard-solo-home ARD_ACP_PREFIX=$HOME/ard-demo/acp ARD_SKILLS_REF=3c39ba4222aff08cf4d39f15e975649fce5e4def ARD_EVIDENCEBOOK_REF=3c39ba4222aff08cf4d39f15e975649fce5e4def ARD_SCENARIO=b
 export ARD_EVIDENCEBOOK=$ARD_DEMO_DIR/evidencebook CAPSULECTL_DEAL=$HOME/.local/lib/capsulectl/plugins/capsulectl-deal CAPSULE_ENGINE=$ARD_DEMO_DIR/bin/capsule-engine CAPSULECTL_ACTIONSTATE=$ARD_DEMO_DIR/bin/capsulectl-actionstate ARD_MAIN_RESOLVED=1
 
 0. Tell me that set-up installs whatever is missing of Homebrew, git, jq, Go, Node.js, tmux, GNU tar and Python 3; replaces a Goose Desktop of another version; moves ~/ard-demo (if there is one) to this version and keeps the demo's data in ~/ard-solo-home; changes the demo's Goose settings in ~/.config/ard-commerce-goose; replaces capsulectl and its plugins in ~/.local; and may install Claude Code. Wait for my yes.
 If ~/ard-solo-home already exists and you did not make it earlier from this page, stop and ask me.
-1. Set up: f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/d20e8490a3135ba8f4a8efe4490c74f756112f85/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
+1. Set up: f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/3c39ba4222aff08cf4d39f15e975649fce5e4def/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
    This takes a while; run it so it cannot time out. If it stops because it needs a person (this Mac's password, or choosing the model: "no answer was typed"), do not answer for me: show me one block with the two export lines and the command above to paste into the Terminal app, and wait until I say it is done. Then run the command again to confirm; it skips what is done.
 2. Quit Goose and reset: osascript -e 'quit app "Goose"'; (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 3. Make the sample history: (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)
