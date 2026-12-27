@@ -1181,7 +1181,7 @@ The rules of this subsection are numbered so that each can be checked. For the `
 
 *The audience and what it can carry*
 1. `dispute` is an audience: a copy the holder makes for one named reader and one reason and side. It is never a full copy and MUST NOT read as complete.
-2. A `dispute` copy carries deal-book records of one deal and, when the yes names it, the sent offer the agreement cites, whole, where copies carry it today. It carries no other journal record than the yes of rule 3 and those in `book.attachments` (rules 19 to 26), no opening of any commitment outside `book.attachments`, no document, and no `book.words` or `book.opening`. A fact that needs something not carried reads "not evaluable from this copy".
+2. A `dispute` copy carries deal-book records of one deal and, when the yes names it, the sent offer the agreement cites, whole, where copies carry it today. It carries no other journal record than the yes of rule 3 and those in `book.attachments` (rules 19 to 27), no opening of any commitment outside `book.attachments`, no document, and no `book.words` or `book.opening`. A fact that needs something not carried reads "not evaluable from this copy".
 
 *The yes*
 3. `disclosure_yes` is a journal overlay record type and carries `deal_id` (section 3). An `approval` MUST NOT serve as it, and it MUST NOT serve as an `approval`. It is a journal-only overlay record, in addition to the types of section 4: it travels only as `book.disclosure` of the `dispute` copy it authorizes, an exception to the journal overlay never being sent, and it is inert for act authorization.
