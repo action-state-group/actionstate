@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: Apache-2.0
+import { JSDOM } from "jsdom";
+import { describe, expect, it } from "vitest";
+import {
+  dotOf,
+  renderMonthCalendar,
+  type CalendarModel,
+  type DayCheck,
+} from "../src/month-report-calendar.js";
+import { monthWord } from "../src/month-report-wording.js";
+import type { State } from "../src/month-report-rows.js";
+
+const check = (group: string, state: State, tier = "judged"): DayCheck => ({
+  group,
+  rule: "r",
+  tier,
+  state,
+});
+
+const model = (over: Partial<CalendarModel> = {}): CalendarModel => ({
+  period: { from: "2026-12-01", to: "2026-12-27" },
+  groups: [
+    { key: "a", name: "A" },
+    { key: "b", name: "B" },
+  ],
+  weekTotals: false,
+  cases: [
+    {
+      id: "c1",
+      label: "c1",
+      day: "2026-12-02",
+      checks: [check("a", "not-met"), check("b", "unchecked")],
+    },
+    {
+      id: "c2",
+      label: "c2",
+      day: "2026-12-02",
+      checks: [check("a", "met", "recomputed")],
+    },
+  ],
+  ...over,
+});
+
+const draw = (m: CalendarModel) =>
+  renderMonthCalendar(new JSDOM("").window.document, m);
+const day = (root: HTMLElement, d: string) =>
+  root.querySelector<HTMLButtonElement>(`[data-day="2026-12-${d}"]`)!;
+const dots = (root: HTMLElement, d: string, tier: string) =>
+  [...day(root, d).querySelectorAll(`.${tier} .cv-month-dot`)].map(
+    (e) => e.className.split(" ")[1],
+  );
+const pick = (root: HTMLElement, index: number) => {
+  const select = root.querySelector("select")!;
+  select.selectedIndex = index;
+  select.dispatchEvent(new select.ownerDocument.defaultView!.Event("change"));
+};
+
+describe("a day's dot", () => {
+  it("is a miss on one not met, a pass only when all met", () => {
+    expect(dotOf([])).toBe("void");
+    expect(dotOf([check("a", "met"), check("a", "not-met")])).toBe("miss");
+    expect(dotOf([check("a", "met")])).toBe("pass");
+    expect(dotOf([check("a", "met"), check("a", "out-of-scope")])).toBe(
+      "limit",
+    );
+  });
+});
+
+describe("the calendar", () => {
+  it("counts the day's conversations and keeps the tiers apart", () => {
+    const root = draw(model());
+    expect(day(root, "02").querySelector("b")!.textContent).toBe("2");
+    expect(day(root, "03").querySelector("b")!.textContent).toBe("—");
+    expect(day(root, "28")).toBeNull();
+    // b has no met or not met in the month, so it has no dot until picked.
+    expect(dots(root, "02", "judged")).toEqual(["miss"]);
+    expect(dots(root, "02", "recomputed")).toEqual(["pass"]);
+    pick(root, 2);
+    expect(dots(root, "02", "judged")).toEqual(["limit"]);
+    expect(dots(root, "02", "recomputed")).toEqual([]);
+  });
+
+  it("lists the day's conversations and returns to the month", () => {
+    const root = draw(model());
+    day(root, "02").click();
+    expect(
+      [...root.querySelectorAll(".cv-month-tray li")].map((e) => e.textContent),
+    ).toEqual(["c1 · 1 not met", `c2 · ${monthWord("state.met")}`]);
+    root.querySelector<HTMLButtonElement>(".cv-month-tray button")!.click();
+    expect(root.querySelector(".cv-month-tray")!.childNodes.length).toBe(0);
+    day(root, "03").click();
+    expect(root.querySelector(".cv-month-tray p")!.textContent).toBe(
+      monthWord("calendar.no-check"),
+    );
+  });
+
+  it("totals the checks not met by week only where the rows are rules", () => {
+    expect(draw(model()).querySelector(".cv-month-week")).toBeNull();
+    const weeks = [
+      ...draw(model({ weekTotals: true })).querySelectorAll(".cv-month-week"),
+    ].map((e) => e.textContent);
+    expect(weeks).toEqual(["1", "0", "0", "0", ""]);
+  });
+
+  it("places no undated conversation, and draws no grid when all are undated", () => {
+    const entry = model().cases[0]!;
+    const some = draw(model({ cases: [entry, { ...entry, day: "" }] }));
+    expect(some.querySelector(".cv-month-undated")!.textContent).toBe(
+      monthWord("calendar.undated", { n: "1" }),
+    );
+    const none = draw(model({ cases: [{ ...entry, day: "" }] }));
+    expect(none.querySelector(".cv-month-grid")).toBeNull();
+    expect(none.querySelector(".cv-month-undated")!.textContent).toBe(
+      monthWord("calendar.undated.all"),
+    );
+  });
+
+  it("draws each month the period touches, and marks days not run and blind checks", () => {
+    const root = draw(
+      model({
+        period: { from: "2026-12-01", to: "2027-01-02" },
+        notRun: new Set(["2026-12-03"]),
+        blind: new Map([["2026-12-03", 2]]),
+      }),
+    );
+    expect(day(root, "03").classList.contains("off")).toBe(true);
+    expect(day(root, "03").querySelector(".cv-month-blind")).not.toBeNull();
+    expect(root.querySelector('[data-day="2027-01-02"]')).not.toBeNull();
+  });
+});

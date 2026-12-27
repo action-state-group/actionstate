@@ -5,6 +5,10 @@ import { JSDOM } from "jsdom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright-core";
 import { MONTH_REPORT_CSS, renderMonthReport } from "../src/month-report.js";
+import {
+  MONTH_CALENDAR_CSS,
+  renderMonthCalendar,
+} from "../src/month-report-calendar.js";
 import { noCounts, type State } from "../src/month-report-rows.js";
 
 const executablePath = [
@@ -53,7 +57,31 @@ function html(): string {
     },
     old,
   );
-  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>:root{color-scheme:light dark}body{margin:0}${MONTH_REPORT_CSS}</style>${page.outerHTML}`;
+  // Five groups' dots, both tiers, and the week column: the calendar at its widest.
+  const groups = ["a", "b", "c", "d", "e"].map((key) => ({ key, name: long }));
+  page.append(
+    renderMonthCalendar(doc, {
+      period: { from: "2026-12-01", to: "2026-12-27" },
+      groups,
+      weekTotals: true,
+      cases: [
+        {
+          id: "c",
+          label: "c".repeat(60),
+          day: "2026-12-02",
+          checks: groups.flatMap((g) =>
+            ["recomputed", "judged"].map((tier) => ({
+              group: g.key,
+              rule: "r",
+              tier,
+              state: "met" as const,
+            })),
+          ),
+        },
+      ],
+    }),
+  );
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>:root{color-scheme:light dark}body{margin:0}${MONTH_REPORT_CSS}${MONTH_CALENDAR_CSS}</style>${page.outerHTML}`;
 }
 
 describe.skipIf(executablePath === undefined)(

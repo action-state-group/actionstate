@@ -40,6 +40,25 @@
     "held.unchecked": "Unchecked · {n} requirements",
     "held.later": "Not yet in force · {n} requirements",
     "held.times": "×{n}",
-    "full-record": "Full record"
+    "full-record": "Full record",
+    "calendar.title": "Calendar",
+    "calendar.focus": "Calendar focus",
+    "calendar.focus.all": "Main cards",
+    "calendar.dots": "Dots, left to right:",
+    "calendar.legend": "Recomputed above, judged below · Green: met · Red: not met · Amber: any other state · Grey: no check of this kind · ◆ Blind check · — no conversations",
+    "calendar.blind": "Blind check",
+    "calendar.no-row": "No row",
+    "calendar.back": "Back to month",
+    "calendar.no-check": "No check that day",
+    "calendar.undated": "Conversations with no day in this report, on no tile: {n}",
+    "calendar.undated.all": "This report gives no day for its conversations.",
+    "calendar.case.not-met": "{n} not met",
+    "calendar.mon": "Mon",
+    "calendar.tue": "Tue",
+    "calendar.wed": "Wed",
+    "calendar.thu": "Thu",
+    "calendar.fri": "Fri",
+    "calendar.sat": "Sat",
+    "calendar.sun": "Sun"
   }
 }

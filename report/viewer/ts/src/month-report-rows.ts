@@ -159,7 +159,10 @@ export function groupsOfObligations(model: ComplianceModel): readonly Group[] {
 }
 
 /** The state of one conversation's criterion, or nothing when it did not apply. */
-function criterionState(verdict: string, tier: string): State | undefined {
+export function criterionState(
+  verdict: string,
+  tier: string,
+): State | undefined {
   switch (verdict) {
     case "met":
       return "met";
