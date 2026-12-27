@@ -524,6 +524,9 @@ fn check_body(r: &Record) -> Result<(), Error> {
             Ok(())
         }
         Body::OutsideWord(body) => {
+            if r.block.counterparty.is_some() {
+                return Err(bad("an outside party's word carries no counterparty block: it is not the other side's identifiers".into()));
+            }
             if r.block.refs.is_some() {
                 return Err(bad("an outside party's word carries no refs: a ref would name a record the holder's yes may not list".into()));
             }

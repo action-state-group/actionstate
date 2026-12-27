@@ -491,7 +491,7 @@ func checkBody(r Record) error {
 			}
 		}
 	case *OutsideWordBody:
-		if err := checkOutsideWord(body, r.Block.Refs); err != nil {
+		if err := checkOutsideWord(body, r.Block.Refs, r.Block.Counterparty); err != nil {
 			return err
 		}
 	case *CheckBody:
