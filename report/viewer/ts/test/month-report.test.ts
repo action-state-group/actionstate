@@ -449,3 +449,26 @@ describe("the witness a month page states", () => {
     });
   });
 });
+
+describe("what a month page says the producer states", () => {
+  it("names a stated deployer, in the producer's name", () => {
+    expect(draw(model({ deployer: "Acme Air" })).textContent).toContain(
+      "Deployed by Acme Air, as the producer states",
+    );
+  });
+
+  it("says a deployer is not named when none is stated", () => {
+    const text = draw(model()).textContent!;
+    expect(text).toContain("Deployer: not named");
+    expect(text).not.toContain("Deployed by");
+  });
+
+  it("attributes a judge model that rests on the producer's pin", () => {
+    expect(
+      draw(model({ judge: "m-1", judgeStated: true })).textContent,
+    ).toContain("m-1, as the producer states");
+    expect(draw(model({ judge: "m-1" })).textContent).not.toContain(
+      "as the producer states",
+    );
+  });
+});

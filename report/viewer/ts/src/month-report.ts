@@ -44,6 +44,8 @@ export interface MonthReportModel {
   readonly evaluation?: string;
   readonly frozenRules?: string;
   readonly judge?: string;
+  /** `judge` rests in part on the producer's own `x-judge-pin`. */
+  readonly judgeStated?: boolean;
   readonly cases: number;
   readonly records: number;
   readonly checks?: ReportChecks;
@@ -325,7 +327,12 @@ export function renderMonthReport(
   for (const [key, value] of [
     ["meta.evaluation", model.evaluation],
     ["meta.rules", model.frozenRules],
-    ["meta.judge", model.judge],
+    [
+      "meta.judge",
+      model.judge !== undefined && model.judgeStated === true
+        ? monthWord("meta.judge.stated", { model: model.judge })
+        : model.judge,
+    ],
   ] as const)
     if (value !== undefined)
       meta.append(

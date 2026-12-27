@@ -10,7 +10,6 @@ import { buildComplianceModel, regradesOfResult } from "./compliance.js";
 import { complianceGiven } from "./compliance-view.js";
 import { outcomeModelOf } from "./outcome-report-view.js";
 import type { CompliancePresentation } from "./compliance-presentation.js";
-import { monthWord } from "./month-report-wording.js";
 import { readCaseDays, registerCaseDays } from "./case-day.js";
 import { markCaseTextWithheld } from "./case-text-withheld.js";
 import type { ContractReportGrouping } from "./contract-report-wording.js";
@@ -123,13 +122,7 @@ export async function renderMonthPage(
     ...(statements?.rubricVersion === undefined
       ? {}
       : { frozenRules: statements.rubricVersion }),
-    ...(judge === undefined
-      ? {}
-      : {
-          judge: judgeStated
-            ? monthWord("meta.judge.stated", { model: judge })
-            : judge,
-        }),
+    ...(judge === undefined ? {} : { judge, judgeStated }),
     ...(deployer === undefined ? {} : { deployer }),
     cases: cases.length,
     groups,
