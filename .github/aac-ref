@@ -1,5 +1,5 @@
-# The agent-action-capsule commit every job that would take its main takes instead: go/v0.36.0, the
-# release go.mod requires. Its main is ahead of every release with breaking changes (its #1164 and
-# #1179). This file and .github/cll-ref go with the change that requires go/v0.37.0:
+# The agent-action-capsule commit every job that would take its main takes instead: go/v0.37.0, the
+# release go.mod requires. Its main moves ahead of the releases, at times with breaking changes. This
+# file and .github/cll-ref go in a change of their own, with the workflows and scripts that read them:
 # https://github.com/action-state-group/capsule-evidence/issues/1167
-6c637cd18a4e6c7167ce97cacb25a2a00cde90ee
+c030e8e5cf0f336b02250f0c84d2a2cda4d6c703

@@ -2,7 +2,7 @@ module github.com/action-state-group/actionstate/judge/tests/aacverify
 
 go 1.27.5
 
-require github.com/action-state-group/agent-action-capsule/go v0.36.0
+require github.com/action-state-group/agent-action-capsule/go v0.37.0
 
 require (
 	github.com/action-state-group/checkpointed-local-log/go v0.15.0 // indirect

@@ -3,11 +3,11 @@ module github.com/action-state-group/actionstate/plugin/go
 go 1.27.5
 
 require (
-	github.com/action-state-group/actionstate/engine/go v0.46.0
+	github.com/action-state-group/actionstate/engine/go v0.48.0
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5
-	github.com/action-state-group/agent-action-capsule/go v0.36.0
+	github.com/action-state-group/agent-action-capsule/go v0.37.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.28
-	github.com/action-state-group/capsule-evidence/go v0.14.0
+	github.com/action-state-group/capsule-evidence/go v0.15.0
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 )

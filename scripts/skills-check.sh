@@ -823,7 +823,7 @@ main_sha() {
     [[ $1 != capsule-viewer ]] || echo "check.sh: capsule-viewer is action-state-group/evidencebook report/viewer at $sha" >&2
     printf '%s\n' "$sha"; return 0 ;;
   agent-action-capsule)
-    # .github/aac-ref, not its main, until this repository requires go/v0.37.0 (capsule-evidence#1167)
+    # .github/aac-ref (the release go.mod requires), not its main (capsule-evidence#1167)
     sha=$(grep -v '^#' "$root/.github/aac-ref") || return 1
     echo "check.sh: agent-action-capsule at $sha (.github/aac-ref)" >&2
     printf '%s\n' "$sha"; return 0 ;;

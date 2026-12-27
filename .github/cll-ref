@@ -1,6 +1,6 @@
 # The checkpointed-local-log commit that agent-action-capsule at .github/aac-ref is built against
 # (ci.yml's AAC vectors and TS tests, and scripts/pre-push.sh): the release of Python 0.21.0, which
-# this repository installs. Its main requires a leaf format that agent-action-capsule go/v0.36.0 does
-# not pass. The two files move together and go together:
+# this repository installs, and of go/v0.15.0, which go.mod requires. The two files move together and go
+# together:
 # https://github.com/action-state-group/capsule-evidence/issues/1167
 62e3d4f1d160041cd62f3e0b6b7dd8b603d972c3

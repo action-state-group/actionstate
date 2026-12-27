@@ -163,7 +163,7 @@ func TestTheOwnBundleCarriesTheRuleAnswers(t *testing.T) {
 	require.True(t, ok, "the own bundle carries the answers")
 	assert.Equal(t, out["rules"].(map[string]any)["ruleset_id"], got["ruleset_id"])
 	rules := got["rules"].([]any)
-	require.Len(t, rules, 27)
+	require.Len(t, rules, 28)
 	answered := 0
 	for i, r := range rules {
 		m := r.(map[string]any)

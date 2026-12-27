@@ -213,6 +213,17 @@ func TestDealNodePrintsWhoHasToUpdateAfterAVersionRefusal(t *testing.T) {
 		}
 		assertNext(t, c.next, got, name)
 	}
+	// A request with no profile is told so; an empty one is a version nobody
+	// supports.
+	for profile, detail := range map[string]string{
+		"":              "the request names no profile; " + supported + evidencerequest.ProfileID,
+		`"profile":"",`: supported + evidencerequest.ProfileID,
+	} {
+		got := run("respond", "--request", file(`{`+profile+`"nonce":"00","subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), "--requester", "peer-1", "--output", filepath.Join(t.TempDir(), "reply"))
+		assert.Equal(t, evidencebook.ReasonRequestMalformed, got["reason"], profile)
+		assert.Equal(t, detail, got["detail"], profile)
+		assertNext(t, "", got, profile)
+	}
 }
 
 func assertNext(t *testing.T, want string, got map[string]any, name string) {
