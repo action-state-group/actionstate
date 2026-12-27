@@ -322,6 +322,7 @@ fn open(
         developer: String::new(),
         signer: Arc::new(signer.clone()),
         checkpoint_key: checkpoint.clone(),
+        trusted_checkpoint_keys: Vec::new(),
         originals: Arc::new(originals),
         now: Some(Arc::new(move || *now.lock().unwrap())),
         // A deal book's log holds its own records only, so the counterparty
@@ -1855,4 +1856,62 @@ fn held_ruling_finds_a_received_ruling() {
         find("deal-ffffffffffffffff", &adjudicator.key()).is_none(),
         "of another deal"
     );
+}
+
+/// A keep copy's words over a checkpoint in the current claims form read as
+/// the same words over the draft -01 form do (capsule-evidence#1356): the
+/// vector's checkpoints, signed again in the current form.
+#[test]
+fn words_under_a_current_form_checkpoint_verify() {
+    use base64::Engine as _;
+    let cases: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../testdata/deal-v1/own-words/cases.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let case = cases
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["ok"] == true)
+        .unwrap();
+    let text = |name: &str| case[name].as_str().unwrap();
+    let key = SigningKey::from_bytes(&[7; 32]);
+    let pinned = cll::checkpoint::CheckpointSigner::key_id(&key);
+    let base64 = base64::engine::general_purpose::STANDARD;
+    let mut words = case["words"].clone();
+    for checkpoint in words["checkpoints"].as_array_mut().unwrap() {
+        let old = base64
+            .decode(checkpoint["statement"].as_str().unwrap())
+            .unwrap();
+        let decoded = cll::checkpoint::verify_checkpoint_cose_offline(&old)
+            .decoded
+            .unwrap();
+        let mut record = decoded.to_checkpoint_record();
+        record.key_id = pinned.clone();
+        let chained = decoded.prev_size > 0;
+        let current = cll::checkpoint::checkpoint_to_cose(
+            &record,
+            &key,
+            &decoded.new_peak_hashes,
+            chained.then_some(&decoded.prev_peak_hashes[..]),
+            decoded.consistency_proof.as_ref(),
+            decoded.cadence_seconds,
+        )
+        .unwrap();
+        assert_ne!(current, old);
+        checkpoint["statement"] = json!(base64.encode(current));
+        checkpoint["key_id"] = json!(pinned);
+    }
+    v1::verify_words(
+        &words,
+        text("audience"),
+        text("deal_id"),
+        &pinned,
+        text("intent"),
+    )
+    .unwrap();
 }
