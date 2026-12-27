@@ -335,3 +335,33 @@ describe("the calendar", () => {
     expect(root.querySelector('[data-day="2027-01-02"]')).not.toBeNull();
   });
 });
+
+describe("a period whose days all read the same (actionstate#2374)", () => {
+  const period = { from: "2026-12-01", to: "2026-12-03" };
+  const on = (d: string, state: "met" | "not-met" = "met") => ({
+    id: `c${d}`,
+    label: `c${d}`,
+    day: `2026-12-${d}`,
+    checks: [check("a", state)],
+  });
+  const same = [on("01"), on("02"), on("03")];
+
+  it("draws no grid", () => {
+    const root = draw(model({ period, cases: same }));
+    expect(root.querySelector(".cv-month-grid")).toBeNull();
+    expect(root.textContent).toBe("");
+  });
+
+  it("keeps the grid for a day that differs, did not run or holds a blind check", () => {
+    for (const over of [
+      { cases: [on("01"), on("02"), on("03", "not-met")] },
+      { cases: [on("01"), on("02")] },
+      { cases: same, notRun: new Set(["2026-12-02"]) },
+      { cases: same, blind: new Map([["2026-12-02", 1]]) },
+      { cases: [...same, on("09")] },
+    ])
+      expect(
+        draw(model({ period, ...over })).querySelector(".cv-month-grid"),
+      ).not.toBeNull();
+  });
+});
