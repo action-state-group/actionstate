@@ -227,7 +227,7 @@ func TestAgreeRefusesAnOfferWithNoTotalUnderALimit(t *testing.T) {
 			args := []string{"agree", offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json")}
 			out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
 			require.ErrorIs(t, err, cli.ErrRefused)
-			assert.Contains(t, out, "the offer states no price, so I can't check it against your limit of "+c.said)
+			assert.Contains(t, out, "the offer states no total price, so I can't check it against your limit of "+c.said)
 
 			// A note cannot say there is no limit: one that leaves it out changes
 			// nothing, and the most a yes can do is move it.
