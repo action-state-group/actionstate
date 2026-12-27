@@ -244,6 +244,7 @@ func TestARefundOnBothSides(t *testing.T) {
 	require.Equal(t, "pass", out["verdict"], "%v", out)
 	again := v1Err(t, "settle", "--deal", h.dealID, "--check", out["check_id"].(string), "--reverses", received["digest"].(string), "--sent", "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat("72", 32))
 	assert.Contains(t, again, "do not send it again")
+	assert.Contains(t, again, "ask: 'Is this another refund of the same payment?' Record it only if they say yes")
 	assert.NotContains(t, again, "--supersedes")
 	assert.Contains(t, again, "observed "+settlementOf(t, refundFile)["observed_at"].(string)+".")
 	assert.Regexp(t, `The refund on record: \$45(\.00)?,`, again)
