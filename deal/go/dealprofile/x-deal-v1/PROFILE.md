@@ -1372,7 +1372,15 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   `leaf` out, or names `cll-02`, fails that check, so a writer names it there. A reader
   (`VerifyReportBundle`, `verify_report_bundle` in Rust and Python) checks all of it and refuses the
   copy when any line fails. A copy of another audience that carries the member, and a receipt that
-  would, are refused. A reader older than the member refuses the copy by its name. The words are the holder's
+  would, are refused. A reader older than the member refuses the copy by its name. A page that draws
+  the words says: "These are your words at the start and your answers on this deal. If your limit
+  changed later, that change and your yes to it are not on this copy." A page
+  writer that cannot embed a line's text (one holding the mark of one of its own slots) leaves that
+  line off its page and says that one line cannot be shown here; the copy file carries it. Where the cited intent carries
+  the limit as a number (`max_total_minor`) with its currency (`asked.currency`), and the agreed
+  price is above it in that currency, the page also says at the price: "The price is above the limit
+  in these words. A later change to the limit, and the yes to it, are not on this copy." Without
+  both members, the general sentence stands alone. The words are the holder's
   record of what they said; they are not evidence of who said them. The vectors are in
   `testdata/deal-v1/own-words/`.
   **A later limit on the own copy** (actionstate#3472). `book.words` may also carry this deal's
@@ -1404,8 +1412,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   copy shows the raise and its yes, carries no record of B, and says the limit was also changed
   outside this deal. It is run with the raise before A's agreement, which then cites the raise, and
   after it, where the page also says the yes came after the agreement.
-  The readers come one release before the writer: nothing writes
-  `words` yet.
+  Nothing writes a later intent or `limit_changed_outside` yet.
 
 - **The counterparty's half** (evidencebook#850; Sherlock2's ruling on evidencebook-skills#242,
   confirmed for this object in
