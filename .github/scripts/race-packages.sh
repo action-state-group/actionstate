@@ -57,7 +57,10 @@ case "${1:-}" in
       'testdata/*')
     # cmd's tests build the launcher and read internal/deal/testdata.
     also=('deal/go/internal/*=./cmd' 'internal/plugin/*=./internal/deal')
-    ignore_globs=('deal/python/*' 'deal/rust/*')
+    # No test of this module reads x-deal-v1's PROFILE.md (one reads x-deal-v0's), and no go:embed
+    # takes it, so a change to it alone selects nothing. Named, not *.md: TestFixtures refuses a
+    # Markdown file it does not know under fixtures/ (actionstate#3604).
+    ignore_globs=('deal/python/*' 'deal/rust/*' deal/go/dealprofile/x-deal-v1/PROFILE.md deal/go/dealprofile/x-deal-v1/fixtures/README.md)
     exclude=(./internal/deal)
     ;;
   report-go)
