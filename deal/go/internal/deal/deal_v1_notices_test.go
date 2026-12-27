@@ -99,6 +99,11 @@ func TestAReceivedRefusal(t *testing.T) {
 		"other parties":         {with(func(n *refusalSigned) { n.Keys.Seller = strings.Repeat("1", 64) }), "other parties"},
 		"the sides swapped":     {with(func(n *refusalSigned) { n.Keys.Buyer, n.Keys.Seller = n.Keys.Seller, n.Keys.Buyer }), "other parties"},
 		"another row":           {with(func(n *refusalSigned) { n.Row = "delivery" }), "is on row paid_as_agreed"},
+		"no dispute digest":     {with(func(n *refusalSigned) { n.Dispute = "dispute" }), "no dispute digest"},
+		"a part of a second":    {with(func(n *refusalSigned) { n.RefusedAt = "2026-10-01T10:00:00.5Z" }), "UTC time to the second"},
+		"a member twice":        {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"row":"x","row":`, 1))), "each once and in order"},
+		"a name re-cased":       {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"Row":`, 1))), "each once and in order"},
+		"a party twice":         {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"buyer":`, `"buyer":"x","buyer":`, 1))), "each once and in order"},
 	} {
 		assert.Contains(t, v1Err(t, "receive", c.file), c.want, name)
 	}
@@ -178,12 +183,13 @@ func challengeIsANotice(t *testing.T, final bool) {
 	dealRun(t, "dispute", "--deal", h.dealID, "--challenge", digest, "--grounds", grounds, "--out", challenge)
 	assert.Empty(t, notices(t, h.dealID).Challenges, "a party's own challenge is no notice to it")
 
+	// Before the ruling it names is held, a challenge is no notice.
 	h.buyer.act(t)
+	dealRun(t, "receive", challenge)
+	assert.Empty(t, notices(t, h.dealID).Challenges)
 	dealRun(t, "receive", rulingFile, "--out", filepath.Join(t.TempDir(), "buyer-naming.json"))
-	// Sent without the statement naming the ruling, which comes before it in
-	// the challenger's book.
-	// It is kept, and is a notice already: the other side signed it.
-	assert.Contains(t, dealRun(t, "receive", challenge)["record"], "kept, but an earlier record")
+	// Then it is one, ahead of the statement naming the ruling: the other side
+	// signed it.
 	assert.Len(t, notices(t, h.dealID).Challenges, 1)
 	dealRun(t, "receive", naming)
 	got := notices(t, h.dealID).Challenges
@@ -209,4 +215,33 @@ func TestRefusalNoticeVector(t *testing.T) {
 	old := strings.Replace(raw, n.Signature, hex.EncodeToString(ed25519.Sign(key, []byte("another domain\n"+raw))), 1)
 	_, err = parseRefusalNotice([]byte(old))
 	assert.ErrorContains(t, err, "does not verify")
+}
+
+// A second book the other side opens for the deal is not the one the holder's
+// report reads, so a challenge in it is no notice.
+func TestAChallengeInASecondBookIsNoNotice(t *testing.T) {
+	h, adj := adjudicatedDeal(t)
+	h.buyer.act(t)
+	dispute := filepath.Join(t.TempDir(), "dispute.json")
+	dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", dispute)
+	buyerCopy := adjudicatorCopy(t, h.buyer, h.dealID)
+	adj.act(t)
+	rulingFile := filepath.Join(t.TempDir(), "ruling.json")
+	digest := dealRun(t, "ruling", "--deal", h.dealID, "--row", "paid_as_agreed", "--value", "met", "--against", "seller", "--offer", h.offerFile,
+		"--dispute", dispute, "--copy", buyerCopy, "--out", rulingFile)["ruling"].(string)
+	h.buyer.act(t)
+	dealRun(t, "receive", rulingFile, "--out", filepath.Join(t.TempDir(), "buyer-naming.json"))
+
+	again := agreementFromAFreshStore(t, h)
+	grounds := filepath.Join(t.TempDir(), "grounds.txt")
+	require.NoError(t, os.WriteFile(grounds, []byte("late"), 0o600))
+	naming, challenge := filepath.Join(t.TempDir(), "naming.json"), filepath.Join(t.TempDir(), "challenge.json")
+	dealRun(t, "receive", rulingFile, "--out", naming)
+	dealRun(t, "dispute", "--deal", h.dealID, "--challenge", digest, "--grounds", grounds, "--out", challenge)
+
+	h.buyer.act(t)
+	dealRun(t, "receive", again)
+	dealRun(t, "receive", naming)
+	dealRun(t, "receive", challenge)
+	assert.Empty(t, notices(t, h.dealID).Challenges)
 }

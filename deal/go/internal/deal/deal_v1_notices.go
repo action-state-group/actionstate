@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"regexp"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -78,6 +79,8 @@ func refusalFlagRefusal(c *cobra.Command) error {
 	return nil
 }
 
+var refusalDigest = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
 // parseRefusalNotice reads a notice and checks everything it says on its own,
 // its signature under the adjudicator key it names included.
 func parseRefusalNotice(raw []byte) (refusalNotice, error) {
@@ -90,11 +93,28 @@ func parseRefusalNotice(raw []byte) (refusalNotice, error) {
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 		return n, cli.InputError("the refusal is not a refusal notice: it has data after it")
 	}
+	// The file is kept and passed on as received, so it must say nothing the
+	// signature does not: spacing aside, it is the members as signed, which
+	// a repeated or a re-cased name is not.
+	var compact bytes.Buffer
+	if err := json.Compact(&compact, raw); err != nil {
+		return n, cli.InputError("the refusal is not a refusal notice: " + err.Error())
+	}
+	written, err := json.Marshal(n)
+	if err != nil {
+		return n, err
+	}
+	if !bytes.Equal(compact.Bytes(), written) {
+		return n, cli.InputError("the refusal is not a refusal notice: its members are not the notice's, each once and in order")
+	}
 	if n.Ruling != refusalRuling || !refusalReasons[n.Reason] || n.Note != refusalNote {
 		return n, cli.InputError("the refusal does not carry one of the reason codes and the fixed note this version reads")
 	}
-	if _, err := time.Parse("2006-01-02T15:04:05Z", n.RefusedAt); err != nil {
+	if at, err := time.Parse(time.RFC3339, n.RefusedAt); err != nil || at.UTC().Format("2006-01-02T15:04:05Z") != n.RefusedAt {
 		return n, cli.InputError("the refusal's refused_at is not a UTC time to the second")
+	}
+	if !refusalDigest.MatchString(n.Dispute) || n.Row == "" {
+		return n, cli.InputError("the refusal names no dispute digest and row")
 	}
 	key, err := hex.DecodeString(n.Adjudicator)
 	if err != nil || len(key) != ed25519.PublicKeySize {
@@ -202,7 +222,7 @@ func (s *dealSession) receiveRefusal(ctx context.Context, c *cobra.Command, raw 
 	if d.Role == xdealv1.RoleSeller {
 		mine, theirs = theirs, mine
 	}
-	if mine != ownKey || (d.CounterpartyKey != "" && theirs != d.CounterpartyKey) {
+	if mine != ownKey || theirs != d.CounterpartyKey {
 		return cli.InputError("the refusal names other parties than deal " + d.DealID + "'s")
 	}
 	row, held, err := s.disputeRow(ctx, d.DealID, n.Dispute, book)
@@ -229,7 +249,14 @@ func (s *dealSession) receiveRefusal(ctx context.Context, c *cobra.Command, raw 
 		if err != nil {
 			return err
 		}
-		if first != n {
+		switch {
+		case first == n:
+		case held && first.Row != row:
+			// Kept before the dispute arrived, and the dispute shows it wrong.
+			if _, err := s.db.ExecContext(ctx, `UPDATE deal_v1_refusals SET notice=? WHERE deal_id=? AND dispute=?`, raw, d.DealID, n.Dispute); err != nil {
+				return err
+			}
+		default:
 			return cli.InputError("another refusal of this dispute is already kept, and the first stands")
 		}
 	}
@@ -245,13 +272,28 @@ func (s *dealSession) v1Notices(ctx context.Context, d *v1Deal) (json.RawMessage
 		Challenges []json.RawMessage `json:"challenges,omitempty"`
 		Refusals   []json.RawMessage `json:"refusals,omitempty"`
 	}
-	if d.CounterpartyKey != "" {
-		held, err := xdealv1.HeldChallenges(ctx, s.shelf, d.DealID, d.CounterpartyKey)
-		if err != nil {
+	var book []xdealv1.Record
+	if d.OwnAgreementID != "" {
+		var err error
+		if book, err = s.ownBookV1(ctx, d); err != nil {
 			return nil, err
 		}
-		for _, h := range held {
-			out.Challenges = append(out.Challenges, h.Pair)
+	}
+	if len(book) > 0 && d.CounterpartyKey != "" {
+		if ag, ok := agreeOf(book[0]); ok && ag.Adjudicator.V != nil {
+			var seen []string
+			for _, r := range book {
+				if r.Block.Seen.V != nil {
+					seen = append(seen, *r.Block.Seen.V)
+				}
+			}
+			held, err := xdealv1.HeldChallenges(ctx, s.shelf, d.DealID, d.CounterpartyKey, ag.Adjudicator.V.KeyID, seen)
+			if err != nil {
+				return nil, err
+			}
+			for _, h := range held {
+				out.Challenges = append(out.Challenges, h.Pair)
+			}
 		}
 	}
 	if _, err := s.db.ExecContext(ctx, refusalSchema); err != nil {
@@ -261,15 +303,30 @@ func (s *dealSession) v1Notices(ctx context.Context, d *v1Deal) (json.RawMessage
 	if err != nil {
 		return nil, err
 	}
+	var kept [][]byte
 	for rows.Next() {
 		var raw []byte
 		if err := rows.Scan(&raw); err != nil {
 			return nil, errors.Join(err, rows.Close())
 		}
-		out.Refusals = append(out.Refusals, raw)
+		kept = append(kept, raw)
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return nil, err
+	}
+	// A notice kept before its dispute arrived is checked against it now.
+	for _, raw := range kept {
+		n, err := parseRefusalNotice(raw)
+		if err != nil {
+			return nil, err
+		}
+		row, held, err := s.disputeRow(ctx, d.DealID, n.Dispute, book)
+		if err != nil {
+			return nil, err
+		}
+		if !held || row == n.Row {
+			out.Refusals = append(out.Refusals, raw)
+		}
 	}
 	if len(out.Challenges) == 0 && len(out.Refusals) == 0 {
 		return nil, nil

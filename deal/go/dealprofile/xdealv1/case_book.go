@@ -133,23 +133,33 @@ type HeldChallenge struct {
 
 // HeldChallenges are the challenges of the deal dealID that the holder holds
 // as senderKey's deal book sent them, each bound to the agreement that book
-// opens with. The holder's own records are not held records, so its own
-// challenges are never among them.
-func HeldChallenges(ctx context.Context, shelf *evidencebook.Shelf, dealID, senderKey string) ([]HeldChallenge, error) {
+// opens with and naming a ruling the holder holds from that agreement's
+// adjudicator. The book is the one the deal's other readers use
+// (ChooseCounterpartyLog, with ownSeen the holder's records' seen), so a
+// second book the same key opens is not read. The holder's own records are
+// not held records, so its own challenges are never among them.
+func HeldChallenges(ctx context.Context, shelf *evidencebook.Shelf, dealID, senderKey, adjudicatorKey string, ownSeen []string) ([]HeldChallenge, error) {
 	held, err := shelf.HeldByDeal(ctx, dealID)
 	if err != nil {
 		return nil, err
 	}
+	log := ChooseCounterpartyLog(held, senderKey, ownSeen).Log
 	var out []HeldChallenge
 	for _, h := range held {
-		if h.SenderKey != senderKey {
+		if h.SenderKey != senderKey || h.LogID != log {
 			continue
 		}
 		b, err := VerifyBook(h.Record)
 		if err != nil || b.Record.Block.RecordType != TypeDispute || b.Record.Block.DealID != dealID {
 			continue
 		}
-		if d, ok := bodyOf[DisputeBody](b.Record.Body); !ok || d.Kind != KindChallenge || d.Ruling == nil {
+		d, ok := bodyOf[DisputeBody](b.Record.Body)
+		if !ok || d.Kind != KindChallenge || d.Ruling == nil {
+			continue
+		}
+		if _, found, err := HeldRuling(ctx, shelf, dealID, adjudicatorKey, d.Ruling.Digest); err != nil {
+			return nil, err
+		} else if !found {
 			continue
 		}
 		genesis, err := heldGenesis(ctx, shelf, h.LogID, h.SenderKey)
