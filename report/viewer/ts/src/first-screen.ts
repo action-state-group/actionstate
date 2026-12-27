@@ -394,8 +394,10 @@ function linkOtherJudgments(
     const line = doc.createElement("p");
     line.className = "cv-first-note";
     line.dataset.otherJudgments = list.dataset.drill!;
+    // The fragment opens the list on a static page, which runs no script.
+    list.id = list.dataset.drill!;
     const link = doc.createElement("a");
-    link.setAttribute("href", `#${list.dataset.drill}`);
+    link.setAttribute("href", `#${list.id}`);
     link.textContent = list.querySelector("summary")?.textContent ?? "";
     link.addEventListener("click", (event) => {
       event.preventDefault();

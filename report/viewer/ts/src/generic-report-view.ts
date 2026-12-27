@@ -561,6 +561,37 @@ function noConversationNote(): HTMLElement {
   return note;
 }
 
+const claimRowId = (claim: ResultClaim): string =>
+  `claim-row-${encodeURIComponent(claim.id)}`;
+
+/** A link from a count's list to the claim's own row, opening the row it is in (#3585). */
+function claimRowLink(claim: ResultClaim, label: HTMLElement): HTMLElement {
+  const link = el("a", "");
+  link.setAttribute("href", `#${claimRowId(claim)}`);
+  link.append(label);
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    const page = link.getRootNode() as Document | ShadowRoot;
+    for (const row of page.querySelectorAll<HTMLDetailsElement>(
+      "details[data-row]",
+    ))
+      if (
+        row.dataset.row === claim.requirementRef &&
+        row.dataset.contract === claim.contractRef
+      ) {
+        row.open = true;
+        row.dispatchEvent(new Event("toggle"));
+      }
+    const target = page.querySelector<HTMLElement>(
+      `[id="${claimRowId(claim)}"]`,
+    );
+    for (let node = target?.parentElement; node; node = node.parentElement)
+      if (node.tagName === "DETAILS") (node as HTMLDetailsElement).open = true;
+    target?.scrollIntoView?.({ block: "center" });
+  });
+  return link;
+}
+
 function claimItem(
   claim: ResultClaim,
   w: Words,
@@ -569,6 +600,8 @@ function claimItem(
 ): HTMLElement {
   const item = el("li", "");
   item.dataset.claimRef = claim.id;
+  // Where the line under the counts lands (#3585).
+  if (differingJudgmentLines(claim).length > 0) item.id = claimRowId(claim);
   const head = el("span", "");
   const id = tagSource(
     el("code", "cid", claimText(w, claim, "id", claim.id)),
@@ -881,9 +914,12 @@ const GENERIC_DRAW: Readonly<
           for (const claim of count.claims) {
             const item = el("li", "");
             item.append(
-              tagSource(
-                el("code", "cid", claimText(w, claim, "id", claim.id)),
-                "producer",
+              claimRowLink(
+                claim,
+                tagSource(
+                  el("code", "cid", claimText(w, claim, "id", claim.id)),
+                  "producer",
+                ),
               ),
               " ",
               verdictPill(shownVerdict(claim), w, isUnchecked(claim)),

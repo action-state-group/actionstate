@@ -252,6 +252,28 @@ describe("a second judgment sealed in a case", () => {
       expect(onDay(period)).toBe("");
   });
 
+  it("says nothing of a count for a result not yet in force", async () => {
+    const bundle = read("case-set.json") as Obj;
+    const context = await buildVerifiedBundleContext(bundle);
+    const root = await buildResultRoot(context);
+    const later = {
+      ...root,
+      claims: root.claims.map((c) => ({ ...c, later: true })),
+    };
+    const out = await withNestedCases(
+      later,
+      bundle,
+      undefined,
+      resultDocument(context, root),
+    );
+    const lines = out.claims.flatMap((c) => {
+      const { differing: a, agreeing: b } = otherJudgmentSentences(c);
+      return [...a, ...b];
+    });
+    expect(lines).toHaveLength(3);
+    for (const line of lines) expect(line).not.toMatch(/count/i);
+  });
+
   it("lists each of several other judgments", () => {
     const report = (verdict: string, model: string) => ({
       verdict,
@@ -347,6 +369,8 @@ describe.each(LAYOUTS)("the drawn %s page", (_name, options, place) => {
         '[data-first-fold="full"]',
       )!;
       expect([full.open, drill.open]).toEqual([false, false]);
+      // Without script the fragment names the list itself.
+      expect(links[0]!.getAttribute("href")).toBe(`#${drill.id}`);
       links[0]!.click();
       expect([full.open, drill.open]).toEqual([true, true]);
     }
@@ -387,6 +411,13 @@ describe.each(LAYOUTS)("the drawn %s page", (_name, options, place) => {
         row.querySelector('[data-other-judgment="differs"]'),
         row.outerHTML.slice(0, 400),
       ).not.toBeNull();
+    // The generic page's list links each result to its own row.
+    if (_name === "generic")
+      for (const link of drill.querySelectorAll<HTMLAnchorElement>("li > a")) {
+        link.click();
+        const id = link.getAttribute("href")!.slice(1);
+        expect(root.querySelector(`li[id="${id}"]`)).not.toBeNull();
+      }
     // An agreeing judgment is on the case only: never in a row or a count's list.
     for (const line of root.querySelectorAll('[data-other-judgment="agrees"]'))
       expect(

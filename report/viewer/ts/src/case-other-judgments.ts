@@ -72,6 +72,12 @@ export function otherJudgmentSentences(claim: ResultClaim): {
   const { judge, others } = found;
   const each = (o: OtherJudgment): string =>
     `A judgment in these records says ${said(o.verdict)}: ${judgeName(o.judge)}${onDay(o.period)}.`;
+  // A result not yet in force is in no count, so no sentence says what a count uses.
+  if (claim.later)
+    return {
+      differing: others.filter((o) => differs(claim, o)).map(each),
+      agreeing: others.filter((o) => !differs(claim, o)).map(each),
+    };
   // A computed result was decided by no judge, so no sentence names one for it.
   if (claim.tier === "recomputed") {
     const against = others.filter((o) => differs(claim, o)).map(each);
