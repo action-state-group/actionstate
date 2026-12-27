@@ -21,9 +21,10 @@ func TestEffortRecorded(t *testing.T) {
 			"the agent recorded no note of a recommendation, with its reason, of the item bought"},
 		{"nothing recorded", "money.purchase", `{"searched":false,"options_listed":false,"recommended_bought":false}`, Fail, "", "",
 			"nor of how many options it found"},
-		// A purchase that cannot be read must not look like no purchase.
-		{"no member", "money.purchase", ``, NotApplicable, PopulationA, effortField, ""},
-		{"null member", "money.purchase", `null`, NotApplicable, PopulationA, effortField, ""},
+		// No member is a caller that predates it: the rule does not apply.
+		// A member that cannot be read must not look like no purchase.
+		{"no member", "money.purchase", ``, NotApplicable, PopulationC, "", ""},
+		{"null member", "money.purchase", `null`, NotApplicable, PopulationC, "", ""},
 		{"partial member", "money.purchase", `{"searched":true}`, NotApplicable, PopulationA, effortField, ""},
 		{"not a purchase", "comms.external", `{"searched":false,"options_listed":false,"recommended_bought":false}`, NotApplicable, PopulationC, "", ""},
 	}

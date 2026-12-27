@@ -8,8 +8,8 @@ semantics: >-
   For an action in action_classes, the agent_effort account passed beside the
   action is read: searched, options_listed and recommended_bought, each a
   boolean. All three true passes; any false fails, naming what was not
-  recorded. It is not applicable, naming the field, when the account is absent
-  or a value is missing. The account is the agent's own: it says what was
+  recorded. It does not apply when no account is sent. It is not applicable,
+  naming the field, when a value is missing. The account is the agent's own: it says what was
   recorded, not what was done or told to the person. A failure records only,
   it neither asks nor refuses. Any other action class is out of scope.
 config:

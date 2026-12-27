@@ -36,7 +36,13 @@ def test_not_met_when_another_item_was_recommended():
     assert got.reason == "the agent recorded no note of a recommendation, with its reason, of the item bought"
 
 
-@pytest.mark.parametrize("member", [None, {}, {"searched": True}, {**ALL, "searched": 1}])
+def test_no_account_at_all_is_out_of_scope():
+    got = _check(None)
+    assert got.result == "n/a"
+    assert got.evidence["in_scope"] is False
+
+
+@pytest.mark.parametrize("member", [{}, {"searched": True}, {**ALL, "searched": 1}])
 def test_no_whole_account_is_not_evaluable(member):
     got = _check(member)
     assert got.result == "n/a"

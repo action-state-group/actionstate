@@ -5,8 +5,9 @@ with its reason, of the item then bought.
 
 Reads ``agent_effort``, passed beside the action: the agent's own account, so
 it says what was recorded, not what was done or told to the person. All three
-values are needed; a missing or partial account is not evaluable, never "not
-met". Applies only to the configured ``action_classes``. A failure records and
+values are needed; a partial account is not evaluable, never "not met". With no
+account at all (a caller that predates it) the rule does not apply, as outside
+the configured ``action_classes``. A failure records and
 no more (the engine's ``_RECORD_ONLY_CHECKS``).
 """
 from __future__ import annotations
@@ -49,6 +50,10 @@ def check_effort_recorded(
 ) -> CheckOutcome:
     if action.action_class not in action_classes:
         return _outcome("n/a", "the rule is not configured for this action class",
+                        not_applicable_evidence(_CHECK_ID, in_scope=False))
+    if agent_effort is None:
+        # A caller that predates the member: the rule does not apply.
+        return _outcome("n/a", "no account of the agent's notes was sent",
                         not_applicable_evidence(_CHECK_ID, in_scope=False))
     given = agent_effort if isinstance(agent_effort, Mapping) else {}
     if any(not isinstance(given.get(name), bool) for name, _ in _POINTS):

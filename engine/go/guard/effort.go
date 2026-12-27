@@ -34,9 +34,9 @@ type agentEffort struct {
 	RecommendedBought *bool `json:"recommended_bought"`
 }
 
-// checkEffort is not applicable outside c's action classes; not evaluable,
-// naming agent_effort, when the input carries no whole member; otherwise it
-// passes when all three points are recorded and fails when any is not.
+// checkEffort is not applicable outside c's action classes or when the input
+// carries no agent_effort member; not evaluable, naming it, when the member is
+// not whole; otherwise it passes when all three points are recorded and fails when any is not.
 func checkEffort(a Action, raw json.RawMessage, c classConfig) (out Constraint) {
 	rd := []string{"action_class"}
 	defer func() { out.reads = rd }()
@@ -44,8 +44,13 @@ func checkEffort(a Action, raw json.RawMessage, c classConfig) (out Constraint) 
 		return outOfScope(effortCheck, effortMethod)
 	}
 	rd = append(rd, effortField)
+	// No member at all is a caller that predates it: the rule does not apply,
+	// so a released tool is not asked about something it never sends.
+	if isJSONNull(raw) {
+		return outOfScope(effortCheck, effortMethod)
+	}
 	var e agentEffort
-	if isJSONNull(raw) || json.Unmarshal(raw, &e) != nil ||
+	if json.Unmarshal(raw, &e) != nil ||
 		e.Searched == nil || e.OptionsListed == nil || e.RecommendedBought == nil {
 		return missingField(effortCheck, effortMethod, effortField)
 	}
