@@ -19,7 +19,7 @@ A set has an integer version `release_set`, its `components`, and `packs`.
 |---|---|
 | `capsule-cli` | capsule-cli's release (`vX.Y.Z`): in sets 1 to 5 the neutral core, from set 6 the presentation and result plugins (the core is the `capsule-evidence-capsulectl` entry, see below); no entry in a company release set (below) |
 | `capsulectl` | the release this repository builds (`capsulectl/vX.Y.Z`) with the plugins, and the assets it ships (capsulectl, the book and deal plugins, from v0.1.15 the `capsulectl-actionstate` rules-check launcher, the engine, the skill and module archives), each with its sha256: the one release a product installs. The presentation plugin (`capsulectl presentation`) is not in it: a product that builds pages takes it from the set's `capsule-cli` release, by that entry's digest. In a company release set, see below |
-| `capsule-engine` | the capsule-engine Go module the release's engine binaries are built from |
+| `capsule-engine` | the capsule-engine Go module the release's engine binaries are built from. A company set from set 13 also states `engine_version` (below) |
 | `capsule-viewer-go`, `capsule-viewer-ts` | the capsule-viewer Go module and the TypeScript page runtime |
 | `capsule-emit-go`, `capsule-evidence-go` (from set 5), `checkpointed-local-log-go` | the Go modules the products link |
 | `gate` | the agent-action-capsule Go module that holds the one Result gate (`evidenceresult`), as a commit on its `main` |
@@ -45,6 +45,19 @@ A set must carry what each check needs, so a manifest cannot pass by leaving one
 exact `go_module` and `go_version`; `capsule-cli`, `capsulectl` and `capsule-evidence-capsulectl` are `release: true`; in a set without `capsule-evidence-capsulectl` (sets 1 to 5) `capsule-cli` and `capsulectl` carry one version number, in a set with it each has its own (evidencebook#1950, Steven's ruling u1669) and the core pin below is the check; an asset two entries both list has one digest; `capsulectl` lists the core (sets 1 to 5), book, deal and engine binaries (and, from v0.1.15, the `capsulectl-actionstate` launcher) for
 linux-amd64, linux-arm64 and darwin-arm64, and `capsule-cli` lists the presentation plugin's for the same; `capsule-viewer-ts` names its npm package and the page script's digest
 (`dist/history-view.iife.js`). The committed manifest never has a `resolved` member; only a resolution writes one.
+
+`capsule-engine.engine_version` is the version of `github.com/action-state-group/actionstate/engine/go` that the release's
+binaries are built with (actionstate#3698). `go_version` stays the old repository's tag, and the release's own version does
+not say which engine was built: v0.47.0 built v0.46.0. A company set states it from set 13; no other entry carries it.
+
+- `release_set_cut.py` writes it from the `engine/go` pin of `plugin/go/go.mod` at the release commit. It refuses when
+  `engine/go` at that commit differs from the tag `engine/go/<pin>` in any file but its `CHANGELOG.md`: release the engine,
+  move the pin and cut the release again.
+- `manifest --online` requires every released binary that links the engine (capsule-engine and the actionstate, book and deal
+  plugins, on every platform) to link exactly that version, and each of this machine's own binaries to print the version
+  stated for it with `--version` (the engine's for capsule-engine, the release's for a plugin). A download whose sha256 is
+  not the set's is never run.
+- `artifacts` requires the same engine of what is installed; a component's build may link a newer one.
 
 The set's **digest** is the sha256 of its canonical JSON (sorted keys, no spacing, without `resolved`), the same for the file in
 the repository, the copy a release carries and a resolved copy.
