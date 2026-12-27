@@ -1215,7 +1215,9 @@ class RuleStatementOnClaims(unittest.TestCase):
             for c in doc["claims"]:
                 del c["x-rule-statement"]
             self.assertEqual(json.dumps(doc, sort_keys=True), json.dumps(plain[day], sort_keys=True))
-        self.assertEqual(json.dumps(self.docs("   "), sort_keys=True), json.dumps(plain, sort_keys=True))
+        # blank, or not a string (YAML reads `description: yes` as a boolean): built as before, with no statement
+        for value in ("   ", True, 5):
+            self.assertEqual(json.dumps(self.docs(value), sort_keys=True), json.dumps(plain, sort_keys=True), value)
 
 
 class ContractRef(unittest.TestCase):

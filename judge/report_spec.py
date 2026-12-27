@@ -1188,7 +1188,8 @@ def build_documents(spec, rows_by_name, generated_at):
     # evidence contract has as the requirement's `statement`. A claim with no description carries none.
     # The two spec versions result_v0.legacy_ungranted names keep their old Results byte for byte (#798).
     statements = {} if legacy_ungranted(cref) else {
-        c["id"]: text for c in spec["claims"] if (text := " ".join((c.get("description") or "").split()))}
+        c["id"]: " ".join(c["description"].split()) for c in spec["claims"]
+        if isinstance(c.get("description"), str) and c["description"].strip()}
 
     # The FIRST listed source decides which groups exist at all (desk-review
     # finding: undocumented) -- a claim/metric over a later source only ever
