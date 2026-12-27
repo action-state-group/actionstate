@@ -181,7 +181,7 @@ func (s *dealSession) setCheckItemRef(ctx context.Context, dealID string, input 
 	if err != nil || !ok {
 		return err
 	}
-	refs, err := s.itemRefs(ctx)
+	stores, err := s.profileStores(ctx)
 	if err != nil {
 		return err
 	}
@@ -189,13 +189,24 @@ func (s *dealSession) setCheckItemRef(ctx context.Context, dealID string, input 
 	if err != nil {
 		return err
 	}
+	// Every store's deals with a reference, and the store each is in.
+	refs, in := map[string]string{}, map[string]*dealSession{}
+	for _, st := range stores {
+		more, err := st.itemRefs(ctx)
+		if err != nil {
+			return err
+		}
+		for deal, item := range more {
+			refs[deal], in[deal] = item, st
+		}
+	}
 	// The deals of the same item whose acceptance still holds it.
 	holding := map[string]bool{}
 	for deal, item := range refs {
 		if item != ref || deal == dealID || chain[deal] {
 			continue
 		}
-		freed, err := s.itemRefFreed(ctx, deal)
+		freed, err := in[deal].itemRefFreed(ctx, deal)
 		if err != nil {
 			return err
 		}
@@ -226,7 +237,7 @@ func (s *dealSession) setCheckItemRef(ctx context.Context, dealID string, input 
 	// anything is done on it and after its acts leave the history: it is
 	// given as an act.
 	for _, deal := range slices.Sorted(maps.Keys(holding)) {
-		record, err := s.acceptedCommitRecord(ctx, deal)
+		record, err := in[deal].acceptedCommitRecord(ctx, deal)
 		if err != nil {
 			return err
 		}

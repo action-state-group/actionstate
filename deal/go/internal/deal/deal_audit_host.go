@@ -589,7 +589,24 @@ const dealReconcileDeprecation = "warning: `deal reconcile` is now `deal audit-h
 // allCoverSteps reads every deal in the store and returns the steps that can
 // account for an executed action: an x-deal-v0 deal verified as `deal report`
 // verifies it, an x-deal-v1 deal's local events as stored.
-func (s *dealSession) allCoverSteps(ctx context.Context) (_ []*dealCoverStep, err error) {
+func (s *dealSession) allCoverSteps(ctx context.Context) ([]*dealCoverStep, error) {
+	stores, err := s.profileStores(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []*dealCoverStep
+	for _, st := range stores {
+		steps, err := st.storeCoverSteps(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, steps...)
+	}
+	return out, nil
+}
+
+// storeCoverSteps is allCoverSteps of one store.
+func (s *dealSession) storeCoverSteps(ctx context.Context) (_ []*dealCoverStep, err error) {
 	ids, err := s.index.dealIDs(ctx)
 	if err != nil {
 		return nil, err

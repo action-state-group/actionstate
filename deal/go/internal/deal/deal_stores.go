@@ -18,6 +18,10 @@ func (s *dealSession) operator() string { return s.p.Name }
 // storeDir is the directory of the store's database and record key files.
 func (s *dealSession) storeDir() string { return filepath.Dir(s.p.Connection.Database) }
 
+// signingKey reads the key that signs the store's records, where it is read
+// again after the session opened (s.key is the one it opened with).
+func (s *dealSession) signingKey() (ed25519.PrivateKey, error) { return cli.PrivateKey(s.p.Signing) }
+
 // hasCheckpointKey is whether the store has a key to sign its checkpoints.
 func (s *dealSession) hasCheckpointKey() bool { return s.p.Checkpoint.Signing != (cli.Secret{}) }
 

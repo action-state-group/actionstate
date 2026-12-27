@@ -122,18 +122,34 @@ func dealListCommand() *cobra.Command {
 			return err
 		}
 		defer func() { err = errors.Join(err, s.close()) }()
-		logs, err := s.dealLogs(c.Context())
-		if err != nil {
-			return err
-		}
 		asJSON, _ := c.Flags().GetBool("json")
 		var in *dealListBounds
 		if ranged {
 			in = &bounds
 		}
-		v1, err := s.v1Listings(c.Context(), p, in, asJSON)
+		stores, err := s.profileStores(c.Context())
 		if err != nil {
 			return err
+		}
+		logs, err := stores[0].dealLogs(c.Context())
+		if err != nil {
+			return err
+		}
+		v1, err := stores[0].v1Listings(c.Context(), p, in, asJSON)
+		if err != nil {
+			return err
+		}
+		for _, st := range stores[1:] {
+			more, err := st.dealLogs(c.Context())
+			if err != nil {
+				return err
+			}
+			logs = append(logs, more...)
+			moreV1, err := st.v1Listings(c.Context(), p, in, asJSON)
+			if err != nil {
+				return err
+			}
+			v1 = append(v1, moreV1...)
 		}
 		var list []dealListing
 		if ranged {

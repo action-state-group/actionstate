@@ -440,34 +440,40 @@ func dealDeadlinesCommand() *cobra.Command {
 			return err
 		}
 		defer func() { err = errors.Join(err, s.close()) }()
-		ids := []string{dealID}
-		if dealID == "" {
-			if ids, err = s.dealIDs(ctx); err != nil {
-				return err
-			}
+		stores, err := s.profileStores(ctx)
+		if err != nil {
+			return err
 		}
 		now := cli.Clock()
 		list := []dealDeadline{}
 		items := map[string]string{}
 		deals := []dealOpenListing{}
-		for _, id := range ids {
-			if saleIDPattern.MatchString(id) {
-				continue // a sale's log is not a deal: its threads are
-			}
-			events, err := s.loadOther(ctx, id)
-			if err != nil {
-				return err
-			}
-			for _, d := range dealDeadlines(events, now, remind) {
-				if all || d.Status == "open" || d.Status == "carried_at_close" {
-					list = append(list, d)
+		for _, st := range stores {
+			ids := []string{dealID}
+			if dealID == "" {
+				if ids, err = st.dealIDs(ctx); err != nil {
+					return err
 				}
 			}
-			if st, err := foldDeal(events); err == nil {
-				items[id] = shortTitle(st.terms.Item)
-			}
-			if l := openDealListing(events, now); l != nil {
-				deals = append(deals, *l)
+			for _, id := range ids {
+				if saleIDPattern.MatchString(id) {
+					continue // a sale's log is not a deal: its threads are
+				}
+				events, err := st.loadOther(ctx, id)
+				if err != nil {
+					return err
+				}
+				for _, d := range dealDeadlines(events, now, remind) {
+					if all || d.Status == "open" || d.Status == "carried_at_close" {
+						list = append(list, d)
+					}
+				}
+				if st, err := foldDeal(events); err == nil {
+					items[id] = shortTitle(st.terms.Item)
+				}
+				if l := openDealListing(events, now); l != nil {
+					deals = append(deals, *l)
+				}
 			}
 		}
 		slices.SortStableFunc(list, func(a, b dealDeadline) int { return strings.Compare(a.date(), b.date()) })

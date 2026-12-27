@@ -1507,7 +1507,6 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 	var acts []act
 	// An act whose event or time cannot be read is missing from the history.
 	unread, v1Incomplete := false, false
-	since := cli.Clock().Add(-cli.RulesHistoryDays * 24 * time.Hour)
 	for _, store := range stores {
 		readers[store] = &v0Readers{s: store}
 		// In the order the acts were indexed: the sort below is stable, so it
@@ -1531,9 +1530,6 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 				unread = true
 				continue
 			}
-			if at.Before(since) {
-				continue
-			}
 			acts = append(acts, act{store, deal, id, at, false})
 		}
 		// An x-deal-v1 deal's acts are its local act events (xdealv1-write-path
@@ -1546,12 +1542,12 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 		}
 		v1Incomplete = v1Incomplete || incomplete
 		for _, va := range v1Acts {
-			if va.at.Before(since) {
-				continue
-			}
 			acts = append(acts, act{store, va.deal, va.id, va.at, true})
 		}
 	}
+	// Taken once the reads are done, so that no act ages out between them.
+	since := cli.Clock().Add(-cli.RulesHistoryDays * 24 * time.Hour)
+	acts = slices.DeleteFunc(acts, func(a act) bool { return a.at.Before(since) })
 	sort.SliceStable(acts, func(i, j int) bool { return acts[i].at.After(acts[j].at) })
 	scope := &dealRulesHistory{Days: cli.RulesHistoryDays, Complete: !v1Incomplete && !unread, Since: since}
 	if len(acts) > rulesHistoryMax {

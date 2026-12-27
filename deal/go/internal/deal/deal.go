@@ -990,7 +990,7 @@ func (s *dealSession) milestone(ctx context.Context) (map[string]any, error) {
 	if s.v1 {
 		return map[string]any{"state": "not_configured"}, nil
 	}
-	if s.p.Checkpoint.Signing == (cli.Secret{}) {
+	if !s.hasCheckpointKey() {
 		return map[string]any{"state": "not_configured"}, nil
 	}
 	size, err := s.cutMilestone(ctx)

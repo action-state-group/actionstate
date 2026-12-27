@@ -74,7 +74,7 @@ const producerKeyExtension = "producer-key/v1"
 // (the draft has no "none" mode; cli/bundle.go), and it is checked as a
 // reader checks it before it is returned.
 func (s *dealSession) v1WithheldBundle(ctx context.Context, p cli.Profile, logID string, at dealprofile.Checkpoint) ([]byte, error) {
-	key, err := cli.PrivateKey(p.Signing)
+	key, err := s.signingKey()
 	if err != nil || key == nil {
 		return nil, cli.InputError("--withheld declares your profile's signing key as the bundle's producer key, so a countersignature by it is shown as your own, and this profile has none")
 	}
