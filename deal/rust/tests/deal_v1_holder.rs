@@ -1902,7 +1902,17 @@ fn words_under_a_current_form_checkpoint_verify() {
             decoded.cadence_seconds,
         )
         .unwrap();
-        assert_ne!(current, old);
+        let legacy = cll::checkpoint::checkpoint_to_cose_legacy(
+            &record,
+            &key,
+            &decoded.new_peak_hashes,
+            chained.then_some(&decoded.prev_peak_hashes[..]),
+            decoded.consistency_proof.as_ref(),
+            decoded.cadence_seconds,
+        )
+        .unwrap();
+        // The same key and claims: only the form differs.
+        assert_ne!(current, legacy);
         checkpoint["statement"] = json!(base64.encode(current));
         checkpoint["key_id"] = json!(pinned);
     }
