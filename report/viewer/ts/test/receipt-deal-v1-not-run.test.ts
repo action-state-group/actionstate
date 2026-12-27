@@ -62,8 +62,9 @@ const text = (e: Element | null): string =>
 
 function saysNothingUnchecked(root: Element): void {
   const badge = text(root.querySelector('[data-badge-name="signed"]'));
-  expect(badge).toContain("Agreement signatures not checked here");
+  expect(badge).toMatch(/Agreement signatures.*not checked here/u);
   expect(badge).not.toContain("Both sides signed");
+  expect(badge.match(/not checked here/gu)).toHaveLength(1);
   const closing = text(root.querySelector('[data-surface="closing"]'));
   expect(closing).not.toContain("agreement both sides signed");
   const page = text(root);

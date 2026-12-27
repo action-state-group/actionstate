@@ -170,7 +170,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -534,7 +534,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -604,7 +604,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-muted",
@@ -616,7 +616,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -1601,7 +1601,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -1621,7 +1621,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -2341,7 +2341,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2949,7 +2949,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -3031,7 +3031,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -3882,7 +3882,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -3902,7 +3902,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -4578,7 +4578,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -5186,7 +5186,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -5268,7 +5268,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -6119,7 +6119,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -6139,7 +6139,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -6815,7 +6815,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7051,7 +7051,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -7184,7 +7184,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -7469,7 +7469,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -8041,7 +8041,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -8343,7 +8343,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8471,7 +8471,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8608,7 +8608,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -8893,7 +8893,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -9363,7 +9363,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -9657,7 +9657,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9789,7 +9789,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -9926,7 +9926,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -10211,7 +10211,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -10681,7 +10681,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -10975,7 +10975,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11119,7 +11119,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11256,7 +11256,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -11541,7 +11541,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -12247,7 +12247,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -12267,7 +12267,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -12816,7 +12816,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12964,7 +12964,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13101,7 +13101,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -13386,7 +13386,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -14092,7 +14092,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -14112,7 +14112,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -14661,7 +14661,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14809,7 +14809,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -14946,7 +14946,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -15231,7 +15231,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -15937,7 +15937,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -15957,7 +15957,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -16506,7 +16506,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16739,7 +16739,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -17052,7 +17052,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -17122,7 +17122,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-muted",
@@ -17134,7 +17134,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -17732,7 +17732,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -18130,7 +18130,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18730,7 +18730,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -18812,7 +18812,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -19308,7 +19308,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -19690,7 +19690,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20290,7 +20290,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -20372,7 +20372,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -20868,7 +20868,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -21250,7 +21250,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21568,7 +21568,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -21881,7 +21881,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -21951,7 +21951,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-muted",
@@ -21963,7 +21963,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -22569,7 +22569,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -22967,7 +22967,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23567,7 +23567,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -23649,7 +23649,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -24145,7 +24145,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -24527,7 +24527,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25127,7 +25127,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -25209,7 +25209,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -25705,7 +25705,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -26087,7 +26087,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26393,7 +26393,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -26706,7 +26706,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -26776,7 +26776,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-muted",
@@ -26788,7 +26788,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -27386,7 +27386,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -27784,7 +27784,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28384,7 +28384,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -28466,7 +28466,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -28962,7 +28962,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -29344,7 +29344,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29944,7 +29944,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -30026,7 +30026,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -30522,7 +30522,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -30904,7 +30904,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31202,7 +31202,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -31515,7 +31515,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -31585,7 +31585,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-muted",
@@ -31597,7 +31597,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -32257,7 +32257,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -32277,7 +32277,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -32718,7 +32718,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33318,7 +33318,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -33400,7 +33400,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -33954,7 +33954,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -33974,7 +33974,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -34395,7 +34395,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34995,7 +34995,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -35077,7 +35077,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -35631,7 +35631,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -35651,7 +35651,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -36072,7 +36072,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36715,7 +36715,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -36797,7 +36797,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -37527,7 +37527,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -37547,7 +37547,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -38110,7 +38110,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38722,7 +38722,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -38804,7 +38804,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -39463,7 +39463,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -39483,7 +39483,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -40022,7 +40022,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40634,7 +40634,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -40716,7 +40716,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -41375,7 +41375,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -41395,7 +41395,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -41934,7 +41934,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42130,8 +42130,8 @@
     "text": "9d78ea9e…c574"
    },
    {
-    "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld",
-    "text": "This copy does not work out where each term stands. The steps show what each side recorded."
+    "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld.one_side.buyer",
+    "text": "This copy does not work out where each term stands. The steps show what the buyer recorded."
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -42154,7 +42154,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42291,7 +42291,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -42576,7 +42576,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -43119,7 +43119,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -43139,7 +43139,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -43413,7 +43413,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43536,8 +43536,8 @@
     "text": "9d78ea9e…c574"
    },
    {
-    "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld",
-    "text": "This copy does not work out where each term stands. The steps show what each side recorded."
+    "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld.one_side.buyer",
+    "text": "This copy does not work out where each term stands. The steps show what the buyer recorded."
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -43560,7 +43560,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -43697,7 +43697,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -43982,7 +43982,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -44525,7 +44525,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -44545,7 +44545,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -44819,7 +44819,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44942,8 +44942,8 @@
     "text": "9d78ea9e…c574"
    },
    {
-    "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld",
-    "text": "This copy does not work out where each term stands. The steps show what each side recorded."
+    "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld.one_side.buyer",
+    "text": "This copy does not work out where each term stands. The steps show what the buyer recorded."
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -44966,7 +44966,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45103,7 +45103,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -45388,7 +45388,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -45931,7 +45931,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -45951,7 +45951,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -46225,7 +46225,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46372,7 +46372,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -46509,7 +46509,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -46794,7 +46794,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -47384,7 +47384,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -47404,7 +47404,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -47721,7 +47721,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47864,7 +47864,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -48001,7 +48001,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -48286,7 +48286,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -48876,7 +48876,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -48896,7 +48896,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -49213,7 +49213,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49356,7 +49356,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -49493,7 +49493,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -49778,7 +49778,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -50368,7 +50368,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -50388,7 +50388,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -50705,7 +50705,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51271,7 +51271,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -51353,7 +51353,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -52083,7 +52083,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -52103,7 +52103,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -52654,7 +52654,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53266,7 +53266,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -53348,7 +53348,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -54007,7 +54007,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -54027,7 +54027,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -54554,7 +54554,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55166,7 +55166,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -55248,7 +55248,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -55907,7 +55907,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -55927,7 +55927,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -56454,7 +56454,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57097,7 +57097,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -57179,7 +57179,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -57909,7 +57909,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -57929,7 +57929,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -58480,7 +58480,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59092,7 +59092,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -59174,7 +59174,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -59833,7 +59833,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -59853,7 +59853,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -60380,7 +60380,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60992,7 +60992,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -61074,7 +61074,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -61733,7 +61733,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -61753,7 +61753,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -62280,7 +62280,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62923,7 +62923,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -63005,7 +63005,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -63735,7 +63735,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -63755,7 +63755,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -64306,7 +64306,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64918,7 +64918,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -65000,7 +65000,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -65659,7 +65659,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -65679,7 +65679,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -66206,7 +66206,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66818,7 +66818,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -66900,7 +66900,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -67559,7 +67559,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -67579,7 +67579,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -68106,7 +68106,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68408,7 +68408,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -68721,7 +68721,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -68791,7 +68791,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-muted",
@@ -68803,7 +68803,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -69629,7 +69629,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -69649,7 +69649,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -70188,7 +70188,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70780,7 +70780,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -70862,7 +70862,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -71574,7 +71574,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -71594,7 +71594,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -72109,7 +72109,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72701,7 +72701,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -72783,7 +72783,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -73495,7 +73495,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -73515,7 +73515,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -74030,7 +74030,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74332,7 +74332,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -74645,7 +74645,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -74715,7 +74715,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-muted",
@@ -74727,7 +74727,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -75553,7 +75553,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -75573,7 +75573,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -76112,7 +76112,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76704,7 +76704,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -76786,7 +76786,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -77498,7 +77498,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -77518,7 +77518,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -78033,7 +78033,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78625,7 +78625,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -78707,7 +78707,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -79419,7 +79419,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -79439,7 +79439,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -79954,7 +79954,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80601,7 +80601,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -80683,7 +80683,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -81417,7 +81417,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -81437,7 +81437,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -81992,7 +81992,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82604,7 +82604,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -82686,7 +82686,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -83345,7 +83345,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -83365,7 +83365,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -83896,7 +83896,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84508,7 +84508,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -84590,7 +84590,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -85249,7 +85249,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -85269,7 +85269,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -85800,7 +85800,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86052,7 +86052,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -86185,7 +86185,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -86501,7 +86501,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -87091,7 +87091,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -87111,7 +87111,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -87499,7 +87499,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87690,7 +87690,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87823,7 +87823,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -88139,7 +88139,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -88729,7 +88729,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -88749,7 +88749,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -89137,7 +89137,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89328,7 +89328,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89461,7 +89461,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -89777,7 +89777,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -90367,7 +90367,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -90387,7 +90387,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -90775,7 +90775,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90958,7 +90958,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -91091,7 +91091,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -91407,7 +91407,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -91989,7 +91989,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -92009,7 +92009,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -92397,7 +92397,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92580,7 +92580,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92713,7 +92713,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -93029,7 +93029,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -93611,7 +93611,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -93631,7 +93631,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -94019,7 +94019,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94202,7 +94202,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94335,7 +94335,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -94651,7 +94651,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -95233,7 +95233,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -95253,7 +95253,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -95641,7 +95641,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95831,7 +95831,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -95964,7 +95964,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -96280,7 +96280,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -96970,7 +96970,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -96990,7 +96990,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -97417,7 +97417,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97611,7 +97611,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97744,7 +97744,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -98060,7 +98060,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -98750,7 +98750,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -98770,7 +98770,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -99197,7 +99197,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99391,7 +99391,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99524,7 +99524,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -99840,7 +99840,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -100530,7 +100530,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -100550,7 +100550,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -100977,7 +100977,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101187,7 +101187,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101320,7 +101320,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -101636,7 +101636,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -102550,7 +102550,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -102570,7 +102570,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -103213,7 +103213,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103419,7 +103419,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103552,7 +103552,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -103868,7 +103868,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -104782,7 +104782,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -104802,7 +104802,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -105445,7 +105445,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105651,7 +105651,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Agreement signatures not checked here"
+    "text": "Agreement signatures"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105784,7 +105784,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--not_checked",
@@ -106100,7 +106100,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -107014,7 +107014,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -107034,7 +107034,7 @@
    },
    {
     "at": ".td-note data-rung-note=",
-    "text": "1 of 1 cited records are in this bundle"
+    "text": "1 of 1 are in this file"
    },
    {
     "at": ".td-proves",
@@ -107677,7 +107677,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107922,7 +107922,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -108286,7 +108286,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -108356,7 +108356,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "The seller's half of the agreement matches yours"
    },
    {
     "at": ".cv-muted",
@@ -108368,7 +108368,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -108966,7 +108966,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -109372,7 +109372,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -110023,7 +110023,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -110105,7 +110105,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -110601,7 +110601,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -110991,7 +110991,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111642,7 +111642,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -111724,7 +111724,7 @@
    },
    {
     "at": "data-opens-rung=9",
-    "text": "References · the other side"
+    "text": "Records these records point to"
    },
    {
     "at": ".cv-rcpt-mark",
@@ -112220,7 +112220,7 @@
    },
    {
     "at": ".td-t",
-    "text": "References · the other sidecited records"
+    "text": "Records these records point tocited records"
    },
    {
     "at": ".td-pill np data-status=NOT_PRESENT",
@@ -112610,7 +112610,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 028c3103… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

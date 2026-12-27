@@ -6422,7 +6422,8 @@
     // Where the steps show a ruling, the line says that one is shown and what is not (#2822).
     if (model.rows_state === "withheld") {
       var ruled = seq(model.sealed_steps).some(function (s) { var r = vof(s.ruling); return r !== null && !!r.row && r.value !== null; });
-      return { mood: null, line: ruled ? "withheld.ruled" : "withheld" };
+      var side = oneSide(model) && (model.role === "buyer" || model.role === "seller") ? ".one_side." + model.role : "";
+      return { mood: null, line: ruled ? "withheld.ruled" : "withheld" + side };
     }
     // A payment the copy records as failed: no "Nothing is due yet" over it; the line says what the record shows.
     if (paymentFailed(model)) return { mood: null, line: "payment_failed" };
@@ -7856,7 +7857,7 @@
     // The verifier's pass is its report, not a check this page ran (§3, #581): "reported, not checked here".
     var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
     var out = [];
-    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.counterparty_half_page === "checkpoint_not_checked" && this.halfState(model) === "not_checked" ? w("deal.row.counterparty_half.checkpoint_not_checked") : model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half." + (this.halfState(model) === "not_checked" ? "unchecked.named" : "named"), { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half" + (this.halfState(model) === "not_checked" ? ".unchecked" : "")), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
+    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.counterparty_half_page === "checkpoint_not_checked" && this.halfState(model) === "not_checked" ? w("deal.row.counterparty_half.checkpoint_not_checked") : model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half." + (this.halfState(model) === "not_checked" ? "unchecked.named" : oneSide(model) ? "one_side.named" : "named"), { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half" + (this.halfState(model) === "not_checked" ? ".unchecked" : oneSide(model) && this.ownPage(model) && model.role !== null ? ".one_side" : "")), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
     // A shop that signed nothing (the record says it keeps no signed records): the row is "Signed by your agent only" (Sherlock a6a31c3c).
     // It is checked only when this page's own check of the agent's signatures passed, "not checked here" when it did not run, and
     // the row below stays "Both sides signed" and failed where the half or the signatures failed. It has no badge: it is never counted
@@ -8609,14 +8610,18 @@
     if (c.badge !== "signed") return "deal.badge." + c.badge;
     return "deal.badge.signed" + (c.state === "passed" ? ".passed" : c.state === "not_checked" ? ".not_checked" : "");
   }
+  // The file holds records of one side only (#3754).
+  function oneSide(model) {
+    var steps = model.sealed_steps;
+    return Array.isArray(steps) && steps.length > 0 && !steps.some(function (s) { return vof(s.book) === "other"; });
+  }
   P.closing = function (model, list, verdict) {
     var key = this.closingKey(model, list, verdict);
     // Where this page checked the other side's signed agreement, the footer says the copy holds it, and does not say it
     // cannot tell whether the other side signed (#3754, Sherlock's words).
     var half = this.halfState(model);
     // A file holding one side's records never speaks of "both books'" records (#3754).
-    var steps = model.sealed_steps;
-    if (Array.isArray(steps) && steps.length && !steps.some(function (s) { return vof(s.book) === "other"; }) && own(WORDS, key + ".one_side")) key += ".one_side";
+    if (oneSide(model) && own(WORDS, key + ".one_side")) key += ".one_side";
     if (half === "passed" && own(WORDS, key + ".both")) key += ".both";
     // A copy that holds an agreement whose signatures were not checked says so (#3754).
     else if (half === "not_checked" && model.agreement && own(WORDS, key + ".unchecked_sides")) key += ".unchecked_sides";
