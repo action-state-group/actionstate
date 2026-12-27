@@ -120,10 +120,14 @@ type disputeCase struct {
 	exts  map[string]json.RawMessage
 }
 
-func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]any)) []byte {
+// pays, when set, changes the settlement member of the deal's payment legs.
+func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]any), pays ...func(map[string]any)) []byte {
 	t.Helper()
 	ctx := context.Background()
 	d := newBundleDeal(t)
+	if len(pays) > 0 {
+		d = newBundleDealPaying(t, nil, nil, pays[0])
+	}
 	r, book, err := d.buyer.status.ReportWithBook(ctx, d.buyerLog, copyAt(d.at, dealprofile.AudienceKeep))
 	require.NoError(t, err)
 	agreement, err := VerifyBook(book.Agreement)
@@ -376,6 +380,7 @@ func TestDisputeCopyRefusals(t *testing.T) {
 		name  string
 		edit  func(*disputeCase)
 		after func(map[string]any)
+		pays  func(map[string]any)
 		want  string
 	}{
 		{name: "the card issuer reads it"},
@@ -432,6 +437,14 @@ func TestDisputeCopyRefusals(t *testing.T) {
 			top["completeness"].(map[string]any)["closure_depth"] = json.Number("2.0")
 		}, want: "a float"},
 		{name: "the payment leg is disclosed", edit: payerLeg},
+		{name: "a routing fee on the leg", edit: payerLeg, pays: func(m map[string]any) {
+			if m["leg"] == "payer_observed" {
+				m["routing_fee"] = m["amount"]
+			}
+		}},
+		{name: "a merchant order on the legs", edit: payerLeg, pays: func(m map[string]any) {
+			m["payment_ref"] = map[string]any{"type": MerchantOrderType, "value": "order-0001", "origin": "https://shop.example"}
+		}},
 		{name: "a settlement in the yes's Capsule", after: func(top map[string]any) {
 			d := section(top)["disclosure"].(ReportDisclosure)
 			d.Capsule = []byte(strings.Replace(string(d.Capsule), "{", `{"settlement":{"leg":"terms","sealer_role":"payer","version":"0"},`, 1))
@@ -462,7 +475,11 @@ func TestDisputeCopyRefusals(t *testing.T) {
 	}
 	var written []vcase
 	for _, c := range cases {
-		file := disputeCopy(t, c.edit, c.after)
+		var pays []func(map[string]any)
+		if c.pays != nil {
+			pays = append(pays, c.pays)
+		}
+		file := disputeCopy(t, c.edit, c.after, pays...)
 		written = append(written, vcase{c.name, file, c.want})
 		_, err := VerifyDisputeCopy(file, disputeDefinition(t))
 		if c.want == "" {
