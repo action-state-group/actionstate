@@ -2011,14 +2011,21 @@ card statement (§13) travel beside it as beside any card.
 - **That the list is every store is the holder's statement.** No verifier can show that a holder
   has no other store, so no property says it, and a page does not say it as checked.
 - A verifier or page shows the card's time, and with any count what it covers. Where the holder is
-  a buyer:
+  a buyer, for `this_store`:
 
-  > Counts only this buyer's deals with you.
+  > Counts the deals in the one store this buyer showed you. The buyer may keep others.
 
-  for `this_store`, and for `all_stores`, with `1 + len(stores)` for `{n}`:
+  for `all_stores` with an empty `stores`:
+
+  > Counts this buyer's deals in 1 store. The buyer says it has no other. Nobody can check that.
+
+  and for `all_stores` with one entry or more, where `{n}` is `1 + len(stores)`, so 2 or more and
+  always "stores":
 
   > Counts this buyer's deals in {n} stores that the buyer listed. Nobody can check that the list
   > is complete.
+
+  For a seller's card a page shows the value of `covers` as it is until words for it exist.
 - For an `all_stores` card, a verifier or page does not say that a dispute's answer or a ruling's
   state is as of the card's one time, as §16 and §17 have it for one store. It says that the counts
   join readings of the holder's stores taken up to an hour before the card's time, and that a state
