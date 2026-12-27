@@ -13,14 +13,17 @@ const BUNDLE = read(`${NAME}.bundle.json`);
 const BILLED = "[data-rest]";
 const REFUND = "[data-not-refundable]";
 
-async function lines(edit = () => {}) {
+async function lines(editTerms = () => {}, editRecords = () => {}) {
   // Edited before the stand-in, which reads the disclosures from this copy; the report given says they match.
   const bundle = structuredClone(BUNDLE);
-  edit(bundle);
+  editTerms(bundle);
   const checked = standInContext(bundle, { verify: read(`${NAME}.verify.json`) });
+  // A record is edited after it: an edit before would break its id.
+  const records = structuredClone(bundle);
+  editRecords(records);
   const lib = loadScript("unilateral");
   const module = lib.registered[0];
-  const context = { ...checked, bundle };
+  const context = { ...checked, bundle: records };
   expect(await module.canRender(context)).toBe(true);
   const host = renderInto(lib, module, await module.buildModel(context), "L2");
   return [BILLED, REFUND].map((s) => host.L0.querySelector(s) !== null);
@@ -44,6 +47,6 @@ describe("what a Mesh payer's receipt says of the rest", () => {
   });
 
   it("says neither where the whole price was billed", async () => {
-    expect(await lines((b) => (finalBlock(b).amount_msat = 1000000))).toEqual([false, false]);
+    expect(await lines(undefined, (b) => (finalBlock(b).amount_msat = 1000000))).toEqual([false, false]);
   });
 });
