@@ -50,7 +50,13 @@ func TestOutsideWordRecords(t *testing.T) {
 		{Name: "a bank's email", Record: record(nil), Valid: true},
 		{Name: "a mandate has no row", Record: record(without("row")), Valid: true},
 		{Name: "an API answer is the holder's record", Record: record(func(_, b map[string]any) { b["basis"], b["checked"] = "api", "holder_record_only" }), Valid: true},
-		{Name: "an API answer read as signed", Record: record(with("basis", "api")), Stage: StageRecord},
+		{Name: "an API answer read as signed by them", Record: record(func(_, b map[string]any) { b["basis"], b["checked"] = "api", "signed_by_them" }), Stage: StageRecord},
+		{Name: "a signed object, signed by them", Record: record(func(_, b map[string]any) { b["basis"], b["checked"] = "signed", "signed_by_them" }), Valid: true},
+		{Name: "a signed object on the holder's record only", Record: record(func(_, b map[string]any) { b["basis"], b["checked"] = "signed", "holder_record_only" }), Valid: true},
+		{Name: "an email on the holder's record only", Record: record(with("checked", "holder_record_only")), Valid: true},
+		{Name: "an email read as signed by them", Record: record(with("checked", "signed_by_them")), Stage: StageRecord},
+		{Name: "a signed object read as a sender's signature", Record: record(with("basis", "signed")), Stage: StageRecord},
+		{Name: "an API answer read as a sender's signature", Record: record(with("basis", "api")), Stage: StageRecord},
 		{Name: "refs", Record: record(func(b, _ map[string]any) {
 			b["refs"] = []any{map[string]any{"rel": "about", "type": RecordRef, "digest_alg": DigestAlg, "digest": hex}}
 		}), Stage: StageRecord},
