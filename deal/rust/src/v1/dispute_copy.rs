@@ -2,7 +2,7 @@
 //! for one named decider, under the person's recorded yes. Nothing writes
 //! one yet; these are what a reader reads.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -282,6 +282,7 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
         )));
     }
     disclosures(&doc, &named, &r.deal_id).map_err(bad)?;
+    capsules(&doc, &r.deal_id).map_err(bad)?;
     payloads(doc["extensions"].get(PAYLOADS_EXTENSION), &named).map_err(bad)?;
     let readiness = r.readiness.as_ref().ok_or_else(|| bad("no readiness"))?;
     let row_set = check_readiness(readiness, yes, &first.digest, definition).map_err(bad)?;
@@ -313,6 +314,45 @@ fn shape(doc: &Value) -> Result<(), String> {
     schemas
         .validate(doc, index)
         .map_err(|e| format!("its shape: {e}"))
+}
+
+/// Each Capsule in records is its pair's, which the pair's verification reads,
+/// and the yes's header is of no other deal: the journal writes no
+/// subject_ref.
+fn capsules(doc: &Value, deal_id: &str) -> Result<(), String> {
+    let book = &doc["extensions"][PROFILE]["book"];
+    let pairs: BTreeMap<&str, &Value> = [&book["agreement"], &book["offer"]]
+        .into_iter()
+        .chain(
+            book["relied_on"]
+                .as_object()
+                .into_iter()
+                .flat_map(|m| m.values()),
+        )
+        .filter_map(|p| Some((p["record"]["capsule_id"].as_str()?, &p["record"])))
+        .collect();
+    for capsule in doc["records"].as_array().into_iter().flatten() {
+        let id = capsule["capsule_id"].as_str().unwrap_or_default();
+        // The bundle's Capsule is the pair's, with or without the two members
+        // the pair's signature adds.
+        let same = pairs.get(id).is_some_and(|pair| {
+            let mut unsigned = (*pair).clone();
+            if let Some(o) = unsigned.as_object_mut() {
+                o.remove("signature");
+                o.remove("key_id");
+            }
+            *pair == capsule || unsigned == *capsule
+        });
+        if !same {
+            return Err(format!(
+                "the Capsule {id} is not the one its record is carried with"
+            ));
+        }
+    }
+    match book["disclosure"]["header"].get("subject_ref") {
+        Some(s) if *s != *deal_id => Err("the yes is filed under another deal".into()),
+        _ => Ok(()),
+    }
 }
 
 /// The log's records are those the bundle discloses, and
@@ -497,7 +537,7 @@ mod tests {
             "../../../../testdata/deal-v1/dispute-copy/copies.json"
         ))
         .unwrap();
-        assert!(cases.len() >= 36);
+        assert!(cases.len() >= 38);
         for c in cases {
             let name = c["name"].as_str().unwrap();
             let bundle = serde_json::to_vec(&c["bundle"]).unwrap();
