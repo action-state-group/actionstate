@@ -3,6 +3,7 @@
 package xdealv1
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -58,6 +59,189 @@ type ReportBook struct {
 	Words         *ReportWords     `json:"words,omitempty"`
 	// Disclosure is the yes of a dispute copy, on that audience alone.
 	Disclosure *ReportDisclosure `json:"disclosure,omitempty"`
+	// Replacement is the records that show the report's replacement member,
+	// carried exactly when the report has one (actionstate#3809).
+	Replacement *ReportReplacementBook `json:"replacement,omitempty"`
+}
+
+// ReportReplacementBook is the signed records of a replacement: Offer the new
+// offer as its sent pair; Replaced, only when the other side proposed it, the
+// book pair of that side's agreement of this deal, the one replaces names
+// (an offer of the holder's names book.agreement); and Agreements, only when
+// replaced, the book pairs of both sides' agreements to the new offer.
+type ReportReplacementBook struct {
+	Offer      json.RawMessage   `json:"offer"`
+	Replaced   json.RawMessage   `json:"replaced,omitempty"`
+	Agreements []json.RawMessage `json:"agreements,omitempty"`
+}
+
+// HeldReplacement is a replacement offer as the holder holds it: its records,
+// and Closed when it was declined or cancelled.
+type HeldReplacement struct {
+	ReportReplacementBook
+	Closed bool
+}
+
+// replacementRead checks the records of a replacement against the deal's
+// agreement as the holder sealed it (first, ag), and returns the member they
+// show. Every party, link and time is read from a signed record.
+func replacementRead(first BookRead, ag AgreeBody, x ReportReplacementBook) (ReportReplacement, error) {
+	no := func(format string, args ...any) (ReportReplacement, error) {
+		return ReportReplacement{}, fmt.Errorf("replacement: "+format, args...)
+	}
+	if ag.CounterpartyKey.V == nil {
+		return no("the agreement names no other key, so no offer replaces it")
+	}
+	holder, other := first.KeyID, *ag.CounterpartyKey.V
+	if holder == other {
+		return no("the agreement's two parties are one key")
+	}
+	roles := map[string]string{holder: ag.Role, other: RoleBuyer}
+	if ag.Role == RoleBuyer {
+		roles[other] = RoleSeller
+	}
+	sent, err := VerifySent(x.Offer, nil)
+	if err != nil {
+		return no("the offer: %v", err)
+	}
+	of, ok := asPropose(sent.Record.Body)
+	if !ok || sent.Record.Block.RecordType != TypePropose || of.Replaces == nil {
+		return no("the offer is not a propose that replaces an agreement")
+	}
+	by, ok := roles[sent.KeyID]
+	if !ok {
+		return no("the offer is signed by no party of the agreement")
+	}
+	to := holder
+	if sent.KeyID == holder {
+		to = other
+	}
+	switch {
+	case sent.Record.Block.DealID == first.Record.Block.DealID:
+		return no("the offer is of the deal it would replace, not a new one")
+	case of.To.V == nil || *of.To.V != to:
+		return no("the offer is not addressed to the other side")
+	case of.Role != by:
+		return no("the offer's role is not the side of its signer")
+	}
+	target := first
+	switch {
+	case sent.KeyID == holder && x.Replaced != nil:
+		return no("an offer of the holder's names the holder's own agreement, so replaced is not carried")
+	case sent.KeyID == other:
+		if x.Replaced == nil {
+			return no("the other side's offer is read against its agreement, which is not carried")
+		}
+		if target, err = VerifyBook(x.Replaced); err != nil {
+			return no("replaced: %v", err)
+		}
+		theirs, ok := asAgree(target.Record.Body)
+		if !ok || theirs.Kind != KindAgreement || target.Seq != 1 || target.KeyID != other ||
+			target.Record.Block.DealID != first.Record.Block.DealID || !sameAgreedDeal(&theirs, &ag) {
+			return no("replaced is not the other side's agreement of this deal")
+		}
+	}
+	if of.Replaces.Digest != target.Digest {
+		return no("the offer replaces %s, not the proposer's agreement of this deal", of.Replaces.Digest)
+	}
+	m := ReportReplacement{State: ReplacementNotAgreed, Offer: sent.Digest, By: by, At: sent.Record.Block.At}
+	if x.Agreements == nil {
+		return m, nil
+	}
+	if len(x.Agreements) != 2 {
+		return no("a replacement is agreed by both sides' agreements, or carries none")
+	}
+	var books []BookRead
+	accepted := "" // the acceptor's agreement, which the offerer's names
+	for _, pair := range x.Agreements {
+		b, err := VerifyBook(pair)
+		if err != nil {
+			return no("a new agreement: %v", err)
+		}
+		a, ok := asAgree(b.Record.Body)
+		if !ok || a.Kind != KindAgreement || b.Seq != 1 {
+			return no("%s is not an agreement that opens a book", b.RecordID)
+		}
+		if a.Side == SideAcceptor {
+			accepted = b.RecordID
+		}
+		books = append(books, b)
+	}
+	sides := map[string]bool{}
+	for _, b := range books {
+		a, _ := asAgree(b.Record.Body)
+		if err := CheckAgreement(b.Record, sent.Record, accepted); err != nil {
+			return no("%s: %v", b.RecordID, err)
+		}
+		signer := sent.KeyID
+		if a.Side == SideAcceptor {
+			signer = to
+		}
+		if b.KeyID != signer {
+			return no("%s is not signed by the %s's party of this deal", b.RecordID, a.Side)
+		}
+		sides[a.Side] = true
+		m.Agreements = append(m.Agreements, b.RecordID)
+		if m.State != ReplacementReplaced || utcAfter(b.Record.Block.At, m.At) {
+			m.State, m.At = ReplacementReplaced, b.Record.Block.At
+		}
+	}
+	if !sides[SideOfferer] || !sides[SideAcceptor] {
+		return no("the two agreements are not the offerer's and the acceptor's")
+	}
+	slices.Sort(m.Agreements)
+	return m, nil
+}
+
+// replacementOf is the replacement a report states, and its records: the one
+// offer both sides agreed to; with none agreed, the one offer still open, else
+// the latest of the declined or cancelled ones. Two agreed, or two open, count
+// neither. An offer whose records do not check, or an open one with one
+// agreement, is read as not agreed or left out.
+func replacementOf(first BookRead, ag AgreeBody, held []HeldReplacement) (*ReportReplacement, *ReportReplacementBook) {
+	type one struct {
+		m ReportReplacement
+		b ReportReplacementBook
+	}
+	var agreed, open, closed []one
+	seen := map[string]bool{}
+	for _, h := range held {
+		b := h.ReportReplacementBook
+		if len(b.Agreements) != 2 {
+			b.Agreements = nil
+		}
+		m, err := replacementRead(first, ag, b)
+		if err != nil && b.Agreements != nil {
+			b.Agreements = nil
+			m, err = replacementRead(first, ag, b)
+		}
+		if err != nil || seen[m.Offer] {
+			continue
+		}
+		seen[m.Offer] = true
+		switch {
+		case m.State == ReplacementReplaced:
+			agreed = append(agreed, one{m, b})
+		case h.Closed:
+			closed = append(closed, one{m, b})
+		default:
+			open = append(open, one{m, b})
+		}
+	}
+	pick := func(o one) (*ReportReplacement, *ReportReplacementBook) { return &o.m, &o.b }
+	switch {
+	case len(agreed) == 1:
+		return pick(agreed[0])
+	case len(agreed) > 1 || len(open) > 1:
+		return nil, nil
+	case len(open) == 1:
+		return pick(open[0])
+	case len(closed) > 0:
+		return pick(slices.MaxFunc(closed, func(a, b one) int {
+			return cmp.Or(cmp.Compare(a.m.At, b.m.At), cmp.Compare(a.m.Offer, b.m.Offer))
+		}))
+	}
+	return nil, nil
 }
 
 // ReportWords is the member only a holder's stand-alone keep copy may carry
@@ -255,6 +439,16 @@ func reportWithBook(rb ReportBooks, c ReportCopy, pairs map[string][]byte, in fu
 			book.Offer = nil
 		}
 	}
+	// The new offer and agreements carry the new terms: only the two sides'
+	// own copies, which hold them already, carry them.
+	if len(rb.Replacements) > 0 && (c.Audience == dealprofile.AudienceKeep || c.Audience == dealprofile.AudienceCounterparty) {
+		first, err := VerifyBook(book.Agreement)
+		if err != nil {
+			return Report{}, ReportBook{}, err
+		}
+		ag, _ := asAgree(first.Record.Body) // the holder's own seq 1
+		r.Replacement, book.Replacement = replacementOf(first, ag, rb.Replacements)
+	}
 	if c.Full {
 		if c.Audience != dealprofile.AudienceAdjudicator {
 			return Report{}, ReportBook{}, fmt.Errorf("xdealv1: report: only an adjudicator's copy is full")
@@ -423,6 +617,22 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 	if x.Book.Words != nil {
 		if err := u.passes(verifyWords(*x.Book.Words, r.Audience, first.Record.Block.DealID, ag, first.Record.Block.At)); err != nil {
 			return bad("%v", err)
+		}
+	}
+	switch rep := x.Book.Replacement; {
+	case (rep == nil) != (r.Replacement == nil):
+		return bad("book.replacement is carried exactly when the report has a replacement")
+	case rep == nil:
+	case r.Audience != dealprofile.AudienceKeep && r.Audience != dealprofile.AudienceCounterparty:
+		return bad("only a keep or counterparty copy states a replacement, not a %s copy", r.Audience)
+	default:
+		m, err := replacementRead(first, ag, *rep)
+		if err != nil {
+			return bad("%v", err)
+		}
+		want := *r.Replacement
+		if m.State != want.State || m.Offer != want.Offer || m.By != want.By || m.At != want.At || !slices.Equal(m.Agreements, want.Agreements) {
+			return bad("the report's replacement is not what its records show")
 		}
 	}
 	var termNames map[string]Named // the terms', nil when the copy carries no offer

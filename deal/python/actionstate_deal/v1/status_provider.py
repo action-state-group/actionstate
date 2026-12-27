@@ -19,7 +19,7 @@ from typing import Any, Callable
 from agent_action_capsule.canonical import jcs
 
 from capsule_evidence_store.errors import BusyError, CorruptError
-from ..names import AUDIENCE_ADJUDICATOR
+from ..names import AUDIENCE_ADJUDICATOR, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP
 from .check import Record, StageError, check_agreement, digest, encode
 from .names import (KIND_AGREEMENT, KIND_CHALLENGE, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_DISPUTE, TYPE_PROPOSE, TYPE_RULING, TYPE_SETTLE,
                     TYPE_STATEMENT)
@@ -27,7 +27,7 @@ from .naming import (_branch_to as branch_to, _named_by_adjudicator, agreement_l
                      name_all_rulings, named_branch)
 from .payment import PaymentInput, _settlement_member, payment_check
 from .report import build_report_rows
-from .report_bundle import ReportBook
+from .report_bundle import ReportBook, replacement_of
 from .book_links import drop_unlinked, follows, not_counted_records
 from .sent import SENT_LOG_PREFIX, SETTLEMENT_MEMBER, _record_members, book_pair, payment_rows, unchecked_rows, verify_book, verify_sent
 from .status import _decisions_in, build_status
@@ -199,11 +199,16 @@ class StatusProvider:
     ``shelf`` is the shelf it serves. ``offer_pair(offer_digest)`` returns
     the offer's sent pair as the host sent or received it (the library keeps
     no sent Capsule); ``None``, or a ``None`` pair, leaves a payment row's
-    check not run."""
+    check not run. ``replacements(deal_id)`` returns the replacement offers
+    the host holds that name an agreement of that deal, each as ``(records,
+    closed)``: ``records`` as :attr:`.report_bundle.ReportBook.replacement`,
+    ``closed`` when declined or cancelled (actionstate#3809)."""
 
-    def __init__(self, shelf: Any = None, offer_pair: Callable[[str], bytes | None] | None = None) -> None:
+    def __init__(self, shelf: Any = None, offer_pair: Callable[[str], bytes | None] | None = None,
+                 replacements: Callable[[str], list] | None = None) -> None:
         self.shelf = shelf
         self.offer_pair = offer_pair
+        self.replacements = replacements
 
     # -- what a stamp asks ---------------------------------------------------------------
 
@@ -450,7 +455,8 @@ class StatusProvider:
         for _ in range(3):
             got = self._report_books(log_id, book_id, book, journal)
             if got is not None:
-                return _report_with_book(*got, copy, offer)
+                held = [] if self.replacements is None else self.replacements(rec.block["deal_id"])
+                return _report_with_book(*got, copy, offer, held)
         raise BusyError(f"report: book {log_id} kept changing while it was read")
 
     def _report_books(self, log_id: str, book_id: str, book: Any, journal: Any) -> tuple[dict, dict[str, bytes]] | None:
@@ -510,7 +516,7 @@ class StatusProvider:
 
 
 def _report_with_book(rb: dict, pairs: dict[str, bytes], copy: dict,
-                      offer: bytes | None = None) -> tuple[dict, ReportBook]:
+                      offer: bytes | None = None, held: list = ()) -> tuple[dict, ReportBook]:
     """The report and its book from ``pairs``, the book pair of each record
     the snapshot read, by record id, and ``offer``, the offer's sent pair a
     keep or counterparty copy carries (Go ``reportWithBook``)."""
@@ -523,7 +529,15 @@ def _report_with_book(rb: dict, pairs: dict[str, bytes], copy: dict,
 
     agreement = pair(rb["Books"]["own"][0]["record_id"])
     relied = {src["record"]: pair(src["record"]) for row in rows for src in row["relied_on"]}
-    return r, ReportBook(agreement, relied, offer)
+    # The new offer and agreements carry the new terms: only the two sides'
+    # own copies, which hold them already, carry them.
+    replacement = None
+    if held and copy["audience"] in (AUDIENCE_KEEP, AUDIENCE_COUNTERPARTY):
+        first = verify_book(agreement)
+        member, replacement = replacement_of(first, first.record.body, held)
+        if member is not None:
+            r["replacement"] = member
+    return r, ReportBook(agreement, relied, offer, replacement=replacement)
 
 
 def _stamp(n: int) -> Any:
