@@ -142,14 +142,14 @@ def test_scenario_b_story(tmp_path_factory):
             # Tallbrook offers its per-buyer terms under the sealed file, from Becket's card rows
             out = tool(ds.ard_ask_offer, "Tallbrook")
             assert "Tallbrook offers:" in out and "returns (days) 30" in out and "Under its owner's sealed terms file" in out
-            assert "deals 7, bought 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)" in out
+            assert "deals 7, as buyer 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)" in out
             # Act 1: Wednesday is outside auto_agree: a signed decline, the offer standing; Thursday is inside: agreed
             out = tool(ds.ard_counter, "Tallbrook", delivery_days=1)
             assert "Tallbrook declined your counter, signed. Its offer still stands:" in out
             assert "Why:" not in out  # the shop says only that it declined (actionstate#2167)
             out = tool(ds.ard_counter, "Tallbrook", delivery_days=2)
             assert "Tallbrook agreed:" in out and "delivery (days) 2" in out and "sealed terms file" in out
-            assert ("It agreed on your record: 7 purchases on record in the last 3 months, no disputes lost "
+            assert ("It agreed on your record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost "
                     "(sample history, backfilled by the demo operator).") in out  # Sherlock2 on #1920
             n_dialogs = len(shown)
             out = watch("tallbrook", lambda o: "agreed with Becket" in o)
@@ -172,7 +172,7 @@ def test_scenario_b_story(tmp_path_factory):
                 assert time.monotonic() < until, "Becket's card never counted Run 7's purchase"
                 becket.tick()
                 time.sleep(5)
-            live = "deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator)"
+            live = "deals 8, as buyer 8, disputes lost 0 (7 of those 8 deals as buyer are sample history, backfilled by the demo operator)"
             said = "I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop."
             assert "Pass the person's words" in tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")  # not the dock's
             out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used", said)
