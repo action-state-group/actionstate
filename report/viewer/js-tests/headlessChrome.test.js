@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { CLOSE_TIMEOUT_MS, findChrome, launch, sweep } from "./headlessChrome.js";
 
 const chrome = findChrome();
@@ -14,10 +14,27 @@ if (!chrome && process.env.CI) throw new Error("no Chromium found; this suite mu
 const KIT = pathToFileURL(fileURLToPath(new URL("./headlessChrome.js", import.meta.url))).href;
 const WAIT_MS = 60000;
 
+// Each case's folder is named for this worker: a kit swept by no launch(),
+// so a later run of this suite sweeps what a killed worker left in it.
+const PREFIX = "kit-test-";
 let dir;
 let children;
+beforeAll(async () => {
+  for (const name of readdirSync(tmpdir())) {
+    const owner = name.startsWith(PREFIX) && /^([1-9][0-9]*)-/.exec(name.slice(PREFIX.length));
+    if (!owner || alive(Number(owner[1]))) continue;
+    const left = join(tmpdir(), name);
+    try {
+      await sweep(left);
+      if (!readdirSync(left).some((n) => n.startsWith("cv-kit-chrome-") && existsSync(join(left, n, "cv-kit-pid"))))
+        rmSync(left, { recursive: true, force: true });
+    } catch {
+      // Another run got there first.
+    }
+  }
+}, 60000);
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "kit-test-"));
+  dir = mkdtempSync(join(tmpdir(), `${PREFIX}${process.pid}-`));
   children = [];
 });
 afterEach(async () => {
