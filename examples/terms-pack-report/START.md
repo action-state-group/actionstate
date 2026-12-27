@@ -52,7 +52,7 @@ keeps them (`~/.claude/projects/`); it stops if that session used no tool. To ta
 the script: `claude_code_reader.py SESSION.jsonl --out ...`.
 
 ```bash
-if [ -n "$PROJECT" ]; then
+if [ -n "${PROJECT:-}" ]; then
   RUN=$(date +%Y%m%d-%H%M%S) OUT=~/own-log-$RUN HOLDER=own-holder-$RUN AUDITOR=own-auditor-$RUN
   mkdir -p "$OUT/packs" && (cd "$PROJECT" && python3 "$T/claude_code_reader.py" --out "$OUT/rows.jsonl") && cd "$OUT"
 else
@@ -87,7 +87,7 @@ jq -n --slurpfile p "$P/pack.json" --arg a "$AUDITOR" '{document: $p[0], recipie
 and is shown only the pack's four fields.
 
 If the reader could not read part of the log, the `Digested` line counts the gaps: the import is recorded all the same,
-and the report will show "No gap declared" as Missed. If no `Digested` line appears, stop here: the message above says
+and the report will count that term as Not met. If no `Digested` line appears, stop here: the message above says
 why. One import takes at most 12 MiB of rows, about 30,000 tool calls; for a longer session, name a smaller one.
 
 The two `.seed` and two `.cseed` files are private keys: do not send them. To remove a run, delete its `~/own-log-...`
@@ -114,10 +114,12 @@ capsulectl book report build --bundle bundle.json --card obligation \
 ```
 
 **Expect:** `{"outcome":"artifact","reason":null}`, `{"proven":true}`, `{"verdict":"VALID"}`, then
-`{"verdict":"VALID","claims":3,"page":"written"}`. Open `report.html` in that folder: each of the three terms reads Met,
-Missed or Could not decide, and the page names the pack and its version. Its banner reads **Incomplete**,
-**No outside witness has vouched for this log**: expected here, since the bundle verifies but both books are yours and
-nobody outside them has seen them.
+`{"verdict":"VALID","claims":3,"page":"written"}`. Open `report.html` in that folder: it counts the three terms as Met, Not met or Could
+not decide, and names the pack and its version. Its banner reads **Incomplete**, **No outside witness has vouched for
+this log**: expected here, since the bundle verifies but both books are yours and nobody outside them has seen them.
+
+With release v0.47.0 the page then says its presentation failed and does not list the terms one by one
+([actionstate#3785](https://github.com/action-state-group/actionstate/issues/3785)).
 
 ## What the report does not show
 
