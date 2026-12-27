@@ -1,0 +1,1 @@
+- `capsulectl deal deadlines` lists an x-deal-v1 deal's noted dates, for the profile and for `--deal`, and its calendar file says where each date was read; the deal skill says what to record and tell the person at a trial, a renewal or a last day to cancel (#1028).
