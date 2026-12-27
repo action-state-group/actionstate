@@ -115,6 +115,8 @@ type disputeCase struct {
 	// yesSubject, when set, is the subject_ref the yes is filed under; the
 	// journal writer sets none.
 	yesSubject string
+	// leafless drops the leaf format from the yes's inclusion proof.
+	leafless bool
 	// full, payer and rows are the holder's own: what the copy selects from.
 	full  ReportBook
 	payer string
@@ -218,6 +220,11 @@ func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]an
 	record := extJSON(t, map[string]any{"x-deal-v1": map[string]any{"profile": Profile, "canonicalization": "jcs",
 		"deal_id": c.report.DealID, "record_type": TypeDisclosureYes, "at": d.at}, "body": c.yes})
 	top["extensions"].(map[string]any)[Profile].(map[string]any)["book"].(map[string]any)["disclosure"] = journalLine(t, d.buyer, record, c.yesSubject)
+	if c.leafless {
+		line := top["extensions"].(map[string]any)[Profile].(map[string]any)["book"].(map[string]any)["disclosure"].(ReportDisclosure)
+		line.Inclusion.Leaf = ""
+		top["extensions"].(map[string]any)[Profile].(map[string]any)["book"].(map[string]any)["disclosure"] = line
+	}
 	if after != nil {
 		after(top)
 	}
@@ -296,6 +303,7 @@ func journalLine(t *testing.T, p *party, record []byte, subject string) ReportDi
 			Header json.RawMessage `json:"agent_input"`
 		} `json:"disclosures"`
 		Certificate struct {
+			Leaf        string `json:"leaf"`
 			Memberships map[string]struct {
 				Proof WordsInclusion `json:"inclusion_proof"`
 			} `json:"memberships"`
@@ -303,6 +311,8 @@ func journalLine(t *testing.T, p *party, record []byte, subject string) ReportDi
 	}
 	require.NoError(t, json.Unmarshal(b.JSON, &doc))
 	out := ReportDisclosure{Checkpoint: extJSON(t, at), Record: record, Header: doc.Disclosures[id].Header, Inclusion: doc.Certificate.Memberships[id].Proof}
+	// The certificate names the log's leaf once; a copy names it on the proof.
+	out.Inclusion.Leaf = doc.Certificate.Leaf
 	out.RecordID, err = Digest(record)
 	require.NoError(t, err)
 	for _, capsule := range doc.Records {
@@ -496,6 +506,18 @@ func TestDisputeCopyRefusals(t *testing.T) {
 		{name: "another extension", after: func(top map[string]any) {
 			top["extensions"].(map[string]any)["x-notes/v0"] = map[string]any{}
 		}, want: "extension"},
+		{name: "the yes under a journal with the mmr-profile-01 leaf"},
+		{name: "an mmr-profile-01 proof that names no leaf", edit: func(c *disputeCase) { c.leafless = true }, want: "inclusion proof"},
+		{name: "an mmr-profile-01 proof named cll-02", after: func(top map[string]any) {
+			d := section(top)["disclosure"].(ReportDisclosure)
+			d.Inclusion.Leaf = "cll-02"
+			section(top)["disclosure"] = d
+		}, want: "inclusion proof"},
+		{name: "a leaf format no reader takes", after: func(top map[string]any) {
+			d := section(top)["disclosure"].(ReportDisclosure)
+			d.Inclusion.Leaf = "cll-03"
+			section(top)["disclosure"] = d
+		}, want: "leaf"},
 	}
 	type vcase struct {
 		Name   string          `json:"name"`
