@@ -1,1 +1,1 @@
-- `capsulectl deal verify --bundle` hashes every payload a copy carries: bytes that are not what their record sealed, or contents listed twice, read INVALID and say what to do; contents no record names keep the verdict from VALID (#3799).
+- `capsulectl deal verify --bundle` hashes every payload a copy carries: bytes that are not what their record sealed read INVALID and say what to do, and so does a file that gives any JSON key twice; contents no record names keep the verdict from VALID (#3799).
