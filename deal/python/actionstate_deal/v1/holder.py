@@ -20,7 +20,7 @@ from typing import Any
 
 from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.errors import DeletedError, NotFoundError, UnavailableError
-from .check import Record, decode, digest, encode, ref_to
+from .check import Record, decode, digest, encode, ref_to, same_agreed_deal, same_referee_members
 from .names import (
     KIND_AGREEMENT, KIND_CANCELLATION, KIND_DECLINE, LEG_PAYER, PROFILE, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE,
     TYPE_CHALLENGE_DECISION, TYPE_RULING, TYPE_SETTLE, ROLE_SELLER, TYPE_APPROVAL_NOTICE,
@@ -343,9 +343,10 @@ class ReceiveProfile:
             return True
         a = o.agreement(r.deal_id)
         if a is not None:
-            return _counterparty_key(a) == r.sender_key and gag["offer"]["digest"] == a["offer"]["digest"]
+            return _counterparty_key(a) == r.sender_key and same_agreed_deal(gag, a)
         found = o.offer_by_digest(gag["offer"]["digest"])
-        return found is not None and found[1].block["deal_id"] == r.deal_id and _to(found[0]) == r.sender_key
+        return found is not None and found[1].block["deal_id"] == r.deal_id and _to(found[0]) == r.sender_key \
+            and same_referee_members(gag, found[0])
 
     def _admit_notice(self, o: Any, rec: Any, sender_key: str) -> bool:
         """A notice from the buyer our agreement names, about the agreement of
@@ -483,7 +484,7 @@ class ReceiveProfile:
         o = self._ours()
         a = o.agreement(inp.deal_id)
         if a is not None:
-            if _counterparty_key(a) != sender or ag["offer"]["digest"] != a["offer"]["digest"]:
+            if _counterparty_key(a) != sender or not same_agreed_deal(ag, a):
                 return False
             # And theirs names us: one that names someone else, or no one, is not the other side of our deal.
             mine = self._holder_key(inp.deal_id)
@@ -494,7 +495,8 @@ class ReceiveProfile:
                 return False
         else:
             found = o.offer_by_digest(ag["offer"]["digest"])
-            if found is None or found[1].block["deal_id"] != inp.deal_id or _to(found[0]) != sender:
+            if found is None or found[1].block["deal_id"] != inp.deal_id or _to(found[0]) != sender \
+                    or not same_referee_members(ag, found[0]):
                 return False
         if inp.commitment_shelf_log and inp.commitment_shelf_log != ag["shelf_log_id"]:
             return False

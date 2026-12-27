@@ -639,7 +639,7 @@ func (p *ReceiveProfile) Admit(ctx context.Context, r evidencebook.ReceivedRecor
 		// from the other role: an agreement of our own role is not the other
 		// half of this deal, and holding it would read as stamped by both
 		// (evidencebook#884).
-		return a.CounterpartyKey.V != nil && *a.CounterpartyKey.V == r.SenderKey && gag.Offer.Digest == a.Offer.Digest && gag.Role != a.Role && sameRefereeMembers(&gag, &a), nil
+		return a.CounterpartyKey.V != nil && *a.CounterpartyKey.V == r.SenderKey && gag.Role != a.Role && sameAgreedDeal(&gag, &a), nil
 	}
 	// At an offerer holding only its offer: the acceptor's book answers it,
 	// from the key it was sent to, in the role the offer did not take.
@@ -852,7 +852,7 @@ func (p *ReceiveProfile) canAct(ctx context.Context, in CanActInput, leaveOut fu
 		return false, err
 	}
 	if a, held := o.agreement(in.DealID); held {
-		if a.CounterpartyKey.V == nil || *a.CounterpartyKey.V != h.SenderKey || ag.Offer.Digest != a.Offer.Digest || !sameRefereeMembers(&ag, &a) {
+		if a.CounterpartyKey.V == nil || *a.CounterpartyKey.V != h.SenderKey || !sameAgreedDeal(&ag, &a) {
 			return false, nil
 		}
 		// And theirs names us: one that names someone else, or no one, is

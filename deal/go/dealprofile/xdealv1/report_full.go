@@ -403,7 +403,7 @@ func verifyReceivedBook(rc *ReportReceived, dealID string, ag AgreeBody, holderK
 		b := received[id]
 		if b.Seq == 1 {
 			theirAg, ok := asAgree(b.Record.Body)
-			if !ok || theirAg.Kind != KindAgreement || theirAg.Role != other || theirAg.Offer.Digest != ag.Offer.Digest || !namesCounterparty(theirAg, holderKey) {
+			if !ok || theirAg.Kind != KindAgreement || theirAg.Role != other || !sameAgreedDeal(&theirAg, &ag) || !namesCounterparty(theirAg, holderKey) {
 				_, err := bad("received %s at seq 1 is not the %s's agreement of this offer naming the holder", id, other)
 				return nil, nil, err
 			}

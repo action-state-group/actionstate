@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use super::book::{book_pair, verify_book};
 use super::case_book::{case_log_id, CASE_LOG_PREFIX};
-use super::check::{encode, record_digest, ref_to};
+use super::check::{encode, record_digest, ref_to, same_agreed_deal, same_referees};
 use super::names::*;
 use super::record::{decode, Body, Record};
 use super::sent::verify_sent;
@@ -619,14 +619,17 @@ impl ReceiveProfile {
         if let Some(a) = o.agreement(&r.deal_id) {
             // The counterparty of our deal, on a book that answers the same
             // offer.
-            return Ok(a.counterparty_key.value() == Some(&r.sender_key)
-                && gag.offer.digest == a.offer.digest);
+            return Ok(
+                a.counterparty_key.value() == Some(&r.sender_key) && same_agreed_deal(gag, a)
+            );
         }
         // At an offerer holding only its offer: the acceptor's book answers
         // it, from the key it was sent to.
         Ok(o.offer_by_digest(&gag.offer.digest)
             .is_some_and(|(of, offer)| {
-                offer.block.deal_id == r.deal_id && of.to.value() == Some(&r.sender_key)
+                offer.block.deal_id == r.deal_id
+                    && of.to.value() == Some(&r.sender_key)
+                    && same_referees(gag, of)
             }))
     }
 
@@ -759,7 +762,7 @@ impl ReceiveProfile {
         let expected = match o.agreement(&input.deal_id) {
             Some(a) => {
                 a.counterparty_key.value() == Some(sender)
-                    && ag.offer.digest == a.offer.digest
+                    && same_agreed_deal(ag, a)
                     // And theirs names us: one that names someone else, or no
                     // one, is not the other side of our deal.
                     && ag.counterparty_layer == Some(true)
@@ -775,7 +778,9 @@ impl ReceiveProfile {
             None => o
                 .offer_by_digest(&ag.offer.digest)
                 .is_some_and(|(of, offer)| {
-                    offer.block.deal_id == input.deal_id && of.to.value() == Some(sender)
+                    offer.block.deal_id == input.deal_id
+                        && of.to.value() == Some(sender)
+                        && same_referees(ag, of)
                 }),
         };
         if !expected

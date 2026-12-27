@@ -497,6 +497,14 @@ def same_referee_members(a: Any, b: Any) -> bool:
     return all(_given(a.get(k, ABSENT)) == _given(b.get(k, ABSENT)) for k in _REFEREE_MEMBERS)
 
 
+def same_agreed_deal(a: Any, b: Any) -> bool:
+    """Whether two agreements are the two sides' of one deal's terms: one
+    offer, and the same referee members. Every reader that pairs another's
+    agreement with one it holds calls this; one that pairs an agreement with
+    its offer calls :func:`same_referee_members`."""
+    return a["offer"]["digest"] == b["offer"]["digest"] and same_referee_members(a, b)
+
+
 def _check_referees(body: Any) -> None:
     """Go ``checkReferees`` (actionstate#668)."""
     adj = _given(body.get("adjudicator", ABSENT))

@@ -786,6 +786,14 @@ pub(crate) fn same_referee_members(a: &AgreeBody, b: &AgreeBody) -> bool {
         && a.backup_adjudicator_statement == b.backup_adjudicator_statement
 }
 
+/// Whether two agreements are the two sides' of one deal's terms: one offer,
+/// and the same referee members. Every reader that pairs another's agreement
+/// with one it holds calls this; one that pairs an agreement with its offer
+/// calls `same_referees`.
+pub(crate) fn same_agreed_deal(a: &AgreeBody, b: &AgreeBody) -> bool {
+    a.offer.digest == b.offer.digest && same_referee_members(a, b)
+}
+
 fn check_witnesses(ws: &[Witness]) -> Result<(), Error> {
     let mut seen = BTreeSet::new();
     for w in ws {

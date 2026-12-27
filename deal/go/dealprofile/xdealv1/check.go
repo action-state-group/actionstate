@@ -716,6 +716,15 @@ func sameRefereeMembers(a, b *AgreeBody) bool {
 		equalPtr(a.BackupAdjudicatorStatement, b.BackupAdjudicatorStatement)
 }
 
+// sameAgreedDeal is whether two agreements are the two sides' of one deal's
+// terms: one offer, and the same referee members. Every reader that pairs
+// another's agreement with one it holds calls this; one that pairs an
+// agreement with its offer calls sameReferees. The sources are held to that
+// by TestOfferDigestsAreComparedInKnownPlaces.
+func sameAgreedDeal(a, b *AgreeBody) bool {
+	return a.Offer.Digest == b.Offer.Digest && sameRefereeMembers(a, b)
+}
+
 func equalPtr[T comparable](a, b *T) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil

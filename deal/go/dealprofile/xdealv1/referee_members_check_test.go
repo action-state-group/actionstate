@@ -3,6 +3,10 @@
 package xdealv1
 
 import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -61,4 +65,41 @@ func TestAStatementHoldsItsAdjudicator(t *testing.T) {
 	a := &AgreeBody{AdjudicatorStatement: stated(), Adjudicator: Some(Adjudicator{KeyID: "one"})}
 	b := &AgreeBody{AdjudicatorStatement: stated(), Adjudicator: Some(Adjudicator{KeyID: "two"})}
 	assert.False(t, sameRefereeMembers(a, b))
+}
+
+// A new place that reads another's agreement or offer pairs it with
+// sameAgreedDeal or sameReferees. Every bare comparison of an offer digest in
+// the three languages is one of those below; a new one fails here until its
+// author says which it is.
+func TestOfferDigestsAreComparedInKnownPlaces(t *testing.T) {
+	compare := regexp.MustCompile(`(Offer\.Digest|offer\.digest|\["offer"\]\["digest"\])\s*(==|!=)|(==|!=)\s*&?\(?\w+(\.ag)?(\.Offer\.Digest|\.offer\.digest|\["offer"\]\["digest"\])`)
+	got := map[string]int{}
+	for _, glob := range []string{"*.go", "../../../python/actionstate_deal/v1/*.py", "../../../rust/src/v1/*.rs"} {
+		files, err := filepath.Glob(glob)
+		require.NoError(t, err)
+		require.NotEmpty(t, files, glob)
+		for _, f := range files {
+			if strings.HasSuffix(f, "_test.go") {
+				continue
+			}
+			src, err := os.ReadFile(f)
+			require.NoError(t, err)
+			for _, line := range strings.Split(string(src), "\n") {
+				if compare.MatchString(line) {
+					got[filepath.Base(f)]++
+				}
+			}
+		}
+	}
+	assert.Equal(t, map[string]int{
+		// The one function itself.
+		"check.go": 1, "check.py": 1, "check.rs": 1,
+		// An agreement against its offer, with sameReferees beside it.
+		"report_bundle.go": 1, "report_bundle.py": 1, "report_bundle.rs": 1,
+		"start_books.go": 1, "start.py": 1, "start.rs": 1,
+		// The refusal that names a different offer, ahead of sameAgreedDeal.
+		"case_check.go": 1, "case.py": 1, "counterparty_half.go": 1,
+		// Whether an offer was answered at all: not a pairing.
+		"receive.go": 2, "holder.py": 2, "holder.rs": 2,
+	}, got)
 }
