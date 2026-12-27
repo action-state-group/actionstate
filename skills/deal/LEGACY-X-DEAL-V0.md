@@ -1020,5 +1020,6 @@ receipt covers this one exchange. It is not a record of everything the agent
 did." Never describe a receipt as complete. What was asked, proposed and
 approved is sealed where it happened, in the conversation. What the agent
 did is the agent's own report unless an independent
-source is attached, and today nothing a deal can seal counts as one. A witness shows the record existed
+source is attached, and today the report
+lists none for what the agent did. A witness shows the record existed
 unchanged; it does not confirm what the agent did.
