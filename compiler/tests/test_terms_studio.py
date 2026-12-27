@@ -1288,6 +1288,19 @@ class CoverageReport(unittest.TestCase):
         self.assertEqual(call("verify", page)[0], 1)
 
 
+def payload_bytes(name, record_type, body, at):
+    """A record's payload in a v1_bundle; `name` keeps two alike ones apart."""
+    return json.dumps({"body": body, "x-deal-v1": {"record_type": record_type, "at": at}, "n": name}).encode()
+
+
+def leg_ref(name, **body):
+    """The reference one settle payload of a v1_bundle makes to the leg `name`, whose own body adds `body`."""
+    import hashlib
+    at = "2026-12-06T19:30:21Z" if name.startswith("leg") else "2026-12-06T19:30:23Z"
+    data = payload_bytes(name, "settle", dict({"leg": "payee", "statements": []}, **body), at)
+    return {"digest": hashlib.sha256(data).hexdigest(), "digest_alg": "SHA-256", "type": "deal-record"}
+
+
 def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, delivers=1, code="USD", extra=(), offer_code="USD", act="deliver",
               holder="seller", owed_by=("buyer",)):
     """The members of a `deal report --bundle` an x-deal-v1 sale is read from (evidence-bundle/v2), as capsulectl
@@ -1297,14 +1310,22 @@ def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, deli
     (their signed agreement names the seller's key); the seller signs every leg unless its fields name `by`. `owed_by`
     names who owes each of the offer's payment rows."""
     import base64
+    import hashlib
     payloads, disclosures, records = {}, {}, []
 
     def add(name, record_type, body, at, settlement=None, by="seller-key"):
-        digest = f"payload-{name}"
-        payloads[digest] = base64.urlsafe_b64encode(json.dumps({"body": body, "x-deal-v1": {"record_type": record_type, "at": at}}).encode()).decode()
+        data = payload_bytes(name, record_type, body, at)
+        digest = hashlib.sha256(data).hexdigest()
+        payloads[digest] = base64.urlsafe_b64encode(data).decode().rstrip("=")
+        import deal_store
+        header = {"payload_commitments": [digest]}
+        record = {"key_id": by, "model_attestation": {"compute_attestation": {
+            "agent_input_digest": deal_store._sha256_jcs(header)}}}
         if settlement is not None:
-            records.append({"capsule_id": name, "key_id": by, "settlement": settlement})
-            disclosures[name] = {"agent_input": {"payload_commitments": [digest]}}
+            record["settlement"] = settlement
+        record["capsule_id"] = deal_store.record_identity(record)
+        disclosures[record["capsule_id"]] = {"agent_input": header}
+        records.append(record)
 
     def leg(**fields):
         return dict({"leg": "payee_observed", "terms_ref": "offer-capsule", "observed_at": "2026-12-06T19:30:21Z", "status": status,
@@ -1330,6 +1351,31 @@ def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, deli
 
 class V1StoreRead(unittest.TestCase):
     """deal_store reads an x-deal-v1 deal from its Evidence Bundle; no capsulectl needed (evidencebook-skills#958)."""
+
+    def test_carried_payloads_are_hashed(self):
+        # actionstate#3799: the untouched bundle, then bytes replaced, undecodable, unnamed and missing
+        import base64
+        import hashlib
+        import deal_store
+        bundle = v1_bundle()
+        held = bundle["extensions"]["evidencebook/payloads"]
+        paid = bundle["records"][0]["capsule_id"]
+        (leg,) = bundle["disclosures"][paid]["agent_input"]["payload_commitments"]
+        self.assertEqual(deal_store.sale_from_bundle("d", bundle)["accepted_price"], 175)
+        for name, bad in (("replaced", base64.urlsafe_b64encode(b"{}").decode().rstrip("=")), ("not base64", "!!!"),
+                          ("padded", held[leg] + "="), ("not a string", 7)):
+            changed = v1_bundle()
+            changed["extensions"]["evidencebook/payloads"][leg] = bad
+            with self.assertRaisesRegex(deal_store.StoreError, f"for record {paid[:8]} are not what the record sealed", msg=name):
+                deal_store.sale_from_bundle("d", changed)
+        extra = b'{"x-deal-v1": {"record_type": "perform"}, "body": {"act": "deliver"}}'
+        held[hashlib.sha256(extra).hexdigest()] = base64.urlsafe_b64encode(extra).decode().rstrip("=")
+        self.assertEqual(deal_store.carried_payloads(bundle)[1], [hashlib.sha256(extra).hexdigest()])
+        self.assertIn("delivered_at", deal_store.sale_from_bundle("d", bundle))  # it is read by nothing
+        del held[leg]
+        self.assertNotIn("accepted_price", deal_store.sale_from_bundle("d", bundle))  # withheld, as before
+        with self.assertRaisesRegex(ValueError, "contents under aaaaaaaa twice"):
+            json.loads('{"%s": 1, "%s": 2}' % ("a" * 64, "a" * 64), object_pairs_hook=deal_store.no_duplicate_keys)
 
     def test_a_bundle_gives_the_sale_members_the_fold_reads(self):
         import deal_store
@@ -1380,9 +1426,12 @@ class V1StoreRead(unittest.TestCase):
         import deal_store
         bundle = v1_bundle(delivers=1, act="deliver")
         extra = v1_bundle(delivers=1, act="delivered")
-        for digest, raw in extra["extensions"]["evidencebook/payloads"].items():
-            if digest.startswith("payload-deliver"):
-                bundle["extensions"]["evidencebook/payloads"]["payload-deliver9"] = raw
+        record = extra["records"][-1]  # its delivery
+        header = extra["disclosures"][record["capsule_id"]]
+        (digest,) = header["agent_input"]["payload_commitments"]
+        bundle["extensions"]["evidencebook/payloads"][digest] = extra["extensions"]["evidencebook/payloads"][digest]
+        bundle["disclosures"][record["capsule_id"]] = header
+        bundle["records"].append(record)
         self.assertNotIn("delivered_at", deal_store.sale_from_bundle("d", bundle))
         self.assertNotIn("delivered_at", deal_store.sale_from_bundle("d", v1_bundle(act="redeliver")))
 
@@ -1394,13 +1443,12 @@ class V1StoreRead(unittest.TestCase):
 
     def test_a_superseded_leg_and_a_refund_leg_are_not_the_payment(self):
         import deal_store
-        ref = lambda name: {"digest": f"payload-{name}", "digest_alg": "SHA-256", "type": "deal-record"}
         settled = ("settled", {"status": "settled", "observed_at": "2026-12-06T19:30:23Z", "received": {"assetCode": "USD", "assetScale": 2, "value": "150"}},
-                   {"supersedes": ref("leg0")})
+                   {"supersedes": leg_ref("leg0")})
         sale = deal_store.sale_from_bundle("d", v1_bundle(status="pending", received="0", extra=[settled]))
         self.assertEqual((sale["accepted_price"], sale["paid_at"]), (150, "2026-12-06T19:30:23Z"))
         refund = ("refund", {"status": "settled", "observed_at": "2026-12-06T19:30:30Z", "received": {"assetCode": "USD", "assetScale": 2, "value": "150"}},
-                  {"reverses": ref("settled")})
+                  {"reverses": leg_ref("settled", supersedes=leg_ref("leg0"))})
         sale = deal_store.sale_from_bundle("d", v1_bundle(status="pending", received="0", extra=[settled, refund]))
         self.assertEqual((sale["accepted_price"], sale["paid_at"]), (150, "2026-12-06T19:30:23Z"))
 
@@ -1426,7 +1474,7 @@ class V1StoreRead(unittest.TestCase):
 
     def test_a_remedy_leg_and_another_keys_record_neither_are_nor_replace_the_payment(self):
         import deal_store
-        ref = {"digest": "payload-leg0", "digest_alg": "SHA-256", "type": "deal-record"}
+        ref = leg_ref("leg0")
         fields = {"status": "settled", "received": {"assetCode": "USD", "assetScale": 2, "value": "20"}}
         for name, extra in (("a remedy", ("r", fields, {"remedy_for": {"row": "delivered"}})),
                             ("a remedy that supersedes", ("r", fields, {"remedy_for": {"row": "delivered"}, "supersedes": ref})),
@@ -1448,8 +1496,7 @@ class V1StoreRead(unittest.TestCase):
 
     def test_a_receipt_under_no_row_the_buyer_owes_is_not_the_price(self):
         import deal_store
-        other = v1_bundle()
-        other["records"][0]["settlement"]["terms_ref"] = "another-offer"
+        other = v1_bundle(legs=0, extra=[("x", {"terms_ref": "another-offer"}, {})])
         for name, bundle in (("only the seller owes", v1_bundle(owed_by=("seller",))), ("no payment row", v1_bundle(owed_by=())),
                              ("another offer's leg", other)):
             sale = deal_store.sale_from_bundle("d", bundle)

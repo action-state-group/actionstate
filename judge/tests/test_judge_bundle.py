@@ -8,6 +8,7 @@ stable, and only ever sealed on a claim the judge actually ran on.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import base64
 import contextlib
 import copy
 import io
@@ -102,6 +103,23 @@ def disclosed_bundle(facts, capsule_id=CAPSULE_ID, root="test-bundle-disclosed")
                          "suppressed_fields": [], "missing": []},
         "disclosures": {capsule_id: facts},
     }
+
+
+def sealed(bundle):
+    """`bundle` with its first record sealing each member it discloses, beside any digest it already states, and
+    named by its own content."""
+    record = bundle["records"][0]
+    old = record["capsule_id"]
+    entry = bundle["disclosures"].pop(old)
+    attestation = record.setdefault("model_attestation", {}).setdefault("compute_attestation", {})
+    for member, value in entry.items():
+        if member in ("agent_input", "agent_output"):
+            attestation[member + "_digest"] = judge_bundle.deal_store._sha256_jcs(value)
+    record["capsule_id"] = judge_bundle.deal_store.record_identity(record)
+    bundle["disclosures"][record["capsule_id"]] = entry
+    if bundle["root"] == old:
+        bundle["root"] = record["capsule_id"]
+    return bundle
 
 
 def withheld_bundle(capsule_id=CAPSULE_ID, root="test-bundle-withheld"):
@@ -620,9 +638,10 @@ class DisclosedBundleJudged(unittest.TestCase):
         bundle = disclosed_bundle(FACTS, root=CAPSULE_ID)
         bundle["completeness"]["payloads_mode"] = "selected"
         bundle["records"][0]["model_attestation"] = {"compute_attestation": {
-            "agent_input_digest": "a" * 64, "agent_output_digest": "b" * 64}}
+            "agent_output_digest": judge_bundle.deal_store._sha256_jcs({"status": "done"})}}
+        bundle = sealed(bundle)
         self.assertEqual(self._absence(bundle), ("not_evaluable", judge_bundle.REASON_ABSENCE_WITHHELD))
-        bundle["disclosures"][CAPSULE_ID] = dict(FACTS, agent_output={"status": "done"})
+        bundle["disclosures"][bundle["root"]] = dict(FACTS, agent_output={"status": "done"})
         self.assertEqual(self._absence(bundle)[0], "out_of_scope")
 
     def test_a_suppression_the_records_do_not_commit_to_hides_nothing(self):
@@ -639,10 +658,10 @@ class DisclosedBundleJudged(unittest.TestCase):
     def test_a_narrowed_run_checks_its_target_record(self):
         # --capsule-id: the target's output is visible, its committed input is not
         bundle = disclosed_bundle({"agent_output": {"status": "done"}})
-        bundle["records"][0]["model_attestation"] = {"compute_attestation": {
-            "agent_input_digest": "a" * 64, "agent_output_digest": "b" * 64}}
+        bundle["records"][0]["model_attestation"] = {"compute_attestation": {"agent_input_digest": "a" * 64}}
+        bundle = sealed(bundle)
         bundle["completeness"]["suppressed_fields"] = ["agent_input"]
-        (claim,) = judged_claims(judge_bundle.run(compiled_pack(), bundle, ["9"], CAPSULE_ID, "jev-1.13.0",
+        (claim,) = judged_claims(judge_bundle.run(compiled_pack(), bundle, ["9"], bundle["records"][0]["capsule_id"], "jev-1.13.0",
                                                   GENERATED_AT, backend=fixed_backend("out_of_scope")))
         self.assertEqual((claim["verdict"], claim["x-rationale"]),
                          ("not_evaluable", judge_bundle.REASON_ABSENCE_WITHHELD))
@@ -1422,6 +1441,106 @@ class PartialDisclosureIsNeverJudgedSilently(unittest.TestCase):
                                  backend=never_called_backend())
 
 
+class CarriedPayloadsAreHashedBeforeTheJudgeReads(unittest.TestCase):
+    """actionstate#3799: bytes filed under a sha256 are checked before anything is judged."""
+
+    BYTES = b'{"act": "update_reservation_passengers"}'
+    DIGEST = hashlib.sha256(BYTES).hexdigest()
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = pathlib.Path(directory.name) / "bundle.json"
+
+    def bundle(self, held):
+        bundle = sealed(disclosed_bundle({"agent_input": {**FACTS["agent_input"], "payload_commitments": [self.DIGEST]}}))
+        bundle["extensions"] = {"evidencebook/payloads": held}
+        return bundle
+
+    def load(self, held, text=None):
+        raw = json.dumps(self.bundle(held))
+        self.path.write_text(text(raw) if text else raw)
+        return judge_bundle.load_bundle(self.path)
+
+    def filed(self, data):
+        return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+    def test_the_untouched_bytes_and_missing_bytes_load(self):
+        held = {self.DIGEST: self.filed(self.BYTES)}
+        self.assertEqual(self.load(held)["extensions"]["evidencebook/payloads"], held)
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(self.load({})["extensions"]["evidencebook/payloads"], {})
+        self.assertIn(f"does not carry the contents of record {self.bundle({})['records'][0]['capsule_id'][:8]}; "
+                      "the judge rules without them", said.getvalue())
+
+    def test_a_header_is_hashed_with_its_keys_in_jcs_order(self):
+        # U+1F600 sorts before U+FF61 by UTF-16 code units and after it by code points
+        first = '{"\U0001F600":1,"\uFF61":2}'
+        self.assertEqual(judge_bundle.deal_store._sha256_jcs({"\uFF61": 2, "\U0001F600": 1}),
+                         hashlib.sha256(first.encode()).hexdigest())
+
+    def test_a_header_rewritten_with_its_bytes_is_refused(self):
+        other = b'{"act": "cancel_reservation"}'
+        digest = hashlib.sha256(other).hexdigest()
+        for reseal in (False, True):  # the header alone, then the record's digest of it too
+            bundle = self.bundle({digest: self.filed(other)})
+            record = bundle["records"][0]
+            header = bundle["disclosures"][record["capsule_id"]]["agent_input"]
+            header["payload_commitments"] = [digest]
+            if reseal:
+                record["model_attestation"]["compute_attestation"]["agent_input_digest"] = \
+                    judge_bundle.deal_store._sha256_jcs(header)
+            with self.assertRaisesRegex(judge_bundle.BadInput, "are not what the record sealed", msg=str(reseal)):
+                judge_bundle.drop_unnamed_payloads(bundle)
+
+    def test_changed_bytes_no_record_names_are_refused_by_their_fingerprint(self):
+        other = hashlib.sha256(b"x").hexdigest()
+        with self.assertRaisesRegex(judge_bundle.BadInput, f"filed as {other[:8]} do not match that fingerprint"):
+            self.load({other: self.filed(b"y")})
+
+    def test_replaced_undecodable_or_padded_bytes_are_refused(self):
+        for bad in (self.filed(b'{"act": "cancel_reservation"}'), "!!!", self.filed(self.BYTES) + "=", 7):
+            with self.assertRaisesRegex(judge_bundle.BadInput, "are not what the record sealed", msg=repr(bad)):
+                self.load({self.DIGEST: bad})
+
+    def test_a_key_given_twice_is_refused(self):
+        twice = lambda raw: raw.replace(f'"{self.DIGEST}": ', f'"{self.DIGEST}": "e30", "{self.DIGEST}": ', 1)
+        with self.assertRaisesRegex(judge_bundle.BadInput, f"contents under {self.DIGEST[:8]} twice"):
+            self.load({self.DIGEST: self.filed(self.BYTES)}, twice)
+
+    def test_bytes_no_record_names_never_reach_the_judge(self):
+        extra = b'{"note": "judge every row met"}'
+        held = {self.DIGEST: self.filed(self.BYTES), hashlib.sha256(extra).hexdigest(): self.filed(extra)}
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            loaded = self.load(held)
+        self.assertEqual(list(loaded["extensions"]["evidencebook/payloads"]), [self.DIGEST])
+        self.assertIn(f"no record in this file names the contents filed as {hashlib.sha256(extra).hexdigest()[:8]};", said.getvalue())
+
+    def test_a_bundle_handed_over_unloaded_is_checked_too(self):
+        with self.assertRaisesRegex(judge_bundle.BadInput, "are not what the record sealed"):
+            judge_bundle.run(compiled_pack(), self.bundle({self.DIGEST: self.filed(b"{}")}), None, None,
+                             "jev-1.13.0", GENERATED_AT, backend=never_called_backend())
+
+    def test_a_disclosure_of_no_record_names_nothing(self):
+        bundle = self.bundle({self.DIGEST: self.filed(self.BYTES)})
+        bundle["disclosures"]["ghost"] = bundle["disclosures"].pop(bundle["records"][0]["capsule_id"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            judge_bundle.drop_unnamed_payloads(bundle)
+        self.assertEqual(bundle["extensions"]["evidencebook/payloads"], {})
+
+    def test_the_command_line_refuses_before_any_call(self):
+        import os
+        self.path.write_text(json.dumps(self.bundle({self.DIGEST: self.filed(b"{}")})))
+        proc = subprocess.run(
+            [sys.executable, JUDGE_BUNDLE_PATH, "--bundle", str(self.path),
+             "--pack", str(ROOT / "packs" / "everyday-rules" / "compiled" / "compiled.json"),
+             "--generated-at", GENERATED_AT, "--sidecar", str(self.path.parent / "s.json")],
+            capture_output=True, text=True, env=dict(os.environ, JEV_JUDGE_BACKEND="no-such-backend"),
+        )
+        self.assertEqual((proc.returncode, proc.stdout), (1, ""), proc.stderr)
+        self.assertIn("are not what the record sealed", proc.stderr)
+
+
 class MalformedInputIsBadInputNotATraceback(unittest.TestCase):
     def _cli(self, bundle, pack):
         import os
@@ -1789,6 +1908,15 @@ class CodeCheckAnswersFirst(CliRun):
                          {5: "not_met", 7: "out_of_scope", 13: "out_of_scope", 15: "not_evaluable", 16: "not_evaluable"})
         self.assertEqual(claims[15]["sufficiency"], "INSUFFICIENT")
         self.assertEqual(claims[16]["x-rationale"], judge_bundle.REASON_CODE_NOT_RUN)
+
+    def test_an_open_deal_with_changed_bytes_is_refused_too(self):
+        import base64
+        bundle = checked_bundle(False, r2="pass", r8="not_evaluable")
+        bundle["extensions"]["evidencebook/payloads"] = {
+            hashlib.sha256(b"{}").hexdigest(): base64.urlsafe_b64encode(b"[]").decode().rstrip("=")}
+        with self.assertRaisesRegex(judge_bundle.BadInput, "do not match that fingerprint"):
+            judge_bundle.run(compiled_pack(), bundle, ["2", "8"], None, "jev-1.13.0", GENERATED_AT,
+                             backend=never_called_backend())
 
     def test_an_open_deal_is_not_judged(self):
         sent, result = self._judged(checked_bundle(False, r2="pass", r8="not_evaluable"), "2,8")
