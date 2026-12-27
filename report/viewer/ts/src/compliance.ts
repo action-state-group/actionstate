@@ -1112,7 +1112,7 @@ const decided = (v: string | undefined): boolean =>
  * pair that fails is `refused`, never drawn; a withheld rating is drawn with no
  * person's verdict.
  */
-function readRegrades(
+export function readRegrades(
   doc: ObjectValue | undefined,
   result: ResultRoot,
   claims: readonly ParsedClaim[],
