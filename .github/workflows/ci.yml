@@ -1477,6 +1477,14 @@ jobs:
           python - "$work/py/responder.json" "$work/go/responder.json" <<'PY'
           import json, sys
           py, go = (json.load(open(path)) for path in sys.argv[1:])
+          # capsule-evidence-store 0.0.9 tells an empty profile that the request names none; 0.0.10 does not
+          # (capsule-evidence#1327). detail is not signed. Only that phrase of that one reply may differ, and only
+          # while that version is pinned (#3712).
+          phrase = '"detail":"the request names no profile; '
+          reply = py["exchanges"]["request-empty-profile-refused"]["replies"][0]
+          if phrase not in reply["octets_text"]:
+              raise SystemExit("the store has the fix of capsule-evidence#1327: delete this allowance (#3712)")
+          reply["octets_text"] = reply["octets_text"].replace(phrase, '"detail":"')
           differ = [name for name in py if py[name] != go[name]]
           if differ:
               raise SystemExit(f"members the Python run writes differ from the Go run: {differ}")
