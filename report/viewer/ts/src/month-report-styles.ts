@@ -32,6 +32,7 @@ export const MONTH_REPORT_CSS = `
 export const MONTH_CALENDAR_CSS = `
 .cv-month-cal select{font:inherit;font-size:13px;padding:6px;width:100%;}
 .cv-month-guide{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin:8px 0;align-items:baseline;}
+.cv-month-name{grid-column:1/-1}
 .cv-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;font-size:12px;}
 .cv-month-grid.weekly{grid-template-columns:repeat(8,minmax(0,1fr));}
 .cv-month-day{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:72px;padding:4px;border:1px solid rgba(107,114,128,.3);border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;}

@@ -6,6 +6,7 @@ import {
   renderMonthCalendar,
   type CalendarModel,
   type DayCheck,
+  casesOfLines,
 } from "../src/month-report-calendar.js";
 import { monthWord } from "../src/month-report-wording.js";
 import type { State } from "../src/month-report-rows.js";
@@ -67,6 +68,40 @@ describe("a day's dot", () => {
 });
 
 describe("the calendar", () => {
+  it("keeps each tier's row in place, and counts an untiered gap in both", () => {
+    const root = draw(
+      model({
+        cases: [
+          {
+            id: "c",
+            label: "c",
+            day: "2026-12-03",
+            checks: [check("a", "met"), check("a", "undecided", "")],
+          },
+        ],
+      }),
+    );
+    expect(dots(root, "03", "recomputed")).toEqual(["limit"]);
+    expect(dots(root, "03", "judged")).toEqual(["limit"]);
+  });
+
+  it("reads rules not yet in force as later, and keeps their conversations", () => {
+    const criterion = { checkId: "a", criterionId: "c", verdict: "not_met" };
+    const [only] = casesOfLines({
+      terms: { checks: [{ id: "a", criteria: [{ id: "c", label: "R" }] }] },
+      conversations: [],
+      notYetInForce: [
+        {
+          conversationId: "n",
+          day: "2026-12-03",
+          criteria: [],
+          notYetInForce: [criterion],
+        },
+      ],
+    } as unknown as Parameters<typeof casesOfLines>[0]);
+    expect(only!.checks.map((c) => c.state)).toEqual(["later"]);
+  });
+
   it("counts the day's conversations and keeps the tiers apart", () => {
     const root = draw(model());
     expect(day(root, "02").querySelector("b")!.textContent).toBe("2");
@@ -77,7 +112,7 @@ describe("the calendar", () => {
     expect(dots(root, "02", "recomputed")).toEqual(["pass"]);
     pick(root, 2);
     expect(dots(root, "02", "judged")).toEqual(["limit"]);
-    expect(dots(root, "02", "recomputed")).toEqual([]);
+    expect(dots(root, "02", "recomputed")).toEqual(["void"]);
   });
 
   it("lists the day's conversations and returns to the month", () => {

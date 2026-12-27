@@ -11,6 +11,7 @@ import {
   criterionState,
   type Period,
   type State,
+  conversationsOf,
 } from "./month-report-rows.js";
 import { monthWord } from "./month-report-wording.js";
 
@@ -75,7 +76,7 @@ export function casesOfLines(model: OutcomeReportModel): readonly DayCase[] {
       check.criteria.map((c) => [`${check.id}.${c.id}`, c.label]),
     ),
   );
-  return model.conversations.map((conversation) => ({
+  return conversationsOf(model).map((conversation) => ({
     id: conversation.conversationId,
     label: conversation.conversationId,
     day: conversation.day,
@@ -203,12 +204,7 @@ export function renderMonthCalendar(
     button.type = "button";
     button.dataset.day = day;
     button.append(
-      make(
-        doc,
-        "b",
-        "",
-        notRun || cases.length === 0 ? "—" : String(cases.length),
-      ),
+      make(doc, "b", "", cases.length === 0 ? "—" : String(cases.length)),
     );
     if (notRun) button.classList.add("off");
     if ((model.blind?.get(day) ?? 0) > 0) {
@@ -224,10 +220,12 @@ export function renderMonthCalendar(
     dotted.push((keys) => {
       dots.replaceChildren();
       for (const tier of TIERS) {
+        // Both rows are always drawn, so a row's place says its tier. A check
+        // with no tier (a rule with no claim) counts in both, so its group
+        // never reads as all met.
         const of = checks.filter(
-          (c) => c.tier === tier && keys.some((g) => g.key === c.group),
+          (c) => c.tier === tier || !TIERS.includes(c.tier),
         );
-        if (of.length === 0) continue;
         const band = make(doc, "span", `cv-month-band ${tier}`);
         for (const g of keys) {
           const set = of.filter((c) => c.group === g.key);
@@ -268,7 +266,10 @@ export function renderMonthCalendar(
     return root;
   }
 
-  for (const month of monthsOf(model.period)) {
+  const months = monthsOf(model.period);
+  for (const month of months) {
+    // With more than one month, the day numbers say which only under a name.
+    if (months.length > 1) grid.append(make(doc, "b", "cv-month-name", month));
     for (const day of WEEKDAYS)
       grid.append(make(doc, "small", "", monthWord(`month-calendar.${day}`)));
     if (model.weekTotals)

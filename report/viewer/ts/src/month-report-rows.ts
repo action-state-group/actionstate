@@ -186,10 +186,29 @@ export function criterionState(
   }
 }
 
+/**
+ * Every conversation of the lines model with all its criteria: those not yet in
+ * force are kept apart there, and read as later whatever their verdict.
+ */
+export function conversationsOf(model: OutcomeReportModel) {
+  return [...model.conversations, ...(model.notYetInForce ?? [])].map(
+    (conversation) => ({
+      ...conversation,
+      criteria: [
+        ...conversation.criteria,
+        ...(conversation.notYetInForce ?? []).map((criterion) => ({
+          ...criterion,
+          verdict: "not_yet_in_force" as const,
+        })),
+      ],
+    }),
+  );
+}
+
 /** Rules, from the outcome model: one group per check, one rule per criterion. */
 export function groupsOfLines(model: OutcomeReportModel): readonly Group[] {
   const seen = new Map<string, Map<string, Record<State, number>>>();
-  for (const conversation of model.conversations)
+  for (const conversation of conversationsOf(model))
     for (const criterion of conversation.criteria) {
       const tier = criterion.claim?.tier ?? "";
       const state = criterionState(criterion.verdict, String(tier));
