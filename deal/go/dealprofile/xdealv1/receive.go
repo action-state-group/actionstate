@@ -782,8 +782,11 @@ func (p *ReceiveProfile) ProofSender(ctx context.Context, checkpointKeyID, logID
 		deal := b.Record.Block.DealID
 		var expected string
 		if a, ours := o.agreement(deal); ours && a.CounterpartyKey.V != nil {
+			if !sameAgreedDeal(&ag, &a) {
+				continue
+			}
 			expected = *a.CounterpartyKey.V
-		} else if of, offer, ok := o.offerByDigest(ag.Offer.Digest); ok && offer.Block.DealID == deal && of.To.V != nil {
+		} else if of, offer, ok := o.offerByDigest(ag.Offer.Digest); ok && offer.Block.DealID == deal && of.To.V != nil && sameReferees(&ag, &of) {
 			expected = *of.To.V
 		}
 		if expected == "" && ag.Adjudicator.V != nil && o.caseParty(deal, ag.Offer.Digest, ag.Adjudicator.V.KeyID, h.SenderKey) {

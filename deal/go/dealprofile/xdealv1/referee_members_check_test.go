@@ -74,7 +74,7 @@ func TestAStatementHoldsItsAdjudicator(t *testing.T) {
 func TestOfferDigestsAreComparedInKnownPlaces(t *testing.T) {
 	compare := regexp.MustCompile(`(Offer\.Digest|offer\.digest|\["offer"\]\["digest"\])\s*(==|!=)|(==|!=)\s*&?\(?\w+(\.ag)?(\.Offer\.Digest|\.offer\.digest|\["offer"\]\["digest"\])`)
 	got := map[string]int{}
-	for _, glob := range []string{"*.go", "../../../python/actionstate_deal/v1/*.py", "../../../rust/src/v1/*.rs"} {
+	for _, glob := range []string{"*.go", "../../*.go", "../../internal/deal/*.go", "../../../python/actionstate_deal/v1/*.py", "../../../rust/src/v1/*.rs"} {
 		files, err := filepath.Glob(glob)
 		require.NoError(t, err)
 		require.NotEmpty(t, files, glob)
@@ -101,5 +101,9 @@ func TestOfferDigestsAreComparedInKnownPlaces(t *testing.T) {
 		"case_check.go": 1, "case.py": 1, "counterparty_half.go": 1,
 		// Whether an offer was answered at all: not a pairing.
 		"receive.go": 2, "holder.py": 2, "holder.rs": 2,
+		// The offer of the holder's own copy, which verifying the copy paired.
+		"deal_v1_report.go": 1,
+		// Whether an agreement cites any offer at all: not a pairing.
+		"rules_checker.go": 1,
 	}, got)
 }

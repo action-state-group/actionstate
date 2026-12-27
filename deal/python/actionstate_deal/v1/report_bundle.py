@@ -27,11 +27,13 @@ from ..check import StageError, _go_quote
 from . import exact, gotime, rawjson
 from .book_links import verify_relied_links
 from .check import (check as _check_record, decode as _decode_record, digest as _record_digest, replaced,
-                    same_referee_members)
+                    same_agreed_deal, same_referee_members)
 from ..keys import commit_text
 from ..names import (AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_DISPUTE,
                      AUDIENCE_KEEP)
-from .names import ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE
+from .names import (
+    KIND_AGREEMENT, ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE,
+)
 from .report import ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR
 from .report_verify import STAGE_REPORT, ReportRead, verify_report
 from .payment import _settlement_member
@@ -301,6 +303,9 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
             raise _bad(f"relied_on {rid} is the counterparty's, and the report counted none of its book")
         # An adjudicator's copy names no counterparty prefix: its records sit
         # in one book at least.
+        if theirs and b.record.record_type == TYPE_AGREE and b.record.body["kind"] == KIND_AGREEMENT \
+                and not same_agreed_deal(b.record.body, ag):
+            raise _bad(f"relied_on {rid} is an agreement to other terms than the holder's")
         if theirs and counterpart_log != "" and b.log_id != counterpart_log:
             raise _bad(f"relied_on {rid} is in another counterparty book than {counterpart_log}")
         if theirs:

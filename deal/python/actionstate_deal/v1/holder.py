@@ -431,10 +431,13 @@ class ReceiveProfile:
             expected = ""
             a = o.agreement(deal)
             if a is not None and _counterparty_key(a) is not None:
+                if not same_agreed_deal(ag, a):
+                    continue
                 expected = _counterparty_key(a)
             else:
                 found = o.offer_by_digest(ag["offer"]["digest"])
-                if found is not None and found[1].block["deal_id"] == deal and _to(found[0]) is not None:
+                if found is not None and found[1].block["deal_id"] == deal and _to(found[0]) is not None \
+                        and same_referee_members(ag, found[0]):
                     expected = _to(found[0])
             if not expected and isinstance(ag["adjudicator"], dict) \
                     and o.case_party(deal, ag["offer"]["digest"], ag["adjudicator"]["key_id"], k):

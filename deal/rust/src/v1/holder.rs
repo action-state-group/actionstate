@@ -700,11 +700,17 @@ impl ReceiveProfile {
                 continue;
             };
             let deal = &b.record.block.deal_id;
-            let mut expected = match o.agreement(deal).and_then(|a| a.counterparty_key.value()) {
+            let mine = o
+                .agreement(deal)
+                .filter(|a| a.counterparty_key.value().is_some());
+            if mine.is_some_and(|a| !same_agreed_deal(ag, a)) {
+                continue;
+            }
+            let mut expected = match mine.and_then(|a| a.counterparty_key.value()) {
                 Some(k) => Some(k.clone()),
                 None => o
                     .offer_by_digest(&ag.offer.digest)
-                    .filter(|(_, offer)| offer.block.deal_id == *deal)
+                    .filter(|(of, offer)| offer.block.deal_id == *deal && same_referees(ag, of))
                     .and_then(|(of, _)| of.to.value().cloned()),
             };
             if expected.is_none()

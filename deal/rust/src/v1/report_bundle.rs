@@ -12,8 +12,8 @@ use serde_json::Value;
 
 use super::book::{verify_book, BookRead};
 use super::book_links::verify_relied_links;
-use super::check::same_referees;
 use super::check::{check, check_text, record_digest, stage_err};
+use super::check::{same_agreed_deal, same_referees};
 use super::exact::{exact_object, Spec};
 use super::gotime;
 use super::names::*;
@@ -483,6 +483,15 @@ pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<
             )));
         };
         let theirs = side == other;
+        if theirs
+            && b.record
+                .agree()
+                .is_some_and(|a| a.kind == KIND_AGREEMENT && !same_agreed_deal(a, &ag))
+        {
+            return Err(bad(format!(
+                "relied_on {id} is an agreement to other terms than the holder's"
+            )));
+        }
         if side == ag.role && (b.log_id != r.rests_on.own.log_id || b.seq > r.rests_on.own.size) {
             return Err(bad(format!(
                 "relied_on {id} is not in the holder's book the report rests on"

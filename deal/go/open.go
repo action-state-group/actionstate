@@ -410,6 +410,12 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 	} else if pending {
 		return Agreement{}, coded(CodeAgreeDeclineUnfinished, "", "you began to decline this offer and it did not finish: call Store.DeclineOffer again to finish it. A declined offer has no deal to agree to.")
 	}
+	// An agreement to an offer with referee members carries them, which this
+	// release does not write: refused before anything is changed, and before an earlier agreement of the
+	// deal is returned in answer to it.
+	if prop.AdjudicatorStatement != nil || prop.BackupAdjudicator.Present {
+		return Agreement{}, inputError("this offer states a referee's ties or names a backup referee, which this release does not write: you cannot agree to it with this version")
+	}
 	// An agreement already sealed is returned again, never sealed twice.
 	if err := s.repairIfStopped(ctx, d); err != nil {
 		return Agreement{}, err
@@ -422,11 +428,6 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 			return Agreement{}, err
 		}
 		return s.agreement(ctx, cad, d)
-	}
-	// An agreement to an offer with referee members carries them, which this
-	// release does not write: refused before anything is changed.
-	if prop.AdjudicatorStatement != nil || prop.BackupAdjudicator.Present {
-		return Agreement{}, inputError("this offer states a referee's ties or names a backup referee, which this release does not write: you cannot agree to it with this version")
 	}
 	admit, err := s.agreementAdmit(ctx, dealID, opts.Admit)
 	if err != nil {
