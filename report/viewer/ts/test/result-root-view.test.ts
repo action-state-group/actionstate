@@ -439,12 +439,7 @@ it.each([
 ])("the shared case %s draws its claim failed", async (name, reason) => {
   const cases = JSON.parse(
     readFileSync(
-      resolve(
-        process.cwd(),
-        "test",
-        "testdata",
-        "unreadable/cases.json",
-      ),
+      resolve(process.cwd(), "test", "testdata", "unreadable/cases.json"),
       "utf8",
     ),
   ) as Obj;
