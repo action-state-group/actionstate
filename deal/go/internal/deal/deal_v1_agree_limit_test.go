@@ -78,7 +78,7 @@ func TestAgreeHoldsThePersonsPriceLimit(t *testing.T) {
 // What the limit is held against, on offers that state their money in more
 // than one place.
 func TestAgreedTotal(t *testing.T) {
-	row := func(amount int, currency string) string {
+	row := func(amount int64, currency string) string {
 		return fmt.Sprintf(`{"id":"r","owed_by":"buyer","owed":{"amount_minor":%d,"currency":%q}}`, amount, currency)
 	}
 	for _, c := range []struct {
@@ -93,6 +93,7 @@ func TestAgreedTotal(t *testing.T) {
 		{"a deposit alone, for a buyer", `{"currency":"USD","deposit_minor":9000}`, "", "buyer", "9000", false},
 		{"a deposit is no price for a seller", `{"currency":"USD","deposit_minor":9000}`, "", "seller", "", false},
 		{"two currencies", `{"currency":"USD","price_minor":100}`, row(6000, "EUR"), "buyer", "6000", true},
+		{"rows past the type", `{"currency":"USD"}`, row(9e18, "USD") + "," + row(9e18, "USD"), "buyer", "9223372036854775807", false},
 		{"no amount", `{"currency":"USD"}`, "", "buyer", "", false},
 	} {
 		var prop xdealv1.ProposeBody

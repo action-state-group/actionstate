@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -127,7 +128,8 @@ func agreedTotal(prop *xdealv1.ProposeBody, role string) (held *int64, currency 
 		}
 		sum := *owed.AmountMinor
 		if rows != nil {
-			sum += *rows
+			// Neither is below zero. A sum past the type stays at its top, over any limit.
+			sum += min(*rows, math.MaxInt64-sum)
 		}
 		rows = &sum
 	}
