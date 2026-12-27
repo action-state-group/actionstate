@@ -313,6 +313,7 @@ export function foldBehind(
   card.append(screen, short, paper, full);
   root.append(card);
   linkNotMet(screen, full as HTMLDetailsElement, body);
+  linkOtherJudgments(screen, full as HTMLDetailsElement, body);
   // A link on the folded page still opens what it points at.
   full.addEventListener("click", (event) => {
     const at = (event.target as Element).closest?.("a[href^='#']");
@@ -369,6 +370,47 @@ function linkNotMet(
     first.focus();
     first.scrollIntoView?.({ block: "center" });
   });
+}
+
+/**
+ * The report's lines for results with a judgment that differs, said again under
+ * the first screen's counts, each opening its list in the full record
+ * (actionstate#3585). The words are the report's own lines.
+ */
+function linkOtherJudgments(
+  screen: HTMLElement,
+  full: HTMLDetailsElement,
+  body: HTMLElement,
+): void {
+  const doc = screen.ownerDocument;
+  // Under the counts and the words that say what they count.
+  let after =
+    [...screen.querySelectorAll(":scope > .cv-first-note")].at(-1) ??
+    screen.querySelector(":scope > .cv-first-counts");
+  if (after === null) return;
+  for (const list of body.querySelectorAll<HTMLDetailsElement>(
+    'details[data-drill^="other-judgments"]',
+  )) {
+    const line = doc.createElement("p");
+    line.className = "cv-first-note";
+    line.dataset.otherJudgments = list.dataset.drill!;
+    const link = doc.createElement("a");
+    link.setAttribute("href", `#${list.dataset.drill}`);
+    link.textContent = list.querySelector("summary")?.textContent ?? "";
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      full.open = true;
+      for (let node = list.parentElement; node; node = node.parentElement)
+        if (node.tagName === "DETAILS")
+          (node as HTMLDetailsElement).open = true;
+      list.open = true;
+      list.querySelector<HTMLElement>("summary")?.focus();
+      list.scrollIntoView?.({ block: "center" });
+    });
+    line.append(link);
+    after.after(line);
+    after = line;
+  }
 }
 
 export const FIRST_SCREEN_CSS = `

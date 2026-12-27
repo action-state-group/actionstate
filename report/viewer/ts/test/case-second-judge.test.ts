@@ -328,6 +328,28 @@ describe.each(LAYOUTS)("the drawn %s page", (_name, options, place) => {
     expect(drill.querySelector("summary")!.textContent).toBe(
       "2 results have another judgment in these records that differs. Each is counted as the judge this report names decided.",
     );
+    // A page folded behind a first screen says it under that screen's counts,
+    // and the line opens the list; a page with no first screen shows the line.
+    const first = root.querySelector<HTMLElement>("[data-first-screen]");
+    const closed: string[] = [];
+    for (let n = drill.parentElement; n; n = n.parentElement)
+      if (n.tagName === "DETAILS" && !(n as HTMLDetailsElement).open)
+        closed.push(n.outerHTML.slice(0, 60));
+    if (first === null) expect(closed).toEqual([]);
+    else {
+      const links = first.querySelectorAll<HTMLAnchorElement>(
+        "[data-other-judgments] a",
+      );
+      expect([...links].map((a) => a.textContent)).toEqual([
+        drill.querySelector("summary")!.textContent,
+      ]);
+      const full = root.querySelector<HTMLDetailsElement>(
+        '[data-first-fold="full"]',
+      )!;
+      expect([full.open, drill.open]).toEqual([false, false]);
+      links[0]!.click();
+      expect([full.open, drill.open]).toEqual([true, true]);
+    }
     openAll(root);
     // It lists what differs: the one case of this fixture, or its two claims.
     expect(
