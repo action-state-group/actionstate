@@ -1,1 +1,1 @@
-- An audit copy that would hold a tracking number is refused: the seller's always, a return's from either side; the buyer's own delivery number needs `--include-tracking-numbers`. No page is drawn from an older audit copy that holds one (#3482).
+- An audit copy that would hold a tracking number is refused. The one exception is the buyer's own delivery (`deliver`, `redeliver` or `ship`), with `--include-tracking-numbers`. No page is drawn from an older audit copy that holds a number (#3482).

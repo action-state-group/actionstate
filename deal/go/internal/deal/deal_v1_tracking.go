@@ -38,17 +38,17 @@ const trackingNotAudited = "This audit copy was not written: a record in it hold
 
 const trackingNotPaged = "No page was written: this audit copy holds a tracking number, which can identify a person."
 
-// v1GateAuditTracking is v1GateTracking for an audit copy: a return's number
-// refuses it, and a delivery's number leaves only with the buyer's own yes,
-// in the buyer's own copy. role is the holder's side on the agreement.
+// v1GateAuditTracking is v1GateTracking for an audit copy: a delivery's number
+// leaves only with the buyer's own yes, in the buyer's own copy, and a number
+// on a return or any other act refuses it. role is the holder's side on the agreement.
 func v1GateAuditTracking(c *cobra.Command, data []byte, role string) error {
 	var v any
 	if err := json.Unmarshal(data, &v); err != nil {
 		return err
 	}
-	delivery, returned := trackingHeld(v)
+	delivery, other := trackingHeld(v)
 	switch {
-	case returned, delivery && role != xdealv1.RoleBuyer:
+	case other, delivery && role != xdealv1.RoleBuyer:
 		return cli.InputError(trackingNotAudited)
 	case delivery:
 		return v1GateTracking(c, data)
@@ -76,18 +76,19 @@ func v1GatePage(audience string, bundle []byte) error {
 // holdsTracking is whether v holds a perform record that states a tracking
 // number.
 func holdsTracking(v any) bool {
-	delivery, returned := trackingHeld(v)
-	return delivery || returned
+	delivery, other := trackingHeld(v)
+	return delivery || other
 }
 
 // trackingHeld is whether v holds a perform record that states a tracking
-// number, for a delivery and for a return. A bundle carries its records'
+// number, for a delivery and for any other act: an act is a word the writer
+// chooses, so only the ones that say delivery count as one. A bundle carries its records'
 // payloads as base64url, so a string that decodes to JSON is read too. A
 // member of that name anywhere else is someone's own word.
-func trackingHeld(v any) (delivery, returned bool) {
+func trackingHeld(v any) (delivery, other bool) {
 	each := func(x any) {
-		d, r := trackingHeld(x)
-		delivery, returned = delivery || d, returned || r
+		d, o := trackingHeld(x)
+		delivery, other = delivery || d, other || o
 	}
 	switch t := v.(type) {
 	case map[string]any:
@@ -96,10 +97,10 @@ func trackingHeld(v any) (delivery, returned bool) {
 			body, _ := t["body"].(map[string]any)
 			if number, _ := body["tracking"].(string); number != "" {
 				switch body["act"] {
-				case xdealv1.ActReturnUsed, xdealv1.ActReturnUnused, xdealv1.ActReturnReceivedUsed, xdealv1.ActReturnReceivedUnused:
-					returned = true
-				default:
+				case "deliver", "redeliver", "ship":
 					delivery = true
+				default:
+					other = true
 				}
 			}
 		}
@@ -117,5 +118,5 @@ func trackingHeld(v any) (delivery, returned bool) {
 			each(inner)
 		}
 	}
-	return delivery, returned
+	return delivery, other
 }
