@@ -65,7 +65,13 @@ describe("a checkpoint checked in an earlier form (#3710)", () => {
       "3 × checkpointed, earlier form",
     );
     expect(host.querySelector("[data-coverage]")).not.toBeNull();
-    expect(host.textContent).not.toMatch(/verified|not checked/);
+    const shown = host.querySelectorAll("[data-earlier-form-why]");
+    expect([...shown].map((p) => p.textContent)).toEqual([why]);
+    // The sentence itself says it is not called verified; the rows never do.
+    for (const node of host.querySelectorAll(
+      "[data-seal], [data-coverage-status]",
+    ))
+      expect(node.textContent).not.toMatch(/verified|not checked/);
   });
 
   it("leaves a verified copy it carries reading checkpointed", async () => {

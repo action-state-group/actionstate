@@ -452,11 +452,18 @@
     // the strict result says so, else not checked here.
     if (meshBundle(map(context).bundle)) {
       [["checkpoint", "checkpoint"], ["producer signatures", "signatures"]].forEach(function (pair) {
+        // "The log's checkpoint verifies" says more than an earlier form allows; the sentence in the open says what was checked.
+        if (pair[1] === "checkpoint" && seq(strict.claims).map(map).some(function (c) { return c.name === "checkpoint" && seq(c.findings).indexOf("checkpoint_earlier_form") >= 0; })) return;
         checks.push({ name: pair[0], outcome: claimPassed(pair[1]) ? "verified" : "not_checked", detail: "" });
       });
     }
     // `not_yet` carries the count and the bundle's record total so a two-sided receipt sums the same records the sentence names (#1551).
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, records_total: seq(get(map(map(context).bundle), "records")).length, ...(notYet ? { not_yet_checkpointed: true, not_yet: { unbound: unboundCount, total: seq(get(map(map(context).bundle), "records")).length } } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") }, strict_fail: { signatures: strictClaim("signatures", "fail") } };
+    // A checkpoint in the draft -01 form passes with this finding (agent-action-capsule#1203): checked, and never said
+    // to be verified (actionstate#3722).
+    var earlier = [claim(v.intervalCoverage), claim(v.perRecordMembership)].concat(seq(strict.claims).map(map))
+      .some(function (c) { return seq(c.findings).indexOf("checkpoint_earlier_form") >= 0; });
+    if (earlier && outcome !== "failed") out.earlier_form = true;
     // The witness check ran only where the strict result checked a receipt, to a pass or a fail.
     var receipts = seq(map(map(strict).witnesses).receipts).map(map);
     if (!receipts.some(function (r) { return r.status === "pass" || r.status === "fail"; })) out.witness_not_run = true;
@@ -484,6 +491,8 @@
   // the whole receipt from reading "Verified" (capsule-viewer#1398, #1390).
   function withCopies(own_, copies) {
     if (own_.outcome !== "verified" && own_.outcome !== "incomplete") return own_;
+    // Nor does it say more than its weakest copy's checkpoint allows.
+    if (copies.some(function (c) { return c.earlier_form; })) own_ = Object.assign({}, own_, { earlier_form: true });
     var all = [own_].concat(copies);
     var some = function (k) { return all.some(function (c) { return c[k]; }); };
     // A copy's failed signature, or a failed check on one side beside an unchecked signature on another.
@@ -4578,7 +4587,9 @@
   };
   // `plain` (a mesh payment receipt) names each check by what it shows (Sherlock2, #1356).
   P.checkedNote = function (result, plain) {
-    var pill = this.kit.outcome(result.outcome, "cv-verification__outcome cv-pill", verSrc("/outcome"));
+    var pill = result.earlier_form && result.outcome === "verified"
+      ? this.d.el("span", { class: "cv-verification__outcome cv-pill cv-tone--positive", "data-outcome": result.outcome, "data-checkpoint": "earlier-form" }, [w("verify.earlier_form.pill")])
+      : this.kit.outcome(result.outcome, "cv-verification__outcome cv-pill", verSrc("/outcome"));
     var ran = [];
     result.checks.forEach(function (c, i) { if (c.name !== WITNESS_CHECK) ran.push({ c: c, i: i }); });
     var nameSrc = function (r) { return verSrc("/checks/" + r.i + "/name"); };
@@ -4638,6 +4649,11 @@
         : WW("verify.unchecked." + unchecked, { n: count("records"), total: count("total") }, state);
     }
     var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
+    // In the open, inside the note so it moves with it: a phone never shows a title.
+    if (result.earlier_form) {
+      note.appendChild(this.d.doc.createTextNode(" "));
+      note.appendChild(this.d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")]));
+    }
     if (!plain || !ran.length) return note;
     // "✓ 4 passed · 1 not checked here" (Sherlock2, #1356): no tick on a zero.
     var d = this.d;
