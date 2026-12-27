@@ -140,6 +140,11 @@ class RatingJudgments(WeeklyRun, Named):
     def ratings(self):
         return [r for r in requests(self.log) if r["payload"].get("record_version") == "human-rating/v1"]
 
+    def delivery_records(self):
+        """The ids of the profile book's records of delivered blind packets."""
+        return [r["capsule_id"] for r in self.shelf()["profile_book"]
+                if any(i.get("role", "").startswith("packet-") for i in r.get("body", {}).get("inputs") or [])]
+
     def test_a_rating_names_its_packet_after_the_folder_is_removed(self):
         packets = self.export()
         shutil.rmtree(self.folder())
@@ -149,7 +154,10 @@ class RatingJudgments(WeeklyRun, Named):
         sealed = {digest(packet) for packet in packets.values()}
         for request in self.ratings():
             report = reports[request["payload"]["case"]["digest"]]
-            self.assertEqual([r["Digest"] for r in references(request)], [report["source_capsule_id"]])
+            # A rating cites the record that delivered its packet, in the rating's own book, not the conversation.
+            (cited,) = [r["Digest"] for r in references(request)]
+            self.assertNotEqual(cited, report["source_capsule_id"])
+            self.assertIn(cited, self.delivery_records())
             self.assertEqual(request["capsule"]["Developer"], request["payload"]["rater"]["role"])
             (member,) = request["capsule"]["ComputeMembers"]
             self.assertNotIn("model_hosting", member["Value"])
@@ -244,7 +252,7 @@ class Preimages(unittest.TestCase):
         records = [(c, None, {"inputs": [{"role": "packet-k", "digest": d}]}, at)
                    for c, d, at in (("c1", "ff", first), ("c2", "aa", second))]
         (deliveries,) = delivered_packets(records, {"c1": first, "c2": second}).values()
-        self.assertEqual(delivery_rated(deliveries, committed_by(second, "t")), "aa")
+        self.assertEqual(delivery_rated(deliveries, committed_by(second, "t")), ("aa", "c2"))
 
     def test_the_vectors_member_is_what_the_producer_builds(self):
         vectors = json.loads((ROOT / "testdata" / "judgment" / "vectors.json").read_text())

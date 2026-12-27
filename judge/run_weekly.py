@@ -570,8 +570,8 @@ def exported_actions(records, manifest_id):
 
 
 def delivered_packets(records, exported):
-    """{packet id: [(committed at, JSON-DIGEST)]}, oldest first, of the packets the blind-packets records in
-    `exported` sealed."""
+    """{packet id: [(committed at, (JSON-DIGEST, record id))]}, oldest first, of the packets the blind-packets
+    records in `exported` sealed."""
     bodies = {c: b for c, _, b, _ in records}
     out = {}
     for capsule_id, at in exported.items():
@@ -579,7 +579,7 @@ def delivered_packets(records, exported):
         committed, order = committed_by(at, what), appended_order(at, what)
         for entry in bodies[capsule_id].get("inputs") or []:
             if entry.get("role", "").startswith("packet-"):
-                out.setdefault(entry["role"][len("packet-"):], []).append((order, committed, entry.get("digest")))
+                out.setdefault(entry["role"][len("packet-"):], []).append((order, committed, (entry.get("digest"), capsule_id)))
     return {key: [(committed, digest) for _, committed, digest in sorted(deliveries)]
             for key, deliveries in out.items()}
 
@@ -599,8 +599,7 @@ def committed_by(appended_at, what):
 
 
 def delivery_rated(deliveries, at):
-    """The digest of the last delivery committed by `at`, the packet a rating made then is of; None when there
-    was none."""
+    """The last delivery committed by `at`, what a rating made then is of; None when there was none."""
     seen = [digest for committed, digest in deliveries if committed <= at]
     return seen[-1] if seen else None
 
@@ -848,7 +847,7 @@ def main(argv):
                 check(capsule_id)
             delivered = delivered_packets(records, exported)
             first_export = min(rfc3339(at, f"the appended_at of blind-packets record {c}") for c, at in exported.items())
-            new, packet_digests = [], {}
+            new, rated_of = [], {}
             for r in ratings:
                 rid = by_packet[r["packet_id"]][0]
                 at = rated_instant(r["rated_at"], "rated_at") if "rated_at" in r else None
@@ -883,17 +882,18 @@ def main(argv):
                     raise ValueError(f"rating for packet {r['packet_id']!r} by {r['rater_ref']!r} states no role and "
                                      f"qualification: give its `rater` {{role, qualification, stated_by}}, or for "
                                      f"--rater-ref's ratings pass --rater-role, --rater-qualification and --stated-by")
-                packet_digest = delivery_rated(delivered.get(r["packet_id"], []), at)
-                if packet_digest is None:
+                delivery = delivery_rated(delivered.get(r["packet_id"], []), at)
+                if delivery is None:
                     raise ValueError(f"no blind-packets record of this sample from before rated_at carries the digest "
                                      f"of packet {r['packet_id']!r}: run the week without --ratings again, give the reviewer "
                                      f"the packets it writes, and rate those")
+                packet_digest = delivery[0]
                 on_disk = packets / f"{r['packet_id']}.json"
                 if on_disk.is_file() and json_digest(json.loads(on_disk.read_text())) != packet_digest:
                     raise ValueError(f"the packet {on_disk} differs from the one the blind-packets record sealed; "
                                      f"a rating is of the packet that was delivered")
                 new.append(r["packet_id"])
-                packet_digests[r["packet_id"]] = packet_digest
+                rated_of[r["packet_id"]] = delivery
             summarized = sealed_summaries(records, spec["contract"], week_key,
                                           {b["judge_pin_digest"] for _, b in by_packet.values()})
             if new and summarized:
@@ -950,9 +950,12 @@ def main(argv):
                 request = seal_request(record["record_id"], operator, "evidencebook-skills/weekly-blind-expert",
                                        r["rated_at"], record)
                 rubric = body.get("rubric")
-                name_judgment(request, r["rater"]["role"], r["rating"], "", body["source_capsule_id"], rubric,
-                              body["contract"], expert_parameters(packet_digests[r["packet_id"]]),
-                              publish_preimages=False)
+                # What a rater judged from is the delivered packet, so the record that delivered it is cited: it
+                # is in this book. The conversation is in the case's book, and a citation of it would leave every
+                # bundle that carries the rating incomplete.
+                packet_digest, delivery_id = rated_of[r["packet_id"]]
+                name_judgment(request, r["rater"]["role"], r["rating"], "", delivery_id, rubric,
+                              body["contract"], expert_parameters(packet_digest), publish_preimages=False)
                 publish(ctl, profile, request, work, f"rating-{rid[:16]}")
         records = calibration_summaries(selected, tallies, spec["contract"], week_key, stamp)
         sampled_bodies = dict(selected)
