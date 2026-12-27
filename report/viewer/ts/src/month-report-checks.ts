@@ -65,26 +65,46 @@ export function matrixOf(pairs: readonly BlindPair[]) {
 }
 
 /**
- * Why pairs are not compared. The judge's two answers are named only where
- * they account for every such pair; a pair whose judge did answer met or not
- * met is never said to have had no answer.
+ * Why pairs are not compared, a sentence for each side, so none says of one
+ * what is true of the other. The judge's two answers are named only where they
+ * account for every pair it gave none on; "more" counts only pairs the sentence
+ * before does not claim. A rating this copy cannot read is not the grader
+ * giving no result.
  */
-function notComparedLine(pairs: readonly BlindPair[]): string | undefined {
+function notComparedLines(pairs: readonly BlindPair[]): readonly string[] {
   const left = pairs.filter((p) => !(decided(p.judge) && decided(p.person)));
-  const n = left.length;
-  if (n === 0) return undefined;
-  if (left.some((p) => decided(p.judge)))
-    return monthWord("blind.not-compared.other", { n: String(n) });
-  if (n === 1) return monthWord("blind.not-compared.one");
-  const undecided = left.filter((p) => p.judge === "not_evaluable").length;
-  const scope = left.filter((p) => p.judge === "out_of_scope").length;
-  return undecided > 0 && scope > 0 && undecided + scope === n
-    ? monthWord("blind.not-compared", {
+  const lines: string[] = [];
+  const say = (key: string, n: number) =>
+    n === 1 ? monthWord(`${key}.one`) : monthWord(key, { n: String(n) });
+
+  const judgeNone = left.filter((p) => !decided(p.judge));
+  const n = judgeNone.length;
+  const undecided = judgeNone.filter((p) => p.judge === "not_evaluable").length;
+  const scope = judgeNone.filter((p) => p.judge === "out_of_scope").length;
+  if (undecided > 0 && scope > 0 && undecided + scope === n)
+    lines.push(
+      monthWord("blind.not-compared", {
         n: String(n),
         undecided: String(undecided),
         scope: String(scope),
-      })
-    : monthWord("blind.not-compared.no-answer", { n: String(n) });
+      }),
+    );
+  else if (n > 0) lines.push(say("blind.not-compared.no-answer", n));
+
+  const answered = left.filter((p) => decided(p.judge));
+  const graderNone = answered.filter((p) => p.person !== undefined).length;
+  if (graderNone > 0)
+    lines.push(
+      say(
+        lines.length > 0
+          ? "blind.not-compared.grader-more"
+          : "blind.not-compared.grader",
+        graderNone,
+      ),
+    );
+  const unread = answered.length - graderNone;
+  if (unread > 0) lines.push(say("blind.not-compared.unread", unread));
+  return lines;
 }
 
 function refusedLine(n: number): string | undefined {
@@ -281,7 +301,7 @@ export function renderBlindChecks(
         ),
       );
   }
-  for (const line of [notComparedLine(pairs), refusedLine(refused)])
+  for (const line of [...notComparedLines(pairs), refusedLine(refused)])
     if (line !== undefined) root.append(make(doc, "p", "", line));
   if (matrix.compared.length === 0) return root;
 

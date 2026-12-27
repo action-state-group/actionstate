@@ -73,7 +73,10 @@ describe("the blind checks", () => {
     const root = renderBlindChecks(doc(), pairs, [entry]);
     expect(text(root, "p")).toContain("Blind grader: r1");
     expect(text(root, "p")).toContain(
-      "2 blind checks had no met or not-met result to compare",
+      "In 1 blind check the judge gave no met or not-met result to compare.",
+    );
+    expect(text(root, "p")).toContain(
+      "1 blind check has no rating this copy can read",
     );
   });
 
@@ -98,8 +101,20 @@ describe("the blind checks", () => {
     ).toContain(
       "In 2 blind checks the judge gave no met or not-met result to compare.",
     );
-    expect(said([pair("met"), pair("out_of_scope")])).toContain(
-      "2 blind checks had no met or not-met result to compare",
+    const mixed = said([
+      pair("out_of_scope"),
+      pair("met", "not_evaluable"),
+      pair("met"),
+    ]);
+    expect(mixed).toContain(
+      "In 1 blind check the judge gave no met or not-met result to compare.",
+    );
+    expect(mixed).toContain(
+      "In 1 more the judge gave a met or not-met result and the blind grader did not.",
+    );
+    expect(mixed).toContain("1 blind check has no rating this copy can read");
+    expect(said([pair("met", "not_evaluable")])).toContain(
+      "In 1 blind check the blind grader gave no met or not-met result to compare.",
     );
   });
 
