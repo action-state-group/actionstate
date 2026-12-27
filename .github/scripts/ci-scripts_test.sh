@@ -889,7 +889,9 @@ deal_page() { # want, paths...
 }
 deal_page true deal/go/internal/deal/deal_v1_page.go deal/go/internal/deal/deal_report_judged_test.go deal/go/go.mod \
   examples/tau2-live/report.py examples/ard/tests/test_e2e.py examples/deal_page.py .github/workflows/skills.yml \
-  report/viewer/go/receipt/receipt.go report/viewer/ts/src/receipt.ts
+  report/viewer/go/receipt/receipt.go report/viewer/ts/src/receipt.ts deal/go/internal/deal/deal_v1_agree.go \
+  deal/go/internal/deal/deal_v1_agree_limit.go deal/go/internal/deal/deal_v1_events.go deal/go/internal/deal/deal.go \
+  deal/go/internal/deal/deal_rules.go
 deal_page false deal/go/internal/deal/deal_tick.go deal/go/go.sum deal/go/internal/pages/x.go examples/ard/pages.py report/go/go.mod README.md \
   report/viewer/ts/test/receipt.test.ts report/viewer/docs/design/receipt.md
 # The job's own script, run as each event: its deal_page output, and the mapping that hands it to the other jobs.

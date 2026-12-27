@@ -885,12 +885,15 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
             q.shown = shows
             return how
         return ask
-    noted, run = [], w["maya"].ctl.run
+    noted, confirmed, run = [], [], w["maya"].ctl.run
 
     def recorded(*args):
         out = run(*args)  # only a note capsulectl took is listed
         if args[:1] == ("note",) and "approval" in args:
-            noted.append(args)
+            if "confirm_limits" in args:
+                confirmed.append((args, out))
+            else:
+                noted.append(args)
         return out
     monkeypatch.setattr(w["maya"].ctl, "run", recorded)
     assert buyer.open_and_pay(w["home"], w["maya"], "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
@@ -912,6 +915,13 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     # both answers, shown: capsulectl takes the labels with each (evidencebook#1569). This run's capsulectl-deal is built from
     # evidencebook main, which has the flag; asking the probe here would let a probe that always says no pass
     assert [json.loads(n[n.index("--shown-options") + 1]) for n in noted] == [{"hold": "Don't buy", "proceed": "Buy anyway"}] * 2
+    # #3686: the yes on Buy anyway is noted as this order's limit before the agreement, in the card's words; Don't buy
+    # notes none
+    [(args, out)] = confirmed
+    assert args[args.index("--said") + 1].startswith(q.title) and args[args.index("--said") + 1].endswith("Answer: Buy anyway")
+    assert out["limits"]["previous"]["max_total_minor"] == limit
+    assert out["limits"]["new"]["max_total_minor"] == a.price_msat
+    assert limits.sealed(w["maya"]) == limits.Limits(limit, limit)  # her spending limit stays
     _rules_results(reports, "not_met", "not_met")  # evidencebook-skills#971: Don't buy's check and Buy anyway's
     # evidencebook#1816: through the launcher, each finding stays sealed per rule with the ruleset and its definition digest,
     # which is the pinned pack's (``--pack`` explicit), and the per-order figure is the limit she confirmed

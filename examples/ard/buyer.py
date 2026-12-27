@@ -750,6 +750,17 @@ def _estimate_used_up(maya: pt.Party, seller: str, seller_key: str) -> bool:
     return len(recent) >= screens.HOSTED_DEALS_PER_KEY
 
 
+def confirm_order_price(maya: pt.Party, deal_id: str, price_msat: int, request: str, said: str) -> None:
+    """The person's yes to an order over the limit noted on its deal, noted as this deal's limit before the agreement:
+    ``deal agree`` seals none above the noted limit (evidencebook#3499, #3686). The note keeps ``request``, what they
+    asked for; ``said``, the card they answered and the answer, confirms it (capsulectl takes no words of an earlier
+    note as that answer). Their spending limit, which their other orders are held to, stays as it is."""
+    noted = maya.run("note", "--deal", deal_id, "--kind", "intent", "--input",
+                     maya.write("order_limit.json", {"verbatim": request, "max_total_minor": price_msat}))
+    maya.run("note", "--deal", deal_id, "--kind", "approval", "--check", noted["capsule_id"], "--choice",
+             "confirm_limits", "--said", said)
+
+
 def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chosen: Assessment, adjudicator: dict,
                  rail: Any, summary: str, ask: Callable[[Question], Any], say: Callable[[str], None],
                  simulated: bool, said: Callable[[str], str] = lambda text: text,
@@ -800,6 +811,8 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
             return None
         if not check.get("proceed"):
             maya.approve(deal.deal_id, check, "proceed", f"{words}\nAnswer: {q.yes}", shown=labels)
+        if limit.per_order is not None and chosen.price_msat > limit.per_order:
+            confirm_order_price(maya, deal.deal_id, chosen.price_msat, request, f"{words}\nAnswer: {q.yes}")
     except BaseException:
         cancel_draft(maya, deal)
         if check is not None:

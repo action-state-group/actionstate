@@ -78,7 +78,7 @@ jobs:
           contracts=false
           if grep -qE '^compiler/contracts/' "$RUNNER_TEMP/changed.txt"; then contracts=true; fi
           deal_page=false
-          deal_page_re='^(deal/go/internal/deal/[^/]*(page|report)[^/]*\.go|deal/go/go\.mod|examples/tau2-live/|examples/ard/tests/test_e2e\.py|examples/deal_page\.py|report/viewer/(go|ts/src)/|\.github/workflows/skills\.yml$)'
+          deal_page_re='^(deal/go/internal/deal/[^/]*(page|report)[^/]*\.go|deal/go/internal/deal/(deal_v1_agree|deal_v1_events)[^/]*\.go|deal/go/internal/deal/(deal|deal_rules)\.go|deal/go/go\.mod|examples/tau2-live/|examples/ard/tests/test_e2e\.py|examples/deal_page\.py|report/viewer/(go|ts/src)/|\.github/workflows/skills\.yml$)'
           if grep -qE "$deal_page_re" "$RUNNER_TEMP/changed.txt"; then deal_page=true; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "contracts=$contracts" >> "$GITHUB_OUTPUT"
