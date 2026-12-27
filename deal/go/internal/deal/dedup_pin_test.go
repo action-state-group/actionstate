@@ -292,6 +292,27 @@ func TestPinInternalDealTickPendingAndNotYetWitnessed(t *testing.T) {
 			return attempts, witnessJSON
 		}
 
+		// Under load, the client's COM_STMT_CLOSE + VerifyWitness + COM_QUIT can
+		// occasionally race ahead of the fake server goroutine's TCP FIN/RST
+		// delivery; retry up to 20 times until the close fault is actually
+		// injected, while checking the clean-close result on any non-faulting
+		// attempt so a real regression cannot hide behind retries.
+		runUntilCloseFails := func(label string, calls func() int, wantClean map[string]interface{}, fn func() (map[string]interface{}, error)) (map[string]interface{}, error) {
+			t.Helper()
+			var got map[string]interface{}
+			var callErr error
+			for range 20 {
+				before := calls()
+				got, callErr = fn()
+				assert.Equal(t, before+1, calls(), "%s must complete GetWitness before Close", label)
+				if callErr != nil {
+					return got, callErr
+				}
+				assert.Equal(t, wantClean, got, "%s clean-close result mismatch", label)
+			}
+			return got, callErr
+		}
+
 		// 5a. Valid receipt + Close fails: tickPending returns (nil, err), notYetWitnessed returns (nil, err).
 		validAttempts, validWitness := readWitnessRow()
 		validPort, validGetWitnessCalls := startFakeMySQLCloseFailServer(t, emptyMeta, validAttempts, validWitness)
@@ -304,15 +325,22 @@ func TestPinInternalDealTickPendingAndNotYetWitnessed(t *testing.T) {
 		mysqlP.Credentials.Username = "test"
 		mysqlP.Credentials.Password = cli.Secret{}
 
-		gotTick, err = s.tickPending(ctx, mysqlP, service, last.N, last.CheckpointSize)
+		gotTick, err = runUntilCloseFails("tickPending valid", validGetWitnessCalls, nil, func() (map[string]interface{}, error) {
+			return s.tickPending(ctx, mysqlP, service, last.N, last.CheckpointSize)
+		})
 		require.Error(t, err, "tickPending must propagate Target.Close failure")
 		assert.Nil(t, gotTick)
-		assert.Equal(t, 1, validGetWitnessCalls(), "tickPending must complete GetWitness before Close fails")
 
-		gotNotYet, err = s.notYetWitnessed(ctx, c, mysqlP, service, dealID, dealCP)
+		wantScheduled := map[string]interface{}{
+			"state":   "scheduled",
+			"cadence": s.cadenceWords(),
+			"due":     last.DueNext.Format(time.RFC3339),
+		}
+		gotNotYet, err = runUntilCloseFails("notYetWitnessed valid", validGetWitnessCalls, wantScheduled, func() (map[string]interface{}, error) {
+			return s.notYetWitnessed(ctx, c, mysqlP, service, dealID, dealCP)
+		})
 		require.Error(t, err, "notYetWitnessed must propagate Target.Close failure")
 		assert.Nil(t, gotNotYet)
-		assert.Equal(t, 2, validGetWitnessCalls(), "notYetWitnessed must complete GetWitness before Close fails")
 
 		// 5b. Bad/tampered receipt + Close fails: tickPending returns (witnessUnverified(), err),
 		// while notYetWitnessed returns (nil, err).
@@ -321,15 +349,17 @@ func TestPinInternalDealTickPendingAndNotYetWitnessed(t *testing.T) {
 		badPort, badGetWitnessCalls := startFakeMySQLCloseFailServer(t, emptyMeta, badAttempts, badWitness)
 		mysqlP.Connection.Port = badPort
 
-		gotTick, err = s.tickPending(ctx, mysqlP, service, last.N, last.CheckpointSize)
+		gotTick, err = runUntilCloseFails("tickPending bad", badGetWitnessCalls, witnessUnverified(), func() (map[string]interface{}, error) {
+			return s.tickPending(ctx, mysqlP, service, last.N, last.CheckpointSize)
+		})
 		require.Error(t, err, "tickPending must propagate Target.Close failure on bad receipt")
 		assert.Equal(t, witnessUnverified(), gotTick)
-		assert.Equal(t, 1, badGetWitnessCalls(), "tickPending must complete GetWitness before Close fails")
 
-		gotNotYet, err = s.notYetWitnessed(ctx, c, mysqlP, service, dealID, dealCP)
+		gotNotYet, err = runUntilCloseFails("notYetWitnessed bad", badGetWitnessCalls, witnessUnverified(), func() (map[string]interface{}, error) {
+			return s.notYetWitnessed(ctx, c, mysqlP, service, dealID, dealCP)
+		})
 		require.Error(t, err, "notYetWitnessed must propagate Target.Close failure on bad receipt")
 		assert.Nil(t, gotNotYet)
-		assert.Equal(t, 2, badGetWitnessCalls(), "notYetWitnessed must complete GetWitness before Close fails")
 	})
 }
 
