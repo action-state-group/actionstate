@@ -87,6 +87,13 @@ func cancelled(events []sealedEvent) bool {
 	})
 }
 
+// paymentFailed says whether the deal holds a payment that failed.
+func paymentFailed(events []sealedEvent) bool {
+	return slices.ContainsFunc(events, func(se sealedEvent) bool {
+		return se.Event.Kind == "act" && se.Event.Act != nil && failedPayment(*se.Event.Act)
+	})
+}
+
 // failedPayment says whether an act is a payment that failed (failedActStep):
 // its approval stays used and it keeps no amount and no direction.
 func failedPayment(a dealAct) bool {
@@ -307,15 +314,15 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 		}
 	}
 	// The rule on recorded notes reads the deal's purchases too: one never
-	// checked is not_evaluable. A deal settled or cancelled with no purchase is
-	// out of the rule's scope, whatever a check in it found; an older tool's
-	// deal still reads not checked.
+	// checked is not_evaluable. With nothing bought, a deal settled, cancelled or
+	// whose payment failed is out of the rule's scope, whatever a check in it
+	// found; an older tool's deal still reads not checked.
 	if c, ok := byID[effortRuleID]; ok {
 		switch bought, unchecked := purchases(events); {
 		case unchecked && c.Answer != "fail":
 			c.Answer, c.Verdict, c.NotRunReason = "not_evaluable", nil, ""
 			c.NotEvaluableReason = notEvaluableUnchecked
-		case !bought && c.NotRunReason == "" && (settled || cancelled(events)):
+		case !bought && c.NotRunReason == "" && (settled || cancelled(events) || paymentFailed(events)):
 			c.Answer, c.Verdict, c.Approval = "not_applicable", nil, ""
 		}
 		byID[effortRuleID] = c
