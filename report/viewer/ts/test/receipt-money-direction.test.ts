@@ -348,7 +348,7 @@ describe("a refund or remedy payment the payment check does not read", () => {
     expect(marked(el, "data-step-record")).toEqual([]);
   });
 
-  it("separates the mark from the line it follows, and words the fee taken on receipt", async () => {
+  it("separates the mark from the line it follows, and draws no line for a zero fee", async () => {
     const el = await page(vector(BOTH));
     const before = Array.from(
       el.querySelectorAll("[data-not-checked]"),
@@ -356,7 +356,9 @@ describe("a refund or remedy payment the payment check does not read", () => {
     );
     expect(before.length).toBeGreaterThan(0);
     for (const sep of before) expect(sep).toBe(" · ");
-    expect(el.textContent).toContain("Fee taken on receipt");
+    // This sample's fee is zero, so no fee line is drawn (#3457).
+    expect(el.textContent).not.toContain("Fee taken on receipt");
+    expect(el.textContent).not.toContain("Fees deducted");
     expect(el.textContent).not.toContain("receive_fee:");
   });
 
