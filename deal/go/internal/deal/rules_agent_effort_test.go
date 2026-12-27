@@ -251,3 +251,77 @@ func TestTheReleasedCheckersRefusalIsRead(t *testing.T) {
 		assert.True(t, agentEffortRefused.MatchString(line), line)
 	}
 }
+
+// A deal settled or cancelled with nothing bought is out of the rule's scope,
+// whatever a check found; the other rules keep their answers.
+func TestNoPurchaseOutlivesAFailedCheck(t *testing.T) {
+	check := ranRules("c", "pass", "d", answeredRule(effortRuleID, "fail"), answeredRule("r04-a", "fail"))
+	check.Event.Check.Action = "pay"
+	events := []sealedEvent{dealOpened("purchase"), check, allowedCheck("c")}
+	cancel := sealedEvent{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "cancel"}}}
+	for name, c := range map[string]struct {
+		events  []sealedEvent
+		settled bool
+		want    string
+	}{
+		"still open": {events, false, "fail"},
+		"settled":    {events, true, "not_applicable"},
+		"cancelled":  {append(slices.Clone(events), cancel), false, "not_applicable"},
+	} {
+		got := answersOf(v1CodeChecksOf(c.events, c.settled))
+		answer, _, _ := strings.Cut(got[effortRuleID], " ")
+		assert.Equal(t, c.want, answer, name)
+		assert.Equal(t, "fail c", got["r04-a"], name)
+	}
+}
+
+// failedPay is a payment's act event after its rail said it failed.
+func failedPay(t *testing.T) sealedEvent {
+	t.Helper()
+	amount := int64(6000)
+	raw, err := json.Marshal(dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &amount, Direction: "out", AuthorizedBy: "first"}})
+	require.NoError(t, err)
+	raw, err = failedActStep(raw)
+	require.NoError(t, err)
+	var ev dealEvent
+	require.NoError(t, json.Unmarshal(raw, &ev))
+	return sealedEvent{Event: ev}
+}
+
+// A failed payment is no purchase: the retry still has the notes, and the
+// deal has bought nothing.
+func TestAFailedPaymentEndsNothing(t *testing.T) {
+	retry := checkedItem("c", "desk lamp")
+	events := []sealedEvent{dealOpened("purchase"), moved(moveSearched, ""), moved(moveOptions, ""),
+		moved(moveRecommended, "desk lamp"), failedPay(t), retry}
+	assert.Equal(t, agentEffort{true, true, true}, agentEffortOf("c", events))
+	bought, unchecked := purchases(events)
+	assert.False(t, bought)
+	assert.False(t, unchecked)
+}
+
+// Of several permitted checks of one purchase, the latest before it answers
+// the rule on recorded notes; each purchase still counts.
+func TestTheLatestCheckOfAPurchaseStands(t *testing.T) {
+	check := func(id, effort, other string) sealedEvent {
+		se := ranRules(id, "pass", "d", answeredRule(effortRuleID, effort), answeredRule("r04-a", other))
+		se.Event.Check.Action = "pay"
+		return se
+	}
+	open := dealOpened("purchase")
+	bare, noted := check("bare", "fail", "fail"), check("noted", "pass", "pass")
+	for name, c := range map[string]struct {
+		events []sealedEvent
+		want   string
+	}{
+		"noted, then bought":                  {[]sealedEvent{open, bare, noted, actedOn("pay")}, "pass noted"},
+		"allowed, not yet bought":             {[]sealedEvent{open, bare, noted}, "pass noted"},
+		"the later check is the worse":        {[]sealedEvent{open, noted, bare, actedOn("pay")}, "fail bare"},
+		"a failed try between":                {[]sealedEvent{open, bare, failedPay(t), noted, actedOn("pay")}, "pass noted"},
+		"an earlier purchase's failure stays": {[]sealedEvent{open, bare, actedOn("pay"), noted, actedOn("pay")}, "fail bare"},
+	} {
+		got := answersOf(v1CodeChecksOf(c.events, false))
+		assert.Equal(t, c.want, got[effortRuleID], name)
+		assert.True(t, strings.HasPrefix(got["r04-a"], "fail"), "%s: other rules keep the worst", name)
+	}
+}

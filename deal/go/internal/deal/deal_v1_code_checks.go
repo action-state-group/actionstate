@@ -80,9 +80,23 @@ func codeAnswerWeight(answer, notRunReason string) int {
 // counted purchases are the classes the rule on recorded notes counts.
 var countedPurchases = []string{classMoneyPurchase, classBookingCreate}
 
-// purchaseAct says whether an event of this deal is a purchase taken.
+// cancelled says whether the deal holds a cancellation.
+func cancelled(events []sealedEvent) bool {
+	return slices.ContainsFunc(events, func(se sealedEvent) bool {
+		return se.Event.Kind == "act" && se.Event.Act != nil && se.Event.Act.Action == "cancel"
+	})
+}
+
+// failedPayment says whether an act is a payment that failed (failedActStep):
+// its approval stays used and it keeps no amount and no direction.
+func failedPayment(a dealAct) bool {
+	return a.Action == "pay" && a.AuthorizedBy != "" && a.AmountMinor == nil && a.Direction == ""
+}
+
+// purchaseAct says whether an event of this deal is a purchase taken: a failed
+// payment is none.
 func purchaseAct(events []sealedEvent, ev dealEvent) bool {
-	if len(events) == 0 || events[0].Event.Open == nil || ev.Kind != "act" || ev.Act == nil || ev.Act.Direction == "in" {
+	if len(events) == 0 || events[0].Event.Open == nil || ev.Kind != "act" || ev.Act == nil || ev.Act.Direction == "in" || failedPayment(*ev.Act) {
 		return false
 	}
 	return slices.Contains(countedPurchases,
@@ -94,6 +108,25 @@ func everydayEvaluated(ev dealEvent) bool {
 	ck := ev.Check
 	return ev.Kind == "check" && ck != nil && ck.Rules != nil && ck.Rules.Status == "evaluated" &&
 		strings.HasPrefix(ck.Rules.RulesetID, everydayRuleset)
+}
+
+// replacedChecks names the checks of a purchase that a later permitted check
+// of the same purchase replaced: the rule on recorded notes reads the latest
+// one before the purchase, not the worst.
+func replacedChecks(events []sealedEvent, permitted map[string]string) map[string]bool {
+	latest, out := map[string]string{}, map[string]bool{}
+	for _, se := range events {
+		switch ev := se.Event; {
+		case everydayEvaluated(ev) && permitted[se.CapsuleID] != "":
+			if before, ok := latest[ev.Check.Action]; ok {
+				out[before] = true
+			}
+			latest[ev.Check.Action] = se.CapsuleID
+		case purchaseAct(events, ev):
+			delete(latest, ev.Act.Action)
+		}
+	}
+	return out
 }
 
 // purchases says whether the deal took a purchase at all, and whether it took
@@ -238,6 +271,7 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 			byID[ruleID] = c
 		}
 	}
+	replaced := replacedChecks(events, approvals)
 	for _, se := range ahead {
 		if se.Event.Check.Rules.DefinitionDigest != digest {
 			continue
@@ -247,7 +281,7 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 			// A rule with several limits has a finding each, "<rule>#<limit>".
 			ruleID, _, _ := strings.Cut(f.ID, "#")
 			c, ok := rule(ruleID)
-			if !ok {
+			if !ok || ruleID == effortRuleID && replaced[se.CapsuleID] {
 				continue
 			}
 			answer, why := f.Verdict, ""
@@ -273,14 +307,16 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 		}
 	}
 	// The rule on recorded notes reads the deal's purchases too: one never
-	// checked is not_evaluable, and a settled deal with no purchase is out of the rule's scope.
+	// checked is not_evaluable. A deal settled or cancelled with no purchase is
+	// out of the rule's scope, whatever a check in it found; an older tool's
+	// deal still reads not checked.
 	if c, ok := byID[effortRuleID]; ok {
 		switch bought, unchecked := purchases(events); {
 		case unchecked && c.Answer != "fail":
 			c.Answer, c.Verdict, c.NotRunReason = "not_evaluable", nil, ""
 			c.NotEvaluableReason = notEvaluableUnchecked
-		case !bought && settled && c.Answer == "not_run" && c.NotRunReason == "":
-			c.Answer = "not_applicable"
+		case !bought && c.NotRunReason == "" && (settled || cancelled(events)):
+			c.Answer, c.Verdict, c.Approval = "not_applicable", nil, ""
 		}
 		byID[effortRuleID] = c
 	}
