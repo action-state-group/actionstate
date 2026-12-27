@@ -79,6 +79,8 @@ AUDIENCE_ADJUDICATOR = "adjudicator"
 # An x-deal-v1 copy for an outside reader who is not a party (evidencebook#1058):
 # no personal detail, no witness evidence.
 AUDIENCE_AUDIT = "audit"
+# A copy for one named decider, under the holder's recorded yes (actionstate#3542).
+AUDIENCE_DISPUTE = "dispute"
 
 STEP_RECORD_TYPE = "deal_step"
 REPORT_RECORD_TYPE = "deal_report"

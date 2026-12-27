@@ -1,0 +1,1 @@
+- x-deal-v1: the Go, Rust and Python readers read a dispute copy (`dispute` audience): the `disclosure_yes` record, and `VerifyDisputeCopy` over the whole Evidence Bundle, which refuses a file that is not the one the yes names or that carries a record the yes does not name. Nothing writes one yet; `book.attachments` is not read yet (#3542).
