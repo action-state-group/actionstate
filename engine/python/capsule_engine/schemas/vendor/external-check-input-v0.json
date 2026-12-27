@@ -149,13 +149,14 @@
       }
     },
     "agent_effort": {
-      "description": "Optional: on a check of a buyer's deal, what the agent's own notes hold before the action: searched (a note of where it looked), options_listed (a note of how many options it found), recommended_bought (a recommendation, with its reason, that names the item being bought). The agent's own account of what it recorded, not proof of what it did or told the person. The notes' words are not sent and no record carries this member. A rule that needs it and is given none, or one with a value missing, reports not_evaluable, never a pass.",
+      "description": "Optional: on a check of a buyer's deal, what the agent's own notes hold before the action: searched (a note of where it looked), options_listed (a note of how many options it found), recommended_bought (a recommendation, with its reason, that names the item being bought). The agent's own account of what it recorded, not proof of what it did or told the person. The notes' words are not sent and no record carries this member. A rule that reads it does not apply (not_applicable) when the input has no agent_effort: the tool sends no notes. A tool that sends it says journal_unreadable when it could not read its notes, and the rule reports not_evaluable; otherwise a value missing or false is a note the agent did not record, and the rule is not met.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "searched": {"type": "boolean"},
         "options_listed": {"type": "boolean"},
-        "recommended_bought": {"type": "boolean"}
+        "recommended_bought": {"type": "boolean"},
+        "journal_unreadable": {"type": "boolean"}
       }
     },
     "item_ref": {
