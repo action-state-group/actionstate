@@ -65,10 +65,14 @@ export function stripTiles(root: ParentNode): FirstScreenTile[] {
       const mismatch = tile.querySelector("[data-count-mismatch]")?.textContent;
       return {
         ...(mismatch ? { mismatch } : {}),
+        // The rows the page could not check have a tile of their own, drawn
+        // with the undecided tile's colour (core-strip.ts).
         bucket:
-          ["met", "not_met", "not_evaluable", "out_of_scope"].find((b) =>
-            tile.classList.contains(b),
-          ) ?? "",
+          tile.dataset.bucket === "not_checked"
+            ? "not_checked"
+            : (["met", "not_met", "not_evaluable", "out_of_scope"].find((b) =>
+                tile.classList.contains(b),
+              ) ?? ""),
         value,
         label: (caption?.textContent ?? "")
           .split(" · ")[0]!
@@ -83,6 +87,7 @@ export function stripTiles(root: ParentNode): FirstScreenTile[] {
 const HEADLINE_PARTS = [
   ["not-met", "not_met"],
   ["undecided", "not_evaluable"],
+  ["unchecked", "not_checked"],
   ["out-of-scope", "out_of_scope"],
   ["met", "met"],
 ] as const;
@@ -297,7 +302,12 @@ export function foldBehind(
     ),
     receipt,
   );
-  root.append(screen, short, paper, full);
+  // The design's card (#3307): the first screen and both folds, one width.
+  const card = make("div", "cv-first-card");
+  card.dataset.failed =
+    screen.querySelector<HTMLElement>(".cv-first-check")!.dataset.failed!;
+  card.append(screen, short, paper, full);
+  root.append(card);
   linkNotMet(screen, full as HTMLDetailsElement, body);
   // A link on the folded page still opens what it points at.
   full.addEventListener("click", (event) => {
@@ -317,7 +327,10 @@ const ROOT_CHILDREN = [
 const FOLDED_ROOT_CSS = CORE_STRIP_CSS.split("\n")
   .flatMap((line) =>
     ROOT_CHILDREN.filter((child) => line.includes(child)).map((child) =>
-      line.replaceAll(child, `> .cv-first-fold > .cv-first-body ${child}`),
+      line.replaceAll(
+        child,
+        `> .cv-first-card > .cv-first-fold > .cv-first-body ${child}`,
+      ),
     ),
   )
   .join("\n");
@@ -355,7 +368,14 @@ function linkNotMet(
 }
 
 export const FIRST_SCREEN_CSS = `
+.cv-first-card{border-top:7px solid #225969;background:var(--aac-bg,#fff);}
+.cv-first-card[data-failed="true"]{border-top-color:#b02d17;}
+@media screen{body:has(.cv-first-card){background:#eeeee9;background:light-dark(#eeeee9,#1c1c1a);}body:has(.cv-first-card) #app.cv-shell-chrome{padding-inline:0 !important;}body:has(.cv-first-card) #app.cv-shell-chrome .cv-shell-bar{margin-inline:var(--aac-report-gutter);}.cv-first-body{padding:0 var(--aac-report-gutter,16px);}}
+@media screen and (max-width:640px){body:has(>.aac-banner[data-case-set]) .cv-first-body{padding-inline:12px;}}
+@media screen and (min-width:761px){.cv-first-card{max-width:760px;margin:32px auto;border-radius:16px;box-shadow:0 8px 40px #18304414;}.cv-first-card>[data-first-fold="full"]:not([open])>summary{border-radius:0 0 16px 16px;}.cv-first-card:has(>[data-first-fold="full"][open]){max-width:var(--aac-report-width,1040px);}}
 .cv-first{margin:0 0 0;padding:20px 20px 16px;color:var(--aac-fg,#172b40);text-align:left;}
+@media screen and (min-width:761px){.cv-first{padding:24px 28px 16px;}}
+.cv-first-card>[data-first-fold="full"]:not([open])>summary{border-bottom:0;}
 .cv-first-subject,.cv-first-kicker{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in srgb,#2f8aa8 50%,currentColor);overflow-wrap:anywhere;}
 .cv-first .cv-first-headline{margin:0 0 16px;font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em;}
 .cv-first-limits{margin:0 0 16px;padding:12px 16px;border-left:3px solid #6b7280;background:rgba(107,114,128,.1);}
@@ -379,7 +399,6 @@ export const FIRST_SCREEN_CSS = `
 .cv-first-check .cv-first-mark{margin-left:auto;font-size:13px;font-weight:700;text-align:right;}
 .cv-first-check .cv-first-line{font-size:18px;font-weight:700;}
 .cv-first-check[data-failed="true"] .cv-first-line{color:color-mix(in srgb,#d92d20 75%,currentColor);}
-@media screen and (max-width:600px){.cv-first .cv-first-headline{font-size:28px;}.cv-first-check .cv-first-kicker{letter-spacing:.03em;}}
 .cv-first-fold>summary{padding:16px 18px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(107,114,128,.3);}
 .cv-first-fold>summary::after{content:"+";}
 .cv-first-fold[open]>summary::after{content:"\\2212";}

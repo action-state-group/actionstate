@@ -119,16 +119,30 @@ describe("the first screen's drawing (actionstate#3307)", () => {
     ).toBe(
       "Of 1,190 rule checks: 26 not met, 2 could not be decided, 1,162 met.",
     );
-    // A state with none is left out; a recomputed row's second tile adds up.
+    // A state with none is left out, and each state has its own place: the
+    // rows the page could not check are not said to be undecided.
     expect(
       said(
         ["met", "3"],
         ["not_met", "0"],
         ["not_evaluable", "1"],
-        ["not_evaluable", "1"],
+        ["not_checked", "1"],
         ["out_of_scope", "1"],
       ),
-    ).toBe("Of 6 rule checks: 2 could not be decided, 1 out of scope, 3 met.");
+    ).toBe(
+      "Of 6 rule checks: 1 could not be decided, 1 could not be checked, 1 out of scope, 3 met.",
+    );
+    expect(
+      said(
+        ["met", "5"],
+        ["not_met", "2"],
+        ["not_evaluable", "0"],
+        ["not_checked", "2"],
+      ),
+    ).toBe("Of 9 rule checks: 2 not met, 2 could not be checked, 5 met.");
+    expect(said(["not_checked", "1"])).toBe(
+      "The one rule check could not be checked.",
+    );
     expect(said(["met", "190"], ["not_met", "0"])).toBe(
       "All 190 rule checks were met.",
     );
@@ -439,6 +453,10 @@ describe("a rule report's page (actionstate#3307)", () => {
   it("opens on the first screen with the whole page behind a fold", async () => {
     const root = await page();
     expect([...root.children].map((n) => n.className)).toEqual([
+      "cv-first-card",
+    ]);
+    const card = root.querySelector(".cv-first-card")!;
+    expect([...card.children].map((n) => n.className)).toEqual([
       "cv-first",
       "cv-first-fold",
       "cv-first-receipt cv-first-print",

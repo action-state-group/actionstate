@@ -1143,10 +1143,16 @@ describe.skipIf(executablePath === undefined)(
               const app = document.getElementById("app")!;
               const box = app.getBoundingClientRect();
               const pad = parseFloat(getComputedStyle(app).paddingLeft);
-              const left = box.left + pad;
-              const right = box.right - pad;
+              // A rule report's column is the design's card (#3307): its
+              // blocks span the card, and the shell bar keeps the gutter.
+              const card = app.querySelector<HTMLElement>(".cv-first-card");
+              const cardBox = card?.getBoundingClientRect();
+              const left = cardBox?.left ?? box.left + pad;
+              const right = cardBox?.right ?? box.right - pad;
               const blocks = [
-                ...app.children,
+                ...(card?.querySelectorAll(
+                  ":scope > :not(.cv-first-receipt)",
+                ) ?? app.children),
                 ...app.querySelectorAll(
                   ":scope > [data-region] > *, :scope > [data-region] > [data-region] > *",
                 ),
@@ -1180,6 +1186,7 @@ describe.skipIf(executablePath === undefined)(
               const row = tiles.filter((t) => t.top === last?.top);
               return {
                 gutter: pad,
+                card: cardBox?.width,
                 width: box.width,
                 off,
                 notes: tiles.filter((t) => t.note).length,
@@ -1190,8 +1197,26 @@ describe.skipIf(executablePath === undefined)(
             // A case-set page narrows its gutter to 12 px up to 640 px, as
             // the B-lite design does (capsule-viewer#963, core-strip.ts).
             expect(seen.gutter).toBe(
-              page.caseSet === true && width <= 640 ? 12 : 28,
+              seen.card !== undefined
+                ? 0
+                : page.caseSet === true && width <= 640
+                  ? 12
+                  : 28,
             );
+            // Every fold is open here, so the card has the record's width; with
+            // the record closed it is the design's.
+            if (seen.card !== undefined) {
+              expect(seen.card).toBe(Math.min(width, 1080));
+              const closed = await tab.evaluate(() => {
+                document.querySelector<HTMLDetailsElement>(
+                  '[data-first-fold="full"]',
+                )!.open = false;
+                return document
+                  .querySelector(".cv-first-card")!
+                  .getBoundingClientRect().width;
+              });
+              expect(closed).toBe(width > 760 ? 760 : width);
+            }
             expect(seen.width).toBe(Math.min(width, 1080));
             expect(seen.off, `${page.id} ${width}`).toEqual([]);
             expect(
