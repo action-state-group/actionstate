@@ -3,7 +3,13 @@
 // exists so the kit's layout test can measure real layout -- jsdom has none --
 // without adding a browser-automation dependency.
 //
-// Lifecycle: launch() owns the Chromium process and its temporary profile.
+// Lifecycle: launch() owns the Chromium process and its temporary profile,
+// and neither outlives its owner (actionstate#3708):
+//  - close(), or a failed start, ends Chromium and removes the profile;
+//  - SIGINT, SIGTERM, SIGHUP and a parent disconnect do the same before the
+//    owner ends; a plain exit kills Chromium and leaves the profile;
+//  - a SIGKILLed owner: the debugging pipe ends Chromium, and the next
+//    launch() sweeps the profile (see sweep()).
 // If launch fails part-way it kills the process and removes the profile before
 // rethrowing; close() waits for the process to exit (SIGTERM, then SIGKILL,
 // only if Browser.close has not ended it within the grace period) and only
@@ -17,8 +23,8 @@
 // A failed start is retried ONCE with a fresh profile; the first failure is
 // printed (console.warn) and returned on the browser as `relaunchedAfter`, so
 // a pass that needed the retry is visible, never silent.
-import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -56,11 +62,168 @@ function readPortFile(portFile) {
   return lines.length === 2 ? lines : null;
 }
 
+const PROFILE_PREFIX = "cv-kit-chrome-";
+const PID_FILE = "cv-kit-pid";
+// Run by /bin/sh, which then becomes Chromium: the pid file is published
+// (whole or absent) before Chromium exists, and no Chromium starts if it
+// cannot be written.
+const PUBLISH_PID = 'printf %s "$$" > "$0.tmp" && mv "$0.tmp" "$0" && exec "$@"';
+
+// kill(pid, 0): anything but "no such process" counts as alive.
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code !== "ESRCH";
+  }
+}
+
+async function within(ms, done) {
+  const deadline = Date.now() + ms;
+  while (!done()) {
+    if (Date.now() > deadline) return false;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  return true;
+}
+
+// Only for a profile whose Chromium is gone. The pid file goes last, so a
+// removal that is itself cut off is still recognised by the next sweep.
+function removeProfile(profile) {
+  const opts = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 };
+  let names;
+  try {
+    names = readdirSync(profile);
+  } catch (err) {
+    if (err.code === "ENOENT") return;
+    throw err;
+  }
+  for (const name of names) if (name !== PID_FILE) rmSync(join(profile, name), opts);
+  // A helper can still be flushing a file for a moment: retried by opts.
+  rmSync(join(profile, PID_FILE), { force: true });
+  rmSync(profile, opts);
+}
+
+async function reclaim(profile, beforeRmdir) {
+  const pidFile = join(profile, PID_FILE);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let text;
+    try {
+      text = readFileSync(pidFile, "utf8");
+    } catch (err) {
+      if (err.code !== "ENOENT") return;
+      // No Chromium was started. rmdir, never recursive: a pid published
+      // meanwhile makes it fail, and the folder is looked at again.
+      rmSync(pidFile + ".tmp", { force: true });
+      beforeRmdir?.(profile);
+      try {
+        rmdirSync(profile);
+        return;
+      } catch {
+        continue;
+      }
+    }
+    if (!/^[1-9][0-9]*$/.test(text)) return;
+    const pid = Number(text);
+    if (alive(pid)) {
+      let command;
+      try {
+        command = execFileSync("ps", ["-ww", "-p", text, "-o", "command="], { encoding: "utf8" });
+      } catch {
+        if (alive(pid)) return;
+        command = "";
+      }
+      // Signal only the process that names this very profile.
+      if ((command.trimEnd() + " ").includes("--user-data-dir=" + profile + " ")) {
+        try {
+          process.kill(pid, "SIGKILL");
+        } catch (err) {
+          if (err.code !== "ESRCH") return;
+        }
+        if (!(await within(EXIT_GRACE_MS, () => !alive(pid)))) return;
+      }
+    }
+    removeProfile(profile);
+    return;
+  }
+}
+
+// Removes the profiles (and ends a Chromium still up) of kits that died. A
+// profile whose owner is alive is never touched, and nothing is matched by
+// name or pattern beyond the kit's own profile folders. Whatever is in doubt
+// is left for a later start. beforeRmdir is for tests.
+export async function sweep(dir = tmpdir(), { beforeRmdir } = {}) {
+  for (const name of readdirSync(dir)) {
+    const owner = name.startsWith(PROFILE_PREFIX) && /^([1-9][0-9]*)-/.exec(name.slice(PROFILE_PREFIX.length));
+    if (!owner || alive(Number(owner[1]))) continue;
+    try {
+      await reclaim(join(dir, name), beforeRmdir);
+    } catch {
+      // Another sweeper's removal, or an unreadable folder: leave it.
+    }
+  }
+}
+
+// The Chromiums this process has started and not yet closed.
+const running = new Set();
+const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
+let stopping = false;
+
+async function stopAll() {
+  stopping = true;
+  await Promise.all(
+    [...running].map(async (run) => {
+      run.proc.kill("SIGKILL");
+      // Awaited, not spun on: the exit event needs the event loop.
+      let timer;
+      const bound = new Promise((r) => (timer = setTimeout(r, EXIT_GRACE_MS, false)));
+      const gone = await Promise.race([run.exited.then(() => true), bound]);
+      clearTimeout(timer);
+      if (gone) removeProfile(run.profile);
+    })
+  );
+}
+
+async function onSignal(signal) {
+  try {
+    await stopAll();
+  } finally {
+    process.removeListener(signal, onSignal);
+    // End as the signal would have, unless someone else owns it.
+    if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+  }
+}
+
+const onDisconnect = () => void stopAll();
+const onExit = () => {
+  for (const run of running) run.proc.kill("SIGKILL");
+};
+
+function track(run) {
+  if (running.size === 0) {
+    for (const signal of SIGNALS) process.on(signal, onSignal);
+    process.on("disconnect", onDisconnect);
+    process.on("exit", onExit);
+  }
+  running.add(run);
+}
+
+function untrack(run) {
+  // While stopping, the handlers stay: onSignal removes its own.
+  if (!running.delete(run) || running.size > 0 || stopping) return;
+  for (const signal of SIGNALS) process.removeListener(signal, onSignal);
+  process.removeListener("disconnect", onDisconnect);
+  process.removeListener("exit", onExit);
+}
+
 export async function launch(chromePath) {
+  await sweep();
   let first;
   try {
     return await launchOnce(chromePath);
   } catch (err) {
+    if (stopping) throw err;
     first = err;
   }
   console.warn("headless Chromium failed to start; relaunching once with a fresh profile.\nFirst attempt: " + first.message);
@@ -74,10 +237,15 @@ export async function launch(chromePath) {
 }
 
 async function launchOnce(chromePath) {
-  const profile = mkdtempSync(join(tmpdir(), "cv-kit-chrome-"));
+  if (stopping) throw new Error("not starting a browser: this process is being stopped");
+  // The owner's pid is in the name from the folder's first moment.
+  const profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX + process.pid + "-"));
   const args = [
     "--headless=new",
     "--remote-debugging-port=0",
+    // Not used to drive the browser: it closes when this process is gone,
+    // however it went, and Chromium then quits.
+    "--remote-debugging-pipe",
     "--user-data-dir=" + profile,
     "--no-first-run",
     "--no-default-browser-check",
@@ -94,7 +262,11 @@ async function launchOnce(chromePath) {
   // GitHub's Ubuntu runners refuse Chromium's user-namespace sandbox.
   if (process.env.CI) args.unshift("--no-sandbox");
 
-  const proc = spawn(chromePath, args, { stdio: ["ignore", "ignore", "pipe"] });
+  const proc = spawn("/bin/sh", ["-c", PUBLISH_PID, join(profile, PID_FILE), chromePath, ...args], {
+    stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"],
+  });
+  proc.stdio[3].on("error", () => {});
+  proc.stdio[4].on("error", () => {});
   // Read continuously (an unread pipe would block Chromium), keep only the tail.
   let stderrTail = "";
   proc.stderr.setEncoding("utf8");
@@ -105,8 +277,10 @@ async function launchOnce(chromePath) {
     message + (stderrTail.trim() ? "\n--- Chromium stderr (tail) ---\n" + stderrTail.trimEnd() : "\n(Chromium wrote nothing to stderr)");
   let gone = null; // why the browser is no longer usable, once it is not
   const exited = new Promise((resolve) => proc.once("exit", resolve));
+  const run = { proc, profile, exited };
+  track(run);
   proc.once("error", (err) => (gone = gone || "could not start " + chromePath + ": " + err.message));
-  proc.once("exit", (code, signal) => (gone = gone || "browser exited (code " + code + ", signal " + signal + ")"));
+  proc.once("exit", (code, signal) => (gone = gone || "browser " + chromePath + " exited (code " + code + ", signal " + signal + ")"));
 
   let ws = null;
   const pending = new Map();
@@ -138,9 +312,8 @@ async function launchOnce(chromePath) {
     if (proc.exitCode === null && proc.signalCode === null) await exited;
     clearTimeout(term);
     clearTimeout(kill);
-    // A helper process can still be flushing a file for a moment after the
-    // main process exits; retry rather than fail the suite on teardown.
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    removeProfile(profile);
+    untrack(run);
   }
 
   let nextId = 1;
@@ -261,5 +434,5 @@ async function launchOnce(chromePath) {
     };
   }
 
-  return { newPage, close: shutdown };
+  return { newPage, close: shutdown, pid: proc.pid, profile };
 }

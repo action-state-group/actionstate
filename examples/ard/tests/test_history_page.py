@@ -45,6 +45,29 @@ def view(deals, **kw):
     return pages.owner_card_input(doc, verified(doc), name="Kestrel Print", built_at="2026-11-29T11:00:00Z", witnessed=None, **kw)
 
 
+def _bounded(seconds):
+    """A command prefix that ends what follows after `seconds`, also when pytest is gone."""
+    return ["perl", "-e", "alarm shift; exec @ARGV or die", str(seconds)]
+
+
+def test_the_bound_on_chrome_holds_after_its_starter_is_gone():
+    import subprocess
+    import sys
+    import time
+
+    starter = "import subprocess, sys; print(subprocess.Popen(sys.argv[1:], stdout=subprocess.DEVNULL).pid)"
+    out = subprocess.run([sys.executable, "-c", starter, *_bounded(2), "sleep", "60"],
+                         capture_output=True, text=True, timeout=30, check=True)
+    pid, deadline = int(out.stdout), time.monotonic() + 15
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return
+        time.sleep(0.1)
+    pytest.fail(f"process {pid} outlived its bound")
+
+
 def test_a_deal_no_witness_has_timed_is_not_drawn_as_witnessed():
     # a /5 card counts it (no_witness_time): the card's own witnessed anchor is not that deal's witness
     def page(deals):
@@ -425,7 +448,7 @@ def _drawn_dom(page, tmp_path) -> str:
                    if c and os.path.exists(c)), None)
     if chrome is None:
         pytest.fail("NOT RUN: no Chrome to draw the History page (set CHROME)")
-    return subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
+    return subprocess.run([*_bounded(130), chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
                            f"--user-data-dir={tmp_path / 'profile'}", "--dump-dom", page.as_uri()],
                           capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout
 
@@ -894,7 +917,7 @@ def test_a_history_page_body_has_no_margin_so_no_white_frame_shows_around_the_pa
                    if c and os.path.exists(c)), None)
     if chrome is None:
         pytest.fail("NOT RUN: no Chrome to draw the History page (set CHROME)")
-    dom = subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
+    dom = subprocess.run([*_bounded(130), chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
                           f"--user-data-dir={tmp_path / 'profile'}", "--dump-dom", page.as_uri()],
                          capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout
     assert re.search(r'data-margin="0px"', dom), dom[:300]
