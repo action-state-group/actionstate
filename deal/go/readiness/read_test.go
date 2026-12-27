@@ -345,6 +345,25 @@ func TestASettledRefundNeedsItsReference(t *testing.T) {
 	}
 }
 
+// A refund on the simulated rail moved no money: the credit is owed, not
+// shown as paid, whatever its reference. A refund on a real rail beside it
+// holds, in either order.
+func TestASimulatedRefundIsNoCredit(t *testing.T) {
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
+	leg := func(digest, rail string) entry {
+		return sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: rail, Reverses: &xdealv1.Ref{}})
+	}
+	only := factsOf(agreement, nil, []entry{leg("a", xdealv1.RailSimulated)})
+	assert.Equal(t, Held, only.Held["credit_due"])
+	assert.Equal(t, Absent, only.Held["credit_issued"])
+	assert.Equal(t, "your own record says it settled on the simulated rail, which moves no money, so nothing shows the refund itself", only.Notes["credit_issued"])
+	for _, entries := range [][]entry{{leg("a", xdealv1.RailSimulated), leg("b", "card")}, {leg("b", "card"), leg("a", xdealv1.RailSimulated)}} {
+		f := factsOf(agreement, nil, entries)
+		assert.Equal(t, Held, f.Held["credit_issued"])
+		assert.Contains(t, f.Notes["credit_issued"], "record that it settled")
+	}
+}
+
 // 13.7 takes either day: the one it arrived, or the one the offer says it was
 // due. Neither is not enough.
 func TestACancelledOrderTakesTheExpectedOrTheReceivedDay(t *testing.T) {

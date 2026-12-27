@@ -310,6 +310,11 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					// A bank finds a credit by its reference: a settled leg
 					// with none is the side's word alone.
 					switch {
+					case b.Rail == xdealv1.RailSimulated:
+						// A payment that moved no money pays nothing back.
+						if f.Held["credit_issued"] != Held {
+							f.Notes["credit_issued"] = whose(e.role) + " record says it settled on the simulated rail, which moves no money, so nothing shows the refund itself"
+						}
 					case e.reference == "" && f.Held["credit_issued"] != Held:
 						f.Notes["credit_issued"] = whose(e.role) + " record says it settled, with no payment reference, so nothing shows the refund itself"
 						f.Gets["credit_issued"] = referenceGet

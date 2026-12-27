@@ -1,0 +1,1 @@
+- Dispute readiness no longer counts a refund recorded on the `simulated` rail as paid (#3420): the row reads missing and says the simulated rail moves no money.
