@@ -490,7 +490,7 @@ describe("a rule report's page (actionstate#3307)", () => {
   });
 
   const ALONE =
-    "No other party signed these records and no outside witness registered them. What they say rests on the record holder's word.";
+    "Only the record holder signed these records, and this file carries no outside witness receipt. What they say rests on the record holder's word.";
   const said = (root: HTMLElement): string | undefined =>
     root.querySelector(".cv-first-alone")?.textContent ?? undefined;
 

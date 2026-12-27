@@ -26,7 +26,7 @@
     "limit.unreadable": "This part of the report cannot be read, so its numbers are not shown.",
     "limit.judge": "Judge identity: reported by the producer",
     "judge": "Judge model: {model}, as reported by the producer. This page did not check it.",
-    "alone": "No other party signed these records and no outside witness registered them. What they say rests on the record holder's word.",
+    "alone": "Only the record holder signed these records, and this file carries no outside witness receipt. What they say rests on the record holder's word.",
     "alone.keys": "These records are signed by {n} keys; this page cannot tell whether they belong to different parties. This file carries no outside witness's receipt.",
     "generated": "Report dated {time} by its producer",
     "check.kicker": "Checks this page ran on the report",
