@@ -143,6 +143,13 @@ and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case book
   binding of each rater of that summary's pin, through the capsule's `References` by digest; the record bodies are
   unchanged. Re-running a week with a different bindings file seals different capsules, not the earlier ones again. A rater with
   no entry is cited for nothing, and a reader says that rater's book and controller are not in the bundle.
+
+  A sealed rating cites, with `judged_from`, the `blind-packets` record that delivered its packet: the
+  rater judged the packet as shown. That record holds one `packet-<packet_id>` input per packet, and the
+  rating does not publish which. To find it, compute for each input digest `d` the JSON-DIGEST of
+  `{"protocol": "evidencebook-skills/weekly-blind-expert/blind-v1", "packet_digest": d}`: the one equal to
+  the rating's `judge_parameters_digest` is its packet. The rating's `case` names the rated report, and
+  that report's own `judged_from` names the conversation.
 - `calibration summarize REPORTS_FILE RATINGS_FILE` — reduce the week's ratings against
   the sampled reports they audit into **agreement as k of n per judge pin**, nothing more.
   The verb returns per-pin totals only, and owns which pairs count (met or not_met on

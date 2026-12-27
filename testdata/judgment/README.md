@@ -51,6 +51,8 @@ JSON-DIGEST is the base profile's rule: lowercase-hex SHA-256 of
 | `neg-missing-rubric-version` | fail: the schema rejects the member (required `rubric_version` absent) |
 | `pos-ai-judge-out-of-scope` | pass: a model judge answers `out_of_scope` under its own rubric and instruction template, which list the fourth answer; its parameters carry no prompt file. The answer validates against `JudgeAnswerWithOutOfScope` and not against `JudgeAnswer`, so it joins only a judge declaration that pinned the wider definition (spec §3, §4.2 check 7) |
 
+In `pos-human-expert` the expert judged the evidence itself. An expert who judged a prepared packet cites the record that delivered it, and such a rating is paired with a model judgment through the rated report, never by equal `judged_from`.
+
 Each case carries `preimages.values` (the JSON values) and `preimages.canonical`
 (their literal JCS strings). `raw_files` holds the text whose raw-byte digests
 are inner members. `evidence` is the Capsule both judgments are made from.

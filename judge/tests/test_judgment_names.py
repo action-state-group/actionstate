@@ -137,6 +137,10 @@ class RatingJudgments(WeeklyRun, Named):
         self.assertTrue(packets)
         return packets
 
+    def delivered_digests(self, record_id):
+        (record,) = [r for r in self.shelf()["profile_book"] if r["capsule_id"] == record_id]
+        return [i["digest"] for i in record["body"]["inputs"] if i["role"].startswith("packet-")]
+
     def ratings(self):
         return [r for r in requests(self.log) if r["payload"].get("record_version") == "human-rating/v1"]
 
@@ -167,6 +171,8 @@ class RatingJudgments(WeeklyRun, Named):
                           for d in sealed]
             (parameters,) = [p for p in candidates if digest(p) == member["Value"]["judge_parameters_digest"]]
             self.check_member(request, "ExpertProtocolParameters", report["rubric"], parameters)
+            # What a reader recomputes: the packet is one the cited record delivered.
+            self.assertIn(parameters["packet_digest"], self.delivered_digests(cited))
 
     def test_a_sealed_rating_is_not_moved_to_another_packet(self):
         packets = self.export()
@@ -178,6 +184,13 @@ class RatingJudgments(WeeklyRun, Named):
         refused = self.resume("outcomes", [dict(ratings[0], packet_digest="0" * 64), *ratings[1:]], code=2)
         self.assertIn("rated on another packet", json.dumps(refused))
         self.assertEqual(len(self.ratings()), sealed)
+
+    def test_a_rating_of_a_packet_the_record_did_not_deliver_is_refused(self):
+        packets = self.export()
+        refused = self.resume("outcomes", [{"packet_id": k, "rating": "met", "packet_digest": "0" * 64}
+                                           for k in packets], code=2)
+        self.assertIn("packet_digest", json.dumps(refused))
+        self.assertEqual(self.ratings(), [])
 
     def test_a_replaced_packet_is_refused(self):
         packets = self.export()
