@@ -282,6 +282,7 @@
     "journey.user.raised": "Raised",
     "journey.user.switched": "Switched to {who}",
     "journey.user.switched.item": "Switched to {item}",
+    "note.refused.intent_currency": "I haven't noted your request yet: I wrote the currency in the wrong place. I'll write it again.",
     "ordered.refused.list_fixed": "The list of what your agent must tell the buyer is set when a deal opens and cannot change during it. One more statement can be approved by itself for this deal; nothing can be taken off the list. A new list applies to deals you open later.",
     "report.attach_failed": "I couldn't make the receipt page this time; the record itself is saved.",
     "report.both_halves_title": "Receipt: both halves",
