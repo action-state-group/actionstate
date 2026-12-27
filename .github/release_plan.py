@@ -256,6 +256,15 @@ def check_not_core(repo: Path, packages: dict, version: str) -> list[str]:
     return [f"V {version} equals the core's version {core}"] if core == version else []
 
 
+def check_not_a_core_tag(version: str, regs: Registries) -> list[str]:
+    """The company release never shares its version number with a core release, past ones included (actionstate#2534 F10):
+    V is refused when capsule-evidence has a capsulectl/vV tag, whichever core this release embeds."""
+    tag = f"capsulectl/v{version}"
+    if fetch_json(f"{regs.github}/repos/action-state-group/capsule-evidence/git/ref/tags/{tag}") is None:
+        return []
+    return [f"V {version} is a core release's number: capsule-evidence has the tag {tag}"]
+
+
 VIEWER_VERSION = re.compile(r'^(\s*viewerVersion: ")([^"]*)(",)$', re.M)
 
 
@@ -1334,6 +1343,7 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
             problems += name_problems
             if name_lines:
                 print("\n".join(name_lines))
+            problems += check_not_a_core_tag(version, regs)  # a rehearsal makes no company release either
         if args.release:
             problems += check_main(repo, commit, args.main)
         if not args.candidate:  # a dry run too: a tag made ahead that no longer holds the module stops it here
