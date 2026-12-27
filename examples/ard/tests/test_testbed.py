@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -1149,7 +1150,7 @@ def test_the_root_copies_settings_again_on_up_and_not_on_reopen(ow, tmp_path):
 @pytest.mark.skipif(not shutil.which("tmux"), reason="tmux is needed")
 def test_a_command_that_ends_at_once_leaves_its_window_and_its_output_on_a_real_tmux_server(monkeypatch):
     """The window is made and kept by one tmux call, so a command that fails instantly cannot lose its output first."""
-    monkeypatch.setenv("ARD_TESTBED_TMUX", f"ard-test-{os.getpid()}")
+    monkeypatch.setenv("ARD_TESTBED_TMUX", f"ard-test-{os.getpid()}-{secrets.token_hex(4)}")
     monkeypatch.delenv("TMUX", raising=False)
     try:
         for i in range(5):
@@ -1182,7 +1183,7 @@ def _end_server() -> Path:
 
 @pytest.mark.skipif(not shutil.which("tmux"), reason="tmux is needed")
 def test_the_real_tmux_test_leaves_no_socket_file(monkeypatch):
-    monkeypatch.setenv("ARD_TESTBED_TMUX", f"ard-test-{os.getpid()}-sock")
+    monkeypatch.setenv("ARD_TESTBED_TMUX", f"ard-test-{os.getpid()}-{secrets.token_hex(4)}")
     monkeypatch.delenv("TMUX", raising=False)
     try:
         testbed._new_window("Sock (agent)", "sleep 30", "a test")
