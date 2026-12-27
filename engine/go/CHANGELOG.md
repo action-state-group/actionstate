@@ -5,6 +5,12 @@ and `portedDefinitions` (`guard/engine.go`).
 
 ## Unreleased
 
+## 0.48.1 — 2026-12-27
+
+Pack list: unchanged. Definition list: unchanged.
+
+- Comments, the README and one error message name `capsule-engine pack compile` as the compiler of an admission pack source; the Python admission writer is deleted (actionstate#3139, #3593). No behavior change.
+
 ## 0.48.0 — 2026-12-26
 
 Pack list: adds `everyday` 0.3.12 (`packs/everyday-0.3.12`). Definition list: adds `effort_recorded/1.0.0`.
