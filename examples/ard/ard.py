@@ -65,9 +65,14 @@ def entry(name: str, seller: dict, doc: dict, origin: str) -> dict:
             **({"x-demo-ucp": {"profile": UCP_PROFILE}} if seller.get("ucp") else {})}
 
 
+def host(display_name: str) -> dict:
+    """The catalog's ``host`` object: who serves it. No ``identifier``: a ``did:web`` would name a document nothing serves."""
+    return {"displayName": display_name}
+
+
 def manifest(name: str, seller: dict, doc: dict, origin: str) -> dict:
     """One seller's own ``/.well-known/ard.json`` (§5.1)."""
-    return {"entries": [entry(name, seller, doc, origin)]}
+    return {"host": host(seller["label"]), "entries": [entry(name, seller, doc, origin)]}
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
