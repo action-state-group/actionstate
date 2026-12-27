@@ -670,11 +670,8 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		maps.Copy(claimedRows, terms)
 	}
 	tied, elsewhere, bare := 0, 0, false
-	returns, receipts := 0, 0
+	returns := 0
 	for _, e := range entries {
-		if b, ok := e.rec.Body.(*xdealv1.PerformBody); ok && e.role == xdealv1.RoleSeller && strings.HasPrefix(b.Act, "return_received_") {
-			receipts++
-		}
 		if b, ok := e.rec.Body.(*xdealv1.PerformBody); ok && e.role == xdealv1.RoleBuyer && strings.HasPrefix(b.Act, "return_") {
 			returns++
 			bare = bare || b.Carrier == "" || b.Tracking == ""
@@ -688,6 +685,8 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	}
 	if len(claimedRows) > 0 && tied > 0 && tied == elsewhere {
 		delete(f.Held, "return_made")
+		delete(f.Held, "return_details")
+		delete(f.Notes, "return_details")
 		f.Notes["return_made"] = "the return recorded is for another term than your claim names"
 		if !f.Named["cancellation_date"] {
 			delete(f.Held, "cancellation_date")
@@ -700,7 +699,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		f.Notes["return_details"] = "a return is recorded without its carrier and tracking number"
 		f.Gets["return_details"] = "the carrier and tracking number of each return"
 	}
-	if returns > 1 && receipts < returns && f.Held["return_details"] == Held {
+	if returns > 1 && !eachReceived(entries) && f.Held["return_details"] == Held {
 		delete(f.Held, "return_details")
 		f.Named["return_details"] = true
 		f.Notes["return_details"] = "not every return has the seller's record of receiving it"
@@ -713,8 +712,11 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			continue
 		}
 		due, err := time.Parse(time.RFC3339, r.Due.At)
-		if r.Due.After == "paid" && r.Due.Seconds != nil && !f.PaidAt.IsZero() {
-			due, err = f.PaidAt.Add(time.Duration(*r.Due.Seconds)*time.Second), nil
+		if r.Due.After == "paid" && !f.PaidAt.IsZero() {
+			due, err = f.PaidAt, nil
+			if r.Due.Seconds != nil {
+				due = due.Add(time.Duration(*r.Due.Seconds) * time.Second)
+			}
 		}
 		at, said := metAt[r.ID]
 		if err != nil || !said || at.After(due) {
@@ -953,6 +955,32 @@ func counted(entries []entry) []entry {
 		}
 	}
 	return slices.DeleteFunc(slices.Clone(entries), func(e entry) bool { return forked[e.digest] })
+}
+
+// eachReceived is whether every return of the buyer's is paired with a
+// receipt of the seller's: whichever was recorded second names the other in
+// `answers` (PROFILE section 5, "A return").
+func eachReceived(entries []entry) bool {
+	receipts := map[string]*xdealv1.PerformBody{}
+	for _, e := range entries {
+		if b, ok := e.rec.Body.(*xdealv1.PerformBody); ok && e.role == xdealv1.RoleSeller && strings.HasPrefix(b.Act, "return_received_") {
+			receipts[e.recordID] = b
+		}
+	}
+	for _, e := range entries {
+		b, ok := e.rec.Body.(*xdealv1.PerformBody)
+		if !ok || e.role != xdealv1.RoleBuyer || !strings.HasPrefix(b.Act, "return_") {
+			continue
+		}
+		paired := b.Answers != "" && receipts[b.Answers] != nil
+		for _, receipt := range receipts {
+			paired = paired || e.recordID != "" && receipt.Answers == e.recordID
+		}
+		if !paired {
+			return false
+		}
+	}
+	return true
 }
 
 // markMet adds the delivery rows a record says were met, each with the

@@ -280,4 +280,15 @@ func TestRoundThree(t *testing.T) {
 	two := sealed(buyer, "two", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post"})
 	both := sealed(seller, "got", &xdealv1.PerformBody{Act: "return_received_unused"})
 	assert.NotEqual(t, Held, factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{one, two, both}).Held["return_details"])
+	two = sealed(buyer, "two", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "P2"})
+	one.recordID, two.recordID = "rec-1", "rec-2"
+	receipt := func(digest, answers string) entry {
+		e := sealed(seller, digest, &xdealv1.PerformBody{Act: "return_received_unused", Answers: answers})
+		e.recordID = "rec-" + digest
+		return e
+	}
+	for want, second := range map[State]string{Absent: "rec-1", Held: "rec-2"} {
+		f := factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{one, two, receipt("g1", "rec-1"), receipt("g2", second)})
+		assert.Equal(t, want, f.Held["return_details"], second)
+	}
 }
