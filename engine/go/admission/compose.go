@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/action-state-group/actionstate/engine/go/canon"
 )
@@ -32,26 +33,22 @@ func Compose(packs []*Pack, in Inputs) (Decision, error) {
 		return Evaluate(packs[0], in), nil
 	}
 	ds := [2]Decision{Evaluate(packs[0], in), Evaluate(packs[1], in)}
-	// A shared row that fails in either copy fails in both.
-	other := func(i int) *Pack { return packs[1-i] }
-	var forced [2]map[string]bool
-	changed := false
-	for i := range ds {
-		for _, r := range ds[i].Rows {
-			if r.Result != Fail || !hasRow(other(i), r.Row) {
-				continue
-			}
-			for j := range ds {
-				if forced[j] == nil {
-					forced[j] = map[string]bool{}
+	// A shared row that fails in either copy fails in both. A forced failure
+	// can take back an amount lift, which moves the deal up a tier and reads
+	// more rows, so this repeats until no shared row newly fails.
+	forced := map[string]bool{}
+	for more := true; more; {
+		more = false
+		for i := range ds {
+			for _, r := range ds[i].Rows {
+				if r.Result == Fail && !forced[r.Row] && hasRow(packs[1-i], r.Row) {
+					forced[r.Row], more = true, true
 				}
-				forced[j][r.Row] = true
 			}
-			changed = true
 		}
-	}
-	if changed {
-		ds = [2]Decision{evaluate(packs[0], in, forced[0]), evaluate(packs[1], in, forced[1])}
+		if more {
+			ds = [2]Decision{evaluate(packs[0], in, forced), evaluate(packs[1], in, forced)}
+		}
 	}
 
 	// The outcome class: the lower the stricter.
@@ -219,6 +216,17 @@ func ceilingOf(p *Pack, d Decision, currency string) (int, bool) {
 		// so it is below any ceiling another pack names (an empty tier,
 		// evidencebook#1715).
 		return noCeiling, true
+	}
+	// An amount lift that took effect raised the tier's ceiling: its row
+	// reads "lift" in the decision.
+	for _, r := range p.Rows {
+		if r.Lift == nil || r.Lift.Tier != i {
+			continue
+		}
+		up, has := r.Lift.MaxDecade[d.Band.Currency]
+		if has && slices.ContainsFunc(d.Rows, func(rr RowResult) bool { return rr.Row == r.ID && rr.Effect == "lift" }) {
+			c = up
+		}
 	}
 	return c - u.Scale, true
 }

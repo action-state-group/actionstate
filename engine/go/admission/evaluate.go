@@ -2,7 +2,9 @@ package admission
 
 import (
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -215,6 +217,43 @@ type Disputes struct {
 	// Decided is nil when the caller did not read the decided disputes, so
 	// a caller that fills only Open and Of never passes card.disputes_against.
 	Decided *Decided `json:"decided,omitempty"`
+	// Raised are the disputes the card's holder raised, by how they ended;
+	// nil when the card's raised tally was not read, which the
+	// card.claims_raised_* rows record as no_dispute_tally. It
+	// is not written with the received tally, whose vectors pin that form; the
+	// input form reads it by its own member (json.go).
+	Raised *Raised `json:"-"`
+}
+
+// Raised are the claims a card's holder raised, out of all of them, by
+// outcome (AAC standard-history-v0 §5.4). For and Against are for and against
+// the holder, so Against are the claims it lost. On a /7 or later card only a
+// final ruling counts in For, Against, Split and NoFinding.
+type Raised struct {
+	Of        int64 `json:"of"`
+	Open      int64 `json:"open"`
+	For       int64 `json:"for"`
+	Against   int64 `json:"against"`
+	Split     int64 `json:"split"`
+	NoFinding int64 `json:"no_finding"`
+	Withdrawn int64 `json:"withdrawn"`
+}
+
+// outcome is the count of one outcome, named as a card names it.
+func (r *Raised) outcome(name string) int64 {
+	switch name {
+	case "open":
+		return r.Open
+	case "for":
+		return r.For
+	case "against":
+		return r.Against
+	case "split":
+		return r.Split
+	case "no_finding":
+		return r.NoFinding
+	}
+	return r.Withdrawn
 }
 
 // Decided are the disputes others raised about the counterparty that were
@@ -482,6 +521,20 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 		received := in.Card.Received()
 		d.CardReceived = &received
 	}
+	// The rows are read once, before the deal is placed in a tier: an amount
+	// lift (profile section 4.1) raises a tier's ceiling on what they read.
+	all := map[string]RowResult{}
+	for _, r := range p.Rows {
+		all[r.ID] = readRow(r, in, p.Accept, p.TrustRoots)
+		if rr := all[r.ID]; failed[r.ID] && rr.Result != Fail {
+			// A failure forced from the other pack's copy has no earned
+			// history to hold the deal up; a copy that failed on its own
+			// keeps what its own history earned.
+			rr.Result, rr.earned = Fail, nil
+			all[r.ID] = rr
+		}
+	}
+	p, amountLifts := liftCeilings(p, all)
 	top := len(p.Tiers) - 1
 
 	dealTier, aboveTier, missing := 0, false, false
@@ -521,14 +574,7 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 	read := map[string]RowResult{}
 	for _, r := range p.Rows {
 		if r.From <= dealTier {
-			read[r.ID] = readRow(r, in, p.Accept, p.TrustRoots)
-			if rr := read[r.ID]; failed[r.ID] && rr.Result != Fail {
-				// A failure forced from the other pack's copy has no earned
-				// history to hold the deal up; a copy that failed on its own
-				// keeps what its own history earned.
-				rr.Result, rr.earned = Fail, nil
-				read[r.ID] = rr
-			}
+			read[r.ID] = all[r.ID]
 		}
 	}
 	lifted, liftRows := liftedRows(p, read, dealTier, aboveTier)
@@ -539,7 +585,7 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 		}
 		res := read[r.ID]
 		res.Effect = "none"
-		if liftRows[r.ID] {
+		if liftRows[r.ID] || amountLifts[r.ID] {
 			res.Effect = "lift"
 		}
 		switch {
@@ -659,6 +705,39 @@ func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 	return decide(LIMIT, SourceRows, admitted)
 }
 
+// liftCeilings applies the amount lifts (admission pack profile v0 section
+// 4.1). A lift takes effect when its row and every card row from a tier at or
+// below its tier pass; a row that is not_read passes nothing, so no card, or
+// one that does not verify, lifts nothing. It returns p with those tiers'
+// ceilings raised (p itself when none took effect) and the rows that lifted.
+func liftCeilings(p *Pack, read map[string]RowResult) (*Pack, map[string]bool) {
+	var tiers []Tier
+	liftRows := map[string]bool{}
+	for _, r := range p.Rows {
+		if r.Lift == nil || r.Lift.MaxDecade == nil {
+			continue
+		}
+		if slices.ContainsFunc(p.Rows, func(c Row) bool {
+			return c.Source == SourceCard && c.From <= r.Lift.Tier && read[c.ID].Result != Pass
+		}) {
+			continue
+		}
+		if tiers == nil {
+			tiers = slices.Clone(p.Tiers)
+		}
+		decades := maps.Clone(tiers[r.Lift.Tier].MaxDecade)
+		maps.Copy(decades, r.Lift.MaxDecade)
+		tiers[r.Lift.Tier].MaxDecade = decades
+		liftRows[r.ID] = true
+	}
+	if tiers == nil {
+		return p, liftRows
+	}
+	q := *p
+	q.Tiers = tiers
+	return &q, liftRows
+}
+
 // liftedRows applies the own-settled lift (admission pack profile v0 section
 // 4.1) to a deal. It returns the card rows the lift treats as passed and the
 // lifting rows that took effect. A lift applies only to a deal at or below
@@ -672,7 +751,7 @@ func liftedRows(p *Pack, read map[string]RowResult, dealTier int, aboveTier bool
 		return
 	}
 	for _, r := range p.Rows {
-		if r.Lift == nil || r.From > dealTier || dealTier > r.Lift.Tier || read[r.ID].Result != Pass {
+		if r.Lift == nil || r.Lift.MaxDecade != nil || r.From > dealTier || dealTier > r.Lift.Tier || read[r.ID].Result != Pass {
 			continue
 		}
 		blocked := false
@@ -759,6 +838,12 @@ var predicates = map[string]predicate{
 	"card.band_history_or_stake":        {SourceCard, []string{"k", "step_decades", "max_adverse_permille"}},
 	"card.open_disputes":                {SourceCard, []string{"max"}},
 	"card.disputes_against":             {SourceCard, []string{"max"}},
+	"card.claims_raised_open":           {SourceCard, []string{"max"}},
+	"card.claims_raised_for":            {SourceCard, []string{"max"}},
+	"card.claims_raised_against":        {SourceCard, []string{"max"}},
+	"card.claims_raised_split":          {SourceCard, []string{"max"}},
+	"card.claims_raised_no_finding":     {SourceCard, []string{"max"}},
+	"card.claims_raised_withdrawn":      {SourceCard, []string{"max"}},
 	"card.self_reported_served_periods": {SourceCard, []string{"window", "min_periods"}},
 	"card.referee_verdicts":             {SourceCard, []string{"window", "min_periods"}},
 	"card.verdicts_corroborated":        {SourceCard, []string{"window"}},
@@ -1264,6 +1349,20 @@ func readRow(r Row, in Inputs, accept map[string]Unit, roots TrustRoots) RowResu
 			}
 			c := in.Card.Disputes.Decided
 			return counted(of(c.Against <= r.Params["max"]), c.Against, c.Of)
+		case "card.claims_raised_open", "card.claims_raised_for", "card.claims_raised_against",
+			"card.claims_raised_split", "card.claims_raised_no_finding", "card.claims_raised_withdrawn":
+			// One outcome of the claims the card's holder raised, out of all
+			// it raised. The pack sets the threshold on each outcome it reads;
+			// none is counted against anyone by the check itself (#3586).
+			if in.Card.State != CardVerified {
+				return RowResult{Result: NotRead}
+			}
+			if in.Card.Disputes == nil || in.Card.Disputes.Raised == nil {
+				return RowResult{Result: NotRead, Reason: ReasonNoDisputeTally}
+			}
+			c := in.Card.Disputes.Raised
+			n := c.outcome(strings.TrimPrefix(r.Check, "card.claims_raised_"))
+			return counted(of(n <= r.Params["max"]), n, c.Of)
 		case "card.self_reported_served_periods":
 			return servedPeriods(r, in.Card)
 		case "card.referee_verdicts":

@@ -776,6 +776,93 @@
     "asks": 0,
     "block_sha256": "39faf0045ec54a7813de2a9189b1564262eeff6abc404584901634c3cd9d285d"
    }
+  },
+  {
+   "case": "a-lifted-ceiling-is-compared-as-lifted",
+   "packs": [
+    "packs/card-lift.json",
+    "packs/raised-claims.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 0,
+       "open": 0,
+       "for": 0,
+       "against": 0,
+       "split": 0,
+       "no_finding": 0,
+       "withdrawn": 0
+      }
+     }
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "above_tier",
+    "tier": "T1",
+    "tier_pack": "asg/admission_raised_claims_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "a49edcdf03fcc48286b379ea418af62cb45e2b9fd50fa75708b4780c8caeff4d"
+   }
+  },
+  {
+   "case": "a-forced-failure-travels-until-none-is-new",
+   "packs": [
+    "packs/compose-lift-a.json",
+    "packs/compose-lift-b.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "5000",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "disputes": {
+      "open": 0,
+      "of": 0,
+      "decided": {
+       "against": 0,
+       "of": 0
+      },
+      "raised": {
+       "of": 1,
+       "open": 0,
+       "for": 0,
+       "against": 0,
+       "split": 1,
+       "no_finding": 0,
+       "withdrawn": 0
+      }
+     }
+    },
+    "operator": {
+     "deny_listed": false
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T1",
+    "tier_pack": "asg/admission_compose_lift_b_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "3ada76906a8c984446b5293dc517f058a27fbb86963ca7ce77c06fe6dc4caeff"
+   }
   }
  ],
  "refusals": [

@@ -2,6 +2,7 @@
 
 //! The admission resolution (go/admission/evaluate.go Evaluate, readRow).
 
+use super::pack::Tier;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::band::{add, fresh, quantity, value_band, HOUR, SECOND};
@@ -66,16 +67,31 @@ pub(super) fn evaluate_forced(p: &Pack, input: &Inputs, failed: &BTreeSet<String
         composed: None,
         card_received: p.rows.iter().any(|r| r.no_card_unread).then(|| input.card.received()),
     };
+    // The rows are read once, before the deal is placed in a tier: an amount
+    // lift (profile section 4.1) raises a tier's ceiling on what they read.
+    let all: BTreeMap<&str, RowResult> = p
+        .rows
+        .iter()
+        .map(|r| {
+            let mut res = read_row(r, input, p);
+            if failed.contains(&r.id) && res.result != RowStatus::Fail {
+                // A failure forced from the other pack's copy has no earned
+                // history to hold the deal up.
+                (res.result, res.earned) = (RowStatus::Fail, None);
+            }
+            (r.id.as_str(), res)
+        })
+        .collect();
+    let (tiers, amount_lifts) = lift_ceilings(p, &all);
     // The loader refuses a pack with no tier.
-    let mut top = p.tiers.len() as i64 - 1;
+    let mut top = tiers.len() as i64 - 1;
 
     let (mut deal_tier, mut above_tier, mut missing) = (0i64, false, false);
     match value_band(&input.amount, &input.currency, &p.accept) {
         Err(_) => missing = true,
         Ok(None) => {}
         Ok(Some(band)) => {
-            deal_tier = p
-                .tiers
+            deal_tier = tiers
                 .iter()
                 .position(|t| t.max_decade.get(&band.currency).is_some_and(|ceil| band.decade <= *ceil))
                 .map_or(-1, |i| i as i64);
@@ -84,7 +100,7 @@ pub(super) fn evaluate_forced(p: &Pack, input: &Inputs, failed: &BTreeSet<String
                 // the highest of them, the most this pack offers in that
                 // unit. With none naming it, it stays -1, and no row applies.
                 above_tier = true;
-                if let Some(i) = p.tiers.iter().rposition(|t| t.max_decade.contains_key(&band.currency)) {
+                if let Some(i) = tiers.iter().rposition(|t| t.max_decade.contains_key(&band.currency)) {
                     deal_tier = i as i64;
                 }
                 top = deal_tier;
@@ -97,21 +113,12 @@ pub(super) fn evaluate_forced(p: &Pack, input: &Inputs, failed: &BTreeSet<String
     let (mut no_row, mut missing_row): (Option<String>, Option<String>) = (None, None);
     // Indexes into d.rows: the LIMIT rows that did not pass and carry an ask.
     let mut ask_rows: Vec<(usize, &Row)> = Vec::new();
-    // Each applicable row is read once, so the own-settled lift (profile
-    // section 4.1) can look across rows before any LIMIT row lowers the tier.
+    // The rows that apply to the deal's tier.
     let read: BTreeMap<&str, RowResult> = p
         .rows
         .iter()
         .filter(|r| r.from as i64 <= deal_tier)
-        .map(|r| {
-            let mut res = read_row(r, input, p);
-            if failed.contains(&r.id) && res.result != RowStatus::Fail {
-                // A failure forced from the other pack's copy has no earned
-                // history to hold the deal up.
-                (res.result, res.earned) = (RowStatus::Fail, None);
-            }
-            (r.id.as_str(), res)
-        })
+        .map(|r| (r.id.as_str(), all[r.id.as_str()].clone()))
         .collect();
     let (lifted, lift_rows) = lifted_rows(p, &read, deal_tier, above_tier);
     for r in &p.rows {
@@ -119,7 +126,8 @@ pub(super) fn evaluate_forced(p: &Pack, input: &Inputs, failed: &BTreeSet<String
             continue;
         }
         let mut res = read[r.id.as_str()].clone();
-        res.effect = if lift_rows.contains(r.id.as_str()) { Effect::Lift } else { Effect::None };
+        let lifts = lift_rows.contains(r.id.as_str()) || amount_lifts.contains(r.id.as_str());
+        res.effect = if lifts { Effect::Lift } else { Effect::None };
         match r.on_fail {
             OnFail::Cap(cap) if r.source == SOURCE_JUDGED => {
                 if res.result == RowStatus::Fail && (cap as i64) < admitted {
@@ -152,7 +160,7 @@ pub(super) fn evaluate_forced(p: &Pack, input: &Inputs, failed: &BTreeSet<String
                     // (Reference v3 §3A.14): history earns a limit, not a
                     // pass or a floor.
                     if let (Some(limit), Some(band)) = (res.earned, &d.band) {
-                        to = to.max(earned_tier(p, &band.currency, limit, deal_tier));
+                        to = to.max(earned_tier(&tiers, &band.currency, limit, deal_tier));
                     }
                     admitted = admitted.min(to);
                     // A stale or missing card is asked for again (admission
@@ -235,6 +243,29 @@ pub(super) fn evaluate_forced(p: &Pack, input: &Inputs, failed: &BTreeSet<String
     decide(d, Verdict::Limit, SOURCE_ROWS, admitted)
 }
 
+/// evaluate.go liftCeilings: the amount lifts (profile section 4.1). A lift
+/// takes effect when its row and every card row from a tier at or below its
+/// tier pass; a not_read row passes nothing, so no card, or one that does not
+/// verify, lifts nothing. Returns the tiers with those ceilings raised and
+/// the rows that lifted.
+fn lift_ceilings<'a>(p: &'a Pack, read: &BTreeMap<&str, RowResult>) -> (Vec<Tier>, BTreeSet<&'a str>) {
+    let (mut tiers, mut lift_rows) = (p.tiers.clone(), BTreeSet::new());
+    for r in &p.rows {
+        let Some(lift) = &r.lift else { continue };
+        let Some(decades) = &lift.max_decade else { continue };
+        let holds = p
+            .rows
+            .iter()
+            .filter(|c| c.source == "card" && c.from <= lift.tier)
+            .all(|c| read[c.id.as_str()].result == RowStatus::Pass);
+        if holds {
+            tiers[lift.tier].max_decade.extend(decades.clone());
+            lift_rows.insert(r.id.as_str());
+        }
+    }
+    (tiers, lift_rows)
+}
+
 /// evaluate.go liftedRows: the own-settled lift (admission pack profile v0
 /// section 4.1). Returns the card rows the lift treats as passed and the
 /// lifting rows that took effect. A lift applies only to a deal at or below
@@ -252,7 +283,7 @@ fn lifted_rows<'a>(
         return (lifted, lift_rows);
     }
     for r in &p.rows {
-        let Some(lift) = &r.lift else { continue };
+        let Some(lift) = r.lift.as_ref().filter(|l| l.max_decade.is_none()) else { continue };
         if r.from as i64 > deal_tier
             || deal_tier > lift.tier as i64
             || read.get(r.id.as_str()).is_none_or(|x| x.result != RowStatus::Pass)
@@ -278,8 +309,8 @@ fn lifted_rows<'a>(
 /// names the unit has a ceiling at or below `limit`. It is -1 when the lowest
 /// such tier's ceiling is already above `limit`, and reaches `deal_tier` only
 /// for a deal above the top tier.
-fn earned_tier(p: &Pack, unit: &str, limit: i64, deal_tier: i64) -> i64 {
-    for (i, t) in p.tiers.iter().enumerate().take((deal_tier + 1).max(0) as usize) {
+fn earned_tier(tiers: &[Tier], unit: &str, limit: i64, deal_tier: i64) -> i64 {
+    for (i, t) in tiers.iter().enumerate().take((deal_tier + 1).max(0) as usize) {
         if t.max_decade.get(unit).is_some_and(|ceil| *ceil > limit) {
             return i as i64 - 1;
         }
@@ -724,6 +755,23 @@ fn read_row(r: &Row, input: &Inputs, p: &Pack) -> RowResult {
         // passes or not.
         "card.disputes_against" => match (input.card.disputes.and_then(|d| d.decided), verified) {
             (Some(c), true) => counted(of(c.against <= param(r, "max")), c.against, c.of),
+            (None, true) => RowResult { reason: REASON_NO_DISPUTE_TALLY.to_string(), ..not_read() },
+            _ => not_read(),
+        },
+        // One outcome of the claims the card's holder raised, out of all it
+        // raised; the pack sets each threshold (evaluate.go).
+        c if c.starts_with("card.claims_raised_") => match (input.card.disputes.and_then(|d| d.raised), verified) {
+            (Some(t), true) => {
+                let n = match &c["card.claims_raised_".len()..] {
+                    "open" => t.open,
+                    "for" => t.for_holder,
+                    "against" => t.against,
+                    "split" => t.split,
+                    "no_finding" => t.no_finding,
+                    _ => t.withdrawn,
+                };
+                counted(of(n <= param(r, "max")), n, t.of)
+            }
             (None, true) => RowResult { reason: REASON_NO_DISPUTE_TALLY.to_string(), ..not_read() },
             _ => not_read(),
         },

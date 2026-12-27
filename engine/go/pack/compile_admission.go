@@ -22,11 +22,12 @@ import (
 )
 
 var (
-	admissionKeys = []string{"accept", "budget", "missing", "outcomes", "pack_id", "pack_version", "rows", "scope", "source", "tiers", "trust_roots"} // sorted
-	trustRootKeys = []string{"controllers", "witnesses", "judges", "adjudicators"}
-	railKeys      = []string{"digest", "id"}
-	admRowKeys    = []string{"ask", "check", "from", "id", "lift", "on_fail", "on_unread", "params", "source", "statement"} // sorted
-	liftKeys      = []string{"tier", "unless_fail"}
+	admissionKeys  = []string{"accept", "budget", "missing", "outcomes", "pack_id", "pack_version", "rows", "scope", "source", "tiers", "trust_roots"} // sorted
+	trustRootKeys  = []string{"controllers", "witnesses", "judges", "adjudicators"}
+	railKeys       = []string{"digest", "id"}
+	admRowKeys     = []string{"ask", "check", "from", "id", "lift", "on_fail", "on_unread", "params", "source", "statement"} // sorted
+	liftKeys       = []string{"tier", "unless_fail"}
+	amountLiftKeys = []string{"max_decade", "tier"} // sorted
 
 	decimalInt    = regexp.MustCompile(`^(0|-?[1-9][0-9]*)$`)
 	dottedVersion = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
@@ -263,7 +264,11 @@ func (s *shape) row(i int, v any) {
 	}
 	if r.has("lift") {
 		name := "rows[" + pyRepr(r.get("id")) + "].lift"
-		if lift, ok := s.mapping(name, r.get("lift"), liftKeys, "{tier: <tier>, unless_fail: [<row id>]}"); ok {
+		if l, _ := r.get("lift").(*pyMap); l != nil && l.has("max_decade") {
+			if lift, ok := s.mapping(name, l, amountLiftKeys, "{tier: <tier>, max_decade: {<band>: <decade>}}"); ok && !isMap(lift.get("max_decade")) {
+				s.add("%s.max_decade must map band units to integers", name)
+			}
+		} else if lift, ok := s.mapping(name, r.get("lift"), liftKeys, "{tier: <tier>, unless_fail: [<row id>]}"); ok {
 			s.listed(name+".unless_fail", lift.get("unless_fail"))
 		}
 	}
@@ -336,7 +341,11 @@ func compilePack(source *pyMap) *pyMap {
 			row.set("ask", pick(m(r.get("ask")), "derivation"))
 		}
 		if r.get("lift") != nil {
-			row.set("lift", pick(m(r.get("lift")), "tier", "unless_fail"))
+			if l := m(r.get("lift")); l.has("max_decade") {
+				row.set("lift", pick(l, "tier", "max_decade"))
+			} else {
+				row.set("lift", pick(l, "tier", "unless_fail"))
+			}
 		}
 		rows = append(rows, row)
 	}
@@ -417,7 +426,15 @@ func admissionRequirements(source *pyMap) []any {
 		case "no_card":
 			rule += "; when no card was received, recorded, deciding nothing"
 		}
-		if lift, _ := r.get("lift").(*pyMap); truthy(r.get("lift")) {
+		if lift, _ := r.get("lift").(*pyMap); truthy(r.get("lift")) && lift.has("max_decade") {
+			decades, _ := lift.get("max_decade").(*pyMap)
+			var bands []string
+			for _, b := range slices.Sorted(slices.Values(decades.keys)) {
+				bands = append(bands, b+" decade "+pyStr(decades.get(b)))
+			}
+			rule += fmt.Sprintf("; when it and every card row up to tier %s pass, that tier holds amounts up to %s",
+				pyStr(lift.get("tier")), strings.Join(bands, ", "))
+		} else if truthy(r.get("lift")) {
 			var others []string
 			for _, o := range lift.get("unless_fail").([]any) {
 				others = append(others, pyStr(o))

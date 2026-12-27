@@ -42,6 +42,7 @@ TRUST_ROOT_KEYS = ("controllers", "witnesses", "judges", "adjudicators")
 RAIL_KEYS = {"id", "digest"}
 ROW_KEYS = {"id", "statement", "source", "check", "params", "from", "on_fail", "on_unread", "ask", "lift"}
 LIFT_KEYS = {"tier", "unless_fail"}
+AMOUNT_LIFT_KEYS = {"tier", "max_decade"}
 
 # The plain scalar rule. The compiler's PyYAML is the one YAML reader an
 # admission pack has (the evaluator reads the compiled pack-definition.json),
@@ -166,8 +167,13 @@ def shape_issues(source):
             issues.append(f"{where}.params must map names to integers")
         if r.get("ask") is not None:
             mapping(f"{where}.ask", r["ask"], ("derivation",), "{derivation: <name>}", ("derivation",))
-        if "lift" in r and mapping(f"rows[{r.get('id')!r}].lift", r["lift"], LIFT_KEYS,
-                                   "{tier: <tier>, unless_fail: [<row id>]}", LIFT_KEYS):
+        if isinstance(r.get("lift"), dict) and "max_decade" in r["lift"]:
+            name = f"rows[{r.get('id')!r}].lift"
+            if mapping(name, r["lift"], AMOUNT_LIFT_KEYS, "{tier: <tier>, max_decade: {<band>: <decade>}}",
+                       AMOUNT_LIFT_KEYS) and not isinstance(r["lift"]["max_decade"], dict):
+                issues.append(f"{name}.max_decade must map band units to integers")
+        elif "lift" in r and mapping(f"rows[{r.get('id')!r}].lift", r["lift"], LIFT_KEYS,
+                                     "{tier: <tier>, unless_fail: [<row id>]}", LIFT_KEYS):
             listed(f"rows[{r.get('id')!r}].lift.unless_fail", r["lift"]["unless_fail"])
     if not issues:  # the loader takes some blank names
         for k in ("accept", "tiers", "trust_roots", "rows"):
@@ -267,7 +273,9 @@ def compile_pack(source):
             row["ask"] = {"derivation": r["ask"]["derivation"]}
         if r.get("lift") is not None:
             # Written only on a lifting row, so a pack without one keeps its bytes.
-            row["lift"] = {"tier": r["lift"]["tier"], "unless_fail": list(r["lift"]["unless_fail"])}
+            lift = r["lift"]
+            row["lift"] = ({"tier": lift["tier"], "max_decade": dict(lift["max_decade"])} if "max_decade" in lift
+                           else {"tier": lift["tier"], "unless_fail": list(lift["unless_fail"])})
         doc["rows"].append(row)
     return doc
 
@@ -303,8 +311,11 @@ def _evidence_rule(r):
         rule += "; when the card verified but carries no dispute tally, recorded, deciding nothing"
     if r.get("on_unread") == "no_card":
         rule += "; when no card was received, recorded, deciding nothing"
-    if r.get("lift"):
-        lift = r["lift"]
+    lift = r.get("lift")
+    if lift and "max_decade" in lift:
+        bands = ", ".join(f"{b} decade {d}" for b, d in sorted(lift["max_decade"].items()))
+        rule += f"; when it and every card row up to tier {lift['tier']} pass, that tier holds amounts up to {bands}"
+    elif lift:
         rule += (f"; when it passes and none of {', '.join(lift['unless_fail'])} fails, a counterparty that served "
                  f"no card is not limited by its card rows for a deal up to tier {lift['tier']}")
     if r.get("ask"):

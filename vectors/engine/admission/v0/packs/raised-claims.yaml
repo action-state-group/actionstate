@@ -1,0 +1,73 @@
+# A test admission pack for card.claims_raised_*, one row per outcome of the
+# claims the counterparty itself raised (actionstate#3586). Every number is a
+# placeholder.
+pack_id: asg/admission_raised_claims_test/0.1.0
+pack_version: 0.1.0
+scope:
+  kind: admission
+source: actionstate#3586
+outcomes: ["GO", "LIMIT", "NO"]
+missing: "LIMIT"
+accept:
+  USD: {band: USD, scale: 0}
+tiers:
+  - id: T0
+    max_decade: {USD: 0}
+  - id: T1
+    max_decade: {USD: 2}
+budget:
+  max_asks: 0
+  deadline_s: 3600
+trust_roots:
+  controllers: []
+  witnesses: []
+  judges: []
+rows:
+  - id: deny-list
+    statement: The counterparty is not on the operator's deny list.
+    source: operator
+    check: operator.not_deny_listed
+    from: T0
+    on_fail: "NO"
+  - id: claims-raised-open
+    statement: The claims the counterparty raised that are still open are no more than the pack's number.
+    source: card
+    check: card.claims_raised_open
+    params: {max: 2}
+    from: T1
+    on_fail: "LIMIT"
+  - id: claims-raised-for
+    statement: The claims the counterparty raised that are decided for it are no more than the pack's number.
+    source: card
+    check: card.claims_raised_for
+    params: {max: 9}
+    from: T1
+    on_fail: "LIMIT"
+  - id: claims-raised-against
+    statement: The claims the counterparty raised that are decided against it are no more than the pack's number.
+    source: card
+    check: card.claims_raised_against
+    params: {max: 2}
+    from: T1
+    on_fail: "LIMIT"
+  - id: claims-raised-split
+    statement: The claims the counterparty raised that are split are no more than the pack's number.
+    source: card
+    check: card.claims_raised_split
+    params: {max: 9}
+    from: T1
+    on_fail: "LIMIT"
+  - id: claims-raised-no-finding
+    statement: The claims the counterparty raised that are ended with no finding are no more than the pack's number.
+    source: card
+    check: card.claims_raised_no_finding
+    params: {max: 9}
+    from: T1
+    on_fail: "LIMIT"
+  - id: claims-raised-withdrawn
+    statement: The claims the counterparty raised that are withdrawn are no more than the pack's number.
+    source: card
+    check: card.claims_raised_withdrawn
+    params: {max: 9}
+    from: T1
+    on_fail: "LIMIT"

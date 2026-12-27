@@ -6,7 +6,7 @@
 
 use serde_json::{Map, Value};
 
-use super::{BandCount, Decided, Disputes, Error};
+use super::{BandCount, Decided, Disputes, Error, Raised};
 use crate::canon;
 
 /// standard_history.go StandardHistoryCounts: the card's per-band counts as
@@ -110,7 +110,26 @@ fn counts(artifact: &[u8], token: &str) -> Result<(Vec<BandCount>, Disputes), Er
     // standard_history.go: each count is at most 2^53 - 1, and the sum is
     // held to it as every card integer is.
     let decided = (outcome[1] + outcome[2] + outcome[3] + outcome[4]).min(canon::MAX_SAFE_INTEGER);
-    Ok((out, Disputes { open: outcome[0], of, decided: Some(Decided { against: outcome[2], of: decided }) }))
+    let raised = raised_claims(card.get("disputes").and_then(|d| d.get("raised")));
+    Ok((out, Disputes { open: outcome[0], of, decided: Some(Decided { against: outcome[2], of: decided }), raised }))
+}
+
+/// standard_history.go raisedClaims without finality (Rust reads no /7 card):
+/// None when any part of the raised tally does not read, so a card read before
+/// this tally was is still read.
+fn raised_claims(raw: Option<&Value>) -> Option<Raised> {
+    let r = raw?.as_object()?;
+    let by_outcome = r.get("by_outcome")?.as_object()?;
+    let read = |k: &str| count(by_outcome, k).ok();
+    Some(Raised {
+        of: count(r, "of").ok()?,
+        open: read("open")?,
+        for_holder: read("for")?,
+        against: read("against")?,
+        split: read("split")?,
+        no_finding: read("no_finding")?,
+        withdrawn: read("withdrawn")?,
+    })
 }
 
 /// standard_history.go isJCS: why `src` is not exactly the JCS encoding of
@@ -140,4 +159,29 @@ pub(super) fn count(m: &Map<String, Value>, k: &str) -> Result<i64, String> {
         return Err("must be 0 or more".into());
     }
     Ok(n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn raised_claims_are_read_by_outcome() {
+        let v: Value = serde_json::from_str(
+            r#"{"of":9,"by_outcome":{"open":2,"for":1,"against":5,"split":0,"no_finding":0,"withdrawn":1}}"#,
+        )
+        .unwrap();
+        let want = Raised { of: 9, open: 2, for_holder: 1, against: 5, withdrawn: 1, ..Default::default() };
+        assert_eq!(raised_claims(Some(&v)), Some(want));
+        for bad in [
+            "null",
+            r#"{"of":1}"#,
+            r#"{"of":1,"by_outcome":{"open":1,"for":0,"against":0,"split":0,"no_finding":0}}"#,
+            r#"{"of":1,"by_outcome":{"open":-1,"for":0,"against":0,"split":0,"no_finding":0,"withdrawn":0}}"#,
+        ] {
+            let v: Value = serde_json::from_str(bad).unwrap();
+            assert_eq!(raised_claims(Some(&v)), None, "{bad}");
+        }
+        assert_eq!(raised_claims(None), None);
+    }
 }

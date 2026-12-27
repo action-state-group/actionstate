@@ -50,15 +50,21 @@ pub fn compose(packs: &[&Pack], input: &Inputs) -> Result<Decision, ComposeError
     let mut ds = [evaluate(a, input), evaluate(b, input)];
     // A shared row that fails in either copy fails in both.
     let has = |p: &Pack, id: &str| p.rows.iter().any(|r| r.id == id);
+    // A forced failure can take back an amount lift, which moves the deal up
+    // a tier and reads more rows, so this repeats until none newly fails.
     let mut failed = BTreeSet::new();
-    for (d, other) in [(&ds[0], b), (&ds[1], a)] {
-        for r in &d.rows {
-            if r.result == super::RowStatus::Fail && has(other, &r.row) {
-                failed.insert(r.row.clone());
+    loop {
+        let mut more = false;
+        for (d, other) in [(&ds[0], b), (&ds[1], a)] {
+            for r in &d.rows {
+                if r.result == super::RowStatus::Fail && has(other, &r.row) {
+                    more |= failed.insert(r.row.clone());
+                }
             }
         }
-    }
-    if !failed.is_empty() {
+        if !more {
+            break;
+        }
         ds = [evaluate_forced(a, input, &failed), evaluate_forced(b, input, &failed)];
     }
 
@@ -189,7 +195,16 @@ fn ceiling(p: &Pack, d: &Decision, currency: &str) -> Option<i64> {
     // A tier that does not name the band holds no amount in it (profile §3),
     // so it is below any ceiling another pack names (an empty tier,
     // evidencebook#1715).
-    Some(p.tiers[i].max_decade.get(&band.currency).map_or(NO_CEILING, |c| c - unit.scale))
+    let Some(mut c) = p.tiers[i].max_decade.get(&band.currency).copied() else { return Some(NO_CEILING) };
+    // An amount lift that took effect raised the tier's ceiling: its row
+    // reads "lift" in the decision.
+    for r in &p.rows {
+        let up = r.lift.as_ref().filter(|l| l.tier == i).and_then(|l| l.max_decade.as_ref()?.get(&band.currency));
+        if let Some(up) = up.filter(|_| d.rows.iter().any(|x| x.row == r.id && x.effect == Effect::Lift)) {
+            c = *up;
+        }
+    }
+    Some(c - unit.scale)
 }
 
 /// The ceiling of a tier that holds no amount of the deal's band: below
