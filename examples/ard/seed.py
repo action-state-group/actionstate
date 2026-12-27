@@ -9,6 +9,7 @@ A /3 card counts a deal as held only once its rows are agreed after their contes
 and capsulectl takes no other clock than the real one. Every sample deal is due, and its window ends, :data:`MAKE_S`
 seconds after the seed starts. A statement counts only if its first stamp is inside the window (dealprofile/xdealv1
 ``carriedStatements``), so each party stamps on demand (``deal tick --now``) once its deals are made, and the seed is done.
+A machine too slow or busy for the window makes its sample deals again with a longer one (:func:`seed`, #3801).
 A stamp's time is cut to the minute (evidencebook ``shelf_stamp.go``), so a card counts the deals held from the first
 stamp in a later minute than the window's end, which each seller's agent takes as it starts (by then almost always
 due). The seed is set-up, run before anyone watches."""
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import threading
 import time
 from datetime import datetime, timezone
@@ -23,6 +25,7 @@ from pathlib import Path
 from typing import Callable
 
 import adjudicator as adj
+import feeds
 import flow
 import party as pt
 import screens
@@ -33,6 +36,8 @@ from cast import (BACKFILL, BACKFILL_ITEM, BACKFILL_LABEL, BACKFILL_PRICE_MSAT, 
 #: them and have the witness take their stamp, on a slow witness too. The seed itself ends as soon as the stamps are
 #: taken; the cards count the deals held from the first minute after this.
 MAKE_S = 120
+#: How many windows a seed tries, each twice the one before: :data:`MAKE_S`, then two and four times it (#3801).
+WINDOWS = 3
 #: How many of a seller's sample deals are made side by side.
 STREAMS = 2
 #: A sample deal is made only with at least this long left in its window, for the stamp that times it.
@@ -76,7 +81,7 @@ def seed_hosted(home: Path, say: Callable[[str], None] = print) -> None:
 
 
 def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator: dict, window_end: int,
-                item: str = "", words: str = "sample deal", returned: bool = False) -> str:
+                item: str = "", words: str = "sample deal", returned: bool = False, window_s: int = MAKE_S) -> str:
     """One sample deal, both sides run here, handing each other the files each verb writes. Its rows are due, and their
     window ends, at ``window_end`` (a ``time.time()``). ``item`` is the seller's listing unless given (a backfilled
     purchase's), and ``words`` the buyer's sealed intent. ``returned``: the buyer then returns the item as used and the
@@ -87,7 +92,7 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
     to = BACKFILL_SELLER if buyer.name in BACKFILL else "the seller"
     left = window_end - int(time.time())  # offer adds it to now, cut to the second: the window ends at window_end
     if left < MIN_LEFT_S:  # no time left to stamp it inside its window: it would never count as held
-        raise pt.Refused(f"the sample deals took longer than their window ({MAKE_S} s) allows")
+        raise pt.Refused(f"the sample deals took longer than their window ({window_s} s) allows")
     o = buyer.offer(seller.key_id, item, price_msat, bought["pack"]["digest"], adjudicator,
                     # the operator's sample seller of a backfilled history has no file: it deals under the demo's one
                     # deal terms pack, which every seller's file names
@@ -124,13 +129,24 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
     return deal_id
 
 
+def _makers() -> list[str]:
+    """The parties that make sample deals: each seller and its sample buyer, and each backfilled buyer (scenario B) and
+    its sample seller. Never Maya, and never the adjudicator."""
+    return ([n for name in SELLERS for n in (name, sample_buyer(name))]
+            + [n for name in BACKFILL for n in (name, sample_seller(name))])
+
+
 def seed(home: Path, say: Callable[[str], None] = print) -> None:
     """Make each seller's sample deals and have the witness take the one stamp that times them inside their window. A
-    seeded home is left as it is; a run cut off part way needs ``demo.py reset`` first (its deals' windows are over)."""
+    seeded home is left as it is; a run cut off part way needs ``demo.py reset`` first (its deals' windows are over).
+
+    A window the machine did not finish in (#3801) is followed by a longer one: the parties that made sample deals are
+    made again, with new keys, so the witness sees new logs and no fork. That removes only folders this call made: a
+    home that already held one of them is left as it is, and the seed stops."""
     home = Path(home).expanduser()
+    fresh = not any((home / n).exists() for n in _makers())  # before parties() makes them
     ps = parties(home)
     named = adj.Adjudicator(home).named()
-    errors: list[str] = []
 
     for name in SELLERS:  # a home a run has used is not seeded again: its cards count live deals and rulings
         try:
@@ -144,13 +160,42 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
     if (home / HELD_FROM).is_file():
         say("already seeded: the sample history is made and stamped")
         return
-    for name in SELLERS:
+    for name in _makers():
         if ps[name].deals():
             raise SystemExit(f"{name} has sample deals from a seed that did not finish: their windows are over, so they "
                              f"can never count as held. Run `demo.py reset`, then `{_seed_word()}`")
+    started = time.monotonic()
+    for attempt in range(1, WINDOWS + 1):
+        window_s = MAKE_S * 2 ** (attempt - 1)
+        window_end, errors = _make_history(ps, named, window_s, say)
+        if not errors:
+            break
+        ran_out = time.time() >= window_end - MIN_LEFT_S
+        if not (ran_out and fresh and attempt < WINDOWS):
+            raise SystemExit("seed stopped: " + "; ".join(errors) + "\nStart over with the RUNBOOK's step 3, then step 4:\n  "
+                             + RESET_COMMAND + "\n  " + seed_command(os.environ.get("ARD_RAIL", "ucp")))
+        say(f"the sample deals did not finish within {window_s} s on this machine: making them again, with "
+            f"{2 * window_s} s")
+        for p in ps.values():
+            p.close()
+        for n in _makers():
+            shutil.rmtree(home / n)
+        feeds.drop_parties(home, _makers())
+        ps = parties(home)
+    (home / SEED_RAIL).write_text(os.environ.get("ARD_RAIL", "ucp"))  # before HELD_FROM, which marks the seed as finished
+    (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))
+    say(sample_made_line(time.monotonic() - started, _floor_minute(window_end) + 60))
+    for p in ps.values():
+        p.close()
+
+
+def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int, say: Callable[[str], None]) -> tuple[int, list[str]]:
+    """One try at every sample deal and the stamps that time them, inside a window of ``window_s`` seconds: the window's
+    end, and what failed (nothing: every history is made and stamped)."""
+    errors: list[str] = []
     # Whole seconds: each deal's terms state this exact time (party._iso writes whole seconds), so the check below and
     # every deal's window end are the same instant.
-    started, window_end = time.monotonic(), int(time.time()) + MAKE_S
+    window_end = int(time.time()) + window_s
 
     finished: set[str] = set()  # a seller is done only when its worker says so: any other way out is a failure
 
@@ -168,7 +213,8 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
             for i in range(k, count, STREAMS):
                 try:
                     # one of a backfilled buyer's purchases was returned used, both sides recorded (Act 3's first return)
-                    sample_deal(buyer, seller, price, named, window_end, item, words, returned=name in BACKFILL and i == 0)
+                    sample_deal(buyer, seller, price, named, window_end, item, words, returned=name in BACKFILL and i == 0,
+                                window_s=window_s)
                 except Exception as exc:
                     errors.append(f"{name}: sample deal {i + 1}: {exc}")
                     return
@@ -203,7 +249,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
                 finished.add(name)
                 return
             if time.time() > window_end - 5:
-                errors.append(f"{name}: its sample deals were not stamped by the witness within their window ({MAKE_S} s): "
+                errors.append(f"{name}: its sample deals were not stamped by the witness within their window ({window_s} s): "
                               f"{_why(got)}")
                 return
             time.sleep(1)
@@ -217,13 +263,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
     if errors or finished != set(histories):
         errors += [f"{n}: its sample deals did not finish" for n in histories if n not in finished and
                    not any(e.startswith(f"{n}:") for e in errors)]
-        raise SystemExit("seed stopped: " + "; ".join(errors) + "\nStart over with the RUNBOOK's step 3, then step 4:\n  "
-                         + RESET_COMMAND + "\n  " + seed_command(os.environ.get("ARD_RAIL", "ucp")))
-    (home / SEED_RAIL).write_text(os.environ.get("ARD_RAIL", "ucp"))  # before HELD_FROM, which marks the seed as finished
-    (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))
-    say(sample_made_line(time.monotonic() - started, _floor_minute(window_end) + 60))
-    for p in ps.values():
-        p.close()
+    return window_end, errors
 
 
 #: The RUNBOOK's step 3 and step 4 commands, as written there, for a seed that stopped part way.
