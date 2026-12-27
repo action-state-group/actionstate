@@ -609,7 +609,7 @@ jobs:
     # `hosted`, nightly and by hand only, one run at a time: the path a person's run takes, on Action State's hosted
     # witness (network); a probe times its stamps against the receipt page's own wait (receipt.PAGE_WAIT_S) and gates
     # the leg, and the end-to-end test then runs on it, reported but not gating (see its step).
-    name: ard-demo (${{ matrix.witness }} witness)
+    name: ard-demo (${{ matrix.witness }} witness, ${{ matrix.stories }})
     needs: [changes, capsule-anchor]
     # Runs even when capsule-anchor could not be resolved (that job is red then): the build, the demo's tests and the
     # hosted probe need no capsule-anchor; only the steps that install it fail.
@@ -619,7 +619,9 @@ jobs:
     strategy:
       fail-fast: false  # each leg reports on its own: a slow hosted witness never cancels the local leg
       matrix:
-        witness: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'pull_request') && '["local"]' || '["local", "hosted"]') }}
+        # The local leg's two end-to-end files run on a runner each (actionstate#3772): `first` also runs the demo's
+        # other tests and the hosted seller's two-phase test, `b` runs test_e2e_b.py alone. The hosted leg takes both files.
+        include: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'pull_request') && '[{"witness":"local","stories":"first","e2e":"examples/ard/tests/test_e2e.py"},{"witness":"local","stories":"b","e2e":"examples/ard/tests/test_e2e_b.py"}]' || '[{"witness":"local","stories":"first","e2e":"examples/ard/tests/test_e2e.py"},{"witness":"local","stories":"b","e2e":"examples/ard/tests/test_e2e_b.py"},{"witness":"hosted","stories":"both"}]') }}
     permissions:
       contents: read
       issues: write  # the hosted leg reports a failed end-to-end test to its ci-red issue
@@ -716,7 +718,7 @@ jobs:
         run: bash .github/scripts/use-shellcheck.sh --check
       - name: the demo's tests
         # the same in both legs: run once; gated on the build and the pinned shellcheck, as they need no capsule-anchor
-        if: ${{ matrix.witness == 'local' && !cancelled() && steps.build.outcome == 'success' && steps.shellcheck.outcome == 'success' }}
+        if: ${{ matrix.witness == 'local' && matrix.stories == 'first' && !cancelled() && steps.build.outcome == 'success' && steps.shellcheck.outcome == 'success' }}
         run: |
           ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
@@ -747,14 +749,18 @@ jobs:
           ARD_E2E_WITNESS_KEY: ${{ steps.witness.outputs.public-key }}
           SSL_CERT_FILE: ${{ steps.witness.outputs.ca-bundle }}
         run: |
-          # One file after the other: each makes its own sample history inside a 120 s window, and side by side both ran
-          # past it on this runner (actionstate#3772). Serial took 14 to 15 minutes here.
+          # One file on each of this leg's two jobs (actionstate#3772): each makes its own sample history inside a 120 s window,
+          # and side by side on one runner both ran past it. One after the other did not fit the 45-minute limit: at 86b7bc21
+          # test_e2e.py took 24 minutes (13 passed, 1 skipped) and test_e2e_b.py had run 11.5 more when the job was cancelled
+          # (https://github.com/action-state-group/actionstate/actions/runs/52149697084/job/161257691126).
           ARD_E2E=1 ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
-            python -m pytest -v examples/ard/tests/test_e2e.py examples/ard/tests/test_e2e_b.py
+            python -m pytest -v --durations=0 "${{ matrix.e2e }}"
           # the hosted seller's restore between its two stamp phases, on the same witness (evidencebook#1765)
-          ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" \
-            python -m pytest -v -rs examples/ard/hosted/tests/test_two_phase.py
+          if [ "${{ matrix.stories }}" = first ]; then
+            ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" \
+              python -m pytest -v -rs examples/ard/hosted/tests/test_two_phase.py
+          fi
       - name: the local witness took the run's stamps
         if: always() && steps.witness.outputs.log != ''
         env:
