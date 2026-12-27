@@ -385,7 +385,7 @@ describe.skipIf(executablePath === undefined)(
             const line = tab.locator("noscript > p");
             expect(await line.isVisible()).toBe(true);
             expect(await line.innerText()).toContain(
-              "A copy that needs no scripts can be made from the same file.",
+              "A copy that needs no scripts can be made from the file this page was made from.",
             );
             const command = tab.locator("noscript details code");
             expect(await command.isVisible(), "folded at first").toBe(false);

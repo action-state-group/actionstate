@@ -277,10 +277,11 @@ the renderer, a two-way door, changes.
   #82's.
 - **A reader with scripts off is told where the static copy is.** The Go and
   TS shells carry a `<noscript>` block: a line which says the page needs scripts
-  and that a copy that needs no scripts can be made from the same file, and a
-  Technical details fold, which opens without scripts, holding the command above
-  (actionstate#1888). It is fixed shell text, not a wording key: the shell is
-  written before any pack is read, and the static page has no `<noscript>`.
+  and that a copy that needs no scripts can be made from the file this page was
+  made from, and a Technical details fold, which opens without scripts, holding
+  the command above (actionstate#1888). It is fixed shell text, not a wording
+  key: the shell is written before any pack is read, and the static page has no
+  `<noscript>`.
   `capsulectl report build` prints the same command, and its docs give it,
   because the static path needs Node, which a `capsulectl` user may not have.
   The `<noscript>` line lands with this item's code. The `capsulectl` line
@@ -303,7 +304,7 @@ strings as public text):
 | `chart.evidence.records` | `The records this value counts, each a link to its entry in this bundle's records` |
 | `chart.evidence.none` | `Nothing counted: no record in this report's data falls here` |
 | `chart.refused` | `This chart was not drawn: its spec does not match the report's data ({reason}).` |
-| shell `<noscript>` (fixed text) | `This page needs scripts to show the report. A copy that needs no scripts can be made from the same file.` Under Technical details: `render-report --format static` |
+| shell `<noscript>` (fixed text) | `This page needs scripts to show the report. A copy that needs no scripts can be made from the file this page was made from.` Under Technical details: `render-report --format static` |
 
 Every `chart.*` entry is locked (`LOCKED_ENTRIES`): each states what the
 checked data is, so a pack cannot reword a count as something else.
