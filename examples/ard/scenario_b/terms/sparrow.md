@@ -6,7 +6,7 @@ sends no counter or agreement: the agent declines the buyer's counter, signed, a
 stands. When a buyer asks for more than this file allows, the agent asks its owner whether to counter at the term
 this file sets for counters (`counter_at`), never at the bound; where it sets none, the agent declines.
 
-Sparrow reads three counts from a buyer's History card: deals on record, purchases, and disputes the buyer lost. A
+Sparrow reads three counts from a buyer's History card: deals on record, deals as buyer, and disputes the buyer lost. A
 buyer with no record is "no record", never clean. It learns only whether an order is within a mandate the buyer's
 person sealed, never the buyer's amounts.
 

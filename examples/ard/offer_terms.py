@@ -218,10 +218,15 @@ def per_buyer_offer(t: OfferTerms, r: BuyerRecord, sealed_digest: str | None, ma
 
 
 def standing_line(r: BuyerRecord, months: int) -> str:
-    """The line a seller's standing approval states for this buyer: purchases on record in the card's window, never
-    "completed", "confirmed" or "at list terms" (Sherlock2, 2026-12-15: ``roles.bought`` counts unfinished purchases and
-    ones the buyer alone recorded). ``months`` is the card's window."""
-    return f"{r.bought} purchases on record in the last {months} months, no disputes lost"
+    """The line a seller's standing approval states for this buyer: the deals as buyer on record in the card's window,
+    paid or not (``roles.bought`` counts agreed deals, unfinished ones and ones the buyer alone recorded; #3717), never
+    "completed", "confirmed" or "at list terms" (Sherlock2, 2026-12-15). Disputes are said only when a verified card
+    worked them out, and lost ones are counted. ``months`` is the card's window."""
+    line = f"{r.bought} {'deal' if r.bought == 1 else 'deals'} as buyer on record in the last {months} months, paid or not"
+    if r.state != "verified":
+        return line
+    lost = f"{r.disputes_lost} dispute{'' if r.disputes_lost == 1 else 's'} lost" if r.disputes_lost else "no disputes lost"
+    return f"{line}, {lost}"
 
 
 # -- a counter ----------------------------------------------------------------------------------------------------

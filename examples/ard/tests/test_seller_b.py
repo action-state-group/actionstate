@@ -379,7 +379,7 @@ def test_a_backfilled_buyers_label_says_how_many_purchases_are_sample_once_the_c
     th = lambda bought, buyer="becket": sb.Thread("t", buyer, "k", "laptop", {"state": "verified", "deals": bought,
                                                                               "bought": bought})
     assert sb._sample(th(7)) == " (sample history, backfilled by the demo operator)"
-    assert sb._sample(th(8)) == " (7 of those 8 purchases are sample history, backfilled by the demo operator)"
+    assert sb._sample(th(8)) == " (7 of those 8 deals as buyer are sample history, backfilled by the demo operator)"
     assert sb._sample(th(8, "maya")) == ""
     assert sb._sample(th(8), rows=False) == " (7 of them sample history, backfilled by the demo operator)"
     assert sb._sample(th(7), rows=False) == " (sample history, backfilled by the demo operator)"

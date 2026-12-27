@@ -888,7 +888,7 @@ def _backfill_line(p: pt.Party, doc: dict) -> str | None:
     except (pt.Refused, KeyError, IndexError, TypeError, ValueError) as exc:
         p.log(f"no sample-history line on the History page: {exc!r}")
         return None
-    return f"{n} of these {of} purchases {'is' if n == 1 else 'are'} {BACKFILL_LABEL}." if n else None
+    return f"{n} of these {of} deals as buyer {'is' if n == 1 else 'are'} {BACKFILL_LABEL}." if n else None
 
 
 def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
