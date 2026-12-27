@@ -7137,7 +7137,10 @@
         if (m[0] === "receive_fee") {
           var raw = money !== null ? String(get(money.value, "value")) : null, payee = self.stepRole(model, step);
           if (raw !== null && /^0+$/.test(raw)) return;
-          if (raw !== null && payee !== null) { fee = w("deal.drawer.receive_fee." + payee, { amount: self.val(money.value, money.src, "amount") }); return; }
+          // Where the page knows whose system reported the fee, it says so (#3457).
+          var side = raw !== null && payee !== null ? "deal.drawer.receive_fee." + payee : "deal.drawer.money.receive_fee";
+          fee = w(side, { amount: money !== null ? self.val(money.value, money.src, "amount") : self.val(m[2], src, "asset") });
+          return;
         }
         rows.push([own(WORDS, "deal.drawer.money." + m[0]) ? w("deal.drawer.money." + m[0]) : derivedNode(d, "key", m[0], [src]), money !== null ? self.val(money.value, money.src, "amount") : self.val(m[2], src, "asset")]);
       });

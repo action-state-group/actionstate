@@ -435,3 +435,35 @@ it("a cash receipt net of a fee still fits the term it was paid for", async () =
     "Cannot tell",
   );
 });
+
+// Whose payment system reported a fee is said only where the page knows it (#3457).
+it.each([
+  [
+    "holder",
+    "Fees deducted from the amount sent, as the seller's payment system reported: $0.30",
+  ],
+  ["unnamed", "Fees reported as deducted from the amount sent: $0.30"],
+])("a receive fee on a %s leg says what the page knows", async (book, said) => {
+  const el = await editedDealPage(
+    {
+      name: "cash/cash-two",
+      bundle: () => read("cash", "cash-two.bundle.json"),
+      report: () => read("cash", "cash-two.verify.json"),
+    },
+    (m) => {
+      /* eslint-disable @typescript-eslint/no-explicit-any */
+      (m as any).role = "seller";
+      const [first] = (m as any).sealed_steps.filter(
+        (s: any) => s.money.received,
+      );
+      first.book = { value: book, src: first.book.src };
+      first.money.receive_fee = {
+        ...first.money.received,
+        value: { assetCode: "USD", assetScale: 2, value: "30" },
+      };
+      /* eslint-enable @typescript-eslint/no-explicit-any */
+    },
+  );
+  expect(el.textContent).toContain(said);
+  expect(el.textContent).not.toContain("Fee taken on receipt");
+});

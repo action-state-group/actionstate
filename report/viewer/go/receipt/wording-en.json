@@ -1712,7 +1712,7 @@
     "deal.drawer.money.received": "Received",
     "deal.drawer.receive_fee.seller": "Fees deducted from the amount sent, as the seller's payment system reported: {amount}",
     "deal.drawer.receive_fee.buyer": "Fees deducted from the amount sent, as the buyer's payment system reported: {amount}",
-    "deal.drawer.money.receive_fee": "Fee taken on receipt",
+    "deal.drawer.money.receive_fee": "Fees reported as deducted from the amount sent: {amount}",
     "deal.step.mark.holder.buyer": "B",
     "deal.step.mark.holder.seller": "S",
     "deal.step.mark.holder.none": "Y",

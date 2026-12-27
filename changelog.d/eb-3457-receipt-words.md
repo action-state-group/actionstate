@@ -9,3 +9,6 @@
 - **A buyer's own copy says that sellers can match them** (actionstate#3567):
   one set of keys signs for every seller. The deal skill's setup says so before
   a profile is made, with the way out: a separate profile for each seller.
+- **A fee on receipt is said as reported** (actionstate#3457): where the page
+  does not know whose payment system reported it, the line reads "Fees reported
+  as deducted from the amount sent". A fee of zero draws no line.

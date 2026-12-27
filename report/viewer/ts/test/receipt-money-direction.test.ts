@@ -357,7 +357,7 @@ describe("a refund or remedy payment the payment check does not read", () => {
     expect(before.length).toBeGreaterThan(0);
     for (const sep of before) expect(sep).toBe(" · ");
     // This sample's fee is zero, so no fee line is drawn (#3457).
-    expect(el.textContent).not.toContain("Fee taken on receipt");
+    expect(el.textContent).not.toContain("Fees reported as deducted");
     expect(el.textContent).not.toContain("Fees deducted");
     expect(el.textContent).not.toContain("receive_fee:");
   });
