@@ -2,7 +2,7 @@
 
 **Status.** Informational host profile, pre-Internet-Draft, kept in this repository. It changes no
 Internet-Draft and no part of the Minimum Evidence Interoperability Profile
-(`spec/interop-profile-v1.md`, cited here as IP). It is written against IP's request, envelope,
+(`spec/interop-profile-v3.md`, cited here as IP). It is written against IP's request, envelope,
 recipient-specific disclosure, coverage declaration, per-property status and result-mapping rules,
 and uses them unchanged. Where it needs a rule IP does not state, it states the rule as its own and
 lists it under [Open points](#13-open-points) (SH-1, SH-2, …).
@@ -71,7 +71,7 @@ History properties (§8.3) and what a verifier shows (§8.5).
 
 | Tag | Document | What this profile takes from it |
 |---|---|---|
-| IP | `spec/interop-profile-v1.md` (`evidence-interop/1`) | the request (§6.1), the envelope and its signing input (§6.2), signed refusals (§6.3), recipient-specific disclosures as definition-digest derivations (§6.5), the coverage declaration, its properties and issuer independence (§6.7), the per-property statuses (§7), the result mapping (§8), the acceptance record and its session scope (§11.1), lifecycle statements (§11.2), carriage and discovery (§11.4) |
+| IP | `spec/interop-profile-v3.md` (`evidence-interop/3`) | the request (§6.1), the envelope and its signing input (§6.2), signed refusals (§6.3), recipient-specific disclosures as definition-digest derivations (§6.5), the coverage declaration, its properties and issuer independence (§6.7), the per-property statuses (§7), the result mapping (§8), the acceptance record and its session scope (§11.1), lifecycle statements (§11.2), carriage and discovery (§11.4) |
 | ER | `draft-mih-agent-evidence-request` -02 | the `full_history` and `range` subject forms [ER §3.1], what a record carries [ER §3.1.1], derivation by definition digest [ER §3.3], the signed refusal [ER §4.2], caller invariance [ER §5], derivation-scoped disclosure [ER §8], the history card `history_card/1` [ER §8.1] |
 | RES | `spec/evidence-result-v0.md` | claim, sufficiency and verdict |
 | HF | `spec/history-frame-v0.md` | the History frame: its rules (§4), its parameters (§3), and this profile's counting table and wording pack (§5, §6.1) |
@@ -80,20 +80,16 @@ Section numbers for ER are those of the rendered `.txt` of the -02 revision, whi
 A requirement
 written `[IP §6.5]` is taken from IP; `[SH-n]` marks one this profile adds.
 
-**Interop profile revision.** This profile is written against `evidence-interop/1`
-(`spec/interop-profile-v1.md`, ER -02), and a node serves a History under it or under
-`evidence-interop/0` (`spec/interop-profile-v0.md` as of commit
-`1456285979bd759b7828fd3ccc4a24296074e552`, frozen), whichever the request names, negotiated per
-request [IP §3.3]. A request with no `profile` asks for `evidence-interop/0`. The two differ for
-this profile only in the refusal reasons (IP §9.1) and their mapping (IP §8.1): under
-`evidence-interop/1` a node that sheds load, or declines for any other limit of its own, refuses
-`capacity_exceeded`, which maps to `UNKNOWN`; under `evidence-interop/0` it refuses
-`policy_declined`, which a /0 verifier reads as `WITHHELD`. The refusals this profile itself
-requires (§6.1, §8.4) are statements about policy and are `policy_declined` under either. The
-definitions, the History and its members do not depend on the identifier, and neither do theirs:
-`inference-service-history/0`, `history_card/1` and every definition digest are the same under both.
-Only the `profile` of a request and of an envelope differs. The vectors hold one set per identifier
-(§9.4). `inference-service-history/1`, `/2`, `/3` and `/4` are served under `evidence-interop/1` only.
+**Interop profile revision.** This profile is written against `evidence-interop/3`: IP is
+`spec/interop-profile-v3.md` as of commit `f01e887eb20c3ecf5b04676a29f3cbdcf82c4044`. That revision
+replaces `evidence-interop/0` to `/2`, and no request under those is answered any longer. A node serves
+every revision of this profile, `inference-service-history/0` to `/4`, under it, and refuses a
+request that names no profile or another one [IP §3.3]. A node that sheds load, or declines for any
+other limit of its own, refuses `capacity_exceeded`, which maps to `UNKNOWN` (IP §8.1, §9.1). The
+refusals this profile itself requires (§6.1, §8.4) are statements about policy and are
+`policy_declined`. The definitions, the History and its members do not depend on the identifier:
+`inference-service-history/0`, `history_card/1` and every definition digest are what they were under
+`evidence-interop/0` and `/1`.
 
 **Does not define:** any record format, any identity scheme, any trust policy, who may receive a
 History, or what a recipient should conclude. It defines no figure that combines units, labels or
@@ -115,7 +111,7 @@ definitions' digests (§9).
   rule `all_records`, carried as `definition_and_artifact` (§4.2); `aggregation` `periods` (§6);
   `answer_anchor` `period_boundary` (§6.1 item 2); `streams` `one`; `embeds` `history_card/1`
   (§5.2); `stated_by` `responder` (§7.1); `claims` `none` (§8.1); `interop_pin`
-  `evidence-interop/1`, with `evidence-interop/0` per request; `non_recipient_refusal` `none`;
+  `evidence-interop/3`; `non_recipient_refusal` `none`;
   `policy_digest` `period_policy_jcs` (§6.1 item 7); `container` `none`. Detailed level: the same,
   except `level` `recipient_specific`, `coverage_kind` `holder_selected` carried in the
   `definition`, `aggregation` `per_exchange` (§7.2), `answer_anchor` `any_checkpoint`,
@@ -799,27 +795,24 @@ It shows no figure that combines units, labels or periods, and no ordering of no
 
 ## 9. Acceptance vectors (informative)
 
-The vectors are under `testdata/`. The frozen example definitions' `spec` members still name `vectors/inference-service-history-v*/README.md`, where agent-action-capsule kept these sets before they moved here; a definition's `spec` is inside its digest, so it is not changed. They are in `testdata/inference-service-history-v0/` (`evidence-interop/0`, frozen) and
-`testdata/inference-service-history-v0-interop-v1/` (`evidence-interop/1`: the same cases, and
-`refused-capacity-exceeded`). `python/scripts/generate_inference_service_history_v0_vectors.py`
-generates them (`--profile 1` for the second set), and
-`python/tests/test_inference_service_history_v0_vectors.py` and its `_interop_v1` twin check them: every request and reply
+The vectors are under `testdata/`. The frozen example definitions' `spec` members still name `vectors/inference-service-history-v*/README.md`, where agent-action-capsule kept these sets before they moved here; a definition's `spec` is inside its digest, so it is not changed. They all use `evidence-interop/3`. The first set is `testdata/inference-service-history-v0/`:
+`python/scripts/generate_inference_service_history_v0_vectors.py` generates it, and
+`python/tests/test_inference_service_history_v0_vectors.py` checks it: every request and reply
 through IP's reference verifier, and the History properties with an evaluator of its own. They pin
 trust, verification policy, contract and evaluation time as IP §11.5 does. The optional verdict counts
 member (§4.3, §5.3) has its own set, `testdata/inference-service-history-verdicts-v0/`, generated by
 `python/scripts/generate_inference_service_history_verdicts_v0_vectors.py` and checked by
 `python/tests/test_inference_service_history_verdicts_v0_vectors.py`; it uses the formats below, including the verdict counts member.
 The receipt audit counts of `inference-service-history/4` (§5.4) have a second file in that directory, `receipt-audit-vectors.json`, from the same generator and test: record-level cases that state which audit records a node counts, in which period, and Histories whose `receipt_audit_counts` member is accepted or fails `artifact_form`.
-`inference-service-history/1` (§6.2 item 5) has its own set, `testdata/inference-service-history-v1/`
-(`evidence-interop/1`), generated by `python/scripts/generate_inference_service_history_v1_vectors.py`
+`inference-service-history/1` (§6.2 item 5) has its own set, `testdata/inference-service-history-v1/`,
+generated by `python/scripts/generate_inference_service_history_v1_vectors.py`
 and checked by `python/tests/test_inference_service_history_v1_vectors.py` (§9.5); the `/0` sets are
-unchanged. `inference-service-history/2` (§6.2 item 6) has two sets, both under `evidence-interop/1`
-and both generated by `python/scripts/generate_inference_service_history_v2_vectors.py` (`--base`
+unchanged. `inference-service-history/2` (§6.2 item 6) has two sets, both generated by `python/scripts/generate_inference_service_history_v2_vectors.py` (`--base`
 for the second) and checked by `python/tests/test_inference_service_history_v2_vectors.py` (§9.6):
 `testdata/inference-service-history-v2/`, and `testdata/inference-service-history-v2-base/`, the
-cases of `testdata/inference-service-history-v0-interop-v1/` with `/2` definitions; the `/0` and
+cases of `testdata/inference-service-history-v0/` with `/2` definitions; the `/0` and
 `/1` sets are unchanged. `inference-service-history/3` (§5.2, §8.2) has its own set,
-`testdata/inference-service-history-v3/` (`evidence-interop/1`), generated by
+`testdata/inference-service-history-v3/`, generated by
 `python/scripts/generate_inference_service_history_v3_vectors.py` and checked by
 `python/tests/test_inference_service_history_v3_vectors.py` (§9.7); the earlier sets are unchanged.
 
@@ -901,7 +894,7 @@ different client nonces, and one whose half cites no counterparty half. Each is 
 | `refused-range-interval-other-requester` | the same token, for a second requester |
 | `refused-open-period-anchor` | signed refusal `policy_declined`: asked at the checkpoint of noon on 4 October |
 | `refused-detailed-other-requester` | signed refusal `policy_declined` |
-| `refused-capacity-exceeded` | `evidence-interop/1` only: signed refusal `capacity_exceeded`, the node declines for its own load; `UNKNOWN` (IP §8.1) |
+| `refused-capacity-exceeded` | signed refusal `capacity_exceeded`, the node declines for its own load; `UNKNOWN` (IP §8.1) |
 | `detailed-peer-confirmed` | accepted; one exchange `peer_confirmed` with `issuer_independence` `NOT_CHECKED`, four `self_reported` (one-sided, redundant, two not joinable) |
 | `mutant-labelled-corroborated` | `labels` `FAIL`: two keys, no evidence about their controllers |
 | `mutant-same-key-halves-labelled-peer-confirmed` | `labels` `FAIL`; the pair is redundant |
@@ -941,8 +934,8 @@ so the table need not match the card. The last two add the verdict counts member
 The definitions `service_history_example/2`, `service_history_detail_example/2` and
 `service_history_verdicts_example/2` are the `/0` examples naming `inference-service-history/2`.
 
-`testdata/inference-service-history-v2-base/` holds every case of §9.4 under `evidence-interop/1`,
-with these definitions. No table in them has a shape that §6.2 items 5 or 6 change, so each case
+`testdata/inference-service-history-v2-base/` holds every case of §9.4 with these
+definitions. No table in them has a shape that §6.2 items 5 or 6 change, so each case
 expects what it expects under `/0`.
 
 `testdata/inference-service-history-v2/` holds the cases below. Each is the Standard History of

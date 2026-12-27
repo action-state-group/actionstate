@@ -76,7 +76,7 @@ def test_book_serve_is_tried_again_on_another_port_when_the_first_is_taken(tmp_p
     taken, holders = [], []
 
     class Cases:
-        def start_serve(self, home, port):
+        def start_serve(self, home, port, endpoint):
             if not taken:  # another process takes the port first
                 holders.append(socket.socket())
                 holders[0].bind(("127.0.0.1", port))
@@ -89,7 +89,7 @@ def test_book_serve_is_tried_again_on_another_port_when_the_first_is_taken(tmp_p
             return "child"
 
     try:
-        child, port = server.start_serve_on_a_free_port(Cases(), tmp_path)
+        child, port = server.start_serve_on_a_free_port(Cases(), tmp_path, "https://cases.example")
     finally:
         for h in holders:
             h.close()
@@ -98,21 +98,21 @@ def test_book_serve_is_tried_again_on_another_port_when_the_first_is_taken(tmp_p
 
 def test_book_serve_that_never_starts_is_reported(tmp_path):
     class Cases:
-        def start_serve(self, home, port):
+        def start_serve(self, home, port, endpoint):
             raise SystemExit("book serve stopped at start (exit 2)")
 
     with pytest.raises(SystemExit, match="exit 2"):
-        server.start_serve_on_a_free_port(Cases(), tmp_path)
+        server.start_serve_on_a_free_port(Cases(), tmp_path, "https://cases.example")
 
 
 def test_book_serve_that_never_answers_is_not_waited_for_again(tmp_path):
     calls = []
 
     class Cases:
-        def start_serve(self, home, port):
+        def start_serve(self, home, port, endpoint):
             calls.append(port)
             raise SystemExit("book serve did not answer its manifest within 120 s")
 
     with pytest.raises(SystemExit, match="did not answer"):
-        server.start_serve_on_a_free_port(Cases(), tmp_path)
+        server.start_serve_on_a_free_port(Cases(), tmp_path, "https://cases.example")
     assert len(calls) == 1

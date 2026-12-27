@@ -233,8 +233,8 @@ func readServedCard(ctx context.Context, raw, anchor []byte, domain string, trus
 		return servedCard{}, cli.InputError("--card is the shop's signed refusal (" + reply.Refusal.Reason + "), not a History card: a shop that shows no card is admitted without --card")
 	}
 	e := reply.Envelope
-	if e.Profile != evidencerequest.ProfileIDv2 {
-		return untied("the answer is of profile " + e.Profile + ", not " + evidencerequest.ProfileIDv2)
+	if e.Profile != evidencerequest.ProfileID {
+		return untied("the answer is of profile " + e.Profile + ", not " + evidencerequest.ProfileID)
 	}
 	card := servedCard{Digest: e.ArtifactDigest, Responder: e.Responder}
 	failed := func(why string) (servedCard, error) {

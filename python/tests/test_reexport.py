@@ -48,7 +48,7 @@ def many() -> eb.Book:
 
 def _range_request(responder: eb.Book, form: str) -> eb.Message:
     pin = responder.checkpoints()[-1].anchor_digest
-    return eb.Message((f'{{"coverage":{{"expected_pin":"{pin}"}},"nonce":"n-1","profile":"evidence-interop/0",'
+    return eb.Message((f'{{"coverage":{{"expected_pin":"{pin}"}},"nonce":"n-1","profile":"evidence-interop/3",'
                        f'"subject":{{"{form}":[1,2]}}}}').encode())
 
 

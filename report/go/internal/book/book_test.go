@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
+	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -800,8 +802,9 @@ func TestRequestRespondRoundTrip(t *testing.T) {
 
 	// A response is recorded only under both pinned responder keys. Without
 	// them it is refused before the book is touched; under another signing
-	// key the book refuses it and records nothing, so the real response can
-	// still be recorded afterwards: a refused message never forecloses.
+	// key the book refuses it and only notes, once, that a reply arrived and
+	// did not verify, so the real response can still be recorded afterwards: a
+	// refused message never forecloses.
 	sent = ask("pinned", `{"subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`)
 	respond("pinned")
 	pinned := filepath.Join(dir, "pinned.response")
@@ -817,8 +820,142 @@ func TestRequestRespondRoundTrip(t *testing.T) {
 	}
 	_, err = invoke(t, "", "request", "--profile", "a", "--for", sent.RecordID, "--response", pinned, "--responder-key", hex.EncodeToString(bKeys.checkpoint), "--responder-checkpoint-key", hex.EncodeToString(bKeys.checkpoint))
 	assert.ErrorIs(t, err, evidencebook.ErrInvalid, "refused by the book's pinned signer check")
-	assert.Equal(t, size, bookSize(t, a), "no refusal recorded anything")
+	assert.Equal(t, size+1, bookSize(t, a), "one note, and no outcome")
 	assert.Equal(t, evidencebook.OutcomeArtifact, record(sent, "pinned").Outcome, "the real response is still recorded")
+}
+
+// However a request ends, book request prints the outcome its record holds: a
+// reply that verifies, no reply, or a reply that does not verify.
+func TestBookRequestPrintsTheRecordedOutcome(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	set := bookClock(t, day0)
+	a, _ := bookProfile(t, "a")
+	initBook(t, a)
+	b, bKeys := bookProfile(t, "b")
+	appendHalves(t, b, half{"x1", "r1", "p1"})
+	set(day1)
+	path := func(name string) string { return filepath.Join(t.TempDir(), name) }
+	question, junk := path("ask.json"), path("junk")
+	require.NoError(t, os.WriteFile(question, []byte(`{"subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), 0o600))
+	require.NoError(t, os.WriteFile(junk, []byte(`{"reason":"no_records"}`), 0o600))
+	run := func(args ...string) cli.EvidenceRequestResult {
+		out, err := invoke(t, "", append([]string{"request", "--profile", "a"}, args...)...)
+		require.NoError(t, err, out)
+		var r cli.EvidenceRequestResult
+		require.NoError(t, json.Unmarshal([]byte(out), &r))
+		return r
+	}
+	ask := func() (string, string) {
+		sent := path("sent")
+		return run("--request", question, "--responder", "b", "--output", sent).RecordID, sent
+	}
+	keys := []string{"--responder-key", hex.EncodeToString(bKeys.record), "--responder-checkpoint-key", hex.EncodeToString(bKeys.checkpoint)}
+	quiet, _ := ask()
+	verified, sent := ask()
+	failed, _ := ask()
+	reply := path("reply")
+	_, err := invoke(t, "", "respond", "--profile", "b", "--request", sent, "--requester", "a", "--output", reply)
+	require.NoError(t, err)
+	_, err = invoke(t, "", append([]string{"request", "--profile", "a", "--for", failed, "--response", junk}, keys...)...)
+	require.ErrorIs(t, err, evidencebook.ErrInvalid)
+
+	set(day1.AddDate(0, 0, 1))
+	closed := day1.Add(time.Hour).UTC().Format(time.RFC3339)
+	for want, args := range map[string][]string{
+		evidencebook.OutcomeArtifact:                append([]string{"--for", verified, "--response", reply}, keys...),
+		evidencebook.RecordTypeAbsence:              {"--for", quiet, "--absent-until", closed},
+		evidencebook.RecordTypeReplyUnverifiedClose: {"--for", failed, "--absent-until", closed},
+	} {
+		printed := run(args...)
+		opened, err := openBook(t.Context(), a, false)
+		require.NoError(t, err)
+		record, err := opened.book.Get(t.Context(), printed.RecordID)
+		require.NoError(t, errors.Join(err, opened.release()))
+		var recorded evidencebook.AbsenceRecord
+		require.NoError(t, json.Unmarshal(record.Header.Statement, &recorded))
+		assert.Equal(t, want, recorded.Outcome)
+		assert.Equal(t, recorded.Outcome, printed.Outcome, "printed beside a record that says %s", recorded.Outcome)
+	}
+}
+
+// After a refusal for the version of the request, book request and book respond print
+// who has to update; after any other refusal they do not.
+func TestBookPrintsWhoHasToUpdateAfterAVersionRefusal(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	bookClock(t, day0)
+	a, aKeys := bookProfile(t, "a")
+	initBook(t, a)
+	key, err := cli.PrivateKey(a.Signing)
+	require.NoError(t, err)
+	signer, err := evidencebook.NewEd25519Signer(key)
+	require.NoError(t, err)
+	file := func(text string) string {
+		path := filepath.Join(t.TempDir(), "in.json")
+		require.NoError(t, os.WriteFile(path, []byte(text), 0o600))
+		return path
+	}
+	run := func(verb string, args ...string) map[string]any {
+		out, err := invoke(t, "", append([]string{verb, "--profile", "a"}, args...)...)
+		require.NoError(t, err, out)
+		var got map[string]any
+		require.NoError(t, json.Unmarshal([]byte(out), &got), out)
+		return got
+	}
+	ask := func() map[string]any {
+		return run("request", "--request", file(`{"subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), "--responder", "seller", "--output", filepath.Join(t.TempDir(), "sent"))
+	}
+	keys := []string{"--responder-key", hex.EncodeToString(aKeys.record), "--responder-checkpoint-key", hex.EncodeToString(aKeys.checkpoint)}
+	const supported = "profiles supported: "
+	for name, c := range map[string]struct{ reason, detail, next string }{
+		"they are older": {evidencebook.ReasonRequestMalformed, supported + "evidence-interop/0, evidence-interop/1", "the other side reports that it supports only earlier versions"},
+		"they are newer": {evidencebook.ReasonRequestMalformed, supported + "evidence-interop/4", "the other side reports that it supports a later version"},
+		"another reason": {evidencebook.ReasonPolicyDeclined, supported + "evidence-interop/4", ""},
+		"another defect": {evidencebook.ReasonRequestMalformed, "the subject names two forms", ""},
+	} {
+		sent := ask()
+		refusal, err := evidencebook.Refusal{RequestDigest: sent["request_digest"].(string), Reason: c.reason,
+			IssuedAt: evidencerequest.ProfileTime(time.Now().UTC()), KeyID: evidencebook.KeyID(signer), Detail: c.detail}.Sign(t.Context(), signer)
+		require.NoError(t, err, name)
+		reply, err := json.Marshal(refusal.Value())
+		require.NoError(t, err, name)
+		got := run("request", append([]string{"--for", sent["record_id"].(string), "--response", file(string(reply))}, keys...)...)
+		assert.Equal(t, evidencebook.OutcomeRefusal, got["outcome"], name)
+		assert.Equal(t, c.reason, got["reason"], name)
+		assert.Equal(t, c.detail, got["unsigned_detail"], name)
+		assertNext(t, c.next, got, name)
+	}
+	for name, c := range map[string]struct{ request, next string }{
+		"an earlier version": {`{"profile":"evidence-interop/2","nonce":"00","subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`, "the request is under an earlier version: the asking side has to update"},
+		"a later version":    {`{"profile":"evidence-interop/4","nonce":"00","subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`, "the request is under a later version than this side supports: update"},
+		"another defect":     {`{"profile":"evidence-interop/3","nonce":"00","subject":{"checkpoints":true},"coverage":{"min_freshness":1}}`, ""},
+	} {
+		got := run("respond", "--request", file(c.request), "--requester", "peer-1", "--output", filepath.Join(t.TempDir(), "reply"))
+		assert.Equal(t, evidencebook.ReasonRequestMalformed, got["reason"], name)
+		if c.next != "" {
+			assert.Equal(t, supported+evidencerequest.ProfileID, got["detail"], name)
+		}
+		assertNext(t, c.next, got, name)
+	}
+	// A request with no profile is told so; an empty one is a version nobody
+	// supports.
+	for profile, detail := range map[string]string{
+		"":              "the request names no profile; " + supported + evidencerequest.ProfileID,
+		`"profile":"",`: supported + evidencerequest.ProfileID,
+	} {
+		got := run("respond", "--request", file(`{`+profile+`"nonce":"00","subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), "--requester", "peer-1", "--output", filepath.Join(t.TempDir(), "reply"))
+		assert.Equal(t, evidencebook.ReasonRequestMalformed, got["reason"], profile)
+		assert.Equal(t, detail, got["detail"], profile)
+		assertNext(t, "", got, profile)
+	}
+}
+
+func assertNext(t *testing.T, want string, got map[string]any, name string) {
+	t.Helper()
+	if want == "" {
+		assert.NotContains(t, got, "next", name)
+		return
+	}
+	assert.Contains(t, got["next"], want, name)
 }
 
 // A peer bundle carrying a member twice under keys that differ only by case

@@ -27,14 +27,11 @@ a claim cites no Close (§7.4).
 | PO | `spec/personal-agent-history-outcome-v0.md` | the deal commitment rule (§7): the construction `sha256-jcs-nonce256`, where an opening travels, who an opening is released to; the `openings` carriage (§11) |
 | VD | `spec/verification-display-v0.md` | the commitment construction `sha256-jcs-nonce256` (§7.2) |
 | EL | `draft-mih-agent-evidence-layer-00` | the six per-pairing states and "one half unavailable is not disagreement" ("Reconcile and Close") |
-| IP | `spec/interop-profile-v0.md` (`evidence-interop/0`) | the value conventions (§5.2), the as-transmitted rule (§5.1), the coverage declaration, its properties and what a verifier reports (§6.7.1 to §6.7.3), the Evidence Contract prose (§11.3) |
+| IP | `spec/interop-profile-v3.md` (`evidence-interop/3`) | the value conventions (§5.2), the as-transmitted rule (§5.1), the coverage declaration, its properties and what a verifier reports (§6.7.1 to §6.7.3), the Evidence Contract prose (§11.3) |
 
-**Interop profile revision.** This profile stays on `evidence-interop/0`: IP is
-`spec/interop-profile-v0.md` as of commit `1456285979bd759b7828fd3ccc4a24296074e552`, which is
-frozen, not `spec/interop-profile-v1.md` (`evidence-interop/1`). The IP sections it cites (§5.1,
-§5.2, §6.7.1 to §6.7.3, §11.3) are the same in `evidence-interop/1`, which changes only the ER pin,
-the refusal reasons and their mapping (IP v1 P-65). Re-pinning to `evidence-interop/1` is a revision
-of this profile.
+**Interop profile revision.** This profile is written against `evidence-interop/3`: IP is
+`spec/interop-profile-v3.md` as of commit `f01e887eb20c3ecf5b04676a29f3cbdcf82c4044`. That revision
+replaces `evidence-interop/0` to `/2`, and no request under those is answered any longer.
 
 **Does not define:** any deal record format (a profile maps its own onto §4's members), any book,
 any disclosure rule (PO §7 is the only one), any coverage check (IP §6.7 is the only one), any

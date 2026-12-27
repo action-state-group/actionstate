@@ -30,7 +30,7 @@ LOG_LABEL = "personal-agent-history-profile-v0 conformance vectors: holder log k
 LOG_ID = "holder-stream-1"
 RECIPIENT = "recipient-1"
 OTHER = "requester-2"
-PROFILE = "evidence-interop/0"
+PROFILE = "evidence-interop/3"
 START = datetime(2026, 10, 15, tzinfo=timezone.utc)
 
 BASIC_READS = ["committed_at", "epistemic_type", "event_time_claim", "record_type"]

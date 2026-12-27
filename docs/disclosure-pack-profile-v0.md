@@ -268,13 +268,13 @@ over the pinned window then, refuses honestly, and the refusal can still read
 - `MISMATCH` when the policy lists the subject or derivation for a tier the asker
   has shown it holds, every input above is met, and the refusal withholds it:
   `derivation_unsupported`; `no_such_subject` for a subject the responder's own
-  signed record proves; or, under `evidence-interop/1`, `not_authorized`, or
+  signed record proves; or, under `evidence-interop/1` or later, `not_authorized`, or
   `policy_declined` of a request no finite budget counts that the paragraphs
   above read as policy, for a derivation that applies to the subject.
 - `MATCH` when the derivation does not apply to the subject and the refusal would
   otherwise be `MISMATCH`, when neither that tier nor a lower one lists it, when a required purpose
   is missing, when the commitment does not list the subject form, when the reason
-  blames the request, or when a policy refusal under `evidence-interop/1` is of
+  blames the request, or when a policy refusal under `evidence-interop/1` or later is of
   record bodies the policy gives no one.
 - `NOT_CHECKED` otherwise, including: no policy held; `capacity_exceeded`; and
   `policy_declined` or `not_authorized` under `evidence-interop/0` or of a request

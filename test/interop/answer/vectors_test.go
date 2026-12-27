@@ -15,26 +15,17 @@ import (
 )
 
 // The agent-action-capsule commit the whole third-party guide pins, and its
-// vectors/interop-profile-v0/vectors.json, vendored unchanged in testdata.
+// vectors/interop-profile-v3/vectors.json, vendored unchanged in testdata.
 const (
-	aacCommit = "9d653f41419d2d2bac4714137b763315947ec754"
-	// historyCommit is the AAC commit of the Evidence Result document that
-	// §6 of the guide reads (test/interop/personal-history pins the same
-	// commit).
-	historyCommit = "2e33a13d1c92ebeaa3c4cd5341600bf2f5039f3c"
-	// ipHistoryCommit is the AAC commit of the interop profile that §6.1
-	// downloads: the one spec/personal-agent-history-profile-v0.md pins.
-	ipHistoryCommit   = "1456285979bd759b7828fd3ccc4a24296074e552"
-	regeneratedCommit = "e706487d37561a7e7aae5c169d7c45e76305973b"
+	aacCommit = "f01e887eb20c3ecf5b04676a29f3cbdcf82c4044"
 	// The guide's §7: checkpointed-local-log at tag
 	// crates/checkpointed-local-log-v0.3.1, and the evidence-network/loop
 	// commit that holds the node's bundle, and the one that holds the two-node
 	// exchange (§7.4).
-	cllCommit       = "0f74297761f3a0b81d27a116f32ac556c0ecb59d"
-	loopCommit      = "cfeaf098bde73d31ed9b08a0ba38a56cd8c333f8"
-	dealCommit      = "5905bf0970c76e8bf419a47e86a1b151b018d47a"
-	ipHistorySHA256 = "ca1502f0812cfbf8a0bc6d9adc6dcd01846ec7006a63dfb233c6261d9e4249e6"
-	vectorsSHA256   = "5dc5078642df32969dd91ab57371fd4a8f1900b1505ec55e77b44dabc509b10b"
+	cllCommit     = "0f74297761f3a0b81d27a116f32ac556c0ecb59d"
+	loopCommit    = "cfeaf098bde73d31ed9b08a0ba38a56cd8c333f8"
+	dealCommit    = "5905bf0970c76e8bf419a47e86a1b151b018d47a"
+	vectorsSHA256 = "2026bcace487ee011342f8db7fa8f01ff346f95206f96128402ccd368a171ae7"
 )
 
 type ipRow struct {
@@ -67,12 +58,12 @@ type ipCase struct {
 
 func loadIPVectors(t *testing.T) map[string]ipCase {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", "interop-profile-v0-vectors.json"))
+	data, err := os.ReadFile(filepath.Join("testdata", "interop-profile-v3-vectors.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != vectorsSHA256 {
-		t.Fatalf("testdata/interop-profile-v0-vectors.json is not the pinned vectors.json (%x)", sum)
+		t.Fatalf("testdata/interop-profile-v3-vectors.json is not the pinned vectors.json (%x)", sum)
 	}
 	var v struct {
 		Cases []ipCase `json:"cases"`
@@ -80,7 +71,7 @@ func loadIPVectors(t *testing.T) map[string]ipCase {
 	if err := json.Unmarshal(data, &v); err != nil {
 		t.Fatal(err)
 	}
-	if len(v.Cases) != 53 {
+	if len(v.Cases) != 85 {
 		t.Fatalf("%d cases", len(v.Cases))
 	}
 	out := map[string]ipCase{}
@@ -128,30 +119,13 @@ func TestGuideQuotesTheVectors(t *testing.T) {
 		if len(pins) != p.inGuide {
 			t.Errorf("the guide sets %s %d times, want %d", p.name, len(pins), p.inGuide)
 		}
-		history := 0
 		for _, m := range append(pins, set.FindAllStringSubmatch(string(script), -1)...) {
-			// §6.1 reads the Evidence Result document at its own, later AAC
-			// commit; run.sh holds that pin as AAC_PH.
-			if p.name == "AAC" && m[1] == historyCommit {
-				history++
-				continue
-			}
 			if m[1] != p.commit {
 				t.Errorf("%s=%s, not %s", p.name, m[1], p.commit)
 			}
 		}
-		if want := map[bool]int{true: 1, false: 0}[p.name == "AAC"]; history != want {
-			t.Errorf("%s is set to the Evidence Result commit %d times, want %d", p.name, history, want)
-		}
 		if n := len(set.FindAllStringSubmatch(string(script), -1)); n != 1 {
 			t.Errorf("run.sh sets %s %d times, want 1", p.name, n)
-		}
-		if p.name == "AAC" {
-			// §6.1's separate pin in run.sh.
-			ph := regexp.MustCompile(`(?m)^AAC_PH=(\S+)`).FindAllStringSubmatch(string(script), -1)
-			if len(ph) != 1 || ph[0][1] != historyCommit {
-				t.Errorf("run.sh's AAC_PH pins %v, want exactly %s", ph, historyCommit)
-			}
 		}
 	}
 	// Every digest and key run.sh holds the page's commands to is one the
@@ -162,14 +136,14 @@ func TestGuideQuotesTheVectors(t *testing.T) {
 			t.Errorf("run.sh checks %s, which the guide does not state", v)
 		}
 	}
-	for _, q := range []string{tick(aacCommit), tick(regeneratedCommit), fmt.Sprintf("The vectors at this commit hold %d cases.", len(cases))} {
+	for _, q := range []string{tick(aacCommit), fmt.Sprintf("The vectors at this commit hold %d cases.", len(cases))} {
 		if !strings.Contains(guide, q) {
 			t.Errorf("the guide does not quote %s", q)
 		}
 	}
 	for _, sha := range regexp.MustCompile("`([0-9a-f]{40})`").FindAllStringSubmatch(guide, -1) {
 		switch sha[1] {
-		case aacCommit, historyCommit, ipHistoryCommit, regeneratedCommit, cllCommit, loopCommit, dealCommit, "14049a70ddb19d7010624e740d97b5e62ddad17b":
+		case aacCommit, cllCommit, loopCommit, dealCommit:
 		default:
 			t.Errorf("the guide names another commit: %s", sha[1])
 		}
@@ -241,7 +215,7 @@ func TestGuideQuotesTheVectors(t *testing.T) {
 	}
 	has("invariance-two-nonces-two-transports", "`caller_invariance` "+tick(inv.SetProperties["caller_invariance"]))
 
-	// Tampered: the eight envelope cases and the two forged refusals.
+	// Tampered: the ten envelope cases and the ten refusals.
 	tampered := line("tampered-artifact")
 	envelopeRow, refusalRow := "", ""
 	for _, m := range idPattern.FindAllStringSubmatch(strings.Split(tampered, " | ")[1], -1) {
@@ -267,13 +241,24 @@ func TestGuideQuotesTheVectors(t *testing.T) {
 			t.Errorf("%s: row %s, not %s", m[1], got, *want)
 		}
 	}
-	has("tampered-artifact", "row "+envelopeRow+" for the eight envelope cases and "+refusalRow+" for the two forged refusals")
+	has("tampered-artifact", "row "+envelopeRow+" for the ten envelope cases and "+refusalRow+" for the ten refusals")
 
 	// Declined, missing evidence, unsupported version.
 	declined := reply("declined")
 	has("declined", rowOf(declined.Requirements["r-record"])+", with presentation "+tick(declined.PresentationKindsAllowed[0])+" or "+tick(declined.PresentationKindsAllowed[1]))
+	has("capacity-exceeded", rowOf(reply("capacity-exceeded").Requirements["r-record"]))
+	has("request-unauthenticated", rowOf(reply("request-unauthenticated").Requirements["r-record"]))
+	for _, id := range []string{"refusal-policy-digest-signed", "refusal-policy-digest-absent", "refusal-no-profile-verifies", "refusal-no-profile-policy-digest-unbound", "refusal-unimplemented-identifier-policy-digest-unbound", "refusal-unimplemented-identifier-policy-digest-signed"} {
+		if r := reply(id); r.Properties["refusal_signature"] != "PASS" || r.Requirements["r-record"] != reply("missing-evidence-no-such-subject").Requirements["r-record"] {
+			t.Errorf("%s: not a verified no_such_subject refusal", id)
+		}
+	}
 	has("missing-evidence-no-such-subject", rowOf(reply("missing-evidence-no-such-subject").Requirements["r-record"]))
 	has("unsupported-version-refused", rowOf(reply("unsupported-version-refused").Requirements["r-record"]))
+	if reply("request-without-profile-refused").Requirements["r-record"] != reply("unsupported-version-refused").Requirements["r-record"] {
+		t.Error("a request without a profile is not specified as an unsupported version")
+	}
+	has("request-without-profile-refused", "the same refusal and row")
 	var versions []string
 	for _, id := range []string{"unsupported-version-mismatch", "unsupported-version-absent", "unsupported-version-unimplemented"} {
 		versions = append(versions, tick(reply(id).Properties["profile_version"]))
@@ -305,45 +290,16 @@ func TestGuideQuotesTheVectors(t *testing.T) {
 	}
 }
 
-// TestGuideDownloadsTheHistoryProfilePin: §6.1 and run.sh download the interop
-// profile at the commit the Personal-Agent History Profile pins, to its own
-// path, so §1's copy is not replaced.
-func TestGuideDownloadsTheHistoryProfilePin(t *testing.T) {
-	root := filepath.Join("..", "..", "..")
-	read := func(path ...string) string {
-		data, err := os.ReadFile(filepath.Join(append([]string{root}, path...)...))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(data)
+// TestHistoryProfilePin: the Personal-Agent History Profile is written against
+// the interop profile at the commit the guide downloads, so §6 needs no other
+// copy.
+func TestHistoryProfilePin(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "spec", "personal-agent-history-profile-v0.md"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	host := read("spec", "personal-agent-history-profile-v0.md")
-	pin := regexp.MustCompile("`spec/interop-profile-v0\\.md` as of commit `([0-9a-f]{40})`").FindStringSubmatch(host)
-	if pin == nil {
-		t.Fatal("the host profile states no interop profile commit")
-	}
-	if pin[1] != ipHistoryCommit {
-		t.Fatalf("the host profile pins %s, not %s", pin[1], ipHistoryCommit)
-	}
-	guide := read("docs", "THIRD-PARTY-VERIFIER.md")
-	section := guide[strings.Index(guide, "### 6.1 "):strings.Index(guide, "### 6.2 ")]
-	script := read("test", "cleanroom", "run.sh")
-	for _, c := range []struct{ name, text, download, check string }{
-		{"the guide's §6.1", section, "-o aac/personal/spec/interop-profile-v0.md \\\n" +
-			`  "https://raw.githubusercontent.com/action-state-group/agent-action-capsule/$AAC_IP/spec/interop-profile-v0.md"`,
-			"echo '" + ipHistorySHA256 + "  aac/personal/spec/interop-profile-v0.md' | sha256sum -c - &&"},
-		{"run.sh", script, `"$AAC_IP" spec/interop-profile-v0.md aac/personal/spec/interop-profile-v0.md`,
-			"want_sha aac/personal/spec/interop-profile-v0.md " + ipHistorySHA256},
-	} {
-		set := regexp.MustCompile(`(?m)^AAC_IP=(\S+)`).FindAllStringSubmatch(c.text, -1)
-		if len(set) != 1 || set[0][1] != ipHistoryCommit {
-			t.Errorf("%s sets AAC_IP %v, want exactly %s", c.name, set, ipHistoryCommit)
-		}
-		if !strings.Contains(c.text, c.download) {
-			t.Errorf("%s does not download the profile with %s", c.name, c.download)
-		}
-		if !strings.Contains(c.text, c.check) {
-			t.Errorf("%s does not check the downloaded profile with %s", c.name, c.check)
-		}
+	pin := regexp.MustCompile("`spec/interop-profile-v3\\.md` as of commit `([0-9a-f]{40})`").FindStringSubmatch(string(data))
+	if pin == nil || pin[1] != aacCommit {
+		t.Fatalf("the host profile pins %v, not %s", pin, aacCommit)
 	}
 }

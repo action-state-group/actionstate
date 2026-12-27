@@ -34,14 +34,16 @@ import commitment as cm
 import goose_node as gn
 import nostr_mailbox as mb
 
-#: The media type of the evidence request and reply the mailbox carries (evidence-interop/1, JSON).
+#: The media type of the evidence request and reply the mailbox carries (evidence-interop/3, JSON).
 MEDIA = "application/json"
 #: Request events this node answered (node book), a request this node sent over a mailbox, and a
 #: reply that arrived after its absence was recorded.
 ANSWERED, ASKED, LATE = "goose_mailbox_answered", "goose_mailbox_asked", "goose_mailbox_late"
-#: The records of an answer and of an absence (the library's record types, which a statement's
-#: ``request_digest`` ties to the request).
-RESPONSE, ABSENCE = "evidence_response", "recorded_absence"
+#: The records that close a request (the library's record types, which a statement's ``request_digest`` ties to the
+#: request): an answer, no reply in the window, and a window that ended with only replies that did not verify.
+RESPONSE, ABSENCE, FAILED = "evidence_response", "recorded_absence", "reply_failed_verification"
+#: The status ``poll`` returns for each way a window ends without an answer.
+CLOSED = {ABSENCE: "absent", FAILED: "reply_failed_verification"}
 #: The shortest waiting window an absence may record (the library's ``MinimumAbsenceWindow``).
 MINIMUM_ABSENCE_WINDOW = timedelta(minutes=1)
 #: What ``answers_within`` must exceed that by: the request is sealed a moment after its deadline is counted
@@ -152,7 +154,7 @@ def ask(node: gn.Node, commitment: Any, subject_form: str, subject_value: Any = 
     started = (now or (lambda: datetime.now(timezone.utc)))().astimezone(timezone.utc).replace(microsecond=0)
     deadline = started + timedelta(seconds=where["answers_within"])
     coverage = {"expected_pin": expected_pin} if expected_pin else {"min_freshness": min_freshness}
-    request = {"profile": "evidence-interop/0", "subject": {subject_form: subject_value}, "coverage": coverage,
+    request = {"profile": "evidence-interop/3", "subject": {subject_form: subject_value}, "coverage": coverage,
                "nonce": os.urandom(16).hex(), "deadline": deadline.strftime("%Y-%m-%dT%H:%M:%SZ")}
     if derivation:
         request["derivation"] = derivation
@@ -179,7 +181,7 @@ def ask(node: gn.Node, commitment: Any, subject_form: str, subject_value: Any = 
 
 
 def _outcome(node: gn.Node, request_digest: str) -> dict | None:
-    for kind in (RESPONSE, ABSENCE):
+    for kind in (RESPONSE, ABSENCE, FAILED):
         for record in node.notes(kind):
             if record["statement"].get("request_digest") == request_digest:
                 return record
@@ -198,13 +200,16 @@ def poll(node: gn.Node, request_event_id: str, relay_factory: Any = None,
          now: Callable[[], datetime] | None = None) -> dict:
     """Poll the asked node's mailbox once for the reply to ``request_event_id``.
 
-    ``status`` is ``answered`` (a reply in time, verified under the node's listed keys and recorded;
-    ``outcome`` says artifact or refusal), ``pending`` (before the deadline, nothing yet), or
-    ``absent`` (the deadline passed with no recorded answer: the absence is recorded against the node), or
-    ``transport_error`` (no relay could be read before an outcome was recorded: nothing is recorded,
-    ``error`` says why, poll again). A recorded answer or absence is returned without reading the relays.
-    ``late`` is true when a reply arrived after the deadline: it is signature-checked and kept beside
-    the absence as a ``goose_mailbox_late`` record, and the absence is not rewritten."""
+    ``status`` is ``answered`` (a reply in time that the node signed for this request, and recorded; ``outcome``
+    says what it is: only ``artifact`` is evidence that verified, ``refusal`` is a signed refusal, and
+    ``artifact_verification_failed`` and ``refusal_nonconformant`` failed a check), ``pending`` (before the
+    deadline, nothing yet), or ``absent`` (the deadline passed and no reply came: the absence is recorded against
+    the node), ``reply_failed_verification`` (the deadline passed and only replies that do not verify came: that is
+    recorded, and it does not say who sent them), or ``transport_error`` (no relay could be read before an outcome
+    was recorded: nothing is recorded, ``error`` says why, poll again). A recorded answer is returned without
+    reading the relays. ``late`` is true when a reply arrived after the deadline: it is signature-checked and kept
+    beside the record that closed the request as a ``goose_mailbox_late`` record, and that record is not
+    rewritten."""
     asked_note = next((r for r in node.notes(ASKED) if r["statement"]["request_event_id"] == request_event_id), None)
     if asked_note is None:
         raise Refused("this node's book holds no such request")
@@ -226,7 +231,7 @@ def poll(node: gn.Node, request_event_id: str, relay_factory: Any = None,
             # No relay could be read: that says nothing about the asked node, so no outcome is recorded
             # and the next poll tries again.
             return {"status": "transport_error", "error": str(exc), "deadline": int(deadline.timestamp())}
-        replies = []  # the absence is already recorded and stands; a late reply cannot be looked for now
+        replies = []  # the request is already closed and stays so; a late reply cannot be looked for now
     if outcome is None and arrived < deadline:
         for reply in replies:
             try:
@@ -234,7 +239,7 @@ def poll(node: gn.Node, request_event_id: str, relay_factory: Any = None,
                              "--response", node._file("reply.bin", mb.decode(reply.content) or b""),
                              "--responder-key", asked["responder"], "--responder-checkpoint-key", asked["checkpoint_key"])
             except Refused:
-                continue  # not a reply this responder signed for this request: a transport condition
+                continue  # not a reply this responder signed for this request: the book notes it, the request stays open
             outcome = _outcome(node, asked["request_digest"])
             return {"status": "answered", "record_id": outcome["record_id"], "outcome": outcome["statement"]["outcome"]}
         return {"status": "pending", "deadline": int(deadline.timestamp())}
@@ -257,7 +262,7 @@ def poll(node: gn.Node, request_event_id: str, relay_factory: Any = None,
                          once="reply_event_id", subject_ref=reply.id, cites=(outcome["record_id"],),
                          payloads=(octets,))
         break
-    result = {"status": "absent", "record_id": outcome["record_id"], "deadline": int(deadline.timestamp()),
+    result = {"status": CLOSED[outcome["record_type"]], "record_id": outcome["record_id"], "deadline": int(deadline.timestamp()),
               "late": late is not None or bool(seen)}
     if late is not None:
         result["late_record_id"] = late["record_id"]

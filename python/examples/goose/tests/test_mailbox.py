@@ -93,7 +93,7 @@ def _reply(node, request: dict | bytes) -> dict:
     return reply
 
 
-CARD_1 = {"profile": "evidence-interop/0", "nonce": "00", "subject": {"checkpoints": None}, "derivation": "history_card/1", "coverage": {"min_freshness": 0}}
+CARD_1 = {"profile": "evidence-interop/3", "nonce": "00", "subject": {"checkpoints": None}, "derivation": "history_card/1", "coverage": {"min_freshness": 0}}
 
 
 def test_a_history_card_1_ask_gets_a_signed_refusal_and_a_history_card_2_ask_is_answered(nodes, factory):
@@ -164,8 +164,14 @@ def test_the_commitment_names_the_mailbox_and_the_poll_interval_bounds_answers_w
 
 def test_no_answer_by_the_deadline_is_an_absence_and_a_late_answer_never_rewrites_it(nodes, factory):
     """The one test that waits: a book records no absence window shorter than a minute, and ``ask`` adds 30 seconds
-    for sealing the request, so 90 seconds is the shortest it accepts."""
+    for sealing the request, so 90 seconds is the shortest it accepts. A second request gets only a reply that does
+    not verify, and is not reported as unanswered."""
     asker, asked = nodes
+    junk = mx.ask(asker, advertise(asked, "PT90S"), "checkpoints", derivation="history_card/2", min_freshness=0,
+                  relay_factory=factory)
+    assert mb.serve_round([factory(WSS)], asked.mailbox_secret, lambda _octets, _media: b'{"reason":"no_records"}',
+                          set(), time.time, with_media=True) == [junk["request_event_id"]]
+    assert mx.poll(asker, junk["request_event_id"], factory)["status"] == "pending", "noted, and still open"
     sent = mx.ask(asker, advertise(asked, "PT90S"), "checkpoints", derivation="history_card/2", min_freshness=0,
                   relay_factory=factory)
     pending = mx.poll(asker, sent["request_event_id"], factory)
@@ -184,3 +190,12 @@ def test_no_answer_by_the_deadline_is_an_absence_and_a_late_answer_never_rewrite
     [again] = [r for r in asker.notes(mx.ABSENCE) if r["record_id"] == absent["record_id"]]
     assert again["statement"] == written, "the absence stays as written"
     assert len(asker.notes(mx.LATE)) == 1, "kept once"
+
+    failed = mx.poll(asker, junk["request_event_id"], factory)
+    assert failed["status"] == "reply_failed_verification"
+    assert failed["late"] is True, "the answer round above also answered this request, too late"
+    [record] = asker.notes(mx.FAILED)
+    assert record["record_id"] == failed["record_id"] and record["statement"]["outcome"] == failed["status"]
+    again = mx.poll(asker, junk["request_event_id"], factory)
+    assert (again["status"], again["record_id"]) == (failed["status"], failed["record_id"]), "closed once"
+    assert asker.notes(mx.FAILED) == [record], "the late answer does not rewrite it"

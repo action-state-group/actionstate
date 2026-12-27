@@ -25,7 +25,7 @@
 // answered, and every other subject is refused not_authorized. Every seeded record names alice as its
 // counterparty, so a record or exchange subject is answered to alice and to no
 // one else. -decline answers every request with
-// the responder's cost-policy refusal, policy_declined.
+// the refusal of a responder with no capacity left, capacity_exceeded.
 //
 // The book's keys are test keys. Never use them for anything else.
 package main
@@ -73,7 +73,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 	showInfo := flags.Bool("info", false, "print the book's keys, records, checkpoints and manifest as JSON, and exit")
 	mediaType := flags.String("media-type", "", "the request's media type: application/json or application/cbor")
 	requester := flags.String("requester", "", "the identity a transport would have authenticated; empty for an unauthenticated caller")
-	decline := flags.Bool("decline", false, "answer from a responder whose cost policy declines every request")
+	decline := flags.Bool("decline", false, "answer from a responder that has no capacity left for any request")
 	in := flags.String("in", "-", "file holding the request octets; - for stdin")
 	out := flags.String("out", "-", "file to write the reply octets to; - for stdout")
 	if err := flags.Parse(args); err != nil {
@@ -260,7 +260,7 @@ func info(ctx context.Context) ([]byte, error) {
 		return nil, err
 	}
 	defer s.close()
-	manifest, err := s.book.Manifest(evidencebook.ManifestOptions{Bindings: bindings})
+	manifest, err := s.book.Manifest(evidencebook.ManifestOptions{Bindings: bindings, RequestURL: "https://responder.example/evidence-request"})
 	if err != nil {
 		return nil, err
 	}

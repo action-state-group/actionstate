@@ -163,7 +163,8 @@ func invokeRaw(t *testing.T, input string, args ...string) (string, error) {
 	c.SetErr(&out)
 	c.SetArgs(args)
 	e := c.ExecuteContext(t.Context())
-	return out.String(), e
+	// older_reader_notice_test.go reads this line; here it would stand before the result.
+	return strings.Replace(out.String(), newerFormatNotice+"\n", "", 1), e
 }
 
 // testCommand is the capsulectl tree with the deal commands added, in one

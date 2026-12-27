@@ -49,6 +49,9 @@ var libraryRecordTypes = map[string]bool{
 	evidencebook.RecordTypeResponse: true, evidencebook.RecordTypeAbsence: true, evidencebook.RecordTypeAcknowledgement: true,
 	evidencebook.RecordTypeRebuttal: true, evidencebook.RecordTypeEvidenceResult: true, evidencebook.RecordTypePolicy: true,
 	evidencebook.RecordTypeRetentionCommitment: true, evidencebook.RecordTypeUnavailableWindow: true,
+	evidencebook.RecordTypeUnverifiedReply: true, evidencebook.RecordTypeReplyUnverifiedClose: true, evidencebook.RecordTypeHeldBundle: true,
+	evidencebook.RecordTypeBookClose: true, evidencebook.RecordTypeSubjectClose: true, evidencebook.RecordTypeSubjectRoot: true,
+	evidencebook.RecordTypeWindowOpen: true, evidencebook.RecordTypeWindowPlace: true, evidencebook.RecordTypeWindowClose: true, evidencebook.RecordTypeWindowChain: true,
 }
 
 func dealNodeCommands() *cobra.Command {

@@ -1,8 +1,8 @@
 # capsule-evidencebook
 
 An evidence book over a Checkpointed Local Log, and the evidence request
-interaction (`draft-mih-agent-evidence-request-00`, profiles
-`evidence-interop/0` and `evidence-interop/1`) on both sides of it, in Python. Install it with pip, and import it as
+interaction (`draft-mih-agent-evidence-request-00`, profile
+`evidence-interop/3`) on both sides of it, in Python. Install it with pip, and import it as
 `evidencebook`:
 
 ```bash
@@ -57,11 +57,13 @@ The records it seals:
 |---|---|---|
 | `evidence_request` | `Book.request`, before sending | the request as sent, and the responder asked |
 | `evidence_response` | `Book.record_response` | the outcome (`artifact`, `refusal`, or a verified reply that failed a check), with the reply's octets as its payload |
+| `unverified_reply` | `Book.record_response`, once for a request | that a reply came and did not verify; not an outcome |
 | `recorded_absence` | `Book.record_absence` | the profile's absence record (§6.4) |
+| `reply_failed_verification` | `Book.record_absence`, when such a reply was noted | the same members, with this outcome |
 | `evidence_request_answered` | `Book.respond`, for an authenticated requester | what was answered, naming no requester; never served |
 
 A reply not signed under the pinned responder key for the request is
-refused and not recorded. Malformed and unauthenticated requests are
+refused and noted, and the request stays open. Malformed and unauthenticated requests are
 answered but never grow the log.
 
 ## The shelf

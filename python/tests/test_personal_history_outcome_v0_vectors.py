@@ -3,7 +3,7 @@
 
 Every case is run from its inputs alone:
 
-- Each exchange goes through the reference verifier for ``evidence-interop/0``
+- Each exchange goes through the reference verifier for ``evidence-interop/3``
   (``agent_action_capsule.interop_profile``), and the test applies the level's §8.1.
 - The level's History properties (§8.2), claim properties (§8.3), requirement results (§8.4) and
   deal commitment openings (§7) come from an evaluator written here from the level text.
@@ -101,13 +101,14 @@ X402_REQUIRES = {
 X402_ALSO = ["payer_trust", "asset_trust"]
 # The Basic level corpus as it stood when this level was cut, with its multi-stream revision and the
 # readings of agent-action-capsule#328 (the §4.3 entry forms and the §8.3 tick paths), regenerated
-# for the CLL 0.9 checkpoint `sub` (agent-action-capsule#622).
+# for the CLL 0.9 checkpoint `sub` (agent-action-capsule#622) and for evidence-interop/3 with its log format
+# (capsule-evidence#1167).
 BASIC_RELEASED = {
-    "README.md": "8f9d40bc4e0bea2de645e1b3ffccfa3a37f24440676d232730c4f63aaaf40ecb",
-    "manifest.json": "847b5e7e50a03402abba2d24694a719c05f4b8cb0ac1d8f2095fed38db872964",
-    "producer/main.go": "451cdd37b70884581d95e9e0e0d2a4106d96899a2c79c20a46c34614243634fd",
-    "responder-run.json": "c65753e375e77eeaa477590500c03f2f21ac38fa60a55dbdde6be3b81fc975e7",
-    "vectors.json": "abc36decf0ceed546d5edceeea9404b6653991983cba85b3898bda9a5b765050",
+    "README.md": "a76b4b7e372fb9d36f276b638606cf98aff73795bd5f66fabae99d5d6a1e4209",
+    "manifest.json": "0d742cdd7754c43c326f7e7f653329fc2ea42906780b9467e244b4b7db4e8206",
+    "producer/main.go": "184e588c38bae6dcd4e3a2e6136bbd89bf070237e02517ac22d49616920b8fbd",
+    "responder-run.json": "103fb6e80e12899795227cbf5b44b8e45afea4b700c4a3661b74633baa50a543",
+    "vectors.json": "0328e59fd25cb76d5abf53b2b51daf095e5317dcc5918fe575dc97e397354c36",
 }
 HEX64 = re.compile(r"[0-9a-f]{64}")
 

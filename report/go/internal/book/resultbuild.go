@@ -500,19 +500,8 @@ func checkReconcileClaim(claim resultClaim, resolved map[string]evidencebook.Rec
 			return cli.Hint(cli.ErrInput, fmt.Sprintf("%s tallies %s=%d, but Close %s recorded %s=%d; tallies are what the Close sealed, never restated", claim.Label(), tally.key, claim.ReconcileTallies[tally.key], closeRecord.RecordID, tally.key, tally.n))
 		}
 	}
-	// Sufficiency on a reconcile claim is derived from the two non-finding
-	// counts only (Result v0 section 4): INSUFFICIENT > 0 is GAP, else
-	// UNRESOLVED > 0 is UNKNOWN, else SATISFIED.
-	want := "SATISFIED"
-	switch {
-	case sealedTallies.Insufficient > 0:
-		want = "GAP"
-	case sealedTallies.Unresolved > 0:
-		want = "UNKNOWN"
-	}
-	if claim.Sufficiency != want {
-		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s states sufficiency %s, but Close %s's tallies make it %s (INSUFFICIENT > 0 is GAP, else UNRESOLVED > 0 is UNKNOWN, else SATISFIED)", claim.Label(), claim.Sufficiency, closeRecord.RecordID, want))
-	}
+	// That the claim's sufficiency is the one these tallies give is the
+	// document gate's check (evidenceresult).
 	return nil
 }
 

@@ -169,7 +169,7 @@ listener: the commitment then names `ask.nostr {mailbox_key, relays}` (the node'
 mode 0600), and `poll_interval` (seconds) is how often you promise to call `loop_mailbox_poll`. `answers_within` may not be
 shorter than `poll_interval`, nor than 90 seconds (a book records no absence window shorter than a minute after the request).
 
-Step 07 over the mailbox (binding `nostr-mailbox-v0`, experimental; the exchange is `evidence-interop/1`'s, carried unchanged):
+Step 07 over the mailbox (binding `nostr-mailbox-v0`, experimental; the exchange is `evidence-interop/3`'s, carried unchanged):
 
 - **Answering.** `loop_mailbox_poll` reads the evidence requests addressed to the node's mailbox key on its relays and answers
   each from the node book under the node key (`deal node respond`): `history_card/2` to anyone (a `history_card/1` request gets a signed `derivation_unsupported` refusal: this node serves `/2` only), and for
@@ -178,11 +178,12 @@ Step 07 over the mailbox (binding `nostr-mailbox-v0`, experimental; the exchange
   as `poll_interval`.
 - **Asking.** `loop_ask_mailbox` takes the asked node's commitment file, verifies its signature, seals the request in your node
   book, and publishes it to the mailbox the commitment names with a `deadline` of its `answers_within`. `loop_ask_mailbox_poll`
-  then returns `answered` (the reply verified under the asked node's listed keys and recorded: an artifact or a signed
-  refusal), `pending`, or `absent` once the deadline has passed with no recorded answer, which records the absence against the
-  node, or `transport_error` when no relay could be read (it records nothing: poll again). The ask uses `history_card/2` on the
+  then returns `answered` (the asked node signed a reply for this request, and it is recorded; read `outcome`: only `artifact`
+  is evidence that verified, `refusal` is a signed refusal, and `artifact_verification_failed` and `refusal_nonconformant`
+  failed a check), `pending`, `absent` once the deadline has passed and no reply came, which records the absence against the
+  node, `reply_failed_verification` when only replies that do not verify came by then, or `transport_error` when no relay could be read (it records nothing: poll again). The ask uses `history_card/2` on the
   `checkpoints` subject when the commitment's `answers.derivations` lists it, unless you name a derivation. A reply that arrives
-  after the absence is kept beside it (`goose_mailbox_late`, signature-checked, `late: true`) and never rewrites it (binding
+  after the request was closed is kept beside that record (`goose_mailbox_late`, `late: true`; only its signature is checked, not what it says) and never rewrites it (binding
   §5.3). Arrival is judged by your clock at the poll that first sees the reply, so poll at least as often as the asked node's
   `answers_within`.
 - The events are not encrypted (binding §8, N-3). Use a relay that authenticates its readers.

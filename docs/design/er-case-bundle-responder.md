@@ -202,9 +202,10 @@ The reply limit applies to the encoded reply, so the check has to count encoded 
 
 ## Where it runs and who keeps it answering
 
-- **The holder** runs `capsulectl book serve --page <page.html>... --listen <addr>`, one
-  new `capsulectl book` verb. It serves -04 "HTTP API": the manifest at
-  `/.well-known/evidence-manifest` and one request URL, over its book's `Respond`.
+- **The holder** runs `capsulectl book serve --page <page.html>... --listen <addr>
+  --endpoint <origin>`, one new `capsulectl book` verb. It serves -04 "HTTP API": the manifest at
+  `/.well-known/evidence-manifest` and one request URL, over its book's `Respond`. The manifest names
+  that URL in full: `--endpoint` is the origin auditors reach, stated by the holder and never guessed.
   - Alternative: generalize `examples/ard/hosted/evidence_http.py`. It is Python built
     around the ARD sellers' shared book, deal profiles and Cloud Run, so a quickstart
     holder would inherit a demo host.

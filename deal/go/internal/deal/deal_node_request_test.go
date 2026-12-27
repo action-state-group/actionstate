@@ -5,8 +5,10 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -113,6 +115,124 @@ func TestDealNodeRecordAbsence(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "recorded_absence", got["outcome"])
 	assert.NotEmpty(t, got["record_id"])
+}
+
+// However a request ends, deal node request prints the outcome its record holds:
+// a reply that verifies, no reply, or a reply that does not verify.
+func TestDealNodeRequestPrintsTheRecordedOutcome(t *testing.T) {
+	dealFixture(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	signer, checkpoint := p.TrustedKeys[0], p.Checkpoint.TrustedKeys[0]
+	dir := t.TempDir()
+	keys := []string{"--responder-key", signer, "--responder-checkpoint-key", checkpoint}
+	ask := func(name string) string {
+		asked, err := nodeVerb(t, "request", "--request", writeJSON(t, `{"subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), "--responder", signer, "--output", filepath.Join(dir, name))
+		require.NoError(t, err)
+		return asked["record_id"].(string)
+	}
+	quiet, verified, failed := ask("quiet"), ask("verified"), ask("failed")
+	reply := filepath.Join(dir, "reply")
+	_, err = nodeVerb(t, "respond", "--request", filepath.Join(dir, "verified"), "--requester", "peer-1", "--output", reply)
+	require.NoError(t, err)
+	_, err = nodeVerb(t, "request", append([]string{"--for", failed, "--response", writeJSON(t, `{"reason":"no_records"}`)}, keys...)...)
+	require.ErrorIs(t, err, cli.ErrInput)
+
+	earlier := cli.Clock
+	cli.Clock = func() time.Time { return earlier().Add(2 * time.Hour) }
+	t.Cleanup(func() { cli.Clock = earlier })
+	closed := earlier().Add(time.Hour).Format(time.RFC3339)
+	for want, args := range map[string][]string{
+		evidencebook.OutcomeArtifact:                append([]string{"--for", verified, "--response", reply}, keys...),
+		evidencebook.RecordTypeAbsence:              {"--for", quiet, "--absent-until", closed},
+		evidencebook.RecordTypeReplyUnverifiedClose: {"--for", failed, "--absent-until", closed},
+	} {
+		printed, err := nodeVerb(t, "request", args...)
+		require.NoError(t, err)
+		var recorded struct {
+			Outcome string `json:"outcome"`
+		}
+		for _, record := range nodeRecords(t, "--book", "goose/node") {
+			if record.RecordID == printed["record_id"] {
+				require.NoError(t, json.Unmarshal(record.Statement, &recorded))
+			}
+		}
+		assert.Equal(t, want, recorded.Outcome)
+		assert.Equal(t, recorded.Outcome, printed["outcome"], "printed beside a record that says %s", recorded.Outcome)
+	}
+}
+
+// After a refusal for the version of the request, deal node request and deal node respond print
+// who has to update; after any other refusal they do not.
+func TestDealNodePrintsWhoHasToUpdateAfterAVersionRefusal(t *testing.T) {
+	dealFixture(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	key, err := cli.PrivateKey(p.Signing)
+	require.NoError(t, err)
+	signer, err := evidencebook.NewEd25519Signer(key)
+	require.NoError(t, err)
+	file := func(text string) string { return writeJSON(t, text) }
+	run := func(verb string, args ...string) map[string]any {
+		got, err := nodeVerb(t, verb, args...)
+		require.NoError(t, err)
+		return got
+	}
+	ask := func() map[string]any {
+		return run("request", "--request", file(`{"subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), "--responder", p.TrustedKeys[0], "--output", filepath.Join(t.TempDir(), "sent"))
+	}
+	keys := []string{"--responder-key", p.TrustedKeys[0], "--responder-checkpoint-key", p.Checkpoint.TrustedKeys[0]}
+	const supported = "profiles supported: "
+	for name, c := range map[string]struct{ reason, detail, next string }{
+		"they are older": {evidencebook.ReasonRequestMalformed, supported + "evidence-interop/0, evidence-interop/1", "the other side reports that it supports only earlier versions"},
+		"they are newer": {evidencebook.ReasonRequestMalformed, supported + "evidence-interop/4", "the other side reports that it supports a later version"},
+		"another reason": {evidencebook.ReasonPolicyDeclined, supported + "evidence-interop/4", ""},
+		"another defect": {evidencebook.ReasonRequestMalformed, "the subject names two forms", ""},
+	} {
+		sent := ask()
+		refusal, err := evidencebook.Refusal{RequestDigest: sent["request_digest"].(string), Reason: c.reason,
+			IssuedAt: evidencerequest.ProfileTime(cli.Clock().UTC()), KeyID: evidencebook.KeyID(signer), Detail: c.detail}.Sign(t.Context(), signer)
+		require.NoError(t, err, name)
+		reply, err := json.Marshal(refusal.Value())
+		require.NoError(t, err, name)
+		got := run("request", append([]string{"--for", sent["record_id"].(string), "--response", file(string(reply))}, keys...)...)
+		assert.Equal(t, evidencebook.OutcomeRefusal, got["outcome"], name)
+		assert.Equal(t, c.reason, got["reason"], name)
+		assert.Equal(t, c.detail, got["unsigned_detail"], name)
+		assertNext(t, c.next, got, name)
+	}
+	for name, c := range map[string]struct{ request, next string }{
+		"an earlier version": {`{"profile":"evidence-interop/2","nonce":"00","subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`, "the request is under an earlier version: the asking side has to update"},
+		"a later version":    {`{"profile":"evidence-interop/4","nonce":"00","subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`, "the request is under a later version than this side supports: update"},
+		"another defect":     {`{"profile":"evidence-interop/3","nonce":"00","subject":{"checkpoints":true},"coverage":{"min_freshness":1}}`, ""},
+	} {
+		got := run("respond", "--request", file(c.request), "--requester", "peer-1", "--output", filepath.Join(t.TempDir(), "reply"))
+		assert.Equal(t, evidencebook.ReasonRequestMalformed, got["reason"], name)
+		if c.next != "" {
+			assert.Equal(t, supported+evidencerequest.ProfileID, got["detail"], name)
+		}
+		assertNext(t, c.next, got, name)
+	}
+	// A request with no profile is told so; an empty one is a version nobody
+	// supports.
+	for profile, detail := range map[string]string{
+		"":              "the request names no profile; " + supported + evidencerequest.ProfileID,
+		`"profile":"",`: supported + evidencerequest.ProfileID,
+	} {
+		got := run("respond", "--request", file(`{`+profile+`"nonce":"00","subject":{"checkpoints":null},"coverage":{"min_freshness":1}}`), "--requester", "peer-1", "--output", filepath.Join(t.TempDir(), "reply"))
+		assert.Equal(t, evidencebook.ReasonRequestMalformed, got["reason"], profile)
+		assert.Equal(t, detail, got["detail"], profile)
+		assertNext(t, "", got, profile)
+	}
+}
+
+func assertNext(t *testing.T, want string, got map[string]any, name string) {
+	t.Helper()
+	if want == "" {
+		assert.NotContains(t, got, "next", name)
+		return
+	}
+	assert.Contains(t, got["next"], want, name)
 }
 
 func TestDealNodeRequestAndRespondInputErrors(t *testing.T) {
@@ -347,5 +467,54 @@ func TestDealNodeRespondDefaultPolicyBoundary(t *testing.T) {
 				assert.Equal(t, want, got["reason"], "%s requester %q", c.name, who.requester)
 			}
 		}
+	}
+}
+
+// An answer to a request sent under an earlier profile is refused by that
+// profile's name and leaves no record, as on a book profile's own book.
+func TestDealNodeAnswerToAnOlderRequestIsRefusedByName(t *testing.T) {
+	dealFixture(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	signer, checkpoint := p.TrustedKeys[0], p.Checkpoint.TrustedKeys[0]
+	appendRequest := func(statement json.RawMessage) evidencebook.Record {
+		s, err := openDealSession(t.Context(), p)
+		require.NoError(t, err)
+		defer func() { require.NoError(t, s.close()) }()
+		b, err := s.shelf.Open(t.Context(), "goose/node")
+		require.NoError(t, err)
+		r, err := b.Append(t.Context(), evidencebook.Entry{RecordType: evidencebook.RecordTypeRequest, EpistemicType: evidencebook.ObservedEvent, Statement: statement})
+		require.NoError(t, err)
+		return r
+	}
+	for i, tc := range []struct {
+		extra map[string]any
+		named string // "": this check says nothing, and the store has its say
+	}{
+		{map[string]any{"profile": "evidence-interop/0"}, "evidence-interop/0"},
+		{map[string]any{"profile": "evidence-interop/1"}, "evidence-interop/1"},
+		{map[string]any{"profile": "evidence-interop/2"}, "evidence-interop/2"},
+		{nil, "evidence-interop/0"},
+		{map[string]any{"profile": ""}, "evidence-interop/0"},
+		{map[string]any{"profile": nil}, ""},
+		// A member of the request's own, under another name.
+		{map[string]any{"Profile": evidencerequest.ProfileID}, "evidence-interop/0"},
+		{map[string]any{"profile": evidencerequest.ProfileID, "Profile": map[string]any{}}, ""},
+	} {
+		request := map[string]any{"subject": map[string]any{"checkpoints": nil}, "coverage": map[string]any{"min_freshness": 1}, "nonce": strings.Repeat("ab", 16) + strconv.Itoa(i)}
+		maps.Copy(request, tc.extra)
+		statement, err := json.Marshal(map[string]any{"request": request, "responder_ref": "b"})
+		require.NoError(t, err)
+		asked := appendRequest(statement)
+		_, err = nodeVerb(t, "request", "--for", asked.RecordID, "--response", writeJSON(t, `{}`), "--responder-key", signer, "--responder-checkpoint-key", checkpoint)
+		require.ErrorIs(t, err, cli.ErrInput, "%v", tc.extra)
+		if tc.named == "" {
+			assert.NotContains(t, err.Error(), "asks under", "%v", tc.extra)
+		} else {
+			assert.Contains(t, err.Error(), "asks under "+tc.named+", an older version this build does not read; it reads "+evidencerequest.ProfileID, "%v", tc.extra)
+			assert.Equal(t, tc.named != "evidence-interop/2", strings.Contains(err.Error(), "actionstate v0.45.0 reads it"), "%v", tc.extra)
+		}
+		after := nodeRecords(t, "--book", "goose/node")
+		assert.Equal(t, asked.RecordID, after[len(after)-1].RecordID, "%v left a record", tc.extra)
 	}
 }

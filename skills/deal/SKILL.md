@@ -38,7 +38,7 @@ profile, never the deal profile, and only after you have read
 | record | a file the other side sent | `deal receive` |
 | record | a Result a judging step produced | `book result build` (book profile) |
 | record | an evaluator's Result over a holder's answer | `book report derive` (book profile) |
-| ask | evidence from a party: the request, then its answer, or that none came | `book request`, then `book request --for RECORD_ID --response FILE` or `--absent-until TIME` (book profile) |
+| ask | evidence from a party: the request, then its answer, or how the wait ended (`recorded_absence`: no reply; `reply_failed_verification`: only replies that do not verify) | `book request`, then `book request --for RECORD_ID --response FILE` or `--absent-until TIME` (book profile) |
 | ask | answer a request a party sent | `book respond` (book profile); a referee's request for the deal is the user's to answer (`deal respond`) |
 | verify | a bundle or a copy before you treat it as authentic | `capsulectl verify --bundle`; `capsulectl deal verify --bundle` for a deal copy |
 | verify | a period against a counterparty's held bundle | `book reconcile` (book profile) |

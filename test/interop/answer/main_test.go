@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
@@ -138,9 +139,10 @@ func TestRefusals(t *testing.T) {
 		decline                          bool
 		reason                           string
 	}{
-		{"declined", record, evidencebook.ProfileID, "alice", true, evidencebook.ReasonPolicyDeclined},
+		{"declined", record, evidencebook.ProfileID, "alice", true, evidencerequest.ReasonCapacityExceeded},
 		{"no such subject", missing, evidencebook.ProfileID, "alice", false, evidencebook.ReasonNoSuchSubject},
 		{"unsupported version", record, "evidence-interop/9", "alice", false, evidencebook.ReasonRequestMalformed},
+		{"no version", record, "", "alice", false, evidencebook.ReasonRequestMalformed},
 		{"unauthenticated", record, evidencebook.ProfileID, "", false, evidencebook.ReasonNotAuthorized},
 		{"not the counterparty", record, evidencebook.ProfileID, "bob", false, evidencebook.ReasonNotAuthorized},
 	} {

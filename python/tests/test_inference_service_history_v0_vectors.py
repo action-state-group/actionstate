@@ -1,14 +1,10 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """The Inference-Service History Profile vectors (``testdata/inference-service-history-v0/``).
 
-``test_inference_service_history_v0_interop_v1_vectors.py`` runs this module again with
-``_PROFILE_VERSION`` 1, against ``testdata/inference-service-history-v0-interop-v1/``, the same
-cases under ``evidence-interop/1`` plus a ``capacity_exceeded`` refusal.
-
 Every case is run from its inputs alone:
 
-- Each request and reply goes through the reference verifier, under the set's interop profile
-  identifier (``evidence-interop/0`` or ``/1``; ``agent_action_capsule.interop_profile``).
+- Each request and reply goes through the reference verifier, under ``evidence-interop/3``
+  (``agent_action_capsule.interop_profile``).
 - The History properties of the profile's §8.3, its coverage report (§4.2), what a verifier
   shows of witness receipts (§5.2) and of exchanges (§7.2), and ``period_fixed`` (§6.3) come from
   an evaluator written here.
@@ -51,16 +47,14 @@ from agent_action_capsule.interop_profile import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = globals().get("_PROFILE_VERSION", 0)
-# ``_BASE_V2`` (with ``_PROFILE_VERSION`` 1) runs this module over the evidence-interop/1 cases rerun
+# ``_BASE_V2`` runs this module over the same cases rerun
 # with /2 definitions, ``testdata/inference-service-history-v2-base/`` (ISH §9.6).
 BASE_V2 = globals().get("_BASE_V2", False)
-SET_NAME = ("inference-service-history-v2-base" if BASE_V2 else
-            "inference-service-history-v0" + (f"-interop-v{VERSION}" if VERSION else ""))
+SET_NAME = "inference-service-history-v2-base" if BASE_V2 else "inference-service-history-v0"
 VECTORS = ROOT / "testdata" / SET_NAME
 GENERATOR = ROOT / "python" / "scripts" / ("generate_inference_service_history_v2_vectors.py" if BASE_V2 else
                                            "generate_inference_service_history_v0_vectors.py")
-GENERATOR_ARGS = ["--base"] if BASE_V2 else ["--profile", str(VERSION)]
+GENERATOR_ARGS = ["--base"] if BASE_V2 else []
 HAND_WRITTEN = ("README.md",)
 DATA = json.loads((VECTORS / "vectors.json").read_text(encoding="utf-8"))
 CASES = DATA["cases"]
@@ -584,9 +578,9 @@ def failing(result: dict) -> set:
 
 def test_corpus_shape_and_pins():
     # The /1 set adds one refusal, capacity_exceeded (unregistered under /0).
-    assert DATA["count"] == len(CASES) == 27 + VERSION
-    assert (len(HISTORY_CASES), len(PAIR_CASES), len(REFUSAL_CASES)) == (20, 3, 4 + VERSION)
-    assert DATA["profile"] == f"evidence-interop/{VERSION}"
+    assert DATA["count"] == len(CASES) == 28
+    assert (len(HISTORY_CASES), len(PAIR_CASES), len(REFUSAL_CASES)) == (20, 3, 5)
+    assert DATA["profile"] == "evidence-interop/3"
     assert sha(DATA["contract"]["document_jcs"].encode()) == DATA["contract"]["contract_digest"]
     assert digest(DATA["period_policy"]["document"]) == DATA["period_policy"]["digest"]
     assert set(DATA["units"]) == UNITS and DATA["labels"] == list(RANK)
@@ -644,12 +638,11 @@ def test_interval_refusal_is_the_same_for_every_requester():
     assert reasons == {"policy_declined"}
 
 
-@pytest.mark.skipif(VERSION == 0, reason="capacity_exceeded is unregistered under evidence-interop/0")
 def test_load_shedding_is_capacity_exceeded_and_unknown():
-    """The profile's "Interop profile revision": under evidence-interop/1 a node that sheds load
-    refuses capacity_exceeded, which maps to UNKNOWN, never WITHHELD (IP v1 §8.1)."""
+    """The profile's "Interop profile revision": a node that sheds load refuses
+    capacity_exceeded, which maps to UNKNOWN, never WITHHELD (IP §8.1)."""
     (case,) = [c for c in REFUSAL_CASES if c["id"] == "refused-capacity-exceeded"]
-    assert json.loads(case["inputs"]["request"]["octets_text"])["profile"] == "evidence-interop/1"
+    assert json.loads(case["inputs"]["request"]["octets_text"])["profile"] == "evidence-interop/3"
     got, _ = run_reply(case, case["inputs"])
     (block,) = got["requirements"].values()
     assert (block["status"], block["sufficiency"]) == ("UNKNOWN", "UNKNOWN")
@@ -678,8 +671,7 @@ def test_served_only_counts_no_requested_exchange():
 def test_spec_lists_every_case():
     section = SPEC_TEXT.split("### 9.4", 1)[1].split("\n## ", 1)[0].split("\n### 9.5", 1)[0]
     listed = set(re.findall(r"^\| `([a-z0-9-]+)` \|", section, re.M))
-    v1_only = {"refused-capacity-exceeded"}  # §9.4 marks it evidence-interop/1 only
-    assert (listed if VERSION else listed - v1_only) == {c["id"] for c in CASES}
+    assert listed == {c["id"] for c in CASES}
 
 
 # ---------------------------------------------------------------------------

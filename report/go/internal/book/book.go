@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -11,11 +12,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
+	"github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
@@ -788,6 +791,8 @@ type closeResult struct {
 	Capsule       string `json:"capsule,omitempty"`
 	Bundle        string `json:"bundle,omitempty"`
 	BundleDigest  string `json:"bundle_digest,omitempty"`
+	// ReaderNotice says which earlier releases call the written file invalid.
+	ReaderNotice string `json:"reader_notice,omitempty"`
 }
 
 // sealedClose is one Close read by its record_version: exactly one of v1
@@ -1347,6 +1352,7 @@ func closeOutputs(c *cobra.Command, opened openedBook, p cli.Profile, result *cl
 		return err
 	}
 	result.Bundle, result.BundleDigest = path, bundle.Digest
+	result.ReaderNotice = sayOlderReaders(c, bundle.JSON)
 	return nil
 }
 
@@ -1415,6 +1421,52 @@ func exportRecord(ctx context.Context, store recordStore, p cli.Profile, recordI
 
 // -- request and respond ---------------------------------------------------
 
+// olderProfile is why this build does nothing with a request under an
+// evidence-interop version it does not read, and nil for one it reads. A
+// request that names no profile, or an empty one, is version 0's. A profile
+// this module has never heard of, or one that is no string, gets the store's
+// own refusal. The member is read by its exact name: a request may carry
+// members of its own, "Profile" among them.
+func olderProfile(request json.RawMessage) error {
+	var members map[string]json.RawMessage
+	if json.Unmarshal(request, &members) != nil || members == nil {
+		return nil
+	}
+	named := ""
+	profile := &named
+	// A pointer, so that null, which is no string, is told from "".
+	if raw, ok := members["profile"]; ok && (json.Unmarshal(raw, &profile) != nil || profile == nil) {
+		return nil
+	}
+	readBy := ". actionstate v0.45.0 reads it"
+	switch *profile {
+	case "":
+		*profile = "evidence-interop/0"
+	case "evidence-interop/0", "evidence-interop/1":
+	case "evidence-interop/2":
+		readBy = "" // no release's book recorded one
+	default:
+		return nil
+	}
+	return cli.InputError("this request asks under " + *profile + ", an older version this build does not read; it reads " + evidencerequest.ProfileID +
+		". Nothing was checked or recorded, and this says nothing about whether an answer to it is valid" + readBy)
+}
+
+// askedUnderOlder is olderProfile for the request recorded as recordID. The
+// store would check its answer as a newer one, and a valid older answer would
+// go on record as one that failed.
+func askedUnderOlder(ctx context.Context, b *evidencebook.Book, recordID string) error {
+	asked, err := b.Get(ctx, recordID)
+	if err != nil || asked.Header.RecordType != evidencebook.RecordTypeRequest {
+		return nil // RecordResponse names what is wrong with it
+	}
+	var statement map[string]json.RawMessage
+	if err = json.Unmarshal(asked.Header.Statement, &statement); err != nil {
+		return err
+	}
+	return olderProfile(statement["request"])
+}
+
 // requestCommand is `capsulectl book request` on the profile's own book: ask
 // (--request), record what came back (--response), or record that nothing
 // came back (--absent-until). Each commits a record before it reports. The
@@ -1479,10 +1531,14 @@ func requestCommand() *cobra.Command {
 			}
 			return cli.Output(c, result)
 		case in.Response != nil:
+			if e := askedUnderOlder(c.Context(), book, in.For); e != nil {
+				return e
+			}
 			// Book.Request sends JCS JSON, and a reply is in the request's
 			// own encoding.
 			responder := evidencebook.ResponderKeys{Signer: in.ResponderSigner, Checkpoint: in.ResponderCheckpoint, Witnesses: witnesses}
-			record, e := book.RecordResponse(c.Context(), in.For, evidencebook.Message{Octets: in.Response, MediaType: evidencebook.MediaTypeJSON}, responder)
+			reply := evidencebook.Message{Octets: in.Response, MediaType: evidencebook.MediaTypeJSON}
+			record, e := book.RecordResponse(c.Context(), in.For, reply, responder)
 			if e != nil {
 				return bookError(e)
 			}
@@ -1490,10 +1546,20 @@ func requestCommand() *cobra.Command {
 			if e = json.Unmarshal(record.Header.Statement, &st); e != nil {
 				return e
 			}
-			return cli.Output(c, bookResponseResult{
+			result := bookResponseResult{
 				EvidenceRequestResult: cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: st.Outcome, Reason: st.Reason},
 				Witness:               st.Witness,
-			})
+			}
+			if st.Outcome == evidencebook.OutcomeRefusal {
+				answer, e := evidencebook.ParseReply(reply)
+				if e != nil {
+					return e
+				}
+				if answer.Refusal != nil {
+					result.Detail, result.Next = answer.Refusal.Detail, cli.NextAfterRefusal(st.Reason, answer.Refusal.Detail)
+				}
+			}
+			return cli.Output(c, result)
 		default:
 			record, e := book.RecordAbsence(c.Context(), in.For, in.WindowEnd, in.Route)
 			if e != nil {
@@ -1503,7 +1569,7 @@ func requestCommand() *cobra.Command {
 			if e = json.Unmarshal(record.Header.Statement, &st); e != nil {
 				return e
 			}
-			return cli.Output(c, cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: evidencebook.RecordTypeAbsence})
+			return cli.Output(c, cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: st.Outcome})
 		}
 	})
 	// The core's help describes a deal copy, where a bad receipt fails the
@@ -1574,6 +1640,8 @@ func respondCommand() *cobra.Command {
 			// A malformed or unauthenticated request is refused without a
 			// record: such traffic never grows the log.
 			result.RequestDigest, result.Outcome, result.Reason = reply.Refusal.RequestDigest, evidencebook.OutcomeRefusal, reply.Refusal.Reason
+			result.Detail = reply.Refusal.Detail
+			result.Next = cli.NextAfterRefusing(in.Request, evidencebook.MediaTypeJSON, result.Detail)
 		case reply.Envelope != nil:
 			result.RequestDigest, result.Outcome = reply.Envelope.RequestDigest, evidencebook.OutcomeArtifact
 		}
@@ -1771,4 +1839,67 @@ func refuseUnderReproduction(verb string) error {
 		return cli.InputError(fmt.Sprintf("%s stamps the wall clock into its records, so it does not run with %s set (a reproduced scratch book); unset it", verb, SourceDateEpochEnv))
 	}
 	return nil
+}
+
+// olderReaderNotice is the core's notice for value: earlier releases call a
+// bundle of a log in the newer format invalid. value is a bundle or holds some.
+// A report of the older format can carry newer bundles, as JSON or as a record's
+// base64 payload, so every bundle inside is asked about.
+func olderReaderNotice(value any) string {
+	var inside []any
+	switch v := value.(type) {
+	case map[string]any:
+		if notice := cli.OlderReaderNotice(v); notice != "" {
+			return notice
+		}
+		for _, member := range v {
+			inside = append(inside, member)
+		}
+	case []any:
+		inside = v
+	case string:
+		// The store's encoding of a payload; "eyJ" is how a JSON object starts in it.
+		if raw, err := base64.RawURLEncoding.DecodeString(v); strings.HasPrefix(v, "eyJ") && err == nil {
+			var decoded any
+			if json.Unmarshal(raw, &decoded) == nil {
+				inside = []any{decoded}
+			}
+		}
+	}
+	for _, member := range inside {
+		if notice := olderReaderNotice(member); notice != "" {
+			return notice
+		}
+	}
+	return ""
+}
+
+// sayOlderReaders prints that notice, once a file with bundles is written, and
+// returns it for the command's result.
+func sayOlderReaders(c *cobra.Command, bundles ...[]byte) string {
+	for _, bundle := range bundles {
+		var value any
+		if json.Unmarshal(bundle, &value) != nil {
+			continue
+		}
+		if notice := olderReaderNotice(value); notice != "" {
+			fmt.Fprintln(c.ErrOrStderr(), notice)
+			return notice
+		}
+	}
+	return ""
+}
+
+// carriedReceipts are the receipt bundles a report page carries: not those it
+// ignored, nor one of an entry that states no receipt.
+func carriedReceipts(receipts *report.Receipts, ignored []string) (bundles [][]byte) {
+	if receipts == nil {
+		return nil
+	}
+	for _, r := range receipts.Deals {
+		if r.Bundle != "" && !r.Held && !r.NotClosed && !r.NoDeal && r.Refused == "" && !slices.Contains(ignored, r.Exchange) {
+			bundles = append(bundles, []byte(r.Bundle))
+		}
+	}
+	return bundles
 }

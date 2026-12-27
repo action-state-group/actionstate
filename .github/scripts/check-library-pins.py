@@ -26,7 +26,6 @@ GO_LIBRARIES = {
 RUST_LIBRARIES = ("agent-action-capsule", "capsule-evidence-artifact", "capsule-evidence-store", "checkpointed-local-log")
 
 LAG = "moving it changes shipped pack or page bytes, a change of its own (actionstate#3517)"
-LOCK = "comes with the pinned capsule-evidence crates (actionstate#3518)"
 # (file, library, version): why it may stay behind.
 EXCEPTIONS = {
     ("engine/go/go.mod", "agent-action-capsule", "0.28.0"): LAG,

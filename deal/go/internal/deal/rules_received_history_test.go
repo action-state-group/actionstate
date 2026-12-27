@@ -764,11 +764,12 @@ func TestReceivedHistoryOrphanCheckpointKeyIsRefused(t *testing.T) {
 		"--checkpoint-key goes with --history")
 }
 
-// A valid history_card/1 staple is refused as /1: staples are read as
-// history_card/2 only. No checker runs, nothing is sealed. The card is one
-// made by the removed /1 builder (capsule-evidence's
-// testdata/staple/cadence-history-card-1.json, first case).
-func TestReceivedHistoryRefusesAValidCard1Staple(t *testing.T) {
+// A history_card/1 staple is refused by the version its request was made
+// under, evidence-interop/0, before anything in it is read; a card of another
+// kind under evidence-interop/3 is stapleCard's to refuse. No checker runs,
+// nothing is sealed. The card is one made by the removed /1 builder
+// (capsule-evidence's testdata/staple/cadence-history-card-1.json, first case).
+func TestReceivedHistoryRefusesACard1StapleByItsVersion(t *testing.T) {
 	dealFixture(t)
 	clockAt(t, time.Date(2026, 10, 4, 18, 24, 0, 0, time.UTC))
 	retailDeal(t)
@@ -780,16 +781,12 @@ func TestReceivedHistoryRefusesAValidCard1Staple(t *testing.T) {
 		"reply":   map[string]any{"media_type": "application/json", "octets_text": string(reply)}})
 	require.NoError(t, err)
 	card1 := writeJSON(t, string(raw))
-	// It is a valid /1 card: StapleVerdict reads it as history_card/1.
-	result, err := cli.StapleVerdict(mustRead(t, card1), []string{holder}, nil)
-	require.NoError(t, err)
-	require.Equal(t, []string{"history_card/1"}, result.Derivations)
 
 	h := openedV1(t)
 	checker := recordingChecker(t, checkerPrints("allow", ""))
 	before, _ := journalTypes(t, h.dealID)
 	assert.Contains(t, v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, historyCommit),
-		"--history", card1, "--counterparty-key", holder), "is a history_card/1 staple: a stapled card is read as history_card/2 only")
+		"--history", card1, "--counterparty-key", holder), "--history was made under evidence-interop/0, an older version")
 	assert.Empty(t, checkerInputs(t, checker))
 	after, _ := journalTypes(t, h.dealID)
 	assert.Equal(t, before, after)

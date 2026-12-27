@@ -76,7 +76,7 @@ func TestDealHeldListAndDecline(t *testing.T) {
 func TestDealDeclineInteropShapeAndErrors(t *testing.T) {
 	dealFixture(t)
 	scratch := t.TempDir()
-	interop := writeFile(t, "interop.json", []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/1","profile":"evidence-interop/0"}`))
+	interop := writeFile(t, "interop.json", []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/1","profile":"evidence-interop/3"}`))
 	digest := runJSON(t, "deal", "respond", "--request", interop, "--requester", "x", "--output", filepath.Join(scratch, "r.json"))["request_digest"].(string)
 	out := filepath.Join(scratch, "refusal.json")
 	assert.Equal(t, "policy_declined", runJSON(t, "deal", "decline", "--request-digest", digest, "--output", out)["reason"])
@@ -90,7 +90,7 @@ func TestDealDeclineInteropShapeAndErrors(t *testing.T) {
 	cli.Clock = func() time.Time { return time.Date(2026, 9, 27, 18, 0, 0, 123456789, time.UTC) }
 	t.Cleanup(func() { cli.Clock = old })
 	frac := filepath.Join(scratch, "frac.json")
-	other := writeFile(t, "other.json", []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/2","profile":"evidence-interop/0"}`))
+	other := writeFile(t, "other.json", []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/2","profile":"evidence-interop/3"}`))
 	d2 := runJSON(t, "deal", "respond", "--request", other, "--requester", "x", "--output", filepath.Join(scratch, "r2.json"))["request_digest"].(string)
 	runJSON(t, "deal", "decline", "--request-digest", d2, "--output", frac)
 	fracRaw, err := os.ReadFile(frac)
@@ -184,7 +184,7 @@ func TestDealHeldIsPerRequester(t *testing.T) {
 				request = writeJSONFile(t, "req.json", map[string]any{"subject": map[string]any{"kind": "correlation", "value": id},
 					"coverage": map[string]any{"min_freshness": map[string]any{"size": 1}}, "derivation": "outcome/1"})
 			} else {
-				request = writeFile(t, "interop.json", []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/1","profile":"evidence-interop/0"}`))
+				request = writeFile(t, "interop.json", []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/1","profile":"evidence-interop/3"}`))
 			}
 			movingClock(t)
 			ask := func(requester, name string) map[string]any {
@@ -285,7 +285,7 @@ func TestDealHeldOlderRecords(t *testing.T) {
 func TestDealHeldAnsweredIsNeverRefused(t *testing.T) {
 	dealFixture(t)
 	scratch := t.TempDir()
-	request := writeFile(t, "interop.json", []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/1","profile":"evidence-interop/0"}`))
+	request := writeFile(t, "interop.json", []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/1","profile":"evidence-interop/3"}`))
 	out := filepath.Join(scratch, "out.json")
 	digest := runJSON(t, "deal", "respond", "--request", request, "--requester", "a", "--output", filepath.Join(scratch, "held.json"))["request_digest"].(string)
 	withSession(t, func(s *dealSession) {

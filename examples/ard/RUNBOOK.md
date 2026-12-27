@@ -366,7 +366,7 @@ EXPERIMENTAL. A window answers the adjudicator's request on its own background l
 
 ## Variant: an evidence request over HTTPS to a hosted seller
 
-A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence request over HTTPS when it runs with `ARD_HOSTED_EVIDENCE_HTTP=1`. The sellers' deploy sets it ([hosted/DEPLOY.md](hosted/DEPLOY.md)); a seller deployed before that answers 401 "not signed" to step 1. Nothing above depends on it. The ask is capsule-cli's own `capsulectl http ask` ([Evidence Request -04](https://github.com/action-state-group/agent-action-capsule/blob/91c6df7f63366d028ccf6f6db38c694b509477e7/spec/draft-mih-agent-evidence-request-04.md), "HTTP API"); the seller answers only a request signed under a key you hold. `http ask` and `http poll` are in capsulectl v0.1.26 and later. Step 4 also needs the `capsulectl-book` plugin, which the release install installs: without it the card is not checked and the verdict is `NOT_ACCEPTED` (exit 3). The steps below use Alder's origin; any hosted seller with the switch on takes the same.
+A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence request over HTTPS when it runs with `ARD_HOSTED_EVIDENCE_HTTP=1`. The sellers' deploy sets it ([hosted/DEPLOY.md](hosted/DEPLOY.md)); a seller deployed before that answers 401 "not signed" to step 1. Nothing above depends on it. The ask is capsule-cli's own `capsulectl http ask` ([Evidence Request -04](https://github.com/action-state-group/agent-action-capsule/blob/91c6df7f63366d028ccf6f6db38c694b509477e7/spec/draft-mih-agent-evidence-request-04.md), "HTTP API"); the seller answers only a request signed under a key you hold. The request below is under `evidence-interop/3`, so it needs a capsulectl newer than v0.1.27 (an earlier one stops with "profile is not supported") and a seller that was moved to that release ([hosted/DEPLOY.md](hosted/DEPLOY.md), section 11). Step 4 also needs the `capsulectl-book` plugin, which the release install installs: without it the card is not checked and the verdict is `NOT_ACCEPTED` (exit 3). The steps below use Alder's origin; any hosted seller with the switch on takes the same.
 
 1. Read the manifest (the same bytes for everyone) and the seller's key id (the `key_id` of its signed commitment, which you check against the key you trust):
 
@@ -382,7 +382,7 @@ A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence req
    ```
    cd "$(mktemp -d)"
    capsulectl key generate -o ask.seed
-   printf '{"coverage":{"min_freshness":1},"derivation":"standard_history/6","nonce":"%s","profile":"evidence-interop/1","subject":{"full_history":null}}' "$(openssl rand -hex 8)" > request.json
+   printf '{"coverage":{"min_freshness":1},"derivation":"standard_history/6","nonce":"%s","profile":"evidence-interop/3","subject":{"full_history":null}}' "$(openssl rand -hex 8)" > request.json
    ```
 
 3. Ask. The reply is written to `reply.json`:

@@ -1112,7 +1112,7 @@ func TestResultBuildChecksPeriodAndSufficiencyAgainstTheClose(t *testing.T) {
 	doc := resultDoc(satisfied)
 	_, _, err = runResultBuild(t, p, doc)
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "states sufficiency SATISFIED, but Close "+closeID+"'s tallies make it GAP")
+	assert.Contains(t, gateDetail(t, err), "claims[0].sufficiency is asserted SATISFIED but the claim's tallies give GAP")
 	assert.Equal(t, before, bookSize(t, p), "nothing sealed")
 
 	// The same instants in another offset are the same period.
@@ -1120,6 +1120,45 @@ func TestResultBuildChecksPeriodAndSufficiencyAgainstTheClose(t *testing.T) {
 	offset["close"].(map[string]any)["period"] = map[string]any{"start": "2026-09-23T17:00:00-07:00", "end": "2026-09-24T17:00:00-07:00"}
 	_, _, err = runResultBuild(t, p, resultDoc(offset))
 	require.NoError(t, err)
+}
+
+// The library's gate holds every reader to the same rule: a reconcile claim
+// whose sufficiency is not its tallies' is refused from a file and from a
+// sealed Result too, and the consistent one is read.
+func TestReadersRefuseAReconcileClaimWhoseSufficiencyIsNotItsTallies(t *testing.T) {
+	b := newResultBook(t)
+	tallies := map[string]any{"matched": 1, "a_only": 0, "b_only": 0, "conflicting": 0, "insufficient": 1, "unresolved": 0}
+	doc := func(sufficiency, verdict string) map[string]any {
+		claim := reconcileClaim("rec-1", "peer-b", tallies, b.capsules[0])
+		claim["sufficiency"], claim["verdict"] = sufficiency, verdict
+		return resultDoc(claim)
+	}
+	_, err := invoke(t, "", "result", "open", writeTestJSON(t, "gap.json", doc("GAP", "not_evaluable")))
+	require.NoError(t, err)
+	satisfied := doc("SATISFIED", "met")
+	_, err = invoke(t, "", "result", "open", writeTestJSON(t, "satisfied.json", satisfied))
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, cli.SafeError(err), "the Result does not cross-check")
+
+	build := func(doc map[string]any) error {
+		raw, err := json.Marshal(doc)
+		require.NoError(t, err)
+		var id string
+		withBook(t, b.profile, func(book *evidencebook.Book) {
+			sealed, err := book.SealResultOnce(t.Context(), raw, testContract, nil)
+			require.NoError(t, err)
+			id = sealed.RecordID
+		})
+		path := filepath.Join(t.TempDir(), "bundle.json")
+		_, err = invoke(t, "", "disclose", "--profile", b.profile.Name, "--root", id, "--payloads", "selected", "--out", path)
+		require.NoError(t, err)
+		_, _, err = runReportBuild(t, path, "--card", "outcome")
+		return err
+	}
+	require.NoError(t, build(doc("GAP", "not_evaluable")))
+	err = build(satisfied)
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, cli.SafeError(err), "carries a Result that cannot be rendered: the Result does not cross-check: 1 finding(s)")
 }
 
 // closeProfilePeriod inverts closeProfile for both period kinds, across a

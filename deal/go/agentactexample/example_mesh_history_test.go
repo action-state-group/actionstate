@@ -266,7 +266,7 @@ func meshHistory(ctx context.Context, mesh *party, book *evidencebook.Book, boun
 	cardRequest := mustJCS(map[string]any{
 		"subject": map[string]any{"full_history": nil}, "derivation": evidencebook.DerivationHistoryCard,
 		"coverage": map[string]any{"min_freshness": uint64(1)},
-		"nonce":    "mesh-history-card", "profile": "evidence-interop/0",
+		"nonce":    "mesh-history-card", "profile": "evidence-interop/3",
 	})
 	reply, _, err := book.Respond(ctx, evidencebook.Message{Octets: cardRequest, MediaType: evidencebook.MediaTypeJSON},
 		evidencebook.RespondOptions{Policy: evidencebook.DefaultSharePolicy()})
@@ -334,14 +334,14 @@ func meshHistory(ctx context.Context, mesh *party, book *evidencebook.Book, boun
 	request := mustJCS(map[string]any{
 		"subject": map[string]any{"full_history": nil}, "derivation": derivation,
 		"coverage": map[string]any{"expected_pin": pin},
-		"nonce":    "mesh-history", "profile": "evidence-interop/0",
+		"nonce":    "mesh-history", "profile": "evidence-interop/3",
 	})
 	signer, err := evidencebook.NewEd25519Signer(mesh.key)
 	if err != nil {
 		log.Fatal(err)
 	}
 	envelope, err := evidencebook.Envelope{
-		Profile: "evidence-interop/0", RequestDigest: hexSHA256(request),
+		Profile: "evidence-interop/3", RequestDigest: hexSHA256(request),
 		Subject: evidencebook.Subject{Kind: evidencebook.SubjectFullHistory}, Derivation: derivation,
 		Anchor: evidencebook.Anchor{Digest: pin}, ArtifactDigest: hexSHA256(history),
 		Responder: evidencebook.KeyID(signer), IssuedAt: evidencerequest.ProfileTime(boundary.Add(time.Second)),
@@ -358,7 +358,7 @@ func meshHistory(ctx context.Context, mesh *party, book *evidencebook.Book, boun
 	// The relying party checks it under the node's pinned keys.
 	verifier, err := evidencerequest.NewVerifier(
 		evidencerequest.TrustPolicy{ResponderKeys: []string{mesh.keys.Signer}},
-		evidencerequest.VerificationPolicy{ProfilesImplemented: []string{"evidence-interop/0"}, KindsImplemented: slices.Clone(evidencerequest.CLLKinds)},
+		evidencerequest.VerificationPolicy{ProfilesImplemented: []string{"evidence-interop/3"}, KindsImplemented: slices.Clone(evidencerequest.CLLKinds)},
 		evidencerequest.ProfileTime(boundary.Add(time.Hour)), meshContract)
 	if err != nil {
 		log.Fatal(err)

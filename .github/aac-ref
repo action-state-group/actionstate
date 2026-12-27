@@ -1,4 +1,5 @@
-# The agent-action-capsule commit every job that took its main takes instead: main just before
-# agent-action-capsule#1103, which removed evidence-interop/0 to /2. This file goes when the consumers
-# speak /3: https://github.com/action-state-group/capsule-evidence/issues/1167
-c3ca1bfb080f40abf6c17818cf3ba0006b12b2db
+# The agent-action-capsule commit every job that would take its main takes instead: go/v0.37.0, the
+# release go.mod requires. Its main moves ahead of the releases, at times with breaking changes. This
+# file and .github/cll-ref go in a change of their own, with the workflows and scripts that read them:
+# https://github.com/action-state-group/capsule-evidence/issues/1167
+c030e8e5cf0f336b02250f0c84d2a2cda4d6c703

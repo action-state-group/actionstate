@@ -469,9 +469,10 @@ func (s *dealSession) shareTermsResult(c *cobra.Command, dealID string, events [
 	if err = cli.AtomicFile(out, encoded, false); err != nil {
 		return err
 	}
-	state, err := s.termsStateOf(ctx, cadence)
-	if err != nil {
+	result := map[string]any{"deal_id": dealID, "record_id": chosen.RecordID, "bundle": out, "share": share}
+	addReaderNotice(c, result, encoded)
+	if result["state"], err = s.termsStateOf(ctx, cadence); err != nil {
 		return err
 	}
-	return cli.Output(c, map[string]any{"deal_id": dealID, "record_id": chosen.RecordID, "bundle": out, "share": share, "state": state})
+	return cli.Output(c, result)
 }

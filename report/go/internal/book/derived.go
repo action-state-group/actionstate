@@ -83,6 +83,8 @@ type reportDeriveResult struct {
 	BundleDigest   string `json:"bundle_digest,omitempty"`
 	Out            string `json:"out,omitempty"`
 	Proven         bool   `json:"proven"`
+	// ReaderNotice says which earlier releases call the written file invalid.
+	ReaderNotice string `json:"reader_notice,omitempty"`
 }
 
 func reportDeriveCommand() *cobra.Command {
@@ -174,6 +176,7 @@ func reportDeriveCommand() *cobra.Command {
 				return errors.Join(e, cli.Output(c, printed))
 			}
 			printed.BundleDigest, printed.Out = report.Bundle.Digest, out
+			printed.ReaderNotice = sayOlderReaders(c, report.Bundle.JSON)
 			return cli.Output(c, printed)
 		},
 	}
@@ -243,6 +246,8 @@ type reportWindowsResult struct {
 	ResultRecordID string   `json:"result_record_id,omitempty"`
 	BundleDigest   string   `json:"bundle_digest,omitempty"`
 	Out            string   `json:"out,omitempty"`
+	// ReaderNotice says which earlier releases call the written file invalid.
+	ReaderNotice string `json:"reader_notice,omitempty"`
 }
 
 // deriveOverWindows is `report derive --chain`: the holder's window chain is
@@ -337,6 +342,7 @@ func deriveOverWindows(c *cobra.Command, chainPath string, responses []string, p
 		return errors.Join(err, cli.Output(c, printed))
 	}
 	printed.BundleDigest, printed.Out = report.Bundle.Digest, out
+	printed.ReaderNotice = sayOlderReaders(c, report.Bundle.JSON)
 	return cli.Output(c, printed)
 }
 

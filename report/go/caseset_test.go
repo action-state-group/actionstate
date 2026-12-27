@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -1205,9 +1206,9 @@ func zeroedSignature(t *testing.T, id *string) func(*CaseBundleStatement, *[]byt
 		*id = record["capsule_id"].(string)
 		out, err := json.Marshal(bundle)
 		require.NoError(t, err)
-		verified, err := evidencebook.VerifyBundle(out)
-		require.NoError(t, err, "the bundle verifier judges no signature without a key")
-		*raw, st.BundleDigest = out, verified.Digest
+		digest, err := aacbundle.BundleDigest(bundle)
+		require.NoError(t, err)
+		*raw, st.BundleDigest = out, digest
 	}
 }
 
@@ -1234,6 +1235,21 @@ func TestACaseSetsRecordSignaturesAreChecked(t *testing.T) {
 		var id string
 		coverage := check(t, newCaseFixture(t), zeroedSignature(t, &id), nil)
 		assert.Contains(t, joinAll(coverage.Findings), "case case-a: record "+id+"'s signature is invalid")
+	})
+	t.Run("a bundle over the record limit keeps that refusal", func(t *testing.T) {
+		records := `"records":[null` + strings.Repeat(",null", evidencebook.MaxReplyItems) + `]}`
+		for prefix, want := range map[string]string{
+			`{`: "limit: records",
+			// A member name of the bundle's own that reads like the refusal.
+			`{"bundle record signatures: ":{"A":1,"a":2},`: "bundle record signatures: ",
+		} {
+			_, findings := CheckCaseBundle(CaseBundleStatement{Case: "case-a", Payloads: CasePayloadsSelected}, []byte(prefix+records), holderKeyID())
+			require.Len(t, findings, 1)
+			assert.Contains(t, findings[0], "case case-a: its bundle does not verify: ")
+			assert.Contains(t, findings[0], want)
+			assert.NotContains(t, findings[0], "signature is invalid")
+			assert.NotContains(t, findings[0], "carries no signature")
+		}
 	})
 	t.Run("ML-DSA without the key", func(t *testing.T) {
 		f, _ := newMLDSACaseFixture(t)

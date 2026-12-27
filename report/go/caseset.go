@@ -710,6 +710,9 @@ func CheckCaseBundleWithKeys(st CaseBundleStatement, payload []byte, key string,
 	}
 	verified, err := evidencebook.VerifyBundle(payload)
 	if err != nil {
+		if refusedForRecordSignatures(err) {
+			return fail("%s", strings.Join(recordSignatureProblems(payload, keys), "; "))
+		}
 		return fail("its bundle does not verify: %v", err)
 	}
 	if verified.Digest != st.BundleDigest {
@@ -988,6 +991,15 @@ func recordSignatureProblems(bundle []byte, keys []cosekey.Key) []string {
 		}
 	}
 	return problems
+}
+
+// refusedForRecordSignatures reports whether err is the bundle verifier's
+// refusal of a bundle for a producer signature that fails. The store gives it
+// no error of its own, so its text is read, and only its opening, which the
+// bundle cannot write. The verifier's other refusals (a size limit, a
+// malformed bundle) keep their own words.
+func refusedForRecordSignatures(err error) bool {
+	return err != nil && strings.HasPrefix(err.Error(), evidencebook.ErrInvalid.Error()+": bundle record signatures: ")
 }
 
 // checkpointKeyID is a given holder key in the form an anchor's key id is

@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -40,6 +41,52 @@ func nodeBookError(err error) error {
 		return errors.Join(cli.InputError("the node book refused this as invalid: "+err.Error()), err)
 	}
 	return err
+}
+
+// olderProfile is why this build does nothing with a request under an
+// evidence-interop version it does not read, and nil for one it reads. A
+// request that names no profile, or an empty one, is version 0's. A profile
+// this module has never heard of, or one that is no string, gets the store's
+// own refusal. The member is read by its exact name: a request may carry
+// members of its own, "Profile" among them.
+func olderProfile(request json.RawMessage) error {
+	var members map[string]json.RawMessage
+	if json.Unmarshal(request, &members) != nil || members == nil {
+		return nil
+	}
+	named := ""
+	profile := &named
+	// A pointer, so that null, which is no string, is told from "".
+	if raw, ok := members["profile"]; ok && (json.Unmarshal(raw, &profile) != nil || profile == nil) {
+		return nil
+	}
+	readBy := ". actionstate v0.45.0 reads it"
+	switch *profile {
+	case "":
+		*profile = "evidence-interop/0"
+	case "evidence-interop/0", "evidence-interop/1":
+	case "evidence-interop/2":
+		readBy = "" // no release's book recorded one
+	default:
+		return nil
+	}
+	return cli.InputError("this request asks under " + *profile + ", an older version this build does not read; it reads " + evidencerequest.ProfileID +
+		". Nothing was checked or recorded, and this says nothing about whether an answer to it is valid" + readBy)
+}
+
+// askedUnderOlder is olderProfile for the request recorded as recordID. The
+// store would check its answer as a newer one, and a valid older answer would
+// go on record as one that failed.
+func askedUnderOlder(ctx context.Context, b *evidencebook.Book, recordID string) error {
+	asked, err := b.Get(ctx, recordID)
+	if err != nil || asked.Header.RecordType != evidencebook.RecordTypeRequest {
+		return nil // RecordResponse names what is wrong with it
+	}
+	var statement map[string]json.RawMessage
+	if err = json.Unmarshal(asked.Header.Statement, &statement); err != nil {
+		return err
+	}
+	return olderProfile(statement["request"])
 }
 
 func dealNodeRequestCommand() *cobra.Command {
@@ -94,8 +141,12 @@ func dealNodeRequestCommand() *cobra.Command {
 			}
 			return cli.Output(c, result)
 		case in.Response != nil:
+			if e := askedUnderOlder(ctx, b, in.For); e != nil {
+				return e
+			}
 			keys := evidencebook.ResponderKeys{Signer: in.ResponderSigner, Checkpoint: in.ResponderCheckpoint, Witnesses: witnesses}
-			record, e := b.RecordResponse(ctx, in.For, evidencebook.Message{Octets: in.Response, MediaType: evidencebook.MediaTypeJSON}, keys)
+			reply := evidencebook.Message{Octets: in.Response, MediaType: evidencebook.MediaTypeJSON}
+			record, e := b.RecordResponse(ctx, in.For, reply, keys)
 			if e != nil {
 				return nodeBookError(e)
 			}
@@ -103,10 +154,20 @@ func dealNodeRequestCommand() *cobra.Command {
 			if e = json.Unmarshal(record.Header.Statement, &st); e != nil {
 				return e
 			}
-			return cli.Output(c, nodeResponseResult{
+			result := nodeResponseResult{
 				EvidenceRequestResult: cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: st.Outcome, Reason: st.Reason},
 				Witness:               st.Witness,
-			})
+			}
+			if st.Outcome == evidencebook.OutcomeRefusal {
+				answer, e := evidencebook.ParseReply(reply)
+				if e != nil {
+					return e
+				}
+				if answer.Refusal != nil {
+					result.Detail, result.Next = answer.Refusal.Detail, cli.NextAfterRefusal(st.Reason, answer.Refusal.Detail)
+				}
+			}
+			return cli.Output(c, result)
 		default:
 			record, e := b.RecordAbsence(ctx, in.For, in.WindowEnd, in.Route)
 			if e != nil {
@@ -116,7 +177,7 @@ func dealNodeRequestCommand() *cobra.Command {
 			if e = json.Unmarshal(record.Header.Statement, &st); e != nil {
 				return e
 			}
-			return cli.Output(c, cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: evidencebook.RecordTypeAbsence})
+			return cli.Output(c, cli.EvidenceRequestResult{RecordID: record.RecordID, RequestDigest: st.RequestDigest, Outcome: st.Outcome})
 		}
 	})
 	cmd.Flags().String("book", "", "The node's book on the shelf (required)")
@@ -175,6 +236,8 @@ func dealNodeRespondCommand() *cobra.Command {
 			// A malformed or unauthenticated request is refused without a record:
 			// such traffic never grows the book.
 			result.RequestDigest, result.Outcome, result.Reason = reply.Refusal.RequestDigest, evidencebook.OutcomeRefusal, reply.Refusal.Reason
+			result.Detail = reply.Refusal.Detail
+			result.Next = cli.NextAfterRefusing(in.Request, evidencebook.MediaTypeJSON, result.Detail)
 		case reply.Envelope != nil:
 			result.RequestDigest, result.Outcome = reply.Envelope.RequestDigest, evidencebook.OutcomeArtifact
 		}

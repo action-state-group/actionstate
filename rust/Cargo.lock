@@ -38,9 +38,9 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "agent-action-capsule"
-version = "0.22.0"
+version = "0.23.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8df65ac98fe5632fff12968cf77128148709ccf375a1f00270e3ed626c21758"
+checksum = "06d22a4a06d66b19cca7bcad08c6c011ff04ee6d34d6f0ff9cbfa29c7be33061"
 dependencies = [
  "base64 0.22.1",
  "checkpointed-local-log",
@@ -192,9 +192,9 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "capsule-evidence-artifact"
-version = "0.0.8"
+version = "0.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b69e1298f83cd2f04e50a2e1bcdf5ce94fa7f308e16aad848358011d21ec3cc"
+checksum = "75eeb8e4d8c5a9ebff33d9936a3942ac407639560d3ea0b98e5010667c9d6fcb"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
@@ -208,9 +208,9 @@ dependencies = [
 
 [[package]]
 name = "capsule-evidence-store"
-version = "0.0.6"
+version = "0.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "537ae3d0b580c7bddf97a171edc947948ed707972f4d9bd55a93c8fcc2dcc5f2"
+checksum = "b6651b3a8bb997ee1ef7dae1787408237c47205b76b7772174e06924cf3d957f"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
@@ -249,9 +249,9 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "checkpointed-local-log"
-version = "0.13.0"
+version = "0.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83b095023b76c3c6eeef4b8ee3d373f8e320f443421880d16ca6803631e94abf"
+checksum = "a6aebe382f5aa0dbf6e64778ff0465e29d4d49de2d620a03b4b81e2f3bf07663"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
@@ -553,9 +553,9 @@ dependencies = [
 
 [[package]]
 name = "evidence-request"
-version = "0.12.0"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fcb4e1b804e318314e6f3bceeb18a36d325f029bd46157b80e7f90169903ba16"
+checksum = "44659b336309d91ecdd697fc490545f2631c1022580f05c9e0634e3bbb393984"
 dependencies = [
  "base64 0.22.1",
  "checkpointed-local-log",

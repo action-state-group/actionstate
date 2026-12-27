@@ -77,6 +77,13 @@ func (s *dealSession) stapleHistoryCard2(ctx context.Context) (stapleMessages, e
 	if err != nil {
 		return stapleMessages{}, err
 	}
+	// The staple answers a request under the profile, as a card given on an
+	// ask does (respondStandardHistory).
+	if older, err := cadence.OnOlderLog(ctx); err != nil {
+		return stapleMessages{}, err
+	} else if older {
+		return stapleMessages{}, cli.InputError(olderCadenceDetail)
+	}
 	st, err := cadence.HistoryCard2(ctx, 0, 0)
 	if errors.Is(err, evidencebook.ErrNotFound) {
 		return stapleMessages{}, shNoTick(fmt.Errorf("%w (run `deal tick` first)", errNoTick))

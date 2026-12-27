@@ -298,7 +298,8 @@ if touches '^(rust|deal/rust)/' '\.md$'; then
 fi
 
 # Python: the two distributions are independent (actionstate-deal stands on capsule-evidence's store
-# package alone, evidencebook#2611), so each runs its own tests when its folder changes.
+# package alone, evidencebook#2611), so each runs its own tests when its folder changes. Both install the
+# releases CI does.
 core_py=$(grep -E '^python/' "$changed" | grep -vE '^python/examples/goose/|\.md$' || true)
 # The Standard History vector generators stay in python/scripts; their regeneration tests moved with the
 # derivation into deal/python/tests.
@@ -306,6 +307,8 @@ deal_py=$(grep -E '^(deal/python/|python/scripts/generate_standard_history_(v0|r
 if [[ -n "$core_py" || -n "$deal_py" ]]; then
   installs=""
   tests=""
+  # the versions .github/workflows/ci.yml installs
+  pins=" agent-action-capsule==0.26.0 checkpointed-local-log==0.21.0 capsule-evidence==0.26.0 capsule-evidence-store==0.0.9 cbor2==6.1.5"
   if [[ -n "$core_py" ]]; then
     installs+=" -e './python[test]'"
     tests+=' && "$t/venv/bin/python" -m pytest -q python/tests --ignore-glob="*_vectors.py"'
@@ -314,7 +317,7 @@ if [[ -n "$core_py" || -n "$deal_py" ]]; then
     installs+=" -e './deal/python[test]' 'jsonschema==4.23.0'"
     tests+=' && cd deal/python && "$t/venv/bin/python" -m pytest -q'
   fi
-  step "python tests" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q$installs$tests"
+  step "python tests" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q$installs$pins$tests"
 fi
 # The engine's own light check, which reads the changed paths itself against the
 # same base.
@@ -359,7 +362,7 @@ fi
 # by AAC's scripts/cll_source.py (its commit is printed), as ci.yml does;
 # about 3 s with npm's cache warm.
 if touches '^(testdata/(card-registration-v0|viewer-core-text)/|ts/|\.github/aac-ref$|\.github/cll-ref$|\.github/workflows/ci\.yml$)'; then
-  step "TS tests" "eb=\$PWD && d=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$d\"' EXIT && git init -q \"\$d/aac\" && git -C \"\$d/aac\" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$(grep -v '^#' .github/aac-ref)\" && git -C \"\$d/aac\" checkout -q FETCH_HEAD && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(grep -v '^#' \"\$eb/.github/cll-ref\") && { [[ \"\$sha\" =~ ^[0-9a-f]{40}\$ ]] || { echo '.github/cll-ref holds no commit' >&2; exit 1; }; } && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && tgz=\$(python3 \"\$cll\" ts-pack \"\$d/cll\" \"\$d/cll-ts\") && python3 \"\$cll\" ts-install \"\$tgz\" && npx vitest run --maxWorkers=$cpus test/card-registration-vectors.test.ts test/verification-states.test.ts"
+  step "TS tests" "eb=\$PWD && d=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$d\"' EXIT && git init -q \"\$d/aac\" && git -C \"\$d/aac\" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$(grep -v '^#' .github/aac-ref)\" && git -C \"\$d/aac\" checkout -q FETCH_HEAD && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent --ignore-scripts && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(grep -v '^#' \"\$eb/.github/cll-ref\") && { [[ \"\$sha\" =~ ^[0-9a-f]{40}\$ ]] || { echo '.github/cll-ref holds no commit' >&2; exit 1; }; } && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && tgz=\$(python3 \"\$cll\" ts-pack \"\$d/cll\" \"\$d/cll-ts\") && python3 \"\$cll\" ts-install \"\$tgz\" && npx vitest run --maxWorkers=$cpus test/card-registration-vectors.test.ts test/verification-states.test.ts"
 fi
 if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\.py)$'; then
   step "spec terms" "python3 spec/check-verification-display-terms.py"

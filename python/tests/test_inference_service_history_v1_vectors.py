@@ -3,7 +3,7 @@
 from their inputs alone.
 
 Each case runs through the evaluator of ``test_inference_service_history_v0_vectors.py`` (loaded
-here as a separate instance under ``evidence-interop/1``): the reference verifier for the request
+here as a separate instance under ``evidence-interop/3``): the reference verifier for the request
 and reply, and the History properties of §8.3, whose ``period_floor`` applies §6.2 items 3 and 5 under the
 definition's revision. A case that carries the verdict counts member also has each result's table
 checked under the same rule. The result must equal the case's whole ``expected`` block, and the
@@ -34,7 +34,6 @@ _spec = importlib.util.spec_from_file_location(
     "inference_service_history_vectors_for_v1", Path(__file__).with_name("test_inference_service_history_v0_vectors.py"))
 assert _spec is not None and _spec.loader is not None
 base = importlib.util.module_from_spec(_spec)
-base._PROFILE_VERSION = 1  # evidence-interop/1, as this set's requests and envelopes name
 _spec.loader.exec_module(base)
 
 
@@ -71,7 +70,7 @@ def evaluate(case: dict, d: dict, env: dict) -> dict:
 
 def test_corpus_shape():
     assert DATA["count"] == len(CASES) == 13
-    assert DATA["profile"] == "evidence-interop/1" and DATA["history_profile"] == "inference-service-history/1"
+    assert DATA["profile"] == "evidence-interop/3" and DATA["history_profile"] == "inference-service-history/1"
     assert all(c["kind"] == "history" and c["inputs"]["definition"]["profile"] == DATA["history_profile"]
                for c in CASES)
 
@@ -110,7 +109,7 @@ def test_every_case_is_listed_in_the_spec():
 
 
 def test_the_directory_is_regenerated_byte_for_byte():
-    # In a process of its own: the generator switches the base generator to evidence-interop/1.
+    # In a process of its own: the generator changes the base generator.
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "README.md").write_bytes((DIR / "README.md").read_bytes())
         subprocess.run([sys.executable, str(GENERATOR), "--out", tmp], check=True, cwd=GENERATOR.parent)

@@ -31,7 +31,7 @@ const LOG_LABEL: &str = "personal-agent-history-profile-v0 conformance vectors: 
 const LOG_ID: &str = "holder-stream-1";
 const RECIPIENT: &str = "recipient-1";
 const OTHER: &str = "requester-2";
-const PROFILE: &str = "evidence-interop/0";
+const PROFILE: &str = "evidence-interop/3";
 const MEDIA_TYPE_JSON: &str = "application/json";
 
 const BASIC_READS: [&str; 4] = [

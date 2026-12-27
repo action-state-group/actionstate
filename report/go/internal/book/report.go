@@ -15,6 +15,7 @@ import (
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/spf13/cobra"
 )
 
@@ -189,6 +190,8 @@ func readContract(path, digest string) (*report.Contract, error) {
 }
 
 type reportBuildResult struct {
+	// ReaderNotice says which earlier releases call the written file invalid.
+	ReaderNotice string `json:"reader_notice,omitempty"`
 	// CasesNotSizeChecked are the cases left off a case-book page whose size
 	// against one fetch reply no book at hand could check.
 	CasesNotSizeChecked []string `json:"cases_left_off_not_size_checked,omitempty"`
@@ -361,7 +364,9 @@ func reportCommands() *cobra.Command {
 			return err
 		}
 		if view.FetchEndpoint, _ = c.Flags().GetString("fetch-endpoint"); view.FetchEndpoint != "" {
-			if view.CaseSet == nil {
+			// A bundle that does not verify is left to report.Build, whose
+			// verdict matters more than what the flag is for.
+			if _, err := evidencebook.VerifyBundle(raw); err == nil && view.CaseSet == nil {
 				return cli.InputError("--fetch-endpoint is for a report over case books: it names where a case left off the page is fetched from")
 			}
 			if err := checkPageEndpoint(view.FetchEndpoint); err != nil {
@@ -424,6 +429,11 @@ func reportCommands() *cobra.Command {
 			return cli.Hint(cli.ErrInput, fmt.Sprintf("--out %s already exists (or was created by another process while this one ran); nothing was overwritten; pass another path", out))
 		} else if err != nil {
 			return err
+		}
+		// An invalid bundle's diagnostic page gets no notice: it would say the
+		// file is not invalid.
+		if page.Verdict != "INVALID" {
+			result.ReaderNotice = sayOlderReaders(c, append([][]byte{raw}, carriedReceipts(view.Receipts, page.IgnoredReceipts)...)...)
 		}
 		if sealProfile != nil {
 			// The page is on disk from here on: a failure sealing it still
