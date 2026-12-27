@@ -1557,7 +1557,7 @@ func intentCurrency(p cli.Profile, raw []byte) error {
 		code = "<currency>"
 	}
 	w, _ := cli.ActiveWording(p)
-	return &rulesRefusal{error: cli.InputError(`--input has "currency" at the top level; an intent's currency is asked.currency. Write it there, for example {"asked":{"currency":"` + code + `"}}, and run the note again`),
+	return &rulesRefusal{error: cli.InputError(`--input has "currency" at the top level; an intent's currency is asked.currency. Write it there, for example {"asked":{"currency":"` + code + `"}}`),
 		reason: w.Line("note.refused.intent_currency", nil), requirement: "input"}
 }
 
