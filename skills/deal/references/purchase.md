@@ -446,6 +446,8 @@ Then say it in plain words, with the date and where it came from:
 - With none: "Free cancellation ends 14 January. I can't remind you here. This
   calendar file reminds you 2 days before, if you add it to your calendar.
   Nothing is cancelled for you."
+- When the date is two days away or less, the file's reminder is already past:
+  say the date and that they need to act now, and promise no reminder.
 
 Never say "we will remind you": nothing runs in the background. A time of day
 ("24 hours after booking") is not held; tell the user that in words.
