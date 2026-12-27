@@ -554,7 +554,7 @@ func dealDeadlinesCommand() *cobra.Command {
 	cmd.Flags().String("deal", "", "Only this deal (default: every deal in the profile)")
 	cmd.Flags().String("ics", "", "Also write the open dates (and open deals' expected close dates) to this new iCalendar file, each with a reminder")
 	cmd.Flags().Int("remind-days", 2, "Remind this many days before each cancel-by date")
-	cmd.Flags().Bool("all", false, "Include dates that were resolved, cancelled or passed")
+	cmd.Flags().Bool("all", false, "Include dates that were resolved, cancelled or passed, or whose deal is settled (an x-deal-v1 deal has no close: settled is its close)")
 	return cmd
 }
 
