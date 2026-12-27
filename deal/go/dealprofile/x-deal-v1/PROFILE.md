@@ -1207,7 +1207,7 @@ The rules of this subsection are numbered so that each can be checked. For the `
 
 *Member names* (actionstate#3542; proposed)
 
-These names carry rules 3, 5, 11, 15 and 16 and change none of them. An object named here is closed: a reader MUST refuse an unknown member, a missing required member, and a value of another type or above a limit. `hex64` is 64 lower-case hex characters. A record digest is the profile's (section 3), and a checkpoint is `{"log_id", "mmr_size", "root"}`, as the report's `deal_checkpoint`.
+These names carry rules 3, 5, 11, 15 and 16 and change none of them. An object named here is closed: a reader MUST refuse an unknown member, a missing required member, and a value of another type or above a limit. `hex64` is 64 lower-case hex characters. A record digest is the profile's (section 2), and a checkpoint is `{"log_id", "mmr_size", "root"}`, as the report's `deal_checkpoint`.
 
 The `disclosure_yes` record's block is a journal record's: it has `deal_id`, its `at` is the time of the yes, and it carries no `seq`, `seen`, `agreement_ref`, `refs` or counterparty member. Its body, every member required:
 
@@ -1218,7 +1218,7 @@ The `disclosure_yes` record's block is a journal record's: it has `deal_id`, its
 | `not_other_party` | `true` | the person's statement of rule 11 |
 | `reason` | string, 1 to 32 characters, a `reason` of the pack's rows | the dispute reason |
 | `side` | `cardholder` or `merchant` | the pack's side |
-| `pack` | `{"pack_id", "pack_version", "definition_digest"}`: two strings of 1 to 128 characters and hex64 | the readiness pack |
+| `pack` | `{"pack_id", "pack_version", "definition_digest"}`: two strings of 1 to 128 characters and hex64; `pack_id`, `@` and `pack_version` together are the definition's `contract_ref` | the readiness pack |
 | `rulebook_edition` | string, 1 to 256 characters | the rule edition |
 | `checkpoints` | 1 to 16 checkpoints | the evidence checkpoints |
 | `manifest` | 1 to 1024 entries, no digest twice | every record the copy carries, the offer included when it goes, the yes itself not |
@@ -1231,12 +1231,14 @@ The sealed report of a `dispute` copy has one more member, `readiness`, present 
 | Member | Type | Holds |
 |---|---|---|
 | `pack` | as the yes's `pack` | the readiness pack's digest, apart from `pack_digest` |
-| `rulebook_edition`, `reason`, `side` | as the yes's | the same values; a reader MUST refuse a difference |
+| `rulebook_edition`, `reason`, `side` | as the yes's | the same values |
 | `rows` | 0 to 256 entries, no `id` twice | each dispute row once, in the pack's order |
 
-A row is `{"id", "verdict", "disclosed", "records"}`. `id` is the pack's row id. `verdict` is the holder's: `met`, `not_met`, `not_evaluable` or `does_not_apply`. `disclosed` is a boolean: whether the copy carries records that are evidence for the row. `records` is present exactly when `disclosed` is true: 1 to 64 record digests, each in the yes's `manifest`, none twice. A `not_met` row is the one rule 16 shows as "Missing".
+A reader MUST refuse a `pack` (any of its three members), `rulebook_edition`, `reason` or `side` that differs from the yes's.
 
-A yes record, the reader named by key, and a readiness member (the records are of the case-gather vectors' first deal; the reader's key and the times of the yes are made up):
+A row is `{"id", "verdict", "disclosed", "records"}`. `id` is the pack's row id. `verdict` is the holder's: `met`, `not_met`, `not_evaluable` or `does_not_apply`. `disclosed` is a boolean: whether the copy carries records that are evidence for the row. `records` is present exactly when `disclosed` is true: 1 to 64 record digests, each in the yes's `manifest`, none twice. A `not_met` row is the one rule 16 shows as "Missing". A row of the definition for this reason and side that the evaluator leaves out because its condition does not hold (the return details where no return was sent) is still listed, as `does_not_apply` with `disclosed` false.
+
+A yes record, the reader named by key, and a readiness member (the digests, checkpoint and pack are of the case-gather vectors' first deal; the reader's key, the time of the yes and `copy_digest` are placeholders, so this example does not pass rule 10). That deal's offer states its delivery as a time after payment, so no row of 13.1 for the cardholder is met and the copy carries only the agreement:
 
 ```json
 {"x-deal-v1": {"profile": "x-deal-v1", "canonicalization": "jcs", "deal_id": "deal-6a1f0c93b27d4e58", "record_type": "disclosure_yes", "at": "2026-11-01T13:00:00Z"},
@@ -1250,9 +1252,7 @@ A yes record, the reader named by key, and a readiness member (the records are o
   "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026",
   "checkpoints": [{"log_id": "deal/b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0", "mmr_size": 3, "root": "f918de5897fe50057781f7e9b21166996ef649721d10ee18f91b2195ab6abba2"}],
   "manifest": [
-   {"digest": "b34a43c30da2c123b3aa4565417ba9b12532bf96c6208030eef9d2b23877c2f9"},
-   {"digest": "78b2f625b08e8c68f8e1c9b0d81426a28bf59a53b4ad3c1ec0f1637feb7329d6"},
-   {"digest": "74bb9a0a69e13300d5db1c9baf5709d99e116619ceae77028e3a53eb19aae6cf"}
+   {"digest": "78b2f625b08e8c68f8e1c9b0d81426a28bf59a53b4ad3c1ec0f1637feb7329d6"}
   ],
   "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222"
  }}
@@ -1261,21 +1261,25 @@ A yes record, the reader named by key, and a readiness member (the records are o
 The reader named by name only is `"reader": {"name": "Card issuer"}`; rule 7 then applies.
 
 ```json
-"readiness": {
+{"readiness": {
  "pack": {"pack_id": "dispute-readiness", "pack_version": "0.1.0", "definition_digest": "b928ff4dbf008ead853580ff32092fa0e9dd42a927a76d535c917a5ebf09b26b"},
  "rulebook_edition": "Visa Core Rules and Visa Product and Service Rules, 24 October 2026",
  "reason": "13.1",
  "side": "cardholder",
  "rows": [
-  {"id": "r13_1_cardholder_item_not_received", "verdict": "met", "disclosed": true, "records": ["74bb9a0a69e13300d5db1c9baf5709d99e116619ceae77028e3a53eb19aae6cf"]},
-  {"id": "r13_1_cardholder_expected_date_or_address", "verdict": "met", "disclosed": true, "records": ["b34a43c30da2c123b3aa4565417ba9b12532bf96c6208030eef9d2b23877c2f9"]},
-  {"id": "r13_1_cardholder_purchase_description", "verdict": "met", "disclosed": true, "records": ["b34a43c30da2c123b3aa4565417ba9b12532bf96c6208030eef9d2b23877c2f9"]},
+  {"id": "r13_1_cardholder_item_not_received", "verdict": "not_met", "disclosed": false},
+  {"id": "r13_1_cardholder_expected_date_or_address", "verdict": "not_met", "disclosed": false},
+  {"id": "r13_1_cardholder_purchase_description", "verdict": "not_met", "disclosed": false},
   {"id": "r13_1_cardholder_attempt_to_resolve", "verdict": "not_met", "disclosed": false}
  ]
-}
+}}
 ```
 
-The example lists all 4 rows the pack has for 13.1 and the cardholder; their verdicts are made up.
+The example lists all 4 rows the pack has for 13.1 and the cardholder. Had the offer stated a delivery date, the second row would be disclosed, and the offer's digest would also be in the `manifest`:
+
+```json
+{"id": "r13_1_cardholder_expected_date_or_address", "verdict": "met", "disclosed": true, "records": ["b34a43c30da2c123b3aa4565417ba9b12532bf96c6208030eef9d2b23877c2f9"]}
+```
 
 **Older programs.** An older bundle reader refuses the `dispute` audience and does not read the copy; no record a counterparty receives changes. The holder's own store is the other case: an older program reading a store that holds a `disclosure_yes` can treat it as an unreadable record and refuse later acts. So every Go, Python and Rust program that shares a store MUST read the type as disclosure-only and inert for authorization before any program writes it, and the readers of the copy ship before anything writes a copy.
 
