@@ -252,8 +252,9 @@ func TestTheReleasedCheckersRefusalIsRead(t *testing.T) {
 	}
 }
 
-// A deal settled or cancelled with nothing bought is out of the rule's scope,
-// whatever a check found; the other rules keep their answers.
+// With nothing bought, a deal settled, cancelled or whose payment failed is out
+// of the rule's scope, whatever a check found; the other rules keep their
+// answers. A retry that goes through is judged as any purchase.
 func TestNoPurchaseOutlivesAFailedCheck(t *testing.T) {
 	check := ranRules("c", "pass", "d", answeredRule(effortRuleID, "fail"), answeredRule("r04-a", "fail"))
 	check.Event.Check.Action = "pay"
@@ -264,9 +265,11 @@ func TestNoPurchaseOutlivesAFailedCheck(t *testing.T) {
 		settled bool
 		want    string
 	}{
-		"still open": {events, false, "fail"},
-		"settled":    {events, true, "not_applicable"},
-		"cancelled":  {append(slices.Clone(events), cancel), false, "not_applicable"},
+		"still open":               {events, false, "fail"},
+		"settled":                  {events, true, "not_applicable"},
+		"cancelled":                {append(slices.Clone(events), cancel), false, "not_applicable"},
+		"open, the payment failed": {append(slices.Clone(events), failedPay(t)), false, "not_applicable"},
+		"the retry went through":   {append(slices.Clone(events), failedPay(t), actedOn("pay")), false, "fail"},
 	} {
 		got := answersOf(v1CodeChecksOf(c.events, c.settled))
 		answer, _, _ := strings.Cut(got[effortRuleID], " ")
