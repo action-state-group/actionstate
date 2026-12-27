@@ -134,7 +134,7 @@ function caseLine(entry: DayCase, group: string): string {
   const said =
     checks.length === 1
       ? monthWord(`state.${checks[0]!.state}`)
-      : monthWord("calendar.case.not-met", { n: String(notMet) });
+      : monthWord("month-calendar.case.not-met", { n: String(notMet) });
   return `${entry.label} · ${said}`;
 }
 
@@ -146,8 +146,8 @@ export function renderMonthCalendar(
 ): HTMLElement {
   const root = make(doc, "section", "cv-month-cal");
   const picker = make(doc, "select");
-  picker.setAttribute("aria-label", monthWord("calendar.focus"));
-  picker.append(make(doc, "option", "", monthWord("calendar.focus.all")));
+  picker.setAttribute("aria-label", monthWord("month-calendar.focus"));
+  picker.append(make(doc, "option", "", monthWord("month-calendar.focus.all")));
   for (const group of model.groups)
     picker.append(make(doc, "option", "", group.name));
   const guide = make(doc, "div", "cv-month-guide");
@@ -168,7 +168,7 @@ export function renderMonthCalendar(
     picker.selectedIndex > 0 ? model.groups[picker.selectedIndex - 1]!.key : "";
 
   function open(day: string, from: HTMLElement): void {
-    const back = make(doc, "button", "", monthWord("calendar.back"));
+    const back = make(doc, "button", "", monthWord("month-calendar.back"));
     back.type = "button";
     back.addEventListener("click", () => {
       tray.replaceChildren();
@@ -184,7 +184,7 @@ export function renderMonthCalendar(
       back,
       make(doc, "h3", "", day),
       cases.length === 0
-        ? make(doc, "p", "", monthWord("calendar.no-check"))
+        ? make(doc, "p", "", monthWord("month-calendar.no-check"))
         : make(
             doc,
             "ul",
@@ -213,7 +213,7 @@ export function renderMonthCalendar(
     if (notRun) button.classList.add("off");
     if ((model.blind?.get(day) ?? 0) > 0) {
       const mark = make(doc, "span", "cv-month-blind", "◆");
-      mark.title = monthWord("calendar.blind");
+      mark.title = monthWord("month-calendar.blind");
       button.append(mark);
     }
     button.addEventListener("click", () => open(day, button));
@@ -239,7 +239,7 @@ export function renderMonthCalendar(
           mark.title = [
             g.name,
             monthWord(`tier.${tier}`),
-            states.join(", ") || monthWord("calendar.no-row"),
+            states.join(", ") || monthWord("month-calendar.no-row"),
           ].join(" · ");
           mark.setAttribute("aria-label", mark.title);
           band.append(mark);
@@ -257,15 +257,20 @@ export function renderMonthCalendar(
   ).length;
   if (undated > 0 && undated === model.cases.length) {
     root.append(
-      make(doc, "h2", "", monthWord("calendar.title")),
-      make(doc, "p", "cv-month-undated", monthWord("calendar.undated.all")),
+      make(doc, "h2", "", monthWord("month-calendar.title")),
+      make(
+        doc,
+        "p",
+        "cv-month-undated",
+        monthWord("month-calendar.undated.all"),
+      ),
     );
     return root;
   }
 
   for (const month of monthsOf(model.period)) {
     for (const day of WEEKDAYS)
-      grid.append(make(doc, "small", "", monthWord(`calendar.${day}`)));
+      grid.append(make(doc, "small", "", monthWord(`month-calendar.${day}`)));
     if (model.weekTotals)
       grid.append(make(doc, "small", "", monthWord("state.not-met")));
     const first = Date.parse(`${month}-01T00:00:00Z`);
@@ -308,7 +313,7 @@ export function renderMonthCalendar(
     const key = focus();
     const keys = key === "" ? main : model.groups.filter((g) => g.key === key);
     guide.replaceChildren(
-      make(doc, "small", "", monthWord("calendar.dots")),
+      make(doc, "small", "", monthWord("month-calendar.dots")),
       ...keys.map((g, i) =>
         make(doc, "span", "", make(doc, "b", "", String(i + 1)), ` ${g.name}`),
       ),
@@ -321,11 +326,16 @@ export function renderMonthCalendar(
   });
   refresh();
   root.append(
-    make(doc, "h2", "", monthWord("calendar.title")),
+    make(doc, "h2", "", monthWord("month-calendar.title")),
     picker,
     guide,
     ...(["rows", "colors", "marks"] as const).map((line) =>
-      make(doc, "p", "cv-month-legend", monthWord(`calendar.legend.${line}`)),
+      make(
+        doc,
+        "p",
+        "cv-month-legend",
+        monthWord(`month-calendar.legend.${line}`),
+      ),
     ),
     grid,
     tray,
@@ -336,7 +346,7 @@ export function renderMonthCalendar(
         doc,
         "p",
         "cv-month-undated",
-        monthWord("calendar.undated", { n: String(undated) }),
+        monthWord("month-calendar.undated", { n: String(undated) }),
       ),
     );
   return root;

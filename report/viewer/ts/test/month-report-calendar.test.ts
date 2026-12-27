@@ -90,7 +90,7 @@ describe("the calendar", () => {
     expect(root.querySelector(".cv-month-tray")!.childNodes.length).toBe(0);
     day(root, "03").click();
     expect(root.querySelector(".cv-month-tray p")!.textContent).toBe(
-      monthWord("calendar.no-check"),
+      monthWord("month-calendar.no-check"),
     );
   });
 
@@ -106,12 +106,12 @@ describe("the calendar", () => {
     const entry = model().cases[0]!;
     const some = draw(model({ cases: [entry, { ...entry, day: "" }] }));
     expect(some.querySelector(".cv-month-undated")!.textContent).toBe(
-      monthWord("calendar.undated", { n: "1" }),
+      monthWord("month-calendar.undated", { n: "1" }),
     );
     const none = draw(model({ cases: [{ ...entry, day: "" }] }));
     expect(none.querySelector(".cv-month-grid")).toBeNull();
     expect(none.querySelector(".cv-month-undated")!.textContent).toBe(
-      monthWord("calendar.undated.all"),
+      monthWord("month-calendar.undated.all"),
     );
   });
 
