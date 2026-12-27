@@ -891,7 +891,7 @@ merges them:
 
 | | Who stands behind it | What it shows |
 |---|---|---|
-| **The DKIM signature** | The signing domain: the shop's, a mail provider's, or another's | That domain signed this email, and it has not changed since. It does not rest on the agent or on this device. |
+| **The DKIM signature** | The signing domain: the shop's, a mail provider's, or another's | That domain signed this email, and the signed parts have not changed since. It does not rest on the agent or on this device. |
 | **Our seal** | This device's signing key | This device held these exact bytes no later than this time. Our own record. |
 
 A passing signature is checked against the sender's domain (DMARC
