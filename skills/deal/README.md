@@ -993,7 +993,7 @@ surname they work like a password. A tracking number, found under the word
 counterparty's copy): it says where a parcel is, not who may collect it.
 
 **Scope, and what counts as independent.** Each email result says it covers
-one email from the merchant about this deal, not everything the merchant
+one email about this deal, not everything the shop
 sent or charged. No email counts as an independent
 source for what the agent did, the shop's included: the shop is a party to
 the deal.
@@ -1131,12 +1131,12 @@ produces. The report's "Your cancellation" section says exactly:
 
 - **what is shown:** a cancel recorded at a time (this device's clock, fixed by
   the next witnessed checkpoint when a witness is configured); whether that
-  time is on or before the cancel-by date; and, when the merchant's own
-  cancellation email is merchant-confirmed, that the merchant says the
+  time is on or before the cancel-by date; and, when a cancellation email
+  signed by the shop's own domain is sealed, that the shop's email says the
   cancellation went through, and when;
-- **what is not:** that no later charge will come (only the merchant's records,
-  or the user's statement, can show that); that the merchant acted beyond what
-  its email says; and, with no confirmed email, that the merchant received the
+- **what is not:** that no later charge will come (only the shop's records,
+  or the user's statement, can show that); that the shop acted beyond what
+  its email says; and, with no such email, that the shop received the
   cancel at all.
 
 An email that does not check out is named as such, with its DMARC policy, and
