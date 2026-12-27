@@ -21,7 +21,8 @@ var requireNotedRequest = true
 // (actionstate#3499): one on a deal whose request is not noted, and one whose
 // price is above the most a buyer will pay, or below the least a seller will
 // take, as the deal's notes have it in force. The one yes is the person's
-// confirm_limits on an intent note.
+// confirm_limits on an intent note. While a limit is noted it also refuses an
+// offer with no total, which no yes covers (actionstate#3650).
 func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest string) error {
 	offer, err := s.offerByDigest(ctx, offerDigest)
 	if err != nil || offer == nil {
@@ -80,7 +81,13 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	}
 	price, currency, mixed := agreedTotal(prop, role)
 	if price == nil {
-		return nil
+		if limit == nil {
+			return nil
+		}
+		cur := strings.ToUpper(cli.FirstNonEmpty(limits.Currency, state.open.Terms.Currency, currency))
+		// No yes covers this one: a noted limit cannot be taken away.
+		return s.notAgreed("agree.refused.no_total", cli.V{"limit": formatMoney(*limit, cur)},
+			fmt.Sprintf("not agreed: the offer states no total, so it cannot be held to %s, %s. Ask for an offer that states the price, 0 if it is free. A noted limit cannot be taken away on this deal: if the price is only set later, start a new deal and leave %s out", bound, formatMoney(*limit, cur), field))
 	}
 	priceCur := strings.ToUpper(currency)
 	// The retail rules admitted the deal against the buyer's limit as it was
