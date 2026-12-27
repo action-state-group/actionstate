@@ -112,6 +112,9 @@ type disputeCase struct {
 	book    ReportBook
 	include []string
 	before  func(map[string]any)
+	// yesSubject, when set, is the subject_ref the yes is filed under; the
+	// journal writer sets none.
+	yesSubject string
 	// full, payer and rows are the holder's own: what the copy selects from.
 	full  ReportBook
 	payer string
@@ -214,7 +217,7 @@ func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]an
 	}
 	record := extJSON(t, map[string]any{"x-deal-v1": map[string]any{"profile": Profile, "canonicalization": "jcs",
 		"deal_id": c.report.DealID, "record_type": TypeDisclosureYes, "at": d.at}, "body": c.yes})
-	top["extensions"].(map[string]any)[Profile].(map[string]any)["book"].(map[string]any)["disclosure"] = journalLine(t, d.buyer, record)
+	top["extensions"].(map[string]any)[Profile].(map[string]any)["book"].(map[string]any)["disclosure"] = journalLine(t, d.buyer, record, c.yesSubject)
 	if after != nil {
 		after(top)
 	}
@@ -262,7 +265,7 @@ func namedOnly(top map[string]any) {
 
 // journalLine seals record in the party's journal and gives it with its
 // header, Capsule and inclusion under the journal's checkpoint.
-func journalLine(t *testing.T, p *party, record []byte) ReportDisclosure {
+func journalLine(t *testing.T, p *party, record []byte, subject string) ReportDisclosure {
 	t.Helper()
 	ctx := context.Background()
 	require.NoError(t, Check(record), "the yes record")
@@ -275,7 +278,7 @@ func journalLine(t *testing.T, p *party, record []byte) ReportDisclosure {
 	require.NoError(t, err)
 	p.tick()
 	sealed, err := log.Append(ctx, evidencebook.Entry{RecordType: "deal_step", EpistemicType: evidencebook.ProducerClaim,
-		Payloads: [][]byte{jcsOf(t, r)}})
+		Payloads: [][]byte{jcsOf(t, r)}, SubjectRef: subject})
 	require.NoError(t, err)
 	id := sealed.RecordID
 	p.tick()
@@ -470,6 +473,7 @@ func TestDisputeCopyRefusals(t *testing.T) {
 				top["records"].([]any)[0].(map[string]any)["developer"] = "private words"
 			}
 		}, want: "carried with"},
+		{name: "a yes filed under another deal", edit: func(c *disputeCase) { c.yesSubject = "deal-another" }, want: "another deal"},
 		{name: "a settlement in the yes's Capsule", after: func(top map[string]any) {
 			d := section(top)["disclosure"].(ReportDisclosure)
 			d.Capsule = []byte(strings.Replace(string(d.Capsule), "{", `{"settlement":{"leg":"terms","sealer_role":"payer","version":"0"},`, 1))
