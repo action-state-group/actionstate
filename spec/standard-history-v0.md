@@ -1919,7 +1919,7 @@ A `/10` card has `/9`'s members and these:
 | Member | Value |
 |---|---|
 | `covers` | REQUIRED: `"this_store"` or `"all_stores"` |
-| `anchor_time` | REQUIRED with `all_stores`, absent with `this_store`: the time of the checkpoint `anchor` names, in the form of the entries' `anchor_time` |
+| `anchor_time` | REQUIRED: the time of the checkpoint `anchor` names, in the form of the entries' `anchor_time` |
 | `stores` | REQUIRED with `all_stores`, absent with `this_store`: an array of one entry for every other store counted, sorted by `key_id`, with no `key_id` twice and not the card's own. It may be empty |
 
 An entry of `stores` is `{"key_id", "shelf_log_id", "checkpoint_key", "anchor", "anchor_time",
@@ -1974,20 +1974,31 @@ There is no request, so there is no IP envelope. The holder hands over:
 How these travel is the host's. Where §1 to §18 read a card's envelope, a verifier reads for an
 `all_stores` card: the signer key as the `responder`, this signature as the envelope's signature,
 and the card's `anchor` as the envelope's `anchor.digest`. The envelope properties that compare a
-request (`request_binding`, `subject_binding`) are `NOT_CHECKED`. A verifier that cannot verify the
-signature does not show the card's counts as the holder's. An anchor's witness Receipts and a
+request (`request_binding`, `subject_binding`) are `NOT_CHECKED`.
+
+A verifier shows the counts of an `all_stores` card only when all of these hold, none of which needs
+another store's material; otherwise it shows none of them:
+
+- the signature verifies under the signer key;
+- the signer key is one the reader trusts for this holder, decided as `responder_trust` is for an
+  envelope. A key that only the handover itself supplies is not trusted by that;
+- the handed checkpoint verifies under its public key and log id, its digest is `anchor` and its
+  time is `anchor_time`. An anchor's witness Receipts and a
 card statement (§13) travel beside it as beside any card.
 
 ### 19.5 What a verifier reports and shows
 
 - `card_form` includes §19.1.
+- `as_of` (§6) also requires, when the verifier holds the checkpoint `anchor` names, that
+  `anchor_time` is that checkpoint's time, for either form. A page shows `anchor_time` as the card's
+  time, and as the holder's statement where `as_of` is `NOT_CHECKED`.
 - A new property, `stores_signed`, only for `all_stores`: every entry's signature verifies under
   that entry's `key_id` over §19.3's bytes, which include the key that signed the card. It needs
   the card and its signer's key.
 - A new property, `stores_as_of`, only for `all_stores`: every entry's `anchor_time` is the time
   of the checkpoint `anchor` names, verified under the entry's `checkpoint_key` and `shelf_log_id`,
-  and lies within §19.2's hour of the card's `anchor_time`, which is the time of the answering
-  checkpoint handed over (§19.4). `NOT_CHECKED` without those checkpoints and the card's anchor time.
+  and lies within §19.2's hour of the card's `anchor_time`. `NOT_CHECKED` without those
+  checkpoints.
   A `FAIL` of either property means the card is not a standard card.
 - `as_of` (§6, §11.7) for an `all_stores` card: `anchor` is the checkpoint handed over (§19.4), and `since` and
   `coverage_start` are the latest of the answering store's own and the entries', each checked for
