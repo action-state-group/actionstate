@@ -22,6 +22,10 @@ from actionstate_deal.v1 import holder, naming as v1_name_rulings, sent
 from actionstate_deal import v1
 from actionstate_deal.check import StageError
 from actionstate_deal.v1.check import decode
+from actionstate_deal.v1.report import report_payload
+from actionstate_deal.v1.report_verify import REPORT_ACTION_ID
+from actionstate_deal.v1.report_bundle import ReportBundle
+from actionstate_deal.v1.report_verify import report_pair
 from actionstate_deal.v1.status_provider import StatusProvider
 from capsule_evidence_store.record import CITES, OBSERVED_EVENT, Entry, Link
 from capsule_evidence_store.shelf import Shelf
@@ -1017,3 +1021,74 @@ def test_split_push_reads_each_form():
     ]:
         with pytest.raises((StageError, ValueError), match=why):
             v1.split_push(bad)
+
+
+def test_report_states_a_replacement_from_the_shelf(tmp_path):
+    # actionstate#3809: from the host's replacement offers to the report, its
+    # book and the sealed bundle extension, on two shelves. The records are the
+    # transcript's offer and agreements, made again in a new deal.
+    c = case("status-provider-report")
+    at = [i for i, s in enumerate(c["steps"]) if s["op"] == "report"][1]
+    parties = replay(c, tmp_path, at)
+    buyer, seller = parties["buyer"], parties["seller"]
+    log, copy = c["steps"][at]["log"], dict(c["steps"][at]["in"])
+    offered, theirs, mine = c["steps"][2], c["steps"][3], c["steps"][4]
+    plain, plain_book = buyer.status.report_with_book(log, copy)
+    assert "replacement" not in plain and plain_book.replacement is None
+
+    def seal_book(p, record, book_log):
+        p.tick()
+        book = p.shelf.open(book_log)
+        rec = book.append(entry_of(record))
+        st = book._stored[rec.record_id]
+        return rec.record_id, sent.book_pair(jcs(st.capsule), st.envelope, st.header, jcs(record))
+
+    def propose(deal):
+        buyer.tick()
+        offer = json.loads(json.dumps(offered["record"]))
+        offer["x-deal-v1"]["deal_id"] = deal
+        offer["body"]["replaces"] = v1.ref_to(v1.verify_book(bytes.fromhex(mine["out"]["pair"])).digest)
+        got = buyer.shelf.seal_sent(entry_of(offer), dict(offered.get("members") or {}), deal + "/sent")
+        assert got.error is None
+        pair = sent.pair(got.capsule.capsule, got.capsule.envelope, got.capsule.payload)
+        return offer, sent.verify_sent(pair).digest, pair
+
+    def agree(source, offer, digest, seen, p, book_log):
+        record = json.loads(json.dumps(source["record"]))
+        record["x-deal-v1"]["deal_id"] = offer["x-deal-v1"]["deal_id"]
+        record["x-deal-v1"]["seen"] = seen
+        record["body"]["offer"] = v1.ref_to(digest)
+        for k in ("witnesses", "adjudicator", "forums"):
+            record["body"].pop(k, None)
+            if k in offer["body"]:
+                record["body"][k] = offer["body"][k]
+        return seal_book(p, record, book_log)
+
+    offer, digest, offer_pair = propose("deal-1111111111111111")
+    theirs_id, theirs_pair = agree(theirs, offer, digest, None, seller, "deal/" + "1" * 32)
+    _, mine_pair = agree(mine, offer, digest, theirs_id, buyer, "deal/" + "2" * 32)
+    agreed = {"offer": offer_pair, "replaced": None, "agreements": [theirs_pair, mine_pair]}
+    held = [(agreed, False)]
+    buyer.status.replacements = lambda _: held
+    report, book = buyer.status.report_with_book(log, copy)
+    member = report["replacement"]
+    assert (member["state"], member["offer"], member["by"]) == ("replaced", digest, "buyer")
+    buyer.tick()
+    got = buyer.shelf.seal_sent(Entry("deal_step", "producer_claim", payloads=(report_payload(report),)), {}, REPORT_ACTION_ID)
+    assert got.error is None
+    pair = report_pair(got.capsule.capsule, got.capsule.envelope, got.capsule.payload)
+    ext = ReportBundle(json.loads(got.capsule.capsule)["capsule_id"], book).json()
+    assert json.loads(ext)["book"]["replacement"]["offer"] == json.loads(offer_pair)
+    assert v1.verify_report_bundle(pair, ext).report["replacement"] == member
+
+    # A second offer for the same agreement: two open offers, or two agreed, count neither.
+    other, other_digest, other_pair = propose("deal-3333333333333333")
+    open_offer = {"offer": offer_pair, "replaced": None, "agreements": None}
+    held[:] = [(open_offer, False), ({"offer": other_pair, "replaced": None, "agreements": None}, False)]
+    report, book = buyer.status.report_with_book(log, copy)
+    assert "replacement" not in report and book.replacement is None
+    a, a_pair = agree(theirs, other, other_digest, None, seller, "deal/" + "3" * 32)
+    _, b_pair = agree(mine, other, other_digest, a, buyer, "deal/" + "4" * 32)
+    held[:] = [(agreed, False), ({"offer": other_pair, "replaced": None, "agreements": [a_pair, b_pair]}, False)]
+    report, book = buyer.status.report_with_book(log, copy)
+    assert "replacement" not in report and book.replacement is None
