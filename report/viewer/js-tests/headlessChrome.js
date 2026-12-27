@@ -79,6 +79,23 @@ function alive(pid) {
   }
 }
 
+// Chromium is spawned as the leader of its own process group: its helpers,
+// which outlive it for a moment and still write into the profile, go with it.
+// (A pid of 0 or 1 would mean our own group or everyone's.)
+function killGroup(pid) {
+  if (!(pid > 1)) return;
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch (err) {
+    if (err.code !== "ESRCH" && err.code !== "EPERM") throw err;
+  }
+}
+const groupGone = (pid) => !(pid > 1) || !alive(-pid);
+// Only while our child has not exited: afterwards its number may be another's.
+function killRun({ proc }) {
+  if (proc.exitCode === null && proc.signalCode === null) killGroup(proc.pid);
+}
+
 async function within(ms, done) {
   const deadline = Date.now() + ms;
   while (!done()) {
@@ -137,14 +154,13 @@ async function reclaim(profile, beforeRmdir) {
       // Signal only the process that names this very profile. ps joins the
       // arguments with spaces, so the flag the kit passes next is matched too.
       if ((command.trimEnd() + " ").includes("--user-data-dir=" + profile + " --no-first-run ")) {
-        try {
-          process.kill(pid, "SIGKILL");
-        } catch (err) {
-          if (err.code !== "ESRCH") return;
-        }
+        killGroup(pid);
         if (!(await within(EXIT_GRACE_MS, () => !alive(pid)))) return;
       }
     }
+    // Waited for, never signalled here: without its leader the group cannot
+    // be shown to be ours.
+    if (!(await within(EXIT_GRACE_MS, () => groupGone(pid)))) return;
     removeProfile(profile);
     return;
   }
@@ -178,13 +194,13 @@ async function stopAll() {
   stopping = true;
   await Promise.all(
     [...running].map(async (run) => {
-      run.proc.kill("SIGKILL");
+      killRun(run);
       // Awaited, not spun on: the exit event needs the event loop.
       let timer;
       const bound = new Promise((r) => (timer = setTimeout(r, EXIT_GRACE_MS, false)));
       const gone = await Promise.race([run.exited.then(() => true), bound]);
       clearTimeout(timer);
-      if (gone) removeProfile(run.profile);
+      if (gone && (await within(EXIT_GRACE_MS, () => groupGone(run.proc.pid)))) removeProfile(run.profile);
     })
   );
 }
@@ -201,7 +217,7 @@ async function onSignal(signal) {
 
 const onDisconnect = () => void stopAll();
 const onExit = () => {
-  for (const run of running) run.proc.kill("SIGKILL");
+  for (const run of running) killRun(run);
 };
 
 function track(run) {
@@ -270,6 +286,7 @@ async function launchOnce(chromePath) {
   try {
     proc = spawn("/bin/sh", ["-c", PUBLISH_PID, join(profile, PID_FILE), chromePath, ...args], {
       stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"],
+      detached: true,
     });
   } catch (err) {
     removeProfile(profile);
@@ -322,7 +339,8 @@ async function launchOnce(chromePath) {
     if (proc.exitCode === null && proc.signalCode === null) await exited;
     clearTimeout(term);
     clearTimeout(kill);
-    removeProfile(profile);
+    // A helper still there keeps its profile: a later sweep's.
+    if (await within(EXIT_GRACE_MS, () => groupGone(proc.pid))) removeProfile(profile);
     untrack(run);
   }
 
