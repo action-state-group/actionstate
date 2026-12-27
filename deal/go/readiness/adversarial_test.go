@@ -205,4 +205,15 @@ func TestAClaimOnASharingTermIsNoAttempt(t *testing.T) {
 	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
 	assert.NotEqual(t, Held, factsOf(agreement, rows, []entry{claim("share")}).Held["attempt_to_resolve"])
 	assert.Equal(t, Held, factsOf(agreement, rows, []entry{claim("ship")}).Held["attempt_to_resolve"])
+	dispute := sealed(xdealv1.RoleBuyer, "dispute", &xdealv1.DisputeBody{Kind: "dispute", Row: "share", ReachedBy: "email"})
+	dispute.received = true
+	answer := sealed(xdealv1.RoleSeller, "answer", &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Dispute: &xdealv1.Ref{Digest: "dispute"}}})
+	f := factsOf(agreement, rows, []entry{dispute, answer})
+	assert.NotEqual(t, Held, f.Held["attempt_to_resolve"])
+	assert.NotEqual(t, Held, f.Held["claim_answered"])
+	// A claim on both terms is still a claim on the goods.
+	both := claim("share")
+	body := both.rec.Body.(*xdealv1.StatementBody)
+	body.Statements = append(body.Statements, xdealv1.StatementItem{Row: "ship", Value: "not_met"})
+	assert.Equal(t, Held, factsOf(agreement, rows, []entry{both}).Held["attempt_to_resolve"])
 }
