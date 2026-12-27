@@ -1,7 +1,7 @@
 // The kit leaves no Chromium and no profile behind, however its process ends
 // (actionstate#3708). Each case runs under its own TMPDIR.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -26,10 +26,10 @@ beforeAll(async () => {
     const left = join(tmpdir(), name);
     try {
       await sweep(left);
-      if (!readdirSync(left).some((n) => n.startsWith("cv-kit-chrome-") && existsSync(join(left, n, "cv-kit-pid"))))
-        rmSync(left, { recursive: true, force: true });
+      // Only once empty: a profile still there may belong to a live starter.
+      rmdirSync(left);
     } catch {
-      // Another run got there first.
+      // Still holds a profile, or another run got there first.
     }
   }
 }, 60000);
