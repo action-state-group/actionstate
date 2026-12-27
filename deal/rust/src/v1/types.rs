@@ -194,6 +194,33 @@ pub struct Adjudicator {
     pub rules_url: String,
 }
 
+/// A file a record's author commits to and keeps (actionstate#3420). The
+/// kind is an open token.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CommittedFile {
+    pub kind: String,
+    pub commitment: String,
+}
+
+/// What the party that proposes a referee states about it (actionstate#668).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RefereeStatement {
+    pub operator: String,
+    pub ties: String,
+    pub fee_payer: String,
+    pub record_url: String,
+}
+
+/// One side's own ties to each referee.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OwnTies {
+    pub adjudicator: String,
+    pub backup_adjudicator: Null<String>,
+}
+
 /// A witness, named by its verified key id, with its URL only a hint.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -247,6 +274,15 @@ pub struct ProposeBody {
     /// The sharing term: who may ask for which records.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sharing: Option<Vec<SharingEntry>>,
+    #[serde(default, skip_serializing_if = "Null::is_absent")]
+    pub backup_adjudicator: Null<Adjudicator>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adjudicator_statement: Option<RefereeStatement>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backup_adjudicator_statement: Option<RefereeStatement>,
+    /// The files the author commits to (actionstate#3420).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<CommittedFile>>,
 }
 
 /// The author's own last sent message and the last one held from the other
@@ -330,6 +366,14 @@ pub struct AgreeBody {
     pub reason: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason_commitment: String,
+    #[serde(default, skip_serializing_if = "Null::is_absent")]
+    pub backup_adjudicator: Null<Adjudicator>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adjudicator_statement: Option<RefereeStatement>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backup_adjudicator_statement: Option<RefereeStatement>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_ties: Option<OwnTies>,
 }
 
 impl AgreeBody {
@@ -379,6 +423,9 @@ pub struct PerformBody {
     /// The tracking number, as the side that shipped states it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub tracking: String,
+    /// The files the author commits to (actionstate#3420).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<CommittedFile>>,
 }
 
 /// Whether `act` is a return act, whether it is the buyer's return (else
@@ -412,6 +459,9 @@ pub struct SettleBody {
     /// rail id; absent when the producer did not know (evidencebook#1185).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rail: Option<String>,
+    /// The files the author commits to (actionstate#3420).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<CommittedFile>>,
 }
 
 /// The arrived record a statement names: a cancellation, a ruling or a dispute
@@ -539,6 +589,11 @@ pub struct RulingBody {
     /// UTC to the second with `Z`); absent states none.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub challenge_by: String,
+    /// Read, with no rule of theirs yet (actionstate#668).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dispute: Option<Ref>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub stepped_in: String,
 }
 
 /// An ask record's body (§3.3).

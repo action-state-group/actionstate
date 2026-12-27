@@ -129,6 +129,22 @@ def against(r):
     return {"kind": "against", "check": check, "record": json.dumps(rec), "with": json.dumps(other), "held": held}
 
 
+def members(r, n):
+    """The vectors of the referee members and committed files (actionstate#668,
+    #3420), each as it is, then mutated."""
+    all_ = cases("referee/vectors.json")
+    picks = [(c, False) for c in all_] + [(r.choice(all_), True) for _ in range(n)]
+    for c, change in picks:
+        rec = copy.deepcopy(c["record"])
+        if change:
+            rec = mutate(r, rec)
+        if "with" in c:
+            yield {"kind": "against", "check": "agreement", "record": json.dumps(rec), "with": json.dumps(c["with"]),
+                   "held": ""}
+        else:
+            yield {"kind": "check", "record": json.dumps(rec)}
+
+
 def cases(name):
     return json.loads((VECTORS / name).read_text())["cases"]
 
@@ -169,7 +185,7 @@ def mutate_books(r, books):
 def requests(r, n):
     recs, status, report = fixtures(), cases("status/vectors.json"), cases("report/vectors.json")
     verify, bundles = verify_reports(), bundle_cases()
-    out = []
+    out = list(members(r, n // 10))
     for _ in range(n):
         kind = r.random()
         if kind < 0.1:

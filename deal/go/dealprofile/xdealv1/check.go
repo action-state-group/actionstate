@@ -465,6 +465,9 @@ func checkBody(r Record) error {
 		if err := checkForums(body.Adjudicator, body.Forums); err != nil {
 			return err
 		}
+		if err := checkReferees(body.Adjudicator, body.BackupAdjudicator, body.AdjudicatorStatement, body.BackupAdjudicatorStatement); err != nil {
+			return err
+		}
 		if body.Messages != nil && body.Conversation == "" {
 			return bad("an offer that names messages carries their conversation")
 		}
@@ -495,6 +498,12 @@ func checkBody(r Record) error {
 		}
 		if body.Kind == KindAgreement {
 			if err := checkForums(body.Adjudicator, body.Forums); err != nil {
+				return err
+			}
+			if err := checkReferees(body.Adjudicator, body.BackupAdjudicator, body.AdjudicatorStatement, body.BackupAdjudicatorStatement); err != nil {
+				return err
+			}
+			if err := checkOwnTies(body); err != nil {
 				return err
 			}
 			layer := body.CounterpartyLayer != nil && *body.CounterpartyLayer
@@ -647,6 +656,57 @@ func checkMessages(m *Messages) error {
 		return stageErr(StageRecord, "messages names at least one message")
 	}
 	return nil
+}
+
+// checkReferees refuses referee members that do not fit each other
+// (PROFILE.md, actionstate#668): a backup goes with a referee under another
+// key, each statement with the referee it is about, and a record that carries
+// any of them states one about the referee.
+func checkReferees(adj, backup Null[Adjudicator], st, backupSt *RefereeStatement) error {
+	bad := func(msg string) error { return stageErr(StageRecord, "%s", msg) }
+	named := !adj.IsNull() && adj.Present
+	hasBackup := !backup.IsNull() && backup.Present
+	switch {
+	case hasBackup && !named:
+		return bad("a backup adjudicator is named only beside an adjudicator")
+	case hasBackup && backup.V.KeyID == adj.V.KeyID:
+		return bad("the backup adjudicator's key differs from the adjudicator's")
+	case hasBackup != (backupSt != nil):
+		return bad("backup_adjudicator_statement is present exactly when a backup adjudicator is named")
+	case (backup.Present || backupSt != nil) && st == nil:
+		return bad("a record with referee members carries adjudicator_statement")
+	case st != nil && !named:
+		return bad("adjudicator_statement is about an adjudicator: none is named")
+	}
+	return nil
+}
+
+// checkOwnTies holds an agreement's own_ties to its referee members.
+func checkOwnTies(ag *AgreeBody) error {
+	bad := func(msg string) error { return stageErr(StageRecord, "%s", msg) }
+	switch {
+	case (ag.OwnTies != nil) != (ag.AdjudicatorStatement != nil):
+		return bad("an agreement carries own_ties exactly when it carries adjudicator_statement")
+	case ag.OwnTies != nil && ag.OwnTies.BackupAdjudicator.IsNull() != (ag.BackupAdjudicatorStatement == nil):
+		return bad("own_ties.backup_adjudicator is null exactly when no backup adjudicator is named")
+	}
+	return nil
+}
+
+// sameReferees is whether an agreement's referee members are the offer's; an
+// absent backup is a null one.
+func sameReferees(ag *AgreeBody, of *ProposeBody) bool {
+	return sameAdjudicator(ag.Adjudicator, of.Adjudicator) &&
+		equalPtr(ag.BackupAdjudicator.V, of.BackupAdjudicator.V) &&
+		equalPtr(ag.AdjudicatorStatement, of.AdjudicatorStatement) &&
+		equalPtr(ag.BackupAdjudicatorStatement, of.BackupAdjudicatorStatement)
+}
+
+func equalPtr[T comparable](a, b *T) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return *a == *b
 }
 
 // checkForums refuses a recourse clause that does not fit its adjudicator:
@@ -828,6 +888,9 @@ func CheckAgreement(agreement, offer Record, heldAcceptorAgreement string) error
 	}
 	if !sameAdjudicator(ag.Adjudicator, of.Adjudicator) {
 		return bad("the agreement's adjudicator is not the offer's")
+	}
+	if !sameReferees(&ag, &of) {
+		return bad("the agreement's backup adjudicator and referee statements are not the offer's")
 	}
 	if !slices.Equal(sortedCopy(ag.Forums), sortedCopy(of.Forums)) {
 		return bad("the agreement's forums are not the offer's")

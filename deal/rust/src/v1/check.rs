@@ -522,6 +522,12 @@ fn check_body(r: &Record) -> Result<(), Error> {
         Body::Propose(body) => {
             check_witnesses(&body.witnesses)?;
             check_forums(&body.adjudicator, &body.forums)?;
+            check_referees(
+                &body.adjudicator,
+                &body.backup_adjudicator,
+                &body.adjudicator_statement,
+                &body.backup_adjudicator_statement,
+            )?;
             if body.messages.is_some() && body.conversation.is_empty() {
                 return Err(stage_err(
                     STAGE_RECORD,
@@ -541,6 +547,13 @@ fn check_body(r: &Record) -> Result<(), Error> {
             check_witnesses(body.witness_list())?;
             if body.kind == KIND_AGREEMENT {
                 check_forums(&body.adjudicator, body.forum_list())?;
+                check_referees(
+                    &body.adjudicator,
+                    &body.backup_adjudicator,
+                    &body.adjudicator_statement,
+                    &body.backup_adjudicator_statement,
+                )?;
+                check_own_ties(body)?;
                 let layer = body.layer();
                 if !layer && (!r.block.seen.is_null() || !body.counterparty_key.is_null()) {
                     return Err(bad("an agreement with a counterparty that runs no layer has seen null and counterparty_key null".into()));
@@ -698,6 +711,53 @@ fn check_forums(adj: &Null<Adjudicator>, forums: &[String]) -> Result<(), Error>
         ));
     }
     Ok(())
+}
+
+/// Go `checkReferees` (actionstate#668).
+fn check_referees(
+    adj: &Null<Adjudicator>,
+    backup: &Null<Adjudicator>,
+    st: &Option<RefereeStatement>,
+    backup_st: &Option<RefereeStatement>,
+) -> Result<(), Error> {
+    let named = adj.value();
+    let why = match backup.value() {
+        Some(_) if named.is_none() => "a backup adjudicator is named only beside an adjudicator",
+        Some(b) if named.is_some_and(|a| a.key_id == b.key_id) => {
+            "the backup adjudicator's key differs from the adjudicator's"
+        }
+        b if b.is_some() != backup_st.is_some() => {
+            "backup_adjudicator_statement is present exactly when a backup adjudicator is named"
+        }
+        _ if (backup.is_present() || backup_st.is_some()) && st.is_none() => {
+            "a record with referee members carries adjudicator_statement"
+        }
+        _ if st.is_some() && named.is_none() => {
+            "adjudicator_statement is about an adjudicator: none is named"
+        }
+        _ => return Ok(()),
+    };
+    Err(bad(why.into()))
+}
+
+fn check_own_ties(ag: &AgreeBody) -> Result<(), Error> {
+    if ag.own_ties.is_some() != ag.adjudicator_statement.is_some() {
+        return Err(bad(
+            "an agreement carries own_ties exactly when it carries adjudicator_statement".into(),
+        ));
+    }
+    match &ag.own_ties {
+        Some(own)
+            if own.backup_adjudicator.value().is_none()
+                != ag.backup_adjudicator_statement.is_none() =>
+        {
+            Err(bad(
+                "own_ties.backup_adjudicator is null exactly when no backup adjudicator is named"
+                    .into(),
+            ))
+        }
+        _ => Ok(()),
+    }
 }
 
 fn check_witnesses(ws: &[Witness]) -> Result<(), Error> {
@@ -1109,6 +1169,14 @@ pub fn check_agreement(
             "the agreement's adjudicator is not the offer's".into(),
         ));
     }
+    if ag.backup_adjudicator.value() != of.backup_adjudicator.value()
+        || ag.adjudicator_statement != of.adjudicator_statement
+        || ag.backup_adjudicator_statement != of.backup_adjudicator_statement
+    {
+        return Err(bad_ag(
+            "the agreement's backup adjudicator and referee statements are not the offer's".into(),
+        ));
+    }
     if sorted(ag.forum_list()) != sorted(&of.forums) {
         return Err(bad_ag("the agreement's forums are not the offer's".into()));
     }
@@ -1236,4 +1304,37 @@ fn check_v0_body(v0: &Value, def: &'static str) -> Result<(), Error> {
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod member_vectors {
+    use super::*;
+
+    /// The referee members and committed files (actionstate#668, #3420), on
+    /// the vectors the Go readers write.
+    #[test]
+    fn takes_the_referee_members_and_files() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../testdata/deal-v1/referee/vectors.json"
+        );
+        let set: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in set["cases"].as_array().unwrap() {
+            let record = c["record"].to_string();
+            let got = match c.get("with") {
+                None => check(record.as_bytes()),
+                Some(offer) => {
+                    let agreement = crate::v1::record::decode(record.as_bytes()).unwrap();
+                    let offer = crate::v1::record::decode(offer.to_string().as_bytes()).unwrap();
+                    check_agreement(&agreement, &offer, "")
+                }
+            };
+            let stage = match got {
+                Ok(()) => "ok".to_string(),
+                Err(Error::Stage(e)) => e.stage.to_string(),
+                Err(e) => e.to_string(),
+            };
+            assert_eq!(c["want"].as_str().unwrap(), stage, "{}", c["name"]);
+        }
+    }
 }

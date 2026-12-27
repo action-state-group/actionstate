@@ -856,6 +856,80 @@
         }
       }
     },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "commitment"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/token"
+          },
+          "commitment": {
+            "$ref": "#/$defs/hex64"
+          }
+        }
+      }
+    },
+    "referee_statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operator",
+        "ties",
+        "fee_payer",
+        "record_url"
+      ],
+      "properties": {
+        "operator": {
+          "$ref": "#/$defs/statement_text"
+        },
+        "ties": {
+          "$ref": "#/$defs/statement_text"
+        },
+        "fee_payer": {
+          "$ref": "#/$defs/statement_text"
+        },
+        "record_url": {
+          "$ref": "#/$defs/statement_text"
+        }
+      }
+    },
+    "statement_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "own_ties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adjudicator",
+        "backup_adjudicator"
+      ],
+      "properties": {
+        "adjudicator": {
+          "$ref": "#/$defs/statement_text"
+        },
+        "backup_adjudicator": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/statement_text"
+            }
+          ]
+        }
+      }
+    },
     "adjudicator": {
       "oneOf": [
         {
@@ -1107,6 +1181,9 @@
         "witnesses"
       ],
       "properties": {
+        "files": {
+          "$ref": "#/$defs/files"
+        },
         "role": {
           "$ref": "#/$defs/role"
         },
@@ -1145,6 +1222,15 @@
         },
         "adjudicator": {
           "$ref": "#/$defs/adjudicator"
+        },
+        "backup_adjudicator": {
+          "$ref": "#/$defs/adjudicator"
+        },
+        "adjudicator_statement": {
+          "$ref": "#/$defs/referee_statement"
+        },
+        "backup_adjudicator_statement": {
+          "$ref": "#/$defs/referee_statement"
         },
         "witnesses": {
           "$ref": "#/$defs/witnesses"
@@ -1237,6 +1323,18 @@
             "adjudicator": {
               "$ref": "#/$defs/adjudicator"
             },
+            "backup_adjudicator": {
+              "$ref": "#/$defs/adjudicator"
+            },
+            "adjudicator_statement": {
+              "$ref": "#/$defs/referee_statement"
+            },
+            "backup_adjudicator_statement": {
+              "$ref": "#/$defs/referee_statement"
+            },
+            "own_ties": {
+              "$ref": "#/$defs/own_ties"
+            },
             "counterparty_layer": {
               "type": "boolean"
             },
@@ -1326,6 +1424,9 @@
         "statements"
       ],
       "properties": {
+        "files": {
+          "$ref": "#/$defs/files"
+        },
         "act": {
           "$ref": "#/$defs/token"
         },
@@ -1387,6 +1488,9 @@
         "statements"
       ],
       "properties": {
+        "files": {
+          "$ref": "#/$defs/files"
+        },
         "leg": {
           "enum": [
             "payer",
@@ -2043,6 +2147,15 @@
         },
         "rules_digest": {
           "$ref": "#/$defs/hex64"
+        },
+        "dispute": {
+          "$ref": "#/$defs/digest_ref"
+        },
+        "stepped_in": {
+          "enum": [
+            "refusal",
+            "deadline"
+          ]
         },
         "final": {
           "type": "boolean"

@@ -479,6 +479,45 @@ def _check_deal_id(r: Record, place: str) -> None:
         raise _err(STAGE_RECORD, f"a {t} record carries no deal_id: it predates or spans deals")
 
 
+_REFEREE_MEMBERS = ("backup_adjudicator", "adjudicator_statement", "backup_adjudicator_statement")
+
+
+def _given(v: Any) -> Any:
+    """A member's value, an absent one read as null."""
+    return None if v is ABSENT else v
+
+
+def _check_referees(body: Any) -> None:
+    """Go ``checkReferees`` (actionstate#668)."""
+    adj = _given(body.get("adjudicator", ABSENT))
+    raw_backup = body.get("backup_adjudicator", ABSENT)
+    backup = _given(raw_backup)
+    st = _given(body.get("adjudicator_statement", ABSENT))
+    backup_st = _given(body.get("backup_adjudicator_statement", ABSENT))
+    if backup is not None and adj is None:
+        why = "a backup adjudicator is named only beside an adjudicator"
+    elif backup is not None and backup["key_id"] == adj["key_id"]:
+        why = "the backup adjudicator's key differs from the adjudicator's"
+    elif (backup is not None) != (backup_st is not None):
+        why = "backup_adjudicator_statement is present exactly when a backup adjudicator is named"
+    elif (raw_backup is not ABSENT or backup_st is not None) and st is None:
+        why = "a record with referee members carries adjudicator_statement"
+    elif st is not None and adj is None:
+        why = "adjudicator_statement is about an adjudicator: none is named"
+    else:
+        return
+    raise _err(STAGE_RECORD, why)
+
+
+def _check_own_ties(body: Any) -> None:
+    own = _given(body.get("own_ties", ABSENT))
+    if (own is not None) != (_given(body.get("adjudicator_statement", ABSENT)) is not None):
+        raise _err(STAGE_RECORD, "an agreement carries own_ties exactly when it carries adjudicator_statement")
+    if own is not None and (own["backup_adjudicator"] is None) != (
+            _given(body.get("backup_adjudicator_statement", ABSENT)) is None):
+        raise _err(STAGE_RECORD, "own_ties.backup_adjudicator is null exactly when no backup adjudicator is named")
+
+
 def _check_messages(m: Any) -> None:
     if m is not None and m["sent"] is None and m["seen"] is None:
         raise _err(STAGE_RECORD, "messages names at least one message")
@@ -489,6 +528,7 @@ def _check_body(r: Record) -> None:
     if t == TYPE_PROPOSE:
         _check_witnesses(body["witnesses"])
         _check_forums(body["adjudicator"], body["forums"])
+        _check_referees(body)
         if body["messages"] is not None and body["conversation"] == "":
             raise _err(STAGE_RECORD, "an offer that names messages carries their conversation")
         _check_messages(body["messages"])
@@ -501,6 +541,8 @@ def _check_body(r: Record) -> None:
         _check_witnesses(body["witnesses"])
         if body["kind"] == KIND_AGREEMENT:
             _check_forums(body["adjudicator"], body["forums"])
+            _check_referees(body)
+            _check_own_ties(body)
             layer = body["counterparty_layer"] is True
             seen_null = r.block["seen"] is None
             key_null = body["counterparty_key"] is None
@@ -878,6 +920,8 @@ def check_agreement(agreement: Any, offer: Any, held_acceptor_agreement: str) ->
         raise _err(STAGE_AGREEMENT, "the agreement's witnesses are not the offer's")
     if not _same_adjudicator(ag["adjudicator"], of["adjudicator"]):
         raise _err(STAGE_AGREEMENT, "the agreement's adjudicator is not the offer's")
+    if any(_given(ag.get(k, ABSENT)) != _given(of.get(k, ABSENT)) for k in _REFEREE_MEMBERS):
+        raise _err(STAGE_AGREEMENT, "the agreement's backup adjudicator and referee statements are not the offer's")
     if sorted(ag["forums"] or ()) != sorted(of["forums"] or ()):
         raise _err(STAGE_AGREEMENT, "the agreement's forums are not the offer's")
     if ag["side"] == SIDE_OFFERER:
