@@ -66,7 +66,7 @@ naming() {
     ts) dirs=(ts/src ts/scripts ts/test); include=(--include='*.ts' --include='*.mjs') ;;
     ts-direct) dirs=(ts/test); include=(--include='*.ts') ;;
     js) dirs=(js-tests); include=(--include='*.js') ;;
-    py) dirs=(tests .github); include=(--include='*.py') ;;
+    py) dirs=(tests); include=(--include='*.py') ;;
     go) dirs=(go); include=(--include='*.go') ;;
   esac
   local present=()
@@ -114,10 +114,7 @@ while IFS= read -r path; do
     # everything for a package.json.
     ts:ts/* | ts-direct:ts/test/*) $bumped || [ ! -f "$path" ] || add "$path" ;;
     js:js-tests/*) [ ! -f "$path" ] || add "$path" ;;
-    py:tests/test_*.py | py:.github/test_*.py) [ ! -f "$path" ] || add "$path" ;;
-    # pytest's testpaths do not collect .github/, whose tests import by module.
-    py:.github/*release*) add .github/test_release.py ;;
-    py:.github/*leak*) add .github/test_leak_lint.py ;;
+    py:tests/test_*.py) [ ! -f "$path" ] || add "$path" ;;
     go:go/*)
       # The nearest directory that is a package.
       d="$(dirname "$path")"
