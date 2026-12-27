@@ -1,12 +1,18 @@
 package xdealv1
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -93,4 +99,305 @@ func TestDisclosureYesIsInert(t *testing.T) {
 	r := Record{Block: Block{RecordType: TypeDisclosureYes}, Body: &DisclosureYesBody{}}
 	assert.False(t, ChangesDetails(r))
 	assert.Equal(t, PlacementJournal, PlacementOf(r))
+}
+
+// disputeCase is a buyer's dispute copy for the card issuer (actionstate#3542):
+// the report, the extension and the bundle, built as a writer would, with the
+// yes sealed in the buyer's journal. edit changes them before the yes is
+// sealed, so each case is a copy the yes names and only the edited rule fails.
+type disputeCase struct {
+	report  Report
+	book    ReportBook
+	include []string
+	yes     map[string]any
+	exts    map[string]json.RawMessage
+}
+
+func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]any)) []byte {
+	t.Helper()
+	ctx := context.Background()
+	d := newBundleDeal(t)
+	r, book, err := d.buyer.status.ReportWithBook(ctx, d.buyerLog, copyAt(d.at, dealprofile.AudienceKeep))
+	require.NoError(t, err)
+	agreement, err := VerifyBook(book.Agreement)
+	require.NoError(t, err)
+	offer, err := VerifySent(book.Offer, nil)
+	require.NoError(t, err)
+
+	r.Audience = dealprofile.AudienceDispute
+	for i := range r.Rows {
+		r.Rows[i].ReliedOn = []ReportSource{}
+	}
+	book.ReliedOn = map[string]json.RawMessage{}
+	pack := disputePack(t)
+	r.Readiness = &ReportReadiness{Pack: pack, Edition: disputeEdition, Reason: "13.1", Side: "cardholder", Rows: []ReadinessRow{
+		{ID: "r13_1_cardholder_item_not_received", Verdict: "not_evaluable"},
+		{ID: "r13_1_cardholder_expected_date_or_address", Verdict: "met", Disclosed: true, Records: []string{offer.Digest}},
+		{ID: "r13_1_cardholder_purchase_description", Verdict: "met", Disclosed: true, Records: []string{agreement.Digest, offer.Digest}},
+		{ID: "r13_1_cardholder_attempt_to_resolve", Verdict: "not_met"},
+	}}
+	c := &disputeCase{report: r, book: book, include: []string{agreement.RecordID}, yes: map[string]any{
+		"agreement":       map[string]any{"type": RecordRef, "digest_alg": DigestAlg, "digest": agreement.Digest},
+		"reader":          map[string]any{"name": "Card issuer", "key": strings.Repeat("1", 64)},
+		"not_other_party": true, "reason": "13.1", "side": "cardholder", "pack": pack, "rulebook_edition": disputeEdition,
+		"checkpoints": []any{r.DealCheckpoint},
+		"manifest":    []any{map[string]any{"digest": agreement.Digest}, map[string]any{"digest": offer.Digest}},
+	}}
+	if edit != nil {
+		edit(c)
+	}
+
+	payload, err := ReportPayload(c.report)
+	require.NoError(t, err)
+	pair := sealReport(t, "buyer", payload, "")
+	var carried map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(pair, &carried))
+	var sealed struct {
+		ID string `json:"capsule_id"`
+	}
+	require.NoError(t, json.Unmarshal(carried["record"], &sealed))
+	reportExt := extJSON(t, map[string]json.RawMessage{"record": carried["record"], "agent_input": carried["agent_input"]})
+
+	log, err := d.buyer.shelf.Open(ctx, d.buyerLog)
+	require.NoError(t, err)
+	cps, err := log.Checkpoints(ctx)
+	require.NoError(t, err)
+	var at *evidencebook.Checkpoint
+	for i := range cps {
+		if cps[i].Root == c.report.DealCheckpoint.Root {
+			at = &cps[i]
+		}
+	}
+	require.NotNil(t, at)
+	b, err := log.Bundle(ctx, evidencebook.BundleRequest{
+		Root: c.include[len(c.include)-1], Include: c.include, At: at, DisclosureRecordedElsewhere: true,
+		Extensions: map[string]json.RawMessage{
+			Profile: extJSON(t, ReportBundle{SealedReport: sealed.ID, Book: c.book}), dealprofile.ReportExtension: reportExt,
+		},
+	})
+	require.NoError(t, err)
+	doc, err := decodeJSON(b.JSON)
+	require.NoError(t, err)
+	top := doc.(map[string]any)
+
+	// The yes names the copy without it; it is sealed in the journal and
+	// added with its proof.
+	proposed, err := canonical.JCS(top)
+	require.NoError(t, err)
+	sum := sha256.Sum256(proposed)
+	if _, ok := c.yes["copy_digest"]; !ok {
+		c.yes["copy_digest"] = hex.EncodeToString(sum[:])
+	}
+	record := extJSON(t, map[string]any{"x-deal-v1": map[string]any{"profile": Profile, "canonicalization": "jcs",
+		"deal_id": c.report.DealID, "record_type": TypeDisclosureYes, "at": d.at}, "body": c.yes})
+	top["extensions"].(map[string]any)[Profile].(map[string]any)["book"].(map[string]any)["disclosure"] = journalLine(t, d.buyer, record)
+	if after != nil {
+		after(top)
+	}
+	out, err := json.Marshal(top)
+	require.NoError(t, err)
+	return out
+}
+
+// journalLine seals record in the party's journal and gives it with its
+// header, Capsule and inclusion under the journal's checkpoint.
+func journalLine(t *testing.T, p *party, record []byte) ReportDisclosure {
+	t.Helper()
+	ctx := context.Background()
+	require.NoError(t, Check(record), "the yes record")
+	var r Record
+	r, err := Decode(record)
+	require.NoError(t, err)
+	logID := "journal/" + p.name
+	id, _ := p.seal(logID, r)
+	p.stamp(id)
+	log, err := p.shelf.Open(ctx, logID)
+	require.NoError(t, err)
+	cps, err := log.Checkpoints(ctx)
+	require.NoError(t, err)
+	require.NotEmpty(t, cps)
+	at := cps[len(cps)-1]
+	b, err := log.Bundle(ctx, evidencebook.BundleRequest{Root: id, Include: []string{id}, At: &at, DisclosureRecordedElsewhere: true})
+	require.NoError(t, err)
+	var doc struct {
+		Records     []json.RawMessage `json:"records"`
+		Disclosures map[string]struct {
+			Header json.RawMessage `json:"agent_input"`
+		} `json:"disclosures"`
+		Certificate struct {
+			Memberships map[string]struct {
+				Proof WordsInclusion `json:"inclusion_proof"`
+			} `json:"memberships"`
+		} `json:"completeness_certificate"`
+	}
+	require.NoError(t, json.Unmarshal(b.JSON, &doc))
+	out := ReportDisclosure{Checkpoint: extJSON(t, at), Record: record, Header: doc.Disclosures[id].Header, Inclusion: doc.Certificate.Memberships[id].Proof}
+	out.RecordID, err = Digest(record)
+	require.NoError(t, err)
+	for _, capsule := range doc.Records {
+		if strings.Contains(string(capsule), `"capsule_id":"`+id+`"`) {
+			var m map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(capsule, &m))
+			for name := range canonical.LocalOnlyFields {
+				delete(m, name)
+			}
+			out.Capsule = extJSON(t, m)
+		}
+	}
+	return out
+}
+
+const disputeEdition = "Visa Core Rules and Visa Product and Service Rules, 24 October 2026"
+
+func disputeDefinition(t *testing.T) []byte {
+	t.Helper()
+	raw, err := os.ReadFile("../../readiness/pack.json")
+	require.NoError(t, err)
+	return raw
+}
+
+func disputePack(t *testing.T) DisputePack {
+	t.Helper()
+	var p struct {
+		Ref    string `json:"contract_ref"`
+		Digest string `json:"definition_digest"`
+	}
+	require.NoError(t, json.Unmarshal(disputeDefinition(t), &p))
+	id, version, _ := strings.Cut(p.Ref, "@")
+	return DisputePack{ID: id, Version: version, DefinitionDigest: p.Digest}
+}
+
+// The card issuer opens the buyer's dispute file and reads what the buyer
+// disclosed.
+func TestDisputeCopyIsReadByItsReader(t *testing.T) {
+	file := disputeCopy(t, nil, nil)
+	got, err := VerifyDisputeCopy(file, disputeDefinition(t))
+	require.NoError(t, err)
+	assert.Equal(t, RowSetMatched, got.RowSet)
+	assert.Equal(t, "Card issuer", got.Yes.Reader.Name)
+	rows := got.Report.Report.Readiness.Rows
+	require.Len(t, rows, 4)
+	assert.True(t, rows[1].Disclosed)
+	assert.Len(t, got.Yes.Manifest, 2)
+
+	got, err = VerifyDisputeCopy(file, nil)
+	require.NoError(t, err)
+	assert.Equal(t, RowSetNotEvaluable, got.RowSet)
+}
+
+const disputeVectors = "../../../../testdata/deal-v1/dispute-copy/copies.json"
+
+// Every refusal is a copy the yes names, unless the case changes the file
+// after the yes: only the broken rule fails. The copies are written to
+// testdata/deal-v1/dispute-copy/copies.json (EB_WRITE_DEAL_V1_VECTORS=1),
+// which the Rust and Python ports replay; without it each is built anew and
+// judged the same.
+func TestDisputeCopyRefusals(t *testing.T) {
+	section := func(top map[string]any) map[string]any {
+		return top["extensions"].(map[string]any)[Profile].(map[string]any)["book"].(map[string]any)
+	}
+	row := func(c *disputeCase, i int) *ReadinessRow { return &c.report.Readiness.Rows[i] }
+	agreementAlone := func(c *disputeCase) {
+		c.yes["manifest"] = c.yes["manifest"].([]any)[:1]
+	}
+	otherKey := func(c *disputeCase) {
+		read, err := VerifyBook(c.book.Agreement)
+		require.NoError(t, err)
+		ag, _ := asAgree(read.Record.Body)
+		c.yes["reader"] = map[string]any{"key": *ag.CounterpartyKey.V}
+	}
+	cases := []struct {
+		name  string
+		edit  func(*disputeCase)
+		after func(map[string]any)
+		want  string
+	}{
+		{name: "the card issuer reads it"},
+		{name: "the reader is the other party's key", edit: otherKey, want: "is the other party"},
+		{name: "a member added after the yes", after: func(top map[string]any) { top["root"] = strings.Repeat("0", 64) }, want: "copy_digest"},
+		{name: "a disclosure removed after the yes", after: func(top map[string]any) { top["disclosures"] = map[string]any{} }, want: "copy_digest"},
+		{name: "a yes to another file", edit: func(c *disputeCase) { c.yes["copy_digest"] = strings.Repeat("2", 64) }, want: "copy_digest"},
+		{name: "no yes", after: func(top map[string]any) { delete(section(top), "disclosure") }, want: "carries book.disclosure"},
+		{name: "another yes of the reader", after: func(top map[string]any) {
+			d := section(top)["disclosure"].(ReportDisclosure)
+			d.Record = []byte(strings.Replace(string(d.Record), "Card issuer", "Card issuer 2", 1))
+			section(top)["disclosure"] = d
+		}, want: "record_id"},
+		{name: "a record the yes does not name", edit: agreementAlone, want: "does not name"},
+		{name: "a record named and not carried", edit: func(c *disputeCase) {
+			c.yes["manifest"] = append(c.yes["manifest"].([]any), map[string]any{"digest": strings.Repeat("3", 64)})
+		}, want: "does not carry"},
+		{name: "a record no row uses", edit: func(c *disputeCase) {
+			*row(c, 1) = ReadinessRow{ID: row(c, 1).ID, Verdict: "not_evaluable"}
+			*row(c, 2) = ReadinessRow{ID: row(c, 2).ID, Verdict: "not_evaluable"}
+		}, want: "evidence for no row"},
+		{name: "bytes on a record that has none", edit: func(c *disputeCase) {
+			c.yes["manifest"].([]any)[0].(map[string]any)["content"] = false
+		}, want: "bytes"},
+		{name: "another reason than the yes", edit: func(c *disputeCase) { c.report.Readiness.Reason = "13.3" }, want: "not the yes's"},
+		{name: "a row twice", edit: func(c *disputeCase) { row(c, 3).ID = row(c, 0).ID }, want: "twice"},
+		{name: "a row missing", edit: func(c *disputeCase) {
+			c.report.Readiness.Rows = c.report.Readiness.Rows[1:]
+		}, want: "the definition's"},
+		{name: "a row of another reason", edit: func(c *disputeCase) { row(c, 0).ID = "r13_3_cardholder_other" }, want: "the definition's"},
+		{name: "a verdict of its own", edit: func(c *disputeCase) { row(c, 3).Verdict = "missing" }, want: "verdict"},
+		{name: "records on a row not disclosed", edit: func(c *disputeCase) { row(c, 0).Records = []string{} }, want: "not disclosed"},
+		{name: "a disclosed row with no record", edit: func(c *disputeCase) { row(c, 0).Disclosed = true }, want: "1 to 64"},
+		{name: "a checkpoint the yes does not name", edit: func(c *disputeCase) {
+			c.yes["checkpoints"] = []any{map[string]any{"log_id": "deal/other", "mmr_size": 1, "root": strings.Repeat("4", 64)}}
+		}, want: "checkpoint the yes does not name"},
+		{name: "a dispute report with no readiness", edit: func(c *disputeCase) { c.report.Readiness = nil }, want: "readiness"},
+		{name: "another extension", after: func(top map[string]any) {
+			top["extensions"].(map[string]any)["x-notes/v0"] = map[string]any{}
+		}, want: "extension"},
+	}
+	type vcase struct {
+		Name   string          `json:"name"`
+		Bundle json.RawMessage `json:"bundle"`
+		Want   string          `json:"want,omitempty"`
+	}
+	var written []vcase
+	for _, c := range cases {
+		file := disputeCopy(t, c.edit, c.after)
+		written = append(written, vcase{c.name, file, c.want})
+		_, err := VerifyDisputeCopy(file, disputeDefinition(t))
+		if c.want == "" {
+			assert.NoError(t, err, c.name)
+		} else {
+			assert.ErrorContains(t, err, c.want, c.name)
+		}
+	}
+
+	// A copy's extension alone never verifies, and no other reader takes the
+	// audience.
+	var raw struct {
+		Extensions map[string]json.RawMessage `json:"extensions"`
+	}
+	require.NoError(t, json.Unmarshal(written[0].Bundle, &raw))
+	_, err := VerifyReportBundle(raw.Extensions[dealprofile.ReportExtension], raw.Extensions[Profile])
+	assert.ErrorContains(t, err, "VerifyDisputeCopy")
+
+	// Another definition than the yes's is refused.
+	_, err = VerifyDisputeCopy(written[0].Bundle, []byte(strings.Replace(string(disputeDefinition(t)), "You say what did not arrive", "You say nothing", 1)))
+	assert.ErrorContains(t, err, "definition_digest")
+
+	if os.Getenv("EB_WRITE_DEAL_V1_VECTORS") == "1" {
+		out, err := json.Marshal(written)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(disputeVectors, append(out, '\n'), 0o644))
+	}
+	held, err := os.ReadFile(disputeVectors)
+	require.NoError(t, err)
+	var replay []vcase
+	require.NoError(t, json.Unmarshal(held, &replay))
+	require.Len(t, replay, len(cases))
+	for i, c := range replay {
+		require.Equal(t, cases[i].name, c.Name, "rewrite with EB_WRITE_DEAL_V1_VECTORS=1")
+		_, err := VerifyDisputeCopy(c.Bundle, disputeDefinition(t))
+		if c.Want == "" {
+			assert.NoError(t, err, c.Name)
+		} else {
+			assert.ErrorContains(t, err, c.Want, c.Name)
+		}
+	}
 }

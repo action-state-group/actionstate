@@ -113,6 +113,9 @@ const (
 	// AudienceAudit is an x-deal-v1 copy for an outside reader who is not a
 	// party (evidencebook#1058): no personal detail, no witness evidence.
 	AudienceAudit = "audit"
+	// AudienceDispute is an x-deal-v1 copy for one named decider, under the
+	// holder's recorded yes (actionstate#3542).
+	AudienceDispute = "dispute"
 )
 
 // The evidence record header a step or report carries on a book.

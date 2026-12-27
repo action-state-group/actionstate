@@ -175,6 +175,8 @@ type Report struct {
 	RestsOn    ReportRestsOn      `json:"rests_on"`
 	StatusFact *ReportFact        `json:"status_fact"`
 	Text       map[string]any     `json:"report"`
+	// Readiness is a dispute copy's rows, on that audience alone.
+	Readiness *ReportReadiness `json:"readiness,omitempty"`
 }
 
 // ReportRestsOn is what the whole report rests on (design §9). Counterparty

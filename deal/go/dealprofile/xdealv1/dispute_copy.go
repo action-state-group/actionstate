@@ -4,6 +4,20 @@ package xdealv1
 // for one named decider, under the person's recorded yes. Nothing writes
 // one yet; these are what a reader reads.
 
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+)
+
 // TypeDisclosureYes is the journal record of the yes. It is inert for act
 // authorization and travels only as book.disclosure of the copy it
 // authorizes.
@@ -74,4 +88,362 @@ func checkDisclosureYes(r Record, b *DisclosureYesBody, size int) error {
 		seen[m.Digest] = true
 	}
 	return nil
+}
+
+// ReportDisclosure is book.disclosure: the yes record, the journal record
+// that commits to it and its inclusion under a journal checkpoint.
+type ReportDisclosure struct {
+	Checkpoint json.RawMessage `json:"checkpoint"`
+	RecordID   string          `json:"record_id"`
+	Record     json.RawMessage `json:"record"`
+	Header     json.RawMessage `json:"header"`
+	Capsule    json.RawMessage `json:"capsule"`
+	Inclusion  WordsInclusion  `json:"inclusion"`
+}
+
+// ReportReadiness is a dispute report's rows, apart from the agreement's
+// status rows.
+type ReportReadiness struct {
+	Pack    DisputePack    `json:"pack"`
+	Edition string         `json:"rulebook_edition"`
+	Reason  string         `json:"reason"`
+	Side    string         `json:"side"`
+	Rows    []ReadinessRow `json:"rows"`
+}
+
+// ReadinessRow is one dispute row: the holder's verdict, and the records
+// that are evidence for it when the copy discloses them.
+type ReadinessRow struct {
+	ID        string   `json:"id"`
+	Verdict   string   `json:"verdict"`
+	Disclosed bool     `json:"disclosed"`
+	Records   []string `json:"records,omitzero"`
+}
+
+// What a reader found about a dispute copy's row set.
+const (
+	// RowSetMatched: the rows are the definition's for the reason and side.
+	RowSetMatched = "matched"
+	// RowSetNotEvaluable: the reader holds no definition.
+	RowSetNotEvaluable = "not_evaluable"
+)
+
+// DisputeRead is a verified dispute copy.
+type DisputeRead struct {
+	Report ReportRead
+	// Yes is the holder's recorded yes, and At its time. It is the holder's
+	// record of an answer, not proof a person gave it.
+	Yes DisclosureYesBody
+	At  string
+	// RowSet is RowSetMatched or RowSetNotEvaluable.
+	RowSet string
+}
+
+const (
+	payloadsExtension = "evidencebook/payloads"
+	maxReadinessRows  = 256
+	maxRowRecords     = 64
+)
+
+// disputeMembers are the members of an Evidence Bundle a dispute copy has.
+var disputeMembers = []string{"bundle_kind", "bundle_version", "checkpoint", "completeness", "completeness_certificate",
+	"disclosures", "extensions", "records", "root", "verification"}
+
+// VerifyDisputeCopy reads a whole dispute copy (PROFILE §10): the report and
+// its extension, the recorded yes and its proof, that the file is the one the
+// yes names (copy_digest), and that it carries nothing the yes does not.
+// definition is the compiled readiness pack the reader holds, nil when none.
+// It does not check the Evidence Bundle's own proofs, which the bundle
+// verifier does.
+func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
+	bad := func(format string, args ...any) (DisputeRead, error) {
+		return DisputeRead{}, stageErr(StageReport, "the dispute copy: "+format, args...)
+	}
+	if err := checkText(bundle); err != nil {
+		return DisputeRead{}, err
+	}
+	doc, err := decodeJSON(bundle)
+	if err != nil {
+		return bad("%v", err)
+	}
+	top, _ := doc.(map[string]any)
+	for name := range top {
+		if !slices.Contains(disputeMembers, name) {
+			return bad("the bundle has a member %q", name)
+		}
+	}
+	exts, _ := top["extensions"].(map[string]any)
+	for name := range exts {
+		if name != Profile && name != dealprofile.ReportExtension && name != "producer-key/v1" && name != payloadsExtension {
+			return bad("the bundle has an extension %q", name)
+		}
+	}
+	var raw struct {
+		Extensions map[string]json.RawMessage `json:"extensions"`
+	}
+	if err := json.Unmarshal(bundle, &raw); err != nil {
+		return bad("%v", err)
+	}
+	ext, report := raw.Extensions[Profile], raw.Extensions[dealprofile.ReportExtension]
+	if ext == nil || report == nil {
+		return bad("the bundle carries no %s or no %s extension", Profile, dealprofile.ReportExtension)
+	}
+	read, _, err := verifyReportBundle(report, ext, true)
+	if err != nil {
+		return DisputeRead{}, err
+	}
+	var x ReportBundle
+	if err := strictUnmarshal(ext, &x); err != nil {
+		return bad("%v", err)
+	}
+	first, err := VerifyBook(x.Book.Agreement)
+	if err != nil {
+		return DisputeRead{}, err
+	}
+	ag, _ := asAgree(first.Record.Body)
+	r := read.Report
+
+	d := *x.Book.Disclosure
+	listed, err := plainCheckpoint(d.Checkpoint)
+	if err != nil {
+		return bad("the yes's checkpoint: %v", err)
+	}
+	var cp evidencebook.Checkpoint
+	if err := strictUnmarshal(listed, &cp); err != nil {
+		return bad("the yes's checkpoint: %v", err)
+	}
+	signed, err := evidencebook.VerifyCheckpoints([]evidencebook.Checkpoint{cp}, nil, ag.CheckpointKey)
+	if err != nil {
+		return bad("the yes's checkpoint: %v", err)
+	}
+	var u unknownValues
+	if _, err := verifyJournalRecord(d.Record, d.RecordID, d.Header, d.Capsule, d.Inclusion, signed, &u); err != nil {
+		return bad("the yes: %v", err)
+	}
+	rec, err := Decode(d.Record)
+	if err != nil {
+		return bad("the yes: %v", err)
+	}
+	yes, ok := rec.Body.(*DisclosureYesBody)
+	if !ok {
+		return bad("book.disclosure holds a %s record", rec.Block.RecordType)
+	}
+
+	// The file is the one the yes names.
+	section, _ := exts[Profile].(map[string]any)
+	book, _ := section["book"].(map[string]any)
+	delete(book, "disclosure")
+	proposed, err := canonical.JCS(doc)
+	if err != nil {
+		return bad("%v", err)
+	}
+	if sum := sha256.Sum256(proposed); hex.EncodeToString(sum[:]) != yes.CopyDigest {
+		return bad("the file is not the copy the yes names (copy_digest)")
+	}
+
+	switch {
+	case rec.Block.DealID != r.DealID:
+		return bad("the yes is of deal %q, not the report's", rec.Block.DealID)
+	case yes.Agreement.Digest != first.Digest:
+		return bad("the yes names another agreement")
+	case !slices.ContainsFunc(yes.Checkpoints, func(c DisclosedCheckpoint) bool {
+		return c.LogID == r.DealCheckpoint.LogID && c.MMRSize == r.DealCheckpoint.MMRSize && c.Root == r.DealCheckpoint.Root
+	}):
+		return bad("the report rests on a checkpoint the yes does not name")
+	}
+	if key := yes.Reader.Key; key != "" && ag.CounterpartyKey.V != nil && key == *ag.CounterpartyKey.V {
+		return bad("the reader the yes names is the other party of the deal")
+	}
+
+	// Every record the copy carries is one the yes names, and no other.
+	carried := map[string]bool{first.Digest: true}
+	for _, pair := range x.Book.ReliedOn {
+		b, err := VerifyBook(pair)
+		if err != nil {
+			return DisputeRead{}, err
+		}
+		carried[b.Digest] = true
+	}
+	if x.Book.Offer != nil {
+		sent, err := VerifySent(x.Book.Offer, nil)
+		if err != nil {
+			return DisputeRead{}, err
+		}
+		carried[sent.Digest] = true
+	}
+	named := map[string]bool{}
+	for _, m := range yes.Manifest {
+		if m.Content != nil {
+			return bad("the manifest says whether bytes go of a record that has none")
+		}
+		if !carried[m.Digest] {
+			return bad("the yes names the record %s, which the copy does not carry", m.Digest)
+		}
+		named[m.Digest] = true
+	}
+	for _, digest := range slices.Sorted(maps.Keys(carried)) {
+		if !named[digest] {
+			return bad("the copy carries the record %s, which the yes does not name", digest)
+		}
+	}
+	if err := disputeDisclosures(top["disclosures"], named); err != nil {
+		return bad("%v", err)
+	}
+	if err := disputePayloads(exts[payloadsExtension], named); err != nil {
+		return bad("%v", err)
+	}
+	rowSet, err := checkReadiness(*r.Readiness, *yes, first.Digest, definition)
+	if err != nil {
+		return bad("%v", err)
+	}
+	// A leaf format no reader takes leaves the yes's proof unchecked: that
+	// is the verdict once every other check has passed.
+	if err := u.verdict(nil); err != nil {
+		return DisputeRead{}, err
+	}
+	return DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet}, nil
+}
+
+// disputeDisclosures refuses a bundle disclosure that says anything of a
+// record the yes does not name: each is a record's header alone, committing
+// to named records.
+func disputeDisclosures(v any, named map[string]bool) error {
+	all, _ := v.(map[string]any)
+	for id, one := range all {
+		d, _ := one.(map[string]any)
+		header, _ := d["agent_input"].(map[string]any)
+		payloads, _ := header["payload_commitments"].([]any)
+		if len(d) != 1 || len(payloads) == 0 {
+			return fmt.Errorf("the disclosure %s is not a record's header alone", id)
+		}
+		for _, p := range payloads {
+			if digest, _ := p.(string); !named[digest] {
+				return fmt.Errorf("the disclosure %s is of a record the yes does not name", id)
+			}
+		}
+	}
+	return nil
+}
+
+// disputePayloads refuses a payload the bundle carries of a record the yes
+// does not name, keyed by the record's digest.
+func disputePayloads(v any, named map[string]bool) error {
+	if v == nil {
+		return nil
+	}
+	all, ok := v.(map[string]any)
+	if !ok {
+		return fmt.Errorf("%s is not an object", payloadsExtension)
+	}
+	for digest, one := range all {
+		text, _ := one.(string)
+		raw, err := base64.RawURLEncoding.DecodeString(text)
+		if sum := sha256.Sum256(raw); err != nil || hex.EncodeToString(sum[:]) != digest || !named[digest] {
+			return fmt.Errorf("the bundle carries a payload of a record the yes does not name")
+		}
+	}
+	return nil
+}
+
+// checkReadiness holds the report's rows against the yes and, when the
+// reader holds it, the pack's definition.
+func checkReadiness(rd ReportReadiness, yes DisclosureYesBody, agreement string, definition []byte) (string, error) {
+	switch {
+	case rd.Pack != yes.Pack || rd.Edition != yes.Edition || rd.Reason != yes.Reason || rd.Side != yes.Side:
+		return "", fmt.Errorf("the readiness member's pack, edition, reason or side is not the yes's")
+	case rd.Rows == nil || len(rd.Rows) > maxReadinessRows:
+		return "", fmt.Errorf("readiness.rows is a list of 0 to %d rows", maxReadinessRows)
+	}
+	inManifest := map[string]bool{}
+	for _, m := range yes.Manifest {
+		inManifest[m.Digest] = true
+	}
+	used := map[string]bool{agreement: true}
+	ids := map[string]bool{}
+	for _, row := range rd.Rows {
+		switch {
+		case row.ID == "" || ids[row.ID]:
+			return "", fmt.Errorf("a readiness row has no id or the id %q twice", row.ID)
+		case !slices.Contains([]string{"met", "not_met", "not_evaluable", "does_not_apply"}, row.Verdict):
+			return "", fmt.Errorf("row %q: verdict %q", row.ID, row.Verdict)
+		case !row.Disclosed && row.Records != nil:
+			return "", fmt.Errorf("row %q: records on a row that is not disclosed", row.ID)
+		case row.Disclosed && (len(row.Records) == 0 || len(row.Records) > maxRowRecords):
+			return "", fmt.Errorf("row %q: a disclosed row has 1 to %d records", row.ID, maxRowRecords)
+		}
+		ids[row.ID] = true
+		seen := map[string]bool{}
+		for _, digest := range row.Records {
+			if seen[digest] || !inManifest[digest] {
+				return "", fmt.Errorf("row %q: the record %s is named twice or not in the manifest", row.ID, digest)
+			}
+			seen[digest], used[digest] = true, true
+		}
+	}
+	for _, m := range yes.Manifest {
+		if !used[m.Digest] {
+			return "", fmt.Errorf("the record %s is evidence for no row", m.Digest)
+		}
+	}
+	if definition == nil {
+		return RowSetNotEvaluable, nil
+	}
+	want, err := definitionRows(definition, yes)
+	if err != nil {
+		return "", err
+	}
+	if !slices.EqualFunc(want, rd.Rows, func(id string, row ReadinessRow) bool { return id == row.ID }) {
+		return "", fmt.Errorf("the rows are not the definition's for reason %q and side %q, each once, in its order", rd.Reason, rd.Side)
+	}
+	return RowSetMatched, nil
+}
+
+// definitionRows are the ids of a compiled pack's rows for the yes's reason
+// and side, after the pack's digest, id, version and edition are checked
+// against the yes. The digest is the compiler's: SHA-256 over the JCS of the
+// pack's id, version, rows without their row_digest, and its judge, sample
+// policy and edition when it has them.
+func definitionRows(definition []byte, yes DisclosureYesBody) ([]string, error) {
+	doc, err := decodeJSON(definition)
+	if err != nil {
+		return nil, fmt.Errorf("the definition: %w", err)
+	}
+	pack, _ := doc.(map[string]any)
+	rows, _ := pack["rows"].([]any)
+	body := map[string]any{"pack_id": yes.Pack.ID, "pack_version": yes.Pack.Version}
+	for _, key := range []string{"judge", "sample_policy", "rulebook_edition"} {
+		if v, ok := pack[key]; ok {
+			body[key] = v
+		}
+	}
+	var ids []string
+	stripped := make([]any, len(rows))
+	for i, one := range rows {
+		row, ok := one.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("the definition: a row is not an object")
+		}
+		row = maps.Clone(row)
+		delete(row, "row_digest")
+		stripped[i] = row
+		if row["reason"] == yes.Reason && row["side"] == yes.Side {
+			id, _ := row["id"].(string)
+			ids = append(ids, id)
+		}
+	}
+	body["rows"] = stripped
+	canon, err := canonical.JCS(body)
+	if err != nil {
+		return nil, fmt.Errorf("the definition: %w", err)
+	}
+	sum := sha256.Sum256(canon)
+	switch {
+	case hex.EncodeToString(sum[:]) != yes.Pack.DefinitionDigest:
+		return nil, fmt.Errorf("the definition is not the one the yes names (definition_digest)")
+	case pack["contract_ref"] != yes.Pack.ID+"@"+yes.Pack.Version:
+		return nil, fmt.Errorf("the definition's contract_ref is not the yes's pack")
+	case pack["rulebook_edition"] != yes.Edition:
+		return nil, fmt.Errorf("the definition's rulebook_edition is not the yes's")
+	}
+	return ids, nil
 }
