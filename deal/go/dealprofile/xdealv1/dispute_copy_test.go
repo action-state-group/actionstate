@@ -269,10 +269,17 @@ func journalLine(t *testing.T, p *party, record []byte) ReportDisclosure {
 	var r Record
 	r, err := Decode(record)
 	require.NoError(t, err)
-	logID := "journal/" + p.name
-	id, _ := p.seal(logID, r)
-	p.stamp(id)
-	log, err := p.shelf.Open(ctx, logID)
+	// As the store's journal writer appends it: to the shelf's journal, with
+	// no subject_ref.
+	log, err := p.shelf.Journal(ctx)
+	require.NoError(t, err)
+	p.tick()
+	sealed, err := log.Append(ctx, evidencebook.Entry{RecordType: "deal_step", EpistemicType: evidencebook.ProducerClaim,
+		Payloads: [][]byte{jcsOf(t, r)}})
+	require.NoError(t, err)
+	id := sealed.RecordID
+	p.tick()
+	_, err = p.cadence.Stamp(ctx, p.now)
 	require.NoError(t, err)
 	cps, err := log.Checkpoints(ctx)
 	require.NoError(t, err)
@@ -453,6 +460,16 @@ func TestDisputeCopyRefusals(t *testing.T) {
 				m["payment_ref"] = map[string]any{"type": CashType, "value": ""}
 			}
 		}, want: "its shape"},
+		{name: "a settlement in the report's Capsule", after: func(top map[string]any) {
+			pair := top["extensions"].(map[string]any)["x-deal-report/v0"].(map[string]any)
+			pair["record"].(map[string]any)["settlement"] = map[string]any{"version": "0", "leg": "terms", "sealer_role": "payer",
+				"amount": map[string]any{"assetCode": "USD", "assetScale": 2, "value": "1"}}
+		}, want: "its shape"},
+		{name: "another Capsule in records than the pair's", edit: func(c *disputeCase) {
+			c.before = func(top map[string]any) {
+				top["records"].([]any)[0].(map[string]any)["developer"] = "private words"
+			}
+		}, want: "carried with"},
 		{name: "a settlement in the yes's Capsule", after: func(top map[string]any) {
 			d := section(top)["disclosure"].(ReportDisclosure)
 			d.Capsule = []byte(strings.Replace(string(d.Capsule), "{", `{"settlement":{"leg":"terms","sealer_role":"payer","version":"0"},`, 1))
