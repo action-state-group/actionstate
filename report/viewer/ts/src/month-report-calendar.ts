@@ -219,14 +219,15 @@ export function renderMonthCalendar(
     button.append(dots);
     dotted.push((keys) => {
       dots.replaceChildren();
-      for (const tier of TIERS) {
-        // Both rows are always drawn, so a row's place says its tier. A check
-        // with no tier (a rule with no claim) counts in both, so its group
-        // never reads as all met.
-        const of = checks.filter(
-          (c) => c.tier === tier || !TIERS.includes(c.tier),
+      // Both tiers' rows are always drawn, so a row's place says its tier. A
+      // check with no tier (a rule with no claim) gets a row of its own: it is
+      // neither tier's, and its group never reads as all met without it.
+      const untiered = checks.some((c) => !TIERS.includes(c.tier));
+      for (const tier of untiered ? [...TIERS, ""] : TIERS) {
+        const of = checks.filter((c) =>
+          tier === "" ? !TIERS.includes(c.tier) : c.tier === tier,
         );
-        const band = make(doc, "span", `cv-month-band ${tier}`);
+        const band = make(doc, "span", `cv-month-band ${tier || "untiered"}`);
         for (const g of keys) {
           const set = of.filter((c) => c.group === g.key);
           const mark = make(doc, "span", `cv-month-dot ${dotOf(set)}`);
@@ -236,7 +237,7 @@ export function renderMonthCalendar(
           mark.setAttribute("role", "img");
           mark.title = [
             g.name,
-            monthWord(`tier.${tier}`),
+            ...(tier === "" ? [] : [monthWord(`tier.${tier}`)]),
             states.join(", ") || monthWord("month-calendar.no-row"),
           ].join(" · ");
           mark.setAttribute("aria-label", mark.title);

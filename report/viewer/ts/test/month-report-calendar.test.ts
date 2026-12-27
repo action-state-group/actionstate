@@ -68,21 +68,39 @@ describe("a day's dot", () => {
 });
 
 describe("the calendar", () => {
-  it("keeps each tier's row in place, and counts an untiered gap in both", () => {
-    const root = draw(
-      model({
-        cases: [
+  it("keeps each tier's row in place, and gives an untiered gap its own", () => {
+    const cases = casesOfLines({
+      terms: {
+        checks: [
           {
-            id: "c",
-            label: "c",
-            day: "2026-12-03",
-            checks: [check("a", "met"), check("a", "undecided", "")],
+            id: "a",
+            criteria: [
+              { id: "c", label: "R" },
+              { id: "d", label: "S" },
+            ],
           },
         ],
-      }),
-    );
-    expect(dots(root, "03", "recomputed")).toEqual(["limit"]);
-    expect(dots(root, "03", "judged")).toEqual(["limit"]);
+      },
+      conversations: [
+        {
+          conversationId: "n",
+          day: "2026-12-03",
+          criteria: [
+            {
+              checkId: "a",
+              criterionId: "c",
+              verdict: "met",
+              claim: { id: "k", tier: "judged" },
+            },
+            { checkId: "a", criterionId: "d", verdict: "no_claim" },
+          ],
+        },
+      ],
+    } as unknown as Parameters<typeof casesOfLines>[0]);
+    const root = draw(model({ cases }));
+    expect(dots(root, "03", "recomputed")).toEqual(["void"]);
+    expect(dots(root, "03", "judged")).toEqual(["pass"]);
+    expect(dots(root, "03", "untiered")).toEqual(["limit"]);
   });
 
   it("reads rules not yet in force as later, and keeps their conversations", () => {
