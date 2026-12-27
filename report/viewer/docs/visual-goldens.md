@@ -47,11 +47,11 @@ Each is drawn at 393 and 1280 px, and a report at 1440 px too, the design
 target's wide screen (capsule-viewer#942), full page, every toggle closed, to
 `ts/test/visual/drawn/<page>-<width>-<scheme>.png`. A page's
 widths are one list (`widths` in `ts/test/helpers/visual-pages.ts`) for its
-goldens and its geometry rules alike. A receipt is dark only in
-a host that declares `color-scheme: light dark` (the Mesh saved page does), so
-its dark page is the emitted page with a host theme declaring it
+goldens and its geometry rules alike. A receipt follows the reader's
+scheme, or the one its host declares; its dark page is the emitted page with a
+host theme declaring `color-scheme: light dark` (the Mesh saved page does)
 (`LIGHT_DARK_HOST` in `ts/test/helpers/visual-pages.ts`); History follows the
-reader's scheme itself; the reports declare none and are drawn light. Before
+reader's scheme itself, and so does a report, drawn light and dark. Before
 each screenshot the suite checks that the page's module drew and, for a dark
 page, that the scheme really switched.
 
