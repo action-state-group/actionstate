@@ -41,6 +41,12 @@ DOCK_AGAIN = ("Tallbrook", "USB4 laptop dock", "deal-cccccccc-3")
     ("the laptop-dock", 0),
     ("Used. Return the Tallbrook dock.", 0),
     ("the used business laptop", 1),
+    ("the USB4 laptop", None),  # a word of the dock's title
+    ("the USB4 one and the laptop", None),
+    ("the business dock", None),
+    ("the used one and the dock", None),
+    ("the Tallbrook one and that dock", None),
+    ("the USB4 dock", 0),
 ])
 def test_which_return_picks_only_a_single_match(named, want):
     assert buyer_b.which_return([DOCK, LAPTOP], named) == want
@@ -52,6 +58,11 @@ def test_two_deals_that_read_the_same_are_told_apart_by_id_only():
     assert buyer_b.which_return(deals, "the dock cccccccc") == 1
     question = buyer_b.which_question(deals)
     assert "(deal aaaaaaaa)" in question and "(deal cccccccc)" in question
+
+
+@pytest.mark.parametrize("named", ["the USB4 laptop", "the USB4 one and the laptop", "the business dock"])
+def test_a_title_word_the_item_lacks_picks_nothing_with_two_of_one_title(named):
+    assert buyer_b.which_return([DOCK, LAPTOP, DOCK_AGAIN], named) is None
 
 
 def test_the_question_names_each_item_and_seller():
@@ -91,6 +102,36 @@ def test_naming_the_item_returns_that_deal(two_paid):
     out = ds.ard_return_item("Tallbrook", "used", "Used. Return it.", "The Tallbrook dock.")
     assert not out.startswith("REFUSED:"), out
     assert sent == [(DOCK[2], "Used. Return it.")]  # the condition words reach the record unchanged
+
+
+def test_no_seller_named_asks_which_item(two_paid):
+    _, sent, _ = two_paid
+    out = ds.ard_return_item("", "used", "Used. Return it.")
+    assert out.startswith("REFUSED:") and "Which one should go back" in out and "unknown seller" not in out, out
+    assert not sent
+
+
+def test_no_seller_named_returns_the_named_item(two_paid):
+    _, sent, _ = two_paid
+    out = ds.ard_return_item("", "used", "Used. Return it.", "The Tallbrook dock.")
+    assert not out.startswith("REFUSED:"), out
+    assert sent == [(DOCK[2], "Used. Return it.")]
+
+
+def test_no_seller_named_returns_the_only_item(two_paid):
+    s, sent, _ = two_paid
+    del s.deals[1]
+    out = ds.ard_return_item(" ", "used", "Used. Return it.")
+    assert not out.startswith("REFUSED:"), out
+    assert sent == [(DOCK[2], "Used. Return it.")]
+
+
+def test_no_seller_named_and_nothing_bought(two_paid):
+    s, sent, _ = two_paid
+    s.deals.clear()
+    out = ds.ard_return_item("", "used", "Used. Return it.")
+    assert "No deal is paid in this window" in out, out
+    assert not sent
 
 
 def test_a_seller_argument_that_disagrees_with_the_named_item_is_asked_again(two_paid):

@@ -1,0 +1,1 @@
+- ARD demo: a return that names no shop asks which item goes back, instead of refusing with "unknown seller" (actionstate#3746).
