@@ -89,8 +89,10 @@ func (s *dealSession) disclosures(ctx context.Context, dealID, only string) (_ m
 		if err := rows.Scan(&n, &digest, &seq, &raw); err != nil {
 			return nil, err
 		}
-		var record map[string]any
-		if err := json.Unmarshal([]byte(raw), &record); err != nil {
+		// Numbers as sealed: a full answer's record counts its records, and a
+		// count read back as a float has another digest.
+		record, err := cli.DecodeBundleJSON([]byte(raw))
+		if err != nil {
 			return nil, cli.ErrConflict
 		}
 		again, err := canonical.JSONDigest(record)
