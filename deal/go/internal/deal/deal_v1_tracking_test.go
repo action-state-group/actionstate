@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -94,29 +93,21 @@ func TestAnAuditCopyOfADeliveryNumberNeedsTheBuyersYes(t *testing.T) {
 	dealRun(t, audit(filepath.Join(dir, "buyer.json"))...)
 }
 
-// A delivery's number in the buyer's own book leaves with the buyer's yes, a
-// return's with nobody's, and no page is drawn from an audit copy that holds
-// either; an unknown side is refused as the seller is.
-func TestTheAuditGateBySideAndAct(t *testing.T) {
-	record := func(act string) []byte {
-		return []byte(`{"body":{"act":"` + act + `","tracking":"R1"},"x-deal-v1":{"record_type":"perform"}}`)
-	}
-	gate := func(data []byte, role string, yes bool) error {
+// Either side's audit copy that holds a number is refused, and no page is
+// drawn from one.
+func TestTheAuditGate(t *testing.T) {
+	data := []byte(`{"body":{"act":"deliver","tracking":"R1"},"x-deal-v1":{"record_type":"perform"}}`)
+	gate := func(data []byte, yes bool) error {
 		c := &cobra.Command{}
 		c.Flags().Bool(includeTrackingFlag, yes, "")
-		return v1GateAuditTracking(c, data, role)
+		return v1GateAuditTracking(c, data)
 	}
-	delivery, returned := record("deliver"), record("return_unused")
-	assert.NoError(t, gate(delivery, xdealv1.RoleBuyer, true))
-	assert.ErrorContains(t, gate(delivery, xdealv1.RoleBuyer, false), trackingNotShared)
-	assert.ErrorContains(t, gate(delivery, xdealv1.RoleSeller, true), trackingNotAudited)
-	assert.ErrorContains(t, gate(delivery, "", true), trackingNotAudited)
-	assert.ErrorContains(t, gate(returned, xdealv1.RoleBuyer, true), trackingNotAudited)
-	assert.ErrorContains(t, gate(record("install"), xdealv1.RoleBuyer, true), trackingNotAudited, "an act that does not say delivery")
-	assert.NoError(t, gate([]byte(`{}`), xdealv1.RoleSeller, false))
+	assert.EqualError(t, gate(data, false), trackingNotAudited)
+	assert.EqualError(t, gate(data, true), trackingNotAudited+trackingFlagNotAudited)
+	assert.NoError(t, gate([]byte(`{}`), true))
 
-	assert.ErrorContains(t, v1GatePage(dealprofile.AudienceAudit, delivery), trackingNotPaged)
-	assert.NoError(t, v1GatePage(dealprofile.AudienceAdjudicator, delivery))
+	assert.ErrorContains(t, v1GatePage(dealprofile.AudienceAudit, data), trackingNotPaged)
+	assert.NoError(t, v1GatePage(dealprofile.AudienceAdjudicator, data))
 	assert.NoError(t, v1GatePage(dealprofile.AudienceAudit, []byte(`{}`)))
 }
 
