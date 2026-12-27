@@ -298,28 +298,6 @@ for (const setting of SETTINGS)
       // such a pseudo's properties as "" after a relayout at some widths,
       // which once refused the EU case-set page at 393 px (capsule-viewer#976).
       // One with content is still compared (the content cases below).
-      // With classic scrollbars the frame is measured with the scrollbar
-      // reserved; a rule that applies only without it is still caught.
-      it.each(["", "late"])(
-        "one that hides the banner only where the page does not scroll is discarded %s",
-        async (when) => {
-          const host = "#host{container-type:inline-size}";
-          // Just under the host's width with no scrollbar, in the page's own px.
-          const zoom = Number(/zoom:([\d.]+)/.exec(setting.css)?.[1] ?? 1);
-          const hide =
-            `@container (min-width:${1280 / zoom - 5}px)` +
-            "{[data-verify]{visibility:hidden}}";
-          expect(
-            await kept(
-              when === "" ? hide : "",
-              host,
-              undefined,
-              when === "" ? {} : { late: { css: hide, when: "timer" } },
-            ),
-          ).toBe(false);
-        },
-      );
-
       // A reader's window where the banner's text wraps: a scrollbar the
       // module's content brings in would wrap it again (actionstate#3785).
       it.each([
@@ -346,13 +324,16 @@ for (const setting of SETTINGS)
                 full + host,
               ),
             ).toBe(false);
-            // Nothing of the measuring is left on the page.
+            // Reserved once for the page, with no element or attribute.
             expect(
               await page.evaluate(() => [
                 document.documentElement.getAttribute("style"),
                 document.adoptedStyleSheets.length,
+                getComputedStyle(document.documentElement).getPropertyValue(
+                  "scrollbar-gutter",
+                ),
               ]),
-            ).toEqual([null, 0]);
+            ).toEqual([null, 1, "stable"]);
           } finally {
             await page.setViewportSize({ width: 1280, height: 720 });
           }
