@@ -5843,6 +5843,12 @@
     var book = this.ownPage(model) ? model.book_witnessed : null;
     return book !== null && book !== undefined && book.status === "verified" ? (book.reported === true && book.via !== null ? "deal.local.stamped.host" : "deal.local.stamped") : "deal.local";
   };
+  // The payment check does not run where the terms have two or more payment rows (rows that owe an amount): say why (actionstate#3476).
+  var severalPayments = function (model, row) {
+    var owes = function (r) { return r.owed.amount_minor !== null && r.owed.currency !== null; };
+    var payments = model.rows.filter(owes);
+    return owes(row) && payments.length > 1 && payments.every(function (r) { return r.check === "not_run"; });
+  };
   P.rowDetail = function (row, model) {
     var bits = [];
     // A ruled term shows the ruling's value, not a statement value: a statement's value is not the ruling's.
@@ -5858,7 +5864,9 @@
       // The ruling record's digest, the same on both parties' receipts (PRD v5 :241, :362).
       if (row.ruling.digest !== null) bits.push(w("deal.row.ruling.digest", { digest: this.val(row.ruling.digest, at(row.src, "/ruling/digest"), "short", { class: "cv-mono", title: row.ruling.digest, "data-ruling-digest": row.ruling.digest }) }));
     }
-    bits.push(w("deal.row.check", { check: this.token("deal.check", row.check, at(row.src, "/check")) }));
+    bits.push(severalPayments(model, row)
+      ? w("deal.row.check.several_payments")
+      : w("deal.row.check", { check: this.token("deal.check", row.check, at(row.src, "/check")) }));
     if (row.local) bits.push(w(this.localKey(model)));
     return this.joined(bits, "list");
   };

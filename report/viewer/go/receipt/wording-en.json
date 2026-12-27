@@ -638,6 +638,7 @@
     "deal.row.ruling.provisional": "Provisional ruling: {value}, against the {side}",
     "deal.row.ruling.digest": "Ruling digest: {digest}",
     "deal.row.check": "Payment check: {check}",
+    "deal.row.check.several_payments": "Payment check: not run. It does not yet handle a deal with more than one payment.",
     "deal.pack_digest": "The pack the offer cites, by digest:",
     "deal.rests.own": "The holder's own log held {size} records.",
     "deal.rests.own.report.seller": "The seller's own log held {size} records.",
