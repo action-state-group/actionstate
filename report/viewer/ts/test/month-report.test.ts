@@ -213,6 +213,27 @@ describe("the page", () => {
     );
   });
 
+  it("names every rule of a card with two, even one that repeats the title", () => {
+    const two = group("a", { met: 1 });
+    const base = two.rules[0]!;
+    const page = draw(
+      model({
+        groups: [
+          {
+            ...two,
+            title: base.label,
+            rules: [base, { ...base, id: "b", label: "other" }],
+          },
+        ],
+      }),
+    );
+    expect(
+      [...page.querySelectorAll("[data-group] .cv-month-rule")].map((r) =>
+        r.textContent!.startsWith(base.label),
+      )[0],
+    ).toBe(true);
+  });
+
   it("counts a parent log's verified chain as the outside witness", () => {
     const none = {} as Parameters<typeof monthWitness>[1];
     const bare = { checkpoint: { cose: "00" } };

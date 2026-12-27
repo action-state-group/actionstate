@@ -258,7 +258,9 @@ function groupCard(doc: Document, group: Group): HTMLElement {
     cite === undefined ? undefined : make(doc, "span", "cv-month-chip", cite),
     " ",
     make(doc, "b", "", title),
-    ...group.rules.map((rule) => ruleRow(doc, rule, rule.label !== title)),
+    ...group.rules.map((rule) =>
+      ruleRow(doc, rule, group.rules.length > 1 || rule.label !== title),
+    ),
   );
   card.dataset.group = group.key;
   return card;
