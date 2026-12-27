@@ -194,7 +194,7 @@ COMMITMENT_PROMISE = "Its own promise. Nothing enforces it."
 
 def commitment_within(duration: str) -> str:
     """A commitment's ``answers_within`` (ISO 8601: days, hours, minutes, seconds) in words; anything else as written."""
-    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", duration)
+    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", duration)
     parts = [f"{int(n)} {unit}{'' if int(n) == 1 else 's'}"
              for n, unit in zip(m.groups() if m else (), ("day", "hour", "minute", "second")) if n]
     return " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts) or duration
