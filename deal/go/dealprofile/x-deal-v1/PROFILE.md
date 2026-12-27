@@ -1413,7 +1413,10 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   two parties and the date from the records and refuses a member they do not show. It cannot
   show that no other replacement exists, that the offer was not declined or cancelled, or that
   the times are more than each signer's clock. The new records carry the new terms, so the
-  copies that carry them are the two sides' own. Nothing writes `replaces` yet, and no History
+  copies that carry them are the two sides' own. Such a copy carries the newer offer but a page of
+  the old deal does not show its terms, and says so: "This page does not show the newer terms."
+  Every copy that is not one of the two sides' own says: "This copy does not show whether this
+  agreement was later replaced." Nothing writes `replaces` yet, and no History
   count follows from the member. The vectors are in `testdata/deal-v1/replaced/`.
 - **The holder's own words** (actionstate#3405). The holder's own copy (`keep`), and no other,
   may carry `book.words`: `{"checkpoints": [...], "lines": [...]}`, the text the holder said, for
