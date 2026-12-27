@@ -83,6 +83,7 @@ import { idText, reasonAmbiguous, reportContradicts } from "./case-nested.js";
 import {
   caseJudgmentLines,
   differingJudgmentCounts,
+  differingJudgmentLines,
 } from "./case-other-judgments.js";
 import {
   placeholderClaims,
@@ -1759,13 +1760,18 @@ function conversationRow(
   );
   row.append(link);
   if (parts.model !== undefined) row.append(el("span", "cmodel", parts.model));
+  // A differing judgment is said beside the result wherever a row shows it (#3585).
+  const beside = (rule === undefined ? conversation.criteria : own ? [own] : [])
+    .flatMap((c) => (c.claim === undefined ? [] : [c.claim]))
+    .flatMap(differingJudgmentLines);
   if (own !== undefined) {
     row.dataset.ruleResult = rule!;
-    row.append(wordPill(criterionWord(own, w), own.verdict));
+    row.append(wordPill(criterionWord(own, w), own.verdict), ...beside);
   } else {
     const status = conversationStatus(conversation, model.gating);
     row.append(
       wordPill(statusWord(status, conversation, w, model.gating), status),
+      ...beside,
     );
   }
   return row;
@@ -2647,7 +2653,11 @@ function renderLines(
   table.append(tbody);
   section.append(table);
   // Under the counts: the results with a judgment that differs, each line opening their cases (#3585).
-  differingJudgmentCounts(everyClaim(model)).forEach((count, i) => {
+  // The claims counted above: none not yet in force.
+  const current = model.conversations.flatMap((c) =>
+    c.criteria.flatMap((cr) => (cr.claim === undefined ? [] : [cr.claim])),
+  );
+  differingJudgmentCounts(current).forEach((count, i) => {
     const held = new Set(count.claims);
     section.append(
       conversationsDrill(
@@ -4180,9 +4190,14 @@ function linesViewSource(
           verdict: cr.verdict,
         });
       }
+  const byId = new Map(everyClaim(model).map((c) => [c.id, c] as const));
   return {
     requirements: [...requirements.values()],
     claims,
+    caseNotes: (id) => {
+      const claim = byId.get(id);
+      return claim === undefined ? [] : differingJudgmentLines(claim);
+    },
     ruleRows: true,
     cases: model.conversations.map((c) => ({
       id: c.conversationId,

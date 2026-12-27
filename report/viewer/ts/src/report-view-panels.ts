@@ -87,6 +87,8 @@ export interface ViewSource {
   readonly cases: readonly ViewCase[];
   /** The generic page's row for a claim, which each view draws once; undefined on a page with cases. */
   readonly claimRow?: (claim: ViewClaim) => HTMLElement;
+  /** Lines a case row draws beside a claim's verdict (a differing second judgment, actionstate#3585). */
+  readonly caseNotes?: (claimId: string) => readonly HTMLElement[];
   /**
    * The cards draw a rule row per case whose id is `ruleAddress(case,
    * requirement)`, so a By-rule row's case link lands on that rule (#1281).
@@ -276,6 +278,7 @@ export function compactRows(
           )
           .join(" · "),
       ),
+      ...own.flatMap((c) => source.caseNotes?.(c.id) ?? []),
     );
     list.append(item);
   }

@@ -9,6 +9,7 @@ import { claimText, claimsDerived, expandMarksIn } from "./report-marks.js";
 import {
   caseJudgmentLines,
   differingJudgmentCounts,
+  differingJudgmentLines,
 } from "./case-other-judgments.js";
 import { markNotMetRow } from "./core-strip.js";
 import { stripMarks } from "./history-marks.js";
@@ -886,7 +887,7 @@ const GENERIC_DRAW: Readonly<
               ),
               " ",
               verdictPill(shownVerdict(claim), w, isUnchecked(claim)),
-              ...caseJudgmentLines(claim),
+              ...differingJudgmentLines(claim),
             );
             list.append(item);
           }
@@ -1185,6 +1186,7 @@ function genericViewSource(
   const verdictOf = new Map(
     claims.map((c) => [c.id, shownVerdict(c)] as const),
   );
+  const byId = new Map(claims.map((c) => [c.id, c] as const));
   return {
     requirements: [...requirements.values()],
     claims: claims.map((claim) => ({
@@ -1208,6 +1210,9 @@ function genericViewSource(
             : verdict,
         ),
       );
+      // A differing judgment is said beside the result here too (#3585).
+      const own = byId.get(claim.id);
+      if (own !== undefined) row.append(...differingJudgmentLines(own));
       return row;
     },
   };

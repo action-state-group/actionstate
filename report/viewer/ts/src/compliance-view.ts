@@ -9,6 +9,7 @@ import { idText, reasonAmbiguous, reportContradicts } from "./case-nested.js";
 import {
   caseJudgmentLines,
   differingJudgmentCounts,
+  differingJudgmentLines,
 } from "./case-other-judgments.js";
 import {
   caseNotCarriedNote,
@@ -1862,6 +1863,15 @@ function sessionRow(
       ),
     );
   }
+  // A differing judgment is said beside the result wherever a row shows it (#3585).
+  const beside = own === undefined ? (criterionId ? [] : session.tests) : [own];
+  row.append(
+    ...beside
+      .filter((t) => t.verdict !== "not_yet_in_force")
+      .flatMap((t) =>
+        t.claim === undefined ? [] : differingJudgmentLines(t.claim),
+      ),
+  );
   return row;
 }
 
@@ -2966,8 +2976,13 @@ function renderJudgmentCounts(
   presentation: CompliancePresentation,
   w: Words,
 ): void {
+  // A claim not yet in force is in no count, so in none of these either.
   const claims = model.sessions.flatMap((s) =>
-    s.tests.flatMap((t) => (t.claim === undefined ? [] : [t.claim])),
+    s.tests.flatMap((t) =>
+      t.claim === undefined || t.verdict === "not_yet_in_force"
+        ? []
+        : [t.claim],
+    ),
   );
   differingJudgmentCounts(claims).forEach((count, i) => {
     const held = new Set(count.claims);
@@ -4420,6 +4435,14 @@ function groupsViewSource(
       : {}),
     verdictWord: (verdict) => w.t(`groups.verdict.${verdict}`),
     claims,
+    caseNotes: (id) => {
+      const test = model.sessions
+        .flatMap((s) => s.tests)
+        .find((t) => t.claim?.id === id && t.verdict !== "not_yet_in_force");
+      return test?.claim === undefined
+        ? []
+        : differingJudgmentLines(test.claim);
+    },
     regraded:
       (model.statements.regrades?.pairs.length ?? 0) > 0 ||
       (model.statements.regrades?.sealedRatings ?? 0) > 0,

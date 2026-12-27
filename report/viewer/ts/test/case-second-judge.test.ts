@@ -344,6 +344,32 @@ describe.each(LAYOUTS)("the drawn %s page", (_name, options, place) => {
       (line) => line.closest(place) !== null,
     );
     expect(inPlace.length).toBeGreaterThanOrEqual(3);
+    // Every row that shows a rule's result for a case with a differing judgment says it too.
+    const differs = new Set(
+      sealed.filter((s) => s.first !== s.second).map((s) => s.rule),
+    );
+    const rows = [
+      ...root.querySelectorAll<HTMLElement>(
+        ".vs-row[data-row-case], .vs-row[data-row-claim]",
+      ),
+    ].filter((row) => {
+      const claims = `${row.dataset.rowClaims ?? ""} ${row.dataset.rowClaim ?? ""} ${row.dataset.ruleResult ?? ""}`;
+      const rowCase = row.dataset.rowCase ?? row.dataset.rowClaim ?? "";
+      return (
+        rowCase.includes("task-0") &&
+        [...differs].some((r) => claims.includes(r))
+      );
+    });
+    for (const row of rows)
+      expect(
+        row.querySelector('[data-other-judgment="differs"]'),
+        row.outerHTML.slice(0, 400),
+      ).not.toBeNull();
+    // An agreeing judgment is on the case only: never in a row or a count's list.
+    for (const line of root.querySelectorAll('[data-other-judgment="agrees"]'))
+      expect(
+        line.closest(".vs-row, [data-drill^='other-judgments']"),
+      ).toBeNull();
     root.remove();
   });
 });
