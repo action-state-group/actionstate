@@ -58,7 +58,7 @@ REAL_BUNDLE_PATH = ROOT / "vectors" / "skills" / "deal-bundle-jet-ski.json"
 
 
 def compiled_pack():
-    """The pack's judged rows, which most tests here are about; full_pack() has all 27."""
+    """The pack's judged rows, which most tests here are about; full_pack() has all 28."""
     pack = full_pack()
     return {**pack, "clauses": [c for c in pack["clauses"] if c["tier"] == "judged"]}
 

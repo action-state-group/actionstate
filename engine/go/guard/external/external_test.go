@@ -142,7 +142,7 @@ func TestCheckEqualsAHostApplyingTheProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := pack.LoadEveryday0311()
+	p, err := pack.LoadEveryday0312()
 	if err != nil {
 		t.Fatal(err)
 	}

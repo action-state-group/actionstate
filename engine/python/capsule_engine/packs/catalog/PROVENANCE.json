@@ -13,14 +13,14 @@
     },
     "everyday": {
       "source": "packs/everyday",
-      "pack_id": "asg/everyday/0.3.11",
-      "definition_digest": "b751ab9cb10a1625ed9b9cd7d70a038ddc3810d94740ae61764ffe7cbcc3a92b",
+      "pack_id": "asg/everyday/0.3.12",
+      "definition_digest": "688f3f3cb0994e03eb46d34e370d41b820eeee84ce70078e3754b5abcddeb61f",
       "files": {
-        "AI-BOOTSTRAP.md": "4a0996b565fc9dd0fadb487cb4b2416d78d3f9989780b2dba95ca0caaec17dd3",
-        "fixtures/decision_table.yaml": "97c48ccf3079f4790bdac360bb5cb8fde4f4b4a948be8e0dda95fef7b752ad92",
-        "fixtures/gold_labels.yaml": "7554cdf0774fa09614f954520e7c0dd467d68b97f79b8ddc90fd581f96f93e95",
-        "fixtures/mini_ledger.jsonl": "5a69e65a840462ef9644365d6f1a095d518a5d406d31a64ecbf296c8d62ab0bd",
-        "pack-source.yaml": "99d4b8bf5dd1aea3f0576b77f5feeddb4ce2df282ea76ea32967b886d289788f"
+        "AI-BOOTSTRAP.md": "69e4489ee84bb5491ee4f24953b71a538a9dc20ff7f694c703ed620b49b675d5",
+        "fixtures/decision_table.yaml": "c47d4e9e97b1d8c52c83229ffe4549a49ed9d0f5e1aab7ba7b6699acb6c421ca",
+        "fixtures/gold_labels.yaml": "0dee58596382aa445ed05e460794d1301837bb60bd351c31cfecaa9ed9b9ac56",
+        "fixtures/mini_ledger.jsonl": "75f302a7842c56c9b2bd50d1e255a3ccd9b62b00a16d3678c2ba11e4243f86ed",
+        "pack-source.yaml": "8f0cdf4602c0f53323139353bd5a21638452a83ab798ec2bf95e8bce28c96a28"
       }
     },
     "inference": {
@@ -49,7 +49,7 @@
       "definition_digest": "5e112a7f5136e2193adb177605dfad10b7b0753a2de93ed72e446695b7acc56a",
       "files": {
         "fixtures/decision_table.yaml": "95929883a6c3d4c8408628122098557615c5fde8968bb5f597ca12f950fabc9b",
-        "fixtures/gold_labels.yaml": "e2729478d9a93ecec790d53b84bebd8435d8996bb8c982279d2e7e638a629f05",
+        "fixtures/gold_labels.yaml": "5981340992f3b40e92ab37796c27d022452dcff93a5d2f714584b6e774c84eb5",
         "fixtures/mini_ledger.jsonl": "59d50ffaec12d93278277b2ab786a31e43a045c7d7f2cef20360879e6fb7e06e",
         "pack-source.yaml": "53fe4fd908e26c933d4617b8e9b7da3988a6c46c147342f13e24120b441a1948"
       }

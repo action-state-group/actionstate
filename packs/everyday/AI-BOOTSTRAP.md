@@ -8,8 +8,8 @@ whose payment and messaging code you want covered by the `everyday` pack.
 You are helping me wire `capsule-engine`'s `everyday` pack into this
 codebase. The pack records a decision for each payment, purchase, booking
 and outgoing message an assistant makes on a household's behalf, and runs
-sixteen deterministic checks over the recorded fields. It carries 27 rules:
-24 are measured by those checks, and 3 are declared not measured (see
+seventeen deterministic checks over the recorded fields. It carries 28 rules:
+25 are measured by those checks, and 3 are declared not measured (see
 below). It governs four action types:
 
 - `payment.make`, mapped to the `money.transfer` guard class;
@@ -137,7 +137,7 @@ Checks 10, 11, 12, 14, 15 and 16 also read an action declared in the
 `marketplace.sale` class, the user's agent selling something. `caps` does
 not: a sale is money coming in.
 
-**Rules declared not measured.** 3 of the 27 rules need an input no action
+**Rules declared not measured.** 3 of the 28 rules need an input no action
 records yet: a message classified as committing, where an instruction came
 from, and the user's control state. Each one is in `pack-source.yaml` with `measurability:
 declared_not_measured` and the `evidence_instrument` field its input would

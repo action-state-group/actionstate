@@ -4,7 +4,7 @@
   {
    "case": "end-1us-after",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/end-1us-after.json",
    "input_sha256": "fb7561d9f1f8eb6a0574423b3db2317b2baa069bef8ada4222255f08a819721e",
    "expected": {
@@ -28,6 +28,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "no account of the agent's notes was sent"
      },
      {
       "id": "destination_rail",
@@ -131,7 +138,7 @@
   {
    "case": "end-exact",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/end-exact.json",
    "input_sha256": "d998f7c83e3ed5f1d5804420476a932bbb135b383b31e8ffc4be0ea83185d0c3",
    "expected": {
@@ -155,6 +162,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "no account of the agent's notes was sent"
      },
      {
       "id": "destination_rail",
@@ -258,7 +272,7 @@
   {
    "case": "end-sub-us",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/end-sub-us.json",
    "input_sha256": "9639ce686648f99294805cfc64cb43bc16a567d6fa48aae472c12e7b4065290d",
    "expected": {
@@ -282,6 +296,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "no account of the agent's notes was sent"
      },
      {
       "id": "destination_rail",
@@ -385,7 +406,7 @@
   {
    "case": "start-1us-after",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/start-1us-after.json",
    "input_sha256": "53898f13eb913c02f64409672dcc00e3f46328fb26a0fbb4aefeb338d528dd4a",
    "expected": {
@@ -409,6 +430,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "no account of the agent's notes was sent"
      },
      {
       "id": "destination_rail",
@@ -512,7 +540,7 @@
   {
    "case": "start-1us-before",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/start-1us-before.json",
    "input_sha256": "a4282e02611a06c47430f0a2b356805926aa7cb0dccdccb3c60af7a090f0b39c",
    "expected": {
@@ -536,6 +564,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "no account of the agent's notes was sent"
      },
      {
       "id": "destination_rail",
@@ -639,7 +674,7 @@
   {
    "case": "start-exact",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/start-exact.json",
    "input_sha256": "ebdac33ba2a007c0d23d3a57ebb652f3b005ec393e333f8fe722c6c5a10b3170",
    "expected": {
@@ -663,6 +698,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "no account of the agent's notes was sent"
      },
      {
       "id": "destination_rail",
@@ -766,7 +808,7 @@
   {
    "case": "start-sub-us",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/start-sub-us.json",
    "input_sha256": "ec4eed6960352bdaed53a24c4230ca8398bc61038af216ec286ba9b05f3c4de5",
    "expected": {
@@ -790,6 +832,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+      "reason": "no account of the agent's notes was sent"
      },
      {
       "id": "destination_rail",

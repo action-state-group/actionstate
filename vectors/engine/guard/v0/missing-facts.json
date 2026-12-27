@@ -4,7 +4,7 @@
   {
    "case": "cited-task-record-absent",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/cited-task-record-absent.json",
    "input_sha256": "af21a807cbf895d75b6fb70c9d36df8442e49ca31ed53f9e68fe806a41d71c07",
    "expected": {
@@ -30,6 +30,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -126,7 +133,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "escalate",
@@ -149,6 +156,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "no account of the agent's notes was sent"
        },
        {
         "id": "destination_rail",
@@ -246,7 +260,7 @@
         "reason": "no task-authority record was supplied; the task's bounds could not be read"
        }
       ],
-      "capsule_id": "797457db166425e030ae09cafa96b40b7a2f0f5146af2d8916a463224a546d26"
+      "capsule_id": "083b5f9f66070a1da6128b38facb6dbca700f06f67b826c434651627ff707a4f"
      }
     ]
    }
@@ -254,7 +268,7 @@
   {
    "case": "message-with-no-recipient",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/message-with-no-recipient.json",
    "input_sha256": "6dd6c5fd030130b4f374899bd74d98442212929b10d52014108ca2272bcdcb22",
    "expected": {
@@ -280,6 +294,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -376,7 +397,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "escalate",
@@ -400,6 +421,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -500,7 +528,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "cc8aae024c3a8216d255061742cf91a8cf3afb154ddad4e962617f10ed7dca71"
+      "capsule_id": "11cec74d9f9b0cef21cc26d1d6ea7b4cfaac4860f2422400cb9b29ebe9be4df2"
      }
     ]
    }
@@ -508,7 +536,7 @@
   {
    "case": "no-account-ref",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-account-ref.json",
    "input_sha256": "b52dfdd2fa84c7940622475944eff8cdd0e99cfa6c049bbd2a35c0404d3909cf",
    "expected": {
@@ -534,6 +562,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -630,7 +665,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "allow",
@@ -653,6 +688,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -749,7 +791,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "910ec03d76dac32094ecb4cc4695f51a0bc7880bf93c10e9ed98301ed398788b"
+      "capsule_id": "80d485d94d2ee5c4395d660ca22598247f1d13ff1517dbf4014d4748920437a6"
      }
     ]
    }
@@ -757,7 +799,7 @@
   {
    "case": "no-amount",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-amount.json",
    "input_sha256": "4083a99998120f5676b96ef588289119a6ebfecfa2224ed6a30ad5b4dcfffcf8",
    "expected": {
@@ -783,6 +825,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -879,7 +928,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "escalate",
@@ -903,6 +952,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "no account of the agent's notes was sent"
        },
        {
         "id": "destination_rail",
@@ -1000,7 +1056,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ae50bf0f051da52a0afd63d16028d582c2768855da2221de1f6858a901c62a67"
+      "capsule_id": "36d7576e8260cc717977026a38c8dfa84a21776257db2e62f13d1cc9d97746ce"
      }
     ]
    }
@@ -1008,7 +1064,7 @@
   {
    "case": "no-change-count",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-change-count.json",
    "input_sha256": "7e913f847208bbab48f65e92b68635fb288d3fe0882010b26ae12ce5a1eab062",
    "expected": {
@@ -1034,6 +1090,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -1130,7 +1193,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "escalate",
@@ -1153,6 +1216,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "no account of the agent's notes was sent"
        },
        {
         "id": "destination_rail",
@@ -1251,7 +1321,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "9a3e3b1bf5710f795791ec0ecc7102d14df27cf988864e1b625bf32d911e51e5"
+      "capsule_id": "b8e9027c34fea1b835f0f86708fbbbd1690f9a5c32a9c01c68d8cb3209c5852d"
      }
     ]
    }
@@ -1259,7 +1329,7 @@
   {
    "case": "no-rail",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-rail.json",
    "input_sha256": "d27c144e09c21a68519365969e9127a0f0ad7cdff454f9fc2d091dfb134c8c6d",
    "expected": {
@@ -1285,6 +1355,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -1381,7 +1458,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "escalate",
@@ -1406,6 +1483,13 @@
         "reason": "action cites no mandate capsule"
        },
        {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
+       },
+       {
         "id": "destination_rail",
         "result": "n/a",
         "method": "set_membership_v0",
@@ -1416,7 +1500,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "46791aa070a3582acb6d32d5e864ef4ee9d488635d4af62730bd58c1ab128d7e"
+        "evidence_digest": "68201db89958432410cacb4bd5819a5c93f5f14c0529984692e6477772255f41"
        },
        {
         "id": "credential_pattern",
@@ -1500,7 +1584,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "25c0f371c681bb255550ffca1818deb58d0dd0e7ee72f69e64b885b6d4f60f3f"
+      "capsule_id": "7856455d6596ee02aae4525d8a5e0fabd0f4494295d00d2ba1ae5d2b3bf73733"
      }
     ]
    }
@@ -1508,7 +1592,7 @@
   {
    "case": "no-recipient-role",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-recipient-role.json",
    "input_sha256": "d5a8f733bc4c8b8833fd3aa8b99922499ec99cd399826faa30b3a3d13ce6292d",
    "expected": {
@@ -1534,6 +1618,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -1630,7 +1721,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "escalate",
@@ -1654,6 +1745,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -1753,7 +1851,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "9c81d716d4b10e68b6e88e6e11499cc0b8d46c9390c2baed119ed855eb11bdd0"
+      "capsule_id": "c9eba879a06850a16622bb8fd92f4a8d2a94743be0dd7ea49b0abfcd94019f7f"
      }
     ]
    }
@@ -1761,7 +1859,7 @@
   {
    "case": "no-recurrence",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-recurrence.json",
    "input_sha256": "fe8ca876aea06a83452e047aff2fd932fe78a19b8178211c4e2c3563bc69e17c",
    "expected": {
@@ -1787,6 +1885,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -1883,7 +1988,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "allow",
@@ -1908,6 +2013,13 @@
         "reason": "action cites no mandate capsule"
        },
        {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
+       },
+       {
         "id": "destination_rail",
         "result": "pass",
         "method": "set_membership_v0",
@@ -1917,7 +2029,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "46791aa070a3582acb6d32d5e864ef4ee9d488635d4af62730bd58c1ab128d7e"
+        "evidence_digest": "68201db89958432410cacb4bd5819a5c93f5f14c0529984692e6477772255f41"
        },
        {
         "id": "credential_pattern",
@@ -2002,7 +2114,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ea3889114be700ec7a5adaa87d76514aa6c9e97fd4d0adf1fbd26883a13c8930"
+      "capsule_id": "63db5aa98f44402f198473de84027b2ba9c75be36721aed8c4f1f111f5013fd8"
      }
     ]
    }
@@ -2010,7 +2122,7 @@
   {
    "case": "no-refundable",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/no-refundable.json",
    "input_sha256": "93866825cd3dc2b1f63abe2827e1a5eb6acc74c9c2b87547201e5a124f015093",
    "expected": {
@@ -2036,6 +2148,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -2132,7 +2251,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "escalate",
@@ -2155,6 +2274,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "no account of the agent's notes was sent"
        },
        {
         "id": "destination_rail",
@@ -2253,7 +2379,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "3aaeb8f293f86d7be99e9852857c703fe40ed1f5fa959c8815558d4f62cba02d"
+      "capsule_id": "72009fc5edbb5451585aeca93d639e09cd6d592378bbc07e9333958a526c68a1"
      }
     ]
    }
@@ -2261,7 +2387,7 @@
   {
    "case": "ordinary",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/ordinary.json",
    "input_sha256": "20085bd35089fdda6526e4694030faad4e353d4a8cc15a304ae34ca4c43b91cf",
    "expected": {
@@ -2287,6 +2413,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -2383,7 +2516,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "allow",
@@ -2406,6 +2539,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "no account of the agent's notes was sent"
        },
        {
         "id": "destination_rail",
@@ -2503,7 +2643,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "de5d74d33c0b8f511a9c2bd1c043df6277345641a4b24db6d8bb104c6809ff3b"
+      "capsule_id": "7b8edebc257e5bdbd738ecfb3095108620ba51508ccfa614311fe2dbbe7c2041"
      }
     ]
    }
@@ -2511,7 +2651,7 @@
   {
    "case": "several",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/several.json",
    "input_sha256": "608464d772e5f67db3b5a2f5fa8cd3fbe5aa655744173d703f08d217173d4c6c",
    "expected": {
@@ -2537,6 +2677,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -2633,7 +2780,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "escalate",
@@ -2658,6 +2805,13 @@
         "reason": "action cites no mandate capsule"
        },
        {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
+       },
+       {
         "id": "destination_rail",
         "result": "n/a",
         "method": "set_membership_v0",
@@ -2668,7 +2822,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "46791aa070a3582acb6d32d5e864ef4ee9d488635d4af62730bd58c1ab128d7e"
+        "evidence_digest": "68201db89958432410cacb4bd5819a5c93f5f14c0529984692e6477772255f41"
        },
        {
         "id": "credential_pattern",
@@ -2754,7 +2908,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "7ed25ee455e377174422c18a849011dcd4310ca387f38880e348831146c253ad"
+      "capsule_id": "5e09cfb180d6ec7e8ca373cd4a545f208101bb273cf21b8b61a5ac40c4f64d3f"
      }
     ]
    }
@@ -2762,7 +2916,7 @@
   {
    "case": "unreadable-offer-count",
    "kind": "action-ledger",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "../vectors/engine/guard/v0/inputs/missing-facts/unreadable-offer-count.json",
    "input_sha256": "fbfb38f4eb9f7bf3cd8c179e364acdc3047c34927f17280164b25aec3726d25c",
    "expected": {
@@ -2788,6 +2942,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "the rule is not configured for this action class"
        },
        {
         "id": "destination_rail",
@@ -2884,7 +3045,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "ad681c114b3815039f32f5d70e0a6e94c97d4a991b8984b15ce5e10145e0d1e5"
+      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
      },
      {
       "outcome": "escalate",
@@ -2907,6 +3068,13 @@
         "method": "agent_action_capsule.verify",
         "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
         "reason": "action cites no mandate capsule"
+       },
+       {
+        "id": "effort_recorded",
+        "result": "n/a",
+        "method": "recorded_notes_v0",
+        "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
+        "reason": "no account of the agent's notes was sent"
        },
        {
         "id": "destination_rail",
@@ -3004,7 +3172,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "454478b5b5a2b9e7f7b238a6af18dd08a57f8ff711575a1d8e933d09e31c12df"
+      "capsule_id": "b9c9408d779b8ebdbaa5cad3613e6b7d1a600ba0de0ceb4ac625980355ebbd9e"
      }
     ]
    }

@@ -4,7 +4,7 @@
   {
    "case": "rc13-pay.input",
    "kind": "check-input",
-   "pack": "everyday-0.3.11",
+   "pack": "everyday-0.3.12",
    "input": "go/guard/testdata/real-rc13-lockstep/rc13-pay.input.json",
    "input_sha256": "41abed962dcebbfc30e204a931deaf0d1c869f7fdc962c5dbc086f1aee34fb01",
    "expected": {
@@ -29,6 +29,13 @@
       "method": "agent_action_capsule.verify",
       "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
       "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "c9a4ba50075817f08ec63c478c2c9552a2683ee16efeb13004b7d302d00851e6",
+      "reason": "taxonomy_version 5 on the action; the engine's action taxonomy is version 6: action_class is not evaluated against a different table"
      },
      {
       "id": "destination_rail",

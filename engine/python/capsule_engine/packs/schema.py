@@ -149,6 +149,8 @@ NORMALIZED_ACTION_FIELDS = frozenset(
         "deal_id",
         # Read from the check's sealed body, never sealed on the decision.
         "listing_classes",
+        # The checker input's own member (effort_recorded), never sealed.
+        "agent_effort",
     }
 )
 

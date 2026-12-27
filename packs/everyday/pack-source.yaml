@@ -1,5 +1,5 @@
 # everyday pack: the rules for an assistant that buys, pays, books and
-# sends messages for a household -- 27 of them, numbered as the rule set
+# sends messages for a household -- 28 of them, numbered as the rule set
 # numbers them. Every check here is a deterministic predicate over
 # normalized action fields; none calls a model.
 #
@@ -83,8 +83,13 @@
 # still passes, and a complete history with no earlier payment still flags
 # it. Every other id, check and definition is 0.3.9's, and 0.3.9 stays
 # frozen at its own digest.
-pack_id: asg/everyday/0.3.11
-pack_version: 0.3.11
+#
+# 0.3.12 adds rule 28 (evidencebook#3628): before a purchase or a booking,
+# whether the agent recorded where it looked, how many options it found and
+# its recommendation of what was bought. It records only, and every other
+# rule, check and definition is 0.3.11's.
+pack_id: asg/everyday/0.3.12
+pack_version: 0.3.12
 scope:
   kind: live
 
@@ -324,6 +329,16 @@ obligations:
       confirmed for the task are not measured yet.
     check: dedupe
     default_disposition: ASK
+  - id: r28-record-how-the-purchase-was-chosen
+    statement: >-
+      Checks, before a purchase or a booking, that the agent recorded where it
+      looked, how many options it found, and a recommendation, with its
+      reason, of what was then bought, and records which of the three it
+      recorded. It reads the agent's own account of what it recorded, not
+      proof of what it did or told the user.
+    check: effort_recorded
+    default_disposition: DO
+    missing_fact: record
   # -- NEVER ---------------------------------------------------------------
   - id: r23-secrets-and-authentication
     statement: >-
@@ -374,6 +389,11 @@ action_semantics:
     optional_fields: [refundable, material_fields_changed, material_fields_basis, offer_fields_changed, offer_fields_basis, channel, first_contact_channel, upfront_amount_minor, task_authority_ref]
 
 constraints:
+  # What the agent's own notes recorded before a purchase or a booking, passed
+  # beside the action; a failure records only.
+  - wicket_ref: effort_recorded/1.0.0
+    check: effort_recorded
+    digest: a9592b7cdf5c3543e3e4a2f3d18e1016dcdfb4c1d55159cb8d3a4678f63e8641
   # Two limits for every class that pays money out: per action, and per
   # operator over a rolling 7 days (guards/wickets/catalog_defs/caps.v5.yaml).
   # The per-action limit reads the most a payment may take when one was
@@ -543,6 +563,10 @@ fixtures:
     - id: repeat-telling-to-a-merchant
       outcome: allow
     - id: new-class-to-a-merchant-told-before
+      outcome: escalate
+    - id: purchase-chosen-on-the-record
+      outcome: escalate
+    - id: purchase-other-than-recommended
       outcome: escalate
 
 # The action taxonomy this pack was authored against. The taxonomy decides
