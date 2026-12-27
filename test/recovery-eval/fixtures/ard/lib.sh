@@ -52,31 +52,34 @@ generate() {
   [ -s "$dest/deal.id" ] || fail "the generator made no deal (see $dest/gen.log)"
 }
 
+# take_lock FILE: makes FILE, or fails when it is there, in one step (noclobber opens it with O_EXCL). Not mkdir: on
+# ubuntu-26.04 two concurrent mkdirs of one folder can both succeed (uutils coreutils 0.10.0, evidencebook#3734).
+take_lock() { (set -C; : >"$1") 2>/dev/null; }
+release_lock() { [ -z "${LOCK_HELD:-}" ] || rm -f "$LOCK_HELD"; }
 # $FIX/ard from the cache (made on first use, one maker at a time), the paths of its profiles pointed at $FIX/ard.
-release_lock() { [ -z "${LOCK_HELD:-}" ] || rmdir "$LOCK_HELD" 2>/dev/null; }
 build() {
   local key dir tmp
   key=$(cache_key) || fail "no cache key"
   dir="$CACHE_ROOT/ard-$key"
   mkdir -p "$CACHE_ROOT"
   if [ ! -s "$dir/deal.id" ]; then
-    local lock="$CACHE_ROOT/.ard-$key.lock" waited=0
+    local lock="$CACHE_ROOT/.ard-$key.lockfile" waited=0 own=0
     # a lock older than the longest generation is a maker that died
-    [ -d "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin +20)" ] && rmdir "$lock"
+    [ -f "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin +20)" ] && rm -f "$lock"
     LOCK_HELD=""
-    until mkdir "$lock" 2>/dev/null; do
+    until take_lock "$lock" && own=1; do
       [ -s "$dir/deal.id" ] && break
       sleep 5; waited=$((waited + 5)); [ $waited -gt 900 ] && fail "another maker of $dir did not finish"
     done
     # only the process that made the lock holds it; a maker that fails (fail exits) must not leave it to block the next one
-    if [ -d "$lock" ] && [ ! -s "$dir/deal.id" ]; then
+    if [ $own = 1 ]; then
       local prev; prev=$(trap -p EXIT | sed "s/^trap -- '\(.*\)' EXIT\$/\1/")
       LOCK_HELD=$lock; trap "${prev:+$prev; }release_lock" EXIT
     fi
     if [ ! -s "$dir/deal.id" ]; then
       tmp="$CACHE_ROOT/.ard-$key.$$"
       rm -rf "$tmp"
-      generate "$tmp" || { rmdir "$lock"; rm -rf "$tmp"; exit 2; }
+      generate "$tmp" || { release_lock; rm -rf "$tmp"; exit 2; }
       # the profiles name $tmp: remember where, to point them elsewhere on every copy; written before the cache is published
       echo "$tmp" >"$tmp/made-at"
       rm -rf "$dir"; mv "$tmp" "$dir"
