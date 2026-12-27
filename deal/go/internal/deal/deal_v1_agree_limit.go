@@ -66,7 +66,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 		if !requireNotedRequest {
 			return nil
 		}
-		return cli.Hint(cli.ErrRefused, "not agreed: what the person asked for is not noted on this deal. Note it in their own words, with "+bound+" as "+field+
+		return s.notAgreed("agree.refused.no_request_"+role, nil, "not agreed: what the person asked for is not noted on this deal. Note it in their own words, with "+bound+" as "+field+
 			": "+note+". Leave "+field+" out only if the person said there is no limit; never make one up")
 	}
 	state, err := foldDeal(events)
@@ -114,17 +114,31 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	if admitted != nil && role != xdealv1.RoleSeller {
 		ask = ". Ask the person. The retail rules admitted this deal against their limit as it was then, so a new limit does not change it: ask for an offer within the limit, on a new deal"
 	}
+	// The person hears the amounts and what to answer; the agent reads the
+	// commands in the error.
+	said := cli.V{"limit": formatMoney(*limit, limitCur), "price": formatMoney(*price, priceCur)}
 	switch {
 	case mixed:
-		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer states amounts in two currencies, so it cannot be held to %s, %s. Ask the person, and ask for an offer in one currency", bound, formatMoney(*limit, limitCur)))
+		return s.notAgreed("agree.refused.two_currencies", said, fmt.Sprintf("not agreed: the offer states amounts in two currencies, so it cannot be held to %s, %s. Ask the person, and ask for an offer in one currency", bound, formatMoney(*limit, limitCur)))
 	case limitCur != priceCur:
-		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
+		return s.notAgreed("agree.refused.other_currency", said, fmt.Sprintf("not agreed: the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
 	case role != xdealv1.RoleSeller && *price > *limit:
-		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
+		key := "agree.refused.over"
+		if admitted != nil {
+			key = "agree.refused.over_admitted"
+		}
+		return s.notAgreed(key, said, fmt.Sprintf("not agreed: the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	case role == xdealv1.RoleSeller && *price < *limit:
-		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer is %s, below %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
+		return s.notAgreed("agree.refused.below", said, fmt.Sprintf("not agreed: the offer is %s, below %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	}
 	return nil
+}
+
+// notAgreed is `deal agree`'s refusal: msg is the error's text, key the
+// wording entry of the sentence for the person.
+func (s *dealSession) notAgreed(key string, v cli.V, msg string) error {
+	w, _ := cli.ActiveWording(s.p)
+	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: w.Line(key, v), requirement: "input"}
 }
 
 // agreedTotal is what the offer has the buyer pay, as role is held to it: the

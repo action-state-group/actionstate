@@ -88,7 +88,7 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 					}
 				}
 				if err := s.agreementWithinLimits(ctx, offerDigest); err != nil {
-					return err
+					return sayRulesRefusal(c, s.p, err)
 				}
 				ag, err := s.store.Agree(ctx, cad, offerDigest, dealapi.AgreeOptions{Admit: admit, Intent: intent})
 				if err != nil {

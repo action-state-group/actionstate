@@ -140,3 +140,38 @@ func TestAgreeKeepsTheLimitTheRetailRulesAdmittedAgainst(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
 	assert.Contains(t, v1Err(t, agree...), "over the most you will pay, $50.00")
 }
+
+// What the person is told when an agreement is refused: why, and what to
+// say next, never "something went wrong" and no command.
+func TestAnAgreeRefusalSaysWhyToThePerson(t *testing.T) {
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
+	seller, buyer := newV1Side(t), newV1Side(t)
+	file := filepath.Join(t.TempDir(), "offer.json")
+	sent := dealRun(t, "offer", "--input", writeJSON(t, offerTo(seller.party.signer)), "--out", file)
+	offer, dealID := sent["offer"].(string), sent["deal_id"].(string)
+	said := func() string {
+		out, err := invoke(t, "", "--profile", "deal", "deal", "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
+		require.Error(t, err)
+		var res struct{ Say, Requirement string }
+		require.NoError(t, json.NewDecoder(strings.NewReader(out[strings.Index(out, "{"):])).Decode(&res), out)
+		assert.Equal(t, "input", res.Requirement)
+		assert.NotContains(t, res.Say, "deal note")
+		return res.Say
+	}
+	note := func(input string, more ...string) {
+		dealRun(t, append([]string{"note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, input)}, more...)...)
+	}
+
+	seller.act(t)
+	dealRun(t, "receive", file)
+	assert.Equal(t, "I haven't agreed yet: I don't have what you asked for noted. Tell me the least you will take, or that there's no limit.", said())
+	note(`{"verbatim":"at least 70","party_role":"seller","min_total_minor":7000}`, "--opening", writeJSON(t, v1Opening))
+	assert.Equal(t, "I haven't agreed: the offer is $60.00, below the least you will take, $70.00. If you'll take less, tell me the least you will take now.", said())
+	note(`{"verbatim":"any price","min_total_minor":0}`)
+
+	buyer.act(t)
+	assert.Equal(t, "I haven't agreed yet: I don't have what you asked for noted. Tell me the most you will pay, or that there's no limit.", said())
+	note(v1BuyerIntent, "--opening", writeJSON(t, v1Opening))
+	assert.Equal(t, "I haven't agreed: the offer is $60.00, over the most you will pay, $50.00. If you'll pay more, tell me the most you will pay now.", said())
+}
