@@ -74,6 +74,10 @@ describe("a receipt under an earlier-form checkpoint (#3722)", () => {
       expect(host.querySelector("[data-earlier-form-why]")?.textContent).toBe(
         WHY,
       );
+      expect(pill?.className).toContain("cv-tone--neutral");
+      const note = pill?.closest("[data-checked]")?.textContent;
+      expect(note).toContain("(checked; the witness check was not run)");
+      expect(note).not.toContain("(verified");
     },
   );
 });

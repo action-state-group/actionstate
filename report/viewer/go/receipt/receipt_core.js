@@ -4598,7 +4598,7 @@
   var earlierFormSaid = function (result) { return result.earlier_form === true && seq(result.unchecked).indexOf("checkpoint") < 0; };
   P.checkedNote = function (result, plain) {
     var pill = result.earlier_form && result.outcome === "verified"
-      ? this.d.el("span", { class: "cv-verification__outcome cv-pill cv-tone--positive", "data-outcome": result.outcome, "data-checkpoint": "earlier-form" }, [w("verify.earlier_form.pill")])
+      ? this.d.el("span", { class: "cv-verification__outcome cv-pill cv-tone--neutral", "data-outcome": result.outcome, "data-checkpoint": "earlier-form" }, [w("verify.earlier_form.pill")])
       : this.kit.outcome(result.outcome, "cv-verification__outcome cv-pill", verSrc("/outcome"));
     var ran = [];
     result.checks.forEach(function (c, i) { if (c.name !== WITNESS_CHECK) ran.push({ c: c, i: i }); });
@@ -4624,7 +4624,10 @@
     if (ran.length && ran.every(same) && !plain) {
       // The witness check is left out of the list; where it was not run, the line says so.
       var skipped = result.witness_not_run === true;
-      tested = ran.length > 1
+      // Under an earlier form the line says "checked", never "verified" (#3722).
+      tested = ran.length > 1 && skipped && earlierFormSaid(result)
+        ? WW("verify.earlier_form.checks_witness_not_run", { checks: VL(ran.map(named), ", ") }, verSrc(""))
+        : ran.length > 1
         ? WW(skipped ? "verify.checks_all_witness_not_run" : "verify.checks_all", { checks: VL(ran.map(named), ", "), outcome: said(ran[0]) }, verSrc(""))
         : WW("verify.check_one", { name: named(ran[0]), outcome: said(ran[0]) }, verSrc(""));
     } else {
