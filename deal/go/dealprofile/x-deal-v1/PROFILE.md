@@ -204,6 +204,9 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
   `forums` are the offer's as a set; the offerer's `role` is the offer's and the acceptor's is the
   other; and an offerer's agreement with a layered counterparty names, in `seen`, the record id of
   the acceptor's agreement it holds.
+- A conforming holder seals no agreement whose price is above the buyer's noted `max_total_minor`, or
+  below the seller's noted `min_total_minor`, or with no noted request, until the person confirms the
+  new limit; a verifier does not check this.
 
 **`sent_message`** (actionstate#3410). `conversation` (64 lowercase hex, drawn by the first
 sender; every later message carries it), `previous` (the record digest of this sender's previous
