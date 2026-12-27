@@ -1304,7 +1304,7 @@ The example lists all 4 rows the pack has for 13.1 and the cardholder. An offer 
 
 An outside party is a payment company, a bank, a carrier, or a person's agent provider or wallet. Its word is shown with its name and never changes a row's status by itself.
 
-A journal `evidence` record of such a word carries, of v0's body members, only `source` and `verified` (always `false`): no `merchant_email`, `wrapped`, `received_to`, `preimage` or `obligation`, since a record travels whole and would disclose them. It carries no `refs` (v0 requires `about`; this record drops it), since a ref would name a record the yes may not list. It adds:
+A journal `evidence` record of such a word carries, of v0's body members, only `source` and `verified` (always `false`): no `merchant_email`, `wrapped`, `received_to`, `preimage` or `obligation`, since a record travels whole and would disclose them. It carries no `refs` (v0 requires `about`; this record drops it), since a ref would name a record the yes may not list. It carries no `counterparty` block either: it is an outside party's word, not the other side's identifiers, and a reader MUST refuse one. It adds:
 
 - `role`: `payment`, `bank`, `carrier` or `provider`. REQUIRED.
 - `row`: the agreement row it is about. Left out for a mandate, which is about the deal.
