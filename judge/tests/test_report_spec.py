@@ -25,6 +25,7 @@ from report_spec import (UNREADABLE, MetricUnknown, ReportSpecError, _offset_mat
                           get_path, load_spec, render_title, safe_filename, select_case_rows, select_record_rows,
                           task_record_checks)
 from safe_expr import ExprError  # noqa: E402
+import evidence_contract  # noqa: E402
 
 # #798: what origin/main 48b37b92 built from each spec at version 1 (Tau2NoJudgeSpec and
 # AgentActivityStarterSpec, test_version_1_keeps_its_old_output_byte_for_byte).
@@ -1186,6 +1187,35 @@ class BuildDocuments(unittest.TestCase):
     def test_rows_without_provenance_build_no_coverage_report(self):
         docs, _ = build_documents(self.SPEC, self.ROWS, "2026-09-25T00:00:00Z")
         self.assertNotIn("coverage_report", docs["2026-09-23"])
+
+
+class RuleStatementOnClaims(unittest.TestCase):
+    """actionstate#3755: each claim carries what its rule says, so a report page can show more than the id."""
+
+    TEXT = "each conversation used\n  at least one tool"
+
+    def docs(self, description):
+        claim = dict(BuildDocuments.SPEC["claims"][0], **({} if description is None else {"description": description}))
+        docs, _ = build_documents(dict(BuildDocuments.SPEC, claims=[claim]), BuildDocuments.ROWS, "2026-09-25T00:00:00Z")
+        return docs
+
+    def test_every_claim_carries_the_contracts_statement_of_its_rule(self):
+        docs = self.docs(self.TEXT)
+        spec = dict(BuildDocuments.SPEC, claims=[dict(BuildDocuments.SPEC["claims"][0], description=self.TEXT)])
+        (requirement,) = evidence_contract.from_report_spec(spec)["requirements"]
+        self.assertEqual(requirement["statement"], "each conversation used at least one tool")
+        for doc in docs.values():
+            self.assertEqual([c["x-rule-statement"] for c in doc["claims"]], [requirement["statement"]])
+        # met and not_met days alike
+        self.assertEqual({d["claims"][0]["verdict"] for d in docs.values()}, {"met", "not_met"})
+
+    def test_a_rule_with_no_description_leaves_the_result_as_it_was(self):
+        described, plain = self.docs(self.TEXT), self.docs(None)
+        for day, doc in described.items():
+            for c in doc["claims"]:
+                del c["x-rule-statement"]
+            self.assertEqual(json.dumps(doc, sort_keys=True), json.dumps(plain[day], sort_keys=True))
+        self.assertEqual(json.dumps(self.docs("   "), sort_keys=True), json.dumps(plain, sort_keys=True))
 
 
 class ContractRef(unittest.TestCase):
