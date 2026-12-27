@@ -44,6 +44,7 @@ import authorize as az
 import cast
 import flow
 import offer_terms as ot
+import pages
 import party as pt
 import seller_mcp
 import wire
@@ -68,6 +69,16 @@ TERM_WORDS = {"price_msat": "price", "delivery_days": "delivery (days)", "warran
               "restocking_fee_pct": "restocking fee (%)"}
 
 
+#: The sample deals are made within a day of the history's first checkpoint (seed.py makes them as it begins, in minutes).
+SAMPLES_MADE_WITHIN = timedelta(days=1)
+
+
+def samples_gone(card: dict | None) -> bool:
+    """Whether the window of the buyer's card shows it has passed every sample deal of that history (#3800): then none of
+    its deals is called sample history. A card that cannot show it keeps the label."""
+    return pages._bundle_holds_samples(card or {}, SAMPLES_MADE_WITHIN) is False
+
+
 def _sample(th: "Thread", rows: bool = True) -> str:
     """The label a backfilled buyer history carries wherever its rows are shown (#1818; Sherlock2 on #1920). Once the
     card also counts purchases the run made (a checkpoint a minute: scenario B's Run 8 reads Run 7's purchase), it says
@@ -75,7 +86,7 @@ def _sample(th: "Thread", rows: bool = True) -> str:
     names the purchases (``rows``), and after the standing line's "purchases on record" "of them" can mean only those
     (the Sherlock twin standing in for Sherlock2 on #1920)."""
     n = cast.BACKFILL.get(th.buyer)
-    if n is None:
+    if n is None or th.samples_gone:
         return ""
     bought = ot.BuyerRecord(**th.record).bought
     if bought <= n:
@@ -199,6 +210,7 @@ class Thread:
     offers: dict[str, dict] = field(default_factory=dict)  # deal id -> {"digest", "terms"}: the seller's own offers
     standing: str = ""  # the deal id of the seller offer that stands
     mandates: list[int] = field(default_factory=list)  # the amounts the buyer's checked yes covers
+    samples_gone: bool = False  # the card's window has passed the sample history (samples_gone)
     agreed: str = ""
     agreed_terms: dict[str, int] = field(default_factory=dict)  # the terms both sides agreed (a warranty claim reads them)
 
@@ -365,7 +377,8 @@ class SellerB:
         if product not in catalog().get(self.p.name, {}):
             raise pt.Refused(f"{self.p.name} does not list {product!r}")
         record, months = self.read_buyer(ask.get("card"), ask["key_id"])
-        th = Thread(thread, ask["buyer"], ask["key_id"], product, asdict(record), months)
+        th = Thread(thread, ask["buyer"], ask["key_id"], product, asdict(record), months,
+                    samples_gone=samples_gone(ask.get("card")))
         base = listed(self.p.name, product)
         sealed = az.sealed_digest(self.p, self.t)
         mandate = self._mandate_ok(th, ask.get("mandate"), base["price_msat"])
@@ -381,7 +394,7 @@ class SellerB:
                 u = self.t.used_returns_rule
                 # Sherlock's approved line (Buzz 19cc8def), with the sample label where the count includes the seeded return
                 sample = (f" One of the {record.used_returns} returns is {cast.BACKFILL_LABEL}."
-                          if th.buyer in cast.BACKFILL and cast.BACKFILL_RETURNS else "")
+                          if th.buyer in cast.BACKFILL and cast.BACKFILL_RETURNS and not th.samples_gone else "")
                 why["rule"] = (f"Returns are free. Our terms: with {u['min']} or more used returns in the last {u['months']} "
                                "months, we refund after inspecting the item, not at drop-off. Your History card shows "
                                f"{record.used_returns}, both recorded by you and the seller.{sample} Terms file: "

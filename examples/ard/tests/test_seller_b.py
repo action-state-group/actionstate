@@ -400,3 +400,36 @@ def test_terms_read_in_one_order_as_runbook_b_says(terms):
 def test_a_term_the_order_does_not_name_comes_after_the_named_ones_by_name():
     got = [k for k, _ in sb.in_reading_order({"zeta": 1, "return_days": 2, "alpha": 3, "price_msat": 4})]
     assert got == ["price_msat", "return_days", "alpha", "zeta"]
+
+
+def _card(first: str, anchor: str, months: int = 3) -> dict:
+    card = {"window": {"months": months}, "since": first[:7]}
+    return {"records": [{"capsule_id": "c"}], "disclosures": {"c": {"agent_input": card}},
+            "extensions": {"x-standard-history/v0": {"as_of": {"first_checkpoint_time": first, "anchor_time": anchor}}}}
+
+
+@pytest.mark.parametrize("anchor,gone", [
+    ("2027-02-01T00:00:00Z", False),  # still in the window
+    ("2027-04-01T12:00:00Z", False),  # the window starts within a day of the first checkpoint: the samples may remain
+    ("2027-04-03T00:00:00Z", True),
+])
+def test_the_sample_label_goes_once_the_card_window_has_passed_the_samples(monkeypatch, anchor, gone):
+    monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
+    assert sb.samples_gone(_card("2027-01-01T00:00:00Z", anchor)) is gone
+
+
+def test_a_month_end_keeps_the_label_while_the_samples_may_be_in_the_window():
+    # three months before May 30 and before May 29 are both Feb 28: taking a day off the anchor would lose the margin
+    assert not sb.samples_gone(_card("2027-02-28T00:00:00Z", "2027-05-29T12:00:00Z"))
+
+
+def test_a_card_that_cannot_show_it_keeps_the_label():
+    assert not sb.samples_gone(None) and not sb.samples_gone({"records": []})
+
+
+def test_no_label_once_the_samples_are_gone(monkeypatch):
+    monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
+    record = dict.fromkeys(("bought",), 8)
+    th = sb.Thread("t", "becket", "k", "p", {}, samples_gone=True)
+    monkeypatch.setattr(sb.ot, "BuyerRecord", lambda **kw: type("R", (), record)())
+    assert sb._sample(th) == "" and sb._sample(th, rows=False) == ""
