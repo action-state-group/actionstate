@@ -1,0 +1,1 @@
+- ARD demo: a seller's evidence commitment in words says when it was signed, that its time limit is only its own promise, and what each item it names is (#3630).

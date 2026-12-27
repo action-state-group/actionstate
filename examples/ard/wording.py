@@ -176,3 +176,25 @@ DOC_PINS = {
     "hosted/DESIGN.md": (NOT_FINAL_YET, DEAL_STILL_OPEN.capitalize()),
     "hosted/DEPLOY.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
 }
+
+#: What each item a seller's evidence commitment names is, in two lines (what you get; what it shows and does not show),
+#: word for word the table of agent-action-capsule spec/bindings/evidence-commitment-words-v0.md (evidencebook#3630).
+COMMITMENT_ITEMS = {
+    "checkpoints": ("You can ask for the seller's signed snapshots of its log, with any outside receipts for them. No records. The seller may refuse.",
+                    "An answer shows what the log committed to. It does not show what any record says, or that the seller recorded everything."),
+    "history_card/2": ("You can ask for a sample of those snapshots, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse.",
+                       "Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that the seller recorded everything."),
+    "full_history": ("You can ask for every record of one log, up to the snapshot the answer names. The seller may refuse.",
+                     "An answer shows what the seller recorded up to that snapshot. It does not show that a record is true, or that the seller recorded everything."),
+}
+#: Beside a commitment's ``answers_within``, and after a commitment: no page says one is current or valid (evidencebook#3630).
+COMMITMENT_PROMISE = "Its own promise. Nothing enforces it."
+
+
+def commitment_signed(issued_at: str) -> str:
+    return f"Signed on {issued_at[:10]}. No newer one was found here."
+
+
+def commitment_items(names: list[str]) -> str:
+    """One line per item a commitment names, with its two lines of plain words."""
+    return "".join(f"\n- {n}: {' '.join(COMMITMENT_ITEMS.get(n, ('No plain description of this item.',)))}" for n in names)
