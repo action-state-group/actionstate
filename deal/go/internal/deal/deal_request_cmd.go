@@ -43,6 +43,7 @@ func respondCommand() *cobra.Command {
 	if cmd.Short == "" {
 		cmd.Short = "Answer a request: the History card, the counterparty copy of a deal, or an adjudicator's copy (--request FILE --requester ID --output FILE)"
 	}
+	cmd.Flags().Bool(includeTrackingFlag, false, "On an adjudicator's copy: the person agrees that it may carry the tracking numbers its records hold, which can identify a person")
 	// The core's words describe an evidence store, where the flag is optional; on a deal it is required
 	// and names who gets the copy (dealRespond).
 	cmd.Flags().Lookup("requester").Usage = "Who the copy, or the History card, is shared with (required): the requester's identity, as you authenticated it on the channel the request came over. Your record of the answer names it"

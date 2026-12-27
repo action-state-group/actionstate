@@ -476,9 +476,9 @@ its carrier and tracking number: they cannot be added to it afterwards.
 The readiness check counts the attempt only once the file shows the seller got it: their answer, or a record of theirs that holds it.
 `--cancel-request` first only shows what it would seal; add `--confirm` once the
 user agrees. It cancels and refunds nothing by itself. A tracking number can
-identify a person: it is sealed in the record, goes wherever that record goes,
-and no share check holds it back. Before you make a shared copy of a deal whose
-records carry one, tell the user the copy may carry it and ask.
+identify a person: it is sealed in the record and goes wherever that record goes.
+A copy for anyone but the other side is refused while it would carry one: tell
+the user, and add `--include-tracking-numbers` only after they agree.
 
 ## When the delivered row reads `not_met`
 
