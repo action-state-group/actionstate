@@ -94,8 +94,9 @@ describe("a check not run is not stated as fact", () => {
 
 describe("a copy made for someone never calls its reader 'the holder' or 'the other side'", () => {
   for (const f of [...FIXTURES, ...ARD_RUN]) {
-    it(f.name, async () => {
-      const root = await drawPage(f, "report");
+    // In a report, and as the file sent on its own (no carrier).
+    it.each(["report", null] as const)(`${f.name} %s`, async (carrier) => {
+      const root = await drawPage(f, carrier);
       const madeForSomeone = (root.textContent ?? "").includes(
         "Copy made for the",
       );

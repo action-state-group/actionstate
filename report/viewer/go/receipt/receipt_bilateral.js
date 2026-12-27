@@ -4072,7 +4072,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // The key a shared draw reads for *key*: its form naming the side the records are from ("<key>.report.seller"), else its
   // ".report" form, else itself (#3457: the reader is told "the seller" or "the buyer", not "the holder").
   function sharedKey(key) {
-    if (!sharedCarrier(drawCarrier)) return key;
+    if (!sharedCarrier(drawCarrier) && !drawForOther) return key;
     var report = /\.report$/.test(key) ? key : key + ".report";
     if (drawSide !== null && own(WORDS, report + "." + drawSide)) return report + "." + drawSide;
     return own(WORDS, key + ".report") ? key + ".report" : key;
@@ -4495,6 +4495,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   var drawCarrier = null;
   // The side whose records the copy being drawn holds, "seller" or "buyer"; null where the copy does not say.
   var drawSide = null;
+  // The copy being drawn was made for someone else, as its report says, however the file is carried (#3754).
+  var drawForOther = false;
   // A receipt read by someone other than its owner: a shared copy, with no
   // second person and no prompts for the owner's agent (Sherlock2, #386;
   // "page" differs from "report" only in two lines, capsule-viewer#395).
@@ -9648,10 +9650,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         var levels;
         try {
           drawSide = model && (model.role === "seller" || model.role === "buyer") ? model.role : null;
+          drawForOther = !!(model && model.report && model.report.audience !== "keep");
           levels = model && model.cannot_check === true ? cannotCheckLevels(doc, model.reason) : DRAW[kind](doc, depth, model);
         } finally {
           drawCarrier = null;
           drawSide = null;
+          drawForOther = false;
           drawCore = null;
           drawGuestRun = false;
         }

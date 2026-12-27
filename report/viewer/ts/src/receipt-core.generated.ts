@@ -4076,7 +4076,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // The key a shared draw reads for *key*: its form naming the side the records are from ("<key>.report.seller"), else its
   // ".report" form, else itself (#3457: the reader is told "the seller" or "the buyer", not "the holder").
   function sharedKey(key) {
-    if (!sharedCarrier(drawCarrier)) return key;
+    if (!sharedCarrier(drawCarrier) && !drawForOther) return key;
     var report = /\.report$/.test(key) ? key : key + ".report";
     if (drawSide !== null && own(WORDS, report + "." + drawSide)) return report + "." + drawSide;
     return own(WORDS, key + ".report") ? key + ".report" : key;
@@ -4499,6 +4499,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   var drawCarrier = null;
   // The side whose records the copy being drawn holds, "seller" or "buyer"; null where the copy does not say.
   var drawSide = null;
+  // The copy being drawn was made for someone else, as its report says, however the file is carried (#3754).
+  var drawForOther = false;
   // A receipt read by someone other than its owner: a shared copy, with no
   // second person and no prompts for the owner's agent (Sherlock2, #386;
   // "page" differs from "report" only in two lines, capsule-viewer#395).
@@ -9652,10 +9654,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         var levels;
         try {
           drawSide = model && (model.role === "seller" || model.role === "buyer") ? model.role : null;
+          drawForOther = !!(model && model.report && model.report.audience !== "keep");
           levels = model && model.cannot_check === true ? cannotCheckLevels(doc, model.reason) : DRAW[kind](doc, depth, model);
         } finally {
           drawCarrier = null;
           drawSide = null;
+          drawForOther = false;
           drawCore = null;
           drawGuestRun = false;
         }
@@ -9856,7 +9860,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a3869167220cc95fa4b0ab039848216cc9e19a09b57cff5a1c27af1c8d660aa2",
+      "script_sha256": "5dba8f59246e04081614fa7de452f7371c1d7c3fb74e67c49c27c05ac72c42e4",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9903,7 +9907,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d5f63ad80519d4572ebc8a920fed646e1a99fd2e13f01901e1d75b227d7f4b28",
+      "script_sha256": "b77b021ca9c21991035b62d3283460cffaee2bd88d6cbc55fa6e71233bcc3164",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9949,7 +9953,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "23938e2aef924800a74614442a71fe4e323b372c5fa265157f8cd6b3150116c2",
+      "script_sha256": "d3fc570cfe866f5a31881fb2b26f79992c645a15495ffc55f91ddb29a2fb2768",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9997,7 +10001,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "7a6aa0a56ca383a7c4078738ae6d36ee2531c9d213892a0074c0af4045beed34",
+      "script_sha256": "3eebf9dbdeec56f4c354482335744c4e747588db32a1bef0f96bfe3f884429c9",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10039,7 +10043,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "bc020feb2360327b19f9f703aff8f4fcf01e563556d5d649240e4a94280f0ee0",
+      "script_sha256": "89c03405bbacaef1555fdb2c92b100e54633bb57f32ae9bf2f3312254acf77f7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
