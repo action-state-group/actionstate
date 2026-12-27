@@ -1,0 +1,1 @@
+- Renamed `python/countersign/` from `capsule-countersign` (import `capsule_countersign`) to `actionstate-countersign` (import `actionstate_countersign`); anyone with `capsule-countersign` installed should reinstall from `python/countersign/` and update `capsule_countersign` imports (#3784).
