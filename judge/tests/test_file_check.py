@@ -69,7 +69,7 @@ class TheFileIsVerifiedBeforeItIsJudged(unittest.TestCase):
             with self.assertRaisesRegex(file_check.Refused, "capsulectl is too old to check this file"):
                 self.check(DEAL, out='{"verdict": "INVALID"}', code=1)
             self.assertEqual(self.check(PLAIN)["verdict"], "VALID")
-        for version, old in (("v0.46.0-rc.1", True), ("v0.47.0-rc.1", True), ("v0.47.0", False), ("0.1.0-dev", False)):
+        for version, old in (("v0.46.0-rc.1", True), ("v0.47.0-rc.1", True), ("v0.47.0-dev1", True), ("v0.47.0", False), ("0.1.0-dev", False)):
             said = {"FAKE_DEAL_VERSION": f"capsulectl-deal {version} (commit x)"}
             with self.subTest(version=version), mock.patch.dict(os.environ, said):
                 if old:

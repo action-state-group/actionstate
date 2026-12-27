@@ -44,7 +44,8 @@ def _run(command, refusal):
 def _too_old(command, refusal):
     """Whether the deal plugin behind `command` (…, "verify") is a release older than DEAL_FLOOR."""
     said = _run([*command[:-1], "--version"], refusal).stdout
-    release = re.match(r"capsulectl-deal v(\d+)\.(\d+)\.(\d+)(?!\d|-dev)(-)?", said)
+    release = re.match(r"capsulectl-deal v(\d+)\.(\d+)\.(\d+)(?!\d)(-)?", said)
+    # A build from source says "0.1.0-dev", with no "v": it is not a release and has no floor.
     if not release:
         return False
     number = tuple(map(int, release.groups()[:3]))
