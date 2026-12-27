@@ -16,6 +16,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -1530,6 +1531,16 @@ type dealActInput struct {
 	Posting *dealPosting `json:"posting,omitempty"`
 }
 
+// listFixed refuses a change to the list of what a seller's agent must tell
+// the buyer on an x-deal-v1 deal.
+func (s *dealSession) listFixed() error {
+	return s.refusedByRules("ordered.refused.list_fixed", "the list of what the agent must tell the buyer is set when an x-deal-v1 deal opens and cannot change during it: approve the one statement on this deal (deal check --action represent), or list it when a later deal opens")
+}
+
+// refusesListChange is on in the command. A test turns it off to note a list
+// change as an earlier release did, and confirms it.
+var refusesListChange = true
+
 func dealNoteCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "note", Short: "Seal a message, claim, evidence, detail change, the user's answer to a check, an action taken, or something the agent told someone (disclosure)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		kind, _ := c.Flags().GetString("kind")
@@ -1884,9 +1895,23 @@ func dealNoteCommand() *cobra.Command {
 				if err := normalizeOrdered(ev.Intent.OrderedRepresentations); err != nil {
 					return err
 				}
+				// x-deal-v1: its check tracks no list, so none of its
+				// confirmations can change the one the deal opened with.
+				if l, f := ev.Intent.OrderedRepresentations, state.limits().OrderedRepresentations; s.v1 && refusesListChange && l != nil && f != nil && !slices.Equal(*l, *f) {
+					return s.listFixed()
+				}
 			case "approval":
 				if err := judgeApproval(events, ev.Approval); err != nil {
 					return err
+				}
+				// x-deal-v1: a proposal noted before the list was fixed changes
+				// its limits on a yes, never the list.
+				if l := ev.Approval.Limits; s.v1 && l != nil && !reflect.DeepEqual(l.New.OrderedRepresentations, l.Previous.OrderedRepresentations) {
+					l.New.OrderedRepresentations = l.Previous.OrderedRepresentations
+					l.listKept = true
+					if ev.Approval.Proceed && reflect.DeepEqual(l.New, l.Previous) {
+						return s.listFixed()
+					}
 				}
 				if err := shownCardMatches(events, *ev.Approval); err != nil {
 					return err

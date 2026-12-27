@@ -1,0 +1,1 @@
+- On an x-deal-v1 deal the list of what the agent must tell the buyer (`ordered_representations`) is fixed once the deal opens: a note that changes it is now refused with that reason, where the yes to it was refused as "something in the request was not right". One further statement can still be approved on the deal, from the next release (#3546, #3564).

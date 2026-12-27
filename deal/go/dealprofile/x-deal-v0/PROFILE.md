@@ -788,8 +788,9 @@ A verifier holding one deal's records in `seq` order checks:
       - `no_check`, `not_approved`, `denied` or `approval_used`;
       - `differs_from_check`, `changed_after_check`, `authority_changed` or `check_expired`.
     - `represent` is never an `action` and never in `allowed`.
-    - The list changes only by the user's `confirm_limits` of an `intent` that proposes another
-      one. Adding a class and dropping one are both proposals.
+    - On x-deal-v0 the list changes by the user's `confirm_limits` of an `intent` that proposes
+      another one; adding a class and dropping one are both proposals. On x-deal-v1 it is fixed
+      once the deal opens (x-deal-v1 section 8).
     - **Copies.** A counterparty copy of a deal under this rule carries each agent claim's
       words (the claim record, and its opening as `representations` and `claim_openings`, section
       4), so the buyer can check the words it was told, and nothing that says whether a claim was

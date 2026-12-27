@@ -182,7 +182,10 @@ func confirmedLimitsLine(w cli.Wording, l *dealLimits, before, currency string) 
 		}
 	}
 	if len(lines) == 0 {
-		return line(w.Line("say.approval.confirm_limits.other", nil))
+		lines = append(lines, w.Line("say.approval.confirm_limits.other", nil))
+	}
+	if l != nil && l.listKept {
+		lines = append(lines, w.Line("say.approval.confirm_limits.list_kept", nil))
 	}
 	return line(lines...)
 }

@@ -611,6 +611,9 @@ type dealApproval struct {
 type dealLimits struct {
 	Previous dealLimitSet `json:"previous"`
 	New      dealLimitSet `json:"new"`
+	// listKept says this yes took the limits and left the seller's list, which
+	// is fixed on an x-deal-v1 deal: the answer says so. Not sealed.
+	listKept bool
 }
 
 // dealLimitSet is a version of the user's limits. Allowed absent (nil) means
