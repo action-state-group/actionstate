@@ -232,6 +232,10 @@ func TestAnOlderCadenceLogAnswersNoCard(t *testing.T) {
 	_, err := invoke(t, "", "deal", "standard-history", "staple", "--profile", "deal")
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Equal(t, olderCadenceDetail, cli.SafeError(err), "the staple says the same, not that the operation failed")
+	const openDeals = "The old one stays readable. Its open deals stay there: finish them under the name `profile retire` prints as \"now\" (for example --profile NAME-retired-YYYYMMDD). " +
+		"If anything runs under NAME, move only when no deal is open or inside its dispute time: after the move, files about those deals sent to NAME are refused."
+	assert.Contains(t, reply.Refusal.Detail, openDeals)
+	assert.Contains(t, cli.SafeError(err), openDeals)
 
 	out, err := invoke(t, "", "profile", "retire", "deal")
 	require.NoError(t, err, out)
