@@ -1149,7 +1149,9 @@ At every check, after the `check` record is sealed:
   - `agent_effort` (a buyer's deal): what the agent's own notes hold at this check, as
     `{searched, options_listed, recommended_bought, journal_unreadable}`, each a boolean: a note of where it looked, a
     note of how many options it found, and a recommendation, with its reason, that names the item
-    being bought. It is the agent's own account of what it recorded, not proof of what it did or told
+    being bought. Only notes made after the purchase before this one ended count: a payment, or an
+    earlier action of the check's own kind, ends a purchase, an order and then its payment are one,
+    and a failed payment ends nothing. It is the agent's own account of what it recorded, not proof of what it did or told
     the person. The notes' words are not sent, and no record carries the member. A rule that reads it
     does not apply (`not_applicable`) when the input has no `agent_effort`: the tool sends no
     notes, and the finding's reason says so. A tool that sends the member sends it on every check
