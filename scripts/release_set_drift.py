@@ -97,6 +97,7 @@ CLI_REQUIRES = ("capsule-viewer-go", "capsule-emit-go", "checkpointed-local-log-
 #: repository's tag, and the release's own version number does not say which engine was built (v0.47.0 built v0.46.0).
 ENGINE_MODULE = f"{OWNER}/actionstate/engine/go"
 ENGINE_STATED_FROM = 13
+ENGINE_BINARIES = ("capsule-engine", "capsulectl-actionstate", "capsulectl-book", "capsulectl-deal")  # these link the engine
 PLATFORMS = ("linux-amd64", "linux-arm64", "darwin-arm64")
 # One capsulectl release carries the engine and the plugins; the presentation plugin is a capsule-cli release asset.
 CTL_BINARIES = ("capsulectl", "capsulectl-book", "capsulectl-deal", "capsule-engine")
@@ -374,6 +375,9 @@ def check_set(doc, committed: bool = False) -> list[str]:
             errs.append(f"{at}: assets are the release's, so release must be true")
         if "go_version" in c and "go_module" not in c:
             errs.append(f"{at}: go_version needs go_module")
+        if name == "capsule-engine" and company and not from_main and doc["release_set"] >= ENGINE_STATED_FROM \
+                and "engine_version" not in c:
+            errs.append(f"{at}: set {doc['release_set']} must state engine_version")
         if "engine_version" in c and name != "capsule-engine":
             errs.append(f"{at}: engine_version belongs to capsule-engine")
         if "go_module" in c:
@@ -578,11 +582,7 @@ def _engine_online(doc: dict, remote: Remote, info=None, run=version_output) -> 
     ``artifacts``, no newer build passes: these are the set's own files. Bytes that are not the set's are never run."""
     ctl = doc["components"]["capsulectl"]
     stated = doc["components"].get("capsule-engine", {}).get("engine_version")
-    if stated is None:
-        if is_company(doc["components"]) and doc["release_set"] >= ENGINE_STATED_FROM:
-            return [f"components.capsule-engine: set {doc['release_set']} must state engine_version"]
-        return []
-    if "tag" not in ctl:
+    if stated is None or "tag" not in ctl:  # check_set says from which set it must be stated
         return []
     rel = remote.release(ctl["repo"], ctl["tag"])
     if rel is None:  # _entry_online says so
@@ -603,8 +603,9 @@ def _engine_online(doc: dict, remote: Remote, info=None, run=version_output) -> 
             path.write_bytes(data)
             path.chmod(0o755)
             engine = name.startswith("capsule-engine-")
+            must = any(name.startswith(f"{b}-{release_version}-") for b in ENGINE_BINARIES)
             linked = (info or build_info)(path).get(ENGINE_MODULE)
-            if linked != stated and (linked is not None or engine):
+            if linked != stated and (linked is not None or must):
                 errs.append(f"capsule-engine: {name} links engine {linked or 'not at all'}, the set states {stated}")
             if host and name.endswith(f"-{host}"):
                 want = stated if engine else release_version

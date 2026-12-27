@@ -1774,6 +1774,8 @@ def company_doc() -> dict:
     no capsule-cli."""
     d = json.loads((REPO / "release-set" / "release-set.json").read_text())
     d["components"].pop("capsule-cli", None)  # a committed company set has none already
+    d["release_set"] = 12  # before engine_version: a test that wants it states it itself
+    d["components"]["capsule-engine"].pop("engine_version", None)
     ctl = d["components"]["capsulectl"]
     ctl["repo"], ctl["tag"] = rsd.COMPANY_REPO, f"actionstate/{COMPANY_V}"
     ctl["assets"] = {f"{b}-{COMPANY_V}-{pl}": hashlib.sha256(f"{b}{pl}".encode()).hexdigest()
@@ -2073,7 +2075,7 @@ def _engine_set(linked: str, printed: str | None = None, stated: str = "v0.48.0"
         ran.append(path.name)
         return f"x {printed or (stated if path.name.startswith('capsule-engine-') else COMPANY_V)} (commit c)\\n"
 
-    return rsd._engine_online(d, r, info=lambda p: {ENGINE_NEW: linked}, run=run), ran
+    return rsd._engine_online(d, r, info=lambda p: {ENGINE_NEW: linked} if linked else {}, run=run), ran
 
 
 def test_online_passes_a_set_whose_binaries_hold_the_engine_it_states(monkeypatch):
@@ -2100,13 +2102,19 @@ def test_online_refuses_a_host_binary_that_prints_another_version(monkeypatch):
 def test_a_set_without_the_engine_version_reads_until_set_13_and_is_refused_from_it():
     d = company_doc()
     assert rsd.check_set(d) == []
-    r = company_remote(d, pairing_of(d))
-    d["release_set"] = 12
-    assert rsd._engine_online(d, r) == []
     d["release_set"] = 13
-    assert rsd._engine_online(d, r) == ["components.capsule-engine: set 13 must state engine_version"]
+    assert rsd.check_set(d) == ["components.capsule-engine: set 13 must state engine_version"]
+    d["components"]["capsule-engine"]["engine_version"] = "v0.48.0"
+    assert rsd.check_set(d) == []
     d["components"]["gate"]["engine_version"] = "v0.48.0"
     assert any("engine_version belongs to capsule-engine" in e for e in rsd.check_set(d))
+
+
+def test_online_refuses_a_launcher_that_should_link_the_engine_and_does_not(monkeypatch):
+    monkeypatch.setattr(rsd, "host_platform", lambda: "")
+    errs, ran = _engine_set(None)
+    assert ran == [] and len(errs) == len(rsd.ENGINE_BINARIES) * len(rsd.PLATFORMS)
+    assert f"capsule-engine: capsulectl-actionstate-{COMPANY_V}-linux-amd64 links engine not at all, the set states v0.48.0" in errs
 
 
 @pytest.mark.parametrize("linked,component,fails", [("v0.48.0", None, False), ("v0.46.0", "capsulectl", True),
