@@ -48,7 +48,7 @@ class TheFileIsVerifiedBeforeItIsJudged(unittest.TestCase):
                           "extensions": [{"kind": "x-deal-report/v0", "status": "uninterpreted"}]})
         got = self.check(out=out, code=3)
         self.assertEqual(got["unchecked"], ["witnesses", "x-deal-report/v0"])
-        self.assertIn("INCOMPLETE. Not checked: witnesses, x-deal-report/v0.", file_check.words(got))
+        self.assertIn("INCOMPLETE. Not fully checked: witnesses, x-deal-report/v0.", file_check.words(got))
 
     def test_a_part_that_passed_with_findings_is_named(self):
         out = json.dumps({"verdict": "INCOMPLETE", "checkpoint": {"status": "pass", "findings": []},

@@ -116,7 +116,7 @@ def words(file_check):
                 "changed.")
     line = f"The file was checked with capsulectl before the model read it: {file_check['verdict']}."
     if file_check["verdict"] != "VALID" and file_check["unchecked"]:
-        line += " Not checked: " + ", ".join(file_check["unchecked"]) + "."
+        line += " Not fully checked: " + ", ".join(file_check["unchecked"]) + "."
     elif file_check["verdict"] != "VALID":
         line += " See capsulectl's output."
     return line
