@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-BASIS_API = "api"
-CHECKED_HOLDER_ALONE = "holder_record_only"
+#: The one basis each check goes with; ``holder_record_only`` goes with any.
+CHECKED_BASIS = {"signed_by_them": "signed", "sender_signature_checked": "email"}
 
 #: The Go structs of the body (``OutsideWordBody`` and ``OutsideTie``), as the type table writes one.
 STRUCTS: dict[str, list[dict]] = {
@@ -38,6 +38,7 @@ def refusal(body: dict, block: dict, absent: Any) -> str | None:
     """Why the record rules refuse the word, ``None`` when they pass (Go ``checkOutsideWord``)."""
     if block.get("refs", absent) not in (absent, None):
         return "an outside party's word carries no refs: a ref would name a record the holder's yes may not list"
-    if body["basis"] == BASIS_API and body["checked"] != CHECKED_HOLDER_ALONE:
-        return f"an API answer is checked as {CHECKED_HOLDER_ALONE} only"
+    basis = CHECKED_BASIS.get(body["checked"])
+    if basis is not None and body["basis"] != basis:
+        return f"{body['checked']} goes only with basis {basis}"
     return None
