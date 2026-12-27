@@ -267,7 +267,7 @@ it("the front says witnessed by as stated by the bundle, not checked here (SEAMS
     "Witnessed by",
   );
   expect(DEFAULT_PACKS.lines.entries["prov.witness.stated"]).toBe(
-    "{witnesses}: stated by the bundle, not checked here.",
+    "{witnesses}: stated by the file, not checked here.",
   );
 });
 
@@ -279,7 +279,7 @@ it("the front says witnessed by as stated by the bundle, not checked here (SEAMS
 // producer's text reads like. Every default entry that reads like this must
 // be locked, so a new honesty line cannot ship tunable by accident.
 const HONESTY =
-  /not (?:be )?checked|does not check|did not check|not evidence|not a sealed record|withheld|not stated|not shown|not in this bundle|this page|this card|as sealed|\(sealed\)|self-attested|as given|recomputed|absent|unknown|uncomputable|no signature|placeholder|failed verification|evidence missing|could not decide|no verdict drawn/iu;
+  /not (?:be )?checked|does not check|did not check|not evidence|not a sealed record|withheld|not stated|not shown|not in this (?:bundle|file)|this page|this card|as sealed|\(sealed\)|self-attested|as given|recomputed|absent|unknown|uncomputable|no signature|placeholder|failed verification|evidence missing|could not decide|no verdict drawn/iu;
 
 it("every locked line is a default entry, and every default line that states what the page checked is locked", () => {
   const all = {

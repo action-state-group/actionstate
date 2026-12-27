@@ -409,7 +409,7 @@ describe.each([
     expect(
       cal.compareDocumentPosition(trust) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(cal.textContent).toContain("No blind check sealed in this bundle.");
+    expect(cal.textContent).toContain("No blind check sealed in this file.");
     expect(cal.textContent).not.toMatch(/human|a person/iu);
   });
 

@@ -169,7 +169,7 @@ it("a rule whose wording is not stated, or reported differently, draws no wordin
     expect(criterion.querySelector("blockquote")).toBeNull();
     expect(criterion.textContent).not.toContain("NOT_STATED");
     expect(criterion.querySelector("[data-wording]")!.textContent).toContain(
-      source === "mixed" ? "different wordings" : "not in this bundle",
+      source === "mixed" ? "different wordings" : "not in this file",
     );
   }
 });
@@ -181,7 +181,7 @@ it("without a rationale the verdict column says why there is none, and shows no 
         rule({
           rationale: undefined,
           noNote:
-            "The judge's notes are not in this bundle: its reports are withheld.",
+            "The judge's notes are not in this file: its reports are withheld.",
           judgePinDigest: undefined,
         }),
       ],

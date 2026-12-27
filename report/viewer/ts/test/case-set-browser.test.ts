@@ -642,7 +642,7 @@ describe.skipIf(executablePath === undefined)(
     const WITHHELD_CHAT =
       "The conversation is not in this copy: this copy withholds the contents of its conversation record, listed under Proofs.";
     const UNSTATED_CHAT =
-      "The conversation is not in this bundle, and the reports do not say which record holds it.";
+      "The conversation is not in this file, and the reports do not say which record holds it.";
     const WITHHELD_WORDING =
       "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.";
 

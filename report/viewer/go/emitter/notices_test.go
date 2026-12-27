@@ -20,8 +20,8 @@ func TestPageNoticesPackIsTheViewersPack(t *testing.T) {
 // write on its main at 0088a022 (capsule-viewer#846: moved, not reworded): each expected page
 // below is those functions' format strings spelled out.
 const (
-	wantDiagnostic = `<div class="aac-banner" data-state="failed" role="alert"><strong>Diagnostic page.</strong> This page was built from a bundle that did not verify. It is not a verified report. Do not rely on it, and do not publish or forward it as a report.</div>`
-	checkedBy      = ` The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened.`
+	wantDiagnostic = `<div class="aac-banner" data-state="failed" role="alert"><strong>Diagnostic page.</strong> This page was built from a file that did not verify. It is not a verified report. Do not rely on it, and do not publish or forward it as a report.</div>`
+	checkedBy      = ` The page's builder checked this from the file this page was made from, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened.`
 )
 
 func TestRenderNoticesDiagnostic(t *testing.T) {

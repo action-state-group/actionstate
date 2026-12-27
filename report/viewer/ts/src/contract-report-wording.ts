@@ -672,12 +672,12 @@ const CATEGORY_LABEL: Readonly<Record<GuardedCategory, string>> = {
  */
 const EARLIER_LOCKED_WORDS: Readonly<Record<string, string>> = {
   "prov.witness.none":
-    "not stated in this bundle: it carries no witness receipt for its checkpoint.",
+    "not stated in this file: it carries no witness receipt for its checkpoint.",
   "prov.witness.about": "The checkpoint: {facts}.",
   "prov.witness.about.unchecked":
     "The checkpoint: {facts}; this page did not check its signature.",
   "prov.witness.about.unsigned":
-    "The checkpoint: {facts}; the bundle carries no signature for it.",
+    "The checkpoint: {facts}; the file carries no signature for it.",
   "record.rung.6.check": "Not available in the tools yet.",
   "record.rung.8.check": "Not available in the tools yet.",
   "spot.gap.when":
@@ -1871,9 +1871,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "9c860f49f624ea7cf59b055a9e93dae27e74542db7cc6f8a55b39f39d90bb114",
-  groups: "394ec63022659dfd4976941d996f8bb72a6e327120f6617eab07eea84d135dcf",
-  generic: "6a286e2abcbb02de56292189d515bb1023a11ff27d3ff4ed8216960f3a662222",
+  lines: "54124cc6ac445deb729fd2dfb64167c2b0356dc83c22976d6c8a5c3a7076591a",
+  groups: "ccb4d9fae591f9da5a463f2cee225725002a03dc37327d28b4fa185d4dfb3be6",
+  generic: "5f47723a2fa37a0916d18a5465f7799e9bfaf88e60d74b013b504a7530660efc",
 });
 
 export interface Words {

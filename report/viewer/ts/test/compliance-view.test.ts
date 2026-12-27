@@ -255,7 +255,7 @@ it("a session without a transcript in the bundle says so, and names the case rec
   const root = expand(await render(bundle));
   expect(root.querySelector("details[data-session]")).not.toBeNull();
   const tx = root.querySelector<HTMLElement>('[data-transcript="absent"]')!;
-  expect(tx.textContent).toContain("not in this bundle");
+  expect(tx.textContent).toContain("not in this file");
 });
 
 it("population counts only the sessions a test has a sealed result for", async () => {
@@ -1136,7 +1136,7 @@ it("draws the canvas's footnotes 1-3 on the groups page, in the groups pack's ow
   expect(notes.map(([k]) => k)).toEqual(["records", "resolved", "readonly"]);
   expect(notes[0]![1]).toMatch(
     new RegExp(
-      `^¹ Records are the ${records} sealed items in this bundle\\. A conversation `,
+      `^¹ Records are the ${records} sealed items in this file\\. A conversation `,
       "u",
     ),
   );

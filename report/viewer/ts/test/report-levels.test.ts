@@ -129,7 +129,7 @@ it("a missing or refused transcript says so in plain words and points to the cas
   expect(absent).not.toContain("abc");
   // With no case record stated, the note says the reports do not say which record holds it.
   expect(renderChat({ state: "absent" }, undefined, W).textContent).toBe(
-    "The conversation is not in this bundle, and the reports do not say which record holds it.",
+    "The conversation is not in this file, and the reports do not say which record holds it.",
   );
   expect(
     renderChat({ state: "mismatch", reason: "it does not check" }, "abc", W)

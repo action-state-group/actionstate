@@ -317,8 +317,8 @@ for (const { card, file, page } of CARDS) {
     const recomputed = card === "EU" ? 3 : 0;
     expect(judge.textContent).toBe(
       recomputed === 0
-        ? `not in this bundle: the judge's reports are withheld (${total} of ${total})`
-        : `the reports for ${total - recomputed} of ${total} results are withheld, so their judge is not in this bundle; ${recomputed} of ${total} results recomputed, not judged`,
+        ? `not in this file: the judge's reports are withheld (${total} of ${total})`
+        : `the reports for ${total - recomputed} of ${total} results are withheld, so their judge is not in this file; ${recomputed} of ${total} results recomputed, not judged`,
     );
     expect(judge.textContent).not.toMatch(/pin [0-9a-f]/u);
   });
@@ -381,7 +381,7 @@ for (const { card, file, page } of CARDS) {
     expect(witness.textContent).not.toContain("onerror");
     // SEAMS ruling 12: stated by the bundle, not checked here
     expect(witness.textContent).toContain(
-      '"https://witness.example/log" (tree size 1,234): stated by the bundle, not checked here.',
+      '"https://witness.example/log" (tree size 1,234): stated by the file, not checked here.',
     );
     expect(b.querySelectorAll("img")).toHaveLength(0);
   });
@@ -390,7 +390,7 @@ for (const { card, file, page } of CARDS) {
     const { bundle } = await sealEvidenceBundle(fixture(file));
     const absent = verifier(await render(bundle));
     expect(absent.textContent).toBe(
-      `this page's code: ${VIEWER_BUILD.viewer} ${VIEWER_BUILD.viewerVersion} at commit not stated, verifier ${VIEWER_BUILD.verifier} ${VIEWER_BUILD.verifierVersion} with cll ${VIEWER_BUILD.cllVersion}. The tool that built this bundle is not stated in it.`,
+      `this page's code: ${VIEWER_BUILD.viewer} ${VIEWER_BUILD.viewerVersion} at commit not stated, verifier ${VIEWER_BUILD.verifier} ${VIEWER_BUILD.verifierVersion} with cll ${VIEWER_BUILD.cllVersion}. The tool that built this file is not stated in it.`,
     );
     bundle.verification = {
       checks: ["graph_closure"],
@@ -398,10 +398,10 @@ for (const { card, file, page } of CARDS) {
     };
     const named = verifier(await render(bundle));
     expect(named.textContent).toContain(
-      'The bundle\'s own report, which this page does not check, names the tool that built it as "some-producer", version not stated.',
+      'The file\'s own report, which this page does not check, names the tool that built it as "some-producer", version not stated.',
     );
     expect(named.textContent).not.toContain(
-      "The tool that built this bundle is not stated",
+      "The tool that built this file is not stated",
     );
   });
 }
@@ -462,7 +462,7 @@ it("judged by: present, mixed, partly withheld, recomputed and absent", () => {
   );
   expect(partly.state).toBe("mixed");
   expect(partly.text).toContain(
-    "the reports for 3 of 10 results are withheld, so their judge is not in this bundle",
+    "the reports for 3 of 10 results are withheld, so their judge is not in this file",
   );
   // a mismatched, unreadable or invalid report (capsule missing or not
   // checking out) is never called withheld
@@ -529,7 +529,7 @@ it("a checkpoint root that is not hex is quoted as the bundle's string, never tr
 it("absent facts read 'not stated', never a value", () => {
   const none = judgeLine(tally({ cited: 0 }));
   expect(none.state).toBe("not-stated");
-  expect(none.text).toBe("not stated: no result in this bundle cites a report");
+  expect(none.text).toBe("not stated: no result in this file cites a report");
   const unnamed = judgeLine(tally({ unnamed: 10 }));
   expect(unnamed.state).toBe("not-stated");
   expect(unnamed.text).toBe("judge not stated for 10 of 10 judged results");
@@ -544,11 +544,11 @@ it("absent facts read 'not stated', never a value", () => {
   const unbuilt = verifierLine({}, null);
   expect(unbuilt.state).toBe("not-stated");
   expect(unbuilt.text).toBe(
-    "this page's code; its viewer and verifier versions are not stated. The tool that built this bundle is not stated in it.",
+    "this page's code; its viewer and verifier versions are not stated. The tool that built this file is not stated in it.",
   );
   // a producer report that names no producer names none
   expect(verifierLine({ verification: { checks: [] } }).text).toContain(
-    "The tool that built this bundle is not stated in it.",
+    "The tool that built this file is not stated in it.",
   );
   expect(
     verifierLine({ verification: { producer: 7, version: "1" } }).text,
@@ -561,11 +561,11 @@ it("results whose report the bundle does not carry stay in the count", () => {
   expect(partly.state).toBe("mixed");
   expect(partly.text).toContain("(4 of 10 results)");
   expect(partly.text).toContain(
-    "the reports for 6 of 10 results are not in this bundle, so their judge is not stated",
+    "the reports for 6 of 10 results are not in this file, so their judge is not stated",
   );
   const none = judgeLine(tally({ notCarried: 10 }));
   expect(none.state).toBe("not-stated");
-  expect(none.text).not.toContain("no result in this bundle cites a report");
+  expect(none.text).not.toContain("no result in this file cites a report");
 });
 
 it("a pin some of whose reports state no model is not said to state different models", () => {
@@ -741,10 +741,10 @@ it("NOT_CHECKED: with no directory, an unlisted witness, or no strict result, th
     const l = witnessLine(bundle, verified);
     expect(l.witness, id).toBe("not-checked");
     expect(l.text, id).toMatch(
-      /^"https:\/\/[a-z-]+\.example"( \(tree size [0-9,]+\))?: stated by the bundle, not checked here\./u,
+      /^"https:\/\/[a-z-]+\.example"( \(tree size [0-9,]+\))?: stated by the file, not checked here\./u,
     );
     expect(l.text, id).not.toContain("verifies");
-    expect(l.brief, id).toBe("witness receipt in this bundle");
+    expect(l.brief, id).toBe("witness receipt in this file");
   }
 });
 
@@ -785,7 +785,7 @@ it("a receipt AAC passed beside one it withheld: each keeps its own words", asyn
   expect(l.witness).toBe("verified");
   expect(l.brief).toBe("witness receipts partly checked here");
   expect(l.text).toMatch(
-    /^"https:\/\/cll-witness\.example"( \(tree size [0-9,]+\))?: receipt checked here, and it verifies\. "https:\/\/unlisted-witness\.example"( \(tree size [0-9,]+\))?: stated by the bundle, not checked here\./u,
+    /^"https:\/\/cll-witness\.example"( \(tree size [0-9,]+\))?: receipt checked here, and it verifies\. "https:\/\/unlisted-witness\.example"( \(tree size [0-9,]+\))?: stated by the file, not checked here\./u,
   );
 });
 
@@ -820,7 +820,7 @@ it("INVALID: a receipt AAC failed is never witnessed and is named with AAC's rea
       `"https://cll-witness.example" (reason: ${JSON.stringify(aac.receipts[0]!.reason)}): checked here, and does not verify.`,
     ].join(" "),
   );
-  expect(l.text).not.toContain("stated by the bundle");
+  expect(l.text).not.toContain("stated by the file");
   expect(l.text).not.toContain(": receipt checked here, and it verifies");
   expect(l.brief).toBe("witness check failed");
 });
