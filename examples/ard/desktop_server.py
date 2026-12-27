@@ -2694,7 +2694,7 @@ def ard_return_item(seller: str, condition: str, words: str, item: str = "") -> 
     if deal is None:
         at = f" with {SELLERS[key]['label']}" if key else ""
         raise RuntimeError(f"No deal{at} is paid in this window. Nothing was sent.")
-    key = deal.seller
+    key = key or deal.seller
     try:
         buyer_b.return_item(s.home, s.maya, deal, _b_title(key, deal),
                             SELLERS[key]["label"], condition, print, payee=buyer.payee(BUYER, key),
