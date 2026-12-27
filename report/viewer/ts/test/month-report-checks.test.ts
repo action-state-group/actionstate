@@ -76,7 +76,7 @@ describe("the blind checks", () => {
       "In 1 blind check the judge gave no met or not-met result to compare.",
     );
     expect(text(root, "p")).toContain(
-      "1 blind check has no rating this copy can read",
+      "1 blind check has no rating this copy can read, so it is not compared.",
     );
   });
 
@@ -112,7 +112,9 @@ describe("the blind checks", () => {
     expect(mixed).toContain(
       "In 1 more the judge gave a met or not-met result and the blind grader did not.",
     );
-    expect(mixed).toContain("1 blind check has no rating this copy can read");
+    expect(mixed).toContain(
+      "1 blind check has no rating this copy can read, so it is not compared.",
+    );
     expect(said([pair("met", "not_evaluable")])).toContain(
       "In 1 blind check the blind grader gave no met or not-met result to compare.",
     );
