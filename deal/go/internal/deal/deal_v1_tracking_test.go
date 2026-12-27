@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -35,7 +38,16 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 
 	// The seller's own copies carry their own record.
 	h.seller.act(t)
-	for _, share := range []string{"adjudicator", "audit"} {
+	// No yes of the seller writes an audit copy that holds a number, here a
+	// return's; the signed report alone holds none.
+	for _, extra := range [][]string{nil, {"--include-tracking-numbers"}} {
+		out := filepath.Join(dir, "refused.json")
+		args := append([]string{"report", "--deal", h.dealID, "--share", "audit", "--to", "Reader", "--bundle", out}, extra...)
+		assert.Contains(t, v1Err(t, args...), trackingNotAudited)
+		assert.NoFileExists(t, out)
+	}
+	dealRun(t, "report", "--deal", h.dealID, "--share", "audit", "--to", "Reader", "--out", filepath.Join(dir, "report.json"))
+	for _, share := range []string{"adjudicator"} {
 		out := filepath.Join(dir, share+".json")
 		args := []string{"report", "--deal", h.dealID, "--share", share, "--to", "Reader", "--bundle", out}
 		assert.Contains(t, v1Err(t, args...), trackingNotShared, share)
@@ -54,6 +66,57 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 	last := records[len(records)-1]
 	assert.Equal(t, "full_bundle", last["kind"])
 	assert.Equal(t, true, last["tracking_numbers_included"])
+}
+
+// A delivery's number leaves for an auditor only in the buyer's own copy,
+// with the buyer's yes; a page is never drawn from such a copy.
+func TestAnAuditCopyOfADeliveryNumberNeedsTheBuyersYes(t *testing.T) {
+	h, _ := adjudicatedDeal(t)
+	dir := t.TempDir()
+	h.seller.act(t)
+	sent := filepath.Join(dir, "sent.json")
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1Intent), "--opening", writeJSON(t, v1Opening))
+	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, v1SellerCommit))
+	dealRun(t, "perform", "--deal", h.dealID, "--check", check["check_id"].(string), "--act", "deliver", "--observed", "carrier_scan",
+		"--carrier", "Post", "--tracking", "R123", "--confirm", "--out", sent)
+	checkpointDeals(t)
+	audit := func(out string, extra ...string) []string {
+		return append([]string{"report", "--deal", h.dealID, "--share", "audit", "--to", "Reader", "--bundle", out}, extra...)
+	}
+	refused := filepath.Join(dir, "seller.json")
+	assert.Contains(t, v1Err(t, audit(refused, "--include-tracking-numbers")...), trackingNotAudited)
+	assert.NoFileExists(t, refused)
+
+	h.buyer.act(t)
+	dealRun(t, "receive", sent)
+	checkpointDeals(t)
+	// The buyer's audit copy never carries the seller's record.
+	dealRun(t, audit(filepath.Join(dir, "buyer.json"))...)
+}
+
+// A delivery's number in the buyer's own book leaves with the buyer's yes, a
+// return's with nobody's, and no page is drawn from an audit copy that holds
+// either; an unknown side is refused as the seller is.
+func TestTheAuditGateBySideAndAct(t *testing.T) {
+	record := func(act string) []byte {
+		return []byte(`{"body":{"act":"` + act + `","tracking":"R1"},"x-deal-v1":{"record_type":"perform"}}`)
+	}
+	gate := func(data []byte, role string, yes bool) error {
+		c := &cobra.Command{}
+		c.Flags().Bool(includeTrackingFlag, yes, "")
+		return v1GateAuditTracking(c, data, role)
+	}
+	delivery, returned := record("deliver"), record("return_unused")
+	assert.NoError(t, gate(delivery, xdealv1.RoleBuyer, true))
+	assert.ErrorContains(t, gate(delivery, xdealv1.RoleBuyer, false), trackingNotShared)
+	assert.ErrorContains(t, gate(delivery, xdealv1.RoleSeller, true), trackingNotAudited)
+	assert.ErrorContains(t, gate(delivery, "", true), trackingNotAudited)
+	assert.ErrorContains(t, gate(returned, xdealv1.RoleBuyer, true), trackingNotAudited)
+	assert.NoError(t, gate([]byte(`{}`), xdealv1.RoleSeller, false))
+
+	assert.ErrorContains(t, v1GatePage(dealprofile.AudienceAudit, delivery), trackingNotPaged)
+	assert.NoError(t, v1GatePage(dealprofile.AudienceAdjudicator, delivery))
+	assert.NoError(t, v1GatePage(dealprofile.AudienceAudit, []byte(`{}`)))
 }
 
 func TestOnlyARecordsOwnTrackingNumberCounts(t *testing.T) {
