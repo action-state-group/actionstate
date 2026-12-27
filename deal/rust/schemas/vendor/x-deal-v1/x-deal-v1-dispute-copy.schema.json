@@ -1,0 +1,648 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://agentactioncapsule.org/profiles/x-deal-v1/dispute-copy.schema.json",
+ "description": "Every container of a dispute copy, closed, so that nothing of a record the yes does not name can ride in it (PROFILE section 10, rule 12).",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "bundle_kind",
+  "bundle_version",
+  "checkpoint",
+  "completeness",
+  "disclosures",
+  "extensions",
+  "records",
+  "root",
+  "verification"
+ ],
+ "properties": {
+  "bundle_kind": {
+   "const": "evidence-bundle/v2"
+  },
+  "bundle_version": {
+   "const": "2"
+  },
+  "checkpoint": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "cose",
+    "key_id",
+    "log_id",
+    "mmr_size",
+    "prev_root",
+    "prev_size",
+    "root",
+    "timestamp"
+   ],
+   "properties": {
+    "cose": {
+     "$ref": "#/$defs/opaque"
+    },
+    "key_id": {
+     "$ref": "#/$defs/hex64"
+    },
+    "log_id": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "mmr_size": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "prev_root": {
+     "type": "string",
+     "pattern": "^([0-9a-f]{64})?$"
+    },
+    "prev_size": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "root": {
+     "$ref": "#/$defs/hex64"
+    },
+    "timestamp": {
+     "$ref": "#/$defs/time"
+    }
+   }
+  },
+  "completeness": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "closure_depth",
+    "missing",
+    "payloads_mode",
+    "records_mode",
+    "suppressed_fields"
+   ],
+   "properties": {
+    "closure_depth": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "missing": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/hex64"
+     },
+     "maxItems": 1024
+    },
+    "payloads_mode": {
+     "enum": [
+      "selected",
+      "all",
+      "none"
+     ]
+    },
+    "records_mode": {
+     "enum": [
+      "complete",
+      "declared_incomplete"
+     ]
+    },
+    "suppressed_fields": {
+     "type": "array",
+     "items": true,
+     "minItems": 0,
+     "maxItems": 0
+    }
+   }
+  },
+  "disclosures": {
+   "type": "object",
+   "propertyNames": {
+    "$ref": "#/$defs/hex64"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "agent_input"
+    ],
+    "properties": {
+     "agent_input": {
+      "$ref": "#/$defs/header"
+     }
+    }
+   }
+  },
+  "extensions": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "x-deal-v1",
+    "x-deal-report/v0"
+   ],
+   "properties": {
+    "x-deal-v1": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "sealed_report",
+      "book"
+     ],
+     "properties": {
+      "sealed_report": {
+       "$ref": "#/$defs/hex64"
+      },
+      "book": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "agreement",
+        "relied_on"
+       ],
+       "properties": {
+        "agreement": {
+         "$ref": "#/$defs/book_pair"
+        },
+        "offer": {
+         "$ref": "#/$defs/sent_pair"
+        },
+        "relied_on": {
+         "type": "object",
+         "additionalProperties": {
+          "$ref": "#/$defs/book_pair"
+         }
+        },
+        "disclosure": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "checkpoint",
+          "record_id",
+          "record",
+          "header",
+          "capsule",
+          "inclusion"
+         ],
+         "properties": {
+          "checkpoint": {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "kind",
+            "log_id",
+            "id",
+            "entries",
+            "root",
+            "tree_size",
+            "key_id",
+            "issued_at",
+            "statement"
+           ],
+           "properties": {
+            "kind": {
+             "const": "cll"
+            },
+            "log_id": {
+             "type": "string",
+             "maxLength": 128
+            },
+            "id": {
+             "type": "string",
+             "maxLength": 128
+            },
+            "entries": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 9007199254740991
+            },
+            "root": {
+             "$ref": "#/$defs/hex64"
+            },
+            "tree_size": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 9007199254740991
+            },
+            "key_id": {
+             "$ref": "#/$defs/hex64"
+            },
+            "issued_at": {
+             "$ref": "#/$defs/time"
+            },
+            "statement": {
+             "$ref": "#/$defs/opaque"
+            }
+           }
+          },
+          "record_id": {
+           "$ref": "#/$defs/hex64"
+          },
+          "record": true,
+          "header": {
+           "$ref": "#/$defs/header"
+          },
+          "capsule": {
+           "$ref": "#/$defs/capsule"
+          },
+          "inclusion": {
+           "$ref": "#/$defs/proof"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-deal-report/v0": {
+     "$ref": "#/$defs/sent_pair"
+    },
+    "evidencebook/payloads": {
+     "type": "object",
+     "propertyNames": {
+      "$ref": "#/$defs/hex64"
+     },
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "records": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/capsule"
+   },
+   "minItems": 0,
+   "maxItems": 1024
+  },
+  "root": {
+   "$ref": "#/$defs/hex64"
+  },
+  "verification": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "checks",
+    "producer"
+   ],
+   "properties": {
+    "checks": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "graph_closure",
+       "interval_coverage",
+       "per_record_membership"
+      ]
+     },
+     "minItems": 0,
+     "maxItems": 8
+    },
+    "producer": {
+     "const": "evidencebook"
+    }
+   }
+  }
+ },
+ "$defs": {
+  "hex64": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "opaque": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9+/_=-]*$",
+   "maxLength": 8192
+  },
+  "time": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,18}Z$"
+  },
+  "header": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "book_id",
+    "record_type",
+    "epistemic_type",
+    "retention_state",
+    "seq",
+    "subject_ref",
+    "committed_at",
+    "links",
+    "payload_commitments"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "book_id": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "record_type": {
+     "const": "deal_step"
+    },
+    "epistemic_type": {
+     "const": "producer_claim"
+    },
+    "retention_state": {
+     "const": "AVAILABLE"
+    },
+    "seq": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "subject_ref": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "committed_at": {
+     "$ref": "#/$defs/time"
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "target",
+       "type"
+      ],
+      "properties": {
+       "target": {
+        "$ref": "#/$defs/hex64"
+       },
+       "type": {
+        "type": "string",
+        "pattern": "^[a-z_]{1,32}$"
+       }
+      }
+     },
+     "minItems": 0,
+     "maxItems": 16
+    },
+    "payload_commitments": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/hex64"
+     },
+     "minItems": 1,
+     "maxItems": 1
+    }
+   }
+  },
+  "capsule": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "action_id",
+    "action_type",
+    "assurance",
+    "canonicalization_id",
+    "capsule_id",
+    "developer",
+    "format_version",
+    "model_attestation",
+    "operator",
+    "spec_version",
+    "timestamp"
+   ],
+   "properties": {
+    "action_id": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "action_type": {
+     "const": "fyi"
+    },
+    "assurance": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "attestation_mode",
+      "effect_mode",
+      "ledger_mode"
+     ],
+     "properties": {
+      "attestation_mode": {
+       "const": "self_attested"
+      },
+      "effect_mode": {
+       "const": "not_applicable"
+      },
+      "ledger_mode": {
+       "const": "standalone"
+      }
+     }
+    },
+    "canonicalization_id": {
+     "const": "jcs"
+    },
+    "capsule_id": {
+     "$ref": "#/$defs/hex64"
+    },
+    "developer": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "evidence_time_marker": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "rule"
+     ],
+     "properties": {
+      "rule": {
+       "const": 1
+      }
+     }
+    },
+    "format_version": {
+     "const": "4"
+    },
+    "key_id": {
+     "$ref": "#/$defs/hex64"
+    },
+    "model_attestation": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "compute_attestation"
+     ],
+     "properties": {
+      "compute_attestation": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "agent_input_digest"
+       ],
+       "properties": {
+        "agent_input_digest": {
+         "$ref": "#/$defs/hex64"
+        }
+       }
+      }
+     }
+    },
+    "operator": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "settlement": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "amount",
+      "leg",
+      "sealer_role",
+      "version"
+     ],
+     "properties": {
+      "amount": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assetCode",
+        "assetScale",
+        "value"
+       ],
+       "properties": {
+        "assetCode": {
+         "type": "string",
+         "maxLength": 12
+        },
+        "assetScale": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        },
+        "value": {
+         "type": "string",
+         "maxLength": 32
+        }
+       }
+      },
+      "leg": {
+       "type": "string",
+       "maxLength": 32
+      },
+      "sealer_role": {
+       "type": "string",
+       "maxLength": 32
+      },
+      "version": {
+       "type": "string",
+       "maxLength": 8
+      }
+     }
+    },
+    "signature": {
+     "$ref": "#/$defs/opaque"
+    },
+    "spec_version": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "timestamp": {
+     "$ref": "#/$defs/time"
+    }
+   }
+  },
+  "book_pair": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "record",
+    "header",
+    "payload"
+   ],
+   "properties": {
+    "record": {
+     "$ref": "#/$defs/capsule"
+    },
+    "header": {
+     "$ref": "#/$defs/header"
+    },
+    "payload": true,
+    "public_key": {
+     "$ref": "#/$defs/opaque"
+    }
+   }
+  },
+  "sent_pair": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "record",
+    "agent_input"
+   ],
+   "properties": {
+    "record": {
+     "$ref": "#/$defs/capsule"
+    },
+    "agent_input": true,
+    "public_key": {
+     "$ref": "#/$defs/opaque"
+    }
+   }
+  },
+  "proof": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "kind",
+    "size",
+    "leaf_index",
+    "witness",
+    "peaks_left",
+    "peaks_right"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "kind": {
+     "const": "inclusion"
+    },
+    "size": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "leaf_index": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "witness": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/hex64"
+     },
+     "minItems": 0,
+     "maxItems": 64
+    },
+    "peaks_left": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/hex64"
+     },
+     "minItems": 0,
+     "maxItems": 64
+    },
+    "peaks_right": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/hex64"
+     },
+     "minItems": 0,
+     "maxItems": 64
+    },
+    "leaf": {
+     "const": "cll-02"
+    }
+   }
+  }
+ }
+}

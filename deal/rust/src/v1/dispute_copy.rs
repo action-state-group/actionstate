@@ -18,6 +18,7 @@ use super::sent::verify_sent;
 use crate::names::REPORT_EXTENSION;
 use crate::Error;
 use crate::Ref;
+use boon::{Compiler, Schemas};
 use capsule_evidence_store::canonical::jcs;
 
 /// The journal record of the yes (Go `TypeDisclosureYes`): inert for act
@@ -130,12 +131,11 @@ pub struct DisputeRead {
 const MAX_READINESS_ROWS: usize = 256;
 const MAX_ROW_RECORDS: usize = 64;
 const PAYLOADS_EXTENSION: &str = "evidencebook/payloads";
-const BUNDLE_MEMBERS: [&str; 10] = [
+const BUNDLE_MEMBERS: [&str; 9] = [
     "bundle_kind",
     "bundle_version",
     "checkpoint",
     "completeness",
-    "completeness_certificate",
     "disclosures",
     "extensions",
     "records",
@@ -164,12 +164,7 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
         return Err(bad(format!("the bundle has a member {name:?}")));
     }
     let exts = top.get("extensions").and_then(Value::as_object);
-    let allowed = [
-        PROFILE,
-        REPORT_EXTENSION,
-        "producer-key/v1",
-        PAYLOADS_EXTENSION,
-    ];
+    let allowed = [PROFILE, REPORT_EXTENSION, PAYLOADS_EXTENSION];
     if let Some(name) = exts
         .into_iter()
         .flat_map(|e| e.keys())
@@ -185,6 +180,7 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
             "the bundle carries no {PROFILE} or no {REPORT_EXTENSION} extension"
         )));
     };
+    shape(&doc).map_err(bad)?;
     let ext_bytes = serde_json::to_vec(ext).map_err(bad)?;
     let report_bytes = serde_json::to_vec(report).map_err(bad)?;
     let read = verify_bundle(&report_bytes, &ext_bytes, true)?;
@@ -284,9 +280,8 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
             "the copy carries the record {digest}, which the yes does not name"
         )));
     }
-    let top = &doc;
-    disclosures(top.get("disclosures"), &named).map_err(bad)?;
-    payloads(top["extensions"].get(PAYLOADS_EXTENSION), &named).map_err(bad)?;
+    disclosures(&doc, &named, &r.deal_id).map_err(bad)?;
+    payloads(doc["extensions"].get(PAYLOADS_EXTENSION), &named).map_err(bad)?;
     let readiness = r.readiness.as_ref().ok_or_else(|| bad("no readiness"))?;
     let row_set = check_readiness(readiness, yes, &first.digest, definition).map_err(bad)?;
     Ok(DisputeRead {
@@ -297,17 +292,38 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
     })
 }
 
-/// Each bundle disclosure is a record's header alone, committing to named
-/// records.
-fn disclosures(v: Option<&Value>, named: &BTreeSet<String>) -> Result<(), String> {
-    for (id, one) in v.and_then(Value::as_object).into_iter().flatten() {
-        let commitments = one["agent_input"]["payload_commitments"].as_array();
-        if one.as_object().is_none_or(|o| o.len() != 1) || commitments.is_none_or(Vec::is_empty) {
-            return Err(format!(
-                "the disclosure {id} is not a record's header alone"
-            ));
-        }
-        if commitments
+const SCHEMA: &[u8] =
+    include_bytes!("../../schemas/vendor/x-deal-v1/x-deal-v1-dispute-copy.schema.json");
+const SCHEMA_ID: &str =
+    "https://agentactioncapsule.org/profiles/x-deal-v1/dispute-copy.schema.json";
+
+/// Refuses a container of the copy that is not its closed shape.
+fn shape(doc: &Value) -> Result<(), String> {
+    let mut schema: Value = serde_json::from_slice(SCHEMA).map_err(|e| e.to_string())?;
+    crate::schema::re2_patterns(&mut schema)?;
+    let mut schemas = Schemas::new();
+    let mut compiler = Compiler::new();
+    compiler
+        .add_resource(SCHEMA_ID, schema)
+        .map_err(|e| e.to_string())?;
+    let index = compiler
+        .compile(SCHEMA_ID, &mut schemas)
+        .map_err(|e| e.to_string())?;
+    schemas
+        .validate(doc, index)
+        .map_err(|e| format!("its shape: {e}"))
+}
+
+/// The log's records are those the bundle discloses, and
+/// each disclosed header is of a named record of this deal.
+fn disclosures(doc: &Value, named: &BTreeSet<String>, deal_id: &str) -> Result<(), String> {
+    let all = doc["disclosures"]
+        .as_object()
+        .ok_or("no disclosures object")?;
+    for (id, one) in all {
+        let header = &one["agent_input"];
+        if header["payload_commitments"]
+            .as_array()
             .into_iter()
             .flatten()
             .any(|p| p.as_str().is_none_or(|p| !named.contains(p)))
@@ -316,6 +332,21 @@ fn disclosures(v: Option<&Value>, named: &BTreeSet<String>) -> Result<(), String
                 "the disclosure {id} is of a record the yes does not name"
             ));
         }
+        if header["subject_ref"] != *deal_id || header["book_id"] != doc["checkpoint"]["log_id"] {
+            return Err(format!("the disclosure {id} is of another deal or log"));
+        }
+    }
+    let mut carried = BTreeSet::new();
+    for capsule in doc["records"].as_array().into_iter().flatten() {
+        let id = capsule["capsule_id"].as_str().unwrap_or_default();
+        if !all.contains_key(id) || !carried.insert(id) {
+            return Err(format!(
+                "the bundle carries the Capsule {id} of a record it does not disclose, or twice"
+            ));
+        }
+    }
+    if doc["root"].as_str().is_none_or(|r| !carried.contains(r)) {
+        return Err("the bundle's root is no record it carries".into());
     }
     Ok(())
 }
@@ -465,7 +496,7 @@ mod tests {
             "../../../../testdata/deal-v1/dispute-copy/copies.json"
         ))
         .unwrap();
-        assert!(cases.len() >= 21);
+        assert!(cases.len() >= 29);
         for c in cases {
             let name = c["name"].as_str().unwrap();
             let bundle = serde_json::to_vec(&c["bundle"]).unwrap();

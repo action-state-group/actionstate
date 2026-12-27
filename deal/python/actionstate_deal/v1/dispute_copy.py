@@ -9,11 +9,15 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from agent_action_capsule.canonical import jcs
+from jsonschema import Draft202012Validator
 
 from ..check import StageError
 from ..names import REPORT_EXTENSION
+
+_DATA = Path(__file__).resolve().parent.parent / "_data" / "schemas"
 
 #: The journal record of the yes: inert for act authorization.
 TYPE_DISCLOSURE_YES = "disclosure_yes"
@@ -46,7 +50,7 @@ ROW_SET_NOT_EVALUABLE = "not_evaluable"
 _MAX_ROWS = 256
 _MAX_ROW_RECORDS = 64
 _PAYLOADS = "evidencebook/payloads"
-_BUNDLE_MEMBERS = {"bundle_kind", "bundle_version", "checkpoint", "completeness", "completeness_certificate",
+_BUNDLE_MEMBERS = {"bundle_kind", "bundle_version", "checkpoint", "completeness",
                    "disclosures", "extensions", "records", "root", "verification"}
 _DISCLOSURE = {"checkpoint", "record_id", "record", "header", "capsule", "inclusion"}
 _BASE64URL = re.compile(r"[A-Za-z0-9_-]*")
@@ -89,10 +93,13 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
     exts = doc.get("extensions")
     exts = exts if isinstance(exts, dict) else {}
     for name in exts:
-        if name not in (PROFILE, REPORT_EXTENSION, "producer-key/v1", _PAYLOADS):
+        if name not in (PROFILE, REPORT_EXTENSION, _PAYLOADS):
             raise bad(f"the bundle has an extension {name!r}")
     if PROFILE not in exts or REPORT_EXTENSION not in exts:
         raise bad(f"the bundle carries no {PROFILE} or no {REPORT_EXTENSION} extension")
+    why = _shape(doc)
+    if why:
+        raise bad(why)
     read = _verify_bundle(_text(exts[REPORT_EXTENSION]), _text(exts[PROFILE]), True)
     r = read.report
     book = exts[PROFILE]["book"]
@@ -144,7 +151,7 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
         named.add(m["digest"])
     for digest in sorted(carried - named):
         raise bad(f"the copy carries the record {digest}, which the yes does not name")
-    why = (_disclosures(doc.get("disclosures"), named) or _payloads(exts.get(_PAYLOADS), named)
+    why = (_disclosures(doc, named, r["deal_id"]) or _payloads(exts.get(_PAYLOADS), named)
            or _readiness(r["readiness"], yes, first.digest))
     if why:
         raise bad(why)
@@ -152,7 +159,7 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
     if definition is not None:
         try:
             want = _definition_rows(definition, yes)
-        except ValueError as exc:
+        except (ValueError, TypeError, AttributeError, KeyError) as exc:
             raise bad(str(exc)) from None
         if want != [row["id"] for row in r["readiness"]["rows"]]:
             raise bad(f"the rows are not the definition's for reason {yes['reason']!r} and side {yes['side']!r}, "
@@ -165,15 +172,33 @@ def _text(value) -> bytes:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
 
 
-def _disclosures(v, named: set[str]) -> str | None:
-    """Each bundle disclosure is a record's header alone, committing to named records."""
-    for rid, one in (v or {}).items():
-        header = one.get("agent_input") if isinstance(one, dict) else None
-        commitments = header.get("payload_commitments") if isinstance(header, dict) else None
-        if not commitments or not isinstance(commitments, list) or len(one) != 1:
-            return f"the disclosure {rid} is not a record's header alone"
-        if any(not isinstance(p, str) or p not in named for p in commitments):
+def _shape(doc: dict) -> str | None:
+    """Refuses a container of the copy that is not its closed shape."""
+    from .check import _go_patterns
+
+    schema = _go_patterns(json.loads((_DATA / "x-deal-v1-dispute-copy.schema.json").read_bytes()))
+    for err in Draft202012Validator(schema).iter_errors(doc):
+        return f"its shape: /{'/'.join(map(str, err.absolute_path))}: {err.message[:200]}"
+    return None
+
+
+def _disclosures(doc: dict, named: set[str], deal_id: str) -> str | None:
+    """The log's records are those the bundle discloses, and
+    each disclosed header is of a named record of this deal."""
+    for rid, one in doc["disclosures"].items():
+        header = one["agent_input"]
+        if any(p not in named for p in header["payload_commitments"]):
             return f"the disclosure {rid} is of a record the yes does not name"
+        if header["subject_ref"] != deal_id or header["book_id"] != doc["checkpoint"]["log_id"]:
+            return f"the disclosure {rid} is of another deal or log"
+    carried: set[str] = set()
+    for capsule in doc["records"]:
+        rid = capsule["capsule_id"]
+        if rid not in doc["disclosures"] or rid in carried:
+            return f"the bundle carries the Capsule {rid} of a record it does not disclose, or twice"
+        carried.add(rid)
+    if doc["root"] not in carried:
+        return "the bundle's root is no record it carries"
     return None
 
 
@@ -187,7 +212,7 @@ def _payloads(v, named: set[str]) -> str | None:
         raw = None
         if isinstance(one, str) and _BASE64URL.fullmatch(one) and len(one) % 4 != 1:
             raw = base64.urlsafe_b64decode(one + "=" * (-len(one) % 4))
-        if raw is None or hashlib.sha256(raw).hexdigest() != digest or digest not in named:
+        if raw is None or base64.urlsafe_b64encode(raw).rstrip(b"=").decode() != one or hashlib.sha256(raw).hexdigest() != digest or digest not in named:
             return "the bundle carries a payload of a record the yes does not name"
     return None
 
