@@ -101,9 +101,9 @@ func TestAReceivedRefusal(t *testing.T) {
 		"another row":           {with(func(n *refusalSigned) { n.Row = "delivery" }), "is on row paid_as_agreed"},
 		"no dispute digest":     {with(func(n *refusalSigned) { n.Dispute = "dispute" }), "no dispute digest"},
 		"a part of a second":    {with(func(n *refusalSigned) { n.RefusedAt = "2026-10-01T10:00:00.5Z" }), "UTC time to the second"},
-		"a member twice":        {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"row":"x","row":`, 1))), "each once and in order"},
-		"a name re-cased":       {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"Row":`, 1))), "each once and in order"},
-		"a party twice":         {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"buyer":`, `"buyer":"x","buyer":`, 1))), "each once and in order"},
+		"a member twice":        {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"row":"x","row":`, 1))), "under its own name"},
+		"a name re-cased":       {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"Row":`, 1))), "under its own name"},
+		"a party twice":         {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"buyer":`, `"buyer":"x","buyer":`, 1))), "under its own name"},
 	} {
 		assert.Contains(t, v1Err(t, "receive", c.file), c.want, name)
 	}
@@ -120,10 +120,18 @@ func TestAReceivedRefusal(t *testing.T) {
 	require.Len(t, notices(t, h.dealID).Refusals, 1)
 	assert.JSONEq(t, string(mustRead(t, file)), string(notices(t, h.dealID).Refusals[0]))
 
-	// The other side, which never received the dispute, takes it too.
+	// The other side takes it before it has the dispute. A notice it cannot
+	// check yet, naming another row, is kept until the dispute shows it wrong:
+	// then it is no notice, and the right one takes its place.
 	h.seller.act(t)
-	assert.Equal(t, false, dealRun(t, "receive", file)["dispute_held"])
+	wrong := with(func(n *refusalSigned) { n.Row = "delivery" })
+	assert.Equal(t, false, dealRun(t, "receive", wrong)["dispute_held"])
 	assert.Len(t, notices(t, h.dealID).Refusals, 1)
+	dealRun(t, "receive", dispute)
+	assert.Empty(t, notices(t, h.dealID).Refusals)
+	assert.Equal(t, true, dealRun(t, "receive", file)["dispute_held"])
+	require.Len(t, notices(t, h.dealID).Refusals, 1)
+	assert.JSONEq(t, string(mustRead(t, file)), string(notices(t, h.dealID).Refusals[0]))
 }
 
 // A refusal signed by a key the agreement does not name is not taken.
@@ -215,6 +223,14 @@ func TestRefusalNoticeVector(t *testing.T) {
 	old := strings.Replace(raw, n.Signature, hex.EncodeToString(ed25519.Sign(key, []byte("another domain\n"+raw))), 1)
 	_, err = parseRefusalNotice([]byte(old))
 	assert.ErrorContains(t, err, "does not verify")
+	// Members in any order, spaced or not, are the same notice.
+	var members map[string]any
+	require.NoError(t, json.Unmarshal([]byte(raw), &members))
+	sorted, err := json.MarshalIndent(members, "", "  ")
+	require.NoError(t, err)
+	again, err := parseRefusalNotice(sorted)
+	require.NoError(t, err)
+	assert.Equal(t, n, again)
 }
 
 // A second book the other side opens for the deal is not the one the holder's

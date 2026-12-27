@@ -4,7 +4,8 @@ What `deal receive` reads when an adjudicator refuses a dispute (actionstate#364
 `deal_v1_notices.go`). It is not an x-deal-v1 record: it is kept beside the deal and sealed in no
 book.
 
-One JSON object with these members, all strings but `keys`, and no others:
+One JSON object with these members, all strings but `keys`, and no others (each
+once, under its own name, in any order):
 
 | member | value |
 |---|---|

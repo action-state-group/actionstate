@@ -16,6 +16,7 @@ import (
 	"errors"
 	"io"
 	"regexp"
+	"slices"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -81,6 +82,29 @@ func refusalFlagRefusal(c *cobra.Command) error {
 
 var refusalDigest = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
+// exactMembers is the members of the JSON object raw, ok only when it holds
+// each of names exactly once and nothing else.
+func exactMembers(raw []byte, names ...string) (map[string]json.RawMessage, bool) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
+		return nil, false
+	}
+	out := map[string]json.RawMessage{}
+	for dec.More() {
+		t, err := dec.Token()
+		name, isName := t.(string)
+		if err != nil || !isName || !slices.Contains(names, name) || out[name] != nil {
+			return nil, false
+		}
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
+			return nil, false
+		}
+		out[name] = value
+	}
+	return out, len(out) == len(names)
+}
+
 // parseRefusalNotice reads a notice and checks everything it says on its own,
 // its signature under the adjudicator key it names included.
 func parseRefusalNotice(raw []byte) (refusalNotice, error) {
@@ -94,18 +118,13 @@ func parseRefusalNotice(raw []byte) (refusalNotice, error) {
 		return n, cli.InputError("the refusal is not a refusal notice: it has data after it")
 	}
 	// The file is kept and passed on as received, so it must say nothing the
-	// signature does not: spacing aside, it is the members as signed, which
-	// a repeated or a re-cased name is not.
-	var compact bytes.Buffer
-	if err := json.Compact(&compact, raw); err != nil {
-		return n, cli.InputError("the refusal is not a refusal notice: " + err.Error())
+	// signature does not: each member once, under its own name, in any order.
+	members, ok := exactMembers(raw, "ruling", "adjudicator", "case_log", "dispute", "row", "keys", "reason", "refused_at", "note", "signature")
+	if ok {
+		_, ok = exactMembers(members["keys"], "buyer", "seller")
 	}
-	written, err := json.Marshal(n)
-	if err != nil {
-		return n, err
-	}
-	if !bytes.Equal(compact.Bytes(), written) {
-		return n, cli.InputError("the refusal is not a refusal notice: its members are not the notice's, each once and in order")
+	if !ok {
+		return n, cli.InputError("the refusal is not a refusal notice: it must hold each of its members once, under its own name, and no other")
 	}
 	if n.Ruling != refusalRuling || !refusalReasons[n.Reason] || n.Note != refusalNote {
 		return n, cli.InputError("the refusal does not carry one of the reason codes and the fixed note this version reads")
