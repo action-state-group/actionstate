@@ -110,14 +110,13 @@ func shortID(id string) string {
 	return id
 }
 
-// listedTwice is what a file, or the bundle inside a page, lists its carried
-// contents under twice (a payload's digest, or the object that holds them), ""
-// when nothing: decoding keeps only the last one, and another reader may keep
-// the first. A file that cannot be read is left to verify, which says so.
-func listedTwice(path string) string {
+// listedTwice is a key a file, or the bundle inside a page, gives twice:
+// decoding keeps only the last one, and another reader may keep the first. A
+// file that cannot be read is left to verify, which says so.
+func listedTwice(path string) (string, bool) {
 	raw, err := cli.ReadBundleInput(path)
 	if err != nil {
-		return ""
+		return "", false
 	}
 	if bytes.HasPrefix(bytes.TrimSpace(bytes.TrimPrefix(raw, []byte("\ufeff"))), []byte("<!")) {
 		raw = pageBundle(raw)
@@ -179,54 +178,45 @@ func scriptType(n *html.Node) string {
 
 const packedBundleType = "application/x-aac-bundle-deflate"
 
-// keyTwice is the first key the JSON gives twice where it matters here, in the
-// bundle or one nested in it: "extensions", its "evidencebook/payloads", or a
-// payload in that.
-func keyTwice(raw []byte) string {
+// keyTwice is the first key any object of the JSON gives twice. No producer
+// writes one, and which objects hide one of the carried contents is not worth
+// deciding: a copy of a nested bundle, its container and an empty key all did.
+func keyTwice(raw []byte) (string, bool) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	type object struct {
 		keys  map[string]bool // nil for an array
-		under string          // the key the next value is under
 		value bool            // the next token is this object's value
-		path  string
 	}
 	var open []*object
 	for {
 		token, err := decoder.Token()
 		if err != nil {
-			return ""
+			return "", false
 		}
 		var top *object
 		if len(open) > 0 {
 			top = open[len(open)-1]
 		}
 		if key, ok := token.(string); ok && top != nil && top.keys != nil && !top.value {
-			if top.keys[key] && (key == "extensions" ||
-				strings.HasSuffix(top.path, "/extensions") && key == evidencebook.ExtensionPayloads ||
-				strings.HasSuffix(top.path, "/extensions/"+evidencebook.ExtensionPayloads)) {
-				return key
+			if top.keys[key] {
+				return key, true
 			}
-			top.keys[key], top.under, top.value = true, key, true
+			top.keys[key], top.value = true, true
 			continue
 		}
 		if token == json.Delim('}') || token == json.Delim(']') {
 			open = open[:len(open)-1]
 			continue
 		}
-		path := "/"
 		if top != nil {
 			top.value = false
-			path = top.path + "/" + top.under
-			if top.keys == nil {
-				path = top.path + "/[]"
-			}
 		}
 		switch token {
 		case json.Delim('{'):
-			open = append(open, &object{keys: map[string]bool{}, path: path})
+			open = append(open, &object{keys: map[string]bool{}})
 		case json.Delim('['):
-			open = append(open, &object{path: path})
+			open = append(open, &object{})
 		}
 	}
 }

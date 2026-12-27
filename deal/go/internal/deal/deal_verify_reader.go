@@ -52,8 +52,8 @@ const dealReaderName = "capsulectl-deal"
 // dealReader is one bundle's reader: the core builds one per bundle and per
 // composed member, so its state is that bundle's.
 type dealReader struct {
-	// listedTwice is a digest the file read lists contents under twice.
-	listedTwice string
+	// twice is a key the file read gives twice, nil when none.
+	twice *string
 	// keys are the verifier's own ML-DSA keys, for nested bundles.
 	keys []cosekey.Key
 	// anchored and cadence are the Witnesses result: the cadence claim is the
@@ -171,8 +171,8 @@ func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]an
 }
 
 func (r *dealReader) Finish(ctx *cli.ExtensionContext) (entries []map[string]any, claims []aacbundle.ClaimResult) {
-	if r.listedTwice != "" {
-		entry, claim := listedTwiceEntry(r.listedTwice)
+	if r.twice != nil {
+		entry, claim := listedTwiceEntry(*r.twice)
 		entries, claims = []map[string]any{entry}, []aacbundle.ClaimResult{claim}
 	}
 	// A deal bundle that discloses a sealed report but carries no deal
@@ -316,9 +316,12 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			twice := listedTwice(bundle)
+			var twice *string
+			if key, found := listedTwice(bundle); found {
+				twice = &key
+			}
 			reader := func() cli.ExtensionReader {
-				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, listedTwice: twice}
+				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, twice: twice}
 			}
 			return cli.VerifyBundleFileWith(c, bundle, reader)
 		}

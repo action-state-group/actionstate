@@ -78,7 +78,7 @@ func TestCarriedPayloadsAreHashed(t *testing.T) {
 	for name, content := range map[string]string{"twice.json": twice, "twice.html": `<!doctype html><script type="application/json">` + twice + `</script>`} {
 		path := filepath.Join(t.TempDir(), name)
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-		assert.Equal(t, digest, listedTwice(path), name)
+		assert.Equal(t, digest, twiceIn(path), name)
 	}
 	// The same in a packed page; a second payload container; and a page's other
 	// script, which is not the bundle.
@@ -93,14 +93,16 @@ func TestCarriedPayloadsAreHashed(t *testing.T) {
 	for content, want := range map[string]string{
 		`<!doctype html><script type="application/x-aac-bundle-deflate">` + base64.StdEncoding.EncodeToString(packed.Bytes()) + `</script>`: digest,
 		container: "evidencebook/payloads",
-		other:     "",
+		other:     "none",
 		// A nested bundle's container, and a script with two type attributes.
+		`{"a":{"":1,"":2}}`:                     "",
+		`{"threads":{"deal-1":{},"deal-1":{}}}`: "deal-1",
 		`{"records":[{"bundle":{"extensions":{"evidencebook/payloads":{},"evidencebook/payloads":{}}}}]}`:               "evidencebook/payloads",
 		`<!doctype html><script type="application/json" type="application/x-aac-bundle-deflate">` + twice + `</script>`: digest,
 	} {
 		path := filepath.Join(t.TempDir(), "other")
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-		assert.Equal(t, want, listedTwice(path))
+		assert.Equal(t, want, twiceIn(path))
 	}
 	// A record that is its own header commits in evidence_record_header.
 	own := []byte(`{"a":1}`)
@@ -112,7 +114,7 @@ func TestCarriedPayloadsAreHashed(t *testing.T) {
 
 	untouched := filepath.Join(t.TempDir(), "once.json")
 	require.NoError(t, os.WriteFile(untouched, raw, 0o600))
-	assert.Empty(t, listedTwice(untouched))
+	assert.Equal(t, "none", twiceIn(untouched))
 	// The command on the file: INVALID, with the sentence.
 	path := filepath.Join(t.TempDir(), "twice.json")
 	require.NoError(t, os.WriteFile(path, []byte(twice), 0o600))
@@ -129,6 +131,14 @@ func TestCarriedPayloadsAreHashed(t *testing.T) {
 	out, err = invoke(t, "", "verify", "--bundle", path)
 	assert.Error(t, err, out)
 	assert.Contains(t, out, "lists contents under extensions twice.")
+}
+
+// twiceIn is listedTwice's key, "none" when it finds none.
+func twiceIn(path string) string {
+	if key, found := listedTwice(path); found {
+		return key
+	}
+	return "none"
 }
 
 // Every committed sample and fixture copy carries only payloads that hash and
@@ -154,6 +164,8 @@ func TestCommittedCopiesCarrySoundPayloads(t *testing.T) {
 				continue
 			}
 			found++
+			_, twice := keyTwice(raw)
+			assert.False(t, twice, path)
 			entry, _ := payloadsEntry(value)
 			assert.Equal(t, map[string]any{"status": "pass"}, entry, path)
 		}
