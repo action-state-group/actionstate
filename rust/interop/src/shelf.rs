@@ -132,7 +132,6 @@ pub fn open(
     let clock = Clock(Arc::new(Mutex::new(at)));
     let now = clock.clone();
     let shelf = Shelf::open_sqlite(ShelfConfig {
-        trusted_checkpoint_keys: Vec::new(),
         path: path.to_path_buf(),
         lock_path: None,
         held_lock: None,
