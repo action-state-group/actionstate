@@ -30,8 +30,15 @@ pub struct OutsideTie {
     pub fields: Option<Vec<String>>,
 }
 
-pub(crate) const BASIS_API: &str = "api";
-pub(crate) const CHECKED_HOLDER_ALONE: &str = "holder_record_only";
+/// The one basis a check goes with (Go `checkedBasis`); `holder_record_only`
+/// goes with any.
+pub(crate) fn checked_basis(checked: &str) -> Option<&'static str> {
+    match checked {
+        "signed_by_them" => Some("signed"),
+        "sender_signature_checked" => Some("email"),
+        _ => None,
+    }
+}
 
 #[cfg(test)]
 mod tests {

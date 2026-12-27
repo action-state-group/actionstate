@@ -89,7 +89,190 @@
     "decodes": true
   },
   {
-    "name": "an API answer read as signed",
+    "name": "an API answer read as signed by them",
+    "record": {
+      "body": {
+        "basis": "api",
+        "checked": "signed_by_them",
+        "detail_commitment": "0000000000000000000000000000000000000000000000000000000000000001",
+        "role": "bank",
+        "row": "refund",
+        "source": "email",
+        "tie": {
+          "fields": [
+            "amount",
+            "reference"
+          ],
+          "how": "matched_by_number"
+        },
+        "verified": false
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T10:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-0123456789abcdef",
+        "profile": "x-deal-v1",
+        "record_type": "evidence"
+      }
+    },
+    "valid": false,
+    "stage": "record",
+    "decodes": true
+  },
+  {
+    "name": "a signed object, signed by them",
+    "record": {
+      "body": {
+        "basis": "signed",
+        "checked": "signed_by_them",
+        "detail_commitment": "0000000000000000000000000000000000000000000000000000000000000001",
+        "role": "bank",
+        "row": "refund",
+        "source": "email",
+        "tie": {
+          "fields": [
+            "amount",
+            "reference"
+          ],
+          "how": "matched_by_number"
+        },
+        "verified": false
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T10:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-0123456789abcdef",
+        "profile": "x-deal-v1",
+        "record_type": "evidence"
+      }
+    },
+    "valid": true,
+    "decodes": true
+  },
+  {
+    "name": "a signed object on the holder's record only",
+    "record": {
+      "body": {
+        "basis": "signed",
+        "checked": "holder_record_only",
+        "detail_commitment": "0000000000000000000000000000000000000000000000000000000000000001",
+        "role": "bank",
+        "row": "refund",
+        "source": "email",
+        "tie": {
+          "fields": [
+            "amount",
+            "reference"
+          ],
+          "how": "matched_by_number"
+        },
+        "verified": false
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T10:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-0123456789abcdef",
+        "profile": "x-deal-v1",
+        "record_type": "evidence"
+      }
+    },
+    "valid": true,
+    "decodes": true
+  },
+  {
+    "name": "an email on the holder's record only",
+    "record": {
+      "body": {
+        "basis": "email",
+        "checked": "holder_record_only",
+        "detail_commitment": "0000000000000000000000000000000000000000000000000000000000000001",
+        "role": "bank",
+        "row": "refund",
+        "source": "email",
+        "tie": {
+          "fields": [
+            "amount",
+            "reference"
+          ],
+          "how": "matched_by_number"
+        },
+        "verified": false
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T10:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-0123456789abcdef",
+        "profile": "x-deal-v1",
+        "record_type": "evidence"
+      }
+    },
+    "valid": true,
+    "decodes": true
+  },
+  {
+    "name": "an email read as signed by them",
+    "record": {
+      "body": {
+        "basis": "email",
+        "checked": "signed_by_them",
+        "detail_commitment": "0000000000000000000000000000000000000000000000000000000000000001",
+        "role": "bank",
+        "row": "refund",
+        "source": "email",
+        "tie": {
+          "fields": [
+            "amount",
+            "reference"
+          ],
+          "how": "matched_by_number"
+        },
+        "verified": false
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T10:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-0123456789abcdef",
+        "profile": "x-deal-v1",
+        "record_type": "evidence"
+      }
+    },
+    "valid": false,
+    "stage": "record",
+    "decodes": true
+  },
+  {
+    "name": "a signed object read as a sender's signature",
+    "record": {
+      "body": {
+        "basis": "signed",
+        "checked": "sender_signature_checked",
+        "detail_commitment": "0000000000000000000000000000000000000000000000000000000000000001",
+        "role": "bank",
+        "row": "refund",
+        "source": "email",
+        "tie": {
+          "fields": [
+            "amount",
+            "reference"
+          ],
+          "how": "matched_by_number"
+        },
+        "verified": false
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T10:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-0123456789abcdef",
+        "profile": "x-deal-v1",
+        "record_type": "evidence"
+      }
+    },
+    "valid": false,
+    "stage": "record",
+    "decodes": true
+  },
+  {
+    "name": "an API answer read as a sender's signature",
     "record": {
       "body": {
         "basis": "api",
