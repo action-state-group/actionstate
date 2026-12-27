@@ -194,7 +194,7 @@ func legStatus(pair []byte) (status, reference string, err error) {
 	if err := json.Unmarshal(pair, &p); err != nil {
 		return "", "", fmt.Errorf("readiness: a record's pair: %w", err)
 	}
-	switch v := p.Record.Settlement.PaymentRef.Value; {
+	switch v := strings.TrimSpace(p.Record.Settlement.PaymentRef.Value); {
 	case v == "":
 	case len(v) <= 80 && printableReference.MatchString(v) && !verdictWords.MatchString(v):
 		reference = v
@@ -284,6 +284,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		return "the buyer's"
 	}
 	replaced := supersededLegs(entries)
+	paid := paidLegs(entries, replaced)
 	claims := map[string]bool{}
 	got := map[string]bool{}
 	reached := reachedBySeller(entries)
@@ -300,13 +301,20 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		buyer := e.role == xdealv1.RoleBuyer
 		switch b := e.rec.Body.(type) {
 		case *xdealv1.SettleBody:
-			// Money going back that the seller signed, a refund or a remedy
-			// paid: a leg the seller pays. Any such leg says it is owed;
-			// only a settled one that nothing supersedes says it was paid.
-			if !buyer && b.Leg == xdealv1.LegPayer && (b.Reverses != nil || b.RemedyFor != nil) {
-				f.Held["credit_due"] = Held
-				f.Notes["credit_due"] = "as " + whose(e.role) + " record states"
-				if e.status == statusSettled && !replaced[e.digest] {
+			// Money going back: a leg the seller pays, a refund or a remedy,
+			// says it is owed. A refund counts only while it is current and
+			// names this agreement's payment, settled, in its signer's own
+			// book. It is paid when the seller's refund, or the buyer's
+			// signed receipt of it, has settled.
+			returns := b.Reverses != nil && paid[b.Reverses.Digest] == e.role
+			owes := !buyer && b.Leg == xdealv1.LegPayer && (returns || b.Reverses == nil && b.RemedyFor != nil)
+			receipt := buyer && b.Leg == xdealv1.LegPayee && returns
+			if (owes || receipt) && !replaced[e.digest] {
+				if owes {
+					f.Held["credit_due"] = Held
+					f.Notes["credit_due"] = "as " + whose(e.role) + " record states"
+				}
+				if e.status == statusSettled && returns {
 					// A bank finds a credit by its reference: a settled leg
 					// with none is the side's word alone.
 					switch {
@@ -647,6 +655,20 @@ func supersededLegs(entries []entry) map[string]bool {
 			if e.digest == b.Supersedes.Digest && e.role == later.role && e.rec.Block.Seq < later.rec.Block.Seq {
 				out[e.digest] = true
 			}
+		}
+	}
+	return out
+}
+
+// paidLegs are the legs of this agreement's payment that settled and that
+// nothing supersedes, each with the side whose book holds it. A leg the
+// payment check did not run over is another agreement's or none.
+func paidLegs(entries []entry, replaced map[string]bool) map[string]string {
+	out := map[string]string{}
+	for _, e := range entries {
+		b, ok := e.rec.Body.(*xdealv1.SettleBody)
+		if ok && b.Reverses == nil && b.RemedyFor == nil && e.status == statusSettled && !replaced[e.digest] && !e.unread {
+			out[e.digest] = e.role
 		}
 	}
 	return out

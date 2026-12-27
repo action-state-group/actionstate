@@ -32,7 +32,8 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	}
 	f := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer, Intent: &xdealv1.Ref{}}, deliveryRows, []entry{
 		sealed(buyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"}),
-		sealed(seller, "refund", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Reverses: &xdealv1.Ref{}}),
+		sellersPayment(),
+		sealed(seller, "refund", &xdealv1.SettleBody{Leg: "payer", Rail: "lightning", Reverses: &xdealv1.Ref{Digest: "paid"}}),
 		sealed(seller, "ship", &xdealv1.PerformBody{Act: "delivery", Carrier: "Post", Tracking: "T1"}),
 		sealed(buyer, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}}),
 		sealed(buyer, "back", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "R1"}),
@@ -63,7 +64,7 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 	// The same records signed by the other side are none of those facts.
 	swapped := factsOf(&xdealv1.AgreeBody{}, deliveryRows, []entry{
 		sealed(seller, "pay", &xdealv1.SettleBody{Leg: "payee"}),
-		sealed(buyer, "refund", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{}}),
+		sealed(buyer, "refund", &xdealv1.SettleBody{Leg: "payer", Reverses: &xdealv1.Ref{Digest: "paid"}}),
 		sealed(seller, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}}),
 		sealed(seller, "back", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "R1"}),
 		sealed(seller, "claim", claim),
@@ -138,8 +139,10 @@ func TestAClaimNobodyWasReachedWithIsNotAnAttempt(t *testing.T) {
 }
 
 func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
-	buyer, seller, refund := xdealv1.RoleBuyer, xdealv1.RoleSeller, &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{}}
-	read := func(entries ...entry) Facts { return factsOf(&xdealv1.AgreeBody{}, nil, entries) }
+	buyer, seller, refund := xdealv1.RoleBuyer, xdealv1.RoleSeller, &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{Digest: "paid"}}
+	read := func(entries ...entry) Facts {
+		return factsOf(&xdealv1.AgreeBody{}, nil, append([]entry{sellersPayment()}, entries...))
+	}
 	for _, status := range []string{"pending", "failed", ""} {
 		leg := sealed(seller, "refund", refund)
 		leg.status = status
@@ -147,7 +150,7 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 		assert.Equal(t, Held, f.Held["credit_due"], status)
 		assert.Equal(t, Absent, f.Held["credit_issued"], status)
 	}
-	later := sealed(seller, "later", &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{}, Supersedes: &xdealv1.Ref{Digest: "refund"}})
+	later := sealed(seller, "later", &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{Digest: "paid"}, Supersedes: &xdealv1.Ref{Digest: "refund"}})
 	later.status, later.rec.Block.Seq = "failed", 2
 	assert.Equal(t, Absent, read(sealed(seller, "refund", refund), later).Held["credit_issued"], "a superseded leg")
 	other := later
@@ -169,7 +172,8 @@ func TestMoneyOwedBackIsNotMoneyPaidBack(t *testing.T) {
 	assert.Equal(t, Held, returned.Held["return_made"])
 	assert.Equal(t, Held, returned.Held["date_received"])
 	remedy := read(sealed(seller, "remedy", &xdealv1.SettleBody{Leg: "payer", Rail: "card", RemedyFor: &xdealv1.RemedyFor{Row: "ship"}}))
-	assert.Equal(t, Held, remedy.Held["credit_issued"])
+	assert.Equal(t, Held, remedy.Held["credit_due"])
+	assert.Equal(t, Absent, remedy.Held["credit_issued"], "a remedy that reverses no payment is no refund of it")
 	assert.Empty(t, remedy.Rails, "a remedy's rail is not the payment's")
 	// What states no money owed back: a seller's receipt of a return, a perform remedy, an answer.
 	f := read(
@@ -323,11 +327,11 @@ func TestTheOtherSidesSecondBookIsRead(t *testing.T) {
 func TestASettledRefundNeedsItsReference(t *testing.T) {
 	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
 	leg := func(digest, reference string) entry {
-		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{}})
+		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: "card", Reverses: &xdealv1.Ref{Digest: "paid"}})
 		e.reference = reference
 		return e
 	}
-	bare := factsOf(agreement, nil, []entry{leg("a", "")})
+	bare := factsOf(agreement, nil, []entry{sellersPayment(), leg("a", "")})
 	assert.Equal(t, Absent, bare.Held["credit_issued"])
 	assert.Equal(t, "your own record says it settled, with no payment reference, so nothing shows the refund itself", bare.Notes["credit_issued"])
 	assert.Equal(t, referenceGet, bare.Gets["credit_issued"])
@@ -338,7 +342,7 @@ func TestASettledRefundNeedsItsReference(t *testing.T) {
 	assert.Equal(t, Missing, got.State)
 	assert.Equal(t, referenceGet, got.Rows[0].Get)
 	assert.Equal(t, bare.Notes["credit_issued"], got.Rows[0].Say)
-	for _, entries := range [][]entry{{leg("a", ""), leg("b", "r1")}, {leg("b", "r1"), leg("a", "")}} {
+	for _, entries := range [][]entry{{sellersPayment(), leg("a", ""), leg("b", "r1")}, {sellersPayment(), leg("b", "r1"), leg("a", "")}} {
 		f := factsOf(agreement, nil, entries)
 		assert.Equal(t, Held, f.Held["credit_issued"])
 		assert.Empty(t, f.Gets)
@@ -352,13 +356,13 @@ func TestASettledRefundNeedsItsReference(t *testing.T) {
 func TestASimulatedRefundIsNoCredit(t *testing.T) {
 	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
 	leg := func(digest, rail string) entry {
-		return sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: rail, Reverses: &xdealv1.Ref{}})
+		return sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: rail, Reverses: &xdealv1.Ref{Digest: "paid"}})
 	}
-	only := factsOf(agreement, nil, []entry{leg("a", xdealv1.RailSimulated)})
+	only := factsOf(agreement, nil, []entry{sellersPayment(), leg("a", xdealv1.RailSimulated)})
 	assert.Equal(t, Held, only.Held["credit_due"])
 	assert.Equal(t, Absent, only.Held["credit_issued"])
 	assert.Equal(t, "your own record says it settled on the simulated rail, not card, so nothing shows a refund to the card; if you refunded another way, keep that proof outside the record", only.Notes["credit_issued"])
-	for _, entries := range [][]entry{{leg("a", xdealv1.RailSimulated), leg("b", "card")}, {leg("b", "card"), leg("a", xdealv1.RailSimulated)}} {
+	for _, entries := range [][]entry{{sellersPayment(), leg("a", xdealv1.RailSimulated), leg("b", "card")}, {sellersPayment(), leg("b", "card"), leg("a", xdealv1.RailSimulated)}} {
 		f := factsOf(agreement, nil, entries)
 		assert.Equal(t, Held, f.Held["credit_issued"])
 		assert.Contains(t, f.Notes["credit_issued"], "record that it settled")
@@ -370,12 +374,12 @@ func TestASimulatedRefundIsNoCredit(t *testing.T) {
 func TestASimulatedLegHidesNothingAndPaysNothing(t *testing.T) {
 	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
 	leg := func(digest, rail, reference string) entry {
-		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: rail, Reverses: &xdealv1.Ref{}})
+		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: rail, Reverses: &xdealv1.Ref{Digest: "paid"}})
 		e.reference = reference
 		return e
 	}
 	real, simulated := leg("a", "card", ""), leg("b", xdealv1.RailSimulated, "r1")
-	for _, entries := range [][]entry{{real, simulated}, {simulated, real}} {
+	for _, entries := range [][]entry{{sellersPayment(), real, simulated}, {sellersPayment(), simulated, real}} {
 		f := factsOf(agreement, nil, entries)
 		assert.Equal(t, referenceGet, f.Gets["credit_issued"])
 		assert.Contains(t, f.Notes["credit_issued"], "no payment reference")
@@ -640,4 +644,11 @@ func TestAClaimIsAnAttemptOnlyOnASignTheSellerGotIt(t *testing.T) {
 		assert.Equal(t, 2, rows, "13.3 and 13.7 ask the attempt")
 		assert.NotEqual(t, Held, facts.Held["credit_due"])
 	}
+}
+
+// sellersPayment is the seller's own leg of the payment a refund reverses.
+func sellersPayment() entry {
+	e := sealed(xdealv1.RoleSeller, "paid", &xdealv1.SettleBody{Leg: "payee", Rail: "card"})
+	e.status = statusSettled
+	return e
 }
