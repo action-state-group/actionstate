@@ -1,6 +1,7 @@
 # The one "signed input" design: a third party's word on a deal (actionstate#3559, #3408)
 
-Status: design note, not ruled, no code. Nothing here changes code or a spec.
+Status: design note, the two principles of section 8 approved by Steven on 26 December, no code. Nothing here changes code or a
+spec; the profile text still goes to Steven at its exact head.
 
 Sources: [the issue](https://github.com/action-state-group/actionstate/issues/3559), Steven's direction to build on the
 "Every key on a deal, and who holds it" table
@@ -214,7 +215,7 @@ input follows the same rule when it is opened to the other side.
 Until a carrier signs, its email is `basis: email`. **A party that signs but keeps no book** (#3407) is the "signed by
 them" case. No link between deals is added.
 
-## 7. Order of work, if ruled
+## 7. Order of work
 
 1. Email and other private words on v1: words that do not say "merchant", one seal per message, the journal overlay
    and `book.attachments` on a copy the holder's yes opens; differences read amounts from the signed parts only (today's email
@@ -225,19 +226,25 @@ them" case. No link between deals is added.
    its exact head.
 3. API answers, one rail at a time.
 
-## 8. Decided in this note, and the questions for Steven
+## 8. Decided in this note, and Steven's answer
 
 Decided here: a third party's word is kept whether or not the agreement names it, and a buyer's own bank is never
 required to be named (naming it tells the seller who it is); no format of ours is asked of a third party, their own
 signed object and their ordinary email are taken as they are.
 
-1. **Is an outside word shown and weighed, and never moves the status by itself?** Recommend **yes**. The dispute
+Steven approved two principles on 26 December 2026 at 18:48 US Central (Buzz event
+`2194efc9949bd1a3f18e292b5f9139e47cf3853523900059366fbd0d6b0b577d`): "yes new format, no hold, yes referee, size
+postgres, buyer too, post pack. yes 3567 3546 3563". The question put to him as "yes 3563" read: "what an outside party
+says about a deal, such as a bank or a carrier, is shown with its name, but never changes the deal's status by itself.
+Private words go only into the dispute copy." The two items below give that answer and, after it, this note's design
+for it, which he was not asked about.
+
+1. **An outside word is shown with its name and never moves the status by itself** (approved). Design: the dispute
    readiness answer (#3465, the one computed reader that could use it) lists such a word as a document held, with its
    three points, and no line turns to ready on it alone.
-2. **May a private word stay in the holder's journal and be opened only on the holder's yes, to a named reader: the
-   decider in a dispute, or the other side before one?** Recommend **yes**. Closed by default, so the other side learns nothing before the holder chooses: a buyer who seals their bank's email
-   does not show the shop they went to their bank. It is a profile change beside the ruling that keeps the person's
-   `words` to their own copy. The alternative, a commitment in the deal book, lets both books name it and bounds it by
-   the other side's `seen`, at the price of telling the other side at once; it stays only for signed objects with
-   nothing private. A yes to this design is not a yes to its profile text, which
-   goes to Steven at its exact head.
+2. **Private words go only into the dispute copy** (approved). Design: a private word stays in the holder's journal
+   and is opened only on the holder's yes, to a named reader. "Dispute copy" is read here as #3542's dispute copy, which has two moments (its requirement 5): the copy for the other
+   party before a dispute, and the copy for whoever decides one. Closed by default, so the other side learns nothing
+   before the holder chooses: a buyer who seals their bank's email does not show the shop they went to their bank. It is
+   a profile change beside the ruling that keeps the person's `words` to their own copy. The alternative, a commitment
+   in the deal book, would tell the other side at once; it stays only for signed objects with nothing private.
