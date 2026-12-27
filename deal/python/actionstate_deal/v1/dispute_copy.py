@@ -4,6 +4,17 @@ yet; these are what a reader reads."""
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+
+from agent_action_capsule.canonical import jcs
+
+from ..check import StageError
+from ..names import REPORT_EXTENSION
+
 #: The journal record of the yes: inert for act authorization.
 TYPE_DISCLOSURE_YES = "disclosure_yes"
 
@@ -25,3 +36,206 @@ def refusal(body: dict, block: dict, size: int, absent: object) -> str | None:
             return f"the manifest names the record {entry['digest']} twice"
         seen.add(entry["digest"])
     return None
+
+
+#: The rows are the definition's for the reason and side.
+ROW_SET_MATCHED = "matched"
+#: The reader holds no definition.
+ROW_SET_NOT_EVALUABLE = "not_evaluable"
+
+_MAX_ROWS = 256
+_MAX_ROW_RECORDS = 64
+_PAYLOADS = "evidencebook/payloads"
+_BUNDLE_MEMBERS = {"bundle_kind", "bundle_version", "checkpoint", "completeness", "completeness_certificate",
+                   "disclosures", "extensions", "records", "root", "verification"}
+_DISCLOSURE = {"checkpoint", "record_id", "record", "header", "capsule", "inclusion"}
+_BASE64URL = re.compile(r"[A-Za-z0-9_-]*")
+
+
+@dataclass(frozen=True)
+class DisputeRead:
+    """A verified dispute copy (Go ``DisputeRead``). ``yes`` is the holder's
+    record of an answer, not proof a person gave it."""
+
+    report: object
+    yes: dict
+    at: str
+    row_set: str
+
+
+def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> DisputeRead:
+    """Reads a whole dispute copy (Go ``VerifyDisputeCopy``, PROFILE §10): the
+    report and its extension, the recorded yes and its proof, that the file is
+    the one the yes names, and that it carries nothing the yes does not.
+    ``definition`` is the compiled readiness pack the reader holds. The
+    Evidence Bundle's own proofs are the bundle verifier's. Raises
+    :class:`StageError` where Go refuses."""
+    # Here, since check.py imports this module for the record rules.
+    from .check import _read_text, decode as decode_record
+    from .names import PROFILE
+    from .report_bundle import _checkpoint, _journal_record, _verify_bundle
+    from .report_verify import STAGE_REPORT
+    from .sent import verify_book, verify_sent
+
+    def bad(m: str):
+        return StageError(STAGE_REPORT, f"the dispute copy: {m}")
+
+    doc = _read_text(bytes(bundle))
+    if not isinstance(doc, dict):
+        raise bad("not an object")
+    for name in doc:
+        if name not in _BUNDLE_MEMBERS:
+            raise bad(f"the bundle has a member {name!r}")
+    exts = doc.get("extensions")
+    exts = exts if isinstance(exts, dict) else {}
+    for name in exts:
+        if name not in (PROFILE, REPORT_EXTENSION, "producer-key/v1", _PAYLOADS):
+            raise bad(f"the bundle has an extension {name!r}")
+    if PROFILE not in exts or REPORT_EXTENSION not in exts:
+        raise bad(f"the bundle carries no {PROFILE} or no {REPORT_EXTENSION} extension")
+    read = _verify_bundle(_text(exts[REPORT_EXTENSION]), _text(exts[PROFILE]), True)
+    r = read.report
+    book = exts[PROFILE]["book"]
+    first = verify_book(_text(book["agreement"]))
+    ag = first.record.body
+
+    d = book["disclosure"]
+    if not isinstance(d, dict) or set(d) != _DISCLOSURE:
+        raise bad("book.disclosure does not carry exactly its members")
+    try:
+        checkpoint = _checkpoint(d["checkpoint"], ag.get("checkpoint_key", ""))
+    except (ValueError, KeyError, TypeError) as exc:
+        raise bad(f"the yes's checkpoint: {exc}") from None
+    try:
+        record, _ = _journal_record(d, checkpoint)
+    except ValueError as exc:
+        raise bad(f"the yes: {exc}") from None
+    if record.block["record_type"] != TYPE_DISCLOSURE_YES:
+        raise bad(f"book.disclosure holds a {record.block['record_type']} record")
+    yes = d["record"]["body"]
+
+    # The file is the one the yes names.
+    del book["disclosure"]
+    if hashlib.sha256(jcs(doc)).hexdigest() != yes["copy_digest"]:
+        raise bad("the file is not the copy the yes names (copy_digest)")
+
+    if record.block["deal_id"] != r["deal_id"]:
+        raise bad("the yes is of another deal than the report's")
+    if yes["agreement"]["digest"] != first.digest:
+        raise bad("the yes names another agreement")
+    at = r["deal_checkpoint"]
+    if not any(all(c[k] == at[k] for k in ("log_id", "mmr_size", "root")) for c in yes["checkpoints"]):
+        raise bad("the report rests on a checkpoint the yes does not name")
+    key = yes["reader"].get("key", "")
+    if key and key == ag.get("counterparty_key"):
+        raise bad("the reader the yes names is the other party of the deal")
+
+    # Every record the copy carries is one the yes names, and no other.
+    carried = {first.digest}
+    carried.update(verify_book(_text(pair)).digest for pair in book["relied_on"].values())
+    if book.get("offer") is not None:
+        carried.add(verify_sent(_text(book["offer"])).digest)
+    named: set[str] = set()
+    for m in yes["manifest"]:
+        if "content" in m:
+            raise bad("the manifest says whether bytes go of a record that has none")
+        if m["digest"] not in carried:
+            raise bad(f"the yes names the record {m['digest']}, which the copy does not carry")
+        named.add(m["digest"])
+    for digest in sorted(carried - named):
+        raise bad(f"the copy carries the record {digest}, which the yes does not name")
+    why = (_disclosures(doc.get("disclosures"), named) or _payloads(exts.get(_PAYLOADS), named)
+           or _readiness(r["readiness"], yes, first.digest))
+    if why:
+        raise bad(why)
+    row_set = ROW_SET_NOT_EVALUABLE
+    if definition is not None:
+        try:
+            want = _definition_rows(definition, yes)
+        except ValueError as exc:
+            raise bad(str(exc)) from None
+        if want != [row["id"] for row in r["readiness"]["rows"]]:
+            raise bad(f"the rows are not the definition's for reason {yes['reason']!r} and side {yes['side']!r}, "
+                      "each once, in its order")
+        row_set = ROW_SET_MATCHED
+    return DisputeRead(read, yes, record.block["at"], row_set)
+
+
+def _text(value) -> bytes:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def _disclosures(v, named: set[str]) -> str | None:
+    """Each bundle disclosure is a record's header alone, committing to named records."""
+    for rid, one in (v or {}).items():
+        header = one.get("agent_input") if isinstance(one, dict) else None
+        commitments = header.get("payload_commitments") if isinstance(header, dict) else None
+        if not commitments or not isinstance(commitments, list) or len(one) != 1:
+            return f"the disclosure {rid} is not a record's header alone"
+        if any(not isinstance(p, str) or p not in named for p in commitments):
+            return f"the disclosure {rid} is of a record the yes does not name"
+    return None
+
+
+def _payloads(v, named: set[str]) -> str | None:
+    """Each carried payload is of a named record, keyed by its digest."""
+    if v is None:
+        return None
+    if not isinstance(v, dict):
+        return f"{_PAYLOADS} is not an object"
+    for digest, one in v.items():
+        raw = None
+        if isinstance(one, str) and _BASE64URL.fullmatch(one) and len(one) % 4 != 1:
+            raw = base64.urlsafe_b64decode(one + "=" * (-len(one) % 4))
+        if raw is None or hashlib.sha256(raw).hexdigest() != digest or digest not in named:
+            return "the bundle carries a payload of a record the yes does not name"
+    return None
+
+
+def _readiness(rd: dict, yes: dict, agreement: str) -> str | None:
+    if any(rd[m] != yes[m] for m in ("pack", "rulebook_edition", "reason", "side")):
+        return "the readiness member's pack, edition, reason or side is not the yes's"
+    rows = rd["rows"]
+    if not isinstance(rows, list) or len(rows) > _MAX_ROWS:
+        return f"readiness.rows is a list of 0 to {_MAX_ROWS} rows"
+    manifest = {m["digest"] for m in yes["manifest"]}
+    used = {agreement}
+    ids: set[str] = set()
+    for row in rows:
+        rid = row["id"]
+        if not rid or rid in ids:
+            return f"a readiness row has no id or the id {rid!r} twice"
+        ids.add(rid)
+        if row["verdict"] not in ("met", "not_met", "not_evaluable", "does_not_apply"):
+            return f"row {rid!r}: verdict {row['verdict']!r}"
+        if not row["disclosed"] and "records" in row:
+            return f"row {rid!r}: records on a row that is not disclosed"
+        records = row.get("records") or []
+        if row["disclosed"] and not 1 <= len(records) <= _MAX_ROW_RECORDS:
+            return f"row {rid!r}: a disclosed row has 1 to {_MAX_ROW_RECORDS} records"
+        seen: set[str] = set()
+        for digest in records:
+            if digest in seen or digest not in manifest:
+                return f"row {rid!r}: the record {digest} is named twice or not in the manifest"
+            seen.add(digest)
+            used.add(digest)
+    for m in yes["manifest"]:
+        if m["digest"] not in used:
+            return f"the record {m['digest']} is evidence for no row"
+    return None
+
+
+def _definition_rows(definition: bytes, yes: dict) -> list[str]:
+    """The ids of a compiled pack's rows for the yes's reason and side, after
+    the pack's digest, id, version and edition are checked against the yes."""
+    pack = json.loads(definition)
+    body = {"pack_id": yes["pack"]["pack_id"], "pack_version": yes["pack"]["pack_version"]}
+    body.update({k: pack[k] for k in ("judge", "sample_policy", "rulebook_edition") if k in pack})
+    body["rows"] = [{k: v for k, v in row.items() if k != "row_digest"} for row in pack.get("rows") or []]
+    if hashlib.sha256(jcs(body)).hexdigest() != yes["pack"]["definition_digest"]:
+        raise ValueError("the definition is not the one the yes names (definition_digest)")
+    if pack.get("contract_ref") != f"{yes['pack']['pack_id']}@{yes['pack']['pack_version']}":
+        raise ValueError("the definition's contract_ref is not the yes's pack")
+    if pack.get("rulebook_edition") != yes["rulebook_edition"]:
+        raise ValueError("the definition's rulebook_edition is not the yes's")
+    return [row["id"] for row in body["rows"] if row.get("reason") == yes["reason"] and row.get("side") == yes["side"]]
