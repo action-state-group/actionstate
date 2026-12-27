@@ -274,7 +274,11 @@ dealprofile/xdealv1	type	Date	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	Decide	x-deal-v1	frozen #3266	frozen #3266
 dealprofile/xdealv1	type	DecidingRecord	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	Decision	x-deal-v1	frozen #875	frozen #876
+dealprofile/xdealv1	type	DisclosedCheckpoint	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	DisclosureYesBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	DisputeBody	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	DisputePack	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	DisputeReader	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Entry	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	type	EntryInput	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	type	FirstAct	x-deal-v1	ported	ported
@@ -287,6 +291,7 @@ dealprofile/xdealv1	type	HalfRead	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	type	HeldChallenge	x-deal-v1	frozen #3651	frozen #3652
 dealprofile/xdealv1	type	IntentBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	JournalPin	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	ManifestEntry	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Messages	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Named	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	Null	x-deal-v1	ported	not needed

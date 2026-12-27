@@ -497,6 +497,14 @@ func checkBody(r Record) error {
 				return bad("the acceptor's agreement comes first: its seen is null")
 			}
 		}
+	case *DisclosureYesBody:
+		raw, err := json.Marshal(r)
+		if err != nil {
+			return err
+		}
+		if err := checkDisclosureYes(r, body, len(raw)); err != nil {
+			return err
+		}
 	case *OutsideWordBody:
 		if err := checkOutsideWord(body, r.Block.Refs, r.Block.Counterparty); err != nil {
 			return err

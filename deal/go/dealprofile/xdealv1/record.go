@@ -58,6 +58,8 @@ func newBody(recordType string) Body {
 		return &RulingBody{}
 	case TypeAsk:
 		return &AskBody{}
+	case TypeDisclosureYes:
+		return &DisclosureYesBody{}
 	case TypeAnswer:
 		return &AnswerBody{}
 	case TypeAdmit:
