@@ -8,6 +8,7 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -1086,21 +1087,31 @@ class FixtureLocks(unittest.TestCase):
         (tools / "mkdir").chmod(0o755)
         self.log = self.tmp / "builds"
         self.cache = self.tmp / "cache"
-        self.env = {**os.environ, "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}", "LOG": str(self.log),
+        # a git hook's GIT_DIR or GIT_WORK_TREE would point the test's git at the checkout itself
+        clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env = {**clean, "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}", "LOG": str(self.log),
                     "EB_RECOVERY_CACHE": str(self.cache)}
 
     def both(self, script, env=None, callers=(1, 2)):
         running = []
+        self.addCleanup(self.reap, running)  # runs before the temporary directory is removed
         for n in callers:
             fix = self.tmp / f"fix{n}"
             fix.mkdir(exist_ok=True)
             running.append(subprocess.Popen(["bash", "-c", script], env={**self.env, **(env or {}), "FIX": str(fix)},
-                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                            start_new_session=True))
         for p in running:
             out = p.communicate(timeout=60)[0]
             self.assertEqual(p.returncode, 0, out)
         self.assertEqual(self.log.read_text().splitlines(), ["build"])
         self.assertEqual(list(self.cache.glob(".*.lockfile")), [])
+
+    def reap(self, running):
+        for p in running:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(p.pid, signal.SIGKILL)  # its own session: the fixture and what it started
+            p.communicate()
 
     def old_lock(self, name):
         self.cache.mkdir()
@@ -1135,7 +1146,7 @@ build'''
         git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com",
                "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
         for args in (["init", "-q", "-b", "main"], ["add", "."], ["commit", "-qm", "muse"]):
-            subprocess.run(git + args, check=True)
+            subprocess.run(git + args, check=True, env=self.env)
         self.both(f'. "{HERE}/fixtures/muse/lib.sh"\nbuild_plugin', {"MUSE_REMOTE": str(repo)})
 
 
