@@ -141,7 +141,8 @@ name, a missing or different tag, or a pseudo-version or prerelease whose commit
 cannot be read exits 2.
 Each `gomod` pin names its own component's `go_module`, with no `field`, and the set is the manifest file as a release
 publishes it (a `resolve` output is refused). `artifacts --pins` applies the same rule to the modules a built binary links;
-a listed asset still needs its sha256. Regex pins and the other products stay strict. This mode needs `go` and `git` as well
+where the set states `capsule-engine.engine_version`, the engine a binary links must be that version or, in this mode, a
+newer one on `main` (or a tagged release); a listed asset still needs its sha256. Regex pins and the other products stay strict. This mode needs `go` and `git` as well
 as Python.
 
 Because a component may run ahead of a set, the cut holds it: `manifest --online` fails unless the `go.mod` at the set's
@@ -231,7 +232,8 @@ python3 scripts/release_set_drift.py manifest next.json --online
 ```
 
 The script takes `capsulectl` and the core from `pairing.json` and copies every other entry and the packs from the
-previous set, so move by hand those the release moved. It cuts and publishes nothing.
+previous set, so move by hand those the release moved; the exception is `capsule-engine.engine_version`, which it writes
+(above). It cuts and publishes nothing.
 
 ## The core pin (from set 6)
 
