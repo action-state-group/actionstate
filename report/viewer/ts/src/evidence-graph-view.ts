@@ -10502,17 +10502,19 @@ async function drawVerifiedContext(
                 (bannerModel.state === "verified" ||
                   onlyWitnessMissing(bannerModel, coverage.uncheckpointed)),
               failed: bannerModel.state === "failed" || checkTotals.failed > 0,
-              witness: monthWitness(
-                bundle,
-                withStrict(context),
-                context.strict?.parentWitness ?? undefined,
+              ...monthWitnessFacts(
+                monthWitness(
+                  bundle,
+                  withStrict(context),
+                  context.strict?.parentWitness ?? undefined,
+                ),
+                model.alone,
               ),
               ...(strip.judge === undefined
                 ? {}
                 : {
                     qualifier: strip.words.t(`front.headline.${strip.judge}`),
                   }),
-              ...(model.alone === undefined ? {} : { alone: model.alone }),
             },
           });
     foldBehind(root, screen, {
