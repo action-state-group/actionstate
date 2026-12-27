@@ -71,6 +71,19 @@ describe("a second judgment sealed in a case", () => {
     expect(agreeing).toHaveLength(1);
   });
 
+  it("says and counts nothing for a claim the page cannot check", () => {
+    for (const s of sealed) {
+      const claim = claimOf(s.rule);
+      for (const unchecked of [
+        { ...claim, failed: true },
+        { ...claim, recognized: false },
+      ]) {
+        expect(caseJudgmentLines(unchecked)).toEqual([]);
+        expect(differingJudgmentCounts([unchecked])).toEqual([]);
+      }
+    }
+  });
+
   it("leaves the result by the judge the report names", () => {
     for (const s of sealed) expect(claimOf(s.rule).verdict).toBe(s.first);
   });
