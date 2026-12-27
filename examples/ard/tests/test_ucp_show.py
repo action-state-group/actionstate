@@ -3,6 +3,7 @@
 seller's endpoint serves to Maya's key, read only, and the unsigned or wrong-key reader is refused."""
 from __future__ import annotations
 
+import base64
 import json
 import re
 
@@ -113,6 +114,29 @@ def test_main_prints_the_record_exactly_so_its_digest_is_the_one_the_order_names
     assert compute_capsule_id(json.loads(printed)) == order["org.agentactioncapsule.shopping.evidence_link"]["deal"]["digest"]
 
 
+def assert_no_key_material(printed: str) -> None:
+    """No private key in the print: not the buyer's seed in either spelling, no JWK private member, no PEM block. The
+    words "seed" or "private" are not searched for: the public keys printed are random base64url and can spell them
+    (actionstate#3772)."""
+    seed = bytes.fromhex(_seed_hex(BUYER))
+    assert seed.hex() not in printed.lower()
+    assert base64.urlsafe_b64encode(seed).decode().rstrip("=") not in printed
+    assert base64.b64encode(seed).decode().rstrip("=") not in printed
+    assert not re.search(r'"d"\s*:', printed)
+    assert "-----BEGIN" not in printed  # a PEM block; base64url has no run of hyphens a key would draw by chance
+
+
+@pytest.mark.parametrize("leak", [_seed_hex(BUYER), '{"d": "x"}', "-----BEGIN PRIVATE KEY-----",
+                                  base64.urlsafe_b64encode(bytes.fromhex(_seed_hex(BUYER))).decode().rstrip("=")])
+def test_the_key_material_check_finds_each_spelling(leak):
+    with pytest.raises(AssertionError):
+        assert_no_key_material(f"=== U4 {leak}")
+
+
+def test_a_public_key_that_spells_seed_is_no_key_material():
+    assert_no_key_material('"x": "puee0seedYGWaoqdFJkJwUmrXtOostPnYDP44qc-2bU", "kind": "private-sale", "y": "aBEGINz"')
+
+
 def test_steps_prints_what_the_buyer_sent_and_got_for_find_and_buy(placed, capsys):
     from ucp import exchange
     exchange.path().unlink(missing_ok=True)
@@ -132,7 +156,7 @@ def test_steps_prints_what_the_buyer_sent_and_got_for_find_and_buy(placed, capsy
                        ["U4", "kestrel", "complete_checkout"], ["U4", "kestrel", "get_order"], ["U4", "kestrel", "ard_get"]]
     assert "checkout_mandate" in u4 and "org.agentactioncapsule.shopping.evidence_link" in u4 and "get_order" in u4
     assert "/records/deal-" in u4  # the record fetch
-    assert "BEGIN" not in u4 and "private" not in u4.lower() and "seed" not in u4.lower()  # no key material
+    assert_no_key_material(u4)
     assert not [ln for ln in u4.splitlines() if ln.startswith("=== U2")]
 
 
