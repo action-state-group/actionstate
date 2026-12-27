@@ -1879,3 +1879,122 @@ outside the window and another inside it, or for two rows (each `counts_recomput
 another value, `holder_business` without `outside_payment` and the reverse, and a `/8` card
 answering a `/9` request and the reverse (`card_form`). Which check qualifies and when it was
 recorded (§18.2) are the host mapping's tests.
+
+## 19. `standard_history/10` (proposed): what a card covers
+
+**Status of this section.** Proposed text (actionstate#3567). Nothing reads or writes `/10`, it has
+no vectors, and no code is to be written for it before the product owner approves this text.
+
+A holder may keep one store per counterparty, each with its own record key, checkpoint key, shelf
+log and operator name, so that two counterparties comparing their records find no value in common.
+A card counted from one such store then says less than a reader may assume, and a card counted
+from all of them ties them together. `/10` is `/9` (§18) with what the card covers said on it, and
+with a form over several stores. Everything §18 says of `/9` holds of `/10`, `/9`'s rules wherever
+they name a token, except where this section says otherwise. `/1` to `/9` are unchanged by it.
+
+The holder chooses which of the two forms answers. A holder that asks a person says, before
+anything is signed, that `all_stores` lets the party that receives the card connect the person with
+their other counterparties. An `all_stores` card is made only on the person's yes for that
+counterparty and that card. §3's rule that every requester gets the same bytes holds among the
+requests one store answers with the same `covers`; a holder never answers with an `all_stores` card
+it kept from an earlier yes. The answering store cuts a checkpoint of its own for each
+`all_stores` card (§19.2), so such a card never shares an anchor with a `this_store` card or with
+another `all_stores` card, and `caller_invariance` (§3, §13; IP §7.2), which compares cards of one
+responder, subject, token and anchor, is unchanged. A requester cannot name that anchor before it
+exists: a request that names an expected anchor is answered only with a `this_store` card.
+
+### 19.1 The members
+
+A `/10` card has `/9`'s members and these:
+
+| Member | Value |
+|---|---|
+| `covers` | REQUIRED: `"this_store"` or `"all_stores"` |
+| `stores` | REQUIRED with `all_stores`, absent with `this_store`: an array of one entry for every other store counted, sorted by `key_id`, with no `key_id` twice and not the card's own. It may be empty |
+
+An entry of `stores` is `{"key_id", "shelf_log_id", "checkpoint_key", "anchor", "anchor_time",
+"since", "coverage_start", "signature"}`: the store's signer key id (64 lowercase hex, its Ed25519
+public key); its shelf log's id (a string, as the log names itself) and checkpoint public key (64
+lowercase hex); the checkpoint of that
+log that its deals are counted as of (64 lowercase hex) and that checkpoint's time; the store's own
+`since` (§4) and `coverage_start` (§11.5); and the signature of `key_id` (128 lowercase hex).
+
+### 19.2 Counting
+
+- **`this_store`**: the counts are over the deals of the answering store alone. Deals the holder
+  had with the same counterparty in another store are not in them.
+- **`all_stores`**: the counts are over the deals of the answering store as of `anchor` and of
+  each entry's store as of its `anchor`, together. Each listed store's checkpoint is cut for this
+  card, and the answering store's after all of them: the card's time `T` is the answering anchor's,
+  every entry's `anchor_time` is at or before `T` and no more than one hour before it, and a record
+  that is not under its store's `anchor` is not counted. Each store's deal entries are formed as of
+  that store's own anchor time, exactly as a card of that store alone would form them (§11.1 "One
+  card, one time", and every rule that reads a time, such as whether a dispute is unanswered), so
+  no count reads a time at which the store's records were not yet read. So no record made after `T`
+  is counted, and no store is counted as of a state more than an hour old. §5 and the rules of the later revisions apply
+  to the union as to one stream: one window, taken from the answering store's policy, whose digest
+  is `policy`; one time of the card; "one settlement, one row" (§18.2) across all the stores. A
+  deal is in one store: two entries with one `deal` make `counts_recompute` `FAIL`.
+- `anchor` stays the answering store's. The card's `since` and `coverage_start` are the latest of
+  the answering store's and the entries': the card never claims to cover all stores from a date
+  before one of them began.
+
+### 19.3 The signatures
+
+Each entry's `signature` is Ed25519, by the entry's key, over the bytes
+`standard_history/10 store` `0x0A`, then the answering store's signer key id (64 ASCII hex), then
+`0x0A`, then the JCS form of the card with every entry's `signature` member removed. So each
+store's key signs the same card for the same answering key: a key signs for the whole list and for
+the counts, an entry cannot be moved to another card, and another key cannot send the card on as
+its own. The card is then signed and
+anchored as any card is, by the answering store.
+
+### 19.4 What a verifier reports and shows
+
+- `card_form` includes §19.1.
+- A new property, `stores_signed`, only for `all_stores`: every entry's signature verifies under
+  that entry's `key_id` over §19.3's bytes, which include the key that signed the card. It needs
+  the card and its signer's key.
+- A new property, `stores_as_of`, only for `all_stores`: every entry's `anchor_time` is the time
+  of the checkpoint `anchor` names, verified under the entry's `checkpoint_key` and `shelf_log_id`,
+  and lies within §19.2's hour. `NOT_CHECKED` without those checkpoints and the card's anchor time.
+  A `FAIL` of either property means the card is not a standard card.
+- `as_of` (§6, §11.7) for an `all_stores` card: `anchor` equals the envelope's, and `since` and
+  `coverage_start` are the latest of the answering store's own and the entries', each checked for
+  its store as §6 and §11.5 check it. It does not require them to equal the answering store's. It
+  is `NOT_CHECKED` without every store's first checkpoint and coverage start.
+- `counts_recompute` needs, for `all_stores`, every store handed over as §11.7 says (with what §18
+  needs for a settlement), each listed store's checkpoint verified under its `checkpoint_key` and
+  `shelf_log_id` and its `since` and `coverage_start` recomputed; without that for every store it
+  is `NOT_CHECKED`.
+- **That the list is every store is the holder's statement.** No verifier can show that a holder
+  has no other store, so no property says it, and a page does not say it as checked.
+- A verifier or page shows, with any count, what it covers: that it counts only the deals of this
+  store, or that it counts the deals of the card's stores, `1 + len(stores)` of them.
+- For an `all_stores` card, a verifier or page does not say that a dispute's answer or a ruling's
+  state is as of the card's one time, as §16 and §17 have it for one store. It says that the counts
+  join readings of the holder's stores taken up to an hour before the card's time, and that a state
+  may have changed since. The card carries totals only, so no part is shown per store.
+
+### 19.5 Security and privacy considerations
+
+- An `all_stores` card discloses every listed store's key and checkpoint. A party that later sees
+  one of those keys, or is shown it by another counterparty, connects the two. This is the
+  holder's choice for that card and cannot be taken back.
+- Two stores' cards carry one `policy` digest when both stores have one policy. That connects
+  nobody while every holder has the same default policy, and does when the holder has changed it: a
+  holder keeps its per-counterparty stores on the default policy, and a claim that two such stores
+  share nothing does not cover a holder that has not.
+- A `this_store` card carries no key or checkpoint of the other stores. It can show a better record than the
+  holder has: it says what it covers, and a reader does not take it as the holder's whole record.
+- A holder can leave a store out of an `all_stores` card. The card does not protect a reader
+  against that.
+
+### 19.6 Open points
+
+How a requester asks for an `all_stores` card is not settled: §3 has a request carry
+`expected_pin`, and §19 answers such a request only with `this_store`. A request by minimum
+freshness instead, and how it fits History Frame §4.2, is to be settled before any code.
+
+The words a person is asked, and a reader is shown, are product words and are not fixed here. A
+store that signs its records with ML-DSA still signs here with its Ed25519 signer.
