@@ -1062,6 +1062,23 @@ function oneRuleOneCase(result: ResultRoot): boolean {
   return result.claims.length > 0 && seen.size === result.claims.length;
 }
 
+/** A case set's period as calendar days (no time zone shift), the year said once where both days share it. */
+function periodWords({ from, to }: { from: string; to: string }): string {
+  const day = (iso: string, year: boolean): string =>
+    new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      ...(year ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    }).format(new Date(`${iso}T00:00:00Z`));
+  return from === to
+    ? day(to, true)
+    : firstScreenWord("subject.period", {
+        from: day(from, from.slice(0, 4) !== to.slice(0, 4)),
+        to: day(to, true),
+      });
+}
+
 /** A rule report's first-screen model, from the Result and what the page's own checks said. */
 /**
  * A month report under a layout the month page draws (actionstate#3655), with
@@ -1141,12 +1158,12 @@ async function ruleReportFirstScreen(
         : ref;
     }),
     ...(typeof operator === "string" && operator !== "" ? [operator] : []),
+  ].join(" · ");
+  const stated = [
     ...(typeof deployer === "string" && deployer.trim() !== ""
       ? [firstScreenWord("subject.deployer", { name: deployer })]
       : []),
-    ...(period === undefined
-      ? []
-      : [firstScreenWord("subject.period", period)]),
+    ...(period === undefined ? [] : [periodWords(period)]),
   ].join(" · ");
   const limits: FirstScreenLimit[] = [];
   const witness = witnessStatus(input.bundle, withStrict(input.context));
@@ -1196,6 +1213,7 @@ async function ruleReportFirstScreen(
   const failed = input.failed || totals.failed > 0;
   const model: FirstScreenModel = {
     subject,
+    ...(stated === "" ? {} : { stated }),
     ...(headline === undefined ? {} : { headline }),
     limits,
     counts: tiles,

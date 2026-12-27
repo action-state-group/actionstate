@@ -20,6 +20,8 @@ export interface FirstScreenLimit {
 
 export interface FirstScreenModel {
   readonly subject: string;
+  /** Who the producer states deployed the agent, and the case set's period (#3749). */
+  readonly stated?: string;
   readonly headline?: string;
   readonly limits: readonly FirstScreenLimit[];
   readonly counts: readonly {
@@ -164,6 +166,8 @@ export function renderFirstScreen(
   style.textContent = FIRST_SCREEN_CSS;
   screen.append(style);
   screen.append(make("p", "cv-first-subject", model.subject));
+  if (model.stated !== undefined)
+    screen.append(make("p", "cv-first-date cv-first-stated", model.stated));
   if (model.headline !== undefined)
     screen.append(make("h1", "cv-first-headline", model.headline));
   const check = make("div", "cv-first-check");
@@ -445,6 +449,7 @@ export const FIRST_SCREEN_CSS = `
 .cv-first-alone{margin:0 0 14px;font-size:16px;font-weight:600;}
 .cv-first-facts{margin:0 0 14px;font-size:15px;font-weight:700;}
 .cv-first-date{margin:0 0 14px;font-size:13px;opacity:.75;}
+.cv-first-stated{margin:0 0 8px;overflow-wrap:anywhere;}
 .cv-first-check{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid rgba(107,114,128,.3);}
 .cv-first-check p{margin:0;}
 .cv-first-check .cv-first-mark{margin-left:auto;font-size:13px;font-weight:700;text-align:right;}

@@ -1,2 +1,2 @@
 - Report pages: the case-book legend says the sealed records of one conversation (#3748).
-- Report first screen: the pack's name line adds the deployer, as the producer states, and the case set's period, where the Result states them (#3749).
+- Report first screen: a line under the pack's name states the deployer, as the producer states, and the case set's period, where the Result states them (#3749).
