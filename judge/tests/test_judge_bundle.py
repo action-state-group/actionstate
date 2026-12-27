@@ -62,7 +62,12 @@ import verify_stub  # noqa: E402
 
 
 def setUpModule():
-    unittest.addModuleCleanup(verify_stub.install())
+    global restore_capsulectl
+    restore_capsulectl = verify_stub.install()
+
+
+def tearDownModule():
+    restore_capsulectl()
 
 
 def compiled_pack():
