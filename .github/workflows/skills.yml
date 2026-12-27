@@ -627,7 +627,7 @@ jobs:
       issues: write  # the hosted leg reports a failed end-to-end test to its ci-red issue
     concurrency:
       # Hosted legs queue behind each other, so two runs never load the hosted witness at once; a local leg never waits.
-      group: ${{ matrix.witness == 'hosted' && 'ard-demo-hosted-witness' || format('ard-demo-{0}', github.run_id) }}
+      group: ${{ matrix.witness == 'hosted' && 'ard-demo-hosted-witness' || format('ard-demo-{0}-{1}', github.run_id, matrix.stories) }}
       cancel-in-progress: false
     env:
       CAPSULE_ANCHOR_SHA: ${{ needs.capsule-anchor.outputs.sha }}
