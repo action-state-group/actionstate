@@ -146,6 +146,7 @@ for (const setting of SETTINGS)
           hostScript,
           chrome,
           transient,
+          embeds,
         }: {
           csp?: string;
           markerStyle?: string;
@@ -153,6 +154,7 @@ for (const setting of SETTINGS)
           hostScript?: string;
           chrome?: boolean;
           transient?: boolean;
+          embeds?: "format" | "receipt";
         } = {},
       ): Promise<boolean> {
         // A fresh document each time: setContent reuses the document, and a
@@ -182,6 +184,7 @@ for (const setting of SETTINGS)
             late,
             chrome,
             transient,
+            embeds,
           }) => {
             const { renderEvidenceGraph, PresentationRegistry } = (
               globalThis as unknown as {
@@ -262,10 +265,15 @@ for (const setting of SETTINGS)
             const root = document.createElement("main");
             root.id = "app";
             document.getElementById("host")!.append(root);
-            await renderEvidenceGraph(bundle, root, undefined, { registry });
+            if (embeds === "receipt")
+              root.setAttribute("data-receipt-carrier", "report");
+            await renderEvidenceGraph(bundle, root, undefined, {
+              registry,
+              ...(embeds === "format" ? { format: "embedded" } : {}),
+            });
             return root.querySelector("[data-test-module]") !== null;
           },
-          { bundle, css, scroll, markerStyle, late, chrome, transient },
+          { bundle, css, scroll, markerStyle, late, chrome, transient, embeds },
         );
         if (
           late !== undefined &&
@@ -298,6 +306,16 @@ for (const setting of SETTINGS)
       // such a pseudo's properties as "" after a relayout at some widths,
       // which once refused the EU case-set page at 393 px (capsule-viewer#976).
       // One with content is still compared (the content cases below).
+      it.each(["format", "receipt"] as const)(
+        "one on a page that embeds the report leaves its scrollbar alone (%s)",
+        async (embeds) => {
+          await kept("", "", undefined, { embeds });
+          expect(
+            await page.evaluate(() => document.adoptedStyleSheets.length),
+          ).toBe(0);
+        },
+      );
+
       // A reader's window where the banner's text wraps: a scrollbar the
       // module's content brings in would wrap it again (actionstate#3785).
       it.each([

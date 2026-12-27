@@ -242,7 +242,11 @@ describe.skipIf(executablePath === undefined)(
                       .display,
               moduleStyles:
                 document.querySelectorAll("[data-test-module-style]").length +
-                document.adoptedStyleSheets.length,
+                // Not the one the core itself adds to reserve the scrollbar.
+                document.adoptedStyleSheets.filter(
+                  (sheet) =>
+                    !sheet.cssRules[0]?.cssText.includes("scrollbar-gutter"),
+                ).length,
               banner:
                 root.querySelector<HTMLElement>("[data-verify]")?.dataset
                   .verify ?? null,

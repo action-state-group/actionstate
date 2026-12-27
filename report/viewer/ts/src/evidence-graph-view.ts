@@ -8612,8 +8612,12 @@ async function drawVerifiedContext(
   // The page's own verification is the checked context's; only the receipt
   // module reads capsulectl's passing report (resolution and its model).
   const context = checkedContext;
-  // A page that embeds the report keeps its own scrollbar as it is.
-  if (options.format !== "embedded") holdGutter(root.ownerDocument);
+  // A page that embeds the report keeps its own scrollbar as it is, and so does a receipt opened inside one.
+  if (
+    options.format !== "embedded" &&
+    root.closest(`[${RECEIPT_CARRIER_ATTRIBUTE}="report"]`) === null
+  )
+    holdGutter(root.ownerDocument);
   // The host pack that selects a contract report's layout, when there is one.
   const choice = await packChoice(options.wording, context.bundle);
   // Which layout draws the page, decided once the Result is read (below).
