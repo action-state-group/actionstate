@@ -2063,6 +2063,11 @@
       figures.forEach(function (f, i) { f.value = texts[i]; });
       accounted.text = texts[figures.length];
     }
+    // A term of the agreement, read only from its record where this receipt carries it and the disclosure was checked (#3783).
+    var terms = model.mesh_payment ? steps.find(function (s) { return s.section === "authorized"; }) : undefined;
+    if (terms !== undefined && terms.disclosure === "disclosed" && get(map(get(map(get(reader.payload(terms.capsule_id), "body")), "recourse")), "refundable") === false) {
+      Object.defineProperty(model, "not_refundable", { value: inRecord(terms.capsule_id, "/agent_input/body/recourse/refundable") });
+    }
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
     if (reader.standalone() && v.assurance.report_checked_here === true) model.report_checked_here = true;
@@ -4794,7 +4799,17 @@
     // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
     var closed = model.closed_at;
     cards.push({ label: w("l0.state"), value: closed === undefined || h.state !== "closed" ? state : this.d.el("span", {}, [state, " ", this.timeEl(closed, model.sources && model.sources.closed_at)]) });
-    return [dealType, this.kit.metricGrid(cards)];
+    return [dealType, this.kit.metricGrid(cards)].concat(this.restNotes(model, price));
+  };
+  // Where less was billed than agreed: the two signed figures, and that the receipt does not say what happens to the rest
+  // (#3783). No figure is read from a sealed sentence.
+  P.restNotes = function (model, price) {
+    var accounted = model.accounted;
+    if (!model.mesh_payment || accounted === undefined || accounted.state !== "stated" || typeof price !== "object" || price === null || price.msat === undefined) return [];
+    if (BigInt(accounted.amount_msat) >= BigInt(price.msat)) return [];
+    var notes = [this.p(w("l0.rest", { billed: VS(accounted.text, accounted.source), agreed: VS(price.value, price.src) }), { "data-rest": "" })];
+    if (model.not_refundable !== undefined) notes.push(this.p(VS(w("l0.rest.not_refundable"), model.not_refundable), { "data-not-refundable": "" }));
+    return notes;
   };
   // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,
   // #556 V1), so copyNotes leaves it out there; the other modules keep it in their notes.
@@ -5042,6 +5057,19 @@
       return d.el("li", { "data-step": cid }, [kit.disclosureBadge(step.disclosure, disclosureSrc(cid)), " ", d.el("span", {}, [at, line])]);
     }));
   };
+  // The note over the summary lines says only what was checked: where a step listed under them is "not carried", its record was not (#3783).
+  P.summaryLinesKey = function (model) {
+    if (!this.byDesignOmitted) return "summary.lines";
+    var listed = 0, missing = 0;
+    model.report.did.forEach(function (it) {
+      it.steps.forEach(function (cid) {
+        var step = stepIn(model, cid);
+        listed++;
+        if (step === null || step.disclosure === "not_present") missing++;
+      });
+    });
+    return missing === 0 ? "summary.lines" : missing === listed ? "summary.lines.none_carried" : "summary.lines.some_carried";
+  };
   P.item = function (model, it, prefix) {
     var shown = VS(it.text, itemSrc(it, "/text"));
     var text = it.at ? [prefix || "", this.timeEl(it.at, itemSrc(it, "/at")), " · ", shown] : [prefix || "", shown];
@@ -5230,7 +5258,7 @@
     });
     if (r.merchant.length || !mesh) out.push(kit.section(w("section.merchant"), this.merchant(model)));
 
-    var acted = [this.note(w("summary.lines", { producer: this.producer(model) }))];
+    var acted = [this.note(w(this.summaryLinesKey(model), { producer: this.producer(model) }))];
     var did = r.did.map(function (i) { return self.item(model, i); });
     acted = acted.concat(did.length ? did : [this.note(w("acted.nothing"))]);
     if (r.money) acted.push(this.p(VS(r.money, r.sources && r.sources.money), { "data-sealed-text": "money" }));

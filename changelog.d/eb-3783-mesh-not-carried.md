@@ -1,0 +1,1 @@
+- A Mesh payment receipt no longer says each step's record was checked above steps it does not carry, and where less was billed than agreed it gives both figures and says it does not say what happens to the rest ([#3783](https://github.com/action-state-group/actionstate/issues/3783)).
