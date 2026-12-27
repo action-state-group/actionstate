@@ -91,20 +91,20 @@ func TestAReceivedRefusal(t *testing.T) {
 		return noticeFile(t, signRefusal(t, key, n))
 	}
 	for name, c := range map[string]struct{ file, want string }{
-		"changed after signing": {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":"paid_as_agreed"`, `"row":"delivery"`, 1))), "signature does not verify"},
-		"a member added":        {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"note"`, `"why":"x","note"`, 1))), "not a refusal notice"},
-		"an unknown reason":     {with(func(n *refusalSigned) { n.Reason = "because" }), "reason codes"},
-		"another note":          {with(func(n *refusalSigned) { n.Note = "you lose" }), "reason codes"},
+		"changed after signing":   {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":"paid_as_agreed"`, `"row":"delivery"`, 1))), "signature does not verify"},
+		"a member added":          {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"note"`, `"why":"x","note"`, 1))), "not a refusal notice"},
+		"an unknown reason":       {with(func(n *refusalSigned) { n.Reason = "because" }), "reason codes"},
+		"another note":            {with(func(n *refusalSigned) { n.Note = "you lose" }), "reason codes"},
 		"the other reason's note": {with(func(n *refusalSigned) { n.Note = refusalNotes["rules_unavailable"] }), "reason codes"},
-		"no such case":          {with(func(n *refusalSigned) { n.CaseLog = "case/00000000000000000000000000000000" }), "no deal of yours"},
-		"other parties":         {with(func(n *refusalSigned) { n.Keys.Seller = strings.Repeat("1", 64) }), "other parties"},
-		"the sides swapped":     {with(func(n *refusalSigned) { n.Keys.Buyer, n.Keys.Seller = n.Keys.Seller, n.Keys.Buyer }), "other parties"},
-		"another row":           {with(func(n *refusalSigned) { n.Row = "delivery" }), "is on row paid_as_agreed"},
-		"no dispute digest":     {with(func(n *refusalSigned) { n.Dispute = "dispute" }), "no dispute digest"},
-		"a part of a second":    {with(func(n *refusalSigned) { n.RefusedAt = "2026-10-01T10:00:00.5Z" }), "UTC time to the second"},
-		"a member twice":        {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"row":"x","row":`, 1))), "under its own name"},
-		"a name re-cased":       {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"Row":`, 1))), "under its own name"},
-		"a party twice":         {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"buyer":`, `"buyer":"x","buyer":`, 1))), "under its own name"},
+		"no such case":            {with(func(n *refusalSigned) { n.CaseLog = "case/00000000000000000000000000000000" }), "no deal of yours"},
+		"other parties":           {with(func(n *refusalSigned) { n.Keys.Seller = strings.Repeat("1", 64) }), "other parties"},
+		"the sides swapped":       {with(func(n *refusalSigned) { n.Keys.Buyer, n.Keys.Seller = n.Keys.Seller, n.Keys.Buyer }), "other parties"},
+		"another row":             {with(func(n *refusalSigned) { n.Row = "delivery" }), "is on row paid_as_agreed"},
+		"no dispute digest":       {with(func(n *refusalSigned) { n.Dispute = "dispute" }), "no dispute digest"},
+		"a part of a second":      {with(func(n *refusalSigned) { n.RefusedAt = "2026-10-01T10:00:00.5Z" }), "UTC time to the second"},
+		"a member twice":          {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"row":"x","row":`, 1))), "given twice"},
+		"a name re-cased":         {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":`, `"Row":`, 1))), "under its own name"},
+		"a party twice":           {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"buyer":`, `"buyer":"x","buyer":`, 1))), "given twice"},
 	} {
 		assert.Contains(t, v1Err(t, "receive", c.file), c.want, name)
 	}
@@ -253,6 +253,15 @@ func TestRefusalNoticeVector(t *testing.T) {
 	old := strings.Replace(raw, n.Signature, hex.EncodeToString(ed25519.Sign(key, []byte("another domain\n"+raw))), 1)
 	_, err = parseRefusalNotice([]byte(old))
 	assert.ErrorContains(t, err, "does not verify")
+	// An escaped lone surrogate decodes to U+FFFD: it is refused, not read as
+	// the text the signature covers.
+	other := n.refusalSigned
+	other.Row = "\ufffd"
+	for _, text := range []string{`\ud800`, "\xff"} {
+		forged := strings.Replace(string(signRefusal(t, key, other)), "\ufffd", text, 1)
+		_, err = parseRefusalNotice([]byte(forged))
+		assert.ErrorContains(t, err, "not a refusal notice", "%q", text)
+	}
 	// Members in any order, spaced or not, are the same notice.
 	var members map[string]any
 	require.NoError(t, json.Unmarshal([]byte(raw), &members))

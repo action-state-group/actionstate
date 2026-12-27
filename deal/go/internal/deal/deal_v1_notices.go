@@ -113,6 +113,12 @@ func exactMembers(raw []byte, names ...string) (map[string]json.RawMessage, bool
 // its signature under the adjudicator key it names included.
 func parseRefusalNotice(raw []byte) (refusalNotice, error) {
 	var n refusalNotice
+	// Text a decoder reads other than as written (invalid UTF-8, a lone
+	// surrogate) would verify as something the file does not say: refused as
+	// for a record.
+	if _, err := xdealv1.Digest(json.RawMessage(raw)); err != nil {
+		return n, cli.InputError("the refusal is not a refusal notice: " + err.Error())
+	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&n); err != nil {
