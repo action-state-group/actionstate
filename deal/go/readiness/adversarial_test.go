@@ -40,6 +40,7 @@ func TestEarlierPurchaseIdentifiers(t *testing.T) {
 		"a full address":                 {[]Identifier{id("device", "device"), id("address", "shipping.address")}, Ready},
 		"a postal code is no address":    {[]Identifier{id("device", "device"), id("address", "shipping.postal_code")}, Missing},
 		"one field is one identifier":    {[]Identifier{id("device", "device_id"), id("account", "device_id")}, Missing},
+		"a billing address":              {[]Identifier{id("device", "device"), id("address", "billing.address")}, Missing},
 		"a blank source":                 {[]Identifier{blank, id("account", "account")}, Missing},
 		"a shared field takes the other": {[]Identifier{id("device", "x"), id("account", "x"), id("device", "y")}, Ready},
 	} {
@@ -92,4 +93,25 @@ func TestADatedReturnIsTheDateOfTheReturn(t *testing.T) {
 		[]entry{sealed(xdealv1.RoleBuyer, "return", &xdealv1.PerformBody{Act: "return_unused"})})
 	assert.Equal(t, Held, f.Held["cancellation_date"])
 	assert.Equal(t, "the date of your own return record", f.Notes["cancellation_date"])
+}
+
+// A cancel request and its answer with no contact used say what is short, and
+// an unknown rail's word is not repeated.
+func TestNoContactAndAnUnknownRailSayWhatIsShort(t *testing.T) {
+	pack, err := Embedded()
+	require.NoError(t, err)
+	f := Facts{Rails: []string{"card"}, PaidAt: contactFrom, CancelReached: true, CancelRequested: true,
+		CancelAttempt: "your cancel request counts as the attempt", CancelAnswer: "the seller's own record accepts it", Held: map[string]State{}}
+	for _, row := range Evaluate(pack, f, "13.3", "cardholder").Rows {
+		if row.ID == "r13_3_cardholder_attempt_to_resolve" {
+			assert.Equal(t, NotMet, row.Verdict)
+			assert.Contains(t, row.Say, "no contact used is recorded")
+			assert.Equal(t, contactGet, row.Get)
+		}
+	}
+	e := sealed(xdealv1.RoleSeller, "r", &xdealv1.SettleBody{Leg: "payer", Rail: "approved", Reverses: &xdealv1.Ref{}})
+	e.status, e.reference = statusSettled, "r1"
+	note := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleSeller}, nil, []entry{e}).Notes["credit_issued"]
+	assert.Contains(t, note, "on another rail")
+	assert.NotContains(t, note, "approved")
 }

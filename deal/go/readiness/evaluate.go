@@ -163,6 +163,8 @@ type RowAnswer struct {
 // only; the others need a claim or a dispute.
 var cancelIsAttempt = []string{"13.3", "13.7"}
 
+const contactGet = "record your claim again with how you will send it (`capsulectl deal statement --statement ROW=not_met --reached-by CHANNEL --out FILE`) and send the seller the file it writes"
+
 // The reasons whose attempt the bank asks with the contact used, from the day
 // below (11.11.2.5 and 11.11.4.5).
 var (
@@ -271,10 +273,11 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		}
 		say = join(say, note)
 		get := row.Get
+		noContact := false
 		if row.Check == checkAttempt && verdict == Met && !f.Contact && slices.Contains(contactReasons, reason) {
 			// A payment made from that day can only be disputed after it.
 			if !f.PaidAt.Before(contactFrom) {
-				verdict, say = NotMet, join(say, "no contact used is recorded, and the bank asks it for this payment")
+				verdict, say, noContact = NotMet, join(say, "no contact used is recorded, and the bank asks it for this payment"), true
 			} else {
 				say = join(say, "the bank will need the contact used for a dispute from 23 October 2027")
 			}
@@ -290,6 +293,10 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		}
 		if sent {
 			say, get = "your cancel request is in your file", answerGet+". "+keepSentGet
+		}
+		if noContact {
+			// What is short is the contact, whatever else the file holds.
+			say, get = join(note, "no contact used is recorded, and the bank asks it for this payment"), contactGet
 		}
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer,
 			Named: verdict == Met && named}
@@ -427,9 +434,18 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 	return NotMet, join(say, "not enough earlier purchases in this file that are undisputed, on the same card, described, in the date window and with matching identifiers")
 }
 
-// fullAddress are the field names that hold a whole address, the last part of
-// a dotted name. A postal code or a city alone is not one.
-var fullAddress = []string{"address", "shipping_address", "delivery_address"}
+// fullAddress is whether a source field holds a whole delivery address: a
+// postal code, a city or a billing address is not one.
+func fullAddress(field string) bool {
+	parts := strings.Split(field, ".")
+	switch last := parts[len(parts)-1]; last {
+	case "shipping_address", "delivery_address":
+		return true
+	case "address":
+		return len(parts) == 1 || parts[len(parts)-2] == "shipping" || parts[len(parts)-2] == "delivery"
+	}
+	return false
+}
 
 // matched are the identifier kinds of one purchase that count. One source
 // field is one identifier, whatever kinds it is listed under.
@@ -444,7 +460,7 @@ func matched(ids []Identifier) map[string]bool {
 		if kind == kindDeviceFingerprint {
 			kind = kindDevice // one identifier, never two
 		}
-		if kind == "address" && !slices.Contains(fullAddress, field[strings.LastIndex(field, ".")+1:]) {
+		if kind == "address" && !fullAddress(field) {
 			continue
 		}
 		source := [2]string{seenBy, field}

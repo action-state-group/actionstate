@@ -316,7 +316,13 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 						if f.Held["credit_issued"] != Held && f.Gets["credit_issued"] != referenceGet {
 							on := "names no rail"
 							if b.Rail != "" {
-								on = "says it settled on the " + b.Rail + " rail"
+								// A rail is a token a writer chose: only the known
+								// ones are repeated.
+								on = "says it settled on another rail"
+								name, _, _ := strings.Cut(b.Rail, ":")
+								if name == xdealv1.RailSimulated || slices.Contains(otherRails, name) {
+									on = "says it settled on the " + name + " rail"
+								}
 							}
 							f.Notes["credit_issued"] = whose(e.role) + " record " + on + ", not card, so nothing shows a refund to the card; if you refunded another way, keep that proof outside the record"
 						}
