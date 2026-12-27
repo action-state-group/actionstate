@@ -1,0 +1,1 @@
+- `deal standard-history show` reads the declaration (whether a holder kind is declared, which one, and whether a History card request is answered) and writes nothing (#3702).

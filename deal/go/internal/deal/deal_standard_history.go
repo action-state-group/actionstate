@@ -328,7 +328,7 @@ func writeSHPolicy(p cli.Profile, months int, all bool) error {
 
 func dealStandardHistoryCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "standard-history", Short: "The History card: a count of your deals as of a checkpoint, that carries no deal's content, given on a signed ask (declare who holds it, set its window, write its bundle); `staple` builds the history_card/2 staple, a checkpoint chain with no counts", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error { return c.Help() }}
-	cmd.AddCommand(shDeclareCommand(), shPolicyCommand(), shCardCommand(), shStapleCommand())
+	cmd.AddCommand(shDeclareCommand(), shShowCommand(), shPolicyCommand(), shCardCommand(), shStapleCommand())
 	return cmd
 }
 
