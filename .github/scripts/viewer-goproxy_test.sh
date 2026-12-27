@@ -61,4 +61,35 @@ if GITHUB_ENV="$env_file" bash "$t/clone/.github/scripts/viewer-goproxy.sh" "$t/
 fi
 grep -q "cannot fetch the pinned commit 0123456789ab" "$t/log" || fail "message: $(cat "$t/log")"
 [ ! -s "$env_file" ] || fail "GOPROXY set after a failure"
+# A fetch that hangs holding shallow.lock is stopped so that git can remove its lock, and the retry passes
+# (actionstate#3705). The stand-in git hangs on the first fetch only; $STUCK says what it does on SIGTERM.
+mkdir "$t/bin"
+cat > "$t/bin/git" <<'STUB'
+#!/usr/bin/env bash
+if [[ " $* " == *" fetch "* && ! -e "$MARK" ]]; then
+  : > "$MARK"
+  : > "$2/.git/shallow.lock"  # the script calls git -C <checkout> ...
+  if [ "$STUCK" = cleans ]; then trap 'rm -f "$2/.git/shallow.lock"; exit 143' TERM; else trap '' TERM; fi
+  sleep 60 &
+  wait $!
+fi
+exec "$REAL_GIT" "$@"
+STUB
+chmod +x "$t/bin/git"
+REAL_GIT=$(command -v git)
+printf 'module app\nrequire %s %s\n' "$mod" "$version" > "$t/origin/app/go.mod"
+stuck() {  # stuck <cleans|ignores> <clone> <proxy>
+  git clone -q --depth=1 "file://$t/origin" "$2"
+  printf 'module app\nrequire %s %s\n' "$mod" "$version" > "$2/app/go.mod"
+  PATH="$t/bin:$PATH" REAL_GIT="$REAL_GIT" MARK="$2.fetched" STUCK="$1" VIEWER_GOPROXY_GIT_TIMEOUT=5 VIEWER_GOPROXY_GIT_GRACE=2 \
+    bash "$2/.github/scripts/viewer-goproxy.sh" "$3" >/dev/null 2>"$t/log"
+}
+stuck cleans "$t/clone3" "$t/proxy3" || fail "the retry after a stopped fetch failed: $(cat "$t/log")"
+[ -e "$t/clone3.fetched" ] || fail "the stand-in git was never asked to fetch"
+[ -f "$t/proxy3/$mod/@v/$version.zip" ] || fail "no zip after the retry"
+if stuck ignores "$t/clone4" "$t/proxy4"; then fail "a left-over lock passed"; fi
+grep -q "attempt 1: git ran past 5 s and was stopped" "$t/log" || fail "first error not printed: $(cat "$t/log")"
+grep -q "attempt 2: .*shallow.lock.*File exists" "$t/log" || fail "second error not printed: $(cat "$t/log")"
+grep -q "shallow.lock is still there; this script does not remove it" "$t/log" || fail "lock not reported: $(cat "$t/log")"
+[ -e "$t/clone4/.git/shallow.lock" ] || fail "the lock was removed"
 echo "viewer-goproxy_test: ok"

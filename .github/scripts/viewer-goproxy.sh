@@ -8,6 +8,8 @@
 # usage: viewer-goproxy.sh [OUT_DIR]
 # Writes the proxy under OUT_DIR (default $RUNNER_TEMP/goproxy) and, in a workflow, sets GOPROXY for the later steps.
 # A commit that is not in the checkout is fetched alone, at depth 1; one that cannot be fetched fails the step.
+# A git command past its time limit is stopped with SIGTERM to its process group, so git removes its own lock and the
+# one retry can run (actionstate#3705). A lock left behind all the same is named, never removed here.
 set -euo pipefail
 root=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)
 out=${1:-${RUNNER_TEMP:?viewer-goproxy.sh: name an output folder, or set RUNNER_TEMP}/goproxy}
@@ -15,18 +17,53 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 
 python3 - "$root" "$out" <<'PY'
-import io, json, os, re, subprocess, sys, tarfile, time, urllib.request, zipfile
+import io, json, os, re, signal, subprocess, sys, tarfile, time, urllib.request, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
 root, out = Path(sys.argv[1]), Path(sys.argv[2])
 OWN = "github.com/action-state-group/actionstate"
 PIN = re.compile(rf"^(?:require)?\s*{re.escape(OWN)}/(\S+)\s+(v\S+[-.]\d{{14}}-([0-9a-f]{{12}}))(?:\s|$)", re.M)
+# Seconds a git command may run, and then has to stop after SIGTERM; the test shortens both.
+TIME_LIMIT = float(os.environ.get("VIEWER_GOPROXY_GIT_TIMEOUT", "300"))
+GRACE = float(os.environ.get("VIEWER_GOPROXY_GIT_GRACE", "10"))
+
+
+def signal_group(proc, sig):
+    try:
+        os.killpg(proc.pid, sig)
+    except ProcessLookupError:
+        pass
 
 
 def git(*args, check=True):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_HTTP_LOW_SPEED_LIMIT="1000", GIT_HTTP_LOW_SPEED_TIME="60")
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, env=env, check=check, timeout=300)
+    # Its own process group, so that stopping it stops the helpers it started and nothing else.
+    with subprocess.Popen(["git", "-C", str(root), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                          start_new_session=True) as proc:
+        try:
+            stdout, stderr = proc.communicate(timeout=TIME_LIMIT)
+        except subprocess.TimeoutExpired:
+            signal_group(proc, signal.SIGTERM)
+            try:
+                stderr = proc.communicate(timeout=GRACE)[1]
+            except subprocess.TimeoutExpired:
+                signal_group(proc, signal.SIGKILL)
+                stderr = proc.communicate()[1]
+            raise subprocess.TimeoutExpired(proc.args, TIME_LIMIT, stderr=stderr) from None
+        except BaseException:
+            signal_group(proc, signal.SIGKILL)
+            raise
+    if check and proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, proc.args, stdout, stderr)
+    return subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr)
+
+
+def what_failed(exc):
+    said = (getattr(exc, "stderr", None) or b"").decode(errors="replace").strip()
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return f"git ran past {exc.timeout:g} s and was stopped. {said}".strip()
+    return said or str(exc)
 
 
 def full_commit(short):
@@ -44,7 +81,7 @@ def full_commit(short):
 
 
 def commit_of(short):
-    last = None
+    failures = []
     for attempt in (1, 2):
         try:
             full = full_commit(short)
@@ -54,11 +91,13 @@ def commit_of(short):
                 git("fetch", "-q", "--no-tags", "--depth=1", "origin", full)
             return full
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            last = getattr(exc, "stderr", None) or exc
+            failures.append(f"attempt {attempt}: {what_failed(exc)}")
             if attempt == 1:
                 time.sleep(5)
-    text = last.decode(errors="replace").strip() if isinstance(last, bytes) else str(last)
-    sys.exit(f"viewer-goproxy: cannot fetch the pinned commit {short} of {OWN}: {text}. "
+    lock = root / git("rev-parse", "--git-path", "shallow.lock").stdout.decode().strip()
+    if lock.exists():
+        failures.append(f"{lock} is still there; this script does not remove it")
+    sys.exit(f"viewer-goproxy: cannot fetch the pinned commit {short} of {OWN}: {'; '.join(failures)}. "
              "Push that commit, or pin one that is pushed; the whole repository is not cloned in its place.")
 
 
