@@ -6629,7 +6629,7 @@
         var leaves = mmrLeaves(model.checkpoint_size), own_size = model.rests_on.own_size;
         var covered = ok("checkpoint") && ok("per_record_membership") && leaves !== null && own_size !== null && leaves >= own_size;
         var passed = rest.length > 0 && covered && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
-        if (verdict.causes.length === 1 && passed) said.push(" ", w("deal.failed.altered.rest"));
+        if (verdict.causes.length === 1 && passed) said.push(" ", w(rest.length === 1 ? "deal.failed.altered.rest.one" : "deal.failed.altered.rest"));
         line.push(self.p(said, { class: "cv-rcpt-lede", "data-failure-cause": cause }));
         return;
       }
@@ -8306,7 +8306,9 @@
     if (lede === "deal.proof.lede.failed") lede = "deal.proof.lede.answers.failed";
     // The page found the fault itself, and nothing else failed (#3799): it says what it compared, not the verifier.
     var ledeWords = {};
-    if (verdict.causes && verdict.causes.length === 1 && verdict.causes[0] === "altered") {
+    var verifierToo = false;
+    if (verdict.causes && verdict.causes.indexOf("altered") >= 0) {
+      verifierToo = verdict.causes.length > 1;
       var self = this;
       var numbers = model.sealed_steps.filter(function (s) { return s.altered; }).map(function (s) { return vof(s.seq) !== null ? self.val(vof(s.seq), s.seq.src) : self.dash(); });
       lede = numbers.length === 1 ? "deal.proof.lede.altered" : "deal.proof.lede.altered.several";
@@ -8320,7 +8322,7 @@
       failedPage ? null : this.note(w("deal.trust.legend"), { "data-trust-legend": "" }),
       // The plain case (the verifier passed what it ran) is said by the legend and the one line below; the longer sentence stays for the
       // cases that need it: no answer, a failure, only some answers.
-      this.p(w(lede, ledeWords), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
+      this.p(verifierToo ? [w(lede, ledeWords), " ", w("deal.proof.lede.answers.failed")] : w(lede, ledeWords), Object.assign({ class: "cv-rcpt-lede", "data-proof": lede.replace(/\.own$/, "").replace(/\.here$/, "").split(".").pop() }, /^deal\.proof\.lede\.(passed|partial)(\.here)?(\.own)?$/.test(lede) ? { hidden: "" } : {})),
     ];
     // The one disclaimer line, as the mocks have it; the core's own list ("How this page was checked") stays under Technical details.
     // "Intact, not true" is said once, in the closing (Sherlock2, #713 step 6b). Only the closing that checked nothing does not carry it, so

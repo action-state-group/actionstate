@@ -189,10 +189,10 @@ describe("the page over a file with a replaced payload (#3799)", () => {
     expect(text).not.toContain("Checks passed");
     expect(text).toContain("This record can't be trusted");
     expect(text).toContain(
-      "Step 2 holds contents that do not match what the step sealed. The other steps passed their checks and are shown below.",
+      "Step 2 holds contents that do not match what the step sealed. The other step passed its checks and is shown below.",
     );
     expect(text).toContain(
-      "No. This page compared the contents in this copy with what each step sealed, and step 2 does not match.",
+      "No. This page compared the contents in this copy with what each step sealed, and the contents for step 2 do not match.",
     );
     expect(text).not.toContain("it did not re-check by itself");
     // The replaced words are nowhere on the page.
@@ -276,7 +276,7 @@ describe("another module on such a file (#3799)", () => {
 });
 
 describe("what the failed top says of the other steps (#3799)", () => {
-  const REST = "The other steps passed their checks and are shown below.";
+  const REST = "The other step passed its checks and is shown below.";
   const replaced = (p: Record<string, string>, k: string) => {
     p[k] = Buffer.from("{}").toString("base64url");
   };
@@ -358,5 +358,22 @@ describe("contents and their disclosed digest changed together (#3799)", () => {
     expect(text).toContain("did not verify");
     expect(text).not.toContain("Checks passed");
     expect(text).not.toContain("cancel_reservation");
+  });
+});
+
+describe("where the verifier failed a test too (#3799)", () => {
+  it("says the page's own sentence first, then the verifier's", async () => {
+    const text = await draw(
+      (p, k) => {
+        p[k] = Buffer.from("{}").toString("base64url");
+      },
+      (model) => {
+        model.checks = { checkpoint: { status: "fail" } };
+      },
+    );
+    expect(text).toContain(
+      "the contents for step 2 do not match. No. The verifier failed a test when this page was made.",
+    );
+    expect(text).not.toContain("passed its checks");
   });
 });
