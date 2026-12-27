@@ -489,73 +489,133 @@
      "maxLength": 128
     },
     "settlement": {
-     "type": "object",
-     "additionalProperties": false,
-     "required": [
-      "leg",
-      "sealer_role",
-      "version"
-     ],
-     "properties": {
-      "amount": {
-       "$ref": "#/$defs/money"
-      },
-      "received": {
-       "$ref": "#/$defs/money"
-      },
-      "receive_fee": {
-       "$ref": "#/$defs/money"
-      },
-      "leg": {
-       "enum": [
-        "terms",
-        "payer_observed",
-        "payee_observed"
-       ]
-      },
-      "sealer_role": {
-       "enum": [
-        "payer",
-        "payee"
-       ]
-      },
-      "version": {
-       "const": "0"
-      },
-      "status": {
-       "enum": [
-        "done",
-        "failed",
-        "pending",
-        "reversed",
-        "settled"
-       ]
-      },
-      "observed_at": {
-       "$ref": "#/$defs/time"
-      },
-      "terms_ref": {
-       "$ref": "#/$defs/hex64"
-      },
-      "payment_ref": {
+     "oneOf": [
+      {
        "type": "object",
        "additionalProperties": false,
        "required": [
-        "type",
-        "value"
+        "version",
+        "leg",
+        "sealer_role",
+        "amount"
        ],
        "properties": {
-        "type": {
-         "type": "string",
-         "maxLength": 64
+        "version": {
+         "const": "0"
         },
-        "value": {
-         "type": "string",
-         "maxLength": 256
+        "leg": {
+         "const": "terms"
+        },
+        "sealer_role": {
+         "enum": [
+          "payer",
+          "payee"
+         ]
+        },
+        "amount": {
+         "$ref": "#/$defs/money"
+        }
+       }
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "version",
+        "leg",
+        "sealer_role",
+        "terms_ref",
+        "payment_ref",
+        "status",
+        "observed_at",
+        "amount"
+       ],
+       "properties": {
+        "version": {
+         "const": "0"
+        },
+        "leg": {
+         "const": "payer_observed"
+        },
+        "sealer_role": {
+         "const": "payer"
+        },
+        "terms_ref": {
+         "$ref": "#/$defs/hex64"
+        },
+        "payment_ref": {
+         "$ref": "#/$defs/payment_ref"
+        },
+        "status": {
+         "enum": [
+          "done",
+          "failed",
+          "pending",
+          "reversed",
+          "settled"
+         ]
+        },
+        "observed_at": {
+         "$ref": "#/$defs/time"
+        },
+        "amount": {
+         "$ref": "#/$defs/money"
+        },
+        "routing_fee": {
+         "$ref": "#/$defs/money"
+        }
+       }
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "version",
+        "leg",
+        "sealer_role",
+        "terms_ref",
+        "payment_ref",
+        "status",
+        "observed_at",
+        "received"
+       ],
+       "properties": {
+        "version": {
+         "const": "0"
+        },
+        "leg": {
+         "const": "payee_observed"
+        },
+        "sealer_role": {
+         "const": "payee"
+        },
+        "terms_ref": {
+         "$ref": "#/$defs/hex64"
+        },
+        "payment_ref": {
+         "$ref": "#/$defs/payment_ref"
+        },
+        "status": {
+         "enum": [
+          "done",
+          "failed",
+          "pending",
+          "reversed",
+          "settled"
+         ]
+        },
+        "observed_at": {
+         "$ref": "#/$defs/time"
+        },
+        "received": {
+         "$ref": "#/$defs/money"
+        },
+        "receive_fee": {
+         "$ref": "#/$defs/money"
         }
        }
       }
-     }
+     ]
     },
     "signature": {
      "$ref": "#/$defs/opaque"
@@ -815,6 +875,141 @@
      "$ref": "#/$defs/time"
     }
    }
+  },
+  "payment_ref": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "value"
+     ],
+     "properties": {
+      "type": {
+       "enum": [
+        "ln.payment_hash",
+        "bolt12.invoice_payment_hash",
+        "ap2.transaction_id",
+        "ap2.payment_id",
+        "ap2.network_confirmation_id",
+        "acp.order_id",
+        "ucp.order_id",
+        "iso20022.uetr",
+        "open_payments.incoming_payment"
+       ]
+      },
+      "value": {
+       "type": "string",
+       "maxLength": 256
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "value",
+      "network"
+     ],
+     "properties": {
+      "type": {
+       "const": "x402.transaction"
+      },
+      "value": {
+       "type": "string",
+       "maxLength": 256
+      },
+      "network": {
+       "type": "string",
+       "maxLength": 256
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "value",
+      "method"
+     ],
+     "properties": {
+      "type": {
+       "const": "mpp.reference"
+      },
+      "value": {
+       "type": "string",
+       "maxLength": 256
+      },
+      "method": {
+       "type": "string",
+       "maxLength": 256
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "value",
+      "debtor_agent"
+     ],
+     "properties": {
+      "type": {
+       "const": "iso20022.end_to_end_id"
+      },
+      "value": {
+       "type": "string",
+       "maxLength": 256
+      },
+      "debtor_agent": {
+       "type": "string",
+       "maxLength": 256
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "value",
+      "origin"
+     ],
+     "properties": {
+      "type": {
+       "const": "x-deal-v1.merchant_order"
+      },
+      "value": {
+       "type": "string",
+       "maxLength": 256
+      },
+      "origin": {
+       "type": "string",
+       "maxLength": 256
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "value"
+     ],
+     "properties": {
+      "type": {
+       "const": "x-deal-v1.cash"
+      },
+      "value": {
+       "const": ""
+      }
+     }
+    }
+   ]
   }
  }
 }
