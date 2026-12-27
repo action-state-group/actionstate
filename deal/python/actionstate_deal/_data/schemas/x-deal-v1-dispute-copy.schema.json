@@ -239,7 +239,7 @@
            "$ref": "#/$defs/header"
           },
           "capsule": {
-           "$ref": "#/$defs/capsule"
+           "$ref": "#/$defs/journal_capsule"
           },
           "inclusion": {
            "$ref": "#/$defs/proof"
@@ -492,47 +492,68 @@
      "type": "object",
      "additionalProperties": false,
      "required": [
-      "amount",
       "leg",
       "sealer_role",
       "version"
      ],
      "properties": {
       "amount": {
+       "$ref": "#/$defs/money"
+      },
+      "received": {
+       "$ref": "#/$defs/money"
+      },
+      "receive_fee": {
+       "$ref": "#/$defs/money"
+      },
+      "leg": {
+       "enum": [
+        "terms",
+        "payer_observed",
+        "payee_observed"
+       ]
+      },
+      "sealer_role": {
+       "enum": [
+        "payer",
+        "payee"
+       ]
+      },
+      "version": {
+       "const": "0"
+      },
+      "status": {
+       "enum": [
+        "done",
+        "failed",
+        "pending",
+        "reversed",
+        "settled"
+       ]
+      },
+      "observed_at": {
+       "$ref": "#/$defs/time"
+      },
+      "terms_ref": {
+       "$ref": "#/$defs/hex64"
+      },
+      "payment_ref": {
        "type": "object",
        "additionalProperties": false,
        "required": [
-        "assetCode",
-        "assetScale",
+        "type",
         "value"
        ],
        "properties": {
-        "assetCode": {
+        "type": {
          "type": "string",
-         "maxLength": 12
-        },
-        "assetScale": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 9007199254740991
+         "maxLength": 64
         },
         "value": {
          "type": "string",
-         "maxLength": 32
+         "maxLength": 256
         }
        }
-      },
-      "leg": {
-       "type": "string",
-       "maxLength": 32
-      },
-      "sealer_role": {
-       "type": "string",
-       "maxLength": 32
-      },
-      "version": {
-       "type": "string",
-       "maxLength": 8
       }
      }
     },
@@ -545,6 +566,30 @@
     },
     "timestamp": {
      "$ref": "#/$defs/time"
+    },
+    "references": {
+     "type": "array",
+     "maxItems": 16,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "digest",
+       "digest_alg",
+       "type"
+      ],
+      "properties": {
+       "digest": {
+        "$ref": "#/$defs/hex64"
+       },
+       "digest_alg": {
+        "const": "SHA-256"
+       },
+       "type": {
+        "const": "agent-action-capsule"
+       }
+      }
+     }
     }
    }
   },
@@ -641,6 +686,133 @@
     },
     "leaf": {
      "const": "cll-02"
+    }
+   }
+  },
+  "money": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "assetCode",
+    "assetScale",
+    "value"
+   ],
+   "properties": {
+    "assetCode": {
+     "type": "string",
+     "maxLength": 12
+    },
+    "assetScale": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "value": {
+     "type": "string",
+     "maxLength": 32
+    }
+   }
+  },
+  "journal_capsule": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "action_id",
+    "action_type",
+    "assurance",
+    "canonicalization_id",
+    "capsule_id",
+    "developer",
+    "format_version",
+    "model_attestation",
+    "operator",
+    "spec_version",
+    "timestamp"
+   ],
+   "properties": {
+    "action_id": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "action_type": {
+     "const": "fyi"
+    },
+    "assurance": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "attestation_mode",
+      "effect_mode",
+      "ledger_mode"
+     ],
+     "properties": {
+      "attestation_mode": {
+       "const": "self_attested"
+      },
+      "effect_mode": {
+       "const": "not_applicable"
+      },
+      "ledger_mode": {
+       "const": "standalone"
+      }
+     }
+    },
+    "canonicalization_id": {
+     "const": "jcs"
+    },
+    "capsule_id": {
+     "$ref": "#/$defs/hex64"
+    },
+    "developer": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "evidence_time_marker": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "rule"
+     ],
+     "properties": {
+      "rule": {
+       "const": 1
+      }
+     }
+    },
+    "format_version": {
+     "const": "4"
+    },
+    "model_attestation": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "compute_attestation"
+     ],
+     "properties": {
+      "compute_attestation": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "agent_input_digest"
+       ],
+       "properties": {
+        "agent_input_digest": {
+         "$ref": "#/$defs/hex64"
+        }
+       }
+      }
+     }
+    },
+    "operator": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "spec_version": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "timestamp": {
+     "$ref": "#/$defs/time"
     }
    }
   }
