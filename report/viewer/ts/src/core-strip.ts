@@ -1032,8 +1032,17 @@ function excludedRules(result: ResultRoot, w: Words): HTMLElement | undefined {
     el("summary", "", w.t("front.agg.excluded.names", { n: fmt(count) })),
   );
   const list = el("ul", "");
-  for (const { requirementRef } of excluded)
-    list.append(el("li", "", w.row(requirementRef, "label") ?? requirementRef));
+  // Two contracts may use one requirement id: then each line names its own,
+  // as the report's rows do.
+  const contracts = new Set(
+    (result.requirementsCovered ?? []).map((r) => r.contractRef),
+  );
+  for (const { contractRef, requirementRef } of excluded) {
+    const name = w.row(requirementRef, "label") ?? requirementRef;
+    list.append(
+      el("li", "", contracts.size > 1 ? `${contractRef} · ${name}` : name),
+    );
+  }
   fold.append(list, el("p", "", w.t("front.agg.excluded.no_reason")));
   return fold;
 }

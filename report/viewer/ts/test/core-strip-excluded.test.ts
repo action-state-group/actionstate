@@ -6,6 +6,7 @@
 // the pairs `requirements_covered` lists that no claim cites; a Result without
 // that member names none and the line is as before.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -17,6 +18,8 @@ type Obj = Record<string, unknown>;
 async function render(
   covered?: readonly string[],
   count = covered?.length,
+  otherContracts: readonly string[] = [],
+  packEntries?: Record<string, string>,
 ): Promise<HTMLElement> {
   const source = JSON.parse(
     readFileSync(
@@ -36,12 +39,34 @@ async function render(
       const r = { contract_ref: cited[0]!.contract_ref, requirement_ref };
       listed.set(JSON.stringify(r), r);
     }
+    for (const contract_ref of otherContracts) {
+      const r = { contract_ref, requirement_ref: covered[0]! };
+      listed.set(JSON.stringify(r), r);
+    }
     coverage.requirements_covered = [...listed.values()];
     coverage.excluded_not_applicable = count;
   }
   const { bundle } = await sealEvidenceBundle(source);
   const root = document.body.appendChild(document.createElement("main"));
-  await renderEvidenceGraph(bundle, root);
+  const pack = JSON.stringify({
+    wording_pack_version: "aac.wording-pack/v0",
+    id: "test/excluded@1",
+    locale: "en",
+    entries: packEntries,
+  });
+  await renderEvidenceGraph(
+    bundle,
+    root,
+    undefined,
+    packEntries === undefined
+      ? {}
+      : {
+          wording: {
+            pack,
+            sha256: createHash("sha256").update(pack).digest("hex"),
+          },
+        },
+  );
   return root;
 }
 
@@ -77,6 +102,35 @@ describe("the rules the not-applicable count leaves out", () => {
     expect(top).toBe("3");
     expect(String(f.querySelectorAll("li").length)).toBe(top);
     expect(f.querySelector("summary")!.textContent).toContain(`(${top})`);
+  });
+
+  it("name the contract too when the Result covers more than one", async () => {
+    const root = await render(["r-shared"], 2, ["org.example/other@1"]);
+    const lines = [...fold(root)!.querySelectorAll("li")].map(
+      (li) => li.textContent!,
+    );
+    expect(lines).toHaveLength(2);
+    expect(lines).toContain("org.example/other@1 · r-shared");
+    expect(new Set(lines).size).toBe(2);
+  });
+
+  it("take the pack's name only from a pack for this contract", async () => {
+    const name = async (contract: string): Promise<string> =>
+      fold(
+        await render(["r-left-out"], 1, [], {
+          "report.contract_ref": contract,
+          "row.r-left-out.label": "The pack's name",
+        }),
+      )!.querySelector("li")!.textContent!;
+    const own = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), "test", "testdata", "result-root-bundle.json"),
+        "utf8",
+      ),
+    ).disclosures.result.agent_input.claims[0].contract_ref as string;
+    expect(await name(own)).toBe("The pack's name");
+    document.body.replaceChildren();
+    expect(await name("org.example/another@1")).toBe("r-left-out");
   });
 
   it("are not drawn when the count is more than the rules no claim cites", async () => {
