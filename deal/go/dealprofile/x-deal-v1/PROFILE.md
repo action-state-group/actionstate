@@ -623,7 +623,8 @@ the digest could try each likely content against it.
   The rule on what was recorded before a purchase has rules of its own:
   - A `not_run` entry has `not_run_reason: "older_tool"` when the check came from a tool that sent
     no `agent_effort`, so what was recorded before a purchase was not looked at.
-  - Any answer of that rule from another check stands over it.
+  - A `pass`, `fail` or `not_evaluable` of that rule from another check stands over it; it stands
+    over `not_applicable`.
   - That rule also reads the deal's purchases: an action of class `money.purchase` or
     `booking.create` that is neither money received (`direction: in`) nor a failed payment.
   - As an exception to `fail` standing over the other answers: of several counted checks of one
@@ -632,6 +633,8 @@ the digest could try each likely content against it.
   - Over several purchases the worst answer stands.
   - A purchase that no evaluated `asg/everyday/*` check of its action preceded makes the rule
     `not_evaluable`, with `not_evaluable_reason: "purchase_not_checked"`, unless it already fails.
+    When the newest counted checks ran a pack version without that rule, `rules` has no entry
+    for it.
   - When no such check ran at all, `rules` holds that entry alone and `ruleset_id` and
     `definition_digest` are null.
   - That lone entry is rule 28, `rule_id` `r28-record-how-the-purchase-was-chosen`,
