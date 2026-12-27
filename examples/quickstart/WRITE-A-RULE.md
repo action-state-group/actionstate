@@ -49,6 +49,8 @@ python3 judge/run_case_set.py --profile tau2 --spec my-rules.yaml \
   --out ./my-report --seal > my-run.json
 ```
 
+To try another limit, change the number in `assert`. The `id` and the `description` also say 10, so change them with it, or the rule's name will say one limit while it checks another. Running again with the same `--out` replaces the first report.
+
 ## 4. Check the page and open it
 
 ```bash
@@ -59,8 +61,8 @@ It prints `"page":"match"` and `"bundle_verification":"VALID"`. Then open `my-re
 
 ## What the result shows, and what it does not
 
-The page shows one rule check, **Not met**: at least one of the 50 conversations used more than 10 tool calls. A rule of this kind gives one result for the whole set; this way of running has no rule that gives one per conversation. The page does not list which conversations used more than 10.
+The page shows one rule check, **Not met**: at least one of the 50 conversations used more than 10 tool calls. This rule gives one answer for all 50 conversations together: **Met** only if every one of them used at most 10 tool calls. Running it this way cannot give a separate answer for each conversation. The page does not list which conversations used more than 10.
 
-It shows the result the rule, as written, gave over the 50 sealed records on your machine, and the check in step 4 confirms this is the page your book sealed. The file leaves out the conversation text, so someone who has only this file cannot count the tool calls again. It does not show that the records are complete, that they were written when things happened (these sample records were added afterwards), or that 10 is the right limit. No outside party has signed or witnessed them.
+It shows the result the rule, as written, gave over the 50 sealed records on your machine, and the check in step 4 confirms this is the page your book sealed. The file leaves out the conversation text, so someone who has only this file cannot count the tool calls again. It does not show that the records are complete, that they were written when things happened (these sample records were added afterwards), or that 10 is the right limit. No outside party has signed or witnessed them, which is why the top of the page says **Incomplete**.
 
 For rules that a model judges, see step 8a of the runbook.
