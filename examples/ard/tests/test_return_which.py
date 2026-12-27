@@ -58,6 +58,11 @@ def test_two_deals_that_read_the_same_are_told_apart_by_id_only():
     assert "(deal aaaaaaaa)" in question and "(deal cccccccc)" in question
 
 
+@pytest.mark.parametrize("named", ["the USB4 laptop", "the USB4 one and the laptop", "the business dock"])
+def test_a_title_word_the_item_lacks_picks_nothing_with_two_of_one_title(named):
+    assert buyer_b.which_return([DOCK, LAPTOP, DOCK_AGAIN], named) is None
+
+
 def test_the_question_names_each_item_and_seller():
     assert buyer_b.which_question([DOCK, LAPTOP]) == (
         "Nothing was returned. Which one should go back: the USB4 laptop dock from Tallbrook, "

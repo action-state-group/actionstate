@@ -327,8 +327,8 @@ _NAMING_WORDS = frozenset("the a an one item order deal that this my from of at 
 def which_return(deals: list[tuple[str, str, str]], named: str) -> int | None:
     """Which of ``deals``, each (seller's name, item's title, deal id), the person's words ``named`` mean: the index of the
     only one they match, else None, and nothing is picked. A deal is named by its seller's first word, the last word of
-    its item's title, or the 8 characters of its id; everything they name must agree, any other word only one title has
-    included ("USB4"). Words that are not a name or one of
+    its item's title, or the 8 characters of its id; everything they name must agree, and the item picked has
+    every title word they say. Words that are not a name or one of
     :data:`_NAMING_WORDS`, or that name two of a kind, match nothing."""
     marks = [(seller.split()[0].lower(), title.split()[-1].lower(), deal_id[5:13]) for seller, title, deal_id in deals]
     allowed = _NAMING_WORDS | {w for seller, title, _ in deals for w in re.findall(r"[a-z0-9]+", f"{seller} {title}".lower())}
@@ -351,11 +351,9 @@ def which_return(deals: list[tuple[str, str, str]], named: str) -> int | None:
     found = [n for n, m in enumerate(marks) if all(not k or m[i] in k for i, k in enumerate(named_kinds))]
     if len(found) != 1:
         return None
-    titles = [set(p.split()) for p in phrases]
-    for n, title in enumerate(titles):  # "the USB4 laptop" is not the other laptop
-        own = title - set().union(*titles[:n], *titles[n + 1:]) - _NAMING_WORDS
-        if n != found[0] and words & own:
-            return None
+    titles = [set(p.split()) for p in phrases]  # every title word they said is the picked item's: no "USB4 laptop"
+    if words & set().union(*titles) - _NAMING_WORDS - titles[found[0]]:
+        return None
     return found[0]
 
 
