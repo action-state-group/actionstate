@@ -431,6 +431,8 @@ fn changes_details(r: &Record) -> bool {
                 || b.asked_item_commitment.is_some()
         }
         Body::AgentMove(b) => b.r#move == "chose",
+        // As Go: an outside party's word changes details only by its block.
+        Body::OutsideWord(_) => r.block.counterparty.is_some(),
         _ => false,
     }
 }
