@@ -39,6 +39,7 @@ mod authorization;
 mod book;
 mod case_book;
 mod check;
+mod dispute_copy;
 mod exact;
 mod gotime;
 #[cfg(feature = "shelf")]
@@ -69,6 +70,10 @@ pub use check::{
     ask_signing_bytes, check, check_agreement, check_dispute, check_ruling, check_sealed, digest,
     distinct_asks, encode, match_ask, placement_of, profile_schema, record_digest, ref_to,
     rows_digest, AskMatch, Placement, SealContext, SharedAsk, STAGE_AGREEMENT, STAGE_RECORD,
+};
+pub use dispute_copy::{
+    DisclosedCheckpoint, DisclosureYesBody, DisputePack, DisputeReader, ManifestEntry,
+    TYPE_DISCLOSURE_YES,
 };
 #[cfg(feature = "shelf")]
 pub use holder::{

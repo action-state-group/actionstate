@@ -1,0 +1,560 @@
+[
+  {
+    "name": "the reader by key and name",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "the reader by name only",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "a side the pack of another kind names",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "payer"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "no reader",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {},
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": false,
+    "stage": "schema"
+  },
+  {
+    "name": "an unknown member",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "note": "x",
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": false,
+    "stage": "schema"
+  },
+  {
+    "name": "no copy digest",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": false,
+    "stage": "schema"
+  },
+  {
+    "name": "the reader may be the other party",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": false,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": false,
+    "stage": "schema"
+  },
+  {
+    "name": "an empty manifest",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": false,
+    "stage": "schema"
+  },
+  {
+    "name": "a record twice",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "content": true,
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": false,
+    "stage": "record"
+  },
+  {
+    "name": "no deal id",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes"
+      }
+    },
+    "valid": false,
+    "stage": "record"
+  },
+  {
+    "name": "a seq",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes",
+        "seq": 2
+      }
+    },
+    "valid": false,
+    "stage": "record"
+  },
+  {
+    "name": "seen",
+    "record": {
+      "body": {
+        "agreement": {
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "checkpoints": [
+          {
+            "log_id": "deal/b0",
+            "mmr_size": 3,
+            "root": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "copy_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "manifest": [
+          {
+            "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "not_other_party": true,
+        "pack": {
+          "definition_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "pack_id": "dispute-readiness",
+          "pack_version": "0.1.0"
+        },
+        "reader": {
+          "key": "1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "Card issuer"
+        },
+        "reason": "13.1",
+        "rulebook_edition": "24 October 2026",
+        "side": "cardholder"
+      },
+      "x-deal-v1": {
+        "at": "2026-11-01T13:00:00Z",
+        "canonicalization": "jcs",
+        "deal_id": "deal-6a1f0c93b27d4e58",
+        "profile": "x-deal-v1",
+        "record_type": "disclosure_yes",
+        "seen": null
+      }
+    },
+    "valid": false,
+    "stage": "record"
+  }
+]
