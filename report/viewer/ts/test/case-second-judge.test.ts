@@ -14,6 +14,7 @@ import {
 import {
   otherJudgments,
   otherJudgmentsOf,
+  reasonAmbiguous,
   withNestedCases,
 } from "../src/case-nested.js";
 import { resultDocument } from "../src/chart-dataset.js";
@@ -153,6 +154,7 @@ describe("a second judgment sealed in a case", () => {
     for (const s of sealed) {
       const before = root.claims.find((c) => c.id === held(s.rule).id)!;
       expect(held(s.rule).evidence).toEqual(before.evidence);
+      expect(reasonAmbiguous(held(s.rule))).toBe(true);
     }
     expect(of(agreeing[0]!.rule).agreeing).toEqual([
       expect.stringMatching(

@@ -660,7 +660,7 @@ export async function withNestedCases(
     const computed = claim.tier === "recomputed" && every.others.length > 0;
     // An unsaid one is linked to no report, so no judgment's evidence or reason is lent to it.
     if (nested === undefined || unsaid || matches.length !== 1) {
-      if (matches.length > 1) ambiguousClaims.add(claim);
+      if (unsaid || matches.length > 1) ambiguousClaims.add(claim);
       if (unsaid || computed) othersByClaim.set(claim, every);
       claims.push(claim);
       continue;
