@@ -42,7 +42,7 @@ describe("the billed and agreed figures (#3783)", () => {
   it("says both, and nothing about who keeps the rest", async () => {
     const text = await draw("mesh-billed", "deal-receipt-final-amount-msat");
     expect(text).toContain(
-      "Billed 17 msat of the 1,000 msat agreed. This receipt does not say what happens to the rest.",
+      "Billed 17 msat of the 1,000 msat agreed. This receipt does not say how much was paid, or what happens to any amount not billed.",
     );
     expect(text).not.toContain("keeps the unused");
   });

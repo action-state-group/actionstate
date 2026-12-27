@@ -24,7 +24,7 @@
     "item.digest.unnamed": "Unnamed item, digest {digest}",
     "l0.amount": "Amount",
     "l0.amount.agreed": "Amount agreed",
-    "l0.rest": "Billed {billed} of the {agreed} agreed. This receipt does not say what happens to the rest.",
+    "l0.rest": "Billed {billed} of the {agreed} agreed. This receipt does not say how much was paid, or what happens to any amount not billed.",
     "l0.rest.not_refundable": "The terms mark this payment as not refundable.",
     "l0.billed": "Billed tokens",
     "l0.billed.count": "{prompt} prompt · {completion} completion",
