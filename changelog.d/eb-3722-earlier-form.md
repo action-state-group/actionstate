@@ -1,1 +1,2 @@
 - A receipt whose checkpoint is in the earlier draft -01 form reads "Checkpointed, earlier form" where it read "Verified", and the page says why in the open, not only on hover (#3722).
+- On a phone, the history card's Signed, Witnessed and Countersigned values start at one place (#3722).

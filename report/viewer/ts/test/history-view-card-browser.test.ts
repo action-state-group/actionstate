@@ -96,6 +96,23 @@ describe.skipIf(executablePath === undefined)(
       return pathToFileURL(file).href;
     };
 
+    it("at a phone's width the status values start at one place (#3722)", async () => {
+      const url = write("status.html", scriptedPage(iife, cases["card-yours"]));
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+      });
+      const page = await context.newPage();
+      await page.goto(url);
+      await page.waitForSelector('[data-history="footer"]');
+      const starts = await page.$$eval(
+        '[data-history="status-line"] .cvh-stamp-state',
+        (nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().x)),
+      );
+      expect(starts.length).toBeGreaterThan(1);
+      expect(new Set(starts).size).toBe(1);
+      await context.close();
+    });
+
     it("the script shows the reader's own zone and says so; with scripts off the page says UTC", async () => {
       const url = write("yours.html", scriptedPage(iife, cases["card-yours"]));
       const context = await browser.newContext({
