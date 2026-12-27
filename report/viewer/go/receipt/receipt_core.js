@@ -8612,6 +8612,9 @@
     // Where this page checked the other side's signed agreement, the footer says the copy holds it, and does not say it
     // cannot tell whether the other side signed (#3754, Sherlock's words).
     var half = this.halfState(model);
+    // A file holding one side's records never speaks of "both books'" records (#3754).
+    var steps = model.sealed_steps;
+    if (Array.isArray(steps) && steps.length && !steps.some(function (s) { return vof(s.book) === "other"; }) && own(WORDS, key + ".one_side")) key += ".one_side";
     if (half === "passed" && own(WORDS, key + ".both")) key += ".both";
     // A copy that holds an agreement whose signatures were not checked says so (#3754).
     else if (half === "not_checked" && model.agreement && own(WORDS, key + ".unchecked_sides")) key += ".unchecked_sides";

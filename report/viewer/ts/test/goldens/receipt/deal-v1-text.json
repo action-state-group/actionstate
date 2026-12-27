@@ -2341,7 +2341,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2632,7 +2632,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -3019,7 +3019,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -3089,7 +3089,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -3553,7 +3553,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -4337,7 +4337,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -4352,7 +4352,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -4578,7 +4578,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4636,11 +4636,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 4 records."
+    "text": "The seller's log was counted to 4 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-muted",
@@ -4652,15 +4652,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -4869,7 +4869,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -5256,7 +5256,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -5326,7 +5326,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -5790,7 +5790,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -6574,7 +6574,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -6589,7 +6589,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -6815,7 +6815,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6873,11 +6873,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 4 records."
+    "text": "The seller's log was counted to 4 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-muted",
@@ -6889,15 +6889,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -7051,7 +7051,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8343,7 +8343,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8471,7 +8471,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8545,7 +8545,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -8596,7 +8596,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -9657,7 +9657,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9715,11 +9715,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    }
   ]
  ],
@@ -9789,7 +9789,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -9863,7 +9863,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -9914,7 +9914,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -10975,7 +10975,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11033,11 +11033,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    }
   ]
  ],
@@ -11119,7 +11119,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -12816,7 +12816,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12964,7 +12964,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13038,7 +13038,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the seller's"
+    "text": "Not checked here: whether the buyer's half matches the seller's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -13089,7 +13089,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the seller's"
+    "text": "Not checked here: whether the buyer's half matches the seller's"
    },
    {
     "at": ".cv-muted",
@@ -13689,7 +13689,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -13697,7 +13697,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The buyer's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -13743,7 +13743,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3"
+    "text": " · the buyer's book, entry 3"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -14423,7 +14423,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 3"
+    "text": "the buyer's book, entry 3"
    },
    {
     "at": ".td-cov",
@@ -14661,7 +14661,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14719,11 +14719,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 3 records."
+    "text": "The buyer's log was counted to 3 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The buyer keeps its own record of this deal."
    },
    {
     "at": ".cv-muted",
@@ -14809,7 +14809,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -14883,7 +14883,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the seller's"
+    "text": "Not checked here: whether the buyer's half matches the seller's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -14934,7 +14934,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the seller's"
+    "text": "Not checked here: whether the buyer's half matches the seller's"
    },
    {
     "at": ".cv-muted",
@@ -15534,7 +15534,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The buyer"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -15542,7 +15542,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The buyer's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -15588,7 +15588,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3"
+    "text": " · the buyer's book, entry 3"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -16268,7 +16268,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 3"
+    "text": "the buyer's book, entry 3"
    },
    {
     "at": ".td-cov",
@@ -16506,7 +16506,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16564,11 +16564,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 3 records."
+    "text": "The buyer's log was counted to 3 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The buyer keeps its own record of this deal."
    },
    {
     "at": ".cv-muted",
@@ -18130,7 +18130,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18413,7 +18413,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -18800,7 +18800,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -18866,7 +18866,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -18983,7 +18983,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -19540,7 +19540,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -19555,7 +19555,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -19690,7 +19690,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19748,11 +19748,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -19760,15 +19760,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -19973,7 +19973,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -20360,7 +20360,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -20426,7 +20426,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -20543,7 +20543,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -21100,7 +21100,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -21115,7 +21115,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -21250,7 +21250,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21308,11 +21308,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -21320,15 +21320,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -22967,7 +22967,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23250,7 +23250,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -23637,7 +23637,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -23703,7 +23703,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -23820,7 +23820,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -24377,7 +24377,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -24392,7 +24392,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -24527,7 +24527,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24585,11 +24585,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -24597,15 +24597,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -24810,7 +24810,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -25197,7 +25197,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -25263,7 +25263,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -25380,7 +25380,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -25937,7 +25937,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -25952,7 +25952,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -26087,7 +26087,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26145,11 +26145,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -26157,15 +26157,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -27784,7 +27784,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28067,7 +28067,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -28454,7 +28454,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -28520,7 +28520,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -28637,7 +28637,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -29194,7 +29194,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -29209,7 +29209,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -29344,7 +29344,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29402,11 +29402,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -29414,15 +29414,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -29627,7 +29627,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -30014,7 +30014,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -30080,7 +30080,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -30197,7 +30197,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -30754,7 +30754,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -30769,7 +30769,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -30904,7 +30904,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30962,11 +30962,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -30974,15 +30974,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -32718,7 +32718,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32892,7 +32892,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=holder_said",
-    "text": "The buyer has said how it went. Waiting for the other side to say."
+    "text": "The buyer has said how it went. Waiting for the seller to say."
    },
    {
     "at": ".cv-rcpt-mood data-mood=waiting",
@@ -33001,7 +33001,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -33388,7 +33388,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -33454,7 +33454,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -33629,7 +33629,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -34237,7 +34237,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -34252,7 +34252,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -34295,7 +34295,7 @@
    },
    {
     "at": "data-row-shown=waiting data-row-status=waiting data-row-term=paid_as_agreed",
-    "text": "Waiting for the other side"
+    "text": "Waiting for the seller"
    },
    {
     "at": ".cv-rcpt-field",
@@ -34395,7 +34395,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34453,11 +34453,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -34465,15 +34465,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -34569,7 +34569,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=holder_said",
-    "text": "The buyer has said how it went. Waiting for the other side to say."
+    "text": "The buyer has said how it went. Waiting for the seller to say."
    },
    {
     "at": ".cv-rcpt-mood data-mood=waiting",
@@ -34678,7 +34678,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -35065,7 +35065,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -35131,7 +35131,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -35306,7 +35306,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -35914,7 +35914,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -35929,7 +35929,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -35972,7 +35972,7 @@
    },
    {
     "at": "data-row-shown=waiting data-row-status=waiting data-row-term=paid_as_agreed",
-    "text": "Waiting for the other side"
+    "text": "Waiting for the seller"
    },
    {
     "at": ".cv-rcpt-field",
@@ -36072,7 +36072,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36130,11 +36130,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -36142,15 +36142,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -38110,7 +38110,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38405,7 +38405,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -38792,7 +38792,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -38854,7 +38854,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -39075,7 +39075,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -39083,7 +39083,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -39114,7 +39114,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -39134,7 +39134,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -39824,7 +39824,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -39852,7 +39852,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -39867,7 +39867,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -40022,7 +40022,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40080,11 +40080,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -40092,15 +40092,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -40317,7 +40317,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -40704,7 +40704,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -40766,7 +40766,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -40987,7 +40987,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -40995,7 +40995,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -41026,7 +41026,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -41046,7 +41046,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -41736,7 +41736,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -41764,7 +41764,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -41779,7 +41779,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -41934,7 +41934,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41992,11 +41992,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -42004,15 +42004,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -42131,7 +42131,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld",
-    "text": "Outcomes are not shown in this copy."
+    "text": "This copy does not work out where each term stands. The steps show what each side recorded."
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -42154,7 +42154,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42794,7 +42794,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
    }
   ],
   [],
@@ -43413,7 +43413,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43537,7 +43537,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld",
-    "text": "Outcomes are not shown in this copy."
+    "text": "This copy does not work out where each term stands. The steps show what each side recorded."
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -43560,7 +43560,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -44200,7 +44200,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
    }
   ],
   [],
@@ -44819,7 +44819,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44885,7 +44885,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    }
   ]
  ],
@@ -44943,7 +44943,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld",
-    "text": "Outcomes are not shown in this copy."
+    "text": "This copy does not work out where each term stands. The steps show what each side recorded."
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -44966,7 +44966,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45606,7 +45606,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
    }
   ],
   [],
@@ -46225,7 +46225,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46291,7 +46291,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    }
   ]
  ],
@@ -46349,7 +46349,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld",
-    "text": "Outcomes are not shown in this copy."
+    "text": "This copy does not work out where each term stands. The steps show what each side recorded."
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -46372,7 +46372,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -47059,7 +47059,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
    }
   ],
   [],
@@ -47721,7 +47721,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47841,7 +47841,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld",
-    "text": "Outcomes are not shown in this copy."
+    "text": "This copy does not work out where each term stands. The steps show what each side recorded."
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -47864,7 +47864,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -48551,7 +48551,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
    }
   ],
   [],
@@ -49213,7 +49213,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49275,7 +49275,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    }
   ]
  ],
@@ -49333,7 +49333,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=withheld",
-    "text": "Outcomes are not shown in this copy."
+    "text": "This copy does not work out where each term stands. The steps show what each side recorded."
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -49356,7 +49356,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -50043,7 +50043,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
    }
   ],
   [],
@@ -50705,7 +50705,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50767,7 +50767,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    }
   ]
  ],
@@ -52654,7 +52654,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52949,7 +52949,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -53336,7 +53336,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -53398,7 +53398,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -53619,7 +53619,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -53627,7 +53627,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -53658,7 +53658,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -53678,7 +53678,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -54356,7 +54356,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -54384,7 +54384,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -54399,7 +54399,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -54554,7 +54554,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54612,11 +54612,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -54624,15 +54624,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -54849,7 +54849,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -55236,7 +55236,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -55298,7 +55298,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -55519,7 +55519,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -55527,7 +55527,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -55558,7 +55558,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -55578,7 +55578,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -56256,7 +56256,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -56284,7 +56284,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -56299,7 +56299,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -56454,7 +56454,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56512,11 +56512,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -56524,15 +56524,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -58480,7 +58480,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58775,7 +58775,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -59162,7 +59162,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -59224,7 +59224,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -59445,7 +59445,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -59453,7 +59453,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -59484,7 +59484,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -59504,7 +59504,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -60182,7 +60182,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -60210,7 +60210,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -60225,7 +60225,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -60380,7 +60380,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60438,11 +60438,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -60450,15 +60450,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -60675,7 +60675,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -61062,7 +61062,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -61124,7 +61124,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -61345,7 +61345,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -61353,7 +61353,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -61384,7 +61384,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -61404,7 +61404,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -62082,7 +62082,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -62110,7 +62110,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -62125,7 +62125,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -62280,7 +62280,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62338,11 +62338,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -62350,15 +62350,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -64306,7 +64306,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64601,7 +64601,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -64988,7 +64988,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -65050,7 +65050,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -65271,7 +65271,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -65279,7 +65279,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -65310,7 +65310,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -65330,7 +65330,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -66008,7 +66008,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -66036,7 +66036,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -66051,7 +66051,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -66206,7 +66206,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66264,11 +66264,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -66276,15 +66276,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -66501,7 +66501,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -66888,7 +66888,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -66950,7 +66950,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -67171,7 +67171,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -67179,7 +67179,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -67210,7 +67210,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -67230,7 +67230,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -67908,7 +67908,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -67936,7 +67936,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -67951,7 +67951,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -68106,7 +68106,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68164,11 +68164,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -68176,15 +68176,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -70188,7 +70188,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70463,7 +70463,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -70850,7 +70850,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -70920,7 +70920,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -71249,7 +71249,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -71939,7 +71939,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -71954,7 +71954,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -72109,7 +72109,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72167,11 +72167,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -72179,15 +72179,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -72384,7 +72384,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -72771,7 +72771,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -72841,7 +72841,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -73170,7 +73170,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -73860,7 +73860,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -73875,7 +73875,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -74030,7 +74030,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74088,11 +74088,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -74100,15 +74100,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -76112,7 +76112,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76387,7 +76387,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -76774,7 +76774,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -76844,7 +76844,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -77173,7 +77173,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -77863,7 +77863,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -77878,7 +77878,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -78033,7 +78033,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78091,11 +78091,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -78103,15 +78103,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -78308,7 +78308,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -78695,7 +78695,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -78765,7 +78765,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -79094,7 +79094,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -79784,7 +79784,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -79799,7 +79799,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -79954,7 +79954,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80012,11 +80012,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -80024,15 +80024,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -81992,7 +81992,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82287,7 +82287,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -82674,7 +82674,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -82736,7 +82736,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -82957,7 +82957,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -82965,7 +82965,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -82996,7 +82996,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -83016,7 +83016,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -83694,7 +83694,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -83722,7 +83722,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -83737,7 +83737,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -83896,7 +83896,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83954,11 +83954,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -83966,15 +83966,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -84191,7 +84191,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -84578,7 +84578,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -84640,7 +84640,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -84861,7 +84861,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -84869,7 +84869,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -84900,7 +84900,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -84920,7 +84920,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -85598,7 +85598,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -85626,7 +85626,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -85641,7 +85641,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -85800,7 +85800,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85858,11 +85858,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -85870,15 +85870,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -86052,7 +86052,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87499,7 +87499,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87639,7 +87639,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the buyer keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=limit",
@@ -87690,7 +87690,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87764,7 +87764,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -87811,7 +87811,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -88345,7 +88345,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -88353,7 +88353,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -88384,7 +88384,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -88970,7 +88970,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -89137,7 +89137,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89191,11 +89191,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -89277,7 +89277,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the buyer keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=limit",
@@ -89328,7 +89328,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89402,7 +89402,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -89449,7 +89449,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -89983,7 +89983,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -89991,7 +89991,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -90022,7 +90022,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -90608,7 +90608,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -90775,7 +90775,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90829,11 +90829,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -90958,7 +90958,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92397,7 +92397,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92537,7 +92537,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the buyer keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=offer-left-out",
@@ -92580,7 +92580,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92654,7 +92654,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -92701,7 +92701,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -93227,7 +93227,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -93235,7 +93235,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -93266,7 +93266,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -93852,7 +93852,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -94019,7 +94019,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94073,11 +94073,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -94159,7 +94159,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the buyer keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=offer-left-out",
@@ -94202,7 +94202,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94276,7 +94276,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -94323,7 +94323,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -94849,7 +94849,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -94857,7 +94857,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -94888,7 +94888,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2"
+    "text": " · the seller's book, entry 2"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -95474,7 +95474,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 2"
+    "text": "the seller's book, entry 2"
    },
    {
     "at": ".td-cov",
@@ -95641,7 +95641,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95695,11 +95695,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
+    "text": "The seller's log was counted to 2 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -95831,7 +95831,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97417,7 +97417,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97561,7 +97561,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the buyer keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=limit",
@@ -97611,7 +97611,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97685,7 +97685,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -97732,7 +97732,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -99197,7 +99197,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99255,11 +99255,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -99341,7 +99341,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the buyer keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=limit",
@@ -99391,7 +99391,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99465,7 +99465,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -99512,7 +99512,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -100977,7 +100977,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101035,11 +101035,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -101187,7 +101187,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103213,7 +103213,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103353,7 +103353,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the buyer keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=limit",
@@ -103419,7 +103419,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103493,7 +103493,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -103540,7 +103540,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -104090,7 +104090,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -104098,7 +104098,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -104133,7 +104133,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3"
+    "text": " · the seller's book, entry 3"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -105035,7 +105035,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 3"
+    "text": "the seller's book, entry 3"
    },
    {
     "at": ".td-cov",
@@ -105445,7 +105445,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105499,11 +105499,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 3 records."
+    "text": "The seller's log was counted to 3 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -105585,7 +105585,7 @@
    },
    {
     "at": "data-audit=left-out",
-    "text": "What this copy leaves out: any witness times, the other side's half, and every personal detail the buyer keeps."
+    "text": "What this copy leaves out: any witness times, the seller's half, and every personal detail the buyer keeps."
    },
    {
     "at": "data-audit=limit",
@@ -105651,7 +105651,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Signatures not checked here"
+    "text": "Agreement signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105725,7 +105725,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -105772,7 +105772,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Not checked here: whether the other side's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -106322,7 +106322,7 @@
    },
    {
     "at": ".cv-rcpt-step__who",
-    "text": "The other side"
+    "text": "The seller"
    },
    {
     "at": ".cv-rcpt-step__title",
@@ -106330,7 +106330,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The other side's own sealed statement."
+    "text": "The seller's own sealed statement."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -106365,7 +106365,7 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3"
+    "text": " · the seller's book, entry 3"
    },
    {
     "at": ".cv-rcpt-record__pill data-record-words=here",
@@ -107267,7 +107267,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book, entry 3"
+    "text": "the seller's book, entry 3"
    },
    {
     "at": ".td-cov",
@@ -107677,7 +107677,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107731,11 +107731,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 3 records."
+    "text": "The seller's log was counted to 3 records."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-section__title",
@@ -109372,7 +109372,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109659,7 +109659,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -110093,7 +110093,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -110159,7 +110159,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -110276,7 +110276,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -110841,7 +110841,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -110856,7 +110856,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -110991,7 +110991,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111053,11 +111053,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -111065,15 +111065,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -111278,7 +111278,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -111712,7 +111712,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "The seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -111778,7 +111778,7 @@
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",
@@ -111895,7 +111895,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the seller's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -112460,7 +112460,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The other side's agreement "
+    "text": "The seller's agreement "
    },
    {
     "at": ".cv-mono",
@@ -112475,7 +112475,7 @@
    },
    {
     "at": "data-td-cell=place data-td-module=",
-    "text": "the other side's book"
+    "text": "the seller's book"
    },
    {
     "at": ".td-cov",
@@ -112610,7 +112610,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 488ed5a3… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -112672,11 +112672,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
+    "text": "The seller's log was counted to 1 record."
    },
    {
     "at": ".cv-muted",
-    "text": "The other side keeps its own record of this deal."
+    "text": "The seller keeps its own record of this deal."
    },
    {
     "at": ".cv-rcpt-halfback",
@@ -112684,15 +112684,15 @@
    },
    {
     "at": ".cv-rcpt-h",
-    "text": "The other side's agreement"
+    "text": "The seller's agreement"
    },
    {
     "at": ".cv-rcpt-panel cv-rcpt-halfcard",
-    "text": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it."
+    "text": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it."
    },
    {
     "at": ".cv-rcpt-half data-half=other",
-    "text": "The other side · "
+    "text": "The seller · "
    },
    {
     "at": ".cv-mono",

@@ -62,7 +62,7 @@ const text = (e: Element | null): string =>
 
 function saysNothingUnchecked(root: Element): void {
   const badge = text(root.querySelector('[data-badge-name="signed"]'));
-  expect(badge).toContain("Signatures not checked here");
+  expect(badge).toContain("Agreement signatures not checked here");
   expect(badge).not.toContain("Both sides signed");
   const closing = text(root.querySelector('[data-surface="closing"]'));
   expect(closing).not.toContain("agreement both sides signed");
@@ -90,4 +90,21 @@ describe("a check not run is not stated as fact", () => {
       "This copy holds an agreement that names both sides. Whether both signed it was not checked here.",
     );
   });
+});
+
+describe("a copy made for someone never calls its reader 'the holder' or 'the other side'", () => {
+  for (const f of [...FIXTURES, ...ARD_RUN]) {
+    it(f.name, async () => {
+      const root = await drawPage(f, "report");
+      const madeForSomeone = (root.textContent ?? "").includes(
+        "Copy made for the",
+      );
+      // The verification ladder's rung title is the record page's own, shared with every record.
+      const said = [...root.querySelectorAll('[data-src="pack"]')]
+        .map((e) => e.textContent ?? "")
+        .filter((t) => /\bholder|other side/iu.test(t));
+      expect(madeForSomeone ? said : []).toEqual([]);
+      root.parentElement?.remove();
+    }, 20_000);
+  }
 });

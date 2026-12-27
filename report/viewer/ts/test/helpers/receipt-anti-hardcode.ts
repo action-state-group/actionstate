@@ -442,7 +442,9 @@ export function check<I = Inputs>(
         (!(adapter?.foldCase ? key.toLowerCase() : key).endsWith(
           `.${adapter?.foldCase ? String(value).toLowerCase() : String(value)}`,
         ) &&
-          !key.endsWith(`.${String(value)}.report`))
+          !key.endsWith(`.${String(value)}.report`) &&
+          !key.endsWith(`.${String(value)}.report.buyer`) &&
+          !key.endsWith(`.${String(value)}.report.seller`))
       )
         fail(
           `token ${key} is not the value ${JSON.stringify(value)} at ${ref}`,
