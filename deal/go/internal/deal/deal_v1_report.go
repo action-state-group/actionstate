@@ -524,7 +524,13 @@ func runV1Report(c *cobra.Command) (err error) {
 				}
 				return err
 			}
-			if share != dealprofile.AudienceCounterparty {
+			switch share {
+			case dealprofile.AudienceCounterparty:
+			case dealprofile.AudienceAudit:
+				if err := v1GateAuditTracking(c, file, agreementRole(snap.Book.Agreement)); err != nil {
+					return err
+				}
+			default:
 				if err := v1GateTracking(c, file); err != nil {
 					return err
 				}
@@ -1497,6 +1503,9 @@ func runV1CopyPage(c *cobra.Command) error {
 	ctx := withPageKeys(c.Context(), selected.TrustedCOSEKeys)
 	audience, dealID, verified, err := v1CopyOf(ctx, bundle)
 	if err != nil {
+		return err
+	}
+	if err := v1GatePage(audience, bundle); err != nil {
 		return err
 	}
 	page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), nil, "", nil, false, false, nil, false, []string{v1CopyNote(bundle, audience)}, verified)
