@@ -1238,7 +1238,7 @@ A reader MUST refuse a `pack` (any of its three members), `rulebook_edition`, `r
 
 A row is `{"id", "verdict", "disclosed", "records"}`. `id` is the pack's row id. `verdict` is the holder's: `met`, `not_met`, `not_evaluable` or `does_not_apply`. `disclosed` is a boolean: whether the copy carries records that are evidence for the row. `records` is present exactly when `disclosed` is true: 1 to 64 record digests, each in the yes's `manifest`, none twice. A `not_met` row is the one rule 16 shows as "Missing". A row of the definition for this reason and side that the evaluator leaves out because its condition does not hold (the return details where no return was sent) is still listed, as `does_not_apply` with `disclosed` false.
 
-A yes record, the reader named by key, and a readiness member (the digests, checkpoint and pack are of the case-gather vectors' first deal; the reader's key, the time of the yes and `copy_digest` are placeholders, so this example does not pass rule 10). That deal's offer states its delivery as a time after payment, so no row of 13.1 for the cardholder is met and the copy carries only the agreement:
+A yes record, the reader named by key, and a readiness member (the digests, checkpoint and pack are of the case-gather vectors' first deal; the reader's key, the time of the yes and `copy_digest` are placeholders, so this example does not pass rule 10). That deal's offer states its delivery as a time after payment, so no row of 13.1 for the cardholder is met (three the file cannot evaluate, one is not met) and the copy carries only the agreement:
 
 ```json
 {"x-deal-v1": {"profile": "x-deal-v1", "canonicalization": "jcs", "deal_id": "deal-6a1f0c93b27d4e58", "record_type": "disclosure_yes", "at": "2026-11-01T13:00:00Z"},
@@ -1267,18 +1267,18 @@ The reader named by name only is `"reader": {"name": "Card issuer"}`; rule 7 the
  "reason": "13.1",
  "side": "cardholder",
  "rows": [
-  {"id": "r13_1_cardholder_item_not_received", "verdict": "not_met", "disclosed": false},
-  {"id": "r13_1_cardholder_expected_date_or_address", "verdict": "not_met", "disclosed": false},
-  {"id": "r13_1_cardholder_purchase_description", "verdict": "not_met", "disclosed": false},
+  {"id": "r13_1_cardholder_item_not_received", "verdict": "not_evaluable", "disclosed": false},
+  {"id": "r13_1_cardholder_expected_date_or_address", "verdict": "not_evaluable", "disclosed": false},
+  {"id": "r13_1_cardholder_purchase_description", "verdict": "not_evaluable", "disclosed": false},
   {"id": "r13_1_cardholder_attempt_to_resolve", "verdict": "not_met", "disclosed": false}
  ]
 }}
 ```
 
-The example lists all 4 rows the pack has for 13.1 and the cardholder. Had the offer stated a delivery date, the second row would be disclosed, and the offer's digest would also be in the `manifest`:
+The example lists all 4 rows the pack has for 13.1 and the cardholder. An offer that states a delivery date is a different record, with a different digest, and its agreement cites that digest and so differs too. In such a deal the second row is disclosed, and the offer's digest is also in the `manifest` (the digest here is a placeholder):
 
 ```json
-{"id": "r13_1_cardholder_expected_date_or_address", "verdict": "met", "disclosed": true, "records": ["b34a43c30da2c123b3aa4565417ba9b12532bf96c6208030eef9d2b23877c2f9"]}
+{"id": "r13_1_cardholder_expected_date_or_address", "verdict": "met", "disclosed": true, "records": ["3333333333333333333333333333333333333333333333333333333333333333"]}
 ```
 
 **Older programs.** An older bundle reader refuses the `dispute` audience and does not read the copy; no record a counterparty receives changes. The holder's own store is the other case: an older program reading a store that holds a `disclosure_yes` can treat it as an unreadable record and refuse later acts. So every Go, Python and Rust program that shares a store MUST read the type as disclosure-only and inert for authorization before any program writes it, and the readers of the copy ship before anything writes a copy.
