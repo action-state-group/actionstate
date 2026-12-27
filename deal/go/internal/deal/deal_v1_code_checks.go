@@ -48,11 +48,17 @@ type v1CodeCheck struct {
 	// NotRunReason, on a not_run only, says why when it is not that no check
 	// measures the rule: notRunOlderTool.
 	NotRunReason string `json:"not_run_reason,omitempty"`
+	// NotEvaluableReason, on a not_evaluable only, says that no check ran:
+	// notEvaluableUnchecked.
+	NotEvaluableReason string `json:"not_evaluable_reason,omitempty"`
 }
 
 const (
 	// notRunOlderTool: the check ran from a tool that sends no agent_effort.
 	notRunOlderTool = "older_tool"
+	// notEvaluableUnchecked: the deal took a purchase no everyday check ran
+	// for.
+	notEvaluableUnchecked = "purchase_not_checked"
 	// notesNotSent starts the reason the engine gives that rule then
 	// (capsule-engine's guard effortNotSent).
 	notesNotSent = "the tool sent no notes of what the agent did before this"
@@ -74,22 +80,33 @@ func codeAnswerWeight(answer, notRunReason string) int {
 // counted purchases are the classes the rule on recorded notes counts.
 var countedPurchases = []string{classMoneyPurchase, classBookingCreate}
 
-// purchases says whether the deal took a purchase at all, and whether it took
-// one that no check of that action preceded.
-func purchases(events []sealedEvent) (any, unchecked bool) {
-	if len(events) == 0 || events[0].Event.Open == nil {
-		return false, false
+// purchaseAct says whether an event of this deal is a purchase taken.
+func purchaseAct(events []sealedEvent, ev dealEvent) bool {
+	if len(events) == 0 || events[0].Event.Open == nil || ev.Kind != "act" || ev.Act == nil || ev.Act.Direction == "in" {
+		return false
 	}
-	dealType, role := events[0].Event.Open.Type, dealRole(events)
+	return slices.Contains(countedPurchases,
+		dealRoleActionClass(dealRole(events), events[0].Event.Open.Type, ev.Act.Action, ev.Act.Direction))
+}
+
+// everydayEvaluated says whether an event is a check the everyday rules ran.
+func everydayEvaluated(ev dealEvent) bool {
+	ck := ev.Check
+	return ev.Kind == "check" && ck != nil && ck.Rules != nil && ck.Rules.Status == "evaluated" &&
+		strings.HasPrefix(ck.Rules.RulesetID, everydayRuleset)
+}
+
+// purchases says whether the deal took a purchase at all, and whether it took
+// one that no everyday check of that action preceded.
+func purchases(events []sealedEvent) (any, unchecked bool) {
 	checked := map[string]bool{}
 	for _, se := range events {
 		switch ev := se.Event; {
-		case ev.Kind == "check" && ev.Check != nil:
+		case everydayEvaluated(ev):
 			checked[ev.Check.Action] = true // until the next action of that kind
-		case ev.Kind == "act" && ev.Act != nil && ev.Act.Direction != "in" &&
-			slices.Contains(countedPurchases, dealRoleActionClass(role, dealType, ev.Act.Action, ev.Act.Direction)):
+		case purchaseAct(events, ev):
 			any = true
-			unchecked = unchecked || ev.Act.AuthorizedBy == "" && !checked[ev.Act.Action]
+			unchecked = unchecked || !checked[ev.Act.Action]
 			delete(checked, ev.Act.Action)
 		}
 	}
@@ -177,9 +194,7 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 	approvals := checkApprovals(events)
 	var ran, ahead []sealedEvent
 	for _, se := range events {
-		ck := se.Event.Check
-		if se.Event.Kind != "check" || ck == nil || ck.Rules == nil || ck.Rules.Status != "evaluated" ||
-			!strings.HasPrefix(ck.Rules.RulesetID, everydayRuleset) {
+		if !everydayEvaluated(se.Event) {
 			continue
 		}
 		ran = append(ran, se)
@@ -188,6 +203,13 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 		}
 	}
 	if len(ran) == 0 {
+		// No ruleset to read, and still not the same as no purchase: the rule
+		// on recorded notes says that no check ran.
+		if bought, _ := purchases(events); bought {
+			n, _ := strconv.Atoi(everydayRuleID.FindStringSubmatch(effortRuleID)[1])
+			out.Rules = append(out.Rules, v1CodeCheck{Rule: n, RuleID: effortRuleID,
+				Answer: "not_evaluable", NotEvaluableReason: notEvaluableUnchecked})
+		}
 		return out
 	}
 	newest := ran[len(ran)-1]
@@ -256,6 +278,7 @@ func v1CodeChecksOf(events []sealedEvent, settled bool) v1CodeChecks {
 		switch bought, unchecked := purchases(events); {
 		case unchecked && c.Answer != "fail":
 			c.Answer, c.Verdict, c.NotRunReason = "not_evaluable", nil, ""
+			c.NotEvaluableReason = notEvaluableUnchecked
 		case !bought && settled && c.Answer == "not_run" && c.NotRunReason == "":
 			c.Answer = "not_applicable"
 		}

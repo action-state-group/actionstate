@@ -1944,6 +1944,24 @@ class CodeCheckAnswersFirst(CliRun):
                 claim = next(c for c in document["claims"] if c["requirement_ref"] == rule28)
                 self.assertEqual((claim["verdict"], claim["x-rationale"]), ("not_evaluable", reason))
 
+    def test_a_purchase_no_check_ran_for_says_so(self):
+        pack = full_pack()
+        rule28 = next(c["id"] for c in pack["clauses"] if c["rule_id"] == "28")
+        bundle = {**checked_bundle(True, r28="not_evaluable"), "root": CAPSULE_ID}
+        checks = bundle["extensions"][judge_bundle.CODE_CHECKS_EXTENSION]
+        checks["ruleset_id"] = None
+        checks["rules"][0]["not_evaluable_reason"] = "purchase_not_checked"
+        document, _ = judge_bundle.run_judged(pack, bundle, None, None, "m", GENERATED_AT,
+                                              backend=fixed_backend("met"))
+        RESULT_SCHEMA.validate(document)
+        claim = next(c for c in document["claims"] if c["requirement_ref"] == rule28)
+        self.assertEqual((claim["verdict"], claim["x-rationale"]),
+                         ("not_evaluable", judge_bundle.CODE_PURCHASE_NOT_CHECKED))
+        # Any other entry still needs the ruleset that answered it.
+        del checks["rules"][0]["not_evaluable_reason"]
+        with self.assertRaises(judge_bundle.BadInput):
+            judge_bundle.code_checks(bundle, "asg/everyday/")
+
     def test_an_open_deal_is_not_judged(self):
         sent, result = self._judged(checked_bundle(False, r2="pass", r8="not_evaluable"), "2,8")
         self.assertEqual(sent, "")

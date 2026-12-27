@@ -125,7 +125,44 @@ func actedOn(action string) sealedEvent {
 }
 
 func paidCheck() sealedEvent {
-	return sealedEvent{Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "pay", Verdict: "pass"}}}
+	se := ranRules("p", "pass", "d")
+	se.Event.Check.Action = "pay"
+	return se
+}
+
+func actedCheck(action string) sealedEvent {
+	return sealedEvent{Event: dealEvent{Kind: "act", Act: &dealAct{Action: action, Direction: "out"}}}
+}
+
+// A deal with a purchase and no everyday check lists the one rule, saying no
+// check ran; with no purchase it lists none.
+func TestAPurchaseWithNoCheckAtAll(t *testing.T) {
+	open := dealOpened("purchase")
+	assert.Empty(t, v1CodeChecksOf([]sealedEvent{open}, true).Rules)
+	got := v1CodeChecksOf([]sealedEvent{open, actedOn("pay")}, true)
+	assert.Nil(t, got.RulesetID)
+	assert.Equal(t, []v1CodeCheck{{Rule: 28, RuleID: effortRuleID, Answer: "not_evaluable",
+		NotEvaluableReason: notEvaluableUnchecked}}, got.Rules)
+}
+
+// A purchase is not satisfied by the notes of the one before it; an order and
+// its payment are one purchase.
+func TestNotesCountSinceThePurchaseBefore(t *testing.T) {
+	open := dealOpened("purchase")
+	notes := []sealedEvent{moved(moveSearched, ""), moved(moveOptions, ""), moved(moveRecommended, "desk lamp")}
+	at := func(action string, before ...sealedEvent) agentEffort {
+		check := checkedItem("c", "desk lamp")
+		check.Event.Snapshot.Action = action
+		return agentEffortOf("c", append(append([]sealedEvent{open}, before...), check))
+	}
+	all := agentEffort{true, true, true}
+	after := func(more ...sealedEvent) []sealedEvent { return append(append([]sealedEvent{}, notes...), more...) }
+	assert.Equal(t, all, at("pay", notes...))
+	assert.Equal(t, agentEffort{}, at("pay", after(actedCheck("pay"))...), "a second payment")
+	assert.Equal(t, agentEffort{}, at("commit", after(actedCheck("commit"))...), "a second order")
+	assert.Equal(t, agentEffort{}, at("commit", after(actedCheck("pay"))...), "an order after a payment")
+	assert.Equal(t, all, at("pay", after(actedCheck("commit"))...), "paying the order")
+	assert.Equal(t, all, at("pay", append([]sealedEvent{actedCheck("pay")}, notes...)...), "notes made since")
 }
 
 func TestCodeChecksReadThePurchases(t *testing.T) {
