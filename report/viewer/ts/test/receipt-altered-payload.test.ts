@@ -376,4 +376,19 @@ describe("where the verifier failed a test too (#3799)", () => {
     );
     expect(text).not.toContain("passed its checks");
   });
+
+  it("says both where the verdict alone is invalid", async () => {
+    const text = await draw(
+      (p, k) => {
+        p[k] = Buffer.from("{}").toString("base64url");
+      },
+      (model) => {
+        model.verdict = "INVALID";
+      },
+    );
+    expect(text).toContain(
+      "The verifier failed a test when this page was made.",
+    );
+    expect(text).not.toContain("passed its checks");
+  });
 });

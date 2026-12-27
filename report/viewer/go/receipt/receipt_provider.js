@@ -6491,9 +6491,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     else if (failed("graph_closure") || failed("per_record_membership")) causes.push("unclear");
     if (model.counterparty_half === "failed") causes.push("half");
     if (model.book_witnessed !== null && model.book_witnessed.status === "failed") causes.push("witness");
+    if (causes.length === 0 && model.verdict === "INVALID") causes.push("other");
     // Carried contents that are not what a step sealed (#3799): deal verify calls such a file invalid.
     if ((model.sealed_steps || []).some(function (s) { return s.altered; })) causes.push("altered");
-    if (causes.length === 0 && model.verdict === "INVALID") causes.push("other");
     return causes;
   }
   function dealVerdictBase(model) {
