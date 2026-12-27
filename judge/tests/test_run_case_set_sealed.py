@@ -59,7 +59,7 @@ class _Shelf(unittest.TestCase):
 
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="regrades-sealed-"))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.keep_until(shutil.rmtree, self.tmp, ignore_errors=True)
         (self.tmp / "home" / ".config").mkdir(parents=True)
         # The judge command is `python3 judge/judges/jev_judge.py`: this interpreter, which has jevals, first.
         self.env = dict(os.environ, HOME=str(self.tmp / "home"), XDG_CONFIG_HOME=str(self.tmp / "home" / ".config"),
@@ -85,6 +85,10 @@ class _Shelf(unittest.TestCase):
         for conv in json.loads((self.tmp / "tau2" / "plan.json").read_text())["conversations"]:
             self.sh(self.ctl, "book", "case", "publish", "--profile", "t", "--case", conv["book_id"],
                     "--request", f"tau2/requests/task-{conv['task_id']}.json")
+
+    def keep_until(self, *cleanup, **kwargs):
+        """When the shelf's folder is removed: with the test that made it."""
+        self.addCleanup(*cleanup, **kwargs)
 
     def sh(self, *argv):
         proc = subprocess.run(argv, capture_output=True, text=True, env=self.env, cwd=self.tmp, stdin=subprocess.DEVNULL)
@@ -312,6 +316,18 @@ INFORMATIONAL = "courtesy.courteous_tone"
 CASE_A, CASE_B, CASE_C = (f"tau2:airline:task-{n}:trial-0" for n in range(3))
 
 
+# What the shelf shared by the two classes below leaves, removed by tearDownModule: pytest, which the skills
+# checks run this module under, calls that and not unittest's addModuleCleanup.
+_AT_MODULE_END = []
+
+
+def tearDownModule():
+    for (cleanup, *args), kwargs in _AT_MODULE_END:
+        cleanup(*args, **kwargs)
+    _AT_MODULE_END.clear()
+    _InformationalPack._built = None
+
+
 class _InformationalPack(_Shelf):
     """capsule-viewer#1044 end to end: the fixture pack (vectors/skills/informational-pack) judged by its table
     judge over three conversations and reported through judge/report.sh (its case-shelf path, so through
@@ -319,10 +335,43 @@ class _InformationalPack(_Shelf):
     informational, 0.2.0 without it. Case A meets both must-have rules and not the informational one, case B
     misses a must-have rule, and case C has only the informational rule apply. The pack compiles under the
     airline-support-outcomes id in a temporary copy of the repository, with its contracts published there,
-    so the airline calendar declaration draws its calendar; nothing is written under this repository."""
+    so the airline calendar declaration draws its calendar; nothing is written under this repository.
+
+    The shelf and its reports are built once in a process for the two classes (actionstate#3604), which read the
+    same pages for different claims."""
     TASKS = "0,1,2"
+    _built = None
 
     def setUp(self):
+        pass  # runs() builds the shelf, once
+
+    def keep_until(self, *cleanup, **kwargs):
+        _AT_MODULE_END.append((cleanup, kwargs))
+
+    def runs(self):
+        """What each of three report.sh runs on one shelf left: 0.1.0, 0.1.0 again, then 0.2.0. Between the first
+        two the book gets the rows the code before capsule-viewer#1044 wrote for the first run's case set."""
+        if _InformationalPack._built is None:
+            self.build_shelf()
+            built = []
+            for version in ("0.1.0", "0.1.0", "0.2.0"):
+                log, work, page = self.report(version)
+                dom = self.page_text(page)
+                built.append({
+                    "version": version, "log": log, "dom": dom, "calendar": self.calendar(work),
+                    "claims": {c["id"]: c["verdict"]
+                               for c in json.loads((work / "result-sealed.json").read_text())["claims"]},
+                    "contract": hashlib.sha256(self.contract(version).read_bytes()).hexdigest(),
+                    "cited_by_a": self.cited_by(dom, work, CASE_A),
+                    # the address that opens case C, so its body is drawn; the middle run's is read by no test
+                    "case_c": None if len(built) == 1 else self.page_text(f"{page}#case-{CASE_C}"),
+                })
+                if len(built) == 1:
+                    self.seed_case_set_rows(work, version)
+            _InformationalPack._built = built
+        return _InformationalPack._built
+
+    def build_shelf(self):
         super().setUp()
         self.repo = self.tmp / "repo"
         for _d in ("compiler", "judge", "wording"):
@@ -346,31 +395,6 @@ class _InformationalPack(_Shelf):
     def contract(self, version):
         return self.repo / "compiler" / "contracts" / "airline-support-outcomes" / f"{version}.json"
 
-    def report(self, version):
-        """report.sh --seal over November 2025 at `version`: (run_case_set.py's run.json, its work folder, page)."""
-        page = self.tmp / f"page-{version}.html"
-        self.sh("bash", str(self.repo / "judge" / "report.sh"), "--spec", str(self.specs[version]), "--profile", "t",
-                "--date", "2025-11-03", "--period", "month", "--out", str(page), "--work", str(self.tmp / f"work-{version}"),
-                "--capsulectl", self.ctl, "--judge-cmd", f"{sys.executable} {FIXTURE / 'judge.py'}", "--seal")
-        run = (self.tmp / f"work-{version}" / "last-run").resolve() / "case-set"
-        return json.loads((run / "run.json").read_text()), run / "work", page
-
-    @staticmethod
-    def calendar(work):
-        """[(case, verdict)] of the case rows the sealed calendar dataset selects (the bundle's dataset
-        statement lists them by seq; each row's own record carries its statement)."""
-        bundle = json.loads((work / "bundle-wired.json").read_text())
-        inputs = [d.get("agent_input") or {} for d in bundle["disclosures"].values()]
-        dataset = next(i["statement"]["rows"] for i in inputs if isinstance(i.get("statement"), dict)
-                       and isinstance(i["statement"].get("rows"), list))
-        seqs = {r["seq"] for r in dataset if r["record_type"] == "case"}
-        return sorted((i["statement"]["case"], i["statement"]["verdict"]) for i in inputs
-                      if i.get("record_type") == "case" and i.get("seq") in seqs)
-
-
-@unittest.skipUnless(_book_capsulectl() and _has_jevals(),
-                     "set CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS (a capsulectl-book plugin), with jevals installed")
-class InformationalPackSealed(_InformationalPack):
     @staticmethod
     def disclosures(work):
         """{digest: agent_input} of the run's sealed bundle."""
@@ -408,34 +432,53 @@ class InformationalPackSealed(_InformationalPack):
                                  "--pack", tag, "--profile", "t")
             self.assertFalse(appended.get("already_recorded"), "the older rows are new rows in the book")
 
+    def report(self, version):
+        """report.sh --seal over November 2025 at `version`: (run_case_set.py's run.json, its work folder, page)."""
+        page = self.tmp / f"page-{version}.html"
+        self.sh("bash", str(self.repo / "judge" / "report.sh"), "--spec", str(self.specs[version]), "--profile", "t",
+                "--date", "2025-11-03", "--period", "month", "--out", str(page), "--work", str(self.tmp / f"work-{version}"),
+                "--capsulectl", self.ctl, "--judge-cmd", f"{sys.executable} {FIXTURE / 'judge.py'}", "--seal")
+        run = (self.tmp / f"work-{version}" / "last-run").resolve() / "case-set"
+        return json.loads((run / "run.json").read_text()), run / "work", page
+
+    @staticmethod
+    def calendar(work):
+        """[(case, verdict)] of the case rows the sealed calendar dataset selects (the bundle's dataset
+        statement lists them by seq; each row's own record carries its statement)."""
+        bundle = json.loads((work / "bundle-wired.json").read_text())
+        inputs = [d.get("agent_input") or {} for d in bundle["disclosures"].values()]
+        dataset = next(i["statement"]["rows"] for i in inputs if isinstance(i.get("statement"), dict)
+                       and isinstance(i["statement"].get("rows"), list))
+        seqs = {r["seq"] for r in dataset if r["record_type"] == "case"}
+        return sorted((i["statement"]["case"], i["statement"]["verdict"]) for i in inputs
+                      if i.get("record_type") == "case" and i.get("seq") in seqs)
+
+
+@unittest.skipUnless(_book_capsulectl() and _has_jevals(),
+                     "set CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS (a capsulectl-book plugin), with jevals installed")
+class InformationalPackSealed(_InformationalPack):
     def test_the_page_reads_the_published_contract_and_the_calendar_agrees_with_the_rollup(self):
-        texts, seeded = {}, False
+        texts = {}
         # 0.1.0 twice: between the runs the book gets the rows the code before #1044 wrote for this case set, so the
         # second run shows they, and the first run's own rows, never count a case twice. Then 0.2.0, without the rule.
-        for version in ("0.1.0", "0.1.0", "0.2.0"):
-            log, work, page = self.report(version)
-            digest = hashlib.sha256(self.contract(version).read_bytes()).hexdigest()
-            ref = f"airline-support-outcomes@{version}"
+        for run in self.runs():
+            version, log = run["version"], run["log"]
+            digest, ref = run["contract"], f"airline-support-outcomes@{version}"
             self.assertEqual(log["contract"], {"contract_ref": ref, "sha256": digest})
             build = log["report_build"]
             self.assertEqual((build["contract_ref"], build["contract_sha256"], build["verdict"]), (ref, digest, "VALID"),
                              "capsulectl read the contract the run checked")
             # Each case once, older rows left out, and the informational rule set aside as the rollup sets it.
-            self.assertEqual(self.calendar(work), [(CASE_A, "met"), (CASE_B, "not_met"), (CASE_C, "not_evaluable")], version)
-            claims = {c["id"]: c["verdict"] for c in json.loads((work / "result-sealed.json").read_text())["claims"]}
-            self.assertEqual(claims.get(f"{CASE_A}::{INFORMATIONAL}"), "not_met" if version == "0.1.0" else None)
-            dom = self.page_text(page)
-            text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", dom))
+            self.assertEqual(run["calendar"], [(CASE_A, "met"), (CASE_B, "not_met"), (CASE_C, "not_evaluable")], version)
+            self.assertEqual(run["claims"].get(f"{CASE_A}::{INFORMATIONAL}"), "not_met" if version == "0.1.0" else None)
+            text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", run["dom"]))
             # Case A's own line on the page: its informational rule shown with its verdict, at 0.1.0 only.
-            cited = self.cited_by(dom, work, CASE_A)
+            cited = run["cited_by_a"]
             if version == "0.1.0":
                 self.assertIn("Courteous tone · not met: 1", cited)
             else:
                 self.assertNotIn("Courteous tone", cited)
             texts[version] = text
-            if not seeded:
-                self.seed_case_set_rows(work, version)
-                seeded = True
         # The second 0.1.0 run seals a new case set (the first run's seal added its reports to the books), so the
         # older rows' set prefix keeps them out here; rows of one set with other verdicts get another tag through
         # their digest (RowsTag, judge/tests/test_calendar_rows.py).
@@ -463,7 +506,8 @@ class InformationalPageStepB(_InformationalPack):
     def case_card(self, dom, case):
         """`case`'s own conversation card, with the folds nested in it."""
         start = re.search(rf'<details[^>]*\sdata-case-card=""[^>]*\sdata-conversation="{re.escape(case)}"[^>]*>', dom)
-        self.assertIsNotNone(start, f"no conversation card for {case}")
+        cards = dom.count('data-case-card=""')
+        self.assertIsNotNone(start, f"no conversation card for {case}: {cards} cards in {len(dom)} characters")
         depth = 0
         for tag in re.compile(r"<(/?)details\b[^>]*>").finditer(dom, start.start()):
             depth += -1 if tag.group(1) else 1
@@ -478,10 +522,8 @@ class InformationalPageStepB(_InformationalPack):
         return _text(found.group(2)).strip()
 
     def test_a_case_with_only_informational_results_reads_as_such(self):
-        doms = {}
-        for version in ("0.1.0", "0.2.0"):
-            _, _, page = self.report(version)
-            doms[version] = self.page_text(f"{page}#case-{CASE_C}")  # the address that opens case C, so its body is drawn
+        first, _, last = self.runs()
+        doms = {"0.1.0": first["case_c"], "0.2.0": last["case_c"]}
         card, text = self.case_card(doms["0.1.0"], CASE_C), _text(doms["0.1.0"])
         self.assertIn('data-status="none-counted"', card)
         self.assertEqual(self.line(card, 'data-pill="none-counted"'), "only informational rules applied")
