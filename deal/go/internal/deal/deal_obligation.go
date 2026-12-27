@@ -559,7 +559,7 @@ func dealDeadlinesCommand() *cobra.Command {
 }
 
 // v1Deadlines is an x-deal-v1 deal's dates as of now, from the events the
-// store holds, writing nothing (#1028). A date on a deal that is closed,
+// store holds, sealing and appending nothing (#1028). A date on a deal that is closed,
 // cancelled or declined is not open: --all shows it, marked. An x-deal-v1 deal
 // has no close: it is closed once its report, computed now as `deal list`
 // computes it, says settled.
