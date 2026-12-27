@@ -26,15 +26,19 @@ function judgeName(model: string): string {
 }
 
 /** `, Nov 3, 2025` for a sealed `day:2025-11-03`; nothing where the report states no day. */
-function onDay(period: string): string {
+export function onDay(period: string): string {
   const day = /^day:(\d{4}-\d{2}-\d{2})$/.exec(period)?.[1];
   if (day === undefined) return "";
+  // A day no calendar has (2025-02-30) is not said, rather than moved to another.
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || !date.toISOString().startsWith(day))
+    return "";
   return `, ${new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(new Date(`${day}T00:00:00Z`))}`;
+  }).format(date)}`;
 }
 
 /**
@@ -60,6 +64,14 @@ export function otherJudgmentSentences(claim: ResultClaim): {
   const found = otherJudgmentsOf(claim);
   if (found === undefined) return { differing: [], agreeing: [] };
   const { judge, others } = found;
+  const each = (o: OtherJudgment): string =>
+    `A judgment in these records says ${said(o.verdict)}: ${judgeName(o.judge)}${onDay(o.period)}.`;
+  // A computed result was decided by no judge, so no sentence names one for it.
+  if (claim.tier === "recomputed")
+    return {
+      differing: others.filter((o) => differs(claim, o)).map(each),
+      agreeing: others.filter((o) => !differs(claim, o)).map(each),
+    };
   if (judge === null) {
     // Judgments are counted, not judges: one judge may have made two.
     if (others.every((o) => !differs(claim, o)))
@@ -70,13 +82,7 @@ export function otherJudgmentSentences(claim: ResultClaim): {
         ],
       };
     return {
-      differing: [
-        ...others.map(
-          (o) =>
-            `A judgment in these records says ${said(o.verdict)}: ${judgeName(o.judge)}${onDay(o.period)}.`,
-        ),
-        UNSAID,
-      ],
+      differing: [...others.map(each), UNSAID],
       agreeing: [],
     };
   }
@@ -119,7 +125,8 @@ export function caseJudgmentLines(claim: ResultClaim): HTMLElement[] {
 
 /**
  * The results with a differing judgment, and the line under the counts; undefined when there is none. A result
- * that does not say which judgment it rests on is not among them: the line says which judge it was counted by.
+ * that was computed, or does not say which judgment it rests on, is not among them: the line says which judge
+ * it was counted by.
  */
 export function differingJudgmentCount(claims: readonly ResultClaim[]):
   | {
@@ -129,6 +136,7 @@ export function differingJudgmentCount(claims: readonly ResultClaim[]):
   | undefined {
   const held = claims.filter(
     (claim) =>
+      claim.tier !== "recomputed" &&
       otherJudgmentsOf(claim)?.judge !== null &&
       otherJudgmentSentences(claim).differing.length > 0,
   );

@@ -21,6 +21,7 @@ import {
   caseJudgmentLines,
   differingJudgmentCount,
   differingJudgmentLines,
+  onDay,
   otherJudgmentSentences,
 } from "../src/case-other-judgments.js";
 
@@ -145,8 +146,14 @@ describe("a second judgment sealed in a case", () => {
     const unsaid = (await withNestedCases(root, bundle)).claims.filter(
       (c) => otherJudgmentsOf(c) !== undefined,
     );
-    const of = (rule: string) =>
-      otherJudgmentSentences(unsaid.find((c) => c.requirementRef === rule)!);
+    const held = (rule: string) =>
+      unsaid.find((c) => c.requirementRef === rule)!;
+    const of = (rule: string) => otherJudgmentSentences(held(rule));
+    // None is picked: no report's evidence is added to either result.
+    for (const s of sealed) {
+      const before = root.claims.find((c) => c.id === held(s.rule).id)!;
+      expect(held(s.rule).evidence).toEqual(before.evidence);
+    }
     expect(of(agreeing[0]!.rule).agreeing).toEqual([
       expect.stringMatching(
         /^Two judgments in these records give this result: Mock judge .+ and Mock judge .+\. The report does not say which one it rests on\.$/,
@@ -157,6 +164,40 @@ describe("a second judgment sealed in a case", () => {
     expect(lines[2]).toBe("The report does not say which one it rests on.");
     expect(lines.slice(0, 2).join(" ")).not.toContain("The count uses");
     expect(differingJudgmentCount(unsaid)).toBeUndefined();
+  });
+
+  it("names no judge for a computed result, and does not count it", async () => {
+    const bundle = read("case-set.json") as Obj;
+    const context = await buildVerifiedBundleContext(bundle);
+    const root = await buildResultRoot(context);
+    // The same results, stated as computed: the sealed judgments stay judgments.
+    const stated = {
+      ...root,
+      claims: root.claims.map((c) => ({ ...c, tier: "recomputed" as const })),
+    };
+    const out = await withNestedCases(
+      stated,
+      bundle,
+      undefined,
+      resultDocument(context, root),
+    );
+    const found = out.claims.find(
+      (c) =>
+        c.requirementRef === differing[0]!.rule &&
+        otherJudgmentsOf(c) !== undefined,
+    )!;
+    const { differing: beside, agreeing: onCase } =
+      otherJudgmentSentences(found);
+    expect([...beside, ...onCase]).toHaveLength(2);
+    for (const line of [...beside, ...onCase])
+      expect(line).toMatch(/^A judgment in these records says /);
+    expect(differingJudgmentCount(out.claims)).toBeUndefined();
+  });
+
+  it("says no day a calendar does not have", () => {
+    expect(onDay("day:2025-11-03")).toBe(", Nov 3, 2025");
+    for (const period of ["day:2025-13-01", "day:2025-02-30", "week:45", ""])
+      expect(onDay(period)).toBe("");
   });
 
   it("lists each of several other judgments", () => {

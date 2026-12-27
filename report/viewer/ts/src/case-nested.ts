@@ -656,9 +656,12 @@ export async function withNestedCases(
       claim.tier !== "recomputed" &&
       every.others.length > 1 &&
       (matches.length > 1 || pins.get(claim.id) === undefined);
-    if (nested === undefined || matches.length !== 1) {
+    // A computed result rests on no judgment: each one sealed for its rule is another.
+    const computed = claim.tier === "recomputed" && every.others.length > 0;
+    // An unsaid one is linked to no report, so no judgment's evidence or reason is lent to it.
+    if (nested === undefined || unsaid || matches.length !== 1) {
       if (matches.length > 1) ambiguousClaims.add(claim);
-      if (unsaid) othersByClaim.set(claim, every);
+      if (unsaid || computed) othersByClaim.set(claim, every);
       claims.push(claim);
       continue;
     }
@@ -705,7 +708,9 @@ export async function withNestedCases(
       ],
     };
     derived.set(next, claim.evidence);
-    const judged = unsaid ? every : otherJudgments(forRule, matches[0]!, claim);
+    const judged = computed
+      ? every
+      : otherJudgments(forRule, matches[0]!, claim);
     if (judged.others.length > 0) othersByClaim.set(next, judged);
     if (contradicts(report, claim)) strippedPages.add(reportPage);
     citing.push([next, reportPage]);
