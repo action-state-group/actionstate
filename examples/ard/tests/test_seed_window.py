@@ -171,7 +171,7 @@ def test_a_slow_machine_finishes_in_the_second_window_with_new_stores(tmp_path, 
     monkeypatch.setattr(seed, "sample_deal", slow_once)
     said: list[str] = []
     seed.seed(tmp_path, say=said.append)
-    assert stalled and any("making them again, with 120 s" in line for line in said), said
+    assert stalled and any("making them again, allowing 120 s" in line for line in said), said
     ps = seed.parties(tmp_path)
     try:
         for name in sellers:

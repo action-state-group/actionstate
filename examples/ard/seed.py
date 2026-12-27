@@ -173,7 +173,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         if not (ran_out and fresh and attempt < WINDOWS):
             raise SystemExit("seed stopped: " + "; ".join(errors) + "\nStart over with the RUNBOOK's step 3, then step 4:\n  "
                              + RESET_COMMAND + "\n  " + seed_command(os.environ.get("ARD_RAIL", "ucp")))
-        say(f"the sample deals did not finish within {window_s} s on this machine: making them again, with "
+        say(f"the sample deals did not finish within {window_s} s on this machine: making them again, allowing "
             f"{2 * window_s} s")
         for p in ps.values():
             p.close()
