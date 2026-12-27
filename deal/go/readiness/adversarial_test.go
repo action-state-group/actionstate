@@ -106,6 +106,7 @@ func TestNoContactAndAnUnknownRailSayWhatIsShort(t *testing.T) {
 		if row.ID == "r13_3_cardholder_attempt_to_resolve" {
 			assert.Equal(t, NotMet, row.Verdict)
 			assert.Contains(t, row.Say, "no contact used is recorded")
+			assert.Contains(t, row.Say, "accepts it", "the answer is still shown")
 			assert.Equal(t, contactGet, row.Get)
 		}
 	}

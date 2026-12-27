@@ -273,11 +273,13 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		}
 		say = join(say, note)
 		get := row.Get
+		asSaid := ""
 		noContact := false
 		if row.Check == checkAttempt && verdict == Met && !f.Contact && slices.Contains(contactReasons, reason) {
 			// A payment made from that day can only be disputed after it.
 			if !f.PaidAt.Before(contactFrom) {
 				verdict, say, noContact = NotMet, join(say, "no contact used is recorded, and the bank asks it for this payment"), true
+				asSaid = say
 			} else {
 				say = join(say, "the bank will need the contact used for a dispute from 23 October 2027")
 			}
@@ -296,7 +298,7 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		}
 		if noContact {
 			// What is short is the contact, whatever else the file holds.
-			say, get = join(note, "no contact used is recorded, and the bank asks it for this payment"), contactGet
+			say, get = asSaid, contactGet
 		}
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer,
 			Named: verdict == Met && named}
