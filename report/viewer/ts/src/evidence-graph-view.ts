@@ -8508,7 +8508,8 @@ function styleInventory(root: HTMLElement): StyleInventory {
 /** What the late guard needs of the page: whether a module's stylesheets change the held parts, and a way to drop them. */
 interface LateGuard {
   /** True when the held parts look different with the module's stylesheets on than off, in the page as it now is. */
-  violated(): boolean;
+  /** `release` gives the page back its scrollbar's width, once both sides of the comparison are measured. */
+  violated(release: () => void): boolean;
   /** Takes the module's stylesheets out of the page. */
   drop(): void;
 }
@@ -8545,6 +8546,7 @@ async function renderVerifiedContext(
     undefined,
     false,
   );
+  const release = holdGutter(root, options);
   try {
     const late = await drawVerifiedContext(
       checkedContext,
@@ -8556,7 +8558,7 @@ async function renderVerifiedContext(
     // The last synchronous core write is done: a module stylesheet keyed to any state the core wrote after the frame was
     // last checked (counts, the status line's fold, an opened record, a relabelled row) is caught here (#2450). The page
     // is refused as the frame check refuses it: drawn again with no module, the core's words and checks below.
-    if (late?.violated() === true) {
+    if (late?.violated(release) === true) {
       late.drop();
       await drawVerifiedContext(checkedContext, root, options, guestRun, true);
       relabelBuilt(root);
@@ -8564,7 +8566,37 @@ async function renderVerifiedContext(
   } catch (error) {
     restoreMark();
     throw error;
+  } finally {
+    release();
   }
+}
+
+/**
+ * Reserves the page's scrollbar until the returned call. The banner is compared before and after a module renders: a
+ * module's content that makes the page scroll would otherwise narrow it by a classic scrollbar, move what an auto margin
+ * places and read as the module altering it (actionstate#3785). A constructed sheet, so the page gains no element or
+ * attribute; none under jsdom, which lays nothing out. A page that embeds the report, or a receipt opened inside one,
+ * keeps its scrollbar as it is.
+ */
+function holdGutter(
+  root: HTMLElement,
+  options: RenderEvidenceGraphOptions,
+): () => void {
+  const doc = root.ownerDocument;
+  const view = doc.defaultView;
+  if (
+    options.format === "embedded" ||
+    root.closest(`[${RECEIPT_CARRIER_ATTRIBUTE}="report"]`) !== null ||
+    view === null ||
+    view.navigator.userAgent.includes("jsdom")
+  )
+    return () => {};
+  const sheet = new view.CSSStyleSheet();
+  sheet.replaceSync(":root{scrollbar-gutter:stable!important}");
+  doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+  return () => {
+    doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet);
+  };
 }
 
 async function drawVerifiedContext(
@@ -10270,10 +10302,33 @@ async function drawVerifiedContext(
     }
   };
   return {
-    violated(): boolean {
-      const on = looks(held, root.classList.contains("cv-shell-chrome"));
-      const bare = lookWithout(candidates);
-      if (sameLateLook(on, bare)) return false;
+    violated(release: () => void): boolean {
+      const chrome = root.classList.contains("cv-shell-chrome");
+      // The page's width as laid out now: a scrollbar, reserved or shown, takes from it.
+      const width = (): number =>
+        root.ownerDocument.documentElement.clientWidth;
+      let bare = lookWithout(candidates);
+      if (sameLateLook(looks(held, chrome), bare)) {
+        // Then as the reader sees it, nothing reserved: the two are compared again in full, unless the page is narrower
+        // with the module's styles than without. Then the module's content makes the page scroll, and what the reader
+        // sees is the layout compared above.
+        release();
+        const shown = width();
+        const look = looks(held, chrome);
+        const sheets = candidates.flatMap((c) => c.sheet() ?? []);
+        const was = sheets.map((sheet) => sheet.disabled);
+        for (const sheet of sheets) sheet.disabled = true;
+        let widerBare: boolean;
+        try {
+          widerBare = width() > shown;
+          bare = looks(held, chrome);
+        } finally {
+          sheets.forEach((sheet, i) => {
+            sheet.disabled = was[i]!;
+          });
+        }
+        if (widerBare || sameLateLook(look, bare)) return false;
+      }
       // The smallest set whose removal gives the page its look without any of the module's sheets: from all of them, put
       // each back that the frame does not need removed. Two sheets that each hide the report stay, one that only recolours
       // the module's own content goes back, and a style another script added while the module ran goes back too.

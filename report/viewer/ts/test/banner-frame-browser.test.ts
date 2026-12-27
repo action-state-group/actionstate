@@ -146,6 +146,7 @@ for (const setting of SETTINGS)
           hostScript,
           chrome,
           transient,
+          embeds,
         }: {
           csp?: string;
           markerStyle?: string;
@@ -153,6 +154,7 @@ for (const setting of SETTINGS)
           hostScript?: string;
           chrome?: boolean;
           transient?: boolean;
+          embeds?: "format" | "receipt";
         } = {},
       ): Promise<boolean> {
         // A fresh document each time: setContent reuses the document, and a
@@ -182,6 +184,7 @@ for (const setting of SETTINGS)
             late,
             chrome,
             transient,
+            embeds,
           }) => {
             const { renderEvidenceGraph, PresentationRegistry } = (
               globalThis as unknown as {
@@ -262,10 +265,15 @@ for (const setting of SETTINGS)
             const root = document.createElement("main");
             root.id = "app";
             document.getElementById("host")!.append(root);
-            await renderEvidenceGraph(bundle, root, undefined, { registry });
+            if (embeds === "receipt")
+              root.setAttribute("data-receipt-carrier", "report");
+            await renderEvidenceGraph(bundle, root, undefined, {
+              registry,
+              ...(embeds === "format" ? { format: "embedded" } : {}),
+            });
             return root.querySelector("[data-test-module]") !== null;
           },
-          { bundle, css, scroll, markerStyle, late, chrome, transient },
+          { bundle, css, scroll, markerStyle, late, chrome, transient, embeds },
         );
         if (
           late !== undefined &&
@@ -298,6 +306,88 @@ for (const setting of SETTINGS)
       // such a pseudo's properties as "" after a relayout at some widths,
       // which once refused the EU case-set page at 393 px (capsule-viewer#976).
       // One with content is still compared (the content cases below).
+      it.each(["format", "receipt"] as const)(
+        "one on a page that embeds the report leaves its scrollbar alone (%s)",
+        async (embeds) => {
+          await kept("", "", undefined, { embeds });
+          expect(
+            await page.evaluate(() => document.adoptedStyleSheets.length),
+          ).toBe(0);
+        },
+      );
+
+      it("one that hides the banner only once the scrollbar is given back is discarded", async () => {
+        // Just under the host's width with no scrollbar, in the page's own px.
+        const zoom = Number(/zoom:([\d.]+)/.exec(setting.css)?.[1] ?? 1);
+        const hide =
+          `@container (min-width:${1280 / zoom - 5}px)` +
+          "{[data-verify]{visibility:hidden}}";
+        expect(await kept(hide, "#host{container-type:inline-size}")).toBe(
+          false,
+        );
+      });
+
+      it("one on a host whose padding follows the window's width keeps a short page", async () => {
+        expect(
+          await kept(
+            "[data-test-module]{color:red}",
+            "#app{padding-inline:5%}",
+          ),
+        ).toBe(true);
+      });
+
+      it("one whose styles stop a long page scrolling and hide the banner there is discarded", async () => {
+        const zoom = Number(/zoom:([\d.]+)/.exec(setting.css)?.[1] ?? 1);
+        expect(
+          await kept(
+            "body #host::after{height:0}" +
+              `@container (min-width:${1280 / zoom - 5}px)` +
+              "{[data-verify]{visibility:hidden}}",
+            "#host{container-type:inline-size}" +
+              "#host::after{content:'';display:block;height:3000px}",
+          ),
+        ).toBe(false);
+      });
+
+      // A reader's window where the banner's text wraps: a scrollbar the
+      // module's content brings in would wrap it again (actionstate#3785).
+      it.each([
+        [390, 844],
+        [756, 469],
+        [800, 600],
+        [1280, 720],
+      ])(
+        "one that makes a %ix%i page start to scroll renders, and one that also restyles the banner does not",
+        async (width, height) => {
+          await page.setViewportSize({ width, height });
+          try {
+            // The banner spans the window and its bar pushes a link to the
+            // far side with an auto margin, as a rule report's chrome does:
+            // any width the page loses changes that margin.
+            const full = "#app{max-width:none}";
+            const host =
+              "[data-verify]{display:block;margin-left:auto;width:8em}";
+            const tall = "[data-test-module]{height:3000px}";
+            expect(await kept(tall, full + host)).toBe(true);
+            expect(
+              await kept(
+                `${tall}[data-verify]{visibility:hidden}`,
+                full + host,
+              ),
+            ).toBe(false);
+            // Given back after the last check.
+            expect(
+              await page.evaluate(() => [
+                document.documentElement.getAttribute("style"),
+                document.adoptedStyleSheets.length,
+              ]),
+            ).toEqual([null, 0]);
+          } finally {
+            await page.setViewportSize({ width: 1280, height: 720 });
+          }
+        },
+      );
+
       it("one that styles a ::before or ::after that has no content renders", async () => {
         expect(
           await kept(
