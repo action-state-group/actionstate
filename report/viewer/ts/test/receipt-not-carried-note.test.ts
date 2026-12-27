@@ -47,6 +47,21 @@ describe("the billed and agreed figures (#3783)", () => {
     expect(text).not.toContain("keeps the unused");
   });
 
+  it("says it for a bill of nothing", async () => {
+    const text = await draw("mesh-billed", "deal-receipt-final-amount-zero");
+    expect(text).toContain("Billed 0 sat of the 1 sat agreed.");
+  });
+
+  it.each([
+    "deal-receipt-final-amount", // billed more than agreed
+    "deal-receipt-billed-usage", // no final accounting
+    "deal-receipt-final-other-terms", // an accounting that cannot be read
+  ])("says neither line on %s", async (name) => {
+    const text = await draw("mesh-billed", name);
+    expect(text).not.toContain("does not say how much was paid");
+    expect(text).not.toContain("not refundable");
+  });
+
   it("says not refundable only where a carried term says so", async () => {
     const WHY = "The terms mark this payment as not refundable.";
     const bundle = read(

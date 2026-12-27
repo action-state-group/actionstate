@@ -2066,7 +2066,7 @@
     // A term of the agreement, read only from its record where this receipt carries it and the disclosure was checked (#3783).
     var terms = model.mesh_payment ? steps.find(function (s) { return s.section === "authorized"; }) : undefined;
     if (terms !== undefined && terms.disclosure === "disclosed" && get(map(get(map(get(reader.payload(terms.capsule_id), "body")), "recourse")), "refundable") === false) {
-      Object.defineProperty(model, "not_refundable", { value: inRecord(terms.capsule_id, "/agent_input/body/recourse/refundable") });
+      Object.defineProperty(model, "not_refundable", { value: true });
     }
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
@@ -4791,9 +4791,9 @@
     if (h.amount !== "not_present") cards.push({ label: w("l0.amount"), value: this.part(h.amount, null, h.part_steps && h.part_steps.amount) });
     // A mesh payment's close carries no amount (#2909): the card says the invoiced amount the deal was agreed at, a
     // signed term, never a figure read from prose.
-    var agreed = model.mesh_payment && h.amount === "not_present" ? model.steps.find(function (s) { return s.section === "authorized"; }) : undefined;
+    var agreed = model.mesh_payment ? model.steps.find(function (s) { return s.section === "authorized"; }) : undefined;
     var price = agreed === undefined ? "not_present" : partOf(agreed, "price");
-    if (typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
+    if (h.amount === "not_present" && typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
     if (model.accounted !== undefined || model.mesh_payment) cards.push(this.accountedCard(model.accounted));
     // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
@@ -4808,7 +4808,7 @@
     if (!model.mesh_payment || accounted === undefined || accounted.state !== "stated" || typeof price !== "object" || price === null || price.msat === undefined) return [];
     if (BigInt(accounted.amount_msat) >= BigInt(price.msat)) return [];
     var notes = [this.p(w("l0.rest", { billed: VS(accounted.text, accounted.source), agreed: VS(price.value, price.src) }), { "data-rest": "" })];
-    if (model.not_refundable !== undefined) notes.push(this.p(VS(w("l0.rest.not_refundable"), model.not_refundable), { "data-not-refundable": "" }));
+    if (model.not_refundable !== undefined) notes.push(this.p(w("l0.rest.not_refundable"), { "data-not-refundable": "" }));
     return notes;
   };
   // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,

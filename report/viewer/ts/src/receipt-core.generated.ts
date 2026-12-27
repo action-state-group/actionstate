@@ -2123,7 +2123,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // A term of the agreement, read only from its record where this receipt carries it and the disclosure was checked (#3783).
     var terms = model.mesh_payment ? steps.find(function (s) { return s.section === "authorized"; }) : undefined;
     if (terms !== undefined && terms.disclosure === "disclosed" && get(map(get(map(get(reader.payload(terms.capsule_id), "body")), "recourse")), "refundable") === false) {
-      Object.defineProperty(model, "not_refundable", { value: inRecord(terms.capsule_id, "/agent_input/body/recourse/refundable") });
+      Object.defineProperty(model, "not_refundable", { value: true });
     }
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
@@ -4848,9 +4848,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (h.amount !== "not_present") cards.push({ label: w("l0.amount"), value: this.part(h.amount, null, h.part_steps && h.part_steps.amount) });
     // A mesh payment's close carries no amount (#2909): the card says the invoiced amount the deal was agreed at, a
     // signed term, never a figure read from prose.
-    var agreed = model.mesh_payment && h.amount === "not_present" ? model.steps.find(function (s) { return s.section === "authorized"; }) : undefined;
+    var agreed = model.mesh_payment ? model.steps.find(function (s) { return s.section === "authorized"; }) : undefined;
     var price = agreed === undefined ? "not_present" : partOf(agreed, "price");
-    if (typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
+    if (h.amount === "not_present" && typeof price === "object" && price !== null) cards.push({ label: w("l0.amount.agreed"), value: this.part(price, null, agreed.capsule_id) });
     if (model.mesh_payment) cards.push(this.billedCard(model.billed));
     if (model.accounted !== undefined || model.mesh_payment) cards.push(this.accountedCard(model.accounted));
     // The close record's own time folds into the state (#2909, Sherlock): "Closed Dec 17, 2026, 18:34 UTC". No date row.
@@ -4865,7 +4865,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (!model.mesh_payment || accounted === undefined || accounted.state !== "stated" || typeof price !== "object" || price === null || price.msat === undefined) return [];
     if (BigInt(accounted.amount_msat) >= BigInt(price.msat)) return [];
     var notes = [this.p(w("l0.rest", { billed: VS(accounted.text, accounted.source), agreed: VS(price.value, price.src) }), { "data-rest": "" })];
-    if (model.not_refundable !== undefined) notes.push(this.p(VS(w("l0.rest.not_refundable"), model.not_refundable), { "data-not-refundable": "" }));
+    if (model.not_refundable !== undefined) notes.push(this.p(w("l0.rest.not_refundable"), { "data-not-refundable": "" }));
     return notes;
   };
   // The line that says a copy is shared and what it leaves out: on the first screen of an x-deal-v1 receipt (#551,
@@ -9909,7 +9909,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "655eec08bb13baee55dc7fb4b5e73692c0bfc79fdce866fc3af78c6d3961a035",
+      "script_sha256": "99bd66ad4193ce3d501c369d42a9e2c744cdd4f33b85258bea2d5dbbfa674c69",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9956,7 +9956,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c5aadd26d001b7cec3dc273b10221ba97872c525449007580a526f6c78b57ff3",
+      "script_sha256": "c04b43538117c71ce265146b669dfea296bdb7829318eaa965cc4a7a5945fffb",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10002,7 +10002,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "da083690fe55bdaba793b62c8ff7ae375d77a2ad36655b27df6afe3c0828e1f9",
+      "script_sha256": "fdd93e31b6ef88844d43675b6971dc3f2f3af46851aa2a58f026eb497fbde694",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10050,7 +10050,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ac763f95a9455f4d5a6dce77e8ea6b552124af3d211154b8050a4f7981ec0fab",
+      "script_sha256": "08ff7ba430f77cbf5f8b49476b778453e51a339c221bf0cd87acf9f2222a269f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10092,7 +10092,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ab4c466ff7219410d890de0489cc062cef6d7aa4f72daad47f88c3ad5f2950ab",
+      "script_sha256": "25a4746d40a2308c296e6ce0efbb1abfe51f73d11f50c505fdef053fc65b924c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
