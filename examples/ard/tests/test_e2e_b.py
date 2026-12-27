@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 import _ports
-from test_e2e import E2E_MAKE_S, _local_witness, pytestmark  # noqa: F401  (the same witness and the same skip)
+from test_e2e import _local_witness, pytestmark  # noqa: F401  (the same witness and the same skip)
 
 
 # -- scenario B (evidencebook#1818): Tallbrook, Sparrow Refurb and Becket, through the windows' own tools ------------------
@@ -96,7 +96,6 @@ def test_scenario_b_story(tmp_path_factory):
         mp.setattr(ds, "dialog_answer", dialog)
         mp.setattr(ds, "_window_running", lambda e: True)  # the sellers run in this process, not in windows
         mp.setattr(ds, "WATCH_S", 5)
-        mp.setattr(seed, "MAKE_S", E2E_MAKE_S)
         seed.seed(home, say=lambda *_: None)
         st = stage.Stage(home)
         agents = {n: flow.SellerAgent(home, n) for n in SELLERS}

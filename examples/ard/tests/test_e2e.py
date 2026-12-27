@@ -43,6 +43,7 @@ def _local_witness(mp: pytest.MonkeyPatch) -> None:
     hosted leg (nightly and by hand, ``ARD_E2E_WITNESS=hosted``), keep the hosted witness. Its name on the screens
     stays the hosted one's, which the page checks below read."""
     import party as pt
+    import seed
 
     try:
         local = _e2ewitness.choose(os.environ)
@@ -53,6 +54,7 @@ def _local_witness(mp: pytest.MonkeyPatch) -> None:
     url, key = local
     mp.setattr(pt, "WITNESS_URL", url)
     mp.setattr(pt, "WITNESS_KEY", key)
+    mp.setattr(seed, "MAKE_S", E2E_MAKE_S)
 
 
 
@@ -86,7 +88,6 @@ def world(tmp_path_factory):
         home = tmp_path_factory.mktemp("ard-e2e")
         # The pages a deal writes (pages.path, the receipt page) go to this home, not to ARD_HOME's (#324).
         mp.setenv("ARD_HOME", str(home))
-        mp.setattr(seed, "MAKE_S", E2E_MAKE_S)
         seed.seed(home, say=lambda *_: None)
         st = stage.Stage(home)
         agents = {n: flow.SellerAgent(home, n) for n in SELLERS}
@@ -107,7 +108,8 @@ def world(tmp_path_factory):
 #: waits (flow.CARD_STAMP_WAIT_S); the seller's loop publishes the stamped card once the witness has taken it (#350).
 CARD_STAMPED_WAIT_S = 120
 
-#: The window the end-to-end runs give a seeded home's sample deals, in place of ``seed.MAKE_S`` (120): a card counts
+#: The window a run on the local witness gives a seeded home's sample deals, in place of ``seed.MAKE_S`` (120, which a
+#: run on the hosted witness keeps: one stamp there can take over a minute): a card counts
 #: them only from the minute after it ends, so the run waits it out. Both sellers' deals take about 30 s to make and
 #: stamp; a seed that does not fit fails by name (actionstate#3690).
 E2E_MAKE_S = 75
