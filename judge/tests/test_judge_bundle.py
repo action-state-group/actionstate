@@ -256,7 +256,7 @@ class PackSource(unittest.TestCase):
     def test_compiles_to_thirteen_judged_clauses(self):
         pack = compiled_pack()
         self.assertEqual(len(pack["clauses"]), 13)
-        self.assertEqual(sorted(int(c["rule_id"]) for c in full_pack()["clauses"]), list(range(1, 28)))
+        self.assertEqual(sorted(int(c["rule_id"]) for c in full_pack()["clauses"]), list(range(1, 29)))
         self.assertTrue(all(c.get("measurability") == "measured" for c in pack["clauses"]))
 
     def test_rule_half_rows_are_exactly_2_11_12_27(self):
@@ -1769,13 +1769,13 @@ class CodeCheckAnswersFirst(CliRun):
         del bundle["root"]
         document, _ = judge_bundle.run_judged(full_pack(), bundle, None, None, "m", GENERATED_AT,
                                               backend=fixed_backend("met"))
-        self.assertEqual(len(document["claims"]), 27)
+        self.assertEqual(len(document["claims"]), 28)
         self.assertTrue(all(c["evidence"] for c in document["claims"]))
 
     def test_every_rule_gets_one_claim_and_a_code_only_rule_reaches_no_model(self):
         pack = full_pack()
         code_only = {c["id"]: int(c["rule_id"]) for c in pack["clauses"] if c["tier"] == "recomputed"}
-        self.assertEqual(len(code_only), 14)
+        self.assertEqual(len(code_only), 15)
         answers = {f"r{n}": a for n, a in ((5, "fail"), (7, "not_applicable"), (13, "pass"), (15, "not_evaluable"))}
         asked = []
         backend = jevals.MockBackend(fn=lambda qid, q, state: asked.append(qid) or "met")
@@ -1784,7 +1784,7 @@ class CodeCheckAnswersFirst(CliRun):
         RESULT_SCHEMA.validate(document)
         self.assertFalse(set(asked) & set(code_only))
         claims = {code_only[c["requirement_ref"]]: c for c in document["claims"] if c["requirement_ref"] in code_only}
-        self.assertEqual(len(document["claims"]), 27)
+        self.assertEqual(len(document["claims"]), 28)
         self.assertEqual({n: claims[n]["verdict"] for n in (5, 7, 13, 15, 16)},
                          {5: "not_met", 7: "out_of_scope", 13: "out_of_scope", 15: "not_evaluable", 16: "not_evaluable"})
         self.assertEqual(claims[15]["sufficiency"], "INSUFFICIENT")
@@ -1888,7 +1888,7 @@ class CliSmoke(unittest.TestCase):
         proc = self._run(withheld_bundle())
         self.assertEqual(proc.returncode, 0, proc.stderr)
         document = json.loads(proc.stdout)
-        self.assertEqual(len(document["claims"]), 27)
+        self.assertEqual(len(document["claims"]), 28)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in document["claims"]))
 
     def test_rule_ids_subset_on_the_cli(self):
@@ -1900,7 +1900,7 @@ class CliSmoke(unittest.TestCase):
         self.assertTrue(judged <= {"8", "26"})
         rules = {c["id"]: c["rule_id"] for c in full_pack()["clauses"]}
         others = [c for c in document["claims"] if rules[c["requirement_ref"]] not in {"8", "26"}]
-        self.assertEqual(len(others), 25)
+        self.assertEqual(len(others), 26)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in others))
 
     def test_malformed_rule_ids_exits_as_bad_input_not_a_backend_failure(self):
@@ -1916,7 +1916,7 @@ class CliSmoke(unittest.TestCase):
         self.assertIn("evidence-bundle/v2", proc.stderr)
 
     def test_real_multi_record_bundle_runs_end_to_end_on_the_cli(self):
-        # The mock backend's verdict is a content hash, so some of the 27
+        # The mock backend's verdict is a content hash, so some of the 28
         # clauses may land on out_of_scope (excluded from claims[] by design,
         # see result_v0.py) -- the fixed count to check is claims +
         # excluded_not_applicable, not claims alone.
@@ -1924,7 +1924,7 @@ class CliSmoke(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         document = json.loads(proc.stdout)
         self.assertTrue(document["claims"])
-        self.assertEqual(len(document["claims"]) + document["aggregate"]["coverage"]["excluded_not_applicable"], 27)
+        self.assertEqual(len(document["claims"]) + document["aggregate"]["coverage"]["excluded_not_applicable"], 28)
         judged = {c["id"] for c in compiled_pack()["clauses"]}
         for claim in document["claims"]:
             # A rule only a code check decides cites the record that was asked about, never the judge's ten.
