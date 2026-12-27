@@ -182,3 +182,18 @@ it("a module stylesheet keyed to the folded state cannot hide the line (#2434)",
   expect(getComputedStyle(items!).opacity).not.toBe("0");
   expect(getComputedStyle(items!).scale).not.toBe("0");
 });
+
+it("styles the status line's button on a page outside the report scope too, so it is not a bare native button (#3613)", async () => {
+  const page = await draw(false, "airline-case-set-week");
+  const toggle = page.querySelector<HTMLButtonElement>(".cv-status-toggle")!;
+  const css = [...page.ownerDocument.querySelectorAll("style")]
+    .concat([...page.querySelectorAll("style")])
+    .map((s) => s.textContent ?? "")
+    .join("\n");
+  // The rule must not depend on the report root: its selector starts at the status line itself.
+  const rule = /^\.cv-status-line \.cv-status-toggle\{([^}]*)\}/mu.exec(css);
+  expect(rule).not.toBeNull();
+  for (const declaration of ["border:0", "background:none", "padding:0"])
+    expect(rule![1]).toContain(declaration);
+  expect(toggle.closest(".cv-status-line")).not.toBeNull();
+});
