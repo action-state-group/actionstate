@@ -87,8 +87,10 @@ type reportCheckWordingResult struct {
 	CheckedBy string `json:"checked_by"`
 }
 
-// wordingChecker is the viewer module this binary was built with, as the
-// build records it.
+// wordingChecker names the viewer's checker and the viewer version this binary
+// was built with, as the build records it. "capsule-viewer/go" is a fixed name,
+// not a module path or a repository: scripts read it as a prefix, so it stays
+// when the code moves (actionstate#2619). Only the version after it varies.
 func wordingChecker() string {
 	const module = "github.com/action-state-group/actionstate/report/viewer/go"
 	version := "unknown"

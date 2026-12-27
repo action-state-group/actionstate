@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -99,4 +100,10 @@ func TestReportCheckWordingRefusesAsReportBuildDoes(t *testing.T) {
 			assert.Equal(t, build.Error(), check.Error())
 		})
 	}
+}
+
+// checked_by starts with a fixed name that scripts read as a prefix
+// (actionstate#2619): moving the viewer's code must not change it.
+func TestCheckedByKeepsItsFixedName(t *testing.T) {
+	assert.True(t, strings.HasPrefix(wordingChecker(), "capsule-viewer/go "), wordingChecker())
 }
