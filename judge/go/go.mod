@@ -12,7 +12,7 @@ require (
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/action-state-group/capsule-evidence/go v0.15.0 // indirect
-	github.com/action-state-group/checkpointed-local-log/go v0.15.0 // indirect
+	github.com/action-state-group/checkpointed-local-log/go v0.16.0 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
