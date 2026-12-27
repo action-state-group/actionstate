@@ -229,6 +229,8 @@ REASON_ABSENCE_WITHHELD = ("judged out_of_scope, but the bundle withholds some r
 
 REASON_DEAL_OPEN = "not judged: the deal is not closed, and a judge never answers before payment"
 REASON_CODE_NOT_RUN = "no code check answered this rule, and only a code check decides it"
+# A check ran from a tool that sends no notes of the agent's work, so this rule was not looked at (#3628).
+REASON_OLDER_TOOL = "not checked by this version: the tool sent no notes of what the agent did before the purchase"
 # The check ran and could not decide: the records were found (INSUFFICIENT), unlike the abstentions above.
 CODE_COULD_NOT_DECIDE = "the code check could not decide this rule, and only a code check decides it"
 
@@ -463,6 +465,7 @@ ABSTENTION_STATE = {
     REASON_ABSENCE_WITHHELD: "GAP", REASON_RECORD_DECLARED_MISSING: "UNKNOWN",
     REASON_BUNDLE_INCOMPLETE: "UNKNOWN", REASON_NOT_SELECTED: "UNKNOWN", REASON_DEAL_OPEN: "UNKNOWN",
     REASON_CODE_NOT_RUN: "UNKNOWN",
+    REASON_OLDER_TOOL: "UNKNOWN",
 }
 
 
@@ -968,7 +971,8 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
                                   "rationale": asked_sentence(entry, c, other_reader) or CODE_COULD_NOT_DECIDE,
                                   "evidence_state": "INSUFFICIENT"}
             else:
-                coded.update(not_evaluable_answers([c], REASON_CODE_NOT_RUN))
+                older = entry and entry.get("not_run_reason") == "older_tool"
+                coded.update(not_evaluable_answers([c], REASON_OLDER_TOOL if older else REASON_CODE_NOT_RUN))
         answers.update({c["id"]: coded[c["id"]] for c in code_only})
     all_clauses = list(clauses) + unselected + code_only
     # A judge that was handed the records and answered not_evaluable states no more: the evaluation found the
