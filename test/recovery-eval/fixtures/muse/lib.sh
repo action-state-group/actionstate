@@ -22,6 +22,10 @@ fail() { echo "muse fixture: $*" >&2; exit 2; }
 # git, go and ssh need the real home (keys, module cache); the sandbox's HOME is scratch.
 real() { HOME="$REALHOME" "$@"; }
 
+# take_lock FILE: makes FILE, or fails when it is there, in one step (noclobber opens it with O_EXCL). Not mkdir: on
+# ubuntu-26.04 two concurrent mkdirs of one folder can both succeed (uutils coreutils 0.10.0, evidencebook#3734).
+take_lock() { (set -C; : >"$1") 2>/dev/null; }
+
 # The plugin built from main's head: $CACHE_ROOT/muse-<sha>/root, made once per SHA (one maker at a time).
 build_plugin() {
   local sha dir lock tmp waited=0
@@ -30,9 +34,9 @@ build_plugin() {
   dir="$CACHE_ROOT/muse-$sha"
   mkdir -p "$CACHE_ROOT"
   if [ ! -x "$dir/root/capsulectl-actionstate" ]; then
-    lock="$CACHE_ROOT/.muse-$sha.lock"; own=0
-    [ -d "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin +10)" ] && rmdir "$lock"
-    until mkdir "$lock" 2>/dev/null && own=1; do
+    lock="$CACHE_ROOT/.muse-$sha.lockfile"; own=0
+    [ -f "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin +10)" ] && rm -f "$lock"
+    until take_lock "$lock" && own=1; do
       [ -x "$dir/root/capsulectl-actionstate" ] && break
       sleep 3; waited=$((waited + 3)); [ $waited -gt 120 ] && fail "another maker of $dir did not finish"
     done
@@ -40,13 +44,13 @@ build_plugin() {
       tmp=$(mktemp -d "$CACHE_ROOT/.muse-$sha.XXXXXX")
       ( cd "$tmp" && real git init -q src && cd src && real git fetch -q --depth 1 "$MUSE_REMOTE" "$sha" && real git checkout -q FETCH_HEAD \
         && [ "$(git rev-parse HEAD)" = "$sha" ] && real make install PLUGIN_ROOT="$tmp/root" >"$tmp/build.log" 2>&1 ) \
-        || { tail -5 "$tmp/build.log" >&2; rmdir "$lock"; rm -rf "$tmp"; fail "building actionstate-muse $sha failed"; }
+        || { tail -5 "$tmp/build.log" >&2; rm -f "$lock"; rm -rf "$tmp"; fail "building actionstate-muse $sha failed"; }
       # one rename publishes root and data together: a reader sees all of the directory or none of it
       mkdir -p "$tmp/pub/data" && cp -R "$tmp/src/internal/plugin/testdata/actions" "$tmp/src/internal/plugin/testdata/packs" "$tmp/src/internal/plugin/testdata/admission" "$tmp/pub/data/" \
-        && mv "$tmp/root" "$tmp/pub/root" && [ -x "$tmp/pub/root/capsulectl-actionstate" ] || { rmdir "$lock"; rm -rf "$tmp"; fail "publishing the build of $sha failed"; }
-      rm -rf "$dir"; mv "$tmp/pub" "$dir" || { rmdir "$lock"; rm -rf "$tmp"; fail "publishing $dir failed"; }; rm -rf "$tmp"
+        && mv "$tmp/root" "$tmp/pub/root" && [ -x "$tmp/pub/root/capsulectl-actionstate" ] || { rm -f "$lock"; rm -rf "$tmp"; fail "publishing the build of $sha failed"; }
+      rm -rf "$dir"; mv "$tmp/pub" "$dir" || { rm -f "$lock"; rm -rf "$tmp"; fail "publishing $dir failed"; }; rm -rf "$tmp"
     fi
-    [ $own = 1 ] && { rmdir "$lock" 2>/dev/null || true; }
+    [ $own = 1 ] && rm -f "$lock"
   fi
   echo "action-state-group/actionstate-muse $sha" >"$FIX/muse.sha"
   MUSE_DIR="$dir"

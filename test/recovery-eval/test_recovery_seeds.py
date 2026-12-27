@@ -1073,6 +1073,72 @@ class ShortProducts(Base):
             with self.subTest(bad=bad), self.assertRaises(rs.Invalid):
                 rs.validate_seed(dict(seed, answer=bad), "terms-airline")
 
+class FixtureLocks(unittest.TestCase):
+    """Two seeds that need one cache build make it once, also where mkdir lets both take a folder (#3734)."""
+
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        tools = self.tmp / "tools"
+        tools.mkdir()
+        # ubuntu-26.04's uutils mkdir: a mkdir that always takes an existing folder
+        (tools / "mkdir").write_text(f'#!/bin/sh\nexec "{shutil.which("mkdir")}" -p "$@"\n')
+        (tools / "mkdir").chmod(0o755)
+        self.log = self.tmp / "builds"
+        self.cache = self.tmp / "cache"
+        self.env = {**os.environ, "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}", "LOG": str(self.log),
+                    "EB_RECOVERY_CACHE": str(self.cache)}
+
+    def both(self, script, env=None, callers=(1, 2)):
+        running = []
+        for n in callers:
+            fix = self.tmp / f"fix{n}"
+            fix.mkdir(exist_ok=True)
+            running.append(subprocess.Popen(["bash", "-c", script], env={**self.env, **(env or {}), "FIX": str(fix)},
+                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+        for p in running:
+            out = p.communicate(timeout=60)[0]
+            self.assertEqual(p.returncode, 0, out)
+        self.assertEqual(self.log.read_text().splitlines(), ["build"])
+        self.assertEqual(list(self.cache.glob(".*.lockfile")), [])
+
+    def old_lock(self, name):
+        self.cache.mkdir()
+        (self.cache / name).touch()
+        os.utime(self.cache / name, (0, 0))  # its maker died
+
+    def ard(self, **over):
+        script = f'''. "{HERE}/fixtures/ard/lib.sh"
+cache_key() {{ echo k; }}
+generate() {{
+  echo build >>"$LOG"; sleep 1; mkdir -p "$1/ard/maya/deal"; touch "$1/ard/maya/deal/signing.seed"
+  touch "$1/admit-input.json" "$1/maya-admit-input.json" "$1/pay.log" "$1/gen.log"; echo deal-1 >"$1/deal.id"
+}}
+build'''
+        self.both(script, **over)
+
+    def test_ard(self):
+        self.ard()
+
+    def test_ard_takes_over_the_lock_of_a_maker_that_died(self):
+        self.old_lock(".ard-k.lockfile")
+        self.ard(callers=(1,))
+
+    def test_muse(self):
+        repo = self.tmp / "muse"
+        for d in ("actions", "packs", "admission"):
+            (repo / "internal/plugin/testdata" / d).mkdir(parents=True)
+            (repo / "internal/plugin/testdata" / d / "f").touch()
+        (repo / "Makefile").write_text(
+            "install:\n\techo build >>\"$(LOG)\"; sleep 1; mkdir -p \"$(PLUGIN_ROOT)\"; "
+            "cp Makefile \"$(PLUGIN_ROOT)/capsulectl-actionstate\"; chmod +x \"$(PLUGIN_ROOT)/capsulectl-actionstate\"\n")
+        git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com",
+               "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+        for args in (["init", "-q", "-b", "main"], ["add", "."], ["commit", "-qm", "muse"]):
+            subprocess.run(git + args, check=True)
+        self.both(f'. "{HERE}/fixtures/muse/lib.sh"\nbuild_plugin', {"MUSE_REMOTE": str(repo)})
+
+
 if __name__ == "__main__":
     unittest.main()
 
