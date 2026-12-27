@@ -1,7 +1,7 @@
 // The kit leaves no Chromium and no profile behind, however its process ends
 // (actionstate#3708). Each case runs under its own TMPDIR.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -20,8 +20,18 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "kit-test-"));
   children = [];
 });
-afterEach(() => {
-  for (const child of children) child.kill("SIGKILL");
+afterEach(async () => {
+  // SIGTERM lets a starter end its browser; waited for before the folder goes.
+  await Promise.all(
+    children.map(async (child) => {
+      if (child.exitCode !== null || child.signalCode !== null) return;
+      const ended = new Promise((resolve) => child.once("exit", resolve));
+      child.kill("SIGTERM");
+      const timer = setTimeout(() => child.kill("SIGKILL"), 15000);
+      await ended;
+      clearTimeout(timer);
+    })
+  );
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
@@ -43,8 +53,9 @@ async function until(what, done) {
 const profiles = () => readdirSync(dir).filter((n) => n.startsWith("cv-kit-chrome-"));
 
 // A process that holds a launched kit and reports its Chromium.
-function starter(body, stdio = ["ignore", "pipe", "inherit"]) {
-  const code = `import { launch } from ${JSON.stringify(KIT)}; setInterval(() => {}, 1000); ${body}`;
+// It ends with this test worker: its stdin closes, however the worker went.
+function starter(body, stdio = ["pipe", "pipe", "inherit"]) {
+  const code = `import { launch } from ${JSON.stringify(KIT)}; process.stdin.on("end", () => process.kill(process.pid, "SIGTERM")).resume(); setInterval(() => {}, 1000); ${body}`;
   const child = spawn(process.execPath, ["--input-type=module", "-e", code, chrome], {
     env: { ...process.env, TMPDIR: dir },
     stdio,
@@ -87,7 +98,7 @@ describe.skipIf(!chrome)("the kit's Chromium never outlives it", () => {
   }
 
   it("a parent disconnect ends the browser and removes the profile", async () => {
-    const child = starter(HOLD, ["ignore", "pipe", "inherit", "ipc"]);
+    const child = starter(HOLD, ["pipe", "pipe", "inherit", "ipc"]);
     const { pid, profile } = await report(child);
     child.disconnect();
     await until("the browser to end", () => !alive(pid));
@@ -108,13 +119,15 @@ describe.skipIf(!chrome)("the kit's Chromium never outlives it", () => {
   for (const signal of ["SIGKILL", "SIGTERM"]) {
     it(`${signal} during startup leaves nothing after the next sweep, and nothing relaunches`, async () => {
       const child = starter(`launch(process.argv[1]).catch(() => {}); console.log("started");`);
-      await until("the profile", () => profiles().length > 0);
+      // Chromium is starting and has not opened its port for the kit yet.
+      const pidFile = () => join(dir, profiles()[0] ?? "none", "cv-kit-pid");
+      await until("the pid file", () => existsSync(pidFile()));
+      const pid = Number(readFileSync(pidFile(), "utf8"));
       child.kill(signal);
-      await child.ended;
-      await until("a clean folder", () => {
-        void sweep(dir);
-        return profiles().length === 0;
-      });
+      expect(await child.ended).toBe(signal);
+      // SIGTERM cleans by itself; after SIGKILL one next-start sweep does.
+      if (signal === "SIGKILL") await sweep(dir);
+      await until("the browser to end", () => !alive(pid));
       await new Promise((r) => setTimeout(r, 500));
       expect(profiles()).toEqual([]);
     }, WAIT_MS);
@@ -123,6 +136,12 @@ describe.skipIf(!chrome)("the kit's Chromium never outlives it", () => {
   it("a path that is not a browser fails naming it and leaves nothing", async () => {
     const child = starter(`await launch("/nonexistent/chrome").catch((e) => console.log(JSON.stringify(e.message)));`);
     expect(await report(child)).toContain("/nonexistent/chrome");
+    expect(profiles()).toEqual([]);
+  }, WAIT_MS);
+
+  it("a spawn that throws leaves no profile", async () => {
+    const child = starter(`await launch("/bad\\0path").catch((e) => console.log(JSON.stringify(e.message)));`);
+    expect(await report(child)).toContain("could not start");
     expect(profiles()).toEqual([]);
   }, WAIT_MS);
 
@@ -148,6 +167,15 @@ describe("what a sweep does with a dead kit's profile", () => {
     await sweep(dir);
     expect(alive(other.pid)).toBe(true);
     expect(profiles()).toEqual([]);
+  });
+
+  it("does not follow a link into another folder", async () => {
+    const kept = join(dir, "kept");
+    mkdirSync(kept);
+    writeFileSync(join(kept, "file"), "x");
+    symlinkSync(kept, join(dir, `cv-kit-chrome-${spawnSync(process.execPath, ["-e", ""]).pid}-link`));
+    await sweep(dir);
+    expect(existsSync(join(kept, "file"))).toBe(true);
   });
 
   it("removes one where no browser was started", async () => {

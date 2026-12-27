@@ -134,8 +134,9 @@ async function reclaim(profile, beforeRmdir) {
         if (alive(pid)) return;
         command = "";
       }
-      // Signal only the process that names this very profile.
-      if ((command.trimEnd() + " ").includes("--user-data-dir=" + profile + " ")) {
+      // Signal only the process that names this very profile. ps joins the
+      // arguments with spaces, so the flag the kit passes next is matched too.
+      if ((command.trimEnd() + " ").includes("--user-data-dir=" + profile + " --no-first-run ")) {
         try {
           process.kill(pid, "SIGKILL");
         } catch (err) {
@@ -154,7 +155,10 @@ async function reclaim(profile, beforeRmdir) {
 // name or pattern beyond the kit's own profile folders. Whatever is in doubt
 // is left for a later start. beforeRmdir is for tests.
 export async function sweep(dir = tmpdir(), { beforeRmdir } = {}) {
-  for (const name of readdirSync(dir)) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    // A link is not a profile: following one could empty a live folder.
+    if (!entry.isDirectory()) continue;
+    const { name } = entry;
     const owner = name.startsWith(PROFILE_PREFIX) && /^([1-9][0-9]*)-/.exec(name.slice(PROFILE_PREFIX.length));
     if (!owner || alive(Number(owner[1]))) continue;
     try {
@@ -262,9 +266,15 @@ async function launchOnce(chromePath) {
   // GitHub's Ubuntu runners refuse Chromium's user-namespace sandbox.
   if (process.env.CI) args.unshift("--no-sandbox");
 
-  const proc = spawn("/bin/sh", ["-c", PUBLISH_PID, join(profile, PID_FILE), chromePath, ...args], {
-    stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"],
-  });
+  let proc;
+  try {
+    proc = spawn("/bin/sh", ["-c", PUBLISH_PID, join(profile, PID_FILE), chromePath, ...args], {
+      stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"],
+    });
+  } catch (err) {
+    removeProfile(profile);
+    throw new Error("could not start " + chromePath + ": " + err.message);
+  }
   proc.stdio[3].on("error", () => {});
   proc.stdio[4].on("error", () => {});
   // Read continuously (an unread pipe would block Chromium), keep only the tail.
