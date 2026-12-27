@@ -915,3 +915,17 @@ it asked for the acceptance line on Steven's pages and a test fixture with
 contact keys, and set the words above; "build after 1, 3 and the words are
 in; no second round needed". The Sherlock2 twin, asked first, also cited the
 person-field wording and u328, adopted above as rulings it cites.
+
+## The report pages' first screen replaces two earlier items (actionstate#2374)
+
+On the obligation, settlement and generic report pages, the first screen of actionstate#3307 replaces
+two items of capsule-viewer#1300 and #1302 (Sherlock, on actionstate#2374):
+
+- **Limits.** The limits stand in a box, one marked line each, in place of one sentence with a "Limits"
+  link. Every original caveat sentence is still on the page with the folds open.
+- **Page skeleton.** These pages follow that first-screen model, not the blocks of `page-skeleton.json`,
+  which the deal receipt and the History page draw.
+
+The outcomes report and the History card are not covered: their first screen is step 3 of
+actionstate#3308. The calendar item of the same issue stands: the month page draws no grid when every
+day of its period reads the same.
