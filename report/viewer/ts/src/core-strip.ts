@@ -59,6 +59,10 @@ export const CORE_STRIP_CSS =
 .cv-strip .agg-bucket span{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
 .cv-strip .count.mismatch{font-size:12px;font-weight:600;color:var(--bad)}
 .cv-strip .agg-calibration{font-size:13px;color:var(--slate);margin:-6px 0 12px}
+.cv-strip .agg-excluded{font-size:13px;margin:-6px 0 12px;overflow-wrap:anywhere}
+.cv-strip .agg-excluded summary{cursor:pointer}
+.cv-strip .agg-excluded ul{margin:6px 0 0;padding-left:18px}
+.cv-strip .agg-excluded p{margin:6px 0 0}
 .cv-strip .agg-note{font-size:12.5px;color:var(--slate);margin:6px 0 0}
 .cv-strip .agg-fact{font-size:12.5px;color:var(--slate);margin:6px 2px 0}
 .cv-strip .agg-bucket.met b{color:var(--ok)}
@@ -654,6 +658,8 @@ function renderAggregate(
   line.dataset.excluded = String(stated.excludedNotApplicable);
   line.dataset.unknown = String(unknown.drawn);
   out.append(line);
+  const excluded = excludedRules(result, w);
+  if (excluded !== undefined) out.append(excluded);
   if (calibrationInForce.length > 0) {
     const calibration = el(
       "p",
@@ -1000,6 +1006,36 @@ export async function coreStripModel(
       : {}),
     copy,
   };
+}
+
+/**
+ * The rules the count above leaves out, by name, closed until asked for
+ * (actionstate#3679): the pairs `requirements_covered` lists that no claim
+ * cites. Drawn only when they are as many as the count, so the heading, the
+ * list and the line above never disagree: a Result without that member names
+ * none, and one whose count is of exclusions over several cases, more than the
+ * rules no claim cites, gets no list (actionstate#3706 is the missing reason).
+ */
+function excludedRules(result: ResultRoot, w: Words): HTMLElement | undefined {
+  const count = result.statedCoverage.excludedNotApplicable;
+  const pair = (contract: string, requirement: string): string =>
+    JSON.stringify([contract, requirement]);
+  const claimed = new Set(
+    result.claims.map((c) => pair(c.contractRef, c.requirementRef)),
+  );
+  const excluded = (result.requirementsCovered ?? []).filter(
+    (r) => !claimed.has(pair(r.contractRef, r.requirementRef)),
+  );
+  if (excluded.length === 0 || excluded.length !== count) return undefined;
+  const fold = el("details", "agg-excluded");
+  fold.append(
+    el("summary", "", w.t("front.agg.excluded.names", { n: fmt(count) })),
+  );
+  const list = el("ul", "");
+  for (const { requirementRef } of excluded)
+    list.append(el("li", "", w.row(requirementRef, "label") ?? requirementRef));
+  fold.append(list, el("p", "", w.t("front.agg.excluded.no_reason")));
+  return fold;
 }
 
 /**

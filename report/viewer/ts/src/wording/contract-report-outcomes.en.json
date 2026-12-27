@@ -529,6 +529,8 @@
     "contract_fact.note": "Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",
     "prov.brief.judge.partial": "judge pinned for some results",
     "front.agg.excluded": "{excluded} not applicable, no verdict",
+    "front.agg.excluded.names": "Not applicable, no verdict ({n}):",
+    "front.agg.excluded.no_reason": "The result gives no reason why a rule did not apply.",
     "front.agg.bucket.met": "Met",
     "front.agg.bucket.not_met": "Not met",
     "front.counts.label": "Report checks:",
