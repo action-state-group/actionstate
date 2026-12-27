@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // A typed tracking number leaves for an adjudicator or an auditor only after
@@ -48,8 +49,9 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 	h.buyer.act(t)
 	dealRun(t, append(respond, "--include-tracking-numbers")...)
 	assert.FileExists(t, answer)
-	list := dealRun(t, "disclosures", "--deal", h.dealID)["disclosures"].([]any)
-	last := list[len(list)-1].(map[string]any)["record"].(map[string]any)
+	// Read from the store: `deal disclosures` refuses after a respond.
+	records := dealDisclosureRecords(t, h.dealID)
+	last := records[len(records)-1]
 	assert.Equal(t, "full_bundle", last["kind"])
 	assert.Equal(t, true, last["tracking_numbers_included"])
 }
@@ -78,5 +80,7 @@ func TestACopyWithoutATrackingNumberRecordsNone(t *testing.T) {
 	h.seller.act(t)
 	made := dealRun(t, "report", "--deal", h.dealID, "--share", "adjudicator", "--to", "Reader",
 		"--bundle", filepath.Join(t.TempDir(), "copy.json"), "--include-tracking-numbers")
-	assert.False(t, trackingRecorded(t, h.dealID, made["share"].(map[string]any)["disclosure_record"].(string)))
+	require.NotEmpty(t, made["share"])
+	records := dealDisclosureRecords(t, h.dealID)
+	assert.NotContains(t, records[len(records)-1], "tracking_numbers_included")
 }
