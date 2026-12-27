@@ -853,3 +853,49 @@ func openingBundleCases(t *testing.T) []bundleCase {
 	check("an intent naming another seller than the agreement's counterparty", pw, xw, "another key than the agreement's counterparty")
 	return cases
 }
+
+// The case book is not a party's to disclose: a dispute copy that carries a
+// record of it is refused (PROFILE §10, rule 2). The bundle is a vector the
+// Rust and Python readers refuse too.
+func TestDisputeCopyRefusesACaseBookRecord(t *testing.T) {
+	adjudicator := newParty(t, "adjudicator")
+	// The deal's agreement names a referee whose key the test holds.
+	saved := fxAdjudicator
+	fxAdjudicator.KeyID = adjudicator.key()
+	defer func() { fxAdjudicator = saved }()
+	bundle := disputeCopy(t, func(c *disputeCase) {
+		rb := journalBlock(TypeRuling, "2026-11-13T10:00:00Z", true)
+		rb.DealID, rb.Seq = c.report.DealID, 1
+		ruling := Record{Block: rb, Body: &RulingBody{Row: "as_described",
+			Keys:    RulingKeys{Buyer: adjudicator.key(), Seller: adjudicator.key()},
+			Against: Some(RoleSeller), Value: ValueNotMet, Read: RulingRead{Buyer: NullOf[string](), Seller: NullOf[string]()},
+			Forum: fxForum, RulesDigest: fxAdjudicator.RulesDigest, Final: true}}
+		require.NoError(t, Check(ruling))
+		id, pair := adjudicator.seal(CaseLogID(strings.Repeat("a", 64), adjudicator.key()), ruling)
+		// Carried as payerLeg carries a record: a row relies on it, the yes
+		// names it and a readiness row has it as evidence.
+		read, err := VerifyBook(pair)
+		require.NoError(t, err)
+		c.book.ReliedOn = map[string]json.RawMessage{id: pair}
+		c.report.Rows[0].ReliedOn = append(c.report.Rows[0].ReliedOn, ReportSource{Side: SideAdjudicator, Record: id})
+		c.yes["manifest"] = append(c.yes["manifest"].([]any), map[string]any{"digest": read.Digest})
+		row := &c.report.Readiness.Rows[2]
+		row.Records = append(row.Records, read.Digest)
+	}, nil)
+
+	const vector = "../../../../testdata/deal-v1/report-bundle/dispute-case-book.json"
+	if os.Getenv("EB_WRITE_DEAL_V1_VECTORS") != "" {
+		require.NoError(t, os.WriteFile(vector, append(bundle, '\n'), 0o644))
+	}
+	for _, b := range [][]byte{bundle, vectorBytes(t, vector)} {
+		_, err := VerifyDisputeCopy(b, disputeDefinition(t))
+		require.ErrorContains(t, err, "is a case book record")
+	}
+}
+
+func vectorBytes(t *testing.T, path string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return b
+}
