@@ -1,0 +1,5 @@
+# #3722: on a phone the history card's Signed, Witnessed and Countersigned values start at one place.
+history-card-393-light
+history-card-393-dark
+history-card-v6-393-light
+history-card-v6-393-dark
