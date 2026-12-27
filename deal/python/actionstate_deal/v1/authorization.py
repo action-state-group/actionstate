@@ -218,7 +218,7 @@ class _Walk:
         if t == TYPE_MESSAGE:
             return r.block["counterparty"] is not None
         if t == TYPE_EVIDENCE:
-            return r.block["counterparty"] is not None or b["counterparty_facts"] is not None
+            return r.block["counterparty"] is not None or b.get("counterparty_facts") is not None
         if t == TYPE_INTENT:
             asked = b["asked"]
             return r.block["counterparty"] is not None or ((b["move"] != "" and asked is not None and asked["item"] != "") or b["asked_option"] != 0 or b["asked_item_commitment"] != "")
