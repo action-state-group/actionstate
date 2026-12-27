@@ -52,7 +52,7 @@ func TestABuyersOpeningNamesTheSellerAndItsAgreementCitesIt(t *testing.T) {
 	h := newHandshakeV1(t)
 	h.buyer.act(t)
 	require.Equal(t, "kept, and counted", dealRun(t, "receive", h.sellerAgree)["record"])
-	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
 
 	seller, ev := openingSeller(t, h.dealID)
 	require.NotNil(t, seller, "a buyer's opening with who.name names the seller")
@@ -91,7 +91,7 @@ func TestAnAcceptingBuyersOpeningNamesTheOfferSigner(t *testing.T) {
 	dealID, offer := res["deal_id"].(string), res["offer"].(string)
 	buyer.act(t)
 	require.Equal(t, "kept, and counted", dealRun(t, "receive", offerFile)["record"])
-	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent),
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent),
 		"--opening", writeJSON(t, `{"type": "purchase", "who": {"name": "Alder"}, "recourse": {"rail": "card", "refundable": true}}`))
 
 	got, ev := openingSeller(t, dealID)
@@ -125,7 +125,7 @@ func TestASellersOpeningNamesNoSeller(t *testing.T) {
 func TestAnOpeningWithNoNameNamesNoSeller(t *testing.T) {
 	h := receivedOffer(t)
 	h.buyer.act(t)
-	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent),
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent),
 		"--opening", writeJSON(t, `{"type": "purchase", "who": {"domain": "kettle.example"}, "recourse": {"rail": "card", "refundable": true}}`))
 	got, _ := openingSeller(t, h.dealID)
 	assert.Nil(t, got)
@@ -154,7 +154,7 @@ func TestAnOpeningAfterTheAgreementIsNotCited(t *testing.T) {
 	admit := sealAdmit(t, "GO")
 	first := filepath.Join(t.TempDir(), "first.json")
 	dealRun(t, "agree", h.offer, "--admit", admit, "--out", first)
-	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
 	seller, _ := openingSeller(t, h.dealID)
 	require.NotNil(t, seller, "the opening still names the seller")
 
@@ -181,7 +181,7 @@ func TestAgreeCitesAnOpeningADeadRunLeftPending(t *testing.T) {
 	}
 	// A first deal opened as usual gives an opening to build the second's from.
 	first, _ := offerOf()
-	dealRun(t, "note", "--deal", first, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "note", "--deal", first, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
 	dealID, offerDigest := offerOf()
 	var intentDigest string
 	withSession(t, func(s *dealSession) {
@@ -225,7 +225,7 @@ func TestAnExplicitIntentNamingTheSameSellerIsCited(t *testing.T) {
 	open := func() (dealID, offerDigest, intent string) {
 		res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))
 		dealID, offerDigest = res["deal_id"].(string), res["offer"].(string)
-		in := strings.Replace(v1BuyerIntent, "buy the lamp", "buy the lamp for "+dealID, 1)
+		in := strings.Replace(v1CoveringIntent, "buy the lamp", "buy the lamp for "+dealID, 1)
 		note := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, in), "--opening", writeJSON(t, v1Opening))
 		return dealID, offerDigest, note["intent"].(string)
 	}

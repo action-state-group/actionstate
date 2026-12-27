@@ -25,7 +25,7 @@ func namedStarted(t *testing.T) *handshakeV1 {
 	h := newHandshakeV1With(t, oneForum)
 	h.buyer.act(t)
 	require.Equal(t, "kept, and counted", dealRun(t, "receive", h.sellerAgree)["record"])
-	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
 	h.buyerAgr = filepath.Join(t.TempDir(), "buyer-agreement.json")
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", h.buyerAgr)
 	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
@@ -119,7 +119,7 @@ func TestAV1OpeningIsTheCitedIntentsNotTheLatest(t *testing.T) {
 	require.NotNil(t, op)
 	assert.Equal(t, "Kettle Shop", op["seller"].(map[string]any)["name"].(map[string]any)["text"])
 	body := op["intent"].(map[string]any)["body"].(map[string]any)
-	assert.Equal(t, "5000", fmt.Sprint(body["max_total_minor"]), "the cited intent's own limit, not the later one's")
+	assert.Equal(t, "7000", fmt.Sprint(body["max_total_minor"]), "the cited intent's own limit, not the later one's")
 	res, err := verifyBundleOutput(t, file)
 	require.NoError(t, err, "%v", res)
 }

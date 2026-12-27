@@ -40,9 +40,11 @@ func buyerOpenedV1(t *testing.T) *handshakeV1 {
 }
 
 const (
-	v1BuyerIntent = `{"verbatim":"buy the lamp, at most 50 dollars","max_total_minor":5000}`
-	v0BuyerOpen   = `{"type":"purchase","intent":{"verbatim":"buy the lamp, at most 50 dollars","max_total_minor":5000,"party_role":"buyer"},"who":{"name":"Kettle Shop","domain":"kettle.example"},"terms":{"item":"lamp","currency":"USD"},"recourse":{"rail":"card","refundable":true}}`
-	payInput      = `{"action":"pay","amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"}%s}`
+	// v1CoveringIntent is a buyer's request whose limit covers the fixtures' offer of 60 dollars: nothing is agreed above it.
+	v1CoveringIntent = `{"verbatim":"buy the lamp, at most 70 dollars","max_total_minor":7000}`
+	v1BuyerIntent    = `{"verbatim":"buy the lamp, at most 50 dollars","max_total_minor":5000}`
+	v0BuyerOpen      = `{"type":"purchase","intent":{"verbatim":"buy the lamp, at most 50 dollars","max_total_minor":5000,"party_role":"buyer"},"who":{"name":"Kettle Shop","domain":"kettle.example"},"terms":{"item":"lamp","currency":"USD"},"recourse":{"rail":"card","refundable":true}}`
+	payInput         = `{"action":"pay","amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"}%s}`
 )
 
 // A pay check on a v1 deal records payment_ref, the reference fixed before
