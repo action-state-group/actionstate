@@ -507,6 +507,18 @@ python3 "$REPO/judge/tests/dump_dom.py" "$CHROME" "file://$work/w/withheld-one/r
 judged=$(jq '[.clauses[] | select(.tier != "recomputed")] | length' "$REPO/packs/everyday-rules/compiled/compiled.json")
 listed_as_withheld "$work/withheld-one.dom" ./withheld-one/result.json "$judged" || fail "one-record withheld page: its WITHHELD claims are missing or not listed"
 echo "one-record withheld page: its WITHHELD claims are listed"
+
+step "WRITE-A-RULE.md: the page's own command blocks, as written (evidencebook#3572)"
+# The blocks name judge/ from the checkout and checkpoint.json from the folder step 6 ran in: here, with judge linked in.
+ln -sfn "$REPO/judge" ./judge
+awk '/^```bash$/{f=1;next} /^```$/{f=0} f' "$REPO/examples/quickstart/WRITE-A-RULE.md" >"$work/write-a-rule.sh"
+PATH="$(dirname "$CTL"):$PATH" bash -euo pipefail "$work/write-a-rule.sh" >"$work/write-a-rule.out" 2>&1 \
+  || { tail -n 20 "$work/write-a-rule.out"; fail "a command of WRITE-A-RULE.md failed"; }
+tail -n 1 "$work/write-a-rule.out" | jq -e '.page == "match" and .bundle_verification == "VALID"' >/dev/null \
+  || fail "WRITE-A-RULE.md: report check did not print the match the page promises: $(tail -n 1 "$work/write-a-rule.out")"
+jq -e '[.claims[].verdict] == ["not_met"]' ./my-report/work/result-v0.json >/dev/null \
+  || fail "WRITE-A-RULE.md: the page says one rule check, Not met"
+printf '(%s s: WRITE-A-RULE.md done)\n' "$SECONDS"
 fi
 
 if [[ "$PART" != airline ]]; then  # part eu

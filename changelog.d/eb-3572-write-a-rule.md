@@ -1,0 +1,1 @@
+- A new page, `examples/quickstart/WRITE-A-RULE.md`, shows how to write one rule that code checks and run it on the 50 sample conversations (evidencebook#3572).
