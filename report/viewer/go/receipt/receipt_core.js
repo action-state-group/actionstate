@@ -2390,6 +2390,53 @@
       .map(function (k) { return readLeg(get(relied[k], "record"), k, null); });
   }
 
+  // True for a book entry that records a refund or a remedy's payment: the settle's body names what it reverses or remedies.
+  function givesBack(entry) {
+    var body = map(get(map(get(entry, "payload")), "body"));
+    return own(body, "reverses") || own(body, "remedy_for");
+  }
+
+  // Marks each relied-on refund or remedy payment the payment check read none of (PROFILE section 10, #3473).
+  // One a row already relied on before that rule (it states the row, it is the row's first remedy, or it is a
+  // named record of the terms) is not marked. `named` is the carried offer's named records, or null without one.
+  function markNotChecked(rows, relied, named) {
+    var ext = function (id) { return map(get(map(get(get(relied, id), "payload")), EXTENSION_V1)); };
+    var sides = {};
+    rows.forEach(function (row) { row.relied_on.forEach(function (e) { sides[e.record] = e.side; }); });
+    // A named record is listed on every row, and is the first record of its book with a name's mark.
+    var isNamed = function (e) {
+      if (!rows.every(function (row) { return row.relied_on.some(function (x) { return x.record === e.record; }); })) return false;
+      return seq(get(ext(e.record), "marks")).some(function (mark) {
+        if (named !== null && str(get(map(get(named, mark)), "side")) !== e.side) return false;
+        return !Object.keys(relied).some(function (id) {
+          return sides[id] === e.side && int(get(ext(id), "seq")) < int(get(ext(e.record), "seq")) && seq(get(ext(id), "marks")).indexOf(mark) >= 0;
+        });
+      });
+    };
+    rows.forEach(function (row) {
+      var read = row.relied_on.filter(function (e) { return own(relied, e.record); }).map(function (e) {
+        return { e: e, body: map(get(map(get(get(relied, e.record), "payload")), "body")), seq: int(get(ext(e.record), "seq")) };
+      });
+      var remedy = read.filter(function (r) { return r.e.side === row.owed_by && str(get(map(get(r.body, "remedy_for")), "row")) === row.id; })
+        .sort(function (a, b) { return a.seq - b.seq; })[0];
+      read.forEach(function (r) {
+        var states = seq(get(r.body, "statements")).some(function (st) { return str(get(map(st), "row")) === row.id; });
+        r.e.not_checked = givesBack(get(relied, r.e.record)) && own(get(get(relied, r.e.record), "record"), "settlement") && !states && r !== remedy && !isNamed(r.e);
+      });
+    });
+  }
+
+  // Whether a step's record is a refund or remedy payment the payment check did not read: every one but those a row
+  // relied on before the rule (markNotChecked). One no row lists is unread too: a copy that withholds the rows ties
+  // no record to a term, and a copy lists none where its row's payment was not worked out. One any row relies on as
+  // an exception is not marked, even where another row lists it too.
+  function stepNotChecked(model, step) {
+    if (!step.refund || step.leg === null) return false;
+    var entries = [];
+    model.rows.forEach(function (row) { row.relied_on.forEach(function (e) { if (e.record === step.record) entries.push(e); }); });
+    return entries.every(function (e) { return e.not_checked === true; });
+  }
+
   function legsOf(rows, rowsState, relied) {
     // Rows listed: the book holds exactly the records they name (section 9).
     if (rowsState === "listed") {
@@ -2468,6 +2515,8 @@
     var relied = book.relied;
     var legs = legsOf(rows, rowsState, relied);
     rows.forEach(function (row, i) { row.legs = legs[i]; });
+    var offered = book.offer !== null ? map(get(map(get(map(get(map(get(book.offer, "agent_input")), "body")), "terms_rows")), "named")) : null;
+    markNotChecked(rows, relied, offered);
     var withheldLegs = rowsState === "withheld" ? bookLegs(relied) : [];
     if (!keep) rows.concat([{ legs: withheldLegs }]).forEach(function (row) { seq(row.legs).forEach(function (l) { l.observed_at = null; }); });
     // section 9: an adjudicator's copy, and only it, withholds the rows.
@@ -5808,7 +5857,9 @@
       var body = [d.el("p", { class: "cv-mono cv-rcpt-fullid", "data-inventory-record": step.record }, [self.val(step.record, idSrc(step.record))]), self.fields(facts)];
       if (own(inBook, step.record)) { body.push(raw(inBook[step.record])); delete inBook[step.record]; }
       if (step.record === halfId) { halfShown = true; if (half !== null) body.push(half.link); }
-      return line(step.record, [self.stepTitle(model, step), " ", d.el("span", { class: "cv-mono", title: step.record }, [self.val(step.record, idSrc(step.record), "short")])], [self.joined(place, "comma")], body);
+      var name = [self.stepTitle(model, step), " ", d.el("span", { class: "cv-mono", title: step.record }, [self.val(step.record, idSrc(step.record), "short")])];
+      if (stepNotChecked(model, step)) name.push(w("deal.sep.dot"), d.el("span", { "data-not-checked": "" }, [w("deal.basis.not_checked")]));
+      return line(step.record, name, [self.joined(place, "comma")], body);
     });
     if (halfId !== null && !halfShown) {
       var otherRole = adjudicatorRole(model, "other");
@@ -5854,6 +5905,8 @@
         var cells = [d.el("span", { class: "cv-mono" }, [self.val(e.record, at(e.src, "/record"))]), self.sideWord(e.side, at(e.src, "/side"))];
         if (witnessColumns) cells.push(e.time !== null ? self.v1Time(e.time, at(e.src, "/time")) : w("deal.no_time"),
           d.el("span", { "data-named-witness": e.named_witness ? "yes" : "no" }, [w(e.named_witness ? "deal.named_witness.report.own" : "deal.named_witness.no")]));
+        if (e.not_checked)
+          cells.push(d.el("span", { "data-not-checked": "" }, [w("deal.basis.not_checked")]));
         return d.el("li", { "data-basis": e.record }, [self.joined(cells, "dot")]);
       });
       // The term's payment record: among what the status rests on where the page shows "payment recorded" from it,
@@ -6824,7 +6877,7 @@
     // One plain line saying what kind of record this is, true of every record of its kind.
     var book = vof(step.book);
     // "Each side sealed" only where the verifier answered that the other half matches; one record shows its own side.
-    var explain = kind === "agree" ? (model.counterparty_half === "verified" ? "deal.drawer.explain.agree" : model.shop_unsigned ? "deal.drawer.explain.agree.unsigned" + (this.ownPage(model) ? "" : ".other") : "deal.drawer.explain.agree.one") : leg !== null ? "deal.drawer.explain.settle" : dispute !== null ? "deal.drawer.explain.dispute"
+    var explain = kind === "agree" ? (model.counterparty_half === "verified" ? "deal.drawer.explain.agree" : model.shop_unsigned ? "deal.drawer.explain.agree.unsigned" + (this.ownPage(model) ? "" : ".other") : "deal.drawer.explain.agree.one") : leg !== null ? (stepNotChecked(model, step) ? "deal.drawer.explain.settle.not_checked" : "deal.drawer.explain.settle") : dispute !== null ? "deal.drawer.explain.dispute"
       : ruling !== null ? "deal.drawer.explain.ruling" : names !== null ? "deal.drawer.explain.names"
       : (vof(step.statements) || []).length ? (book === "holder" ? (this.ownPage(model) ? "deal.drawer.explain.statement.holder" : "deal.drawer.explain.statement.holder.shared") : "deal.drawer.explain.statement.other") : null;
     if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [explain.indexOf("deal.drawer.explain.agree.unsigned") === 0 ? this.say(model, explain) : w(explain)]));
@@ -7039,7 +7092,7 @@
         d.el("details", {}, [
           d.el("summary", {}, [
             d.el("span", { class: "cv-rcpt-step__icon", "aria-hidden": "true" }, [self.stepMark(model, book, step)]),
-            d.el("span", { class: "cv-rcpt-step__text" }, (who !== null ? [d.el("span", { class: "cv-rcpt-step__who" }, [who])] : []).concat([d.el("span", { class: "cv-rcpt-step__title" }, [self.stepTitle(model, step)])]).concat(self.asRecordedMark(model, step))),
+            d.el("span", { class: "cv-rcpt-step__text" }, (who !== null ? [d.el("span", { class: "cv-rcpt-step__who" }, [who])] : []).concat([d.el("span", { class: "cv-rcpt-step__title" }, [self.stepTitle(model, step)].concat(stepNotChecked(model, step) ? [w("deal.sep.dot"), d.el("span", { "data-not-checked": "" }, [w("deal.basis.not_checked")])] : []))]).concat(self.asRecordedMark(model, step))),
             d.el("span", { class: "cv-rcpt-step__time" }, [vof(step.time) !== null && own ? self.v1Time(vof(step.time), step.time.src) : ""]),
           ]),
           d.el("div", { class: "cv-rcpt-step__drawer" }, self.stepDrawer(model, step)),

@@ -12,6 +12,7 @@ import {
   drawPage,
   editedDealPage,
   read,
+  type Obj,
 } from "./helpers/receipt-deal-v1-pages.js";
 
 const DIR = "money-direction";
@@ -197,4 +198,178 @@ describe("the direction of money", () => {
       text.replace(/cv-checked-records-\d+/gu, "cv-checked-records-N");
     expect(ids(pages) === ids(readFileSync(GOLDEN, "utf8"))).toBe(true);
   });
+});
+
+/**
+ * A copy carries the refunds and remedy payments its payment check does not read (#3473): the page says "not checked"
+ * beside each and counts none as money returned. The copies are the report and book of the shared vectors
+ * (tests/testdata/deal-v1/refund-leg/README.md), drawn with the verifier answered as passing.
+ */
+describe("a refund or remedy payment the payment check does not read", () => {
+  type Entry = { payload: { body?: Record<string, unknown> } };
+  type Row = { relied_on: { record: string }[] };
+  type Case = {
+    name: string;
+    report: { agent_input: { rows: Row[] } };
+    extension: { book: { relied_on: Record<string, Entry> } };
+  };
+  const cases = (
+    read("refund-leg", "vectors.json") as unknown as { cases: Case[] }
+  ).cases;
+  const vector = (name: string) =>
+    structuredClone(cases.find((c) => c.name === name)!);
+  const givesBack = (e: Entry) =>
+    e.payload.body?.["reverses"] !== undefined ||
+    e.payload.body?.["remedy_for"] !== undefined;
+  const refunds = (c: Case) =>
+    Object.entries(c.extension.book.relied_on)
+      .filter(([, e]) => givesBack(e))
+      .map(([id]) => id)
+      .sort();
+  const page = async (c: Case, edit: (model: Obj) => void = () => {}) => {
+    document.body.innerHTML = "";
+    return editedDealPage(
+      {
+        name: `refund-leg/${c.name}`,
+        bundle: () => ({
+          ...read("view-model", "settled.bundle.json"),
+          records: [],
+          disclosures: {},
+          extensions: {
+            "x-deal-report/v0": c.report,
+            "x-deal-v1": c.extension,
+          },
+        }),
+        report: () => ({}),
+      },
+      edit,
+    );
+  };
+  const marked = (el: HTMLElement, attr: string) =>
+    Array.from(el.querySelectorAll(`[${attr}]`))
+      .filter((n) => n.querySelector("[data-not-checked]") !== null)
+      .map((n) => n.getAttribute(attr)!)
+      .sort();
+  // What the page says of the money: its headline, its tiles and each term's status line.
+  const money = (el: HTMLElement) =>
+    Array.from(
+      el.querySelectorAll(
+        "[data-headline], [data-tile], [data-td-term] summary",
+      ),
+    ).map((n) => n.textContent);
+  const BOTH = "refunds-and-remedies-of-both-sides";
+
+  it("says not checked beside each refund and remedy payment, of both sides, and only there", async () => {
+    const c = vector(BOTH);
+    expect(refunds(c)).toHaveLength(4);
+    const el = await page(c);
+    expect(marked(el, "data-basis")).toEqual(refunds(c));
+    expect(marked(el, "data-td-record")).toEqual(refunds(c));
+    expect(marked(el, "data-step-record")).toEqual(refunds(c));
+    for (const mark of el.querySelectorAll("[data-not-checked]"))
+      expect(mark.textContent).toBe("not checked");
+  });
+
+  it("says under each marked step that the payment check does not read it, and under no other", async () => {
+    const el = await page(vector(BOTH));
+    const under = (sentence: string) =>
+      Array.from(el.querySelectorAll("[data-step-record]"))
+        .filter(
+          (n) =>
+            n.querySelector("[data-step-explain]")?.textContent === sentence,
+        )
+        .map((n) => n.getAttribute("data-step-record")!)
+        .sort();
+    expect(under("The payment check does not read this refund.")).toEqual(
+      refunds(vector(BOTH)),
+    );
+    expect(
+      under("A payment record, sealed in the book of the side that made it.")
+        .length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("reads the money, the headline and the terms as a copy without them", async () => {
+    const without = vector(BOTH);
+    const out = new Set(refunds(without));
+    for (const id of out) delete without.extension.book.relied_on[id];
+    for (const row of without.report.agent_input.rows)
+      row.relied_on = row.relied_on.filter((e) => !out.has(e.record));
+    const before = await page(without);
+    expect(before.querySelector("[data-not-checked]")).toBeNull();
+    const read = money(before);
+    expect(read.length).toBeGreaterThan(0);
+    expect(money(await page(vector(BOTH)))).toEqual(read);
+  });
+
+  // A copy that withholds the rows ties no record to a term, and the payment check reads no refund.
+  it("with the rows withheld, says not checked beside every one", async () => {
+    const c = vector(BOTH);
+    const el = await page(c, (model) => {
+      model.rows_state = "withheld";
+      model.rows = [];
+    });
+    expect(marked(el, "data-td-record")).toEqual(refunds(c));
+    expect(marked(el, "data-step-record")).toEqual(refunds(c));
+  });
+
+  // A row whose payment was not worked out lists no legs: the holder's records still hold the refunds.
+  it("says not checked beside a refund or remedy payment no row lists, and counts none", async () => {
+    const c = vector(BOTH);
+    const book = c.extension.book as typeof c.extension.book & {
+      records?: Record<string, Entry>;
+    };
+    book.records = {};
+    for (const id of refunds(c)) {
+      book.records[id] = book.relied_on[id]!;
+      delete book.relied_on[id];
+    }
+    const out = new Set(Object.keys(book.records));
+    for (const row of c.report.agent_input.rows)
+      row.relied_on = row.relied_on.filter((e) => !out.has(e.record));
+    const listed = await page(vector(BOTH));
+    const el = await page(c);
+    expect(marked(el, "data-td-record")).toEqual([...out].sort());
+    expect(marked(el, "data-step-record")).toEqual([...out].sort());
+    expect(money(el)).toEqual(money(listed));
+  });
+
+  it("does not mark the step of a refund one row already relied on, where another row lists it too", async () => {
+    const c = vector("a-first-remedy-refund-without-the-leg-it-reverses");
+    const [id] = refunds(c) as [string];
+    const rows = c.report.agent_input.rows;
+    const entry = rows
+      .flatMap((row) => row.relied_on)
+      .find((e) => e.record === id)!;
+    const other = rows.find((row) => !row.relied_on.includes(entry))!;
+    other.relied_on.push(structuredClone(entry));
+    const el = await page(c);
+    expect(marked(el, "data-basis")).toEqual([id]);
+    expect(marked(el, "data-td-record")).toEqual([]);
+    expect(marked(el, "data-step-record")).toEqual([]);
+  });
+
+  it("separates the mark from the line it follows, and words the fee taken on receipt", async () => {
+    const el = await page(vector(BOTH));
+    const before = Array.from(
+      el.querySelectorAll("[data-not-checked]"),
+      (m) => m.previousSibling?.textContent,
+    );
+    expect(before.length).toBeGreaterThan(0);
+    for (const sep of before) expect(sep).toBe(" · ");
+    expect(el.textContent).toContain("Fee taken on receipt");
+    expect(el.textContent).not.toContain("receive_fee:");
+  });
+
+  it.each(cases.map((c) => c.name).filter((name) => name !== BOTH))(
+    "%s: a refund a row already relied on is not marked",
+    async (name) => {
+      const c = vector(name);
+      expect(refunds(c).length).toBeGreaterThan(0);
+      const el = await page(c);
+      expect(marked(el, "data-td-record")).toEqual([]);
+      expect(marked(el, "data-step-record")).toEqual([]);
+      expect(el.querySelector("[data-not-checked]")).toBeNull();
+    },
+  );
 });
