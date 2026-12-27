@@ -1,0 +1,1 @@
+- The deal receipt on the holder's own copy says when the adjudicator refused a dispute (its signature checked by the page) and when the other side challenged a ruling (#3640).

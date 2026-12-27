@@ -2943,6 +2943,17 @@
   }
   // A ruled row whose ruling the card would still count provisional: its report status says "ruled" (a final mark applied) but a
   // challenge window is open or a challenge made in time is undecided, so the page says "provisionally ruled" wherever it says "ruled".
+  // A row with a ruling on it, final or provisional (#3631: the top of the page says either).
+  function hasRuling(row) { return row.ruling !== null && (row.status === "ruled" || row.ruling.final === false); }
+  // The adjudicator a ruling's step names against the published sample referee (#3631): its rules (published) and,
+  // for the sentence that it hosts it, its key as well (rules alone can be adopted by anyone).
+  function rulingReferee(step) {
+    var at_ = step === null || step === undefined ? null : step.referee_ref;
+    var pin = root.CapsuleViewerReceipt.referee;
+    var published = !!at_ && pin.rules.indexOf(at_.rules_digest) >= 0;
+    var entry = published ? pin.entries.find(function (e) { return e.key_id === at_.key_id; }) : undefined;
+    return { published: published, entry: entry === undefined ? null : entry };
+  }
   function rowProvisional(model, row) {
     return row.status === "ruled" && row.ruling !== null && !rowRulingFinal(model, row);
   }
@@ -3164,6 +3175,9 @@
         }, inRecord(id, "/payload/body")) : null,
         // The recourse clause the agreement names (evidencebook#461): the forums both sides accept. null when this copy does not carry
         // the agreement (a ruling line says so, #1632); an empty list is an agreement with no adjudicator.
+        // The ruling's own signer and rules digest (the agreement's, checked when it was sealed), to tell the published
+        // referee from any other where this copy withholds the agreement too (#3631).
+        referee_ref: kind === "ruling" && shown ? { key_id: str(get(record, "key_id")), rules_digest: str(get(body, "rules_digest")) } : null,
         recourse: kind === "ruling" && agreement && agreement.payload !== null ? sourced(seq(get(agreementBody, "forums")).map(function (f, i) { return { code: f, i: i }; }).filter(function (f) { return typeof f.code === "string"; }), inRecord(agreementId, "/payload/body/forums")) : null,
         act: shown ? sourced(str(get(body, "act")), inRecord(id, "/payload/body/act")) : null,
         // What the record observed, as its own field says it ("partial:badges_150_of_200"): read only to say "150 of 200" (#682).
@@ -6343,8 +6357,11 @@
     var failure = dealFailure(model);
     if (failure.length > 0) return { mood: null, line: "failed", causes: failure };
     var rows = model.rows_state === "listed" ? model.rows : [];
-    var ruled = rows.find(function (r) { return r.status === "ruled" && r.ruling !== null && r.ruling.value === "not_met"; });
+    var rulings = rows.filter(hasRuling);
+    var ruled = rulings.find(function (r) { return r.ruling.value === "not_met"; });
     if (ruled) return { mood: "not_as_agreed", line: "ruled_not_met", term: ruled.id, remedy: ruled.remedy };
+    var met = rulings.find(function (r) { return r.ruling.value === "met"; });
+    if (met) return { mood: null, line: "ruled_met", term: met.id };
     if (vof(model.agreement).state !== "started") return { mood: null, line: "state." + vof(model.agreement).state };
     var leg = paidLeg(model);
     if (model.settled) {
@@ -6531,7 +6548,7 @@
     }
     var values = verdict.cash ? this.cashTwiceValues(verdict.cash) : {};
     var row = verdict.term ? rowOf(model, verdict.term) : null;
-    if (verdict.line === "ruled_not_met" && row !== null && rowProvisional(model, row)) key += ".provisional";
+    if ((verdict.line === "ruled_not_met" || verdict.line === "ruled_met") && row !== null && !rowRulingFinal(model, row)) key += ".provisional";
     if (verdict.term) values.term = verdict.line === "other_not_met" ? this.termWord(verdict.term, at(row.src, "/id")) : this.token("deal.term", verdict.term, at(row.src, "/id"));
     // A window's end said once, from the sealed terms' own window (never computed): "You can dispute until {until}".
     var untilRow = verdict.untilRow ? rowOf(model, verdict.untilRow) : row;
@@ -6840,9 +6857,9 @@
     var rows = model.rows_state === "listed" ? model.rows : [];
     // A deal with a ruled term says the ruling, never the agreement's start state (#538; Words: "ruled not met"). Any
     // ruling of not met says so; "met" only when every ruled term's ruling is met; otherwise just "Ruled".
-    var ruled = rows.filter(function (r) { return r.status === "ruled"; });
+    var ruled = rows.filter(hasRuling);
     if (ruled.length) {
-      var prov = ruled.some(function (r) { return rowProvisional(model, r); }) ? ".provisional" : "";
+      var prov = ruled.some(function (r) { return !rowRulingFinal(model, r); }) ? ".provisional" : "";
       if (ruled.some(function (r) { return r.ruling !== null && r.ruling.value === "not_met"; })) return w("deal.card.status.ruled_not_met" + prov);
       if (ruled.every(function (r) { return r.ruling !== null && r.ruling.value === "met"; })) return w("deal.card.status.ruled_met" + prov);
       if (prov) return w("deal.status.ruled_provisional");
@@ -6979,6 +6996,105 @@
     var role = adjudicatorRole(model, "other");
     return w(role !== null && own(WORDS, key + ".adjudicator." + role) ? key + ".adjudicator." + role : key + ".other", values);
   };
+  // ---- what the holder was told beside the deal's records (x-deal-notices/v0, actionstate#3640) --------------------
+  //
+  // The holder's own page alone carries it: an adjudicator's signed refusal of a dispute (deal/go/internal/deal/
+  // REFUSAL-NOTICE.md) and the other side's challenges as received. Neither is a record of the holder's book. A refusal
+  // is drawn only when this page verified its signature under the adjudicator key the agreement names. A challenge's
+  // record signature was checked when it was received; this page checks that its words are the record's, that the other
+  // side's key signed for it and that it names a ruling in this copy. What does not pass is not drawn.
+  var NOTICES_EXTENSION = "x-deal-notices/v0";
+  var REFUSAL_DOMAIN = "x-deal-v1/adjudicator-refusal/v1\n";
+  // Each reason code's signed note, the one sentence a notice of that reason carries.
+  var REFUSAL_NOTES = {
+    not_a_case: "refused; no ruling will be made on this dispute; a new dispute may be filed",
+    rules_unavailable: "refused; no ruling will be made on this dispute; the rules the agreement names are not published",
+  };
+  var REFUSAL_MEMBERS = ["ruling", "adjudicator", "case_log", "dispute", "row", "keys", "reason", "refused_at", "note"];
+
+  // The bytes the adjudicator signs: the domain line, then the JCS form of the notice without its signature; null when
+  // the notice has no JCS form.
+  function refusalText(notice) {
+    var unsigned = {};
+    Object.keys(notice).forEach(function (k) { if (k !== "signature") unsigned[k] = notice[k]; });
+    try {
+      return REFUSAL_DOMAIN + jcs(unsigned);
+    } catch (e) {
+      if (e instanceof NotCanonical) return null;
+      throw e;
+    }
+  }
+
+  // The members a notice and its keys hold, each and no other (the receiver's own rule).
+  function exactly(value, names) {
+    return isMap(value) && Object.keys(value).length === names.length && names.every(function (k) { return own(value, k); });
+  }
+
+  // The log id of the case book of one deal and adjudicator (xdealv1.CaseLogID).
+  function caseLogID(offerDigest, adjudicator) {
+    return "case/" + sha256Hex(utf8("x-deal-v1/case-log\u0000" + offerDigest + "\u0000" + adjudicator + "\u0000")).slice(0, 32);
+  }
+
+  function ed25519Verifies(key, signature, text) {
+    var subtle = typeof globalThis !== "undefined" && globalThis.crypto ? globalThis.crypto.subtle : undefined;
+    if (!subtle || text === null || !HEX64.test(key) || !/^[0-9a-fA-F]{128}$/.test(signature)) return Promise.resolve(false);
+    return subtle.importKey("raw", hexBytes(key), { name: "Ed25519" }, false, ["verify"]).then(function (k) {
+      return subtle.verify({ name: "Ed25519" }, k, hexBytes(signature), new TextEncoder().encode(text));
+    }).then(function (ok) { return ok === true; }, function () { return false; });
+  }
+
+  // A book pair whose payload is the one its record commits to, or null.
+  function boundPayload(pair) {
+    var header = attestedHeader(get(pair, "record"), get(pair, "header")), payload = get(pair, "payload");
+    if (header === null || !isMap(payload)) return null;
+    var digest = recordDigest(payload);
+    return digest !== null && digest === str(seq(get(header, "payload_commitments"))[0]) ? payload : null;
+  }
+
+  function readNotices(context, model, notices) {
+    var agreement = get(map(get(map(get(map(get(map(context).bundle, "extensions")), EXTENSION_V1)), "book")), "agreement");
+    var agreed = map(boundPayload(agreement)), terms = map(get(agreed, "body"));
+    var deal = str(get(map(get(agreed, EXTENSION_V1)), "deal_id")), offer = str(get(map(get(terms, "offer")), "digest"));
+    var adjudicator = str(get(map(get(terms, "adjudicator")), "key_id"));
+    var holder = str(get(get(agreement, "record"), "key_id")), other = str(get(terms, "counterparty_key"));
+    var out = { refused: [], challenged: [] };
+    if (adjudicator === null || holder === null || other === null) return Promise.resolve(out);
+    // Each ruling in the copy by its record digest, with the term it is on.
+    var rulings = model.sealed_steps.filter(function (s) { return vof(s.ruling) !== null; }).map(function (s) { return { digest: s.payload_digest, row: vof(s.ruling).row }; })
+      .concat((model.rows || []).filter(function (r) { return r.ruling !== null; }).map(function (r) { return { digest: r.ruling.digest, row: r.id }; }))
+      .filter(function (r) { return typeof r.digest === "string"; });
+    var challenged = deal === null ? [] : seq(get(notices, "challenges")).map(function (pair) {
+      var payload = map(boundPayload(pair)), block = map(get(payload, EXTENSION_V1)), body = map(get(payload, "body"));
+      if (str(get(block, "record_type")) !== "dispute" || str(get(block, "deal_id")) !== deal ||
+        str(get(body, "kind")) !== "challenge" || str(get(get(pair, "record"), "key_id")) !== other) return null;
+      var named = str(get(map(get(body, "ruling")), "digest"));
+      var ruling = rulings.find(function (r) { return r.digest === named; });
+      return ruling === undefined ? null : ruling.row;
+    });
+    out.challenged = (model.rows || []).filter(function (r) { return challenged.indexOf(r.id) >= 0; }).map(function (r) { return { id: r.id, src: r.src }; });
+    // The keys by the side each party took.
+    var mine = model.role === "seller" ? "seller" : "buyer", theirs = mine === "seller" ? "buyer" : "seller";
+    var refusals = offer === null || model.role === null ? [] : seq(get(notices, "refusals")).filter(function (n) {
+      if (!exactly(n, REFUSAL_MEMBERS.concat("signature")) || !exactly(get(n, "keys"), ["buyer", "seller"])) return false;
+      var reason = str(get(n, "reason")), row = str(get(n, "row"));
+      // The dispute it names, where this copy holds it, is on the row it names.
+      var disputed = model.sealed_steps.filter(function (s) { return vof(s.dispute) !== null && s.payload_digest === str(get(n, "dispute")); });
+      return str(get(n, "ruling")) === "refused" && own(REFUSAL_NOTES, reason) && str(get(n, "note")) === REFUSAL_NOTES[reason] &&
+        str(get(n, "adjudicator")) === adjudicator && str(get(n, "case_log")) === caseLogID(offer, adjudicator) &&
+        str(get(get(n, "keys"), mine)) === holder && str(get(get(n, "keys"), theirs)) === other &&
+        (model.rows || []).some(function (r) { return r.id === row; }) &&
+        disputed.every(function (s) { return vof(s.dispute).row === row; });
+    });
+    return Promise.all(refusals.map(function (n) {
+      return ed25519Verifies(adjudicator, str(get(n, "signature")) || "", refusalText(n));
+    })).then(function (verified) {
+      out.refused = Object.keys(REFUSAL_NOTES).filter(function (reason) {
+        return refusals.some(function (n, i) { return verified[i] && str(get(n, "reason")) === reason; });
+      });
+      return out;
+    });
+  }
+
   // A record's own Capsule id, where the copy holds it.
   function idSrc(id) { return inRecord(id, "/record/capsule_id"); }
   P.stepTitle = function (model, step) {
@@ -7188,7 +7304,17 @@
       : ruling !== null ? "deal.drawer.explain.ruling" : names !== null ? "deal.drawer.explain.names"
       : (vof(step.statements) || []).length ? (book === "holder" ? (this.ownPage(model) ? "deal.drawer.explain.statement.holder" : "deal.drawer.explain.statement.holder.shared") : "deal.drawer.explain.statement.other") : null;
     if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [explain.indexOf("deal.drawer.explain.agree.unsigned") === 0 ? this.say(model, explain) : w(explain)]));
-    if (ruling !== null) out.push(this.rulingLine(model, step, ruling));
+    if (ruling !== null) {
+      var owed = model.rows_state === "listed" && ruling.row !== null ? rowOf(model, ruling.row) : null;
+      if (owed !== null && (owed.owed_by === "buyer" || owed.owed_by === "seller")) out.push(d.el("p", { class: "cv-rcpt-sub", "data-ruling-owes": owed.owed_by }, [w("deal.drawer.owes." + owed.owed_by)]));
+      var referee = rulingReferee(step).entry;
+      if (referee !== null) {
+        out.push(d.el("p", { class: "cv-rcpt-sub", "data-ruling-referee": "" }, [typeof referee.host === "string" && referee.host !== ""
+          ? w("deal.drawer.referee.hosted", { host: d.el("span", { "data-referee-host": "" }, [referee.host]) })
+          : w("deal.drawer.referee.hosted.unnamed")]));
+      }
+      out.push(this.rulingLine(model, step, ruling));
+    }
     // The agreement: both halves, and the checks of one against the other as the verifier reported them.
     if (kind === "agree") out = out.concat(this.halves(model));
     if (kind === "agree") rows = this.agreementTerms(model).concat(rows);
@@ -7204,10 +7330,12 @@
   P.forumWords = function (code, src) {
     var kind = code.split(":")[0];
     var key = "deal.forum." + (kind === "auto" ? code.replace(":", "_") : kind);
-    var raw = this.val(code, src, "text", { class: "cv-mono cv-rcpt-forum-code" });
-    if (word(key) === null) return raw;
-    // The words are the pack's, said for the code beside them (a kind of forum, not a one-to-one token), so the code carries the source.
-    return w(key, { code: raw });
+    if (word(key) === null) return this.val(code, src, "text", { class: "cv-mono cv-rcpt-forum-code" });
+    // The words are the pack's for this kind of forum; the code itself is not drawn (#3631).
+    // Which entry of the record the words stand for stays on the element, for a checker.
+    var node = w(key);
+    if (tagging !== null && src) node.setAttribute("data-forum-at", sourceRef(src));
+    return node;
   };
   // The ruling's one line in its step's drawer (#1632, evidencebook#404): adjudicated, the outcome, the forum, the ruling record's
   // digest (the same on both parties' receipts: it is the record's own) and the recourse the agreement names. Said where the
@@ -7226,7 +7354,7 @@
     }
     var recourse = vof(step.recourse);
     if (recourse === null) parts.push(w("deal.drawer.adjudicated.recourse.unread"));
-    else if (recourse.length) {
+    else if (recourse.some(function (f) { return f.code !== ruling.forum; })) {
       var self = this;
       parts.push(w("deal.drawer.adjudicated.recourse", { forums: this.joined(recourse.map(function (f) { return self.forumWords(f.code, at(step.recourse.src, "/" + f.i)); }), "comma") }));
     }
@@ -7259,6 +7387,10 @@
     if (this.ownPage(model)) listed.forEach(function (r) { if (validUtcTime(r.due)) rows.push([w("deal.drawer.due", { term: self.token("deal.term", r.id, at(r.src, "/id")) }), self.timeEl(r.due, at(r.src, "/due"))]); });
     return rows;
   };
+  // Whose records a half's line is from: on the holder's own page their own are "your own records" (Sherlock, #3674).
+  P.halfBook = function (model, h) {
+    return vof(h.book) === "holder" && this.ownPage(model) && model.role !== null && adjudicatorRole(model, "holder") === null ? w("deal.half.yours") : this.bookWord(model, h);
+  };
   // Both halves of the agreement, the other side's first, and the verifier's two checks of one against the other.
   P.halves = function (model) {
     var d = this.d, self = this;
@@ -7266,13 +7398,32 @@
     // The checks draw where capsulectl said something about the half or this page ran a line of its own (#708).
     var pageRan = model.counterparty_half_page !== null || this.halfLineRan(model);
     if (!halves.length || ((model.counterparty_half === null || model.counterparty_half === "not_checked") && !pageRan)) return [];
-    // The other half is a step only where the copy carries that record among its steps; otherwise its checks stand alone.
-    if (halves.length < 2) halves = [];
     halves.sort(function (a, b) { return (vof(a.book) === "other" ? 0 : 1) - (vof(b.book) === "other" ? 0 : 1); });
-    var lines = halves.map(function (h) {
-      return d.el("li", { class: "cv-rcpt-half", "data-half": vof(h.book) }, [d.el("strong", {}, [self.whoOf(model, h)]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [self.val(h.record, idSrc(h.record), "short")]), w("deal.sep.dot"), self.bookWord(model, h)]);
-    });
+    var line = function (h) {
+      return d.el("li", { class: "cv-rcpt-half", "data-half": vof(h.book) }, [d.el("strong", {}, [self.whoOf(model, h)]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [self.val(h.record, idSrc(h.record), "short")]), w("deal.sep.dot"), self.halfBook(model, h)]);
+    };
+    // The other half is a step only where the copy carries that record among its steps. Otherwise the holder's line
+    // stands beside a line of the other side's own record, from the half the copy carries, or saying it does not (#3609).
+    var lines = halves.length > 1 ? halves.map(line) : vof(halves[0].book) === "holder" ? [this.otherHalfLine(model), line(halves[0])] : [];
     return [d.el("ul", { class: "cv-rcpt-halves", "data-surface": "halves" }, lines.concat(this.halfChecks(model)))];
+  };
+  // The link to the other side's agreement names that side by its role, where the copy says one.
+  P.halfOpen = function (model) {
+    return model.role === null ? w("deal.half.open") : w("deal.half.open." + (model.role === "seller" ? "buyer" : "seller"));
+  };
+  P.otherHalfLine = function (model) {
+    var d = this.d, rec = model.counterparty_half_record, page = this.halfPage(model);
+    var parts = [d.el("strong", {}, [this.whoOf(model, { book: { value: "other" } })]), w("deal.sep.dot")];
+    if (rec === null || rec === undefined) parts.push(w("deal.drawer.words.absent"));
+    else parts.push(d.el("span", { class: "cv-mono" }, [this.val(rec.record.value, rec.record.src, "short")]));
+    if (page !== null) {
+      var href = page.link.getAttribute("href"), id = href.slice(1) + "-drawer-link";
+      var link = d.el("a", { class: "cv-rcpt-halflink", id: id, href: href }, [this.halfOpen(model)]);
+      backFrom(link);
+      // On its own line at every width: a separator before it would be left alone at a line end where the link wraps.
+      parts.push(link);
+    }
+    return d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, parts);
   };
   // The verifier's two checks of one half against the other, in the state this receipt holds for them (none where the copy
   // says nothing): drawn in the drawer and on the half's own page (#708).
@@ -7535,6 +7686,14 @@
   // (a half for another deal, a bad signature), and as the verifier reported otherwise. Only where the copy carries the
   // half among its steps, so a copy without one has no link; the id follows the half's own record, so receipts of
   // different halves never share one, and two of the same half are told apart as they are drawn (keepIdsOwn).
+  // The half's page has one back link: it returns to whichever of the two links opened the page. Both ids are read at
+  // the click, since a receipt drawn twice has its ids renamed after it is built.
+  function backFrom(link) {
+    link.addEventListener("click", function () {
+      var back = link.getRootNode().querySelector(link.getAttribute("href") + " .cv-rcpt-halfback");
+      if (back !== null) back.setAttribute("href", "#" + link.id);
+    });
+  }
   P.halfPage = function (model) {
     var d = this.d, self = this;
     // The half is carried exactly when this page ran its own check on it (pass or fail); capsulectl's word alone is not
@@ -7555,7 +7714,7 @@
     var line = [d.el("strong", {}, [who]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [this.val(rec.record.value, rec.record.src, "short")])];
     // The record's time only on the holder's own page: a copy made to send, or a page shown to others, never says it (R6, D1).
     if (rec.at !== null && this.ownPage(model)) line.push(w("deal.sep.dot"), this.timeEl(stepTime(null, String(rec.at.value)), rec.at.src));
-    var link = d.el("a", { class: "cv-rcpt-halflink", id: id + "-link", href: "#" + id, "data-half-link": "" }, [w("deal.half.open")]);
+    var link = d.el("a", { class: "cv-rcpt-halflink", id: id + "-link", href: "#" + id, "data-half-link": "" }, [this.halfOpen(model)]);
     // The receipt's frame: paper behind, one card of a readable width, the back link in link ink (Sherlock2, #713 step 6).
     var page = d.el("section", { class: "cv-rcpt-halfpage", id: id, "data-surface": "half-page" }, [d.el("div", { class: "cv-rcpt-panel cv-rcpt-halfcard" }, [
       // Back to the place the reader tapped, not the top of the receipt.
@@ -7565,6 +7724,7 @@
       model.counterparty_half_page === "checkpoint_not_checked" ? this.p(w("deal.row.counterparty_half.checkpoint_not_checked"), {}) : null,
       d.el("ul", { class: "cv-rcpt-halves", "data-surface": "half-agreement" }, [d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, line)].concat(this.halfChecks(model))),
     ])]);
+    backFrom(link);
     return { link: link, page: page };
   };
   // An audit copy's own lines (evidencebook#1058 items 2 and 3): that it is one, its parties by role and short key, what
@@ -8231,6 +8391,24 @@
     return null;
   };
 
+  // What the holder was told beside the records (actionstate#3640), on the holder's own page only.
+  P.notices = function (model, verdict) {
+    if (verdict.line === "failed" || !model.notices || !this.ownPage(model) || drawShared) return [];
+    var d = this.d;
+    var box = function (which, line, more) {
+      return d.el("div", { class: "cv-rcpt-callout", "data-surface": "notice", "data-notice": which },
+        [d.el("p", { class: "cv-rcpt-callout__head" }, [line])].concat(more.map(function (text) { return d.el("p", {}, [text]); })));
+    };
+    return model.notices.refused.map(function (reason) {
+      return box("refused", w("deal.notice.refused." + reason), [w("deal.notice.refused.kept")]);
+    }).concat(model.notices.challenged.map(function (r) {
+      // The other side by its role in the deal; a copy that names no role says "the other side".
+      var line = model.role === null ? w("deal.step.dispute.challenge.other")
+        : w("deal.notice.challenged." + (model.role === "seller" ? "buyer" : "seller"), { term: this.termWord(r.id, at(r.src, "/id")) });
+      return box("challenged", line, []);
+    }, this));
+  };
+
   // The adjudicator disclosure of the card: drawn only from the verifier's finding on the ruling (#691, evidencebook#1186).
   P.disclosure = function (model, verdict) {
     if (verdict.line === "failed" || !operatorRunV1(model)) return null;
@@ -8268,7 +8446,18 @@
     // A provisional ruling (final false, evidencebook#2550) is challenged as a final one is: `deal challenge` takes any ruling
     // the holder holds.
     var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.ruling !== null && r.ruling.record && (r.status === "ruled" || r.ruling.final === false); }) : [];
-    var challengeRow = offeredRuling(rulings, statusMs);
+    // A ruling the holder's own book already challenges is not offered again (#3640).
+    var ownChallenges = steps.filter(function (s) {
+      return vof(s.book) === "holder" && vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge";
+    });
+    var challengeOf = function (r) {
+      return ownChallenges.find(function (s) {
+        var named = vof(s.dispute);
+        return named.ruling_record === r.ruling.record || (r.ruling.digest !== null && named.ruling_digest === r.ruling.digest);
+      });
+    };
+    var challengeRow = offeredRuling(rulings.filter(function (r) { return challengeOf(r) === undefined; }), statusMs) || offeredRuling(rulings, statusMs);
+    var sent = challengeRow === undefined ? undefined : challengeOf(challengeRow);
     // `deal challenge` names the ruling by its record digest, never its record id: the report's digest, or for a report
     // sealed before evidencebook#2550 the digest of the ruling record this copy discloses; with neither, no command.
     var challengeDigest = null;
@@ -8281,13 +8470,25 @@
     }
     var model_ok = this.mode(model) === "keep" && model.deal_id;
     if (model_ok && !this.noDispute(model) && challengeRow !== undefined) {
-      var until = challengeRow.challenge_by !== null
+      var ruledStep = steps.find(function (s) { return s.record === challengeRow.ruling.record; });
+      var provisional = !rowRulingFinal(model, challengeRow);
+      var dated = challengeRow.challenge_by !== null
         ? w("deal.challenge.until", { when: this.timeEl(challengeRow.challenge_by, at(challengeRow.src, "/ruling/challenge_by")) })
-        : w("deal.challenge.deadline");
+        : null;
+      // Under the published rules a ruling can be challenged within 7 days; another adjudicator's carries its date or none (#3631).
+      var until = provisional && rulingReferee(ruledStep).published
+        ? d.el("span", {}, dated === null ? [w("deal.challenge.window")] : [w("deal.challenge.window"), " ", dated])
+        : dated !== null ? dated : w(provisional ? "deal.challenge.no_end" : "deal.challenge.deadline");
       // The row stays where the digest is not held; only its command goes, never one naming the record id.
       var challengeCmd = challengeDigest === null ? [] : cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeDigest.value, challengeDigest.src, "shell") }));
-      out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), until,
-        [this.note(w("deal.challenge.sub"))].concat(challengeCmd), { "data-surface": "challenge" }));
+      if (sent === undefined) {
+        out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), until,
+          [this.note(w("deal.challenge.sub"))].concat(challengeCmd), { "data-surface": "challenge" }));
+      } else if (this.ownPage(model) && vof(sent.time) !== null && validUtcTime(vof(sent.time))) {
+        // The book shows the challenge was recorded, not that the adjudicator received it (Sherlock's words).
+        out.push(row(w("deal.mark.challenge"), this.timed("deal.challenge.recorded", vof(sent.time), {}, sent.time.src), null,
+          [this.note(w("deal.challenge.sub"))], { "data-surface": "challenge", "data-challenged": "" }));
+      }
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
     // A provisional ruling holds back only its own term: another term still open can be disputed beside it, and the term it
@@ -8447,6 +8648,7 @@
     var more = dr.moreRows(model, verdict);
     var warnings = checks.filter(function (c) { return c.state === "failed"; }).map(function (c) { return { question: c.key, text: c.text }; });
     var callout = dr.callout(model, verdict);
+    var notices = dr.notices(model, verdict);
     var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1", "data-receipt-mode": dr.mode(model) }, [
       // The shared skeleton (#1282): header, answer, trust, body; the technical disclosure below is its proofs. The
       // verification banner is the core's, above the page, as the contract keeps it for a receipt (6.2, 9.1).
@@ -8460,9 +8662,10 @@
         d.el("div", { class: "cv-rcpt-block cv-rcpt-hero" }, [dr.topLine(model, verdict, warnings)]),
         dr.tiles(model, verdict),
         callout,
+      ].concat(notices, [
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict),
-      ])]),
+      ]))]),
       block(d, "trust", [dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)])]),
       block(d, "body", [
         dr.timeline(model),
@@ -9269,8 +9472,16 @@
         // The settlement line's Lightning proof, on the x-deal-v0 receipts only.
         pageChecks && settles ? askSettlementCheck(context, e.preimageCheck) : null,
       ].filter(function (p) { return p !== null; });
-      if (asked.length) return Promise.all(asked).then(function () { return buildChecked(context); });
-      return buildChecked(context);
+      var built = asked.length ? Promise.all(asked).then(function () { return buildChecked(context); }) : buildChecked(context);
+      var notices = kind === "deal" ? map(get(map(get(map(context).bundle, "extensions")), NOTICES_EXTENSION)) : {};
+      if (!Object.keys(notices).length) return built;
+      return Promise.resolve(built).then(function (model) {
+        if (!model || model.cannot_check === true || !model.report || model.report.audience !== "keep") return model;
+        return readNotices(context, model, notices).then(function (read) {
+          model.notices = read;
+          return model;
+        });
+      });
     };
     // The lines the viewer draws and the frozen Python twin never does
     // (capsule-viewer#383, Sherlock2's ruling on the deal-view lines), on the
@@ -9437,6 +9648,12 @@
   var module = createModule(KIND, { localTime: true });
 
   root.CapsuleViewerReceipt = {
+    // The published sample referee (#3631), supplied by the embedding program: its rules' digests and its entries,
+    // { key_id, host } with the host's name optional (the shipped module names no company). Each entry is a referee that
+    // is not independent. None is pinned until it is published.
+    referee: { rules: [], entries: [] },
+    // The bytes a refusal notice is signed over, for a test against the producer's vector.
+    refusalText: refusalText,
     KIND: KIND,
     MANIFEST: MANIFEST,
     WORDS: WORDS,

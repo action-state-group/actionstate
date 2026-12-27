@@ -100,12 +100,12 @@ afterAll(() => {
 });
 
 describe("the ruling line (#1632)", () => {
-  it("says adjudicated, outcome, forum in words with its code, the record digest and the recourse agreed", async () => {
+  it("says adjudicated, outcome, forum in words without its code and the record digest; recourse that repeats the forum is not said (#3631)", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const [line, ...more] = lines(root);
     expect(more).toHaveLength(0);
     expect(text(line!)).toMatch(
-      /^Adjudicated: not met, against the seller, final · Forum: an adjudicator the deal names external:ard-demo · Ruling digest: [0-9a-f]{4,}….*[0-9a-f]{4,} · Recourse agreed: an adjudicator the deal names external:ard-demo$/u,
+      /^Adjudicated: not met, against the seller, final · Forum: an adjudicator the deal names · Ruling digest: [0-9a-f]{4,}….*[0-9a-f]{4,}$/u,
     );
   });
 
@@ -167,7 +167,7 @@ describe("the ruling line (#1632)", () => {
       );
     });
     expect(text(lines(root)[0]!)).toMatch(
-      /Recourse agreed: comparing both sides' records auto:twin, the payment provider's dispute process rail:visa, weird$/u,
+      /Recourse agreed: comparing both sides' records, the payment provider's dispute process, weird$/u,
     );
   });
 
@@ -176,7 +176,7 @@ describe("the ruling line (#1632)", () => {
       m["role"] = "seller";
     });
     expect(text(lines(root)[0]!)).toMatch(
-      /^Adjudicated: not met, against the seller, final · Forum: .* · Ruling digest: .* · Recourse agreed: /u,
+      /^Adjudicated: not met, against the seller, final · Forum: .* · Ruling digest: [^·]*$/u,
     );
   });
 
@@ -207,11 +207,11 @@ describe("the ruling line (#1632)", () => {
         pair["record"] = record;
       },
     );
-    const code = lines(root)[0]!.querySelector(
-      "[data-ph=forums] .cv-rcpt-forum-code",
+    const forum = lines(root)[0]!.querySelector(
+      "[data-ph=forums] [data-forum-at]",
     );
-    expect(text(code)).toBe("rail:visa");
-    expect(code!.getAttribute("data-ptr")).toMatch(
+    expect(text(forum)).toBe("the payment provider's dispute process");
+    expect(forum!.getAttribute("data-forum-at")).toMatch(
       /#\/payload\/body\/forums\/1$/u,
     );
   });

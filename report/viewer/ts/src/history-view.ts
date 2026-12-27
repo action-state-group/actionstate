@@ -8133,6 +8133,14 @@ function drawRowsPage(
             )
           : say("shares.witnesses.none"),
       );
+    // A row's time-stamp can outlast the setting that made it (#3634: said only where a row has one).
+    if (
+      sharing.witnesses !== undefined &&
+      sharing.witnesses.length === 0 &&
+      drawRows &&
+      rows.some((row) => row.witness.state === "passed")
+    )
+      lines.push(say("shares.witnesses.none.earlier"));
     // The signed-request rule is the mesh plugin's, carried by its policy; a
     // policy that states no segments setting does not vouch for it. A stated
     // stranger_safe allowlist already says what a stranger gets, so the rule

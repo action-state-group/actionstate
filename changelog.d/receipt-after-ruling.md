@@ -1,0 +1,1 @@
+- The deal receipt after a referee's ruling: the headline says the ruling, the page says which side owes the term, a provisional ruling under the published rules says the 7-day challenge window, and internal forum codes are no longer drawn (#3631).

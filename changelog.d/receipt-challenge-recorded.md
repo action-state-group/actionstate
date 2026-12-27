@@ -1,0 +1,1 @@
+- The deal receipt no longer offers to challenge a ruling the holder's own book already challenges; it says when the challenge was recorded and that the page does not show whether the adjudicator received it (#3640).
