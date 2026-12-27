@@ -35,8 +35,8 @@ OTHER = {"met": "not_met", "not_met": "met"}
 class Fixture(_Shelf):
     def build(self, out):
         return self.json(sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "t", "--spec",
-                         str(SPEC), "--capsulectl", self.ctl, "--date", "2025-11-09", "--generated-at",
-                         "2025-11-09T00:00:00Z", "--holder-checkpoint-key", self.checkpoint_key, "--payloads", "selected",
+                         str(SPEC), "--capsulectl", self.ctl, "--date", "2026-12-03", "--generated-at",
+                         "2026-12-03T00:00:00Z", "--holder-checkpoint-key", self.checkpoint_key, "--payloads", "selected",
                          "--out", out)
 
     def runTest(self):
