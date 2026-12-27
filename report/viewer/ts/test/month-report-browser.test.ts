@@ -9,6 +9,10 @@ import {
   MONTH_CALENDAR_CSS,
   renderMonthCalendar,
 } from "../src/month-report-calendar.js";
+import {
+  renderBlindChecks,
+  renderCasePanel,
+} from "../src/month-report-checks.js";
 import { noCounts, type State } from "../src/month-report-rows.js";
 
 const executablePath = [
@@ -81,6 +85,33 @@ function html(): string {
       ],
     }),
   );
+  // The matrix and an open case with unbroken text: the widest a panel gets.
+  const entry = {
+    label: "c".repeat(60),
+    day: "2026-12-02",
+    transcript: {
+      state: "verified" as const,
+      turns: [
+        {
+          role: "assistant",
+          content: "w".repeat(200),
+          toolCalls: [{ name: "call", arguments: "a".repeat(200) }],
+        },
+      ],
+    },
+    checks: [
+      { claimId: "k", rule: long, tier: "judged", state: "met" as const },
+    ],
+  };
+  const pairs = [{ claimId: "k", judge: "met", person: "not_met" }];
+  page.append(
+    renderBlindChecks(doc, pairs, [entry]),
+    renderCasePanel(doc, entry, pairs, () => {}),
+  );
+  page.querySelector("details.cv-month-full")!.removeAttribute("open");
+  page
+    .querySelector(".cv-month-blind-checks details")!
+    .setAttribute("open", "");
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>:root{color-scheme:light dark}body{margin:0}${MONTH_REPORT_CSS}${MONTH_CALENDAR_CSS}</style>${page.outerHTML}`;
 }
 
