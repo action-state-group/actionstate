@@ -636,7 +636,7 @@ the digest could try each likely content against it.
     `definition_digest` are null.
   - That lone entry is rule 28, `rule_id` `r28-record-how-the-purchase-was-chosen`,
     `asg/everyday`'s rule on recorded notes; it does not say which pack version.
-  - With no purchase, that rule reads `not_applicable` when the deal is settled or cancelled, or
+  - With no purchase, that rule reads `not_applicable` with a null `verdict` when the deal is settled or cancelled, or
     when a payment of it failed, whatever its checks found, unless it is an older tool's `not_run`.
   A `fail` entry, and no other, also has `approval`: `given` (the person said yes to that very
   action and nothing of it went ahead without that yes), `missing` (an act or telling followed
