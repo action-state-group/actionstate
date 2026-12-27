@@ -157,7 +157,8 @@ describe("#1110: a guest run offers no dispute", () => {
       m.sealed_steps.forEach((s) => { if (s.leg) s.rail = "simulated"; });
     });
     const title = (host) => text(host.L0, '[data-surface="about"] .cv-rcpt-proof__label');
-    expect(title(drawn.plain)).toBe("About the adjudicator and the money");
+    // No adjudicator, no adjudicator in the title, on any page but the operator's (#3457).
+    expect(title(drawn.plain)).toBe("About the money");
     expect(title(drawn.guest)).toBe("About the money");
   });
 

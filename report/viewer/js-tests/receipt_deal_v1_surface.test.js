@@ -909,21 +909,11 @@ describe("claims the page makes that a run contradicted (#733)", () => {
     expect(
       fold.querySelector('[data-trust-row="counterparty_half"]'),
     ).toBeNull();
-    expect(
-      Number(q(fold, '[data-pill="passed"] [data-derive="tally"]').textContent),
-    ).toBe(fold.querySelectorAll('[data-check-state="passed"]').length);
+    // The label names no number (#3457); the half's own row is outside the fold.
     // Sherlock2 (#733): the label says what it counts, "other checks", and the fold's n plus the half's own row is every passed row of the section.
     expect(q(fold, '[data-pill="passed"]').textContent).toMatch(
-      /^✓ \d+ checks? passed$/u,
+      /^✓ Checks that passed$/u,
     );
-    expect(
-      Number(
-        q(fold, '[data-pill="passed"] [data-derive="tally"]').textContent,
-      ) +
-        trust.querySelectorAll(
-          '[data-trust-row="counterparty_half"][data-check-state="passed"]',
-        ).length,
-    ).toBe(trust.querySelectorAll('[data-check-state="passed"]').length);
   });
   it("no wording calls a countersigner an outside party, and the countersignature line is the ruled sentence", () => {
     const words = JSON.parse(
@@ -1278,7 +1268,9 @@ describe("is this record intact, and check it yourself", () => {
       r.getAttribute("data-check-state"),
     ]);
     expect(shown).toEqual([
-      // The passed rows fold into one row ahead of the rest (#713 step 5), so the one passed row leads.
+      ["history", "not_checked"],
+      ["key_owner", "not_checked"],
+      // What was not checked is read first (#3457); then the passed rows' one fold (#713 step 5).
       // The reported rows fold into their own row after it, except the other side's half and the witness, which stay rows (step 6b).
       ["words_sealed", "passed"],
       ["checkpoint", "reported"],
@@ -1287,8 +1279,6 @@ describe("is this record intact, and check it yourself", () => {
       ["graph_closure", "reported"],
       ["per_record_membership", "reported"],
       ["counterparty_half", "reported"],
-      ["history", "not_checked"],
-      ["key_owner", "not_checked"],
     ]);
     // The long sentence is kept for the cases that need it; here the chips and the one line say it (Sherlock2 on #699).
     expect(q(host.L0, "[data-proof]").hasAttribute("hidden")).toBe(true);
@@ -1299,7 +1289,7 @@ describe("is this record intact, and check it yourself", () => {
       [
         ...host.L0.querySelectorAll("[data-trust-fold] > details > summary"),
       ].map((p) => p.textContent),
-    ).toEqual(["✓ 1 check passed", "◐ 5 reported, not checked here"]);
+    ).toEqual(["✓ Checks that passed", "◐ 5 reported, not checked here"]);
     expect(host.L0.querySelectorAll("[data-trust-fold] details")).toHaveLength(
       2,
     );
@@ -1327,7 +1317,7 @@ describe("is this record intact, and check it yourself", () => {
           '[data-trust-fold] [data-pill="passed"]',
         ),
       ].map((p) => p.textContent),
-    ).toEqual(["✓ 1 check passed"]);
+    ).toEqual(["✓ Checks that passed"]);
     const failed = await draw(bundleOf(SELLER, asKeep), {
       assurance: {
         checks: {
@@ -3399,9 +3389,10 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       adj.host.L0.textContent +
       adj.host.L1.textContent +
       adj.host.L2.textContent;
-    expect(text).toContain(
-      "A shared copy for an adjudicator. The file lists nothing as left out.",
+    expect(text).toMatch(
+      /A copy from the (buyer|seller)'s file, for an adjudicator\. It leaves out names\./,
     );
+    expect(text).not.toContain("lists nothing as left out");
     expect(text).not.toMatch(/Left out of this copy: ?\./);
   });
 
@@ -3491,7 +3482,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     );
   });
 
-  it("the trust section: the pills count its rows, the summary names the verifier, one gloss on Sealed and Checkpointed sits in it", async () => {
+  it("the trust section: the passed fold, the summary names the verifier, one gloss on Sealed and Checkpointed sits in it", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
     const trust = q(host.L0, '[data-surface="trust"]');
     // The disclaimer (Intact, not true) stays; the gloss on Sealed and Checkpointed does not: the check list of the v14 and v11 mocks
@@ -3526,14 +3517,10 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
             r.getAttribute("data-by") === "capsulectl"),
         r.getAttribute("data-trust-row"),
       ).toBe(true);
-    // The passed rows fold into one row that counts them (#713 step 5); the rows that did not pass stay rows, outside it.
+    // The passed rows fold into one row, whose label names no number (#3457); the rows that did not pass stay rows, outside it.
     const fold = q(trust, '[data-trust-fold="passed"]');
-    expect(
-      Number(q(fold, '[data-pill="passed"] [data-derive="tally"]').textContent),
-    ).toBe(
-      trust.querySelectorAll(
-        '[data-check-state="passed"]:not([data-trust-row="counterparty_half"])',
-      ).length,
+    expect(q(fold, '[data-pill="passed"]').textContent).toBe(
+      "✓ Checks that passed",
     );
     expect(
       fold.querySelectorAll(

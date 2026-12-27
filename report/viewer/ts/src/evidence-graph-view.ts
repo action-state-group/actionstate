@@ -9930,7 +9930,7 @@ async function drawVerifiedContext(
   for (const drawn of root.querySelectorAll<HTMLElement>(
     "[data-technical-details]",
   ))
-    layoutLadderOverview(drawn);
+    layoutLadderOverview(drawn, receipt?.dealV1 === true);
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);

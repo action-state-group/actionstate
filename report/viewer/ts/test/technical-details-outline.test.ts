@@ -132,7 +132,13 @@ describe.skipIf(executablePath === undefined)(
       // Rungs 10 and 11 name the file the page's own button saves, which
       // differs by deal: the command is the same with that name set aside.
       const anyFile = (rows: readonly string[]): string[] =>
-        rows.map((r) => r.replace(/ [A-Za-z0-9_-]+\.bundle\.json$/, " FILE"));
+        rows.map((r) => {
+          const row = r.replace(/ [A-Za-z0-9_-]+\.bundle\.json$/, " FILE");
+          // Rung 9 asks for a cited record only where one is missing (#3457).
+          return row.startsWith("9 | ")
+            ? row.slice(0, row.lastIndexOf(" | "))
+            : row;
+        });
       const commands = [base.rungs, first("core (no module)").rungs].map(
         anyFile,
       );
