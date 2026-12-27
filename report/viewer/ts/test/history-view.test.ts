@@ -304,7 +304,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const row = d.querySelector('[data-trust-row="chain"]');
     // The trust block comes first, so the chain row is the first mention and carries the full name (#1282, #607).
     expect(row?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by a witness your directory lists as its own (witness.agentactioncapsule.org). Each entry is one thing the node sealed up to its latest checkpoint, a deal or anything else. So this is not a number of deals, and it can differ from a count of records.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by a witness your directory lists as its own (witness.agentactioncapsule.org). This is the size of the log up to its latest checkpoint. It can include empty filler entries, so it is not a number of deals, requests or records.",
     );
     expect(row?.getAttribute("data-state")).toBe("reported");
     expect(d.querySelectorAll('[data-history="rows"]').length).toBe(0);
@@ -313,7 +313,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const d = document.createElement("div");
     d.innerHTML = html(exch());
     expect(d.querySelector('[data-trust-row="chain"]')?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC. Each entry is one thing the node sealed up to its latest checkpoint, a deal or anything else. So this is not a number of deals, and it can differ from a count of records.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC. This is the size of the log up to its latest checkpoint. It can include empty filler entries, so it is not a number of deals, requests or records.",
     );
     expect(chainRow(exch())).toBeDefined();
   });
@@ -360,7 +360,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const base =
       "127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC";
     const meaning =
-      ". Each entry is one thing the node sealed up to its latest checkpoint, a deal or anything else. So this is not a number of deals, and it can differ from a count of records.";
+      ". This is the size of the log up to its latest checkpoint. It can include empty filler entries, so it is not a number of deals, requests or records.";
     expect(row({ state: "failed" })).toEqual({
       text: `✗ failed: ${base} · the witness's time-stamp didn't verify${meaning}`,
       state: "failed",
@@ -1079,7 +1079,7 @@ describe("the page verdict", () => {
       drawn(vectors.cases["mesh-service-history"]).querySelector(
         '[data-history="does-not-show"]',
       )?.textContent,
-    ).toContain("What any deal said or how it went.");
+    ).toContain("What any deal or request said or how it went.");
     // One sealed entry says it in the singular.
     const one = clone(vectors.cases["mesh-empty-sealed"]) as Json;
     ((one["chain"] as Json)["entries"] as unknown) = 1;
@@ -1999,5 +1999,51 @@ describe("a node's own list of exchanges, read by its owner (#2914)", () => {
       expect(drawn(owned({ [name]: value })).textContent).toContain(
         `input.rows[0].${name}`,
       );
+  });
+});
+
+describe("an entry count on a padded log, and the earlier witness line (#3634)", () => {
+  const page = (mutate: (m: Json) => void): string => {
+    const m = clone(vectors.cases["mesh-witness-own"] as Json);
+    mutate(m);
+    return textOf(historyViewHtml(m));
+  };
+  const EARLIER = "A row's time-stamp may come from an earlier setting.";
+
+  it("states the size of a log that holds filler entries, never a count of things sealed", () => {
+    // Four entries and no row: what a node with one record and three fillers shows.
+    const text = page((m) => {
+      (m["chain"] as Json)["entries"] = 4;
+    });
+    expect(text).toContain("4 entries in this node's");
+    expect(text).toContain("It can include empty filler entries");
+    expect(text).not.toContain("thing the node sealed");
+    expect(text).not.toContain("sealed so far");
+  });
+
+  it("says a time-stamp may come from an earlier setting only where a row has one", () => {
+    const unnamed = (from: string, mutate?: (m: Json) => void): string => {
+      const m = clone(vectors.cases[from] as Json);
+      mutate?.(m);
+      const sharing = m["sharing"] as Json;
+      sharing["witnesses"] = [];
+      delete sharing["own_witnesses"];
+      delete sharing["own_witness_domain"];
+      delete sharing["own_witness_name"];
+      return textOf(historyViewHtml(m));
+    };
+    const none = unnamed("mesh-witness-own"); // no row
+    expect(none).toContain("No witnesses named in this node's settings now.");
+    expect(none).not.toContain(EARLIER);
+    expect(unnamed("mesh-witnessed")).toContain(EARLIER); // two rows, time-stamped
+    // A failed chain check draws no row, so the line about a row's time-stamp goes too.
+    const failed = unnamed("mesh-witnessed", (m) => {
+      (
+        (m["checks"] as Json[]).find(
+          (c) => c["id"] === "checkpoint_chain",
+        ) as Json
+      )["status"] = "fail";
+    });
+    expect(failed).not.toContain(EARLIER);
   });
 });

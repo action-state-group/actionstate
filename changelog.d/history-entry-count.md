@@ -1,0 +1,1 @@
+- The History page no longer calls its log entry count a count of things the node sealed: a log can hold empty filler entries. The earlier-setting time-stamp line shows only where a row has a time-stamp (#3634).
