@@ -4,6 +4,7 @@ package deal
 
 import (
 	"fmt"
+	"strconv"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 )
@@ -87,6 +88,17 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 	}},
 	dealapi.CodeSettleRefunded: {1, func(a []string) string {
 		return "leg " + a[0] + " is already refunded: a later observation of that refund names it with --supersedes, and a failed refund leaves the leg free to refund again"
+	}},
+	dealapi.CodeSettleSecondRefund: {6, func(a []string) string {
+		onRecord := ""
+		if minor, err := strconv.ParseInt(a[2], 10, 64); err == nil {
+			onRecord = " The refund on record: " + formatMoney(minor, a[3]) + ", observed " + a[4] + "."
+		}
+		same := "If this is the same refund seen again, name it with --supersedes."
+		if a[5] == "payer" {
+			same = "If this is the same refund, it is already recorded: do not send it again."
+		}
+		return "This payment (leg " + a[0] + ") already has a refund on record. " + same + " If it may be another refund, tell the person which refund is already recorded and ask: 'Is this another refund of the same payment?' Record it only if they say yes, with --second-refund-after " + a[1] + "." + onRecord
 	}},
 	dealapi.CodeSettleNegative: {0, func([]string) string {
 		return "--received, --receive-fee and --routing-fee are amounts in minor units and are never negative"

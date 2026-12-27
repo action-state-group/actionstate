@@ -42,6 +42,10 @@ type Acted struct {
 	// CashRecorded, when set, says nothing was sealed: the call is cash the
 	// book already records, and Sealed is the latest of those legs.
 	CashRecorded *CashRecorded
+	// RefundAfter is set when the call repeated a refund the book records:
+	// the value [SettleIn.SecondRefundAfter] names once the person says it is
+	// another refund.
+	RefundAfter string
 }
 
 // CashRecorded is the cash legs a call is the same money as: how many stand,

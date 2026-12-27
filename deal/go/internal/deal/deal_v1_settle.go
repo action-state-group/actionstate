@@ -150,14 +150,14 @@ func settleOf(r xdealv1.Record) (*xdealv1.SettleBody, bool) {
 type settleIn struct {
 	// history is the counterparty's History a pay check read, given again
 	// to --sent (readReceivedHistory), or nil.
-	history                                                            *receivedHistory
-	dealID, check, status, row, reverses, supersedes, secondAfter, out string
-	sent, noRef                                                        bool
-	ref                                                                paymentRefFlags
-	routingFee, received, receiveFee                                   int64
-	hasRoutingFee, hasReceived, hasReceiveFee                          bool
-	statements, marks                                                  []string
-	remedyRow                                                          string
+	history                                                                               *receivedHistory
+	dealID, check, status, row, reverses, supersedes, secondAfter, secondRefundAfter, out string
+	sent, noRef                                                                           bool
+	ref                                                                                   paymentRefFlags
+	routingFee, received, receiveFee                                                      int64
+	hasRoutingFee, hasReceived, hasReceiveFee                                             bool
+	statements, marks                                                                     []string
+	remedyRow                                                                             string
 	// rail is --rail: the rail the run used, "" when not given.
 	rail string
 	// preimageFile and receivedTo are --preimage-file and --received-to: the
@@ -270,6 +270,7 @@ func dealSettleCommand() *cobra.Command {
 			in.reverses, _ = f.GetString("reverses")
 			in.supersedes, _ = f.GetString("supersedes")
 			in.secondAfter, _ = f.GetString("second-payment-after")
+			in.secondRefundAfter, _ = f.GetString("second-refund-after")
 			in.out, _ = f.GetString("out")
 			in.sent, _ = f.GetBool("sent")
 			in.noRef, _ = f.GetBool("no-payment-ref")
@@ -303,7 +304,7 @@ func dealSettleCommand() *cobra.Command {
 			if !dealIDPattern.MatchString(in.dealID) {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters")
 			}
-			for name, v := range map[string]string{"--check": in.check, "--reverses": in.reverses, "--supersedes": in.supersedes} {
+			for name, v := range map[string]string{"--check": in.check, "--reverses": in.reverses, "--supersedes": in.supersedes, "--second-refund-after": in.secondRefundAfter} {
 				if v != "" && !cli.Hex64.MatchString(v) {
 					what := "a record digest"
 					if name == "--check" {
@@ -332,6 +333,8 @@ func dealSettleCommand() *cobra.Command {
 				return cli.InputError("--sent seals no leg and writes no file: run it before the handoff, then --status when the rail answers")
 			case payer && !in.sent && !in.finishRecord && in.status != legSettled && in.status != legFailed:
 				return cli.InputError("--status settled or failed, when the rail answers (run --sent before the handoff); while the rail says pending, run nothing more")
+			case payer && !in.sent && in.secondRefundAfter != "":
+				return cli.InputError("--second-refund-after goes with --sent on a refund you pay back, or with what you received: not with --status on a --check")
 			case payer && (in.hasReceived || in.hasReceiveFee || in.supersedes != "" || in.secondAfter != ""):
 				return cli.InputError("--received, --receive-fee, --supersedes and --second-payment-after go with what you received, which cites no --check")
 			case !payer && in.hasRoutingFee:
@@ -371,6 +374,7 @@ func dealSettleCommand() *cobra.Command {
 	f.String("row", "", "The payment row (default: the offer's only one)")
 	f.String("reverses", "", "A leg of your own book that this leg refunds")
 	f.String("supersedes", "", "An earlier leg of what you received that this observation replaces")
+	f.String("second-refund-after", "", "Only after the person says this is another refund of the same payment: the value the answer that did not record it gave")
 	f.String("second-payment-after", "", "Cash only, after the person says this is another payment: the second_payment_after value the answer that recorded nothing gave")
 	f.String("payment-ref-type", "", "The rail's reference type, such as ln.payment_hash or x402.transaction; "+xdealv1.CashType+" for cash you received")
 	f.String("payment-ref", "", "The payment's reference on the rail")
@@ -478,7 +482,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		return in.historyErr
 	}
 	res, err := st.SendPayment(ctx, in.dealID, dealapi.SendIn{
-		Check: in.check, Row: in.row, Reverses: in.reverses, Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow,
+		Check: in.check, Row: in.row, Reverses: in.reverses, SecondRefundAfter: in.secondRefundAfter, Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow,
 		Producer: currentProducer(),
 		Binding: func() (json.RawMessage, error) {
 			if gate == nil {
@@ -768,7 +772,7 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 	}
 	res, err := st.Settle(ctx, in.dealID, dealapi.SettleIn{
 		Proof: proof,
-		Row:   in.row, Reverses: in.reverses, Supersedes: in.supersedes, SecondAfter: in.secondAfter, Status: in.status,
+		Row:   in.row, Reverses: in.reverses, Supersedes: in.supersedes, SecondAfter: in.secondAfter, SecondRefundAfter: in.secondRefundAfter, Status: in.status,
 		Received: in.received, ReceiveFee: in.receiveFee, PaymentRef: ref,
 		Statements: stmts, Marks: in.marks, RemedyRow: in.remedyRow, Rail: in.rail,
 		Before: func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) },
@@ -809,6 +813,9 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 		}
 	}
 	result := map[string]any{"deal_id": in.dealID, "record": xdealv1.TypeSettle, "leg": xdealv1.LegPayee, "status": in.status, "digest": res.Digest, "seq": res.Seq}
+	if res.RefundAfter != "" {
+		result["second_refund_after"] = res.RefundAfter
+	}
 	if in.status == legSettled {
 		amount, ok, err := received.said()
 		if err != nil {
@@ -983,19 +990,37 @@ func (s *dealSession) ownSettleMember(ctx context.Context, d *v1Deal, seq int) (
 
 // creditRefund writes the buyer's refund received as money returned (§13 item
 // 9): a payee leg that reverses the holder's own payer leg, once it is
-// settled, once per reversed payment, as v0's act event with Action cancel,
+// settled, once per refund (a later observation of a credited refund is not
+// credited again), as v0's act event with Action cancel,
 // Direction in and Reverses the reversed payment's act event. The amount is
 // what was received (net of the receive fee, which the buyer did not get
-// back), at most what the payment counted. It writes
-// nothing for any other leg, for a pending or failed one, or for a payment
-// already credited. ok says whether it wrote.
+// back), and all of one payment's refunds together at most what the payment
+// counted. It writes nothing for any other leg, for a pending or failed one,
+// or once the payment is returned whole. ok says whether it wrote.
 func (s *dealSession) creditRefund(ctx context.Context, dealID string, book []xdealv1.Record, events []sealedEvent, rec xdealv1.Record, digest, status string, amount int64, currency string) (bool, error) {
 	b, ok := settleOf(rec)
 	if !ok || b.Leg != xdealv1.LegPayee || b.Reverses == nil || status != legSettled {
 		return false, nil
 	}
-	if v1EventByDigest(events, digest) != "" {
-		return false, nil
+	// This refund's earlier observations: one credit for all of them.
+	observed := map[string]string{} // record -> the record it supersedes
+	for _, r := range book {
+		if rb, ok := settleOf(r); ok && rb.Supersedes != nil {
+			d, err := xdealv1.Digest(r)
+			if err != nil {
+				return false, err
+			}
+			observed[d] = rb.Supersedes.Digest
+		}
+	}
+	// The book may be the one read before this record was sealed.
+	if b.Supersedes != nil {
+		observed[digest] = b.Supersedes.Digest
+	}
+	for d := digest; d != ""; d = observed[d] {
+		if v1EventByDigest(events, d) != "" {
+			return false, nil
+		}
 	}
 	var reversedCheck string
 	for _, r := range book {
@@ -1018,9 +1043,10 @@ func (s *dealSession) creditRefund(ctx context.Context, dealID string, book []xd
 	}
 	payAct := v1EventID(dealID, send.N)
 	var paid *int64
+	var returned int64
 	for _, se := range events {
-		if se.Event.Act != nil && se.Event.Act.Reverses == payAct {
-			return false, nil
+		if se.Event.Act != nil && se.Event.Act.Reverses == payAct && se.Event.Act.AmountMinor != nil {
+			returned += *se.Event.Act.AmountMinor
 		}
 		if se.CapsuleID == payAct && se.Event.Act != nil {
 			paid = se.Event.Act.AmountMinor
@@ -1028,12 +1054,10 @@ func (s *dealSession) creditRefund(ctx context.Context, dealID string, book []xd
 	}
 	// A payment that moved no money (failed) returns none, and a refund
 	// returns at most what was paid.
-	if paid == nil {
+	if paid == nil || returned >= *paid {
 		return false, nil
 	}
-	if amount > *paid {
-		amount = *paid
-	}
+	amount = min(amount, *paid-returned)
 	_, err = s.storeV1(ctx, dealID, s.v1LocalStep(dealID, events, dealEvent{Kind: "act", Act: &dealAct{Action: "cancel", AmountMinor: &amount, Currency: currency, Direction: "in", Reverses: payAct}}, rec.Block.At, digest))
 	return err == nil, afterRecord(err)
 }

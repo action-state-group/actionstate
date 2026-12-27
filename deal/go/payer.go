@@ -232,7 +232,10 @@ type PaymentSent struct {
 // stores a step with no local form.
 type SendIn struct {
 	Check, Row, Reverses string
-	PaymentRef           json.RawMessage
+	// SecondRefundAfter, on a refund, is [SettleIn.SecondRefundAfter] for the
+	// one paid back. It never overrides a refund send still in flight.
+	SecondRefundAfter string
+	PaymentRef        json.RawMessage
 	// RefFor, when set, gives the payment_ref from the check it rests on, in
 	// place of PaymentRef: the check's own payment_ref is what a send binds
 	// on most rails. It is called once the check and the deal's earlier legs
@@ -274,8 +277,11 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 		return PaymentSent{}, coded(CodeSendInFlight, "", "a payment on check "+in.Check+" is in flight ("+strconv.FormatInt(prev.AmountMinor, 10)+" "+prev.Currency+", "+prev.RefType+" "+prev.Ref+"): when the rail answers, seal its leg with Store.Settle",
 			in.Check, strconv.FormatInt(prev.AmountMinor, 10), prev.Currency, prev.RefType, prev.Ref, dealID, prev.Reverses)
 	}
+	if in.SecondRefundAfter != "" && in.Reverses == "" {
+		return PaymentSent{}, fieldError("second-refund-after", " goes with a refund you pay back: it takes --reverses")
+	}
 	if in.Reverses != "" {
-		if err := s.payerRefundTaken(ctx, p.a, in.Reverses); err != nil {
+		if err := s.payerRefundTaken(ctx, p.a, in.Reverses, in.SecondRefundAfter); err != nil {
 			return PaymentSent{}, err
 		}
 	}
@@ -455,43 +461,33 @@ func (s *Store) storeSend(ctx context.Context, dealID string, producer any, v Se
 }
 
 // payerRefundTaken refuses a new refund send of a leg that is already being
-// refunded: another send that reverses any leg of its chain, open or closed
-// by a leg that did not fail.
-func (s *Store) payerRefundTaken(ctx context.Context, a *actDeal, target string) error {
+// refunded: always while another send that reverses any leg of its chain is
+// in flight, and otherwise unless after says this is another refund.
+func (s *Store) payerRefundTaken(ctx context.Context, a *actDeal, target, after string) error {
 	chain := legChain(a.book, target)
 	rows, err := s.cfg.DB.QueryContext(ctx, `SELECT reverses, leg_digest FROM deal_v1_sends WHERE deal_id=?`, a.d.DealID)
 	if err != nil {
 		return err
 	}
-	var legs []string
+	inFlight := false
 	for rows.Next() {
 		var rev, l string
 		if err := rows.Scan(&rev, &l); err != nil {
 			return errors.Join(err, rows.Close())
 		}
-		if chain[rev] {
-			legs = append(legs, l)
-		}
+		inFlight = inFlight || chain[rev] && l == ""
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return err
 	}
-	taken := coded(CodeSettleRefunded, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again", target)
-	for _, l := range legs {
-		if l == "" {
-			return taken
-		}
-		for i, r := range a.book {
-			if d, err := xdealv1.Digest(r); err == nil && d == l {
-				if st, err := s.legStatusAt(ctx, a.d, i+1); err != nil {
-					return err
-				} else if st != LegFailed {
-					return taken
-				}
-			}
-		}
+	if inFlight {
+		return coded(CodeSettleRefunded, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again", target)
 	}
-	return nil
+	standing, err := s.standingRefunds(ctx, a, target, xdealv1.LegPayer)
+	if err != nil {
+		return err
+	}
+	return s.refundTaken(ctx, a, standing, "payer", target, after)
 }
 
 // settlePayer seals a payer leg when the rail answers (the design's

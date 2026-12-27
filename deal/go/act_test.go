@@ -622,7 +622,7 @@ func TestSettleRefundReceived(t *testing.T) {
 	second := refund
 	second.Received = 1000
 	_, err = buyer.store.Settle(ctx, dealID, second)
-	assertCoded(t, err, CodeSettleRefunded, paid)
+	assertCodedRefund(t, err, paid, got.Digest)
 
 	failed := buyer.sealPayerLeg(dealID, LegFailed)
 	refund.Reverses = failed
@@ -808,4 +808,19 @@ func TestStatementAnsweringADispute(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, again.Again)
 	assert.Equal(t, got.Digest, again.Digest)
+}
+
+// assertCodedRefund checks a second-refund refusal: the leg, the refund on
+// record, and the amount, currency and time the person is told.
+func assertCodedRefund(t *testing.T, err error, leg, latest string) {
+	t.Helper()
+	var in *InputError
+	require.ErrorAs(t, err, &in)
+	require.Equal(t, CodeSettleSecondRefund, in.Code)
+	require.Len(t, in.Args, 6)
+	assert.Equal(t, []string{leg, latest}, in.Args[:2])
+	assert.Equal(t, []string{"5900", "USD"}, in.Args[2:4])
+	_, perr := time.Parse(time.RFC3339Nano, in.Args[4])
+	assert.NoError(t, perr)
+	assert.Equal(t, "payee", in.Args[5])
 }

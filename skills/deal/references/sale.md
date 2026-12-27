@@ -59,6 +59,13 @@ threads already open (see [LEGACY-X-DEAL-V0.md](../LEGACY-X-DEAL-V0.md)).
   user says this is another payment. Only then drop `--second-payment-after`
   and run the command again: it records the payment, or answers with a new
   `second_payment_after` to ask about.
+- **A second refund of one payment** (paid back in parts) is refused until
+  the user says it is another one: the refusal, or a repeat's
+  `second_refund_after`, gives the value to name. Ask; never decide it. Only
+  after the user says yes, run the command again with
+  `--second-refund-after` and that value (a refund you pay back: on the
+  `--sent` call, on its own cancel check). All refunds of a payment together
+  count as returned at most what was paid.
 - **A Lightning payment the user received** can also seal its proof of
   payment: the preimage whose SHA-256 is the payment hash, which the payer also
   holds once it has paid (never the invoice).

@@ -240,6 +240,14 @@ func TestARefundOnBothSides(t *testing.T) {
 	dealRun(t, "settle", "--deal", h.dealID, "--check", cancel, "--reverses", received["digest"].(string), "--sent", "--payment-ref-type", "ln.payment_hash", "--payment-ref", refundRef)
 	refundFile := filepath.Join(t.TempDir(), "refund.json")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", cancel, "--reverses", received["digest"].(string), "--status", "settled", "--out", refundFile)
+	out = dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"cancel","amount_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
+	require.Equal(t, "pass", out["verdict"], "%v", out)
+	again := v1Err(t, "settle", "--deal", h.dealID, "--check", out["check_id"].(string), "--reverses", received["digest"].(string), "--sent", "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat("72", 32))
+	assert.Contains(t, again, "do not send it again")
+	assert.Contains(t, again, "ask: 'Is this another refund of the same payment?' Record it only if they say yes")
+	assert.NotContains(t, again, "--supersedes")
+	assert.Contains(t, again, "observed "+settlementOf(t, refundFile)["observed_at"].(string)+".")
+	assert.Regexp(t, `The refund on record: \$45(\.00)?,`, again)
 	read, err := xdealv1.VerifyBook(readPush(t, refundFile).Record)
 	require.NoError(t, err)
 	body, _ := settleOf(read.Record)
@@ -265,7 +273,7 @@ func TestARefundOnBothSides(t *testing.T) {
 	rs := dealRun(t, append(base, "--status", "settled", "--supersedes", pending["digest"].(string), "--out", filepath.Join(t.TempDir(), "rs.json"))...)
 	assert.Equal(t, "Payment received: $45.", rs["say"], "a refund received is a payee leg too")
 	assert.Equal(t, 1, credits(), "settled: the money comes back once")
-	assert.Contains(t, v1Err(t, append(base, "--status", "settled", "--out", filepath.Join(t.TempDir(), "r2.json"))...), "already refunded")
+	assert.Contains(t, v1Err(t, append(base, "--status", "settled", "--out", filepath.Join(t.TempDir(), "r2.json"))...), "already has a refund on record")
 }
 
 // The credit write fails after the refund leg is sealed: the same settle run
