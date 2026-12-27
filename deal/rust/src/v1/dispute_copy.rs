@@ -9,7 +9,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::book::verify_book;
-use super::check::{check_text, stage_err};
+use super::check::{check_text, no_floats, stage_err};
 use super::names::PROFILE;
 use super::record::{decode, Body};
 use super::report_bundle::{journal_record, object, verify_bundle, words_checkpoint, ReportBundle};
@@ -180,6 +180,7 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
             "the bundle carries no {PROFILE} or no {REPORT_EXTENSION} extension"
         )));
     };
+    no_floats(&doc, "$")?;
     shape(&doc).map_err(bad)?;
     let ext_bytes = serde_json::to_vec(ext).map_err(bad)?;
     let report_bytes = serde_json::to_vec(report).map_err(bad)?;
@@ -496,7 +497,7 @@ mod tests {
             "../../../../testdata/deal-v1/dispute-copy/copies.json"
         ))
         .unwrap();
-        assert!(cases.len() >= 29);
+        assert!(cases.len() >= 32);
         for c in cases {
             let name = c["name"].as_str().unwrap();
             let bundle = serde_json::to_vec(&c["bundle"]).unwrap();

@@ -112,8 +112,12 @@ type disputeCase struct {
 	book    ReportBook
 	include []string
 	before  func(map[string]any)
-	yes     map[string]any
-	exts    map[string]json.RawMessage
+	// full, payer and rows are the holder's own: what the copy selects from.
+	full  ReportBook
+	payer string
+	rows  [][]ReportSource
+	yes   map[string]any
+	exts  map[string]json.RawMessage
 }
 
 func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]any)) []byte {
@@ -128,6 +132,15 @@ func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]an
 	require.NoError(t, err)
 
 	r.Audience = dealprofile.AudienceDispute
+	full, payer := book, ""
+	payerLeg, err := VerifyBook(d.payer)
+	require.NoError(t, err)
+	payer = payerLeg.RecordID
+	require.Contains(t, full.ReliedOn, payer)
+	var rows [][]ReportSource
+	for _, row := range r.Rows {
+		rows = append(rows, row.ReliedOn)
+	}
 	for i := range r.Rows {
 		r.Rows[i].ReliedOn = []ReportSource{}
 	}
@@ -139,7 +152,7 @@ func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]an
 		{ID: "r13_1_cardholder_purchase_description", Verdict: "met", Disclosed: true, Records: []string{agreement.Digest, offer.Digest}},
 		{ID: "r13_1_cardholder_attempt_to_resolve", Verdict: "not_met"},
 	}}
-	c := &disputeCase{report: r, book: book, include: []string{agreement.RecordID}, yes: map[string]any{
+	c := &disputeCase{full: full, payer: payer, rows: rows, report: r, book: book, include: []string{agreement.RecordID}, yes: map[string]any{
 		"agreement":       map[string]any{"type": RecordRef, "digest_alg": DigestAlg, "digest": agreement.Digest},
 		"reader":          map[string]any{"name": "Card issuer", "key": strings.Repeat("1", 64)},
 		"not_other_party": true, "reason": "13.1", "side": "cardholder", "pack": pack, "rulebook_edition": disputeEdition,
@@ -204,6 +217,27 @@ func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]an
 	out, err := json.Marshal(top)
 	require.NoError(t, err)
 	return out
+}
+
+// payerLeg discloses the buyer's payment leg too: the record the yes names, the
+// row that relies on it and the readiness row it is evidence for.
+func payerLeg(c *disputeCase) {
+	leg, err := VerifyBook(c.full.ReliedOn[c.payer])
+	if err != nil {
+		panic(err)
+	}
+	c.book.ReliedOn = map[string]json.RawMessage{c.payer: c.full.ReliedOn[c.payer]}
+	for i := range c.report.Rows {
+		for _, src := range c.rows[i] {
+			if src.Record == c.payer {
+				c.report.Rows[i].ReliedOn = append(c.report.Rows[i].ReliedOn, src)
+			}
+		}
+	}
+	c.include = append(c.include, leg.RecordID)
+	c.yes["manifest"] = append(c.yes["manifest"].([]any), map[string]any{"digest": leg.Digest})
+	row := &c.report.Readiness.Rows[2]
+	row.Records = append(row.Records, leg.Digest)
 }
 
 // namedOnly makes the bundle a selection: it drops the Capsules of records the
@@ -393,7 +427,16 @@ func TestDisputeCopyRefusals(t *testing.T) {
 			top["verification"].(map[string]any)["note"] = "private"
 		}, want: "its shape"},
 		{name: "disclosures of another type", after: func(top map[string]any) { top["disclosures"] = []any{"x"} }, want: "its shape"},
-		{name: "a float", after: func(top map[string]any) { top["root"] = 1.5 }, want: "its shape"},
+		{name: "a float", after: func(top map[string]any) { top["root"] = 1.5 }, want: "a float"},
+		{name: "an integral float", after: func(top map[string]any) {
+			top["completeness"].(map[string]any)["closure_depth"] = json.Number("2.0")
+		}, want: "a float"},
+		{name: "the payment leg is disclosed", edit: payerLeg},
+		{name: "a settlement in the yes's Capsule", after: func(top map[string]any) {
+			d := section(top)["disclosure"].(ReportDisclosure)
+			d.Capsule = []byte(strings.Replace(string(d.Capsule), "{", `{"settlement":{"leg":"terms","sealer_role":"payer","version":"0"},`, 1))
+			section(top)["disclosure"] = d
+		}, want: "its shape"},
 		{name: "a Capsule of a record it does not disclose", edit: func(c *disputeCase) {
 			c.before = func(top map[string]any) {
 				records := top["records"].([]any)
