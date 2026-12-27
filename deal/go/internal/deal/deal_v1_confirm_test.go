@@ -57,4 +57,10 @@ func TestASellersListIsFixedOnceTheDealOpens(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, []string{"condition"}, *state.limits().OrderedRepresentations)
 	})
+
+	// One that changes only the list: the yes is refused with the same words.
+	only := dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"add warranty","ordered_representations":["condition","warranty"]}`))
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "approval", "--check", only["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes, add it")
+	require.Error(t, err)
+	assert.Contains(t, out, "cannot change during it")
 }
