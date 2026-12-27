@@ -163,7 +163,8 @@ func markUnread(in xdealv1.PaymentInput, entries []entry) {
 		return
 	}
 	for i := range entries {
-		entries[i].unread = !slices.Contains(res.CheckedOver, entries[i].digest)
+		entries[i].unread = !slices.Contains(res.CheckedOver, entries[i].digest) &&
+			!slices.Contains(res.NotChecked, entries[i].digest)
 	}
 }
 
@@ -315,7 +316,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			returns := b.Reverses != nil && paid[b.Reverses.Digest] == e.role
 			owes := !buyer && b.Leg == xdealv1.LegPayer && (returns || b.Reverses == nil && b.RemedyFor != nil)
 			receipt := buyer && b.Leg == xdealv1.LegPayee && returns
-			if (owes || receipt) && !replaced[e.digest] {
+			if (owes || receipt) && !replaced[e.digest] && !e.unread {
 				if owes {
 					f.Held["credit_due"] = Held
 					f.Notes["credit_due"] = "as " + whose(e.role) + " record states"
@@ -362,9 +363,12 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				if b.Rail != "" {
 					f.Rails = append(f.Rails, b.Rail)
 				}
-				if at, err := time.Parse(time.RFC3339, e.rec.Block.At); err == nil && f.PaidAt.IsZero() && b.Rail != xdealv1.RailSimulated {
+				if at, err := time.Parse(time.RFC3339, e.rec.Block.At); err == nil && f.PaidAt.IsZero() && b.Rail != xdealv1.RailSimulated && e.status == statusSettled && !replaced[e.digest] {
 					f.PaidAt = at
 				}
+			}
+			if buyer {
+				markMet(arrived, b.Statements, delivery)
 			}
 			if buyer && metAny(b.Statements, delivery) {
 				f.Held["date_received"] = Held
@@ -581,10 +585,10 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				f.Notes["date_received"] = "no record says when the delivery your claim names arrived"
 			}
 		}
-		if claimed && len(named) == 0 && len(delivery) > 1 && len(arrived) < len(delivery) {
-			f.Held["date_received"] = Unseen
-			f.Notes["date_received"] = "the file does not tie the claim to one of the deliveries"
-		}
+	}
+	if claimed && len(named) == 0 && len(delivery) > 1 && len(arrived) < len(delivery) {
+		f.Held["date_received"] = Unseen
+		f.Notes["date_received"] = "the file does not tie the claim to one of the deliveries"
 	}
 	// A day counted from the payment is known once the payment is.
 	for _, r := range rows {

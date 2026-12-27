@@ -54,7 +54,7 @@ func TestTheDisputeCommandsFillTheirRows(t *testing.T) {
 	dealRun(t, append(back, "--confirm")...)
 	checkpointDeals(t)
 	returned := readinessRun(t, "--deal", h.dealID, "--dispute-readiness", "13.7")
-	assert.Contains(t, returned, "how you returned the goods: in your file: your own record states the carrier and tracking number; not confirmed by the carrier.")
+	assert.Contains(t, returned, "how you returned the goods: missing (your own record states the carrier and tracking number; not confirmed by the carrier; no record of the seller's says when they received it).")
 	assert.NotContains(t, returned, "R123", "what a side typed is not repeated")
 
 	h.seller.act(t)
