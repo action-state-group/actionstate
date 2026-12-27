@@ -13,7 +13,8 @@ dependencies = [
     "fastapi>=0.165.2",
     "cryptography>=42.0",
     "httpx>=0.27",
-    "agent-action-capsule>=0.16.0",
+    # The bundle extra bounds checkpointed-local-log, which capsule-anchor asks for unbounded (evidencebook#3758).
+    "agent-action-capsule[bundle]>=0.27.1",
 ]
 
 [project.optional-dependencies]
