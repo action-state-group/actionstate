@@ -274,7 +274,7 @@ func TestOnlyTheLegsThePaymentCheckReadsAreThePayments(t *testing.T) {
 		markUnread(in, entries)
 		unread := 0
 		for _, e := range entries {
-			assert.Equal(t, !slices.Contains(res.CheckedOver, e.digest), e.unread, c.Name)
+			assert.Equal(t, !slices.Contains(res.CheckedOver, e.digest) && !slices.Contains(res.NotChecked, e.digest), e.unread, c.Name)
 			if e.unread {
 				unread++
 			}
