@@ -196,8 +196,8 @@ const (
 	// ReplacementReplaced: both new agreements are held, so the newer
 	// agreement stands in place of this deal's.
 	ReplacementReplaced = "replaced"
-	// ReplacementNotAgreed: a change was proposed and both new agreements
-	// are not held, so this deal's agreement stands.
+	// ReplacementNotAgreed: a change was proposed and this file does not hold
+	// both new agreements. The other side may hold them.
 	ReplacementNotAgreed = "not_agreed"
 )
 

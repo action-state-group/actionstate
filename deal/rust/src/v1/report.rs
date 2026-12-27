@@ -203,7 +203,8 @@ pub struct Report {
 
 /// A replacement's `state`: both new agreements are held.
 pub const REPLACEMENT_REPLACED: &str = "replaced";
-/// A replacement's `state`: a change was proposed and not agreed.
+/// A replacement's `state`: a change was proposed and this file does not hold
+/// both new agreements. The other side may hold them.
 pub const REPLACEMENT_NOT_AGREED: &str = "not_agreed";
 
 /// A replacement offer (Go `ReportReplacement`): `offer` its record digest,

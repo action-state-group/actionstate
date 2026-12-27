@@ -51,7 +51,7 @@ _BOOK = {"agreement": None, "relied_on": None, "offer": None, "opening": _OPENIN
          "replacement": _REPLACEMENT}
 
 REPLACEMENT_REPLACED = "replaced"  # both new agreements are held
-REPLACEMENT_NOT_AGREED = "not_agreed"  # proposed, and this deal's agreement stands
+REPLACEMENT_NOT_AGREED = "not_agreed"  # proposed; this file does not hold both new agreements
 _NONCE_HEX = re.compile(r"[0-9a-f]{64}")
 
 
