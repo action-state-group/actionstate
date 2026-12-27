@@ -498,11 +498,16 @@ func checkBody(r Record) error {
 			}
 		}
 	case *DisclosureYesBody:
-		raw, err := json.Marshal(r)
+		marshaled, err := json.Marshal(r)
 		if err != nil {
 			return err
 		}
-		if err := checkDisclosureYes(r, body, len(raw)); err != nil {
+		// The limit is on the JCS bytes; json.Marshal escapes more.
+		doc, err := decodeJSON(marshaled)
+		if err != nil {
+			return err
+		}
+		if err := checkDisclosureYes(r, body, len(mustJCS(doc))); err != nil {
 			return err
 		}
 	case *OutsideWordBody:

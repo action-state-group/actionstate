@@ -5,6 +5,7 @@ package xdealv1
 // one yet; these are what a reader reads.
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -12,10 +13,13 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"sync"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	xdealv1files "github.com/action-state-group/actionstate/deal/go/dealprofile/x-deal-v1"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 // TypeDisclosureYes is the journal record of the yes. It is inert for act
@@ -145,8 +149,43 @@ const (
 	maxRowRecords     = 64
 )
 
+var disputeCopySchema = sync.OnceValues(func() (*jsonschema.Schema, error) {
+	const id = "https://agentactioncapsule.org/profiles/x-deal-v1/dispute-copy.schema.json"
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(xdealv1files.DisputeCopySchema))
+	if err != nil {
+		return nil, err
+	}
+	c := jsonschema.NewCompiler()
+	if err := c.AddResource(id, doc); err != nil {
+		return nil, err
+	}
+	return c.Compile(id)
+})
+
+// disputeShape refuses a container of the copy that is not its closed shape.
+func disputeShape(bundle []byte) error {
+	s, err := disputeCopySchema()
+	if err != nil {
+		return err
+	}
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(bundle))
+	if err != nil {
+		return err
+	}
+	if err := s.Validate(doc); err != nil {
+		v, ok := err.(*jsonschema.ValidationError)
+		if !ok {
+			return err
+		}
+		var leaves []string
+		schemaLeaves(v, &leaves)
+		return fmt.Errorf("its shape: %s", leaves[0])
+	}
+	return nil
+}
+
 // disputeMembers are the members of an Evidence Bundle a dispute copy has.
-var disputeMembers = []string{"bundle_kind", "bundle_version", "checkpoint", "completeness", "completeness_certificate",
+var disputeMembers = []string{"bundle_kind", "bundle_version", "checkpoint", "completeness",
 	"disclosures", "extensions", "records", "root", "verification"}
 
 // VerifyDisputeCopy reads a whole dispute copy (PROFILE §10): the report and
@@ -174,9 +213,12 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	}
 	exts, _ := top["extensions"].(map[string]any)
 	for name := range exts {
-		if name != Profile && name != dealprofile.ReportExtension && name != "producer-key/v1" && name != payloadsExtension {
+		if name != Profile && name != dealprofile.ReportExtension && name != payloadsExtension {
 			return bad("the bundle has an extension %q", name)
 		}
+	}
+	if err := disputeShape(bundle); err != nil {
+		return bad("%v", err)
 	}
 	var raw struct {
 		Extensions map[string]json.RawMessage `json:"extensions"`
@@ -286,7 +328,7 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 			return bad("the copy carries the record %s, which the yes does not name", digest)
 		}
 	}
-	if err := disputeDisclosures(top["disclosures"], named); err != nil {
+	if err := disputeDisclosures(top, named, r.DealID); err != nil {
 		return bad("%v", err)
 	}
 	if err := disputePayloads(exts[payloadsExtension], named); err != nil {
@@ -304,23 +346,37 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	return DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet}, nil
 }
 
-// disputeDisclosures refuses a bundle disclosure that says anything of a
-// record the yes does not name: each is a record's header alone, committing
-// to named records.
-func disputeDisclosures(v any, named map[string]bool) error {
-	all, _ := v.(map[string]any)
+// disputeDisclosures refuses a bundle that carries anything of a record the
+// yes does not name: the log's records and their proofs are those the bundle
+// discloses, and each disclosed header is of a named record of this deal.
+func disputeDisclosures(top map[string]any, named map[string]bool, dealID string) error {
+	log, _ := top["checkpoint"].(map[string]any)
+	all, _ := top["disclosures"].(map[string]any)
 	for id, one := range all {
 		d, _ := one.(map[string]any)
 		header, _ := d["agent_input"].(map[string]any)
 		payloads, _ := header["payload_commitments"].([]any)
-		if len(d) != 1 || len(payloads) == 0 {
-			return fmt.Errorf("the disclosure %s is not a record's header alone", id)
-		}
 		for _, p := range payloads {
 			if digest, _ := p.(string); !named[digest] {
 				return fmt.Errorf("the disclosure %s is of a record the yes does not name", id)
 			}
 		}
+		if header["subject_ref"] != dealID || header["book_id"] != log["log_id"] {
+			return fmt.Errorf("the disclosure %s is of another deal or log", id)
+		}
+	}
+	records, _ := top["records"].([]any)
+	carried := map[string]bool{}
+	for _, one := range records {
+		capsule, _ := one.(map[string]any)
+		id, _ := capsule["capsule_id"].(string)
+		if _, ok := all[id]; !ok || carried[id] {
+			return fmt.Errorf("the bundle carries the Capsule %s of a record it does not disclose, or twice", id)
+		}
+		carried[id] = true
+	}
+	if root, _ := top["root"].(string); !carried[root] {
+		return fmt.Errorf("the bundle's root is no record it carries")
 	}
 	return nil
 }
@@ -338,7 +394,9 @@ func disputePayloads(v any, named map[string]bool) error {
 	for digest, one := range all {
 		text, _ := one.(string)
 		raw, err := base64.RawURLEncoding.DecodeString(text)
-		if sum := sha256.Sum256(raw); err != nil || hex.EncodeToString(sum[:]) != digest || !named[digest] {
+		// Canonical: the decoder alone takes line breaks and stray bits.
+		sum := sha256.Sum256(raw)
+		if err != nil || base64.RawURLEncoding.EncodeToString(raw) != text || hex.EncodeToString(sum[:]) != digest || !named[digest] {
 			return fmt.Errorf("the bundle carries a payload of a record the yes does not name")
 		}
 	}
