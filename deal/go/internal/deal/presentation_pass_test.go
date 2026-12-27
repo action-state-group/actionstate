@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
@@ -182,6 +183,11 @@ var passAudiences = []string{"*", "counterparty"}
 
 // passBuild runs `presentation build` and returns its report and what it
 // wrote ("" when nothing).
+// passOutput is the last passBuild's stdout and stderr, one buffer, for a
+// failure to show: a report with no module (the launcher was not read) is not
+// a report that was not read (actionstate#3685).
+var passOutput string
+
 func passBuild(t *testing.T, bundle string, args ...string) (buildOutput, string, error) {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "out")
@@ -190,6 +196,7 @@ func passBuild(t *testing.T, bundle string, args ...string) (buildOutput, string
 	if strings.HasPrefix(stdout, "{") {
 		require.NoError(t, json.Unmarshal([]byte(stdout), &b), stdout)
 	}
+	passOutput = stdout
 	written, readErr := os.ReadFile(out)
 	if err != nil {
 		assert.True(t, os.IsNotExist(readErr), "a refused build writes nothing")
@@ -335,6 +342,18 @@ func passWordingPlugin(t *testing.T, pack string) {
 	p.files["wording.json"] = []byte(pack)
 	p.entries[2]["sha256"] = hexSHA256([]byte(pack))
 	presentationPlugin(t, root, "wording", p)
+	// Discovery gives a launcher 3 s for its start-up check and, past that,
+	// leaves its modules out with no error (actionstate#3685). A launcher just
+	// written can spend that on its first start on a busy machine, so it is
+	// started here until discovery reads it.
+	require.Eventually(t, func() bool {
+		for _, found := range cli.DiscoverPresentations() {
+			if found.Plugin == "wording" && len(found.Modules) == 1 {
+				return true
+			}
+		}
+		return false
+	}, time.Minute, 100*time.Millisecond, "discovery reads the wording module")
 }
 
 // Flipping the wording, its locale or the default depth changes the page's
@@ -386,7 +405,7 @@ func TestPresentationPassFlipsLeaveTheEvidence(t *testing.T) {
 				b, page, err := passBuild(t, bundle, flip.args...)
 				require.NoError(t, err, flip.name)
 				if flip.pack != "" {
-					require.Len(t, b.Modules, 1)
+					require.Len(t, b.Modules, 1, "%s: the build's output:\n%s", flip.name, passOutput)
 					require.Equal(t, "passed", b.Modules[0]["wording"], "the module's pack is the page's")
 				}
 				pages[flip.name] = page
