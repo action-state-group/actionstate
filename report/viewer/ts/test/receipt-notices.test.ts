@@ -17,7 +17,7 @@ const core = RECEIPT_CORE as unknown as Obj;
 const NOTE =
   "refused; no ruling will be made on this dispute; a new dispute may be filed";
 const REFUSED = "The adjudicator refused this dispute";
-const CHALLENGED = "The other side challenged a ruling";
+const CHALLENGED = "challenged the ruling on ";
 // The producer's own test key: the Ed25519 seed of 32 bytes 07 (deal/go/internal/deal/REFUSAL-NOTICE.md).
 const KEY = createPrivateKey({
   key: Buffer.concat([

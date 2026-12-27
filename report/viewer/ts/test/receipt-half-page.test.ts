@@ -65,6 +65,8 @@ describe("the other side's half as its own page (#708)", () => {
       'a[id$="-drawer-link"]',
     )!;
     expect(drawer.getAttribute("href")).toBe(first.getAttribute("href"));
+    // On its own line: nothing, a separator included, stands between the record id and the link.
+    expect(drawer.previousElementSibling?.className).toBe("cv-mono");
     const back = page(root)!.querySelector(".cv-rcpt-halfback")!;
     drawer.click();
     expect(back.getAttribute("href")).toBe(`#${drawer.id}`);

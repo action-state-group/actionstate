@@ -7057,17 +7057,21 @@
     var deal = str(get(map(get(agreed, EXTENSION_V1)), "deal_id")), offer = str(get(map(get(terms, "offer")), "digest"));
     var adjudicator = str(get(map(get(terms, "adjudicator")), "key_id"));
     var holder = str(get(get(agreement, "record"), "key_id")), other = str(get(terms, "counterparty_key"));
-    var out = { refused: [], challenged: false };
+    var out = { refused: [], challenged: [] };
     if (adjudicator === null || holder === null || other === null) return Promise.resolve(out);
-    var rulings = model.sealed_steps.filter(function (s) { return vof(s.ruling) !== null; }).map(function (s) { return s.payload_digest; })
-      .concat((model.rows || []).map(function (r) { return r.ruling !== null ? r.ruling.digest : null; }))
-      .filter(function (digest) { return typeof digest === "string"; });
-    out.challenged = deal !== null && seq(get(notices, "challenges")).some(function (pair) {
+    // Each ruling in the copy by its record digest, with the term it is on.
+    var rulings = model.sealed_steps.filter(function (s) { return vof(s.ruling) !== null; }).map(function (s) { return { digest: s.payload_digest, row: vof(s.ruling).row }; })
+      .concat((model.rows || []).filter(function (r) { return r.ruling !== null; }).map(function (r) { return { digest: r.ruling.digest, row: r.id }; }))
+      .filter(function (r) { return typeof r.digest === "string"; });
+    var challenged = deal === null ? [] : seq(get(notices, "challenges")).map(function (pair) {
       var payload = map(boundPayload(pair)), block = map(get(payload, EXTENSION_V1)), body = map(get(payload, "body"));
-      return str(get(block, "record_type")) === "dispute" && str(get(block, "deal_id")) === deal &&
-        str(get(body, "kind")) === "challenge" && str(get(get(pair, "record"), "key_id")) === other &&
-        rulings.indexOf(str(get(map(get(body, "ruling")), "digest"))) >= 0;
+      if (str(get(block, "record_type")) !== "dispute" || str(get(block, "deal_id")) !== deal ||
+        str(get(body, "kind")) !== "challenge" || str(get(get(pair, "record"), "key_id")) !== other) return null;
+      var named = str(get(map(get(body, "ruling")), "digest"));
+      var ruling = rulings.find(function (r) { return r.digest === named; });
+      return ruling === undefined ? null : ruling.row;
     });
+    out.challenged = (model.rows || []).filter(function (r) { return challenged.indexOf(r.id) >= 0; }).map(function (r) { return { id: r.id, src: r.src }; });
     // The keys by the side each party took.
     var mine = model.role === "seller" ? "seller" : "buyer", theirs = mine === "seller" ? "buyer" : "seller";
     var refusals = offer === null || model.role === null ? [] : seq(get(notices, "refusals")).filter(function (n) {
@@ -7383,6 +7387,10 @@
     if (this.ownPage(model)) listed.forEach(function (r) { if (validUtcTime(r.due)) rows.push([w("deal.drawer.due", { term: self.token("deal.term", r.id, at(r.src, "/id")) }), self.timeEl(r.due, at(r.src, "/due"))]); });
     return rows;
   };
+  // Whose records a half's line is from: on the holder's own page their own are "your own records" (Sherlock, #3674).
+  P.halfBook = function (model, h) {
+    return vof(h.book) === "holder" && this.ownPage(model) && model.role !== null && adjudicatorRole(model, "holder") === null ? w("deal.half.yours") : this.bookWord(model, h);
+  };
   // Both halves of the agreement, the other side's first, and the verifier's two checks of one against the other.
   P.halves = function (model) {
     var d = this.d, self = this;
@@ -7392,12 +7400,16 @@
     if (!halves.length || ((model.counterparty_half === null || model.counterparty_half === "not_checked") && !pageRan)) return [];
     halves.sort(function (a, b) { return (vof(a.book) === "other" ? 0 : 1) - (vof(b.book) === "other" ? 0 : 1); });
     var line = function (h) {
-      return d.el("li", { class: "cv-rcpt-half", "data-half": vof(h.book) }, [d.el("strong", {}, [self.whoOf(model, h)]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [self.val(h.record, idSrc(h.record), "short")]), w("deal.sep.dot"), self.bookWord(model, h)]);
+      return d.el("li", { class: "cv-rcpt-half", "data-half": vof(h.book) }, [d.el("strong", {}, [self.whoOf(model, h)]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [self.val(h.record, idSrc(h.record), "short")]), w("deal.sep.dot"), self.halfBook(model, h)]);
     };
     // The other half is a step only where the copy carries that record among its steps. Otherwise the holder's line
     // stands beside a line of the other side's own record, from the half the copy carries, or saying it does not (#3609).
     var lines = halves.length > 1 ? halves.map(line) : vof(halves[0].book) === "holder" ? [this.otherHalfLine(model), line(halves[0])] : [];
     return [d.el("ul", { class: "cv-rcpt-halves", "data-surface": "halves" }, lines.concat(this.halfChecks(model)))];
+  };
+  // The link to the other side's agreement names that side by its role, where the copy says one.
+  P.halfOpen = function (model) {
+    return model.role === null ? w("deal.half.open") : w("deal.half.open." + (model.role === "seller" ? "buyer" : "seller"));
   };
   P.otherHalfLine = function (model) {
     var d = this.d, rec = model.counterparty_half_record, page = this.halfPage(model);
@@ -7406,9 +7418,10 @@
     else parts.push(d.el("span", { class: "cv-mono" }, [this.val(rec.record.value, rec.record.src, "short")]));
     if (page !== null) {
       var href = page.link.getAttribute("href"), id = href.slice(1) + "-drawer-link";
-      var link = d.el("a", { class: "cv-rcpt-halflink", id: id, href: href }, [w("deal.half.open")]);
+      var link = d.el("a", { class: "cv-rcpt-halflink", id: id, href: href }, [this.halfOpen(model)]);
       backFrom(link);
-      parts.push(w("deal.sep.dot"), link);
+      // On its own line at every width: a separator before it would be left alone at a line end where the link wraps.
+      parts.push(link);
     }
     return d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, parts);
   };
@@ -7701,7 +7714,7 @@
     var line = [d.el("strong", {}, [who]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [this.val(rec.record.value, rec.record.src, "short")])];
     // The record's time only on the holder's own page: a copy made to send, or a page shown to others, never says it (R6, D1).
     if (rec.at !== null && this.ownPage(model)) line.push(w("deal.sep.dot"), this.timeEl(stepTime(null, String(rec.at.value)), rec.at.src));
-    var link = d.el("a", { class: "cv-rcpt-halflink", id: id + "-link", href: "#" + id, "data-half-link": "" }, [w("deal.half.open")]);
+    var link = d.el("a", { class: "cv-rcpt-halflink", id: id + "-link", href: "#" + id, "data-half-link": "" }, [this.halfOpen(model)]);
     // The receipt's frame: paper behind, one card of a readable width, the back link in link ink (Sherlock2, #713 step 6).
     var page = d.el("section", { class: "cv-rcpt-halfpage", id: id, "data-surface": "half-page" }, [d.el("div", { class: "cv-rcpt-panel cv-rcpt-halfcard" }, [
       // Back to the place the reader tapped, not the top of the receipt.
@@ -8388,7 +8401,12 @@
     };
     return model.notices.refused.map(function (reason) {
       return box("refused", w("deal.notice.refused." + reason), [w("deal.notice.refused.kept")]);
-    }).concat(model.notices.challenged ? [box("challenged", w("deal.step.dispute.challenge.other"), [])] : []);
+    }).concat(model.notices.challenged.map(function (r) {
+      // The other side by its role in the deal; a copy that names no role says "the other side".
+      var line = model.role === null ? w("deal.step.dispute.challenge.other")
+        : w("deal.notice.challenged." + (model.role === "seller" ? "buyer" : "seller"), { term: this.termWord(r.id, at(r.src, "/id")) });
+      return box("challenged", line, []);
+    }, this));
   };
 
   // The adjudicator disclosure of the card: drawn only from the verifier's finding on the ruling (#691, evidencebook#1186).

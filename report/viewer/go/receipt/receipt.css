@@ -240,6 +240,7 @@
 
 /* The other side's half as a page of its own (#708): hidden until its link is the target, then it fills the screen. */
 [data-receipt-module] .cv-rcpt-halflink { display: inline-block; margin-top: 0.5rem; font-weight: 600; }
+[data-receipt-module] .cv-rcpt-half > .cv-rcpt-halflink { display: block; width: fit-content; margin-top: 0; }
 [data-receipt-module] .cv-rcpt-halfpage { display: none; }
 [data-receipt-module] .cv-rcpt-halfpage:target { display: block; position: fixed; inset: 0; z-index: 30; overflow: auto; padding: 1rem; background: var(--cv-color-paper); }
 [data-receipt-module] .cv-rcpt-halfback { display: inline-block; margin-bottom: 0.75rem; font-weight: 600; }
