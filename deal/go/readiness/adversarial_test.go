@@ -192,3 +192,17 @@ func TestTheSellersReceiptOfAReturnAndADayCountedFromPayment(t *testing.T) {
 	pay.rec.Block.At = "2026-12-02T12:00:00Z"
 	assert.Equal(t, Held, factsOf(agreement, rows, []entry{pay}).Held["expected_date_or_address"])
 }
+
+// A claim about who may read the records asks the seller nothing about the
+// goods.
+func TestAClaimOnASharingTermIsNoAttempt(t *testing.T) {
+	rows := []xdealv1.Row{{ID: "share", Kind: xdealv1.RowKindSharing}, {ID: "ship", Kind: xdealv1.RowKindDelivery}}
+	claim := func(row string) entry {
+		e := sealed(xdealv1.RoleBuyer, "claim", &xdealv1.StatementBody{ReachedBy: "email", Statements: []xdealv1.StatementItem{{Row: row, Value: "not_met"}}})
+		e.received = true
+		return e
+	}
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
+	assert.NotEqual(t, Held, factsOf(agreement, rows, []entry{claim("share")}).Held["attempt_to_resolve"])
+	assert.Equal(t, Held, factsOf(agreement, rows, []entry{claim("ship")}).Held["attempt_to_resolve"])
+}

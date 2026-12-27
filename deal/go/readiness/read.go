@@ -261,6 +261,15 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		}
 	}
 	delivery := map[string]bool{}
+	// A sharing term is about who may read the records, not about the goods:
+	// a claim on it is no claim the seller is asked to resolve.
+	access := map[string]bool{}
+	for _, r := range rows {
+		if r.Kind == xdealv1.RowKindSharing {
+			access[r.ID] = true
+		}
+	}
+	unmet := func(s xdealv1.StatementItem) bool { return notMet(s) && !access[s.Row] }
 	afterEvent := false // a due date stated as a time after an event
 	for _, r := range rows {
 		if r.Kind != xdealv1.RowKindDelivery {
@@ -436,11 +445,11 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					f.CancelReached = true
 				}
 			}
-			if buyer && b.Names == nil && slices.ContainsFunc(b.Statements, notMet) {
+			if buyer && b.Names == nil && slices.ContainsFunc(b.Statements, unmet) {
 				asked[e.digest] = true
 				disputed[e.digest] = map[string]bool{}
 				for _, item := range b.Statements {
-					if notMet(item) {
+					if unmet(item) {
 						disputed[e.digest][item.Row] = true
 					}
 				}
@@ -452,7 +461,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				}
 			}
 		case *xdealv1.DisputeBody:
-			if buyer && b.Kind == "dispute" {
+			if buyer && b.Kind == "dispute" && !access[b.Row] {
 				asked[e.digest] = true
 				disputed[e.digest] = map[string]bool{b.Row: true}
 				if b.ReachedBy != "" {
