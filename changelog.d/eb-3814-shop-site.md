@@ -1,0 +1,1 @@
+- The deal skill says that `who.domain` in `deal check` is the shop's own website, never a payment processor's (#3814).

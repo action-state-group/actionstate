@@ -241,7 +241,8 @@ A retail checkout is almost always the second shape.
    check` with `"action": "pay"`, the cart's item and price as `terms`, the
    exact total about to be charged, tax and shipping included, as
    `amount_minor`, `who` and `recourse` as the checkout shows them now (the
-   payee and the rail, so a change since the opening shows), and
+   payee and the rail, so a change since the opening shows; `who.domain` is the
+   shop's own website, never a payment processor's), and
    `payment_ref`, the reference fixed before paying that the payment will be
    made under (a Lightning payment hash, an ACP order id, the x402
    authorization nonce, or on a card checkout the merchant's order number

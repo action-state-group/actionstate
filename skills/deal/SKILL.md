@@ -168,7 +168,9 @@ every step in them.
 
 Payments, bookings and signatures usually happen inside a sub-task (a
 browser task, a delegated agent), not in your own visible actions. The final
-review belongs to the procedure, wherever the click happens:
+review belongs to the procedure, wherever the click happens. In `deal check`,
+`who.domain` is the shop's own website, never a payment processor's, even when
+the payment page is the processor's.
 
 - When you start a sub-task that will reach a final button, tell it to stop
   at the last screen and report the totals, the merchant and the payment
