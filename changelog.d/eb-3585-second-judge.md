@@ -1,0 +1,1 @@
+- The report page's case code now reads every judgment sealed for a rule in a case, so a second judge that differs can be shown beside the result without changing a count (#3585).

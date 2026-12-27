@@ -228,6 +228,68 @@ interface NestedCase {
   readonly counterparty?: string;
 }
 
+/** Whether the report was reached by computation. `epistemic_type` alone says how a report was reached (a
+ * recomputed one may still carry a pin for traceability). */
+function isRecomputed(report: Obj, claim: { readonly tier: string }): boolean {
+  const type = str(report.epistemic_type);
+  return type === undefined
+    ? claim.tier === "recomputed" && str(report.judge_pin_digest) === undefined
+    : type === "recomputed_determination";
+}
+
+/** A judgment of the claim's rule, sealed in its case, other than the one the claim rests on (actionstate#3585). */
+export interface OtherJudgment {
+  readonly verdict: string;
+  /** The judge's model, as its pin states it, else "" (the report names none). */
+  readonly judge: string;
+  /** The judgment's period, `day:YYYY-MM-DD` as sealed, else "". */
+  readonly period: string;
+}
+
+export interface OtherJudgments {
+  /**
+   * The judge of the report the claim rests on, "" where that report names none; null where the Result does not
+   * say which judgment it rests on, and `others` then holds every one of them: none is picked.
+   */
+  readonly judge: string | null;
+  readonly others: readonly OtherJudgment[];
+}
+
+const judgeOf = (report: Obj): string =>
+  isObject(report.judge_pin) ? (str(report.judge_pin.model_id) ?? "") : "";
+
+/**
+ * Every judgment among `forRule` besides the claim's own report `own`, by capsule id; without `own`, every
+ * judgment. A recomputed report is not a judgment, so it is never one of them. The claim's own report and its
+ * verdict stay what they are.
+ */
+export function otherJudgments(
+  forRule: readonly (readonly [string, Obj])[],
+  own: readonly [string, Obj] | undefined,
+  claim: { readonly tier: string },
+): OtherJudgments {
+  return {
+    judge: own === undefined ? null : judgeOf(own[1]),
+    others: forRule
+      .filter(([id, report]) => id !== own?.[0] && !isRecomputed(report, claim))
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([, report]) => ({
+        verdict: str(report.verdict) ?? "",
+        judge: judgeOf(report),
+        period: str(report.period) ?? "",
+      })),
+  };
+}
+
+const othersByClaim = new WeakMap<ResultClaim, OtherJudgments>();
+
+/** The other judgments sealed for the claim's rule in its case; undefined when there is none. */
+export function otherJudgmentsOf(
+  claim: ResultClaim,
+): OtherJudgments | undefined {
+  return othersByClaim.get(claim);
+}
+
 /**
  * The one report a claim rests on, when its case holds several for the rule
  * (the same book judged again; actionstate#3220). A lone report is read as it
@@ -251,18 +313,10 @@ export function claimsReport(
     report.verdict !== claim.verdict;
   if (matches.length < 2)
     return matches.filter(([, report]) => !another(report));
-  // `epistemic_type` alone says how a report was reached (a recomputed one may
-  // still carry a pin for traceability): a recomputed result rests on a
-  // recomputed report, and a judged one never does.
-  const recomputed = (report: Obj): boolean => {
-    const type = str(report.epistemic_type);
-    return type === undefined
-      ? claim.tier === "recomputed" &&
-          str(report.judge_pin_digest) === undefined
-      : type === "recomputed_determination";
-  };
+  // A recomputed result rests on a recomputed report, and a judged one never does.
   const its = matches.filter(
-    ([, report]) => recomputed(report) === (claim.tier === "recomputed"),
+    ([, report]) =>
+      isRecomputed(report, claim) === (claim.tier === "recomputed"),
   );
   const own = its
     .filter(
@@ -581,7 +635,7 @@ export async function withNestedCases(
       (said === caseId || said === `urn:${caseId}`)
     )
       noteContact(found, conflicted, caseId, nested.counterparty);
-    const matches = claimsReport(
+    const forRule =
       nested === undefined
         ? []
         : [...nested.reports].filter(([, report]) => {
@@ -593,12 +647,21 @@ export async function withNestedCases(
                 claim.contractRef === "" ||
                 contract === claim.contractRef)
             );
-          }),
-      claim,
-      pins.get(claim.id),
-    );
-    if (nested === undefined || matches.length !== 1) {
-      if (matches.length > 1) ambiguousClaims.add(claim);
+          });
+    const matches = claimsReport(forRule, claim, pins.get(claim.id));
+    // Where the Result does not say which judgment it rests on (no pin and several judgments, or none of
+    // them is the claim's), every judgment is listed and none is picked (actionstate#3585).
+    const every = otherJudgments(forRule, undefined, claim);
+    const unsaid =
+      claim.tier !== "recomputed" &&
+      every.others.length > 1 &&
+      (matches.length > 1 || pins.get(claim.id) === undefined);
+    // A computed result rests on no judgment: each one sealed for its rule is another.
+    const computed = claim.tier === "recomputed" && every.others.length > 0;
+    // An unsaid one is linked to no report, so no judgment's evidence or reason is lent to it.
+    if (nested === undefined || unsaid || matches.length !== 1) {
+      if (unsaid || matches.length > 1) ambiguousClaims.add(claim);
+      if (unsaid || computed) othersByClaim.set(claim, every);
       claims.push(claim);
       continue;
     }
@@ -645,6 +708,10 @@ export async function withNestedCases(
       ],
     };
     derived.set(next, claim.evidence);
+    const judged = computed
+      ? every
+      : otherJudgments(forRule, matches[0]!, claim);
+    if (judged.others.length > 0) othersByClaim.set(next, judged);
     if (contradicts(report, claim)) strippedPages.add(reportPage);
     citing.push([next, reportPage]);
     claims.push(next);
