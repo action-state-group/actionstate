@@ -324,11 +324,13 @@ for (const setting of SETTINGS)
                 full + host,
               ),
             ).toBe(false);
+            // Nothing of the measuring is left on the page.
             expect(
-              await page.evaluate(() =>
+              await page.evaluate(() => [
                 document.documentElement.getAttribute("style"),
-              ),
-            ).toBeNull();
+                document.adoptedStyleSheets.length,
+              ]),
+            ).toEqual([null, 0]);
           } finally {
             await page.setViewportSize({ width: 1280, height: 720 });
           }

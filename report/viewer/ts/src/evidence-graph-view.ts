@@ -8567,17 +8567,19 @@ async function renderVerifiedContext(
   }
 }
 
-/** Reserves the page's scrollbar until the returned call, leaving the page's own `style` as it was. */
+/**
+ * Reserves the page's scrollbar until the returned call. A constructed sheet, as the hit test's, so the page carries no
+ * attribute or element a module's stylesheet could match only while the frame is measured.
+ */
 function holdGutter(doc: Document): () => void {
-  const page = doc.documentElement;
-  const before = page.getAttribute("style");
-  page.style.setProperty("scrollbar-gutter", "stable", "important");
+  const view = doc.defaultView;
+  if (view === null || view.navigator.userAgent.includes("jsdom"))
+    return () => {};
+  const sheet = new view.CSSStyleSheet();
+  sheet.replaceSync(":root{scrollbar-gutter:stable!important}");
+  doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
   return () => {
-    // Read once first: the browser writes a style property back into the
-    // attribute lazily, and would leave an empty one behind a removal.
-    page.getAttribute("style");
-    if (before === null) page.removeAttribute("style");
-    else page.setAttribute("style", before);
+    doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet);
   };
 }
 
@@ -9196,7 +9198,10 @@ async function drawVerifiedContext(
   // inactive tab) is no module's doing. Empty off a document, where no
   // styles apply; the static builder renders on a root in its document for
   // this reason.
-  const looks = (parts: readonly Element[], chromed: boolean): FrameLook => {
+  const measureLooks = (
+    parts: readonly Element[],
+    chromed: boolean,
+  ): FrameLook => {
     const view = root.ownerDocument.defaultView;
     if (!root.isConnected || view === null)
       return {
@@ -9209,11 +9214,6 @@ async function drawVerifiedContext(
       };
     const had = root.classList.contains("cv-shell-chrome");
     root.classList.toggle("cv-shell-chrome", chromed);
-    // Both sides of the comparison are measured with the page's scrollbar
-    // already counted: a module's content that makes the page scroll would
-    // otherwise narrow it by a classic scrollbar, rewrap the banner and read
-    // as the module altering it (actionstate#3785).
-    const releaseGutter = holdGutter(root.ownerDocument);
     // The root's ancestors too, up to <html>: a transform, opacity, filter,
     // clip or offset on any of them scales, hides or moves the banner while
     // every value on the banner itself stays the same.
@@ -9403,9 +9403,22 @@ async function drawVerifiedContext(
             },
           ];
         });
-    releaseGutter();
     root.classList.toggle("cv-shell-chrome", had);
     return { look: seen, offsets, place, below, readable: words, clips };
+  };
+  // Both sides of the comparison are measured with the page's scrollbar
+  // already counted: a module's content that makes the page scroll would
+  // otherwise narrow it by a classic scrollbar, move what an auto margin
+  // places and read as the module altering it (actionstate#3785).
+  const looks = (parts: readonly Element[], chromed: boolean): FrameLook => {
+    const had = root.classList.contains("cv-shell-chrome");
+    const release = holdGutter(root.ownerDocument);
+    try {
+      return measureLooks(parts, chromed);
+    } finally {
+      release();
+      root.classList.toggle("cv-shell-chrome", had);
+    }
   };
   // The core strip (core-strip.ts) is held to the same rules as the
   // banner: its words, structure and look are the core's, and it opens its
