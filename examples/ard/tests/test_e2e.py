@@ -43,7 +43,6 @@ def _local_witness(mp: pytest.MonkeyPatch) -> None:
     hosted leg (nightly and by hand, ``ARD_E2E_WITNESS=hosted``), keep the hosted witness. Its name on the screens
     stays the hosted one's, which the page checks below read."""
     import party as pt
-    import seed
 
     try:
         local = _e2ewitness.choose(os.environ)
@@ -54,7 +53,6 @@ def _local_witness(mp: pytest.MonkeyPatch) -> None:
     url, key = local
     mp.setattr(pt, "WITNESS_URL", url)
     mp.setattr(pt, "WITNESS_KEY", key)
-    mp.setattr(seed, "MAKE_S", E2E_MAKE_S)
 
 
 
@@ -107,12 +105,6 @@ def world(tmp_path_factory):
 #: How long a test waits for a seller's published card to carry its witness's receipt: longer than an on-demand publish
 #: waits (flow.CARD_STAMP_WAIT_S); the seller's loop publishes the stamped card once the witness has taken it (#350).
 CARD_STAMPED_WAIT_S = 120
-
-#: The window a run on the local witness gives a seeded home's sample deals, in place of ``seed.MAKE_S`` (120, which a
-#: run on the hosted witness keeps: one stamp there can take over a minute): a card counts
-#: them only from the minute after it ends, so the run waits it out. Both sellers' deals take about 30 s to make and
-#: stamp; a seed that does not fit fails by name (actionstate#3690).
-E2E_MAKE_S = 75
 
 
 def _wait_stamped(w, seller: str) -> None:
