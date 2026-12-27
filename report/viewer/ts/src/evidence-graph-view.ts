@@ -10309,25 +10309,25 @@ async function drawVerifiedContext(
         root.ownerDocument.documentElement.clientWidth;
       let bare = lookWithout(candidates);
       if (sameLateLook(looks(held, chrome), bare)) {
-        // Then as the reader sees it, nothing reserved. Where the page is as wide with the module's styles as without,
-        // the two are compared again in full. Where it is not, the module's content makes the page scroll, and what the
-        // reader sees is the layout compared above.
+        // Then as the reader sees it, nothing reserved: the two are compared again in full, unless the page is narrower
+        // with the module's styles than without. Then the module's content makes the page scroll, and what the reader
+        // sees is the layout compared above.
         release();
         const shown = width();
         const look = looks(held, chrome);
         const sheets = candidates.flatMap((c) => c.sheet() ?? []);
         const was = sheets.map((sheet) => sheet.disabled);
         for (const sheet of sheets) sheet.disabled = true;
-        let narrower: boolean;
+        let widerBare: boolean;
         try {
-          narrower = width() !== shown;
+          widerBare = width() > shown;
           bare = looks(held, chrome);
         } finally {
           sheets.forEach((sheet, i) => {
             sheet.disabled = was[i]!;
           });
         }
-        if (narrower || sameLateLook(look, bare)) return false;
+        if (widerBare || sameLateLook(look, bare)) return false;
       }
       // The smallest set whose removal gives the page its look without any of the module's sheets: from all of them, put
       // each back that the frame does not need removed. Two sheets that each hide the report stay, one that only recolours

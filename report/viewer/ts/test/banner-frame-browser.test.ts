@@ -331,9 +331,22 @@ for (const setting of SETTINGS)
         expect(
           await kept(
             "[data-test-module]{color:red}",
-            "#host{padding-inline:5%}[data-verify]{margin-left:5%}",
+            "#app{padding-inline:5%}",
           ),
         ).toBe(true);
+      });
+
+      it("one whose styles stop a long page scrolling and hide the banner there is discarded", async () => {
+        const zoom = Number(/zoom:([\d.]+)/.exec(setting.css)?.[1] ?? 1);
+        expect(
+          await kept(
+            "body #host::after{height:0}" +
+              `@container (min-width:${1280 / zoom - 5}px)` +
+              "{[data-verify]{visibility:hidden}}",
+            "#host{container-type:inline-size}" +
+              "#host::after{content:'';display:block;height:3000px}",
+          ),
+        ).toBe(false);
       });
 
       // A reader's window where the banner's text wraps: a scrollbar the
