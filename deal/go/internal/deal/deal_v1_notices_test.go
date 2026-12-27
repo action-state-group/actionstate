@@ -19,7 +19,7 @@ import (
 // signRefusal is the adjudicator's signature over a notice.
 func signRefusal(t *testing.T, key ed25519.PrivateKey, n refusalSigned) []byte {
 	t.Helper()
-	signed, err := json.Marshal(n)
+	signed, err := JCSOf(n)
 	require.NoError(t, err)
 	raw, err := json.Marshal(refusalNotice{refusalSigned: n, Signature: hex.EncodeToString(ed25519.Sign(key, append([]byte(refusalDomain), signed...)))})
 	require.NoError(t, err)
@@ -81,7 +81,7 @@ func TestAReceivedRefusal(t *testing.T) {
 	good := refusalSigned{
 		Ruling: refusalRuling, Adjudicator: adj.party.signer, CaseLog: xdealv1.CaseLogID(offer, adj.party.signer), Dispute: printed,
 		Row: "paid_as_agreed", Keys: refusalKeys{Buyer: h.buyer.party.signer, Seller: h.seller.party.signer}, Reason: "not_a_case",
-		RefusedAt: "2026-10-01T10:00:00Z", Note: refusalNote,
+		RefusedAt: "2026-10-01T10:00:00Z", Note: refusalNotes["not_a_case"],
 	}
 
 	h.buyer.act(t)
@@ -91,10 +91,11 @@ func TestAReceivedRefusal(t *testing.T) {
 		return noticeFile(t, signRefusal(t, key, n))
 	}
 	for name, c := range map[string]struct{ file, want string }{
-		"changed after signing": {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), "not_a_case", "rules_unavailable", 1))), "signature does not verify"},
+		"changed after signing": {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"row":"paid_as_agreed"`, `"row":"delivery"`, 1))), "signature does not verify"},
 		"a member added":        {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"note"`, `"why":"x","note"`, 1))), "not a refusal notice"},
 		"an unknown reason":     {with(func(n *refusalSigned) { n.Reason = "because" }), "reason codes"},
 		"another note":          {with(func(n *refusalSigned) { n.Note = "you lose" }), "reason codes"},
+		"the other reason's note": {with(func(n *refusalSigned) { n.Note = refusalNotes["rules_unavailable"] }), "reason codes"},
 		"no such case":          {with(func(n *refusalSigned) { n.CaseLog = "case/00000000000000000000000000000000" }), "no deal of yours"},
 		"other parties":         {with(func(n *refusalSigned) { n.Keys.Seller = strings.Repeat("1", 64) }), "other parties"},
 		"the sides swapped":     {with(func(n *refusalSigned) { n.Keys.Buyer, n.Keys.Seller = n.Keys.Seller, n.Keys.Buyer }), "other parties"},
@@ -116,7 +117,9 @@ func TestAReceivedRefusal(t *testing.T) {
 	assert.Equal(t, h.dealID, got["deal_id"])
 	assert.Equal(t, true, got["dispute_held"])
 	dealRun(t, "receive", file)
-	assert.Contains(t, v1Err(t, "receive", with(func(n *refusalSigned) { n.Reason = "rules_unavailable" })), "the first stands")
+	assert.Contains(t, v1Err(t, "receive", with(func(n *refusalSigned) {
+		n.Reason, n.Note = "rules_unavailable", refusalNotes["rules_unavailable"]
+	})), "the first stands")
 	require.Len(t, notices(t, h.dealID).Refusals, 1)
 	assert.JSONEq(t, string(mustRead(t, file)), string(notices(t, h.dealID).Refusals[0]))
 
@@ -174,7 +177,7 @@ func TestARefusalFromAnotherKey(t *testing.T) {
 	file := noticeFile(t, signRefusal(t, other, refusalSigned{
 		Ruling: refusalRuling, Adjudicator: id, CaseLog: xdealv1.CaseLogID(offer, id), Dispute: strings.Repeat("a", 64),
 		Row: "paid_as_agreed", Keys: refusalKeys{Buyer: h.buyer.party.signer, Seller: h.seller.party.signer}, Reason: "not_a_case",
-		RefusedAt: "2026-10-01T10:00:00Z", Note: refusalNote,
+		RefusedAt: "2026-10-01T10:00:00Z", Note: refusalNotes["not_a_case"],
 	}))
 	assert.Contains(t, v1Err(t, "receive", file), "not signed by the adjudicator your agreement names")
 }
@@ -244,7 +247,9 @@ func TestRefusalNoticeVector(t *testing.T) {
 	n, err := parseRefusalNotice([]byte(raw))
 	require.NoError(t, err)
 	key := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{7}, ed25519.SeedSize))
-	assert.Equal(t, raw, string(signRefusal(t, key, n.refusalSigned)))
+	var signed refusalNotice
+	require.NoError(t, json.Unmarshal(signRefusal(t, key, n.refusalSigned), &signed))
+	assert.Equal(t, n, signed, "the vector's signature is this signer's")
 	old := strings.Replace(raw, n.Signature, hex.EncodeToString(ed25519.Sign(key, []byte("another domain\n"+raw))), 1)
 	_, err = parseRefusalNotice([]byte(old))
 	assert.ErrorContains(t, err, "does not verify")

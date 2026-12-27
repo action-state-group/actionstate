@@ -32,13 +32,17 @@ const v1NoticesExtension = "x-deal-notices/v0"
 const (
 	refusalDomain = "x-deal-v1/adjudicator-refusal/v1\n"
 	refusalRuling = "refused"
-	refusalNote   = "refused; no ruling will be made on this dispute; a new dispute may be filed"
 )
 
-var refusalReasons = map[string]bool{"not_a_case": true, "rules_unavailable": true}
+// refusalNotes is the fixed note of each reason code. A new dispute can cure a
+// dispute that is not a case, and not rules that are no longer published.
+var refusalNotes = map[string]string{
+	"not_a_case":        "refused; no ruling will be made on this dispute; a new dispute may be filed",
+	"rules_unavailable": "refused; no ruling will be made on this dispute; the rules the agreement names are not published",
+}
 
-// refusalKeys and refusalNotice keep the format's member order: the
-// signature is over the notice marshalled in it, without "signature".
+// refusalSigned is what the signature covers: the notice without "signature",
+// in its JCS form (RFC 8785).
 type refusalKeys struct {
 	Buyer  string `json:"buyer"`
 	Seller string `json:"seller"`
@@ -126,8 +130,8 @@ func parseRefusalNotice(raw []byte) (refusalNotice, error) {
 	if !ok {
 		return n, cli.InputError("the refusal is not a refusal notice: it must hold each of its members once, under its own name, and no other")
 	}
-	if n.Ruling != refusalRuling || !refusalReasons[n.Reason] || n.Note != refusalNote {
-		return n, cli.InputError("the refusal does not carry one of the reason codes and the fixed note this version reads")
+	if n.Ruling != refusalRuling || refusalNotes[n.Reason] == "" || n.Note != refusalNotes[n.Reason] {
+		return n, cli.InputError("the refusal does not carry one of the reason codes and its fixed note")
 	}
 	if at, err := time.Parse(time.RFC3339, n.RefusedAt); err != nil || at.UTC().Format("2006-01-02T15:04:05Z") != n.RefusedAt {
 		return n, cli.InputError("the refusal's refused_at is not a UTC time to the second")
@@ -143,7 +147,7 @@ func parseRefusalNotice(raw []byte) (refusalNotice, error) {
 	if err != nil {
 		return n, cli.InputError("the refusal's signature is not hex")
 	}
-	signed, err := json.Marshal(n.refusalSigned)
+	signed, err := JCSOf(n.refusalSigned)
 	if err != nil {
 		return n, err
 	}
