@@ -483,8 +483,9 @@ _REFEREE_MEMBERS = ("backup_adjudicator", "adjudicator_statement", "backup_adjud
 
 
 def _given(v: Any) -> Any:
-    """A member's value, an absent one read as null."""
-    return None if v is ABSENT else v
+    """A member's value, an absent one read as null. By type: a deep copy of a
+    record copies the absent marker too."""
+    return None if isinstance(v, type(ABSENT)) else v
 
 
 def same_referee_members(a: Any, b: Any) -> bool:
