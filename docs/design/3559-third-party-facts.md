@@ -81,7 +81,8 @@ copy mechanism):
 
 **Anything private stays in the journal** unless the holder chooses to open it: a bank's or processor's email, a person's own
 document, a signed object that names a person, a carrier's "saw this record" (the shop does not need it before a
-dispute, and sending it shows one is being prepared) and an unsigned API answer. Closed by default: the other side is never sent it, unless the holder chooses.
+dispute, and sending it shows one is being prepared) and an unsigned API answer. Closed by default: the other side is never sent it (whether the holder may choose to send it before a dispute
+is open, below).
 
 - The record is the journal's `evidence`, whose v1 journey overlay keeps v0's closed body (`P:125-129`). That body is
   extended for v1 with `row` (absent for a mandate, which is about the deal), `role` (`payment` | `bank` | `carrier` |
@@ -94,7 +95,10 @@ dispute, and sending it shows one is being prepared) and an unsigned API answer.
   sender is never shown as checked.
 - A copy for a named reader carries it in one new member beside `book.words`, `book.attachments`, on a recorded
   yes that lists that record. The same kind of yes that opens it to a bank or other decider in a dispute can open it to
-  the other side before a dispute (#3542 requirement 5), and each yes covers only the reader it names; the same holds for a shop with its processor's refund confirmation. The copy
+  the other side before a dispute (#3542 requirement 5), and each yes covers only the reader it names; the same holds for a shop with its processor's refund confirmation. **Open:**
+  opening a private word to the other side before a dispute is not approved (Steven was asked on 26 December: "as noted"
+  or "dispute only"), and the profile as merged (section 10, rule 11, #3615) lets only a decider read the dispute copy, so
+  it would be a later profile change. The copy
   carries the record with its journal inclusion and checkpoint, its openings, and the content only
   where the yes opens it. The reader recomputes the commitment and re-checks the signature offline, with who supplied
   the bytes (the holder) and when (the record's `at`). The copy lists these beside the rows, each naming its row; one with
@@ -105,7 +109,7 @@ What this gives up against a record both sides hold: the row's `relied_on`, both
 other side cannot say it saw it), and the later bound from the other side's `seen`. On either route nothing independent
 bounds the time without a witness receipt in the copy.
 
-When the holder opens a private record to the other side, the yes says that this cannot be taken back and that the other
+If that part is approved, when the holder opens a private record to the other side, the yes says that this cannot be taken back and that the other
 side can pass it on.
 
 **A signed object with nothing private that the other side is meant to have before a dispute** (a mandate that ties
@@ -118,7 +122,7 @@ its nonce, so any reader of a copy recomputes the commitment
 and checks the signature.
 
 Both are one-way doors: readers refuse what they do not know. For the journal route only the reader of a copy that carries one updates
-first, the other side included when the holder opens it to them; for the deal-book member both sides and the adjudicator do. A copy without the object never says "signed by them":
+first, the other side included if opening it to them is approved; for the deal-book member both sides and the adjudicator do. A copy without the object never says "signed by them":
 it shows `basis`, `checked` and `tie` as the holder's statement, or nothing.
 
 A signed object, named or not, whose key or domain is a party's, or bound to a party's operator, is shown as "not
@@ -172,7 +176,7 @@ key (`key_source: dns`) is the holder's word, unless the reader still finds it i
 3. The email is forwarded to the buyer's other address and noted again. Attached: same signature, nothing new is
    sealed. Inline: a second record, "the holder's record only"; it adds nothing.
 4. It arrives twice from the processor: same signature, nothing new is sealed.
-5. Dispute: the buyer chooses to open the email to the adjudicator, so that copy (and none for the shop, unless the buyer chooses) carries the journal record and its opening; the adjudicator recomputes the commitment and re-checks DKIM against them, offline. It reads: the
+5. Dispute: the buyer chooses to open the email to the adjudicator, so that copy (and none for the shop) carries the journal record and its opening; the adjudicator recomputes the commitment and re-checks DKIM against them, offline. It reads: the
    signature matches the key the buyer disclosed for the processor's domain (that the domain published it is the
    buyer's word, unless DNS still shows it). It does not read: the money reached the card. The adjudicator weighs it;
    for the bank's own word they need another message, today again an email.
@@ -243,8 +247,10 @@ for it, which he was not asked about.
    readiness answer (#3465, the one computed reader that could use it) lists such a word as a document held, with its
    three points, and no line turns to ready on it alone.
 2. **Private words go only into the dispute copy** (approved). Design: a private word stays in the holder's journal
-   and is opened only on the holder's yes, to a named reader. "Dispute copy" is read here as #3542's dispute copy, which has two moments (its requirement 5): the copy for the other
-   party before a dispute, and the copy for whoever decides one. Closed by default, so the other side learns nothing
-   before the holder chooses: a buyer who seals their bank's email does not show the shop they went to their bank. It is
-   a profile change beside the ruling that keeps the person's `words` to their own copy. The alternative, a commitment
-   in the deal book, would tell the other side at once; it stays only for signed objects with nothing private.
+   and is opened only on the holder's yes, to a named reader. Closed by default, so the other side learns nothing before
+   the holder chooses: a buyer who seals their bank's email does not show the shop they went to their bank. It is a
+   profile change beside the ruling that keeps the person's `words` to their own copy. The alternative, a commitment in
+   the deal book, would tell the other side at once; it stays only for signed objects with nothing private. **Open:**
+   opening a private word to the other side before a dispute is not approved (Steven was asked on 26 December: "as noted"
+   or "dispute only"), and the profile as merged (section 10, rule 11, #3615) lets only a decider read the dispute copy,
+   so it would be a later profile change.
