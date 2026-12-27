@@ -38,9 +38,8 @@ function onDay(period: string): string {
 }
 
 /**
- * Whether another judgment differs from the claim's result. The one place that
- * reads the two against each other: whether a difference should also change a
- * status would be decided here (actionstate#3585; today it never does).
+ * Whether another judgment differs from the claim's result. A difference is shown and never holds the case:
+ * no count or status reads it (Steven, 2026-12-26, "no hold"; actionstate#3585).
  */
 function differs(claim: ResultClaim, other: OtherJudgment): boolean {
   return other.verdict !== claim.verdict;
