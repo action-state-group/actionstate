@@ -1,0 +1,1 @@
+- ARD testbed tests: the test that runs a real tmux server removes its socket file when it ends.

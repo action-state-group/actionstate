@@ -1167,7 +1167,30 @@ def test_a_command_that_ends_at_once_leaves_its_window_and_its_output_on_a_real_
             shown = testbed._tmux("capture-pane", "-p", "-S", "-", "-t", f"={testbed.TMUX_SESSION}:=Fast {i} (agent)").stdout
             assert f"boom-{i}" in shown
     finally:
-        testbed._tmux("kill-server")
+        _end_server()
+
+
+def _end_server() -> Path:
+    """Kill this test's own tmux server and remove its socket file, which tmux leaves behind (hundreds had piled up in
+    /tmp/tmux-<uid>/). The path is the server's own answer, taken before it ends."""
+    sock = Path(testbed._tmux("display-message", "-p", "#{socket_path}").stdout.strip())
+    testbed._tmux("kill-server")
+    if sock.name == testbed.tmux_socket():
+        sock.unlink(missing_ok=True)
+    return sock
+
+
+@pytest.mark.skipif(not shutil.which("tmux"), reason="tmux is needed")
+def test_the_real_tmux_test_leaves_no_socket_file(monkeypatch):
+    monkeypatch.setenv("ARD_TESTBED_TMUX", f"ard-test-{os.getpid()}-sock")
+    monkeypatch.delenv("TMUX", raising=False)
+    try:
+        testbed._new_window("Sock (agent)", "sleep 30", "a test")
+        live = Path(testbed._tmux("display-message", "-p", "#{socket_path}").stdout.strip())
+        assert live.name == testbed.tmux_socket() and live.is_socket()
+    finally:
+        sock = _end_server()
+    assert sock == live and not sock.exists()
 
 
 def _run_held(cmd):
