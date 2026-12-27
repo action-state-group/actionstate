@@ -2455,7 +2455,7 @@ def _owner_dialog(q: dict) -> tuple[str, str]:
         return f"price {said[v]}" if k == "price_msat" else seller_b.term_text(k, v)
 
     def terms_said() -> str:
-        return "; ".join(term(k, v) for k, v in q["terms"].items())
+        return "; ".join(term(k, v) for k, v in seller_b.in_reading_order(q["terms"]))
 
     changed = "; ".join(f"{term(k, was)} → {term(k, to).removeprefix(_B_TERM_WORDS.get(k, k) + ' ')}"
                         if isinstance(was, int) else term(k, to) for k, (was, to) in q["asked"].items())

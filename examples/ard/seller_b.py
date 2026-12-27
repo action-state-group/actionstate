@@ -89,8 +89,15 @@ def term_text(k: str, v: int) -> str:
     return f"price {pt.money(v)}" if k == "price_msat" else f"{TERM_WORDS.get(k, k)} {v:,}"
 
 
+def in_reading_order(terms: dict) -> list[tuple[str, int]]:
+    """``terms`` in the one order a person reads them in, whatever order they arrived in (the engine answers sorted by
+    key): :data:`TERM_WORDS`'s, then any other term by name."""
+    first = list(TERM_WORDS)
+    return sorted(terms.items(), key=lambda kv: (first.index(kv[0]), "") if kv[0] in first else (len(first), kv[0]))
+
+
 def terms_words(terms: dict) -> str:
-    return "; ".join(term_text(k, v) for k, v in terms.items())
+    return "; ".join(term_text(k, v) for k, v in in_reading_order(terms))
 
 
 #: What a buyer is told when the seller's negotiation pack declines its counter.
