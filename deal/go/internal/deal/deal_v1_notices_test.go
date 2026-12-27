@@ -132,6 +132,30 @@ func TestAReceivedRefusal(t *testing.T) {
 	assert.Equal(t, true, dealRun(t, "receive", file)["dispute_held"])
 	require.Len(t, notices(t, h.dealID).Refusals, 1)
 	assert.JSONEq(t, string(mustRead(t, file)), string(notices(t, h.dealID).Refusals[0]))
+	onTheOwnPageAlone(t, h.dealID, 0, 1)
+}
+
+// onTheOwnPageAlone checks that the holder's own page carries the notices and
+// that no bundle written to a file does: not the holder's, nor a copy for the
+// other side, the adjudicator or an auditor.
+func onTheOwnPageAlone(t *testing.T, dealID string, challenges, refusals int) {
+	t.Helper()
+	dealRun(t, "tick", "--now")
+	page := embeddedBundle(t, reportFile(t, dealID, "--html"))
+	got, ok := page["extensions"].(map[string]interface{})[v1NoticesExtension].(map[string]interface{})
+	require.True(t, ok, "the page carries the notices")
+	gotChallenges, _ := got["challenges"].([]interface{})
+	gotRefusals, _ := got["refusals"].([]interface{})
+	assert.Len(t, gotChallenges, challenges)
+	assert.Len(t, gotRefusals, refusals)
+	for name, extra := range map[string][]string{
+		"own bundle":   nil,
+		"counterparty": {"--share", "counterparty", "--to", "the other side"},
+		"adjudicator":  {"--share", "adjudicator", "--to", "the adjudicator"},
+		"audit":        {"--share", "audit", "--to", "the auditor"},
+	} {
+		assert.NotContains(t, reportFile(t, dealID, "--bundle", extra...), v1NoticesExtension, name)
+	}
 }
 
 // A refusal signed by a key the agreement does not name is not taken.
@@ -207,6 +231,7 @@ func challengeIsANotice(t *testing.T, final bool) {
 	body, isDispute := disputeOf(read.Record)
 	require.True(t, isDispute)
 	assert.Equal(t, digest, body.Ruling.Digest)
+	onTheOwnPageAlone(t, h.dealID, 1, 0)
 }
 
 // The vector of REFUSAL-NOTICE.md: a producer that signs these bytes writes a

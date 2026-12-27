@@ -283,6 +283,31 @@ func (s *dealSession) receiveRefusal(ctx context.Context, c *cobra.Command, raw 
 		"row": n.Row, "reason": n.Reason, "note": n.Note, "refused_at": n.RefusedAt, "record": "kept beside the deal, not sealed in your book"})
 }
 
+// keptRefusals are the notices kept beside the deal. It writes nothing: a
+// store that never took one has no table.
+func (s *dealSession) keptRefusals(ctx context.Context, dealID string) (kept [][]byte, err error) {
+	var table string
+	err = s.db.QueryRowContext(ctx, `SELECT name FROM sqlite_master WHERE type='table' AND name='deal_v1_refusals'`).Scan(&table)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT notice FROM deal_v1_refusals WHERE deal_id=? ORDER BY dispute`, dealID)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			return nil, errors.Join(err, rows.Close())
+		}
+		kept = append(kept, raw)
+	}
+	return kept, errors.Join(rows.Err(), rows.Close())
+}
+
 // v1Notices is the x-deal-notices/v0 extension of the deal's report: the
 // other side's challenges and the refusals kept, each as received. nil when
 // there is neither.
@@ -315,22 +340,8 @@ func (s *dealSession) v1Notices(ctx context.Context, d *v1Deal) (json.RawMessage
 			}
 		}
 	}
-	if _, err := s.db.ExecContext(ctx, refusalSchema); err != nil {
-		return nil, err
-	}
-	rows, err := s.db.QueryContext(ctx, `SELECT notice FROM deal_v1_refusals WHERE deal_id=? ORDER BY dispute`, d.DealID)
+	kept, err := s.keptRefusals(ctx, d.DealID)
 	if err != nil {
-		return nil, err
-	}
-	var kept [][]byte
-	for rows.Next() {
-		var raw []byte
-		if err := rows.Scan(&raw); err != nil {
-			return nil, errors.Join(err, rows.Close())
-		}
-		kept = append(kept, raw)
-	}
-	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return nil, err
 	}
 	// A notice kept before its dispute arrived is checked against it now.
