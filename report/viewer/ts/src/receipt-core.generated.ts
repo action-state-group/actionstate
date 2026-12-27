@@ -6680,8 +6680,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         var numbers = bad.map(function (s) { return vof(s.seq) !== null ? self.val(vof(s.seq), s.seq.src) : self.dash(); });
         var said = [numbers.length === 1 ? w("deal.failed.altered", { n: numbers[0] }) : w("deal.failed.altered.several", { n: self.joined(numbers, "comma") })];
         var rest = model.sealed_steps.filter(function (s) { return !s.altered; });
-        // Every record's place under the checkpoint passed, the whole book covered.
-        var passed = rest.length > 0 && self.recordedState(model).state === "filled" && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
+        // Affirmed only: the checkpoint and every record's membership passed, and the checkpoint is known to cover the
+        // whole book (an unknown size affirms nothing).
+        var ok = function (name) { return model.checks !== null && own(model.checks, name) && model.checks[name].status === "pass"; };
+        var leaves = mmrLeaves(model.checkpoint_size), own_size = model.rests_on.own_size;
+        var covered = ok("checkpoint") && ok("per_record_membership") && leaves !== null && own_size !== null && leaves >= own_size;
+        var passed = rest.length > 0 && covered && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
         if (verdict.causes.length === 1 && passed) said.push(" ", w("deal.failed.altered.rest"));
         line.push(self.p(said, { class: "cv-rcpt-lede", "data-failure-cause": cause }));
         return;
@@ -9946,7 +9950,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "dcbf3899e28734170adead624c223a87188b42394db666dce5d038fbd561fb11",
+      "script_sha256": "080f24f6f80b574c9eb70817068c47148b43e2eada999da059dfa04b156f8757",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9993,7 +9997,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c53f6978401070566ee626292fc3a4c2f90df0ca3348f3b0339f8dd7895a42ed",
+      "script_sha256": "5462c11b8e5901aea4dc106e30cec3484a1961a7f0a7fd8b26755a2f1d31791f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10039,7 +10043,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d27328ffd85ed7dbdaba448c244c2d212a83e91edf90114124c4048de7bcc698",
+      "script_sha256": "3cf946c19c60c6e3b2aebc223cb9d93741c3be5058c056c3dfa1ac9ec4251a03",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10087,7 +10091,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "536ae700c776ee518d954b2d37f159e9c030cde3cb86441470d4dc76bfaab9b0",
+      "script_sha256": "be88bdb9ae706e1175eb8023d6ec1d4cb3ce6e02209566cc82d4fa4d2980e26f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10129,7 +10133,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9873d404ae9f0b27dd83e1f2a0f9f22a0a3689b6f6cfe998cd9f592842ec322f",
+      "script_sha256": "41f02122ce5ba1b6823cff5ba4bf5d544e4119a4e90421968b510dc914de6834",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

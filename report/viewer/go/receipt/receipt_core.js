@@ -6623,8 +6623,12 @@
         var numbers = bad.map(function (s) { return vof(s.seq) !== null ? self.val(vof(s.seq), s.seq.src) : self.dash(); });
         var said = [numbers.length === 1 ? w("deal.failed.altered", { n: numbers[0] }) : w("deal.failed.altered.several", { n: self.joined(numbers, "comma") })];
         var rest = model.sealed_steps.filter(function (s) { return !s.altered; });
-        // Every record's place under the checkpoint passed, the whole book covered.
-        var passed = rest.length > 0 && self.recordedState(model).state === "filled" && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
+        // Affirmed only: the checkpoint and every record's membership passed, and the checkpoint is known to cover the
+        // whole book (an unknown size affirms nothing).
+        var ok = function (name) { return model.checks !== null && own(model.checks, name) && model.checks[name].status === "pass"; };
+        var leaves = mmrLeaves(model.checkpoint_size), own_size = model.rests_on.own_size;
+        var covered = ok("checkpoint") && ok("per_record_membership") && leaves !== null && own_size !== null && leaves >= own_size;
+        var passed = rest.length > 0 && covered && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
         if (verdict.causes.length === 1 && passed) said.push(" ", w("deal.failed.altered.rest"));
         line.push(self.p(said, { class: "cv-rcpt-lede", "data-failure-cause": cause }));
         return;

@@ -28,6 +28,7 @@ const MISSING = "A sealed step whose contents are not in this copy";
 // answered as passing: what the page's reader reaches in #3799 (2) is this.
 async function draw(
   edit: (payloads: Record<string, string>, key: string) => void,
+  adjust: (model: Record<string, any>) => void = () => {}, // eslint-disable-line @typescript-eslint/no-explicit-any
 ) {
   const bundle = JSON.parse(readFileSync(sample, "utf8"));
   const payloads = bundle.extensions["evidencebook/payloads"];
@@ -69,6 +70,7 @@ async function draw(
     L2: document.createElement("div"),
     depth: "L2",
   };
+  adjust(model as Record<string, any>); // eslint-disable-line @typescript-eslint/no-explicit-any
   mod.render(model, host);
   return `${host.L0.textContent}${host.L1.textContent}${host.L2.textContent}`;
 }
@@ -266,5 +268,41 @@ describe("another module on such a file (#3799)", () => {
     });
     expect(drawn).toBe(false);
     expect(host.textContent).toContain("did not verify");
+  });
+});
+
+describe("what the failed top says of the other steps (#3799)", () => {
+  const REST = "The other steps passed their checks and are shown below.";
+  const replaced = (p: Record<string, string>, k: string) => {
+    p[k] = Buffer.from("{}").toString("base64url");
+  };
+  const passing = (model: Record<string, any>) => {
+    // eslint-disable-line @typescript-eslint/no-explicit-any
+    model.checks = {
+      checkpoint: { status: "pass" },
+      per_record_membership: { status: "pass" },
+    };
+    model.checkpoint_size = 7;
+    model.rests_on.own_size = 4;
+  };
+
+  it("that they passed, where the whole book is covered", async () => {
+    expect(await draw(replaced, passing)).toContain(REST);
+  });
+
+  it.each([
+    ["covers part of the book", (m: any) => (m.rests_on.own_size = 9)], // eslint-disable-line @typescript-eslint/no-explicit-any
+    ["has no known size", (m: any) => (m.checkpoint_size = null)], // eslint-disable-line @typescript-eslint/no-explicit-any
+    [
+      "was not checked per record",
+      (m: any) => delete m.checks.per_record_membership,
+    ], // eslint-disable-line @typescript-eslint/no-explicit-any
+  ])("nothing where the checkpoint %s", async (_, change) => {
+    const text = await draw(replaced, (model) => {
+      passing(model);
+      change(model);
+    });
+    expect(text).toContain("do not match what the step sealed.");
+    expect(text).not.toContain(REST);
   });
 });
