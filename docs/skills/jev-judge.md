@@ -90,6 +90,12 @@ run) commits to a payload member the bundle does not carry, suppressed or withhe
 `out_of_scope` answer is recorded `not_evaluable` instead: the situation may have arisen in
 what the judge did not see (`partly_withheld` in judge/judge_bundle.py).
 
+Before any model call `judge_bundle.py` verifies the file it was given, on the same bytes: `capsulectl deal verify`
+for a bundle with a deal section, `capsulectl verify` for any other (`$CAPSULECTL`, else the one on `PATH`). INVALID is
+refused. INCOMPLETE is judged, and the line it prints on stderr names what was not checked. With no capsulectl, or a
+deal plugin older than 0.47.0, it refuses and says how to install one; `--skip-verify` judges anyway and says the file
+was not checked. A verdict says the records are unchanged and signed, not that they are true.
+
 A run with `judge_bundle.py --judge-cmd CMD --judge-model-id ID` is judged by that command instead (for your own
 model, `python3 judge/judges/cli_judge.py --cli claude --model MODEL`), and its sidecar is `judge-sidecar/v2`: the
 same keys, with `instruction_template_digest` the one the command reports for `disclosed_facts` and

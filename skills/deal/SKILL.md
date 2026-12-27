@@ -49,7 +49,7 @@ profile, never the deal profile, and only after you have read
 
 To carry a request and its signed answer between parties with `capsulectl
 mailbox`, see the ask rows in the base [capsulectl
-skill](https://github.com/action-state-group/capsule-cli/blob/main/skills/capsulectl/SKILL.md).
+skill](https://github.com/action-state-group/capsule-evidence/blob/main/capsulectl/skills/capsulectl/SKILL.md).
 That skill does not change any rule in this one.
 
 To ask another party's book over the profile's transport (`book remote
@@ -270,7 +270,10 @@ capsulectl. Follow them; never make up your own narration of a step.
   `deal report --deal ID --bundle $dir/keep.bundle.json` (if it fails, stop), then
   `python3 judge/judge_bundle.py --bundle $dir/keep.bundle.json --pack packs/everyday-rules/compiled/compiled.json --generated-at NOW --judge-cmd "python3 judge/judges/cli_judge.py --cli claude --model MODEL" --judge-model-id claude-cli:MODEL --out $dir/judged.json`
   (`NOW` as `2026-01-31T12:00:00Z`; for a Codex login, `--cli codex` and
-  `codex-cli:MODEL`). It runs on the user's own login. After the report's own
+  `codex-cli:MODEL`). It runs on the user's own login. It verifies the file
+  first and prints one line saying how that went: tell the user that line. If
+  it refuses, tell the user what it said and judge nothing; never add
+  `--skip-verify` yourself. After the report's own
   rows, under "How a model judged this deal", list the rows of
   `$dir/judged.json`: under "The model's answers" only a row whose
   `x-judge-pin` has a `pin_digest`, with its verdict (Met, Not met, Could not
