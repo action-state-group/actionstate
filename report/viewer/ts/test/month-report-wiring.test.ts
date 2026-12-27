@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { CORE_RUNTIME_STYLES } from "../src/core-runtime-styles.js";
 import { monthWord } from "../src/month-report-wording.js";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
@@ -51,6 +52,13 @@ describe("the month page in a report", () => {
     );
     expect(month.querySelectorAll(".cv-month-day").length).toBeGreaterThan(20);
     expect(root.querySelector('[data-first-fold="full"]')).not.toBeNull();
+    // Every sheet the page puts in is one the sealed page's policy lists.
+    const sheets = [...month.querySelectorAll("style")].map(
+      (s) => s.textContent!,
+    );
+    expect(sheets.length).toBe(2);
+    for (const sheet of sheets) expect(CORE_RUNTIME_STYLES).toContain(sheet);
+    expect(sheets.join("")).toContain(".cv-month{");
     root.remove();
   });
 

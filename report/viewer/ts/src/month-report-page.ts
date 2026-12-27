@@ -21,6 +21,8 @@ import {
   renderBlindChecks,
 } from "./month-report-checks.js";
 import { renderMonthReport, type MonthReportModel } from "./month-report.js";
+import { FIRST_SCREEN_CSS } from "./first-screen.js";
+import { MONTH_PAGE_CSS } from "./month-report-styles.js";
 import {
   groupsOfLines,
   groupsOfObligations,
@@ -112,6 +114,13 @@ export async function renderMonthPage(
   page.append(
     renderBlindChecks(doc, pairs, cases, regrades?.refused, regrades?.state),
   );
+  // The fold's styles (the first screen's) and this page's own, each a sheet
+  // the sealed page's policy lists by hash (core-runtime-styles.ts).
+  for (const css of [MONTH_PAGE_CSS, FIRST_SCREEN_CSS]) {
+    const style = doc.createElement("style");
+    style.textContent = css;
+    page.prepend(style);
+  }
   // What the fold behind reads of a screen (first-screen.ts `foldBehind`):
   // whether the report failed, and the sentence printed with its fingerprint.
   const said = doc.createElement("div");

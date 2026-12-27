@@ -5,8 +5,6 @@
  * its own module so the emitter can list its hash in the page's CSP
  * (CORE_RUNTIME_STYLES).
  */
-import { MONTH_CALENDAR_CSS, MONTH_REPORT_CSS } from "./month-report-styles.js";
-
 export const REPORT_PAGE_CSS = `
 /* A host with no shell (no --aac tokens, no declared scheme) leaves this page's text the browser's default black, unreadable where the host paints a dark page (the iPhone test pages, #1066): the report's own container names its scheme and text colour. With the shell, --aac-fg is the same colour and the scheme the html element already declares. */
 :where(:has(> style[data-report-page-css])) { color-scheme: light dark; color: var(--aac-fg, CanvasText); }
@@ -57,5 +55,4 @@ table[data-claims="rows"] td:nth-child(7)::before { content: "type: "; }
 [data-records="listed"] ul { padding-inline-start: 1.25rem; }
 /* A day's tile is a button: in the light scheme the browser's own button face, in the dark one a dark face the muted text reads on (#1275). */
 @supports (color: light-dark(#000, #fff)) { [data-report-date] { background-color: light-dark(ButtonFace, #2c353e); } }
-${MONTH_REPORT_CSS}${MONTH_CALENDAR_CSS}
 `;

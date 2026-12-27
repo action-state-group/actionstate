@@ -62,3 +62,6 @@ button.cv-month-day{cursor:pointer;}
 @media screen and (max-width:600px){.cv-month-dot{width:5px;height:5px;}.cv-month-band{gap:2px;padding:2px 0;}.cv-month-day{padding:2px;}}
 @media print{.cv-month-tray{display:none;}}
 `;
+
+/** Everything the month page's one <style> holds, registered in core-runtime-styles.ts. */
+export const MONTH_PAGE_CSS = `${MONTH_REPORT_CSS}${MONTH_CALENDAR_CSS}`;
