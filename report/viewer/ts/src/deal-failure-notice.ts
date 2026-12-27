@@ -37,6 +37,13 @@ export function dealHolderRole(bundle: unknown): "buyer" | "seller" | null {
   return role === "buyer" || role === "seller" ? role : null;
 }
 
+/** Whether the file's log is in the newer format, which older releases do not read. */
+export function newerLogFormat(bundle: unknown): boolean {
+  return (
+    obj(obj(bundle)["completeness_certificate"])["leaf"] === "mmr-profile-01"
+  );
+}
+
 /**
  * The records a deal's book carries that are not among the file's own
  * `records`, each by whose key signed it: the holder's, the other side's,

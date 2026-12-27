@@ -97,6 +97,7 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "receipt_page.ladder.others.seller": "seller {n}",
   "receipt_page.ladder.others.adjudicator": "adjudicator {n}",
   "receipt_page.ladder.others.join": ", ",
+  "receipt_page.verify.since": "Needs capsulectl from actionstate 0.47.0 or newer. An older one calls this file INVALID because it does not know the newer format, whether or not the file was changed.",
   "receipt_page.ladder.records": "records {ids}",
   "receipt_page.ladder.inclusion": "each record's place in the log",
   "receipt_page.content.times_withheld": "The content as recorded matches the digest the record commits to. It is shown here with its record times left out, so what is shown is not exactly what the digest covers.",

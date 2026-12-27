@@ -372,6 +372,7 @@ import {
   dealFailureCauses,
   dealHolderRole,
   dealRecordsOutside,
+  newerLogFormat,
   isDealReceipt,
 } from "./deal-failure-notice.js";
 
@@ -2323,23 +2324,44 @@ function renderDealTechnicalDetails(
       )
       .find((text) => typeof text === "string") ??
     "capsulectl deal verify --bundle <file>";
-  return renderTechnicalDetails(input, w, counted, {
-    ladderHeading: w.t("technical.ladder.h"),
-    // The ladder reads this file; a copy it carries is verified apart, and its records are only listed (#693).
-    ladderLede:
-      core.members.length === 0
-        ? w.t("technical.ladder.lede")
-        : `${w.t("technical.ladder.lede")} ${receiptWord("receipt_page.ladder.outer_only")}`,
+  // A file in the newer log format: every place that gives the command says which release reads it (#3754).
+  const since =
+    receipt.dealV1 === true && newerLogFormat(input.context.bundle)
+      ? receiptWord("receipt_page.verify.since")
+      : undefined;
+  if (since !== undefined)
+    for (const node of recheck) {
+      const given =
+        node instanceof HTMLElement
+          ? node.querySelector('[data-verify-command="page"]')?.parentElement
+          : null;
+      if (given === null || given === undefined) continue;
+      const line = element("p", since);
+      line.className = "cv-muted";
+      line.dataset.verifySince = "";
+      given.after(line);
+    }
+  const lede = [
+    w.t("technical.ladder.lede"),
+    ...(core.members.length === 0
+      ? []
+      : [receiptWord("receipt_page.ladder.outer_only")]),
     ...(others === 0
-      ? {}
-      : {
-          ladderLede: `${w.t("technical.ladder.lede")} ${receiptWord(
+      ? []
+      : [
+          receiptWord(
             others === 1
               ? "receipt_page.ladder.others.one"
               : "receipt_page.ladder.others",
             { n: others, who: outsideBy, command },
-          )}`,
-        }),
+          ),
+        ]),
+    ...(since === undefined ? [] : [since]),
+  ].join(" ");
+  return renderTechnicalDetails(input, w, counted, {
+    ladderHeading: w.t("technical.ladder.h"),
+    // The ladder reads this file; a copy it carries is verified apart, and its records are only listed (#693).
+    ladderLede: lede,
     recordsHeading: w.t("technical.records.h"),
     recordsLede: w.p("technical.records.lede", total, { n: total }),
     records: records.node,
@@ -8284,6 +8306,16 @@ function receiptRecordWords(
       entries[`record.rung.${n}.check`] = entries[
         `record.rung.${n}.check`
       ]!.replace(/FILE$/, proof);
+  // A deal's file is checked by the deal verb: plain `capsulectl verify` leaves its deal report unread (#3754).
+  if (
+    root
+      .querySelector("[data-verify-command]")
+      ?.textContent?.includes(" deal verify ")
+  )
+    entries["record.rung.10.check"] = entries["record.rung.10.check"]!.replace(
+      /^capsulectl verify /,
+      "capsulectl deal verify ",
+    );
   // An ML-DSA copy's commands name a key; rung 10 takes the same one.
   // `--profile` is capsulectl's own flag, so it comes before `verify`.
   const key = root

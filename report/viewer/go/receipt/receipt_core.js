@@ -8634,7 +8634,7 @@
     model.records.forEach(function (r) { var id = str(get(r.value, "capsule_id")); if (!own(listed, id)) outside[id] = at(r.src, "/capsule_id"); });
     var others = Object.keys(outside), counts = null;
     if (others.length > 0 && own(WORDS, key + ".split")) {
-      key += ".split";
+      key += others.length === 1 && own(WORDS, key + ".split_one") ? ".split_one" : ".split";
       var d = this.d, counted = function (by) { var ids = Object.keys(by); return derivedNode(d, "count", ids.length, ids.map(function (id) { return by[id]; })); };
       counts = { n: counted(listed), others: counted(outside) };
     }

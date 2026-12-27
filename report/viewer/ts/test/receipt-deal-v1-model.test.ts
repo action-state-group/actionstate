@@ -177,7 +177,7 @@ describe("the holder's copy of a deal signed with an ML-DSA key", () => {
     ).toEqual([`${hint} --profile NAME`]);
     // The ladder's own check takes the same profile, before the subcommand.
     expect(root.textContent).toMatch(
-      /capsulectl --profile NAME verify --bundle deal-a13b6dbfbb4e2f1b\.bundle\.json/,
+      /capsulectl --profile NAME deal verify --bundle deal-a13b6dbfbb4e2f1b\.bundle\.json/,
     );
   });
 

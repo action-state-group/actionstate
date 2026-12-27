@@ -119,7 +119,7 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
     }
     // The gloss of the verifier sits once, under "For checkers", before the command (#549).
     expect(e["deal.check.tool"]).toContain(
-      "capsulectl verify, the command that checks this file",
+      "capsulectl deal verify, the command that checks this file",
     );
     expect(e["deal.check.expect"]).toContain(
       "a new report of the same deal is a new file with a new code; adding a countersignature does not change it",

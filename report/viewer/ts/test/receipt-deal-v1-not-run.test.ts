@@ -4,6 +4,8 @@
  * A check this page did not run is never stated as fact (evidencebook#3754): on each copy (the buyer's, the
  * seller's, the one made for the other side) the badge, the footer and the half row say it was not checked.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { RECEIPT_CORE } from "../src/receipt-core.generated.js";
 import {
@@ -109,4 +111,13 @@ describe("a copy made for someone never calls its reader 'the holder' or 'the ot
       root.parentElement?.remove();
     }, 20_000);
   }
+});
+
+it("the release that reads the newer log format is one fixed version (#3754)", () => {
+  const words = JSON.parse(
+    readFileSync(resolve(process.cwd(), "../go/receipt/wording-en.json"), "utf8"),
+  ) as Record<string, unknown>;
+  expect(JSON.stringify(words)).toMatch(
+    /"receipt_page\.verify\.since":"Needs capsulectl from actionstate \d+\.\d+\.\d+ or newer\./u,
+  );
 });

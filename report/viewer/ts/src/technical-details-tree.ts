@@ -944,10 +944,18 @@ export function layoutLadderOverview(root: HTMLElement, oneLine = false): void {
   const block =
     root.querySelector('[data-verify-command="page"]') ??
     root.querySelector('[data-verify-command="download"]');
-  if (recheck === undefined && block?.textContent)
-    box.append(
-      copyTile(doc, word("check-again"), block.textContent, "command"),
+  if (recheck === undefined && block?.textContent) {
+    const tile = copyTile(
+      doc,
+      word("check-again"),
+      block.textContent,
+      "command",
     );
+    // Which release reads the file stands with the command wherever it is given (#3754).
+    const since = root.querySelector("[data-verify-since]");
+    if (since !== null) tile.append(since.cloneNode(true));
+    box.append(tile);
+  }
 
   for (const head of [
     ...root.querySelectorAll<HTMLElement>(":scope > h3.td-h"),
