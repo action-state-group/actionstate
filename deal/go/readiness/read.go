@@ -289,7 +289,12 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		return "the buyer's"
 	}
 	replaced := supersededLegs(entries)
-	paid := paidLegs(entries, replaced)
+	// Only a payment leg replaces a payment leg (PROFILE section 8).
+	repaid := supersededLegs(slices.DeleteFunc(slices.Clone(entries), func(e entry) bool {
+		b, ok := e.rec.Body.(*xdealv1.SettleBody)
+		return ok && (b.Reverses != nil || b.RemedyFor != nil)
+	}))
+	paid := paidLegs(entries, repaid)
 	claims := map[string]bool{}
 	got := map[string]bool{}
 	reached := reachedBySeller(entries)
@@ -363,7 +368,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				if b.Rail != "" {
 					f.Rails = append(f.Rails, b.Rail)
 				}
-				if at, err := time.Parse(time.RFC3339, e.rec.Block.At); err == nil && f.PaidAt.IsZero() && b.Rail != xdealv1.RailSimulated && e.status == statusSettled && !replaced[e.digest] {
+				if at, err := time.Parse(time.RFC3339, e.rec.Block.At); err == nil && f.PaidAt.IsZero() && b.Rail != xdealv1.RailSimulated && e.status == statusSettled && !repaid[e.digest] {
 					f.PaidAt = at
 				}
 			}
