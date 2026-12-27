@@ -675,7 +675,9 @@ function renderAggregate(
   }
 
   const buckets = el("div", "agg-buckets");
-  const of = w.t("front.agg.of", { n: fmt(stated.evaluatedPopulation) });
+  const of = w.p("front.agg.of", stated.evaluatedPopulation, {
+    n: fmt(stated.evaluatedPopulation),
+  });
   const entries: readonly [
     string,
     readonly string[] | undefined,

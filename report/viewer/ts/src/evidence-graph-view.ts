@@ -5631,6 +5631,17 @@ export const CARD_UNFIT_NOTE =
 // (`result.bucketCounts`); a producer figure the claims do not bear out
 // shows as a `count mismatch` marker beside it. Each claim keeps its own
 // tier and grade on its row.
+/** The claims table's columns, in order. */
+const CLAIM_COLUMNS = [
+  "claim",
+  "requirement",
+  "sufficiency",
+  "verdict",
+  "tier",
+  "grade",
+  "type",
+] as const;
+
 function renderResultPage(result: ResultRoot, root: HTMLElement): void {
   markCaseTextWithheld(result);
   const section = element("section");
@@ -5739,6 +5750,19 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
   table.setAttribute("role", "table");
   const plainWords = wordsOf(DEFAULT_PACKS.generic);
   const detail = element("section");
+  // Each column says which field it is (#3657), in the words the stacked
+  // phone rows use (report-page-styles.ts).
+  const head = document.createElement("tr");
+  head.setAttribute("role", "row");
+  for (const name of CLAIM_COLUMNS) {
+    const th = element("th", name);
+    th.setAttribute("role", "columnheader");
+    th.setAttribute("scope", "col");
+    head.append(th);
+  }
+  const thead = document.createElement("thead");
+  thead.append(head);
+  table.append(thead);
   for (const claim of result.claims) {
     const tr = document.createElement("tr");
     tr.dataset.claimRow = claim.id;

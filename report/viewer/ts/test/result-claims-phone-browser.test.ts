@@ -152,6 +152,23 @@ describe.skipIf(executablePath === undefined)(
               table: table.getBoundingClientRect().right,
             };
           });
+          // A header row on a wide screen, none where the cells stack (#3657).
+          const headers = await page
+            .locator('table[data-claims="rows"] th:visible')
+            .allTextContents();
+          expect(headers).toEqual(
+            width <= 600
+              ? []
+              : [
+                  "claim",
+                  "requirement",
+                  "sufficiency",
+                  "verdict",
+                  "tier",
+                  "grade",
+                  "type",
+                ],
+          );
           expect(measured.words).toBeGreaterThan(10);
           expect(measured.broken).toEqual([]);
           expect(measured.page).toBeLessThanOrEqual(width);
@@ -177,7 +194,7 @@ describe.skipIf(executablePath === undefined)(
             'table[data-claims="rows"]',
           )!;
           const cells = [...table.querySelectorAll("td")];
-          const row = table.querySelector("tr")!;
+          const row = table.querySelector("tr[data-claim-row]")!;
           return {
             roles: [table, row, row.firstElementChild!].map((e) =>
               e.getAttribute("role"),
