@@ -10,8 +10,8 @@ and `portedDefinitions` (`guard/engine.go`).
 Pack list: adds `everyday` 0.3.12 (`packs/everyday-0.3.12`). Definition list: adds `effort_recorded/1.0.0`.
 
 - Rule 28 of `everyday`, served by default to a buyer: what was recorded before a purchase. It reads the checker input's new `agent_effort` member, and records only. An input without the member reads `not_applicable`, saying the tool sent no notes (actionstate#3628, #3666).
-- An admission pack can check the claims a History card's holder raised, and lift a tier's limit on them (actionstate#3586, #3600).
-- A dispute readiness pack source may give a row an `answer`: rows sharing it are one way to answer a reason, and none is required alone (actionstate#3420, #3455).
+- An admission pack can check the claims a History card's holder raised, and lift a tier's transaction limit (`max_decade`) when the card's rows pass (actionstate#3586, #3600).
+- A dispute readiness pack source may give a row an `answer`: rows of one reason and side sharing it are one way to answer, and none is required alone; a `return_details` row is now informational, with or without it (actionstate#3420, #3455).
 - `guard/external` caches its embedded schemas and packs within a process (actionstate#3373).
 
 ## 0.47.0 — 2026-12-26
