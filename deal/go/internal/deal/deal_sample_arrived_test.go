@@ -3,11 +3,13 @@
 package deal
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
@@ -29,6 +31,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
 	before := tree(t, home)
+	now := time.Now().UTC().Format(time.RFC3339)
 	text, err := runNeverArrived(t, "--out", keep)
 	if err != nil {
 		t.Fatalf("never-arrived: %v\n%s", err, text)
@@ -36,7 +39,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 	for _, want := range []string{
 		"the money is simulated", "the shop says nothing", "the shop refunds", "No money moved", "It is not recorded as sent",
 		"no dispute can be opened", "Silence is not recorded as a refusal", "nothing shows the shop named that payment",
-		"not your payment, not a refund", "not a bank's or card issuer's copy", "not all of it",
+		"not the words of your request or your yes", "not a bank's or card issuer's copy", "not all of it",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the text does not say %q:\n%s", want, text)
@@ -81,7 +84,7 @@ func TestDealSampleNeverArrived(t *testing.T) {
 		for _, r := range bundle.Extensions["x"].Input.Rows {
 			if r.ID == arrivedRow {
 				found = true
-				if r.Value != "not_met" || r.Status != "waiting" || r.Due >= r.WindowEnd {
+				if r.Value != "not_met" || r.Status != "waiting" || r.Due >= now || r.WindowEnd <= now {
 					t.Errorf("%s: the delivery row is %+v", ending, r)
 				}
 			}
@@ -91,6 +94,47 @@ func TestDealSampleNeverArrived(t *testing.T) {
 		}
 		if _, err := os.Stat(filepath.Join(keep, arrivedClaim(ending))); err != nil {
 			t.Error(err)
+		}
+		// What line 6 says the copy holds, read from the copy itself.
+		var payloads map[string]string
+		if err := json.Unmarshal(raw.Extensions["evidencebook/payloads"], &payloads); err != nil {
+			t.Fatal(err)
+		}
+		legs, paid, reverses, claims := 0, "", "", 0
+		for digest, encoded := range payloads {
+			body, err := base64.StdEncoding.DecodeString(encoded)
+			if err != nil {
+				body, err = base64.RawURLEncoding.DecodeString(encoded)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(body), "buy the desk lamp") {
+				t.Errorf("%s: the copy holds the words of the request", ending)
+			}
+			var record struct {
+				Body struct {
+					Leg      string                  `json:"leg"`
+					Reverses struct{ Digest string } `json:"reverses"`
+					Reached  string                  `json:"reached_by"`
+				} `json:"body"`
+			}
+			if err := json.Unmarshal(body, &record); err != nil {
+				t.Fatal(err)
+			}
+			switch record.Body.Leg {
+			case "payer":
+				legs, paid = legs+1, digest
+			case "payee":
+				legs, reverses = legs+1, record.Body.Reverses.Digest
+			}
+			if record.Body.Reached == "email" {
+				claims++
+			}
+		}
+		wantLegs := map[string]int{endingSilence: 1, endingRefund: 2}[ending]
+		if legs != wantLegs || claims != 1 || paid == "" || (ending == endingRefund && reverses != paid) {
+			t.Errorf("%s: %d payment records, %d statements, paid %q, refund reverses %q", ending, legs, claims, paid, reverses)
 		}
 	}
 }

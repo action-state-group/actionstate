@@ -66,7 +66,7 @@ func neverArrivedCommand() *cobra.Command {
 					return err
 				}
 			}
-			text.WriteString("\nThis is two endings of one staged case, not all of it: there is no refusal by the shop and no file for a bank here.\n")
+			text.WriteString("\nThis is one staged case, not all of it: there is no refusal by the shop and no file for a bank here.\n")
 			_, err := io.WriteString(c.OutOrStdout(), text.String())
 			return err
 		}}
@@ -189,7 +189,11 @@ func playNeverArrived(ctx context.Context, ending, keep string, now time.Time, t
 			return err
 		}
 		// A card issuer's own copy and reader (actionstate#3687) and your own words in the copy (actionstate#3475) change here.
-		text.WriteString("6 The file: the shop's copy. It holds the offer, your agreement and your statement; not your payment, not a refund and none of your own words. It is not a bank's or card issuer's copy.\n")
+		held := "your payment record and your statement"
+		if ending == endingRefund {
+			held = "your payment record, your statement and your record of the refund"
+		}
+		fmt.Fprintf(text, "6 The file: the shop's copy. It holds the offer, your agreement, %s; not the words of your request or your yes. It is not a bank's or card issuer's copy.\n", held)
 		if keep == "" {
 			text.WriteString("  Nothing is kept: run with --out DIR to keep the files.\n")
 			return nil

@@ -173,7 +173,7 @@ func inSampleStore(ctx context.Context, play func(*sampleStore) error) (err erro
 		return err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(work)) }()
-	for name, value := range map[string]string{"HOME": work, "XDG_CONFIG_HOME": filepath.Join(work, "config"), "CAPSULE_DEAL_CHECK_URL": "", "CAPSULECTL_PLUGIN_ROOTS": ""} {
+	for name, value := range map[string]string{"HOME": work, "XDG_CONFIG_HOME": filepath.Join(work, "config"), "XDG_CACHE_HOME": filepath.Join(work, "cache"), "CAPSULE_DEAL_CHECK_URL": "", "CAPSULECTL_PLUGIN_ROOTS": ""} {
 		old, had := os.LookupEnv(name)
 		if err := os.Setenv(name, value); err != nil {
 			return err
