@@ -6676,7 +6676,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         var numbers = bad.map(function (s) { return vof(s.seq) !== null ? self.val(vof(s.seq), s.seq.src) : self.dash(); });
         var said = [numbers.length === 1 ? w("deal.failed.altered", { n: numbers[0] }) : w("deal.failed.altered.several", { n: self.joined(numbers, "comma") })];
         var rest = model.sealed_steps.filter(function (s) { return !s.altered; });
-        var passed = rest.length > 0 && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
+        // Every record's place under the checkpoint passed, the whole book covered.
+        var passed = rest.length > 0 && self.recordedState(model).state === "filled" && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
         if (verdict.causes.length === 1 && passed) said.push(" ", w("deal.failed.altered.rest"));
         line.push(self.p(said, { class: "cv-rcpt-lede", "data-failure-cause": cause }));
         return;

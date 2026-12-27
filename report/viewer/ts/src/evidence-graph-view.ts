@@ -3159,6 +3159,8 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
   payloads:
     "Didn't verify: this file holds contents that do not match what a step sealed.",
 };
+/** The one module that draws under a failed banner (#3799). */
+const DEAL_RECEIPT = "capsuleviewer.receipt.deal/v1";
 const STANDALONE_REPORT_CHECK = "deal-report-";
 /** The other side's signatures, checked or not (actionstate#2566). */
 // Not one of AAC's ids: the list words it itself.
@@ -8754,10 +8756,17 @@ async function drawVerifiedContext(
   // verification page shows the contract's words in the extension rows
   // (presentationRefusalRow) or, for a module requiring no extension, in a
   // line after them (presentationRefusalLine).
+  // Under a failed banner only the deal receipt draws: it names the step (#3799). Any other module is refused.
+  if (
+    altered &&
+    resolution.kind === "module" &&
+    resolution.module.manifest.id !== DEAL_RECEIPT
+  )
+    resolution = { kind: "refusal" };
   const refused: PresentationRefusal[] =
     resolution.kind === "refusal" ? [] : [...resolution.refused];
 
-  if (resolution.kind === "refusal" && drawable)
+  if (resolution.kind === "refusal" && verified)
     throw new Error("resolver refused a bundle that verified");
   if (resolution.kind === "module" && !drawable)
     throw new Error("resolver selected a module for an unverified bundle");

@@ -241,3 +241,30 @@ describe("two replaced payloads (#3799)", () => {
     expect(text).not.toContain("[object");
   });
 });
+
+describe("another module on such a file (#3799)", () => {
+  it("is not drawn", async () => {
+    const bundle = JSON.parse(readFileSync(sample, "utf8"));
+    const payloads = bundle.extensions["evidencebook/payloads"];
+    payloads[Object.keys(payloads)[0]!] =
+      Buffer.from("{}").toString("base64url");
+    const registry = createPresentationRegistry();
+    let drawn = false;
+    for (const module of receiptModules())
+      registry.register({
+        ...module,
+        manifest: { ...module.manifest, id: `test.${module.manifest.id}` },
+        render: () => {
+          drawn = true;
+        },
+      } as typeof module);
+    const host = document.createElement("main");
+    document.body.replaceChildren(host);
+    await renderEvidenceGraph(bundle, host, undefined, {
+      depth: "L2",
+      registry,
+    });
+    expect(drawn).toBe(false);
+    expect(host.textContent).toContain("did not verify");
+  });
+});

@@ -6680,7 +6680,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
         var numbers = bad.map(function (s) { return vof(s.seq) !== null ? self.val(vof(s.seq), s.seq.src) : self.dash(); });
         var said = [numbers.length === 1 ? w("deal.failed.altered", { n: numbers[0] }) : w("deal.failed.altered.several", { n: self.joined(numbers, "comma") })];
         var rest = model.sealed_steps.filter(function (s) { return !s.altered; });
-        var passed = rest.length > 0 && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
+        // Every record's place under the checkpoint passed, the whole book covered.
+        var passed = rest.length > 0 && self.recordedState(model).state === "filled" && rest.every(function (s) { return s.shown && !stepNotChecked(model, s); });
         if (verdict.causes.length === 1 && passed) said.push(" ", w("deal.failed.altered.rest"));
         line.push(self.p(said, { class: "cv-rcpt-lede", "data-failure-cause": cause }));
         return;
@@ -9945,7 +9946,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "1951a639ba1a535bd35ca10cf20f34a10886ff3cd88580b3192c9c5aa6d9c496",
+      "script_sha256": "dcbf3899e28734170adead624c223a87188b42394db666dce5d038fbd561fb11",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9992,7 +9993,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e985806fda0bcb20c5d93f4af0a3aa39b7d9b9c8a90aa105a2015d9044689d1c",
+      "script_sha256": "c53f6978401070566ee626292fc3a4c2f90df0ca3348f3b0339f8dd7895a42ed",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10038,7 +10039,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c9f1988c5cd0e8814d50eaae1636c2d7af12040cccb95a60499cd3de5a84fcd0",
+      "script_sha256": "d27328ffd85ed7dbdaba448c244c2d212a83e91edf90114124c4048de7bcc698",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10086,7 +10087,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9a4e2415b220d7b983b44895552f33e067e22858982d40f01404191ac2e363c2",
+      "script_sha256": "536ae700c776ee518d954b2d37f159e9c030cde3cb86441470d4dc76bfaab9b0",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10128,7 +10129,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4ed63d36d0c4492cea15309a153c0570f02115d20dce761439558a190dbceb60",
+      "script_sha256": "9873d404ae9f0b27dd83e1f2a0f9f22a0a3689b6f6cfe998cd9f592842ec322f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
