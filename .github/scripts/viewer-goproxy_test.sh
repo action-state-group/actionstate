@@ -74,6 +74,8 @@ if [[ " $* " == *" fetch "* && ! -e "$MARK" ]]; then
   : > "$lock"
   if [ "$STUCK" = orphans ]; then  # a helper that ignores SIGTERM and holds none of the pipes
     (trap '' TERM; exec sleep 60) >/dev/null 2>&1 &
+  elif [ "$STUCK" = tidies ]; then  # a helper that lets go of the pipes and needs a moment to clean up
+    (trap 'sleep 1; : > "$MARK.tidied"; exit 0' TERM; sleep 60 & wait $!) >/dev/null 2>&1 &
   else
     sleep 60 &
   fi
@@ -85,12 +87,12 @@ STUB
 chmod +x "$t/bin/git"
 REAL_GIT=$(command -v git)
 printf 'module app\nrequire %s %s\n' "$mod" "$version" > "$t/origin/app/go.mod"
-gone() {  # gone <clone>: the stand-in's helper is not running any more
+gone() {  # gone <clone>: the stand-in's helper is not running any more (a zombie nobody has reaped yet is not)
   local pid; pid=$(cat "$1.fetched.helper")
-  for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.5; done
+  for _ in 1 2 3 4 5 6 7 8 9 10; do case "$(ps -o stat= -p "$pid" 2>/dev/null)" in ""|Z*) return 0 ;; esac; sleep 0.5; done
   return 1
 }
-stuck() {  # stuck <cleans|orphans|ignores> <clone> <proxy>
+stuck() {  # stuck <cleans|orphans|tidies|ignores> <clone> <proxy>
   git clone -q --depth=1 "file://$t/origin" "$2"
   printf 'module app\nrequire %s %s\n' "$mod" "$version" > "$2/app/go.mod"
   PATH="$t/bin:$PATH" REAL_GIT="$REAL_GIT" MARK="$2.fetched" STUCK="$1" VIEWER_GOPROXY_GIT_TIMEOUT=15 VIEWER_GOPROXY_GIT_GRACE=2 \
@@ -102,6 +104,8 @@ stuck cleans "$t/clone3" "$t/proxy3" || fail "the retry after a stopped fetch fa
 gone "$t/clone3" || fail "the stopped fetch left its helper running"
 stuck orphans "$t/clone5" "$t/proxy5" || fail "the retry after an orphaned helper failed: $(cat "$t/log")"
 gone "$t/clone5" || fail "a helper that ignored SIGTERM was left running"
+stuck tidies "$t/clone6" "$t/proxy6" || fail "the retry after a tidying helper failed: $(cat "$t/log")"
+[ -e "$t/clone6.fetched.tidied" ] || fail "a helper was killed before the grace was up"
 if stuck ignores "$t/clone4" "$t/proxy4"; then fail "a left-over lock passed"; fi
 gone "$t/clone4" || fail "SIGKILL did not follow"
 grep -q "attempt 1: git ran past 15 s and was stopped" "$t/log" || fail "first error not printed: $(cat "$t/log")"

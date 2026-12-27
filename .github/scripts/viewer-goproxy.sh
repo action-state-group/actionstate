@@ -32,8 +32,27 @@ GRACE = float(os.environ.get("VIEWER_GOPROXY_GIT_GRACE", "10"))
 def signal_group(proc, sig):
     try:
         os.killpg(proc.pid, sig)
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
         pass
+
+
+def stop_group(proc):
+    """SIGTERM to the group, the whole grace for every process in it to leave, then SIGKILL; returns git's stderr."""
+    signal_group(proc, signal.SIGTERM)
+    deadline = time.monotonic() + GRACE
+    try:
+        stderr = proc.communicate(timeout=GRACE)[1]
+    except subprocess.TimeoutExpired:
+        stderr = None
+    # A helper may let go of the pipes, or outlive git, while it is still cleaning up.
+    while time.monotonic() < deadline:
+        try:
+            os.killpg(proc.pid, 0)
+        except (ProcessLookupError, PermissionError):  # macOS answers PermissionError for a group of zombies
+            break
+        time.sleep(0.1)
+    signal_group(proc, signal.SIGKILL)
+    return proc.communicate()[1] if stderr is None else stderr
 
 
 def git(*args, check=True):
@@ -44,15 +63,7 @@ def git(*args, check=True):
         try:
             stdout, stderr = proc.communicate(timeout=TIME_LIMIT)
         except subprocess.TimeoutExpired:
-            signal_group(proc, signal.SIGTERM)
-            try:
-                stderr = proc.communicate(timeout=GRACE)[1]
-            except subprocess.TimeoutExpired:
-                stderr = None
-            # Even when git has gone: a helper that ignored SIGTERM and let go of the pipes would still be running.
-            signal_group(proc, signal.SIGKILL)
-            if stderr is None:
-                stderr = proc.communicate()[1]
+            stderr = stop_group(proc)
             raise subprocess.TimeoutExpired(proc.args, TIME_LIMIT, stderr=stderr) from None
         except BaseException:
             signal_group(proc, signal.SIGKILL)
