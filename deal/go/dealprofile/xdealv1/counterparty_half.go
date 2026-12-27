@@ -221,6 +221,8 @@ func VerifyCounterpartyHalf(holderAgreement, ext []byte) (HalfRead, error) {
 		return bad("their agreement is of another deal")
 	case tAg.Offer.Digest != hAg.Offer.Digest:
 		return bad("their agreement is of another offer")
+	case !sameAgreedDeal(&tAg, &hAg):
+		return bad("their agreement names another referee or backup")
 	case tAg.Role == hAg.Role || (tAg.Role != RoleBuyer && tAg.Role != RoleSeller):
 		return bad("their agreement is not of the other role")
 	case !vb.AnchorAuthenticated || vb.AnchorKeyID != tAg.CheckpointKey:
@@ -371,7 +373,7 @@ func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 	// anything is built: one that is not is theirs to answer for, and the
 	// holder's copy then carries no half rather than failing to be written.
 	tAg, _ := asAgree(theirs[0].rec.Record.Body)
-	if tAg.Offer.Digest != hAg.Offer.Digest || tAg.Role == hAg.Role {
+	if !sameAgreedDeal(&tAg, &hAg) || tAg.Role == hAg.Role {
 		return nil, nil
 	}
 	proofs, err := shelf.HeldProofs(ctx, key, logID)
