@@ -102,7 +102,7 @@ Another release of `actionstate/vX.Y.Z`: change `V`, and `C` to the core version
 ## Releases tagged capsulectl/v*, and what every release holds
 
 One release carries capsulectl. It is tagged `capsulectl/$V` on this repository
-([RELEASING.md](RELEASING.md)) and has its own version `$V`. It holds the core
+([RELEASING.md](../../RELEASING.md)) and has its own version `$V`. It holds the core
 (capsule-evidence's published capsulectl release, carried unchanged, with its own
 version `$C`), the book, deal and actionstate launchers at `$V`, and capsule-cli's
 result and presentation launchers (carried unchanged, with capsule-cli's version
@@ -303,13 +303,15 @@ repository's library at a version, not the working tree: a change that needs
 both lands as a library release first.
 
 ```sh
-cd plugin/go
+cd report/go
 go build -o capsulectl-book ./cmd/capsulectl-book
 capsulectl plugin install ./capsulectl-book
 go test ./...
 ```
 
+(`capsulectl-deal` builds from `deal/go` with `./cmd/capsulectl-deal`, and `capsulectl-actionstate` from `plugin/go` with `./cmd/capsulectl-actionstate`.)
+
 `backfill` is documented in [BACKFILL.md](BACKFILL.md). CI
 (`.github/workflows/capsulectl.yml`) also runs the Go and Python interop
 round trip at the versions this module resolves, and a dry run of the release
-build. Releases: [RELEASING.md](RELEASING.md).
+build. Releases: [RELEASING.md](../../RELEASING.md).

@@ -34,8 +34,9 @@ case $DIR in /*) ;; *) DIR="$PWD/$DIR" ;; esac  # the printed cd line must work 
 SKILLS="$DIR/evidencebook-skills"
 PACKAGES=(pyyaml rfc8785 jsonschema jevals==0.1.4)  # what the runbook's scripts import (judge/tests/quickstart_guide.sh installs the same)
 CONTINUED=0
+SCRIPT_SOURCE=${BASH_SOURCE[0]:-}  # non-empty only when read from a script file (empty when piped to bash via stdin)
 RETRY_ENV=  # QUICKSTART_REF, QUICKSTART_DIR and QUICKSTART_SETUP_MAIN as set now, each "NAME=value " to put before the command
-RETRY=  # this script's path and options as a shell reads them back: what the older-Python stop tells a person to run again
+RETRY=  # retry command as a shell reads it back: what the older-Python stop tells a person to run again
 
 say() { printf '%s\n' "$*"; }
 # repo_id <url>: github.com/<owner>/<name> for the HTTPS and SSH spellings of a GitHub repository, so they compare
@@ -63,7 +64,7 @@ prerequisites() {
   done
   # jevals 0.1.4 needs Python 3.10 or later
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1 \
-    || stop "python3 is older than 3.10, which the runbook's packages need. Install a newer Python 3 and put its folder first on PATH, then run this again. On a Mac with Homebrew: brew install python@3.12, then run: PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\" $RETRY_ENV/bin/bash $RETRY"
+    || stop "python3 is older than 3.10, which the runbook's packages need. Install a newer Python 3 and put its folder first on PATH, then run this again. On a Mac with Homebrew: brew install python@3.12, then run: $RETRY"
   python3 -c 'import venv, ensurepip' >/dev/null 2>&1 \
     || stop "python3 cannot make a virtual environment (its venv module is missing). Install it (on Debian or Ubuntu: sudo apt install python3-venv), then run this again."
 }
@@ -203,12 +204,18 @@ venv_step() {
 
 main() {
   set -euo pipefail
-  local arg
-  RETRY=$(printf '%q ' "$0" ${1+"$@"})
-  RETRY=${RETRY% }
+  local arg retry_args=""
   for arg in QUICKSTART_REF QUICKSTART_DIR QUICKSTART_SETUP_MAIN; do
     [ -z "${!arg+x}" ] || RETRY_ENV+=$(printf '%s=%q ' "$arg" "${!arg}")
   done
+  if [ "$#" -gt 0 ]; then
+    retry_args=$(printf ' %q' "$@")
+  fi
+  if [ -n "$SCRIPT_SOURCE" ] && [ -f "$SCRIPT_SOURCE" ] && [ -r "$SCRIPT_SOURCE" ]; then
+    RETRY="PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\" ${RETRY_ENV}/bin/bash $(printf '%q' "$0")${retry_args}"
+  else
+    RETRY="f=\$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o \"\$f\" && PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\" ${RETRY_ENV}/bin/bash \"\$f\"${retry_args}"
+  fi
   for arg in ${1+"$@"}; do
     case "$arg" in
       --main) MAIN_MODE=1 ;;
@@ -216,8 +223,8 @@ main() {
       --continue) CONTINUED=1 ;;  # set by this script when it hands over to the checkout's copy
       -h|--help) say "Sets up the outcome report quickstart (examples/quickstart/RUNBOOK.md, \"1. Set up, once\"). Run it again at any time: it skips what is done."
                  say "  QUICKSTART_DIR=<folder>  hold the checkout there instead of ~/outcome-report"
-                 say "  QUICKSTART_REF=<ref>     set up that commit or branch of evidencebook instead of main"
-                 say "  --main                   Action State's own runs: build capsulectl and its book plugin (with the viewer's page, from report/viewer) from the current main of evidencebook (needs Go, Node and npm)"
+                 say "  QUICKSTART_REF=<ref>     set up that commit or branch of actionstate instead of main"
+                 say "  --main                   Action State's own runs: build capsulectl and its book plugin (with the viewer's page, from report/viewer) from the current main of actionstate (needs Go, Node and npm)"
                  say "  QUICKSTART_SETUP_MAIN=1  the same as --main"
                  say "  --update                 with --main: only resolve main again, rebuild and record the commits"; return 0 ;;
       *) stop "unknown option $arg (the options are --main and --update; see --help)." ;;

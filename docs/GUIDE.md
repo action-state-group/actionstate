@@ -62,9 +62,9 @@ go get github.com/action-state-group/actionstate/deal/go/agentact@v0.47.0
 
 | Call | What it does | Where |
 |---|---|---|
-| record an act | `agentact.RecordAct` seals one act of your agent, in capsule-engine's action form (the JSON `capsule-engine check --action` reads), as an `agent_act` record, a producer claim (your own word, which no one else has checked) | root module (package `agentact`) |
-| get the report | `agentact.EvaluatePack` runs a capsule-engine rules pack over those acts, then seals the Evidence Result and returns the bundle rooted at it; `report.Build` renders that bundle under `report.View{Card: "obligation", ContractReport: true}`, and `report.SealPage` seals the page | root module (package `agentact`), then the report module ([Path 1](#path-1-write-a-terms-pack-and-seal-a-result), [Path 2](#path-2-build-a-report)) |
-| open a deal | `deal.Open` opens a deal store on your shelf; `Store.Offer` seals an offer to send whole; each side records what it receives from the other with `Shelf.Receive` and `Store.NoteReceived`; `Store.Agree` then seals the holder's agreement to the offer, which opens the deal book and cites the deal's admission decision (`Store.Admit`), the acceptor first and the offerer once it holds the acceptor's agreement ([package `deal`](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal)); `capsulectl deal offer`, `deal receive` and `deal agree` do the same from the command line | root module (package `deal`) |
+| record an act | `agentact.RecordAct` seals one act of your agent, in capsule-engine's action form (the JSON `capsule-engine check --action` reads), as an `agent_act` record, a producer claim (your own word, which no one else has checked) | `deal/go` module (package `agentact`) |
+| get the report | `agentact.EvaluatePack` runs a capsule-engine rules pack over those acts, then seals the Evidence Result and returns the bundle rooted at it; `report.Build` renders that bundle under `report.View{Card: "obligation", ContractReport: true}`, and `report.SealPage` seals the page | `deal/go` module (package `agentact`), then `report/go` ([Path 1](#path-1-write-a-terms-pack-and-seal-a-result), [Path 2](#path-2-build-a-report)) |
+| open a deal | `deal.Open` opens a deal store on your shelf; `Store.Offer` seals an offer to send whole; each side records what it receives from the other with `Shelf.Receive` and `Store.NoteReceived`; `Store.Agree` then seals the holder's agreement to the offer, which opens the deal book and cites the deal's admission decision (`Store.Admit`), the acceptor first and the offerer once it holds the acceptor's agreement ([package `deal`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go)); `capsulectl deal offer`, `deal receive` and `deal agree` do the same from the command line | `deal/go` module (package `deal`) |
 
 After deal.open, the rest of the Deal API is package
 `deal` too:
@@ -82,10 +82,10 @@ After deal.open, the rest of the Deal API is package
 | book.ask | `Book.Request`, then `Book.RecordResponse` | asks a counterparty for evidence and keeps its answer |
 | book.answer | `Shelf.Respond` | answers a request |
 
-Example: [a deal from offer to status](https://pkg.go.dev/github.com/action-state-group/evidencebook/deal#example-package-ADealFromOfferToStatus)
-(`deal/example_test.go`). It opens a deal between two shelves, checks,
+Example: [a deal from offer to status](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go#example-package-ADealFromOfferToStatus)
+(`deal/go/example_test.go`). It opens a deal between two shelves, checks,
 approves and performs a delivery, and reads the deal's status, importing
-only this module.
+only the `deal/go` module.
 
 Example: [`EvaluatePack`](https://pkg.go.dev/github.com/action-state-group/actionstate/deal/go/agentact#example-EvaluatePack)
 (`deal/go/agentact/example_frontdoor_test.go`). It records three purchases and evaluates them
@@ -183,7 +183,7 @@ gets no permalink.
 `report.SealPage` seals the page's digest in the holder's book, and
 `report.CheckPage` later tells whether a page file is one the book sealed.
 
-Examples, in package `report` (`report/example_test.go`):
+Examples, in package `report` (`report/go/example_test.go`):
 
 - [`Build`](https://pkg.go.dev/github.com/action-state-group/actionstate/report/go#example-Build)
   renders the monthly-outcome presentation fixture and writes exactly the
