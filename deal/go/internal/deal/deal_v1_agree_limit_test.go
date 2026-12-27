@@ -1,10 +1,15 @@
 package deal
 
 import (
+	"encoding/json"
+	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func init() { requireNotedRequest = false }
@@ -68,4 +73,52 @@ func TestAgreeHoldsThePersonsPriceLimit(t *testing.T) {
 		note(t, dealID, `{"verbatim":"at most 10","max_total_minor":1000}`)
 		dealRun(t, args...)
 	})
+}
+
+// What the limit is held against, on offers that state their money in more
+// than one place.
+func TestAgreedTotal(t *testing.T) {
+	row := func(amount int, currency string) string {
+		return fmt.Sprintf(`{"id":"r","owed_by":"buyer","owed":{"amount_minor":%d,"currency":%q}}`, amount, currency)
+	}
+	for _, c := range []struct {
+		name, terms, rows, role string
+		want                    string
+		mixed                   bool
+	}{
+		{"rows alone", `{"currency":"USD"}`, row(4000, "USD") + "," + row(2000, "USD"), "buyer", "6000", false},
+		{"a buyer is held to the larger", `{"currency":"USD","price_minor":5000}`, row(6000, "USD"), "buyer", "6000", false},
+		{"a seller is held to the smaller", `{"currency":"USD","price_minor":5000}`, row(6000, "USD"), "seller", "5000", false},
+		{"a row takes nothing off", `{"currency":"USD"}`, row(6000, "USD") + "," + row(-2000, "USD"), "buyer", "6000", false},
+		{"a deposit alone, for a buyer", `{"currency":"USD","deposit_minor":9000}`, "", "buyer", "9000", false},
+		{"a deposit is no price for a seller", `{"currency":"USD","deposit_minor":9000}`, "", "seller", "", false},
+		{"two currencies", `{"currency":"USD","price_minor":100}`, row(6000, "EUR"), "buyer", "6000", true},
+		{"no amount", `{"currency":"USD"}`, "", "buyer", "", false},
+	} {
+		var prop xdealv1.ProposeBody
+		require.NoError(t, json.Unmarshal([]byte(`{"terms":`+c.terms+`,"terms_rows":{"rows":[`+c.rows+`]}}`), &prop), c.name)
+		got, _, mixed := agreedTotal(&prop, c.role)
+		s := ""
+		if got != nil {
+			s = fmt.Sprint(*got)
+		}
+		assert.Equal(t, c.want, s, c.name)
+		assert.Equal(t, c.mixed, mixed, c.name)
+	}
+}
+
+// A buyer can note its request on an offer that says how the item reaches it,
+// so it can agree to one.
+func TestABuyerAgreesToAnOfferThatStatesTheHandover(t *testing.T) {
+	h := newHandshakeV1With(t, func(key string) string {
+		shipped := strings.Replace(offerTo(key), `"item":`, `"handover": "shipped", "item":`, 1)
+		require.Contains(t, shipped, "handover")
+		return shipped
+	})
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
+	h.buyer.act(t)
+	dealRun(t, "receive", h.sellerAgree)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
 }

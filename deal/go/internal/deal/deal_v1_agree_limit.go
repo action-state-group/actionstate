@@ -80,7 +80,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	if limit == nil {
 		return nil
 	}
-	price, currency := agreedTotal(prop, role)
+	price, currency, mixed := agreedTotal(prop, role)
 	if price == nil {
 		return nil
 	}
@@ -90,6 +90,8 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	ask := ". Ask the person. Only if they say yes, note their new limit with " + note + " and confirm it with `deal note --deal " + dealID +
 		" --kind approval --check ID --choice confirm_limits --said WORDS`, ID being that note's capsule_id; then agree again"
 	switch {
+	case mixed:
+		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer states amounts in two currencies, so it cannot be held to %s, %s. Ask the person, and ask for an offer in one currency", bound, formatMoney(*limit, limitCur)))
 	case limitCur != priceCur:
 		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
 	case role != xdealv1.RoleSeller && *price > *limit:
@@ -103,20 +105,25 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 // agreedTotal is what the offer has the buyer pay, as role is held to it: the
 // terms' price_minor and the sum of the amounts the buyer's rows owe, which an
 // offer may state instead or besides. Where the two differ, a buyer is held to
-// the larger and a seller to the smaller. nil when the offer states neither.
-func agreedTotal(prop *xdealv1.ProposeBody, role string) (*int64, string) {
-	currency := prop.Terms.Currency
+// the larger and a seller to the smaller. A buyer is also held to a deposit
+// larger than both. A row that owes less than nothing takes nothing off. nil
+// when the offer states no amount; mixed says it states
+// amounts in two currencies, which no limit can be held against.
+func agreedTotal(prop *xdealv1.ProposeBody, role string) (held *int64, currency string, mixed bool) {
+	currency = prop.Terms.Currency
 	var rows *int64
 	for _, r := range prop.TermsRows.Rows {
 		var owed struct {
 			AmountMinor *int64 `json:"amount_minor"`
 			Currency    string `json:"currency"`
 		}
-		if r.OwedBy != xdealv1.RoleBuyer || json.Unmarshal(r.Owed, &owed) != nil || owed.AmountMinor == nil {
+		if r.OwedBy != xdealv1.RoleBuyer || json.Unmarshal(r.Owed, &owed) != nil || owed.AmountMinor == nil || *owed.AmountMinor < 0 {
 			continue
 		}
 		if currency == "" {
 			currency = owed.Currency
+		} else if owed.Currency != "" && !strings.EqualFold(owed.Currency, currency) {
+			mixed = true
 		}
 		sum := *owed.AmountMinor
 		if rows != nil {
@@ -124,14 +131,14 @@ func agreedTotal(prop *xdealv1.ProposeBody, role string) (*int64, string) {
 		}
 		rows = &sum
 	}
-	price := prop.Terms.PriceMinor
-	switch {
-	case price == nil:
-		return rows, currency
-	case rows == nil, role == xdealv1.RoleSeller && *price < *rows, role != xdealv1.RoleSeller && *price > *rows:
-		return price, currency
+	held = prop.Terms.PriceMinor
+	if rows != nil && (held == nil || role == xdealv1.RoleSeller && *rows < *held || role != xdealv1.RoleSeller && *rows > *held) {
+		held = rows
 	}
-	return rows, currency
+	if dep := prop.Terms.DepositMinor; role != xdealv1.RoleSeller && dep != nil && (held == nil || *dep > *held) {
+		held = dep
+	}
+	return held, currency, mixed
 }
 
 // retailDeal says the offer's deal was admitted under a retail rules pack.
