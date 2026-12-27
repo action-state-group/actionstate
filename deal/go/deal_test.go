@@ -68,6 +68,17 @@ func newSideWindowed(t *testing.T, name string, window *evidencebook.WindowPolic
 // an ML-DSA-65 key.
 func newSideKeyed(t *testing.T, name string, window *evidencebook.WindowPolicy, mldsaRecords bool) *side {
 	t.Helper()
+	if mldsaRecords {
+		params := mldsa.MLDSA65()
+		return newSideSigned(t, name, window, &params)
+	}
+	return newSideSigned(t, name, window, nil)
+}
+
+// newSideSigned is newSideWindowed; params, when set, sign the side's records
+// with an ML-DSA key of those parameters.
+func newSideSigned(t *testing.T, name string, window *evidencebook.WindowPolicy, params *mldsa.Parameters) *side {
+	t.Helper()
 	ctx := t.Context()
 	dir := t.TempDir()
 	p := &side{t: t, name: name, now: time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), key: seed(name + " record key")}
@@ -75,11 +86,15 @@ func newSideKeyed(t *testing.T, name string, window *evidencebook.WindowPolicy, 
 	require.NoError(t, err)
 	var identity *emit.SigningIdentity
 	var trust []artifact.Option
-	if mldsaRecords {
+	if params != nil {
 		recordSeed := sha256.Sum256([]byte("deal store tests\x00" + name + " ML-DSA record key"))
-		private, err := mldsa.NewPrivateKey(mldsa.MLDSA65(), recordSeed[:])
+		private, err := mldsa.NewPrivateKey(*params, recordSeed[:])
 		require.NoError(t, err)
-		made, err := emit.NewMLDSA65SigningIdentity(private)
+		newIdentity := emit.NewMLDSA65SigningIdentity
+		if *params == mldsa.MLDSA87() {
+			newIdentity = emit.NewMLDSA87SigningIdentity
+		}
+		made, err := newIdentity(private)
 		require.NoError(t, err)
 		identity, p.recordKey = &made, made.PublicKey()
 		trust = []artifact.Option{artifact.TrustMLDSA(p.recordKey)}

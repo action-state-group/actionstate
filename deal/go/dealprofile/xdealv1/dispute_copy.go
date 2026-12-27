@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"sync"
 
@@ -334,6 +335,9 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err := disputeDisclosures(top, named, r.DealID); err != nil {
 		return bad("%v", err)
 	}
+	if err := disputeCapsules(top, r.DealID); err != nil {
+		return bad("%v", err)
+	}
 	if err := disputePayloads(exts[payloadsExtension], named); err != nil {
 		return bad("%v", err)
 	}
@@ -347,6 +351,48 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 		return DisputeRead{}, err
 	}
 	return DisputeRead{Report: read, Yes: *yes, At: rec.Block.At, RowSet: rowSet}, nil
+}
+
+// disputeCapsules refuses a Capsule in records that is not its pair's, which
+// the pair's verification reads, and a yes's header of another deal. The
+// journal writes no subject_ref; one that is there names this deal.
+func disputeCapsules(top map[string]any, dealID string) error {
+	ext, _ := top["extensions"].(map[string]any)
+	mine, _ := ext[Profile].(map[string]any)
+	book, _ := mine["book"].(map[string]any)
+	pairs := []any{book["agreement"], book["offer"]}
+	reliedOn, _ := book["relied_on"].(map[string]any)
+	for _, pair := range reliedOn {
+		pairs = append(pairs, pair)
+	}
+	capsules := map[string]any{}
+	for _, one := range pairs {
+		pair, _ := one.(map[string]any)
+		capsule, _ := pair["record"].(map[string]any)
+		if id, ok := capsule["capsule_id"].(string); ok {
+			capsules[id] = capsule
+		}
+	}
+	records, _ := top["records"].([]any)
+	for _, one := range records {
+		capsule, _ := one.(map[string]any)
+		id, _ := capsule["capsule_id"].(string)
+		// The bundle's Capsule is the pair's, with or without the two members
+		// the pair's signature adds.
+		pair, _ := capsules[id].(map[string]any)
+		unsigned := maps.Clone(pair)
+		delete(unsigned, "signature")
+		delete(unsigned, "key_id")
+		if pair == nil || (!reflect.DeepEqual(pair, one) && !reflect.DeepEqual(unsigned, one)) {
+			return fmt.Errorf("the Capsule %s is not the one its record is carried with", id)
+		}
+	}
+	yes, _ := book["disclosure"].(map[string]any)
+	header, _ := yes["header"].(map[string]any)
+	if subject, ok := header["subject_ref"]; ok && subject != dealID {
+		return fmt.Errorf("the yes is filed under another deal")
+	}
+	return nil
 }
 
 // disputeDisclosures refuses a bundle that carries anything of a record the
