@@ -1,0 +1,4 @@
+### Changed
+
+- Every page the emitter's shell writes, receipts and plain verification pages included, follows the reader's light or dark setting on screen. A colour scheme the host page declares still wins, and print stays light (actionstate#2306).
+- With scripts off, the page now says a copy that needs no scripts can be made from the same file, and the `render-report` command is under a Technical details fold (actionstate#1888).
