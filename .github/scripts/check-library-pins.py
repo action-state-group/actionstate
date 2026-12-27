@@ -34,9 +34,6 @@ EXCEPTIONS = {
     ("engine/go/go.mod", "checkpointed-local-log", "0.6.0"): LAG,
     ("report/viewer/go/go.mod", "agent-action-capsule", "0.34.0"): LAG,
     ("report/viewer/go/go.mod", "checkpointed-local-log", "0.10.0"): LAG,
-    ("rust/Cargo.lock", "agent-action-capsule", "0.18.0"): LOCK,
-    ("rust/Cargo.lock", "checkpointed-local-log", "0.8.0"): LOCK,
-    ("rust/Cargo.lock", "checkpointed-local-log", "0.9.0"): LOCK,
 }
 
 DOCS = ("README.md", "docs/GUIDE.md")
