@@ -191,16 +191,46 @@ def no_duplicate_keys(pairs):
     return dict(pairs)
 
 
-def committed_payloads(bundle):
-    """{payload digest: the record that commits to it}, from the disclosed headers of records in the bundle."""
-    held_records = bundle.get("records") if isinstance(bundle.get("records"), list) else []
-    ids = {r["capsule_id"] for r in held_records if isinstance(r, dict) and isinstance(r.get("capsule_id"), str) and r["capsule_id"]}
+def _sha256_jcs(value):
+    """sha256 of the JCS bytes, as a record seals a member and names itself (integers and strings only)."""
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def record_identity(record):
+    """The capsule_id a record's own content gives."""
+    return _sha256_jcs({k: v for k, v in record.items() if k not in ("capsule_id", "signature", "key_id")})
+
+
+def sealed_members(bundle):
+    """{record id: the disclosed members its record sealed}. ValueError when a record seals a digest and the member
+    disclosed for it, or the record itself, is not what that digest and its capsule_id name. A record that seals no
+    digest seals no member. Signatures and checkpoints are `capsulectl deal verify`'s to check, not this."""
+    records = bundle.get("records") if isinstance(bundle.get("records"), list) else []
     disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
+    out = {}
+    for record in records:
+        ident = record.get("capsule_id") if isinstance(record, dict) else None
+        entry = disclosures.get(ident) if isinstance(ident, str) and ident else None
+        if not isinstance(entry, dict):
+            continue
+        attestation = record.get("model_attestation")
+        sealed = attestation.get("compute_attestation") if isinstance(attestation, dict) else None
+        for member in ("agent_input", "agent_output"):
+            want = sealed.get(member + "_digest") if isinstance(sealed, dict) else None
+            if member not in entry or want is None:
+                continue
+            if _sha256_jcs(entry[member]) != want or record_identity(record) != ident:
+                raise ValueError(f"the contents this file carries for record {ident[:8]} are not what the record "
+                                 "sealed. Do not rely on this file: ask whoever sent it for the original.")
+            out.setdefault(ident, {})[member] = entry[member]
+    return out
+
+
+def committed_payloads(bundle):
+    """{payload digest: the record that commits to it}, from the headers the bundle's records sealed."""
     committed = {}
-    for record, entry in sorted(disclosures.items()):
-        if record not in ids:
-            continue  # a disclosure of no record in the bundle commits to nothing
-        header = entry.get("agent_input") if isinstance(entry, dict) else None
+    for record, members in sorted(sealed_members(bundle).items()):
+        header = members.get("agent_input")
         commitments = header.get("payload_commitments") if isinstance(header, dict) else None
         for digest in commitments if isinstance(commitments, list) else ():
             if isinstance(digest, str):
@@ -211,15 +241,16 @@ def committed_payloads(bundle):
 def carried_payloads(bundle):
     """(bytes by digest, digests no record names) of the payloads a bundle carries (actionstate#3799). Each is
     filed under the sha256 of its bytes as base64url without padding, and a disclosed record header's
-    payload_commitments names that digest (a disclosure of no record in the bundle names nothing). ValueError when bytes are present and do not hash to their name; a
+    payload_commitments names that digest (only a header its record sealed names anything). ValueError when
+    a disclosed member is not what its record sealed, or bytes are present and do not hash to their name; a
     payload a record names and the bundle leaves out is withheld, which is not an error."""
+    committed = committed_payloads(bundle)  # first: a changed header is refused whether or not bytes are carried
     extensions = bundle.get("extensions") if isinstance(bundle.get("extensions"), dict) else {}
     if PAYLOADS_EXTENSION not in extensions:
         return {}, []
     held = extensions[PAYLOADS_EXTENSION]
     if not isinstance(held, dict):
         raise ValueError("the file's carried contents are not readable. Ask whoever sent it for the file again.")
-    committed = committed_payloads(bundle)
     verified, unnamed = {}, []
     for digest, text in sorted(held.items()):
         data = None

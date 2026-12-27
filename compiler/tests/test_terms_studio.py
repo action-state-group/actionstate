@@ -1317,9 +1317,15 @@ def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, deli
         data = payload_bytes(name, record_type, body, at)
         digest = hashlib.sha256(data).hexdigest()
         payloads[digest] = base64.urlsafe_b64encode(data).decode().rstrip("=")
-        disclosures[name] = {"agent_input": {"payload_commitments": [digest]}}
-        record = {"capsule_id": name, "key_id": by}
-        records.append(record if settlement is None else dict(record, settlement=settlement))
+        import deal_store
+        header = {"payload_commitments": [digest]}
+        record = {"key_id": by, "model_attestation": {"compute_attestation": {
+            "agent_input_digest": deal_store._sha256_jcs(header)}}}
+        if settlement is not None:
+            record["settlement"] = settlement
+        record["capsule_id"] = deal_store.record_identity(record)
+        disclosures[record["capsule_id"]] = {"agent_input": header}
+        records.append(record)
 
     def leg(**fields):
         return dict({"leg": "payee_observed", "terms_ref": "offer-capsule", "observed_at": "2026-12-06T19:30:21Z", "status": status,
@@ -1353,13 +1359,14 @@ class V1StoreRead(unittest.TestCase):
         import deal_store
         bundle = v1_bundle()
         held = bundle["extensions"]["evidencebook/payloads"]
-        (leg,) = bundle["disclosures"]["leg0"]["agent_input"]["payload_commitments"]
+        paid = bundle["records"][0]["capsule_id"]
+        (leg,) = bundle["disclosures"][paid]["agent_input"]["payload_commitments"]
         self.assertEqual(deal_store.sale_from_bundle("d", bundle)["accepted_price"], 175)
         for name, bad in (("replaced", base64.urlsafe_b64encode(b"{}").decode().rstrip("=")), ("not base64", "!!!"),
                           ("padded", held[leg] + "="), ("not a string", 7)):
             changed = v1_bundle()
             changed["extensions"]["evidencebook/payloads"][leg] = bad
-            with self.assertRaisesRegex(deal_store.StoreError, "for record leg0 are not what the record sealed", msg=name):
+            with self.assertRaisesRegex(deal_store.StoreError, f"for record {paid[:8]} are not what the record sealed", msg=name):
                 deal_store.sale_from_bundle("d", changed)
         extra = b'{"x-deal-v1": {"record_type": "perform"}, "body": {"act": "deliver"}}'
         held[hashlib.sha256(extra).hexdigest()] = base64.urlsafe_b64encode(extra).decode().rstrip("=")
@@ -1419,10 +1426,12 @@ class V1StoreRead(unittest.TestCase):
         import deal_store
         bundle = v1_bundle(delivers=1, act="deliver")
         extra = v1_bundle(delivers=1, act="delivered")
-        (digest,) = extra["disclosures"]["deliver0"]["agent_input"]["payload_commitments"]
+        record = extra["records"][-1]  # its delivery
+        header = extra["disclosures"][record["capsule_id"]]
+        (digest,) = header["agent_input"]["payload_commitments"]
         bundle["extensions"]["evidencebook/payloads"][digest] = extra["extensions"]["evidencebook/payloads"][digest]
-        bundle["disclosures"]["deliver9"] = extra["disclosures"]["deliver0"]
-        bundle["records"].append({"capsule_id": "deliver9"})
+        bundle["disclosures"][record["capsule_id"]] = header
+        bundle["records"].append(record)
         self.assertNotIn("delivered_at", deal_store.sale_from_bundle("d", bundle))
         self.assertNotIn("delivered_at", deal_store.sale_from_bundle("d", v1_bundle(act="redeliver")))
 
@@ -1487,8 +1496,7 @@ class V1StoreRead(unittest.TestCase):
 
     def test_a_receipt_under_no_row_the_buyer_owes_is_not_the_price(self):
         import deal_store
-        other = v1_bundle()
-        other["records"][0]["settlement"]["terms_ref"] = "another-offer"
+        other = v1_bundle(legs=0, extra=[("x", {"terms_ref": "another-offer"}, {})])
         for name, bundle in (("only the seller owes", v1_bundle(owed_by=("seller",))), ("no payment row", v1_bundle(owed_by=())),
                              ("another offer's leg", other)):
             sale = deal_store.sale_from_bundle("d", bundle)
