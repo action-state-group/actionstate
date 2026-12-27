@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Scenario B's whole story, end to end, with the real binaries and the witness ``test_e2e.py`` names. It has its own
-home and ports and shares nothing with that file's deals, so the two files run side by side (``-n 2 --dist loadfile``,
-actionstate#3690). It runs only with ``ARD_E2E=1``, as that file does."""
+home and ports and shares nothing with that file's deals (actionstate#3690). CI's ard-demo job runs the two files one
+after the other: side by side, each file's seed ran past its window on a runner (actionstate#3772). It runs only with ``ARD_E2E=1``, as that file does."""
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import re
@@ -211,17 +212,22 @@ def test_scenario_b_story(tmp_path_factory):
             assert shown[-1][0] == "Becket's warranty claim" and "You shipped it at 91%" in shown[-1][1]
             assert "disputed the battery warranty" in out and "your shop signed that the warranty was not met" in out
             mp.setattr(ds, "ROLE", "adjudicator")
-            for _ in range(30):  # the case says to ask again until the ruling has gone out to both parties
-                out = tool(ds.ard_case)
-                if "Sent to both parties" in out:
-                    break
+            import adjudicator as adj
+
+            # The case says to ask again until the ruling has gone out to both parties. The product may take this long: the
+            # window's loop rules once both sides' answers are in, or RULE_AFTER_S after asking with the one that came (a
+            # side answers only after its own stamp's checkpoint), then sends the ruling after the ruling's stamp's next
+            # scheduled checkpoint, waited for one cadence interval and Adjudicator.stamp's own seconds more. ASK_EVERY_S and
+            # CASE_WAIT_S cover the loop's next round and the sealing and sending themselves (#3772).
+            allowed = adj.RULE_AFTER_S + pt.CADENCE_S + (inspect.signature(adj.Adjudicator.stamp).parameters["seconds"].default
+                                                         + ds.ASK_EVERY_S + ds.CASE_WAIT_S)
+            stop = time.monotonic() + allowed
+            while "Sent to both parties" not in (out := tool(ds.ard_case)) and time.monotonic() < stop:
                 time.sleep(2)
             assert "the battery warranty: disputed by Becket" in out
             assert "Ruled without a person: Sparrow Refurb stated in its own signed record that the battery warranty was not met." in out
             assert "Sent to both parties" in out
             assert "Against Sparrow Refurb. It orders Sparrow Refurb to make a repair by " in out  # script v6 run 11
-            import adjudicator as adj
-
             ruled = [c["ruling"] for c in adj.Adjudicator(home).cases() if c["ruling"]]
             assert len(ruled) == 1 and ruled[0]["remedy"]["kind"] == "repair"
             sealed = _find(json.loads(Path(ruled[0]["file"]).read_text()), "remedy")  # the signed ruling's own remedy
