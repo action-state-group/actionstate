@@ -2,7 +2,7 @@
 /** The month page's styles (actionstate#3655). Every colour follows the page's own, so dark works. */
 
 export const MONTH_REPORT_CSS = `
-.cv-month{box-sizing:border-box;max-width:1080px;margin:0 auto;padding:16px;color:var(--aac-fg,#172b40);text-align:left;overflow-wrap:anywhere;}
+.cv-month{box-sizing:border-box;max-width:1080px;margin:0 auto;padding:16px;color:var(--aac-fg,inherit);text-align:left;overflow-wrap:anywhere;}
 .cv-month *{box-sizing:border-box;}
 .cv-month h1{margin:0;font-size:20px;}
 .cv-month h2{margin:24px 0 10px;font-size:17px;}
