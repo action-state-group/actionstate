@@ -29,6 +29,7 @@ import json
 import os
 import pwd
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -37,20 +38,21 @@ import time
 from pathlib import Path
 
 import countersigner
+import folders
 
 SAVED_RECIPE = "maya-buys-conference-badges.yaml"
-DEFAULT_HOME = "~/.config/ard-commerce-demo"  # demo.DEFAULT_HOME, kept here so reset needs no evidencebook checkout
+DEFAULT_HOME = folders.HOME_DEFAULT
 HERE = Path(__file__).resolve().parent  # this checkout's examples/ard: a stage or server run from here is ours
 STAGE_LOCK = ".stage.lock"  # stage.STAGE_LOCK, kept here so reset needs none of the demo's heavier modules
 #: The demo's own Goose root: Goose 1.59.2 keeps its config (provider, extensions), data and state under
 #: ``GOOSE_PATH_ROOT`` when it is set (crates/goose/src/config/paths.rs), and Goose Desktop reads it from its own
 #: environment at launch (ui/desktop/src/main.ts). So the demo starts Goose itself with this root and never writes the
 #: user's own ~/.config/goose. It lives outside the demo home, so reset keeps it and the provider setup is done once.
-GOOSE_ROOT_DEFAULT = "~/.config/ard-commerce-goose"
+GOOSE_ROOT_DEFAULT = folders.GOOSE_ROOT_DEFAULT
 
 
 def goose_root() -> Path:
-    return Path(os.environ.get("ARD_GOOSE_ROOT", GOOSE_ROOT_DEFAULT)).expanduser()
+    return folders.goose_root()
 
 
 class ResetRefused(SystemExit):
@@ -93,9 +95,8 @@ ACP_WAIT_S = 30.0
 
 
 def acp_prefix() -> Path:
-    """Where Goose's adapters are installed and started from: ``ARD_ACP_PREFIX``, else ``~/ard-demo/acp`` (goose/open-windows.py
-    ``acp_prefix``, which the window launcher sets for every Goose it starts)."""
-    return Path(os.environ.get("ARD_ACP_PREFIX", "~/ard-demo/acp")).expanduser()
+    """:func:`folders.acp_prefix`, where goose/open-windows.py starts them."""
+    return folders.acp_prefix()
 
 
 def acp_pids(prefix: Path | None = None) -> list[int]:
@@ -572,7 +573,7 @@ def reset(home: Path, say=print, root: Path | None = None) -> int:
 
 def demo_dir() -> Path:
     """Where ``setup.sh`` keeps its checkouts, builds and ``resolved.txt``."""
-    return Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser()
+    return folders.demo_dir()
 
 
 def follow_main(say=print, demo: Path | None = None) -> int:
@@ -611,14 +612,33 @@ def follow_main(say=print, demo: Path | None = None) -> int:
     return 0
 
 
+#: What setup.sh puts outside the demo folder (setup.sh, install_release), under the person's ~/.local.
+KEPT = ("bin/capsulectl", "lib/capsulectl/plugins/capsulectl-book", "lib/capsulectl/plugins/capsulectl-deal",
+        "lib/capsulectl/plugins/capsulectl-deal.d", "lib/capsulectl/plugins/standard-history-module")
+
+
+def kept_lines(local: Path | None = None) -> list[str]:
+    """What the end of a run says is left in the home folder and how to remove it; nothing when none of it is there."""
+    local = local or Path.home() / ".local"
+    present = [shlex.quote(str(local / name)) for name in KEPT if (local / name).exists()]
+    if not present:
+        return []
+    return ["Kept outside the demo folder: capsulectl and its plugins, which capsulectl loads only from your own "
+            "folder. To remove them:", "  rm -rf " + " ".join(present)]
+
+
 def main(argv: list[str] | None = None) -> int:
     """``demo.py reset [--home DIR] [--end-of-run]``; ``ARD_HOME`` wins over ``--home``, as for the demo's other commands.
     In main mode the reset that starts a run ends by following main (:func:`follow_main`); the one that ends a run
     (``--end-of-run``) only removes the home, resolves and builds nothing, and leaves ``resolved.txt`` naming what the
     run used (evidencebook-skills#535)."""
     ap = argparse.ArgumentParser(prog="demo.py reset", description=__doc__.splitlines()[0])
-    ap.add_argument("--home", default=DEFAULT_HOME)
+    ap.add_argument("--home")
     ap.add_argument("--end-of-run", action="store_true", help="shutting a run down: do not refresh main afterwards")
     args = ap.parse_args(argv)
-    reset(Path(os.environ.get("ARD_HOME", args.home)).expanduser())
-    return 0 if args.end_of_run else follow_main()
+    reset(folders.home(args.home))
+    if args.end_of_run:
+        for line in kept_lines():
+            print(line)
+        return 0
+    return follow_main()

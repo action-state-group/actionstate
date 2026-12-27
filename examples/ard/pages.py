@@ -37,10 +37,11 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 import party as pt
+import folders
 from cast import BACKFILL, BACKFILL_LABEL, BUYER, HELD_FROM, SAMPLE_DEALS, label as seller_label
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_HOME = "~/.config/ard-commerce-demo"
+DEFAULT_HOME = folders.HOME_DEFAULT
 
 
 class PageError(RuntimeError):
@@ -48,7 +49,7 @@ class PageError(RuntimeError):
 
 
 def home() -> Path:
-    return Path(os.environ.get("ARD_HOME", DEFAULT_HOME)).expanduser()
+    return folders.home()
 
 
 def main_viewer_dir() -> Path | None:
@@ -60,7 +61,7 @@ def main_viewer_dir() -> Path | None:
     env = os.environ.get("ARD_VIEWER_MAIN")
     if env:
         return Path(env).expanduser()
-    default = Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser() / "viewer-main"
+    default = folders.demo_dir() / "viewer-main"
     return default if default.is_dir() else None
 
 
@@ -68,7 +69,7 @@ def set_viewer_dir() -> Path:
     """The folder holding the History script of the release set's capsule-viewer (evidencebook-skills#1150):
     ``ARD_VIEWER_SET``, else ``viewer-set`` under the demo's folder, where ``setup.sh`` puts it (release_set.sh ``viewer``)."""
     env = os.environ.get("ARD_VIEWER_SET")
-    return Path(env).expanduser() if env else Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser() / "viewer-set"
+    return Path(env).expanduser() if env else folders.demo_dir() / "viewer-set"
 
 
 def viewer_script() -> str:

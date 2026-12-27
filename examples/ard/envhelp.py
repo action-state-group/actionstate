@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import _paths
+import folders
 
 
 #: How to install ln-pay-local at the commit the runbook pins (its "Real rail, once" step), never an unpinned build.
@@ -102,7 +103,7 @@ def problems(command: str | None, rail: str = "fake") -> tuple[list[Var], list[s
             wrong.append(why)
     if rail == "local" and command in ("run", "windows") and not os.environ.get("ARD_PAY_LOCAL") \
             and not shutil.which("ln-pay-local"):
-        wrong.append(f"ln-pay-local is not on the PATH: install it at the pinned commit ({LN_PAY_LOCAL_INSTALL}), "
+        wrong.append(f"ln-pay-local is not on the PATH: install it at the pinned commit ({folders.shown(LN_PAY_LOCAL_INSTALL)}), "
                      "or set ARD_PAY_LOCAL to the binary")
     return missing, wrong
 

@@ -27,9 +27,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import _paths  # noqa: E402
 import envhelp  # noqa: E402
+import folders  # noqa: E402
 import r1  # noqa: E402
 
-DEFAULT_HOME = "~/.config/ard-commerce-demo"
+DEFAULT_HOME = folders.HOME_DEFAULT
 
 
 def resolve_rail(args) -> str:
@@ -43,7 +44,7 @@ def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="demo.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=envhelp.help_text({"seed": "seed", "run": "run", "reset": "reset"}))
     ap.add_argument("command", nargs="?", choices=["seed", "run", "reset"])
-    ap.add_argument("--home", default=DEFAULT_HOME)
+    ap.add_argument("--home")
     ap.add_argument("--end-of-run", action="store_true", help="reset only: shutting a run down, so main is not refreshed")
     ap.add_argument("--rail", choices=["ucp", "fake", "lightning", "local"], default=None,
                     help="ucp (the default): the main run, in US dollars, payment simulated; fake, lightning and local are the older msat runs "
@@ -74,7 +75,7 @@ if __name__ == "__main__":
     if _args.command == "reset":
         import reset  # noqa: E402
 
-        sys.exit(r1.guard(lambda: reset.main(["--home", _args.home] + (["--end-of-run"] if _args.end_of_run else [])), "refused"))
+        sys.exit(r1.guard(lambda: reset.main((["--home", _args.home] if _args.home else []) + (["--end-of-run"] if _args.end_of_run else [])), "refused"))
 
 _paths.setup()
 
@@ -359,7 +360,7 @@ def hosted_entries(script: "Script", deal: buyer.Deal, before: int) -> bool:
 
 
 def cmd_seed(args) -> int:
-    home = Path(os.environ.get("ARD_HOME", args.home)).expanduser()
+    home = folders.home(args.home)
     if args.hosted:
         os.environ["ARD_SELLERS"] = "hosted"  # as cmd_run: the build check looks the hosted sellers up (dnsaid.sellers)
         if problem := finder.hosted_build_problem():  # before anything is made: a payment would be refused (#566)
@@ -373,7 +374,7 @@ def cmd_seed(args) -> int:
 def cmd_run(args) -> int:
     args.rail = resolve_rail(args)
     packs.engine(), packs.skills_checkout()
-    home = Path(os.environ.get("ARD_HOME", args.home)).expanduser()
+    home = folders.home(args.home)
     os.environ["ARD_HOME"] = str(home)  # the run's buyer log (ucp.exchange) goes to this run's home, not the default one
     seed = "demo.py seed --hosted" if args.hosted else "demo.py seed" + ("" if args.rail == "ucp" else f" --rail {args.rail}")  # the hosted path's seed makes Maya's profile only (#566)
     if not pt.profile_exists(home, BUYER):  # makes nothing: a refused run leaves no folder behind

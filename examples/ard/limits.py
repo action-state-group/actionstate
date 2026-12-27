@@ -31,6 +31,8 @@ from pathlib import Path
 
 from typing import TYPE_CHECKING
 
+import folders
+
 if TYPE_CHECKING:  # annotations only: the limit itself is read without the evidencebook checkout (open-windows.py)
     import party as pt
 
@@ -161,7 +163,7 @@ def launcher() -> str:
     path = os.environ.get("CAPSULECTL_ACTIONSTATE", "")
     if not path or not Path(path).is_file():
         raise LimitError("set CAPSULECTL_ACTIONSTATE to the capsulectl-actionstate launcher (setup.sh installs it into "
-                         "~/ard-demo/bin) to use a spending limit")
+                         f"{folders.shown('~/ard-demo/bin')}) to use a spending limit")
     return str(Path(path).resolve())
 
 

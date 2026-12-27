@@ -759,6 +759,7 @@ def test_every_tmux_call_names_the_testbeds_own_server_whatever_tmux_says(monkey
     """Rerun 3's first `up` landed on the default server when TMUX was blanked: no call may leave the server to tmux."""
     monkeypatch.delenv("ARD_TESTBED_TMUX", raising=False)
     monkeypatch.delenv("ARD_TESTBED", raising=False)
+    monkeypatch.delenv("ARD_DEMO_DIR", raising=False)
     if inside is None:
         monkeypatch.delenv("TMUX", raising=False)
     else:

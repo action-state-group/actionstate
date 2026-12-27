@@ -120,7 +120,7 @@ def test_the_ln_pay_local_hint_is_the_pinned_install_everywhere(monkeypatch, tmp
     monkeypatch.setenv("PATH", str(tmp_path))  # no ln-pay-local on it
     with pytest.raises(pay.RailError, match=envhelp.LN_PAY_LOCAL_COMMIT):
         pay.from_env("local")
-    assert any(envhelp.LN_PAY_LOCAL_INSTALL in w for w in envhelp.problems("run", "local")[1])
+    assert any(envhelp.folders.shown(envhelp.LN_PAY_LOCAL_INSTALL) in w for w in envhelp.problems("run", "local")[1])
 
 
 def test_print_needs_no_wallet_and_writes_placeholders(tmp_path):

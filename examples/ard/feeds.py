@@ -19,6 +19,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterator
 
+import folders
+
 ROLES = ("witness", "rail", "catalog", "countersigner")
 
 
@@ -115,7 +117,7 @@ def _dollar_run() -> bool:
 #: The viewer's own command for the words a host prints (capsule-viewer#845); setup.sh installs it under ~/ard-demo.
 def viewer_words() -> Path:
     """Where that command is: ``ARD_VIEWER_WORDS``, else the folder setup.sh installs it into (``ARD_DEMO_DIR``)."""
-    demo = Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser()  # the folder setup.sh installs into (reset.py, pages.py read it too)
+    demo = folders.demo_dir()  # the folder setup.sh installs into (reset.py, pages.py read it too)
     return Path(os.environ.get("ARD_VIEWER_WORDS") or demo / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words")
 
 

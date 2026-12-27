@@ -27,6 +27,7 @@ from typing import Callable
 import adjudicator as adj
 import feeds
 import flow
+import folders
 import party as pt
 import screens
 from cast import (BACKFILL, BACKFILL_ITEM, BACKFILL_LABEL, BACKFILL_PRICE_MSAT, BACKFILL_SELLER, BUYER, HELD_FROM, SAMPLE_DEALS, SEED_RAIL, SELLERS,
@@ -178,7 +179,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
                          "If this machine was busy with other work, stop that work, then start over with the RUNBOOK's "
                          "step 3, then step 4:")
             raise SystemExit("seed stopped: " + "; ".join(errors) + f"\n{again}\n  "
-                             + RESET_COMMAND + "\n  " + seed_command(os.environ.get("ARD_RAIL", "ucp")))
+                             + folders.shown(RESET_COMMAND) + "\n  " + folders.shown(seed_command(os.environ.get("ARD_RAIL", "ucp"))))
         say(f"the sample deals did not finish within {window_s} s on this machine: making them again, allowing "
             f"{2 * window_s} s")
         for p in ps.values():

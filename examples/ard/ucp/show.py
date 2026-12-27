@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import httpsig  # noqa: E402
+import folders  # noqa: E402
 import reset  # noqa: E402
 from ucp import client, exchange, profile, shopper  # noqa: E402
 
@@ -33,7 +34,7 @@ USAGE = __doc__.split("Run from")[0].split("\n", 2)[2].rstrip()
 
 
 def home() -> Path:
-    return Path(os.environ.get("ARD_HOME") or "~/.config/ard-commerce-demo").expanduser()
+    return folders.home()
 
 
 def url_of(seller: str) -> str:

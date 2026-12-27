@@ -65,6 +65,7 @@ import dnsaid  # noqa: E402
 import feeds  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
+import folders  # noqa: E402
 import link  # noqa: E402
 import limits  # noqa: E402
 import pack as packs  # noqa: E402
@@ -88,11 +89,11 @@ ROLE = os.environ.get("ARD_ROLE", BUYER)
 if ROLE not in (BUYER, ADJUDICATOR, *SELLERS):
     raise SystemExit(f"ARD_ROLE must be {', '.join((BUYER, *SELLERS))} or {ADJUDICATOR}, not {ROLE!r}")
 
-DEFAULT_HOME = "~/.config/ard-commerce-demo"
+DEFAULT_HOME = folders.HOME_DEFAULT
 
 
 def _home() -> Path:
-    return Path(os.environ.get("ARD_HOME", DEFAULT_HOME)).expanduser()
+    return folders.home()
 
 
 # EXPERIMENTAL, off unless ARD_EVENTS_WAKE=1: offers the MCP Events extension (events_wake.py, #1199). Imported only then,

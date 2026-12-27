@@ -37,6 +37,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import folders
+
 #: The capsule-anchor commit a person's ``countersigner.py up`` installs: capsule-anchor main at capsule-anchor#123
 #: (v0.1.4 refuses the withheld copy capsulectl writes, payloads_mode "selected"; #123 accepts it when the bundle
 #: discloses nothing). CI and scripts/skills-check.sh do not install it: they pass ARD_COUNTERSIGN_PYTHON, a fresh install of
@@ -432,7 +434,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="countersigner.py", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["up", "down"])
-    ap.add_argument("--home", default=os.environ.get("ARD_HOME", "~/.config/ard-commerce-demo"))
+    ap.add_argument("--home", default=str(folders.home()))
     args = ap.parse_args(argv)
     home = Path(args.home).expanduser()
     d = default_dir(home)

@@ -43,6 +43,7 @@ from pathlib import Path
 import yaml
 
 import r1
+import folders
 
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / "testbed.yaml"
@@ -91,11 +92,11 @@ def config(path: Path = CONFIG) -> dict:
 
 
 def state_dir() -> Path:
-    return Path(os.environ.get("ARD_TESTBED", "~/ard-demo/testbed")).expanduser()
+    return folders.testbed()
 
 
 def home() -> Path:
-    return Path(os.environ.get("ARD_HOME", "~/.config/ard-commerce-demo")).expanduser()
+    return folders.home()
 
 
 def witness_env_file() -> Path:
@@ -161,7 +162,7 @@ def stop_witness(say=print) -> None:
 
 def _checkout() -> Path:
     """capsule-anchor at :data:`CAPSULE_ANCHOR_PIN`, under ``~/ard-demo`` beside the demo's other checkouts."""
-    src = Path(os.environ.get("ARD_CAPSULE_ANCHOR", "~/ard-demo/capsule-anchor")).expanduser()
+    src = folders.capsule_anchor()
     git = ["git", "-C", str(src)]
     if not (src / ".git").is_dir():
         subprocess.run(["git", "clone", "--quiet", CAPSULE_ANCHOR_REPO, str(src)], check=True, stdin=subprocess.DEVNULL)

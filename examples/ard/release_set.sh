@@ -24,7 +24,9 @@ rs_tool() {
   if [ -n "${RS_TOOL:-}" ]; then printf '%s\n' "$RS_TOOL"; return 0; fi
   commit=$(rs_pin tool_commit) && repo=$(rs_pin repo) || return 1
   [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "examples/release-set.pin names no tool_commit" >&2; return 1; }
-  dir="${RS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/ard-release-set}/$commit"
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}/ard-release-set"
+  [ -z "${ARD_DEMO_DIR:-}" ] || cache="$ARD_DEMO_DIR/release-set"
+  dir="${RS_CACHE:-$cache}/$commit"
   if [ ! -f "$dir/scripts/release_set_drift.py" ] || [ ! -f "$dir/release-set/schema.json" ]; then
     # each process stages in a folder of its own and publishes it by one rename, which never replaces a folder that is
     # there: two fetching at once never touch each other's files, and one already published is kept
