@@ -4,7 +4,7 @@
   "locale": "en",
   "entries": {
     "deployer.absent": "Deployer: not named",
-    "deployer.stated": "Deployed by {name}, as the report states",
+    "deployer.stated": "Deployed by {name}, as the producer states",
     "meta.evaluation": "Evaluation",
     "meta.rules": "Frozen rules",
     "meta.judge": "Judge",
