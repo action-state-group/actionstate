@@ -64,6 +64,7 @@ func sampleCommands() *cobra.Command {
 	sample.AddCommand(
 		sampleCommand("pay", "A sample within the limits: the check passes (no payment is made)", samplePay),
 		sampleCommand("over-limit", "A sample over the per-order limit: the check asks first (no payment is made)", sampleOver),
+		neverArrivedCommand(),
 		sampleRulesCommand(),
 	)
 	return sample
@@ -154,15 +155,28 @@ type sampleChecked struct {
 // runSample plays the earlier purchase and then checks a payment of amount,
 // all under a temporary HOME and configuration.
 func runSample(ctx context.Context, amount int) (checked sampleChecked, err error) {
+	err = inSampleStore(ctx, func(s *sampleStore) error {
+		if err := s.earlierPurchase(); err != nil {
+			return err
+		}
+		_, checked, err = s.check(amount, "cd")
+		return err
+	})
+	return checked, err
+}
+
+// inSampleStore runs play on a new store with the sample's rules check pinned,
+// under a temporary HOME and configuration that are removed afterwards.
+func inSampleStore(ctx context.Context, play func(*sampleStore) error) (err error) {
 	work, err := os.MkdirTemp("", "capsulectl-sample-")
 	if err != nil {
-		return checked, err
+		return err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(work)) }()
 	for name, value := range map[string]string{"HOME": work, "XDG_CONFIG_HOME": filepath.Join(work, "config"), "CAPSULE_DEAL_CHECK_URL": "", "CAPSULECTL_PLUGIN_ROOTS": ""} {
 		old, had := os.LookupEnv(name)
 		if err := os.Setenv(name, value); err != nil {
-			return checked, err
+			return err
 		}
 		defer func() {
 			if had {
@@ -175,32 +189,28 @@ func runSample(ctx context.Context, amount int) (checked sampleChecked, err erro
 	// A pinned checker must live under a trusted plugin root: the sample's own.
 	exe, err := copyCheckerTo(filepath.Join(work, ".local", "lib", "capsulectl", "plugins"))
 	if err != nil {
-		return checked, err
+		return err
 	}
 	pin, err := json.Marshal(map[string]any{"command": []string{exe, "sample", "rules"}})
 	if err != nil {
-		return checked, err
+		return err
 	}
 	// What `deal init` says of the sample's own store is not the reader's business.
 	old := dealNoticeOut
 	dealNoticeOut = io.Discard
 	defer func() { dealNoticeOut = old }()
-	s := sampleStore{ctx: ctx, dir: work}
+	s := &sampleStore{ctx: ctx, dir: work}
 	if _, err = s.step("init", "--dir", filepath.Join(work, "store"), "--no-witness", "--materiality", "builtin:neutral"); err != nil {
-		return checked, err
+		return err
 	}
 	pinPath, err := s.file("pin.json", string(pin))
 	if err != nil {
-		return checked, err
+		return err
 	}
 	if _, err = s.step("pin", "--rules-checker", pinPath); err != nil {
-		return checked, err
+		return err
 	}
-	if err = s.earlierPurchase(); err != nil {
-		return checked, err
-	}
-	_, checked, err = s.check(amount, "cd")
-	return checked, err
+	return play(s)
 }
 
 // copyCheckerTo copies this program into dir, as the sample's pinned checker.
