@@ -1018,3 +1018,16 @@ fn report_does_not_apply_a_replacement() {
         assert_eq!(row["ruling"]["value"], want, "stamped {stamped}");
     }
 }
+
+/// A dispute copy carries deal-book records only (Go
+/// `TestDisputeCopyRefusesACaseBookRecord`).
+#[test]
+fn a_dispute_copy_with_a_case_book_record_is_refused() {
+    let bundle = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/deal-v1/report-bundle/dispute-case-book.json"),
+    )
+    .expect("the vector");
+    let err = v1::verify_dispute_copy(&bundle, None).expect_err("refused");
+    assert!(err.to_string().contains("is a case book record"), "{err}");
+}
