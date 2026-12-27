@@ -278,6 +278,13 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	// The file is the one the yes names.
 	section, _ := exts[Profile].(map[string]any)
 	book, _ := section["book"].(map[string]any)
+	// The yes's header goes with it, so it is read first: the journal writes
+	// no subject_ref, and one that is there names this deal.
+	sealed, _ := book["disclosure"].(map[string]any)
+	header, _ := sealed["header"].(map[string]any)
+	if subject, ok := header["subject_ref"]; ok && subject != r.DealID {
+		return bad("the yes is filed under another deal")
+	}
 	delete(book, "disclosure")
 	proposed, err := canonical.JCS(doc)
 	if err != nil {
@@ -354,8 +361,7 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 }
 
 // disputeCapsules refuses a Capsule in records that is not its pair's, which
-// the pair's verification reads, and a yes's header of another deal. The
-// journal writes no subject_ref; one that is there names this deal.
+// the pair's verification reads.
 func disputeCapsules(top map[string]any, dealID string) error {
 	ext, _ := top["extensions"].(map[string]any)
 	mine, _ := ext[Profile].(map[string]any)
@@ -386,11 +392,6 @@ func disputeCapsules(top map[string]any, dealID string) error {
 		if pair == nil || (!reflect.DeepEqual(pair, one) && !reflect.DeepEqual(unsigned, one)) {
 			return fmt.Errorf("the Capsule %s is not the one its record is carried with", id)
 		}
-	}
-	yes, _ := book["disclosure"].(map[string]any)
-	header, _ := yes["header"].(map[string]any)
-	if subject, ok := header["subject_ref"]; ok && subject != dealID {
-		return fmt.Errorf("the yes is filed under another deal")
 	}
 	return nil
 }

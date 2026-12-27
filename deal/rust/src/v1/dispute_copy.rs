@@ -220,11 +220,19 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
         )));
     };
 
-    // The file is the one the yes names.
+    // The file is the one the yes names. The yes's header goes with it, so it
+    // is read first: the journal writes no subject_ref, and one that is there
+    // names this deal.
     if let Some(book) = doc
         .pointer_mut("/extensions/x-deal-v1/book")
         .and_then(Value::as_object_mut)
     {
+        let subject = book
+            .get("disclosure")
+            .and_then(|d| d["header"].get("subject_ref"));
+        if subject.is_some_and(|s| *s != *r.deal_id) {
+            return Err(bad("the yes is filed under another deal"));
+        }
         book.remove("disclosure");
     }
     if sha256_hex(&jcs(&doc)?) != yes.copy_digest {
@@ -316,9 +324,7 @@ fn shape(doc: &Value) -> Result<(), String> {
         .map_err(|e| format!("its shape: {e}"))
 }
 
-/// Each Capsule in records is its pair's, which the pair's verification reads,
-/// and the yes's header is of no other deal: the journal writes no
-/// subject_ref.
+/// Each Capsule in records is its pair's, which the pair's verification reads.
 fn capsules(doc: &Value, deal_id: &str) -> Result<(), String> {
     let book = &doc["extensions"][PROFILE]["book"];
     let pairs: BTreeMap<&str, &Value> = [&book["agreement"], &book["offer"]]
@@ -349,10 +355,7 @@ fn capsules(doc: &Value, deal_id: &str) -> Result<(), String> {
             ));
         }
     }
-    match book["disclosure"]["header"].get("subject_ref") {
-        Some(s) if *s != *deal_id => Err("the yes is filed under another deal".into()),
-        _ => Ok(()),
-    }
+    Ok(())
 }
 
 /// The log's records are those the bundle discloses, and
@@ -537,7 +540,7 @@ mod tests {
             "../../../../testdata/deal-v1/dispute-copy/copies.json"
         ))
         .unwrap();
-        assert!(cases.len() >= 38);
+        assert!(cases.len() >= 39);
         for c in cases {
             let name = c["name"].as_str().unwrap();
             let bundle = serde_json::to_vec(&c["bundle"]).unwrap();

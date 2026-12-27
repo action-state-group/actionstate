@@ -122,7 +122,11 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
         raise bad(f"book.disclosure holds a {record.block['record_type']} record")
     yes = d["record"]["body"]
 
-    # The file is the one the yes names.
+    # The file is the one the yes names. The yes's header goes with it, so it
+    # is read first: the journal writes no subject_ref, and one that is there
+    # names this deal.
+    if book["disclosure"]["header"].get("subject_ref", r["deal_id"]) != r["deal_id"]:
+        raise bad("the yes is filed under another deal")
     del book["disclosure"]
     if hashlib.sha256(jcs(doc)).hexdigest() != yes["copy_digest"]:
         raise bad("the file is not the copy the yes names (copy_digest)")
@@ -152,7 +156,7 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
         named.add(m["digest"])
     for digest in sorted(carried - named):
         raise bad(f"the copy carries the record {digest}, which the yes does not name")
-    why = (_disclosures(doc, named, r["deal_id"]) or _capsules(doc, r["deal_id"]) or _payloads(exts.get(_PAYLOADS), named)
+    why = (_disclosures(doc, named, r["deal_id"]) or _capsules(doc) or _payloads(exts.get(_PAYLOADS), named)
            or _readiness(r["readiness"], yes, first.digest))
     if why:
         raise bad(why)
@@ -183,10 +187,9 @@ def _shape(doc: dict) -> str | None:
     return None
 
 
-def _capsules(doc: dict, deal_id: str) -> str | None:
+def _capsules(doc: dict) -> str | None:
     """Each Capsule in records is its pair's, which the pair's verification
-    reads, and the yes's header is of no other deal: the journal writes no
-    subject_ref."""
+    reads."""
     from .names import PROFILE
 
     book = doc["extensions"][PROFILE]["book"]
@@ -199,8 +202,6 @@ def _capsules(doc: dict, deal_id: str) -> str | None:
         unsigned = {k: v for k, v in (pair or {}).items() if k not in ("signature", "key_id")}
         if pair is None or capsule not in (pair, unsigned):
             return f"the Capsule {capsule['capsule_id']} is not the one its record is carried with"
-    if book.get("disclosure", {}).get("header", {}).get("subject_ref", deal_id) != deal_id:
-        return "the yes is filed under another deal"
     return None
 
 
