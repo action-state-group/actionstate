@@ -2,9 +2,9 @@
 
 You run the two-merchant story yourself on your Mac. Claude Desktop sets it up; you type the 17 runs into Goose. No money moves: this is the simulated rail, and amounts are in msat (a token amount).
 
-**Version.** Commit `80714480ea3c83b1dac308ca853d6371f5819a6d` ([#3380](https://github.com/action-state-group/actionstate/pull/3380), with the fixed return in Run 16).
+**Version.** Commit `22c90ec8b75776dd18e6fead3ec11e1b0fe5582c`.
 
-**What has been run by hand.** Nobody has run this page from start to end yet. The runs come from [RUNBOOK-B.md](RUNBOOK-B.md): a by-hand run of it on 2026-12-25, at the older commit `3ab29561`, passed Runs 2 to 15; its Run 16 returned the wrong item, which this version fixes. Run 16 and Run 17 have not been run by hand on this version. Set-up from the block below has not been run by hand.
+**What has been run by hand.** Set-up and Runs 1 to 17 passed by hand on 2026-12-26 at the older commit `80714480` (Run 16 returned the right item; the page layout in the desktop browser was not checked). This version has not been run by hand. Still to run by hand, first: (1) set-up with `ARD_DEMO_DIR` set to a new folder, then opening the Goose windows; (2) Run 2 in those windows, with both History cards drawing.
 
 **If something differs** from an **Expect** line, stop there and write it in one place: a comment on [actionstate#3543](https://github.com/action-state-group/actionstate/issues/3543) with the run or step number, what you typed and what you saw (a screenshot is enough).
 
@@ -45,12 +45,12 @@ Rules:
 - Never ask me for a password, key or token, and never open, print or copy a seed, key or credential file.
 - Type nothing into Goose and click nothing in it. Stop before the first run.
 - Every command starts with these two lines, because each command may run in a new shell:
-export ARD_DEMO_DIR=$HOME/ard-demo ARD_HOME=$HOME/ard-solo-home ARD_ACP_PREFIX=$HOME/ard-demo/acp ARD_SKILLS_REF=80714480ea3c83b1dac308ca853d6371f5819a6d ARD_EVIDENCEBOOK_REF=80714480ea3c83b1dac308ca853d6371f5819a6d ARD_SCENARIO=b
+export ARD_DEMO_DIR=$HOME/ard-demo ARD_HOME=$HOME/ard-solo-home ARD_ACP_PREFIX=$HOME/ard-demo/acp ARD_SKILLS_REF=22c90ec8b75776dd18e6fead3ec11e1b0fe5582c ARD_EVIDENCEBOOK_REF=22c90ec8b75776dd18e6fead3ec11e1b0fe5582c ARD_SCENARIO=b
 export ARD_EVIDENCEBOOK=$ARD_DEMO_DIR/evidencebook CAPSULECTL_DEAL=$HOME/.local/lib/capsulectl/plugins/capsulectl-deal CAPSULE_ENGINE=$ARD_DEMO_DIR/bin/capsule-engine CAPSULECTL_ACTIONSTATE=$ARD_DEMO_DIR/bin/capsulectl-actionstate ARD_MAIN_RESOLVED=1
 
 0. Tell me that set-up installs whatever is missing of Homebrew, git, jq, Go, Node.js, tmux, GNU tar and Python 3; replaces a Goose Desktop of another version; moves ~/ard-demo (if there is one) to this version and keeps the demo's data in ~/ard-solo-home; changes the demo's Goose settings in ~/.config/ard-commerce-goose; replaces capsulectl and its plugins in ~/.local; and may install Claude Code. Wait for my yes.
 If ~/ard-solo-home already exists and you did not make it earlier from this page, stop and ask me.
-1. Set up: f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/80714480ea3c83b1dac308ca853d6371f5819a6d/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
+1. Set up: f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/22c90ec8b75776dd18e6fead3ec11e1b0fe5582c/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
    This takes a while; run it so it cannot time out. If it stops because it needs a person (this Mac's password, or choosing the model: "no answer was typed"), do not answer for me: show me one block with the two export lines and the command above to paste into the Terminal app, and wait until I say it is done. Then run the command again to confirm; it skips what is done.
 2. Quit Goose and reset: osascript -e 'quit app "Goose"'; (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 3. Make the sample history: (cd $ARD_DEMO_DIR/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)

@@ -1,0 +1,1 @@
+- The solo page for scenario B names a commit with the battery floor in words and the Goose windows told the demo folder; it says that commit has not been run by hand (actionstate#3543).
