@@ -1,0 +1,1 @@
+- `deal note --kind intent` refuses a top-level `currency` by naming `asked.currency` (#3605).
