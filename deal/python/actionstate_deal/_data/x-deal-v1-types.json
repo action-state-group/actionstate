@@ -2408,6 +2408,27 @@
     "omitzero": true
    }
   ],
+  "dealprofile/xdealv1.ReadinessRow": [
+   {
+    "name": "id",
+    "type": "string"
+   },
+   {
+    "name": "verdict",
+    "type": "string"
+   },
+   {
+    "name": "disclosed",
+    "type": "bool"
+   },
+   {
+    "name": "records",
+    "type": {
+     "slice": "string"
+    },
+    "omitzero": true
+   }
+  ],
   "dealprofile/xdealv1.ReceivedHistoryDigests": [
    {
     "name": "history_sha256",
@@ -2549,6 +2570,15 @@
     "type": {
      "map": "raw"
     }
+   },
+   {
+    "name": "readiness",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.ReportReadiness"
+     }
+    },
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.ReportBooks": [
@@ -2729,6 +2759,34 @@
    {
     "name": "record_id",
     "type": "string"
+   }
+  ],
+  "dealprofile/xdealv1.ReportReadiness": [
+   {
+    "name": "pack",
+    "type": {
+     "struct": "dealprofile/xdealv1.DisputePack"
+    }
+   },
+   {
+    "name": "rulebook_edition",
+    "type": "string"
+   },
+   {
+    "name": "reason",
+    "type": "string"
+   },
+   {
+    "name": "side",
+    "type": "string"
+   },
+   {
+    "name": "rows",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.ReadinessRow"
+     }
+    }
    }
   ],
   "dealprofile/xdealv1.ReportRestsOn": [
