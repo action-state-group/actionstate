@@ -49,10 +49,10 @@ class Windows:
         self.seen.append(window_s)
         for p in ps.values():
             (p.dir / f"deal-{window_s}").write_text("")
-        now = int(time.time())
+        end = int(time.time()) + window_s
         if len(self.seen) > self.slow:
-            return now + window_s, []
-        return (now if self.late else now + window_s), ["alder: sample deal 2: refused"]
+            return end, [], False
+        return end, ["alder: sample deal 2: refused"], self.late
 
 
 def test_a_window_that_ran_out_is_made_again_twice_as_long(tmp_path, monkeypatch):
@@ -78,6 +78,31 @@ def test_a_failure_well_inside_the_window_is_not_tried_again(tmp_path, monkeypat
     with pytest.raises(SystemExit, match="seed stopped"):
         seed.seed(tmp_path, say=lambda line: None)
     assert w.seen == [seed.MAKE_S]
+
+
+@pytest.mark.parametrize("window_s, ran_out", [(3600, False), (0, True)], ids=["early refusal", "window over"])
+def test_only_failures_as_the_window_runs_out_count_as_a_slow_machine(monkeypatch, window_s, ran_out):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+
+    def sample_deal(buyer, seller, *args, **kw):
+        if seller.name == list(seed.SELLERS)[0]:
+            raise pt.Refused("refused")
+        return "id"
+
+    class Stamper:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def add_witness(self) -> None:
+            pass
+
+        def stamp(self) -> dict:
+            return {"state": "ticked"}
+
+    monkeypatch.setattr(seed, "sample_deal", sample_deal)
+    ps = {n: Stamper(n) for n in seed._makers()}
+    _, errors, got = seed._make_history(ps, {}, window_s, lambda line: None)
+    assert errors and got is ran_out
 
 
 def test_a_party_folder_that_was_there_before_is_never_removed(tmp_path, monkeypatch):

@@ -167,10 +167,9 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
     started = time.monotonic()
     for attempt in range(1, WINDOWS + 1):
         window_s = MAKE_S * 2 ** (attempt - 1)
-        window_end, errors = _make_history(ps, named, window_s, say)
+        window_end, errors, ran_out = _make_history(ps, named, window_s, say)
         if not errors:
             break
-        ran_out = time.time() >= window_end - MIN_LEFT_S
         if not (ran_out and fresh and attempt < WINDOWS):
             raise SystemExit("seed stopped: " + "; ".join(errors) + "\nStart over with the RUNBOOK's step 3, then step 4:\n  "
                              + RESET_COMMAND + "\n  " + seed_command(os.environ.get("ARD_RAIL", "ucp")))
@@ -178,9 +177,9 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
             f"{2 * window_s} s")
         for p in ps.values():
             p.close()
+        feeds.drop_parties(home, _makers())  # first: cut off here, the folders' deals still refuse the next run
         for n in _makers():
             shutil.rmtree(home / n)
-        feeds.drop_parties(home, _makers())
         ps = parties(home)
     (home / SEED_RAIL).write_text(os.environ.get("ARD_RAIL", "ucp"))  # before HELD_FROM, which marks the seed as finished
     (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))
@@ -189,13 +188,21 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         p.close()
 
 
-def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int, say: Callable[[str], None]) -> tuple[int, list[str]]:
+def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int,
+                  say: Callable[[str], None]) -> tuple[int, list[str], bool]:
     """One try at every sample deal and the stamps that time them, inside a window of ``window_s`` seconds: the window's
-    end, and what failed (nothing: every history is made and stamped)."""
+    end, what failed (nothing: every history is made and stamped), and whether every failure came as the window ran out
+    (one earlier than that is not the machine's speed)."""
     errors: list[str] = []
+    early: list[str] = []  # failures with time still left in the window
     # Whole seconds: each deal's terms state this exact time (party._iso writes whole seconds), so the check below and
     # every deal's window end are the same instant.
     window_end = int(time.time()) + window_s
+
+    def fail(message: str) -> None:
+        errors.append(message)
+        if time.time() < window_end - MIN_LEFT_S:
+            early.append(message)
 
     finished: set[str] = set()  # a seller is done only when its worker says so: any other way out is a failure
 
@@ -216,7 +223,7 @@ def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int, say: Call
                     sample_deal(buyer, seller, price, named, window_end, item, words, returned=name in BACKFILL and i == 0,
                                 window_s=window_s)
                 except Exception as exc:
-                    errors.append(f"{name}: sample deal {i + 1}: {exc}")
+                    fail(f"{name}: sample deal {i + 1}: {exc}")
                     return
         # Deals made side by side: each verb runs alone on its party's store (Party's lock), so while the seller seals a
         # step of one deal, the buyer seals a step of another.
@@ -234,7 +241,7 @@ def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int, say: Call
         try:
             stamper.add_witness()
         except Exception as exc:
-            errors.append(f"{name}: {exc}")
+            fail(f"{name}: {exc}")
             return
         wait = pt.StampWait()
         while True:
@@ -249,7 +256,7 @@ def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int, say: Call
                 finished.add(name)
                 return
             if time.time() > window_end - 5:
-                errors.append(f"{name}: its sample deals were not stamped by the witness within their window ({window_s} s): "
+                fail(f"{name}: its sample deals were not stamped by the witness within their window ({window_s} s): "
                               f"{_why(got)}")
                 return
             time.sleep(1)
@@ -263,7 +270,7 @@ def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int, say: Call
     if errors or finished != set(histories):
         errors += [f"{n}: its sample deals did not finish" for n in histories if n not in finished and
                    not any(e.startswith(f"{n}:") for e in errors)]
-    return window_end, errors
+    return window_end, errors, bool(errors) and not early
 
 
 #: The RUNBOOK's step 3 and step 4 commands, as written there, for a seed that stopped part way.
