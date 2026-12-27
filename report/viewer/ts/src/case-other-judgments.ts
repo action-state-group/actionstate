@@ -60,11 +60,13 @@ const COMPUTED =
   "This result was computed from the records, not judged. The count uses the computed result.";
 
 /** The sentences of one claim: those shown beside its result, and those on the opened case only. */
-export function otherJudgmentSentences(claim: ResultClaim): {
+export function otherJudgmentSentences(
+  claim: ResultClaim,
+  found = otherJudgmentsOf(claim),
+): {
   readonly differing: readonly string[];
   readonly agreeing: readonly string[];
 } {
-  const found = otherJudgmentsOf(claim);
   // A claim the page cannot check has no result for a judgment to agree or
   // differ with, and is in no count (#3541).
   if (found === undefined || claim.failed || !claim.recognized)
@@ -72,6 +74,12 @@ export function otherJudgmentSentences(claim: ResultClaim): {
   const { judge, others } = found;
   const each = (o: OtherJudgment): string =>
     `A judgment in these records says ${said(o.verdict)}: ${judgeName(o.judge)}${onDay(o.period)}.`;
+  // A result not yet in force is in no count, so no sentence says what a count uses.
+  if (claim.later)
+    return {
+      differing: others.filter((o) => differs(claim, o)).map(each),
+      agreeing: others.filter((o) => !differs(claim, o)).map(each),
+    };
   // A computed result was decided by no judge, so no sentence names one for it.
   if (claim.tier === "recomputed") {
     const against = others.filter((o) => differs(claim, o)).map(each);
@@ -146,21 +154,24 @@ export function differingJudgmentCounts(
   claims: readonly ResultClaim[],
 ): readonly JudgmentCount[] {
   const held = claims.filter(
-    (claim) => otherJudgmentSentences(claim).differing.length > 0,
+    // A result not yet in force is in no count, so in no line under them.
+    (claim) =>
+      !claim.later && otherJudgmentSentences(claim).differing.length > 0,
   );
   const computed = held.filter((claim) => claim.tier === "recomputed");
   const judged = held.filter((claim) => claim.tier !== "recomputed");
   const said = judged.filter(
     (claim) => otherJudgmentsOf(claim)?.judge !== null,
   );
-  // "the judgments differ" is said of judgments that differ from each other, not only from the result.
-  const unsaid = judged.filter((claim) => {
-    const found = otherJudgmentsOf(claim)!;
-    return (
-      found.judge === null &&
-      new Set(found.others.map((o) => o.verdict)).size > 1
-    );
-  });
+  const unnamed = judged.filter(
+    (claim) => otherJudgmentsOf(claim)?.judge === null,
+  );
+  // "the judgments differ" is said of judgments that differ from each other; where they all give one other
+  // result, the line says that instead.
+  const verdicts = (claim: ResultClaim): number =>
+    new Set(otherJudgmentsOf(claim)!.others.map((o) => o.verdict)).size;
+  const unsaid = unnamed.filter((claim) => verdicts(claim) > 1);
+  const against = unnamed.filter((claim) => verdicts(claim) === 1);
   const counted = (
     of: readonly ResultClaim[],
     one: string,
@@ -184,6 +195,11 @@ export function differingJudgmentCounts(
       unsaid,
       "1 result does not say which judgment it rests on, and the judgments differ.",
       "results do not say which judgment they rest on, and the judgments differ.",
+    ),
+    ...counted(
+      against,
+      "1 result does not say which judgment it rests on, and every judgment in these records gives another result.",
+      "results do not say which judgment they rest on, and every judgment in these records gives another result.",
     ),
     ...counted(
       computed,

@@ -6,6 +6,11 @@ import type {
   ViewSource,
 } from "./report-view-panels.js";
 import { claimText, claimsDerived, expandMarksIn } from "./report-marks.js";
+import {
+  caseJudgmentLines,
+  differingJudgmentCounts,
+  differingJudgmentLines,
+} from "./case-other-judgments.js";
 import { markNotMetRow } from "./core-strip.js";
 import { stripMarks } from "./history-marks.js";
 import { caseTextNote } from "./case-text-withheld.js";
@@ -556,6 +561,37 @@ function noConversationNote(): HTMLElement {
   return note;
 }
 
+const claimRowId = (claim: ResultClaim): string =>
+  `claim-row-${encodeURIComponent(claim.id)}`;
+
+/** A link from a count's list to the claim's own row, opening the row it is in (#3585). */
+function claimRowLink(claim: ResultClaim, label: HTMLElement): HTMLElement {
+  const link = el("a", "");
+  link.setAttribute("href", `#${claimRowId(claim)}`);
+  link.append(label);
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    const page = link.getRootNode() as Document | ShadowRoot;
+    for (const row of page.querySelectorAll<HTMLDetailsElement>(
+      "details[data-row]",
+    ))
+      if (
+        row.dataset.row === claim.requirementRef &&
+        row.dataset.contract === claim.contractRef
+      ) {
+        row.open = true;
+        row.dispatchEvent(new Event("toggle"));
+      }
+    const target = page.querySelector<HTMLElement>(
+      `[id="${claimRowId(claim)}"]`,
+    );
+    for (let node = target?.parentElement; node; node = node.parentElement)
+      if (node.tagName === "DETAILS") (node as HTMLDetailsElement).open = true;
+    target?.scrollIntoView?.({ block: "center" });
+  });
+  return link;
+}
+
 function claimItem(
   claim: ResultClaim,
   w: Words,
@@ -564,6 +600,8 @@ function claimItem(
 ): HTMLElement {
   const item = el("li", "");
   item.dataset.claimRef = claim.id;
+  // Where the line under the counts lands (#3585).
+  if (differingJudgmentLines(claim).length > 0) item.id = claimRowId(claim);
   const head = el("span", "");
   const id = tagSource(
     el("code", "cid", claimText(w, claim, "id", claim.id)),
@@ -583,6 +621,8 @@ function claimItem(
   item.append(
     claimBox,
     ...(withheldNote === undefined ? [] : [withheldNote]),
+    // Every other judgment of the rule sealed in its case, beside the result (#3585).
+    ...caseJudgmentLines(claim),
     ...reasonLines(claim, w, reasons),
     ...unusableLine(claim, w),
     ...(receipts === undefined ? [] : receiptLine(claim, w, receipts)),
@@ -864,6 +904,36 @@ const GENERIC_DRAW: Readonly<
     counts.dataset.counts = "";
     // The one line stating the Result comes before the banner (#769).
     d.levels.L0open.append(counts);
+    // Under the counts: the results with a judgment that differs, each line opening them (#3585).
+    differingJudgmentCounts(counted).forEach((count, i) => {
+      const details = levelToggle(
+        1,
+        count.line,
+        () => {
+          const list = el("ul", "claims");
+          for (const claim of count.claims) {
+            const item = el("li", "");
+            item.append(
+              claimRowLink(
+                claim,
+                tagSource(
+                  el("code", "cid", claimText(w, claim, "id", claim.id)),
+                  "producer",
+                ),
+              ),
+              " ",
+              verdictPill(shownVerdict(claim), w, isUnchecked(claim)),
+              ...differingJudgmentLines(claim),
+            );
+            list.append(item);
+          }
+          return list;
+        },
+        { className: "line" },
+      );
+      details.dataset.drill = `other-judgments-${i}`;
+      d.levels.L0.append(details);
+    });
   },
   rows: (d) => {
     const { w, tierOf, reasons, receipts } = d;
@@ -1152,6 +1222,7 @@ function genericViewSource(
   const verdictOf = new Map(
     claims.map((c) => [c.id, shownVerdict(c)] as const),
   );
+  const byId = new Map(claims.map((c) => [c.id, c] as const));
   return {
     requirements: [...requirements.values()],
     claims: claims.map((claim) => ({
@@ -1175,6 +1246,9 @@ function genericViewSource(
             : verdict,
         ),
       );
+      // A differing judgment is said beside the result here too (#3585).
+      const own = byId.get(claim.id);
+      if (own !== undefined) row.append(...differingJudgmentLines(own));
       return row;
     },
   };
