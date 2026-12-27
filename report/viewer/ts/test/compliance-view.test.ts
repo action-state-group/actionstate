@@ -773,9 +773,10 @@ it("opens with one sentence of whole-number session counts, and each obligation 
   const root = await render(bundle);
   const headline = root.querySelector<HTMLElement>('[data-headline="groups"]')!;
   expect(headline).not.toBeNull();
-  // Two sessions in the fixture, each with a not-met test.
+  // Two sessions in the fixture, each with a not-met test, after the title line.
   expect(headline.textContent).toBe(
-    "0 of 2 conversations met every requirement that applied to them. 2 did not meet at least one.",
+    "EU AI Act obligations report · Selection period: not stated" +
+      " — 0 of 2 conversations met every requirement that applied to them. 2 did not meet at least one.",
   );
   expect(headline.textContent).not.toMatch(/%|percent/u);
   const worst = [...root.querySelectorAll<HTMLElement>("[data-worst]")];
@@ -1466,4 +1467,16 @@ it("words a test no session decided by why: the judge, failed verification, or b
   ).toBe(
     "1 could not decide · 2 could not be verified (failed verification or evidence missing)",
   );
+});
+
+it("says what the report is about before the counts, naming no deployer or period the Result does not state (#3749)", async () => {
+  const { bundle } = await sealedComplianceBundle();
+  const root = await render(bundle);
+  const line = root.querySelector<HTMLElement>("[data-title-line]")!;
+  expect(line.textContent).toBe(
+    "EU AI Act obligations report · Selection period: not stated",
+  );
+  // The one paragraph the frame allows before the banner holds it, first.
+  expect(line.parentElement!.firstElementChild).toBe(line);
+  expect(line.parentElement!.dataset.headline).toBe("groups");
 });

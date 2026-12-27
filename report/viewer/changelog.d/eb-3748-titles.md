@@ -1,0 +1,2 @@
+- EU AI Act report: one line before the counts says the report, the deployer where the producer states one, and the selection period or "not stated" (#3749).
+- Report pages: the case-book legend says the sealed records of one conversation (#3748).
