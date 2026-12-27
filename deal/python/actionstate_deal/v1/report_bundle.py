@@ -26,8 +26,8 @@ from cll.checkpoint.core import InclusionProof, verify_inclusion
 from ..check import StageError, _go_quote
 from . import exact, gotime, rawjson
 from .book_links import verify_relied_links
-from .check import (check as _check_record, decode as _decode_record, digest as _record_digest, replaced,
-                    same_agreed_deal, same_referee_members)
+from .check import (PLACEMENT_DEAL_BOOK, check as _check_record, decode as _decode_record, digest as _record_digest,
+                    placement_of, replaced, same_agreed_deal, same_referee_members)
 from ..keys import commit_text
 from ..names import (AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_DISPUTE,
                      AUDIENCE_KEEP)
@@ -293,7 +293,7 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
             raise _bad(f"relied_on {rid} is of deal {_go_quote(b.record.block['deal_id'])}, not the report's")
         # A dispute copy carries deal-book records only (PROFILE §10, rule 2): an
         # adjudicator's case book is not disclosed by a party's yes.
-        if dispute and b.log_id.startswith("case/"):
+        if dispute and (placement_of(b.record) != PLACEMENT_DEAL_BOOK or b.log_id.startswith("case/")):
             raise _bad(f"relied_on {rid} is a case book record, which a dispute copy does not carry")
         side = side_of.get(b.key_id)
         if side is None:

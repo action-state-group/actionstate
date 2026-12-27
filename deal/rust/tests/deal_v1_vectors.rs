@@ -1023,11 +1023,16 @@ fn report_does_not_apply_a_replacement() {
 /// `TestDisputeCopyRefusesACaseBookRecord`).
 #[test]
 fn a_dispute_copy_with_a_case_book_record_is_refused() {
-    let bundle = fs::read(
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../testdata/deal-v1/report-bundle/dispute-case-book.json"),
-    )
-    .expect("the vector");
-    let err = v1::verify_dispute_copy(&bundle, None).expect_err("refused");
-    assert!(err.to_string().contains("is a case book record"), "{err}");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/report-bundle");
+    for name in [
+        "dispute-case-book.json",
+        "dispute-case-record-other-log.json",
+    ] {
+        let bundle = fs::read(dir.join(name)).expect("the vector");
+        let err = v1::verify_dispute_copy(&bundle, None).expect_err("refused");
+        assert!(
+            err.to_string().contains("is a case book record"),
+            "{name}: {err}"
+        );
+    }
 }

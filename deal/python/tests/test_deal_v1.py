@@ -641,8 +641,9 @@ def test_an_opening_text_that_is_not_text_is_refused(monkeypatch):
         report_bundle.verify_words(words, case["audience"], case["deal_id"], case["checkpoint_key"], case["intent"])
 
 
-def test_a_dispute_copy_with_a_case_book_record_is_refused():
+@pytest.mark.parametrize("name", ["dispute-case-book.json", "dispute-case-record-other-log.json"])
+def test_a_dispute_copy_with_a_case_book_record_is_refused(name):
     """A dispute copy carries deal-book records only (Go ``TestDisputeCopyRefusesACaseBookRecord``)."""
-    bundle = (Path(__file__).parents[3] / "testdata/deal-v1/report-bundle/dispute-case-book.json").read_bytes()
+    bundle = (Path(__file__).parents[3] / "testdata/deal-v1/report-bundle" / name).read_bytes()
     with pytest.raises(Exception, match="is a case book record"):
         verify_dispute_copy(bundle)
