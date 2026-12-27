@@ -67,8 +67,6 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 	assert.Equal(t, true, last["tracking_numbers_included"])
 }
 
-// A delivery's number leaves for an auditor only in the buyer's own copy,
-// with the buyer's yes; a page is never drawn from such a copy.
 // The seller's yes does not write it. The buyer's audit copy holds only the
 // buyer's records, so none of the seller's number.
 func TestAnAuditCopyNeverCarriesADeliveryNumber(t *testing.T) {
