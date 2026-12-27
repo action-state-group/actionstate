@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -106,11 +107,75 @@ def test_reset_under_a_demo_dir_keeps_what_else_is_there(monkeypatch, tmp_path):
         reset._check_target(folders.home())
 
 
-def test_the_end_of_a_run_names_what_stays_in_the_home_folder(tmp_path):
-    assert reset.kept_lines(tmp_path) == []
-    (tmp_path / "bin").mkdir()
-    (tmp_path / "bin" / "capsulectl").write_text("")
-    (tmp_path / "lib/capsulectl/plugins/standard-history-module").mkdir(parents=True)
-    said = reset.kept_lines(tmp_path)
-    assert said[0].startswith("Kept outside the demo folder")
-    assert said[1] == f"  rm -rf {tmp_path}/bin/capsulectl {tmp_path}/lib/capsulectl/plugins/standard-history-module"
+def _put(local, *names):
+    for name in names:
+        path = local / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.unlink(missing_ok=True)
+        path.write_text("")
+
+
+@pytest.mark.parametrize("before", [[], ["bin/capsulectl"], list(folders.KEPT)], ids=["all-ours", "some-before", "all-before"])
+def test_the_end_of_a_run_offers_to_remove_only_what_the_demo_put_there(tmp_path, before):
+    local, demo = tmp_path / "local", tmp_path / "demo"
+    _put(local, *before)
+    was = folders.outside(local)
+    _put(local, *(n for n in folders.KEPT if n not in before))
+    folders.note(demo, was, local)
+    said = reset.kept_lines(local, demo)
+    assert said[0].startswith("Still on this computer, outside the demo folder")
+    ours = [str(local / n) for n in folders.KEPT if n not in before]
+    removal = [line for line in said if line.startswith("  rm -rf ")]
+    assert removal == (["  rm -rf " + " ".join(ours)] if ours else [])
+    assert [line for line in said if "was here before this run" in line] == (
+        ["  was here before this run: " + ", ".join(str(local / n) for n in before)] if before else [])
+
+
+def test_the_end_of_a_run_says_nothing_with_nothing_outside_or_no_record(tmp_path):
+    local, demo = tmp_path / "local", tmp_path / "demo"
+    folders.note(demo, {}, local)
+    assert reset.kept_lines(local, demo) == []
+    _put(local, "bin/capsulectl")
+    assert reset.kept_lines(local, tmp_path / "other") == []
+
+
+def test_only_this_folders_own_copies_are_offered(tmp_path):
+    local, one, two = tmp_path / "local", tmp_path / "one", tmp_path / "two"
+    name = "bin/capsulectl"
+    was = folders.outside(local)
+    _put(local, name)
+    folders.note(one, was, local)
+    folders.note(two, folders.outside(local), local)  # another folder, or a set-up after an interrupted one
+    assert folders.noted(two) == {}
+    was = folders.outside(local)
+    os.utime(local / name, ns=(1, 1))  # folder one's next set-up writes it again
+    folders.note(one, was, local)
+    assert name in folders.noted(one)
+    (local / name).rename(tmp_path / "old")  # removed, then another folder puts its own there
+    _put(local, name)
+    assert not any(line.startswith("  rm -rf ") for line in reset.kept_lines(local, one))
+
+
+def test_the_set_up_script_notes_what_it_installs(tmp_path):
+    env = {**os.environ, "HOME": str(tmp_path / "home")}
+    run = lambda *args: subprocess.run([sys.executable, str(ARD / "folders.py"), *args], env=env, check=True,
+                                       capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
+    before = run("outside")
+    _put(tmp_path / "home" / ".local", "bin/capsulectl")
+    run("note", str(tmp_path / "demo"), before)
+    assert list(folders.noted(tmp_path / "demo")) == ["bin/capsulectl"]
+    script = (ARD / "setup.sh").read_text()
+    assert '"$kept" outside' in script and '"$kept" note "$DEMO"' in script
+
+
+def test_a_folder_of_views_unpacked_over_is_no_longer_this_folders(tmp_path):
+    local, one = tmp_path / "local", tmp_path / "one"
+    name = "lib/capsulectl/plugins/standard-history-module"
+    was = folders.outside(local)
+    _put(local, f"{name}/assets/view.js")
+    os.utime(local / name / "assets" / "view.js", ns=(1, 1))
+    folders.note(one, was, local)
+    assert any(line.startswith("  rm -rf ") for line in reset.kept_lines(local, one))
+    (local / name / "assets" / "view.js").write_text("")  # another set-up unpacks the same release over it
+    os.utime(local / name / "assets" / "view.js", ns=(1, 1))  # with the release's fixed write time
+    assert not any(line.startswith("  rm -rf ") for line in reset.kept_lines(local, one))

@@ -4,8 +4,11 @@
 capsulectl and its plugins are the exception: capsulectl loads plugins from the person's own ``~/.local`` only."""
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import shlex
+import sys
 from pathlib import Path
 
 DEMO_DIR_DEFAULT = "~/ard-demo"  # setup.sh's DEMO
@@ -61,3 +64,56 @@ def shown(command: str) -> str:
         return command
     folder = shlex.quote(_moved())
     return command.replace("$HOME/ard-demo", folder).replace(DEMO_DIR_DEFAULT, folder)
+
+
+#: What setup.sh puts outside the demo folder (install_release), under the person's ``~/.local``.
+KEPT = ("bin/capsulectl", "lib/capsulectl/plugins/capsulectl-book", "lib/capsulectl/plugins/capsulectl-deal",
+        "lib/capsulectl/plugins/capsulectl-deal.d", "lib/capsulectl/plugins/standard-history-module")
+#: In the demo folder: what of :data:`KEPT` this folder's set-up put there, each as it left it.
+KEPT_RECORD = "kept-ours.json"
+
+
+def _copy(path: Path) -> str:
+    """What tells this copy from a later one: each file's number and change time, which unpacking a release over it cannot
+    keep (its write times are fixed by the release)."""
+    stat = os.lstat(path)
+    if not (path.is_dir() and not path.is_symlink()):
+        return f"{stat.st_ino}:{stat.st_ctime_ns}"
+    each = [f"{p.relative_to(path).as_posix()}:{_copy(p)}" for p in sorted(path.iterdir())]
+    return hashlib.sha256("\n".join([str(stat.st_ino), *each]).encode()).hexdigest()
+
+
+def outside(local: Path | None = None) -> dict[str, str]:
+    """Each of :data:`KEPT` that is there, with its :func:`_copy`."""
+    local = local or Path.home() / ".local"
+    found = {}
+    for name in KEPT:
+        try:
+            found[name] = _copy(local / name)
+        except OSError:
+            continue
+    return found
+
+
+def noted(demo: Path) -> dict[str, str] | None:
+    try:
+        record = json.loads((Path(demo) / KEPT_RECORD).read_text())
+    except (OSError, ValueError):
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def note(demo: Path, before: dict[str, str], local: Path | None = None) -> None:
+    """After an install: this folder's are what appeared during it, and what it had noted and the install rewrote. What was
+    there already, from an interrupted set-up, another demo folder or the person, is not."""
+    was = noted(demo) or {}
+    ours = {name: now for name, now in outside(local).items() if name not in before or was.get(name) == before[name]}
+    Path(demo).mkdir(parents=True, exist_ok=True)
+    (Path(demo) / KEPT_RECORD).write_text(json.dumps(ours))
+
+
+if __name__ == "__main__":  # setup.sh: ``folders.py outside``, then ``folders.py note <demo> <that output>``
+    if sys.argv[1:] == ["outside"]:
+        print(json.dumps(outside()))
+    else:
+        note(Path(sys.argv[2]), json.loads(sys.argv[3]))

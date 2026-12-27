@@ -612,19 +612,22 @@ def follow_main(say=print, demo: Path | None = None) -> int:
     return 0
 
 
-#: What setup.sh puts outside the demo folder (setup.sh, install_release), under the person's ~/.local.
-KEPT = ("bin/capsulectl", "lib/capsulectl/plugins/capsulectl-book", "lib/capsulectl/plugins/capsulectl-deal",
-        "lib/capsulectl/plugins/capsulectl-deal.d", "lib/capsulectl/plugins/standard-history-module")
-
-
-def kept_lines(local: Path | None = None) -> list[str]:
-    """What the end of a run says is left in the home folder and how to remove it; nothing when none of it is there."""
+def kept_lines(local: Path | None = None, demo: Path | None = None) -> list[str]:
+    """What the end of a run says is still outside the demo folder (Sherlock2's words, Buzz 84a9d8f1): the removal command
+    holds only what this demo folder's set-up put there (:func:`folders.note`). Nothing when nothing of
+    it is there, or no set-up in this folder recorded it."""
     local = local or Path.home() / ".local"
-    present = [shlex.quote(str(local / name)) for name in KEPT if (local / name).exists()]
-    if not present:
+    put = folders.noted(demo or demo_dir())
+    present = folders.outside(local)
+    if put is None or not present:
         return []
-    return ["Kept outside the demo folder: capsulectl and its plugins, which capsulectl loads only from your own "
-            "folder. To remove them:", "  rm -rf " + " ".join(present)]
+    lines = ["Still on this computer, outside the demo folder: capsulectl and its plugins. capsulectl loads plugins only "
+             "from your home folder, so the demo could not keep them inside its own."]
+    if ours := [shlex.quote(str(local / name)) for name in present if put.get(name) == present[name]]:
+        lines += ["If nothing else here uses capsulectl, remove them with:", "  rm -rf " + " ".join(ours)]
+    if old := [str(local / name) for name in present if put.get(name) != present[name]]:
+        lines.append("  was here before this run: " + ", ".join(old))
+    return lines
 
 
 def main(argv: list[str] | None = None) -> int:
