@@ -16,7 +16,7 @@ export type TrustGlyphState =
 /** What the glyph says in words, for the accessible name and the visible word beside it. */
 export const TRUST_GLYPH_WORDS: Readonly<Record<TrustGlyphState, string>> = {
   sealed: "Sealed",
-  checked: "Checks passed",
+  checked: "Checks run here passed. Some things were not checked.",
   incomplete: "Incomplete",
   conflicting: "Conflicting",
 };

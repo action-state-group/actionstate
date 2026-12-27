@@ -96,7 +96,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -1272,7 +1272,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -1283,7 +1283,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -2341,7 +2341,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2558,7 +2558,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -3553,7 +3553,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -3564,7 +3564,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -4578,7 +4578,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4795,7 +4795,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -5790,7 +5790,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -5801,7 +5801,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -6815,7 +6815,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7051,7 +7051,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -7125,7 +7125,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches yours"
+    "text": "Not checked here: whether the seller's half matches yours"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -7172,7 +7172,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches yours"
+    "text": "Not checked here: whether the seller's half matches yours"
    },
    {
     "at": ".cv-muted",
@@ -7727,7 +7727,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -8343,7 +8343,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8471,7 +8471,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8545,7 +8545,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -8596,7 +8596,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -9038,14 +9038,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -9657,7 +9657,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9789,7 +9789,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -9863,7 +9863,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -9914,7 +9914,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -10356,14 +10356,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -10975,7 +10975,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11119,7 +11119,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11193,7 +11193,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -11244,7 +11244,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-muted",
@@ -11918,7 +11918,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -11929,7 +11929,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -12816,7 +12816,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12964,7 +12964,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13038,7 +13038,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the seller's"
+    "text": "Not checked here: whether the other side's half matches the seller's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -13089,7 +13089,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the seller's"
+    "text": "Not checked here: whether the other side's half matches the seller's"
    },
    {
     "at": ".cv-muted",
@@ -13763,7 +13763,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -13774,7 +13774,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -14661,7 +14661,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14809,7 +14809,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -14883,7 +14883,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the seller's"
+    "text": "Not checked here: whether the other side's half matches the seller's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -14934,7 +14934,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the seller's"
+    "text": "Not checked here: whether the other side's half matches the seller's"
    },
    {
     "at": ".cv-muted",
@@ -15608,7 +15608,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -15619,7 +15619,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -16506,7 +16506,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16665,7 +16665,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -17411,14 +17411,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -18130,7 +18130,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18339,7 +18339,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -18983,14 +18983,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -19690,7 +19690,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19899,7 +19899,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -20543,14 +20543,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -21250,7 +21250,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21494,7 +21494,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -22248,14 +22248,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -22967,7 +22967,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23176,7 +23176,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -23820,14 +23820,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -24527,7 +24527,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24736,7 +24736,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -25380,14 +25380,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -26087,7 +26087,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26319,7 +26319,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -27065,14 +27065,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -27784,7 +27784,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27993,7 +27993,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -28637,14 +28637,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -29344,7 +29344,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29553,7 +29553,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -30197,14 +30197,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -30904,7 +30904,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31128,7 +31128,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -31936,14 +31936,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -32718,7 +32718,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32927,7 +32927,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -33629,14 +33629,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -34395,7 +34395,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34604,7 +34604,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -35306,14 +35306,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -36072,7 +36072,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36328,7 +36328,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -37202,7 +37202,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -37213,7 +37213,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -38110,7 +38110,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38331,7 +38331,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -39134,7 +39134,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -39145,7 +39145,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -40022,7 +40022,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40243,7 +40243,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -41046,7 +41046,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -41057,7 +41057,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -41934,7 +41934,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42154,7 +42154,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42228,7 +42228,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -42279,7 +42279,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -42801,7 +42801,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -43413,7 +43413,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43560,7 +43560,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -43634,7 +43634,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -43685,7 +43685,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -44207,7 +44207,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -44819,7 +44819,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44966,7 +44966,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45040,7 +45040,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -45091,7 +45091,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -45613,7 +45613,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -46225,7 +46225,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46372,7 +46372,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -46446,7 +46446,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -46497,7 +46497,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -47066,7 +47066,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -47721,7 +47721,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47864,7 +47864,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -47938,7 +47938,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -47989,7 +47989,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -48558,7 +48558,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -49213,7 +49213,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49356,7 +49356,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -49430,7 +49430,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -49481,7 +49481,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "text": "Not checked here: whether the seller's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -50050,7 +50050,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -50705,7 +50705,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50884,7 +50884,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -51758,7 +51758,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -51769,7 +51769,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -52654,7 +52654,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52875,7 +52875,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -53678,7 +53678,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -53689,7 +53689,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -54554,7 +54554,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54775,7 +54775,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -55578,7 +55578,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -55589,7 +55589,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -56454,7 +56454,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56710,7 +56710,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -57584,7 +57584,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -57595,7 +57595,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -58480,7 +58480,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58701,7 +58701,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -59504,7 +59504,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -59515,7 +59515,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -60380,7 +60380,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60601,7 +60601,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -61404,7 +61404,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -61415,7 +61415,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -62280,7 +62280,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62536,7 +62536,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -63410,7 +63410,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -63421,7 +63421,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -64306,7 +64306,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64527,7 +64527,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -65330,7 +65330,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -65341,7 +65341,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -66206,7 +66206,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66427,7 +66427,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -67230,7 +67230,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -67241,7 +67241,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -68106,7 +68106,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68334,7 +68334,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -69308,14 +69308,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -70188,7 +70188,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70389,7 +70389,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -71249,14 +71249,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -72109,7 +72109,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72310,7 +72310,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -73170,14 +73170,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -74030,7 +74030,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74258,7 +74258,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -75232,14 +75232,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -76112,7 +76112,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -76313,7 +76313,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -77173,14 +77173,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -78033,7 +78033,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78234,7 +78234,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -79094,14 +79094,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -79954,7 +79954,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80214,7 +80214,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -81092,7 +81092,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -81103,7 +81103,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -81992,7 +81992,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82213,7 +82213,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -83016,7 +83016,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -83027,7 +83027,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -83896,7 +83896,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84117,7 +84117,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -84920,7 +84920,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -84931,7 +84931,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -85800,7 +85800,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86052,7 +86052,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -86126,7 +86126,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -86173,7 +86173,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-muted",
@@ -86766,14 +86766,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -87499,7 +87499,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87690,7 +87690,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87764,7 +87764,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -87811,7 +87811,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -88404,14 +88404,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -89137,7 +89137,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89328,7 +89328,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89402,7 +89402,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -89449,7 +89449,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -90042,14 +90042,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -90775,7 +90775,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90958,7 +90958,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -91032,7 +91032,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -91079,7 +91079,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-muted",
@@ -91664,14 +91664,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -92397,7 +92397,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92580,7 +92580,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92654,7 +92654,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -92701,7 +92701,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -93286,14 +93286,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -94019,7 +94019,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94202,7 +94202,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94276,7 +94276,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -94323,7 +94323,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -94908,14 +94908,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -95641,7 +95641,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95831,7 +95831,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -95905,7 +95905,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -95952,7 +95952,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-muted",
@@ -96645,14 +96645,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -97417,7 +97417,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97611,7 +97611,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97685,7 +97685,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -97732,7 +97732,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -98425,14 +98425,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -99197,7 +99197,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99391,7 +99391,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99465,7 +99465,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -99512,7 +99512,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -100205,14 +100205,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -100977,7 +100977,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101187,7 +101187,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101261,7 +101261,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -101308,7 +101308,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the holder's"
+    "text": "Not checked here: whether the other side's half matches the holder's"
    },
    {
     "at": ".cv-muted",
@@ -102221,7 +102221,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -102232,7 +102232,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -103213,7 +103213,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103419,7 +103419,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103493,7 +103493,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -103540,7 +103540,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -104453,7 +104453,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -104464,7 +104464,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -105445,7 +105445,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105651,7 +105651,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures not checked here"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105725,7 +105725,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-rcpt-sub",
@@ -105772,7 +105772,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The other side's half matches the buyer's"
+    "text": "Not checked here: whether the other side's half matches the buyer's"
    },
    {
     "at": ".cv-muted",
@@ -106685,7 +106685,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds an agreement that names both sides. Whether both signed it was not checked here. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -106696,7 +106696,7 @@
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -107677,7 +107677,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107848,7 +107848,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -108645,14 +108645,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-page=verification",
@@ -109372,7 +109372,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109585,7 +109585,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -110276,14 +110276,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -110991,7 +110991,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111204,7 +111204,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Both sides signed the agreement"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -111895,14 +111895,14 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. This copy holds the agreement both sides signed. It does not hold the other side's own records. It does not cover whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
   [
    {
     "at": ".cv-drilldown data-cv=drilldown",
-    "text": "Technical details"
+    "text": "Technical details: how to check these records yourself"
    },
    {
     "at": "data-times=withheld",
@@ -112610,7 +112610,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 0bccc36d… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 847a5cbc… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

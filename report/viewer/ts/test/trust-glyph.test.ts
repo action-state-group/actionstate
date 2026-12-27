@@ -69,7 +69,9 @@ describe("the drawn glyph", () => {
   });
   it("Checks passed draws the open ball, under its own name", () => {
     const svg = trustBall(document, "checked");
-    expect(svg.getAttribute("aria-label")).toBe("Checks passed");
+    expect(svg.getAttribute("aria-label")).toBe(
+      "Checks run here passed. Some things were not checked.",
+    );
     expect(svg.innerHTML).toBe(trustBall(document, "incomplete").innerHTML);
   });
   it("names its state in words for assistive technology", () => {

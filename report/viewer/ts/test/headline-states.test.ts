@@ -64,7 +64,7 @@ describe("the headline state", () => {
       "page",
     );
     expect(el.querySelector("[data-trust-word]")?.textContent).toBe(
-      "Checks passed",
+      "Checks run here passed. Some things were not checked.",
     );
     expect(el.querySelector(".cv-pill")?.textContent).toBe(CHECKS_PASSED_LIMIT);
     expect(el.querySelector('[data-trust-glyph="sealed"]')).toBeNull();

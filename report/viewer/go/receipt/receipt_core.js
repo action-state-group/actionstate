@@ -7854,7 +7854,7 @@
     // The verifier's pass is its report, not a check this page ran (§3, #581): "reported, not checked here".
     var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
     var out = [];
-    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.counterparty_half_page === "checkpoint_not_checked" && this.halfState(model) === "not_checked" ? w("deal.row.counterparty_half.checkpoint_not_checked") : model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
+    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.counterparty_half_page === "checkpoint_not_checked" && this.halfState(model) === "not_checked" ? w("deal.row.counterparty_half.checkpoint_not_checked") : model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half." + (this.halfState(model) === "not_checked" ? "unchecked.named" : "named"), { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half" + (this.halfState(model) === "not_checked" ? ".unchecked" : "")), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
     // A shop that signed nothing (the record says it keeps no signed records): the row is "Signed by your agent only" (Sherlock a6a31c3c).
     // It is checked only when this page's own check of the agent's signatures passed, "not checked here" when it did not run, and
     // the row below stays "Both sides signed" and failed where the half or the signatures failed. It has no badge: it is never counted
@@ -8077,7 +8077,7 @@
         d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, isFact ? [] : [w("deal.mark." + state)]),
         // The label and its chevron are one line of text: the label wraps only between words, never inside one, at any width (#689).
         d.el("span", { class: "cv-rcpt-circle__name" }, [
-          d.el("span", { class: "cv-rcpt-circle__label" }, [w("deal.badge." + c.badge)]),
+          d.el("span", { class: "cv-rcpt-circle__label" }, [w(badgeKey(c))]),
         ]),
         // Under the label, where a check's circle says its state: the fact line's own words, read by a screen reader too.
         isFact ? self.factWord(c, "cv-rcpt-sr") : srWord(c.checkedWithheld ? "deal.trust.state.witness_withheld" : self.stateKey(c, state)),
@@ -8602,8 +8602,19 @@
     if (model.shop_unsigned && own(WORDS, key + ".unsigned")) key += ".unsigned";
     return key;
   };
+  // A badge names what its check found: "Both sides signed" never stands on a check this page did not run (#3754).
+  function badgeKey(c) {
+    if (c.badge !== "signed") return "deal.badge." + c.badge;
+    return "deal.badge.signed" + (c.state === "passed" ? ".passed" : c.state === "not_checked" ? ".not_checked" : "");
+  }
   P.closing = function (model, list, verdict) {
     var key = this.closingKey(model, list, verdict);
+    // Where this page checked the other side's signed agreement, the footer says the copy holds it, and does not say it
+    // cannot tell whether the other side signed (#3754, Sherlock's words).
+    var half = this.halfState(model);
+    if (half === "passed" && own(WORDS, key + ".both")) key += ".both";
+    // A copy that holds an agreement whose signatures were not checked says so (#3754).
+    else if (half === "not_checked" && model.agreement && own(WORDS, key + ".unchecked_sides")) key += ".unchecked_sides";
     // The caveat on the seller's name and site, moved here from the seller block (#814 item 2), unchanged.
     var caveat = this.namedSeller(model) ? this.d.el("span", { "data-party-note": "" }, [" ", w("deal.party.card.note")]) : null;
     return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model), caveat].filter(function (n) { return n; }));
@@ -8681,7 +8692,7 @@
       d.el("div", { "data-level": "L0" }, l0),
       d.el("div", { "data-level": "L1" }, []),
       // The level slot itself is the proofs block: its disclosure stays its direct child.
-      d.el("div", blockAttrs("proofs", { "data-level": "L2" }), [dr.kit.drilldown(w("layer.technical"), technical, open)]),
+      d.el("div", blockAttrs("proofs", { "data-level": "L2" }), [dr.kit.drilldown(w("deal.depth.l2.signpost"), technical, open)]),
     ];
   }
 
