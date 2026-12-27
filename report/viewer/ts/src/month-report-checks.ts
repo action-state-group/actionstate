@@ -44,8 +44,8 @@ const decided = (v: string | undefined) => v === "met" || v === "not_met";
 /** The four cells, in the order they are drawn: what the judge said, and whether the person agreed. */
 const CELLS = [
   ["both-met", "met", "met"],
-  ["too-strict", "not_met", "met"],
-  ["too-lenient", "met", "not_met"],
+  ["stricter", "not_met", "met"],
+  ["more-lenient", "met", "not_met"],
   ["both-not-met", "not_met", "not_met"],
 ] as const;
 

@@ -58,7 +58,7 @@ describe("the blind checks", () => {
     root.querySelectorAll<HTMLButtonElement>("li button")[1]!.click();
     expect(root.querySelector("h3")!.textContent).toBe("Met rule");
     expect(text(root, ".cv-month-opinion")).toEqual([
-      "Judge: Met · Blind: Met · r1",
+      "Judge: Met · Blind grader: Met · r1",
     ]);
   });
 
