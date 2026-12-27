@@ -252,12 +252,7 @@ export function renderMonthCalendar(
                 : "month-calendar.no-check.rule",
             ),
           )
-        : make(
-            doc,
-            "ul",
-            "",
-            ...cases.map((c) => caseItem(c, group)),
-          ),
+        : make(doc, "ul", "", ...cases.map((c) => caseItem(c, group))),
     );
   }
 
