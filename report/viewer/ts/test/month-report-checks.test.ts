@@ -122,7 +122,7 @@ describe("the blind checks", () => {
     const said = (state?: string) =>
       renderBlindChecks(doc(), [], [entry], 0, state).querySelector("p")!
         .textContent;
-    expect(said()).toBe(monthWord("blind.none"));
+    expect(said()).toBe(monthWord("blind.not-stated"));
     expect(said("none")).toBe(monthWord("blind.none"));
     expect(said("rated_awaiting_summary")).toBe(monthWord("blind.not-counted"));
   });
@@ -136,11 +136,13 @@ describe("the blind checks", () => {
         person: "met",
         uncompared: "unverified",
       },
+      { claimId: "c", judge: "unsupported", uncompared: "withheld" },
+      { claimId: "d", judge: "failed", uncompared: "unreadable" },
     ];
     const said = text(renderBlindChecks(doc(), list, [entry]), "p");
     expect(said).toContain(monthWord("blind.stated"));
     expect(said).toContain(
-      "1 blind check is not compared: the judge's result is unverified",
+      "3 blind checks are not compared: the judge's result is unverified",
     );
     expect(said.join(" ")).not.toContain("gave no met or not-met");
   });
@@ -166,7 +168,7 @@ describe("the blind checks", () => {
   });
 
   it("says there is none where the report seals none", () => {
-    const root = renderBlindChecks(doc(), [], [entry]);
+    const root = renderBlindChecks(doc(), [], [entry], 0, "none");
     expect(root.querySelector("p")!.textContent).toBe(monthWord("blind.none"));
     expect(root.querySelector(".cv-month-matrix")).toBeNull();
   });

@@ -82,8 +82,12 @@ function notComparedLines(pairs: readonly BlindPair[]): readonly string[] {
     n === 1 ? monthWord(`${key}.one`) : monthWord(key, { n: String(n) });
 
   // A result that did not verify is not the judge giving no answer.
-  const unverified = left.filter((p) => p.uncompared === "unverified");
-  const rest = left.filter((p) => p.uncompared !== "unverified");
+  // Whatever else holds it from comparison: a rating this copy cannot read
+  // says nothing about the judge.
+  const failed = (p: BlindPair) =>
+    p.judge === "failed" || p.judge === "unsupported";
+  const unverified = left.filter(failed);
+  const rest = left.filter((p) => !failed(p));
   const judgeNone = rest.filter((p) => !decided(p.judge));
   const n = judgeNone.length;
   const undecided = judgeNone.filter((p) => p.judge === "not_evaluable").length;
@@ -278,13 +282,16 @@ export function renderBlindChecks(
     make(doc, "h2", "", monthWord("blind.title")),
   );
   if (pairs.length === 0 && refused === 0) {
-    // "None sealed" only where the report establishes it: a week rated and
-    // awaiting its summary has sealed ratings and no pairs yet (#1004).
-    const none =
-      state === undefined || state === "none" || state === "sampled_none_rated";
-    root.append(
-      make(doc, "p", "", monthWord(none ? "blind.none" : "blind.not-counted")),
-    );
+    // "None sealed" only where the report says so: no statement is not one,
+    // and a week rated and awaiting its summary has sealed ratings and no
+    // pairs yet (#1004).
+    const key =
+      state === undefined
+        ? "blind.not-stated"
+        : state === "none" || state === "sampled_none_rated"
+          ? "blind.none"
+          : "blind.not-counted";
+    root.append(make(doc, "p", "", monthWord(key)));
     return root;
   }
   const matrix = matrixOf(pairs);

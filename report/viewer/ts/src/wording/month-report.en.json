@@ -70,6 +70,7 @@
     "month-calendar.sun": "Sun",
     "blind.title": "Blind checks",
     "blind.none": "No blind check is sealed in this report.",
+    "blind.not-stated": "not stated",
     "blind.not-counted": "not counted yet",
     "blind.stated": "On a case set, which report each judged claim rests on is the producer's statement: the report sits inside a case bundle this page does not open.",
     "blind.both-met": "Both met",
