@@ -119,11 +119,12 @@ func digitWords(v string) string {
 // refused (nothing written, nothing on record).
 func TestDealShareTransformsAreWithheldOrRefused(t *testing.T) {
 	planted := map[string]string{"address": homeAddress, "code": verifyCode, "card": cardNumber}
+	// One profile for every subtest; each opens a deal of its own, and each shared copy is of that deal alone.
+	dealFixture(t)
 	for name, transform := range dealTransforms {
 		for what, value := range planted {
 			t.Run(name+"/"+what, func(t *testing.T) {
 				raceSampleKey(t, name+"/"+what)
-				dealFixture(t)
 				open := map[string]any{
 					"type": "purchase", "channel": "web",
 					"intent": map[string]any{
