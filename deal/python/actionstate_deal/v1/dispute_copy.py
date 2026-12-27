@@ -152,7 +152,7 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
         named.add(m["digest"])
     for digest in sorted(carried - named):
         raise bad(f"the copy carries the record {digest}, which the yes does not name")
-    why = (_disclosures(doc, named, r["deal_id"]) or _payloads(exts.get(_PAYLOADS), named)
+    why = (_disclosures(doc, named, r["deal_id"]) or _capsules(doc, r["deal_id"]) or _payloads(exts.get(_PAYLOADS), named)
            or _readiness(r["readiness"], yes, first.digest))
     if why:
         raise bad(why)
@@ -180,6 +180,27 @@ def _shape(doc: dict) -> str | None:
     schema = _go_patterns(json.loads((_DATA / "x-deal-v1-dispute-copy.schema.json").read_bytes()))
     for err in Draft202012Validator(schema).iter_errors(doc):
         return f"its shape: /{'/'.join(map(str, err.absolute_path))}: {err.message[:200]}"
+    return None
+
+
+def _capsules(doc: dict, deal_id: str) -> str | None:
+    """Each Capsule in records is its pair's, which the pair's verification
+    reads, and the yes's header is of no other deal: the journal writes no
+    subject_ref."""
+    from .names import PROFILE
+
+    book = doc["extensions"][PROFILE]["book"]
+    pairs = [book.get("agreement"), book.get("offer"), *book.get("relied_on", {}).values()]
+    capsules = {p["record"]["capsule_id"]: p["record"] for p in pairs if p}
+    for capsule in doc["records"]:
+        # The bundle's Capsule is the pair's, with or without the two members
+        # the pair's signature adds.
+        pair = capsules.get(capsule["capsule_id"])
+        unsigned = {k: v for k, v in (pair or {}).items() if k not in ("signature", "key_id")}
+        if pair is None or capsule not in (pair, unsigned):
+            return f"the Capsule {capsule['capsule_id']} is not the one its record is carried with"
+    if book.get("disclosure", {}).get("header", {}).get("subject_ref", deal_id) != deal_id:
+        return "the yes is filed under another deal"
     return None
 
 
