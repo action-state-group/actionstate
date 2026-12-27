@@ -81,6 +81,9 @@ func (s *Store) Offer(ctx context.Context, body xdealv1.ProposeBody, request str
 		// A run that stopped: its record is fixed, whatever the clock says now.
 		dealID, payload, digest, resumed = op.dealID, op.payload, op.recordDigest, true
 	} else {
+		if err = checkDeliveryRows(body.TermsRows.Rows); err != nil {
+			return Sent{}, err
+		}
 		if dealID, err = s.newDealID(); err != nil {
 			return Sent{}, err
 		}
