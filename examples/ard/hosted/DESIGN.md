@@ -544,8 +544,21 @@ unsigned-ask limit is a disclosure-policy count, not a cost bound.
     uncharged, at any concurrency and across restarts.
   - A block belongs to its day and is dropped at midnight. An instance that stops forfeits what it holds; 24 hourly cold
     probes forfeit at most 192 MiB.
-  - Once the day is spent, the instance makes no more bucket calls until the next day.
+  - Once the day is spent, the allowance makes no more bucket calls until the next day.
 - **The trade-off:** a flood that spends the day's allowance also refuses real auditors until 00:00 UTC.
+- **The switch-off:** at about 100,000 requests in a UTC day the service asks Cloud Run to turn it off, until it is off, and then stays
+  off until a person turns it on. Cloud Run bills every request that reaches the container, so refusing them there would not stop the bill.
+  - Every request counts: refused ones, unknown paths and `/health` too. Each
+    instance writes its own count to `cases/requests/<day>/<revision>.json` when 1,000 requests are not yet in it, with one
+    generation-matched write. A failed write is tried again after 30 s.
+  - The day is over when the sum of the stored counts or the instance's own count reaches the limit, so a bucket that is down does not
+    hide a flood. The front then answers 503 (`/problems/daily-requests`), forwards nothing (`/health` stays 200), and sets its own service to
+    manual scaling 0 through the Cloud Run API. It repeats that at most every 30 s while requests still arrive.
+  - It is a brake on the bill (100,000 requests are an estimated 0.04 USD), not an exact quota. An instance that stops loses the
+    requests it had not written: about 1,000 at most while its writes keep up, more when they are slow or fail.
+  - Turning it on makes a new revision, which counts from zero. `ARD_HOSTED_DAY_REQUESTS` may lower the limit, for a
+    rehearsal or a check of the switch.
+  - The trade-off: anyone who sends that many requests turns the endpoint off.
 
 **Cost, USD a month** (section 6's rates; internet egress 0.12 per GiB, Google's Premium-tier table, 0 to 1 TiB, with
 1 GiB free in North America):
@@ -554,13 +567,16 @@ unsigned-ask limit is a disclosure-policy count, not a cost bound.
   at most 128 a day, about 0.02 USD.
 - **Bounded by the settings, not by the limits:** one instance busy all month (1 vCPU, 1 GiB) is about 69 USD. This is an
   estimate: Cloud Run can briefly run more instances than its maximum.
+- **Bounded by the switch-off, while it works:** request fees, an estimated 0.04 USD a day or 1.24 a month (0.40 per million). A
+  flood that stays under the limit every day, with one instance busy and the allowance used up, is about 76 USD a month
+  before logging: an estimate, not a bound.
 - **Not bounded by anything the service does:**
-  - Every request, refused or not, reaches the container and is billed at 0.40 per million. A sustained 100 requests a
-    second is about 104 USD a month.
+  - If the switch-off fails, every request is billed again, refused or not: a sustained 100 requests a second is about
+    104 USD a month in fees, on top of the instance.
   - Its request log line goes to Cloud Logging, and the bytes of a refusal are egress too.
   - Bucket reads after restarts and retries on conflicts also vary with traffic.
   - No Cloud Run setting caps spending. The 20 USD budget alert is a notice, and the kill switch (`--scaling=0`) is the
-    response.
+    response to what the switch-off does not catch.
 - **Expected:** a few hundred fetches a month, inside the free tier.
 
 **Checks.** The deploy, and the hourly probe in `hosted-skew.yml`, run `cases.py check`: one

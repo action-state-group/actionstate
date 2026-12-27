@@ -332,6 +332,391 @@ def test_serve_not_answering_is_502(tmp_path):
     assert call(cases.CasesFront("127.0.0.1:1", a), "POST", cases.REQUEST, b"{}")[0] == 502
 
 
+# ---- the day's request count and the switch-off ----
+
+class Switch:
+    """Stands in for the Cloud Run API call."""
+
+    def __init__(self, said="accepted (HTTP 200)", hold=None):
+        self.calls, self.said, self.hold = 0, said, hold
+
+    def __call__(self):
+        self.calls += 1
+        if self.hold is not None:
+            self.hold.wait(10)
+        if isinstance(self.said, Exception):
+            raise self.said
+        return self.said
+
+
+def counter(store, limit=100, batch=10, clock=None, mono=None, revision="cases-1", switch=None):
+    return cases.DayRequests(store, limit, batch, revision, switch or Switch(), clock or Clock(), lambda s: None,
+                             mono or Clock(0.0))
+
+
+def add(c, n):
+    async def run():
+        for _ in range(n):
+            await c.add()
+    asyncio.run(run())
+
+
+def stored(store, c, day=None):
+    got = state.LocalStore.get(store, c.name(day or cases.utc_day(c.clock())))
+    return sum(json.loads(got[0])["instances"].values()) if got else 0
+
+
+def test_every_request_counts_refused_ones_too(tmp_path, upstream):
+    app = front(tmp_path, upstream, per_client=1)
+    app.requests = counter(app.allowance.store)
+    assert [call(app, m, p, peer="1.1.1.1")[0] for m, p in
+            (("GET", "/health"), ("GET", "/nothing"), ("GET", cases.MANIFEST), ("GET", cases.MANIFEST))] == [200, 404, 200, 429]
+    assert app.requests.own == 4
+
+
+def test_the_count_is_written_once_per_batch(tmp_path):
+    store = CountingStore(tmp_path)
+    c = counter(store)
+    add(c, 9)
+    assert store.calls == 0
+    add(c, 1)
+    assert store.calls == 2 and stored(store, c) == 10  # one read, one write
+    add(c, 25)
+    assert store.calls == 6 and stored(store, c) == 30 and c.own == 35
+
+
+def test_the_switch_is_made_at_the_limit_and_not_before(tmp_path):
+    c = counter(state.LocalStore(tmp_path), limit=95)
+    add(c, 94)
+    assert c.switch.calls == 0 and not c.over
+    add(c, 1)
+    assert c.switch.calls == 1 and c.over
+
+
+def test_the_total_holds_across_a_restart_less_what_was_not_written(tmp_path):
+    store = state.LocalStore(tmp_path)
+    add(counter(store), 58)
+    c = counter(store)
+    add(c, 49)
+    assert stored(store, c) == 90 and not c.over
+    add(c, 1)
+    assert stored(store, c) == 100 and c.own == 50 and c.switch.calls == 1
+
+
+def test_two_instances_share_one_total(tmp_path):
+    store = state.LocalStore(tmp_path)
+    a, b = counter(store), counter(store)
+    for _ in range(4):
+        add(a, 10)
+        add(b, 10)
+    add(a, 10)
+    assert not a.over
+    add(b, 10)
+    assert b.over and b.switch.calls == 1 and b.own == 50
+
+
+def test_a_conflicting_or_throttled_write_counts_once(tmp_path):
+    store = CountingStore(tmp_path)
+    store.fail_puts = [state.Conflict("x"), state.Throttled("x")]
+    c = counter(store)
+    add(c, 10)
+    assert stored(store, c) == 10 and c.written == 10
+
+
+def test_writes_that_land_without_an_answer_count_nothing_twice(tmp_path):
+    class Landed(state.LocalStore):
+        def put(self, name, data, gen):
+            super().put(name, data, gen)
+            raise OSError("timed out")
+    store, mono = Landed(tmp_path), Clock(0.0)
+    c = counter(store, mono=mono)
+    for _ in range(5):  # five writes, every answer lost
+        add(c, 10)
+        mono.t += cases.WRITE_RETRY_S
+    assert stored(store, c) == 41 and c.own == 50 and c.written == 0  # 10, 11, 21, 31, 41: each replaced the one before
+
+
+def test_a_failed_write_is_tried_again_after_its_pause(tmp_path, capsys):
+    store, mono = CountingStore(tmp_path), Clock(0.0)
+    store.fail_puts = [OSError("down")]
+    c = counter(store, mono=mono)
+    add(c, 30)
+    assert store.calls == 2 and capsys.readouterr().out.count("not written") == 1  # not once per request
+    mono.t += cases.WRITE_RETRY_S
+    add(c, 1)
+    assert stored(store, c) == 31
+
+
+@pytest.mark.parametrize("bad", [b"{}", b"[]", b"null", b"x"])
+def test_an_object_without_its_count_is_refused_not_read_as_zero(tmp_path, bad):
+    store, clock = state.LocalStore(tmp_path), Clock()
+    a, c = cases.Allowance(store, clock=clock, sleep=lambda s: None), counter(store, clock=clock)
+    store.put(a.name(cases.utc_day(clock())), bad, 0)
+    store.put(c.name(cases.utc_day(clock())), bad, 0)
+    with pytest.raises(cases.Unavailable):
+        a.charge(1)
+    add(c, 100)
+    assert c.written == 0 and c.switch.calls == 1  # the own count still switches it off
+
+
+def test_a_bucket_that_is_down_does_not_hide_a_flood(tmp_path):
+    class Down(state.LocalStore):
+        def get(self, name):
+            raise OSError("down")
+    c = counter(Down(tmp_path))
+    add(c, 99)
+    assert c.switch.calls == 0 and c.written == 0
+    add(c, 1)
+    assert c.switch.calls == 1
+
+
+def test_a_new_revision_counts_from_zero(tmp_path):
+    store = state.LocalStore(tmp_path)
+    add(counter(store), 100)
+    c = counter(store, revision="cases-2")
+    add(c, 10)
+    assert stored(store, c) == 10 and not c.over
+
+
+def test_a_new_day_counts_from_zero_but_an_instance_over_the_limit_stays_over(tmp_path):
+    store, clock = state.LocalStore(tmp_path), Clock()
+    c = counter(store, clock=clock)
+    add(c, 95)
+    first = cases.utc_day(clock())
+    clock.t += 86400
+    add(c, 10)
+    assert stored(store, c, first) == 90 and stored(store, c) == 10 and c.own == 10 and not c.over
+    add(c, 90)
+    assert c.over
+    clock.t += 86400
+    add(c, 1)
+    assert c.over and c.own == 1
+
+
+class Slow(state.LocalStore):
+    """A store whose reads wait for ``go``."""
+
+    def __init__(self, root):
+        super().__init__(root)
+        self.go, self.reads = threading.Event(), 0
+
+    def get(self, name):
+        self.reads += 1
+        self.go.wait(10)
+        return super().get(name)
+
+
+def test_requests_during_a_slow_write_are_written_with_it(tmp_path):
+    store = Slow(tmp_path)
+    c = counter(store)
+
+    async def run():
+        tasks = [asyncio.create_task(c.add()) for _ in range(10)]
+        await asyncio.sleep(0.05)
+        tasks += [asyncio.create_task(c.add()) for _ in range(25)]
+        await asyncio.sleep(0.05)
+        assert store.reads == 1 and c.own == 35
+        store.go.set()
+        await asyncio.gather(*tasks)
+    asyncio.run(run())
+    assert stored(store, c) == c.written == 35 and store.reads == 2
+
+
+def test_a_write_that_ends_after_midnight_leaves_the_new_day_alone(tmp_path):
+    store, clock = Slow(tmp_path), Clock()
+    c = counter(store, clock=clock)
+    first = cases.utc_day(clock())
+
+    async def run():
+        tasks = [asyncio.create_task(c.add()) for _ in range(10)]
+        await asyncio.sleep(0.05)
+        clock.t += 86400
+        await c.add()
+        store.go.set()
+        await asyncio.gather(*tasks)
+    asyncio.run(run())
+    assert stored(store, c, first) == 10 and stored(store, c) == 0 and (c.own, c.written) == (1, 0)
+
+
+def test_a_cancelled_request_still_switches_off_on_the_shared_total(tmp_path):
+    store = Slow(tmp_path)
+    c = counter(store)
+    state.LocalStore(tmp_path).put(c.name(cases.utc_day(c.clock())), b'{"instances":{"old":95}}', 0)
+
+    async def run():
+        tasks = [asyncio.create_task(c.add()) for _ in range(10)]
+        await asyncio.sleep(0.05)
+        tasks[-1].cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        store.go.set()
+        await c._writing
+    asyncio.run(run())
+    assert c.own == 10 and c.over and c.switch.calls == 1
+
+
+@pytest.mark.parametrize("bad", ["null", '{"old":null}', '{"old":"5"}', '{"old":-5}', '{"old":true}', '{"old":1.5}', "[1]"])
+def test_counts_that_are_not_counts_are_left_alone(tmp_path, bad):
+    store = state.LocalStore(tmp_path)
+    c = counter(store)
+    name, was = c.name(cases.utc_day(c.clock())), f'{{"instances":{bad}}}'.encode()
+    store.put(name, was, 0)
+    add(c, 99)
+    assert store.get(name)[0] == was and c.written == 0 and c.switch.calls == 0
+    add(c, 1)
+    assert c.switch.calls == 1
+
+
+def test_a_cancelled_request_does_not_let_a_second_write_or_switch_start(tmp_path):
+    store, go = Slow(tmp_path), threading.Event()
+    c = counter(store, limit=11, switch=Switch(hold=go))
+
+    async def run():
+        for want in (10, 11):  # the tenth starts the write, the eleventh the switch
+            tasks = [asyncio.create_task(c.add()) for _ in range(want - c.own)]
+            await asyncio.sleep(0.05)
+            tasks[-1].cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+        for _ in range(20):
+            await asyncio.wait_for(c.add(), 5)
+        assert store.reads == 1 and c.switch.calls == 1
+        go.set()
+        store.go.set()
+        await asyncio.gather(c._writing, c._switching)
+    asyncio.run(run())
+    assert c.written == 31 and c.switch.calls == 1
+
+
+def test_a_hanging_write_does_not_hold_the_switch_back(tmp_path):
+    go = threading.Event()
+
+    class Hung(state.LocalStore):
+        def get(self, name):
+            go.wait(10)
+            raise OSError("down")
+    c = counter(Hung(tmp_path), limit=12)
+
+    async def run():
+        writer = [asyncio.create_task(c.add()) for _ in range(11)]
+        await asyncio.sleep(0.05)
+        await asyncio.wait_for(c.add(), 5)
+        assert c.switch.calls == 1 and not go.is_set()
+        go.set()
+        await asyncio.gather(*writer)
+    asyncio.run(run())
+
+
+def test_requests_during_a_slow_switch_make_one_attempt(tmp_path):
+    go = threading.Event()
+    c = counter(state.LocalStore(tmp_path), limit=1, switch=Switch(hold=go))
+
+    async def run():
+        first = asyncio.create_task(c.add())
+        await asyncio.sleep(0.05)
+        for _ in range(5):
+            await asyncio.wait_for(c.add(), 5)
+        go.set()
+        await first
+    asyncio.run(run())
+    assert c.switch.calls == 1
+
+
+@pytest.mark.parametrize("said", ["accepted (HTTP 200)", "refused (HTTP 403)", OSError("down")])
+def test_the_switch_is_tried_again_after_its_pause_whatever_it_said(tmp_path, said, capsys):
+    mono = Clock(0.0)
+    c = counter(state.LocalStore(tmp_path), limit=1, mono=mono, switch=Switch(said))
+    add(c, 3)
+    mono.t += cases.SWITCH_RETRY_S - 1
+    add(c, 1)
+    assert c.switch.calls == 1
+    mono.t += 1
+    add(c, 1)
+    assert c.switch.calls == 2
+    assert capsys.readouterr().out.count("switching it off") == 2
+
+
+def test_over_the_limit_nothing_is_forwarded(tmp_path, upstream):
+    app = front(tmp_path, upstream)
+    app.requests = counter(app.allowance.store, limit=2)
+    assert call(app, "POST", cases.REQUEST, b"{}")[0] == 200
+    assert call(app, "GET", "/health")[0] == 200 and app.requests.switch.calls == 1  # /health is the one that reaches it
+    status, _, body = call(app, "POST", cases.REQUEST, b"{}", peer="2.2.2.2")
+    assert status == 503 and json.loads(body)["type"] == cases.DAILY_REQUESTS and upstream.posts == 1
+    assert call(app, "GET", cases.MANIFEST, peer="2.2.2.2")[0] == 503
+
+
+def test_the_front_builds_its_counter_from_the_environment(tmp_path, upstream, monkeypatch):
+    monkeypatch.delenv("ARD_HOSTED_DAY_REQUESTS", raising=False)
+    assert front(tmp_path, upstream).requests.limit == cases.DAY_REQUESTS == 100_000
+    monkeypatch.setenv("ARD_HOSTED_DAY_REQUESTS", "2500")
+    monkeypatch.setenv("K_REVISION", "cases-00002-abc")
+    r = front(tmp_path, upstream).requests
+    assert r.limit == 2500 and r.batch == 1000 and r.name("2026-12-27") == "cases/requests/2026-12-27/cases-00002-abc.json"
+    for bad in ("", "0", "-1", "1e3", "100001", "\u0665", "x"):
+        with pytest.raises(SystemExit):
+            cases.request_limit(bad)
+
+
+@pytest.fixture
+def cloud():
+    """The metadata server and the Cloud Run API, as switch_off calls them."""
+    seen = {"status": 200, "patch": []}
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _say(self, status, body):
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            assert self.headers["Metadata-Flavor"] == "Google"
+            self._say(200, {"/computeMetadata/v1/project/project-id": b"proj",
+                            "/computeMetadata/v1/instance/region": b"projects/12/regions/us-central1",
+                            "/computeMetadata/v1/instance/service-accounts/default/token": b'{"access_token":"tok-secret"}',
+                            }[self.path])
+
+        def do_PATCH(self):
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            seen["patch"].append((self.path, self.headers["Authorization"], json.loads(body)))
+            self._say(seen["status"], b"{}")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    seen["url"] = f"http://127.0.0.1:{srv.server_address[1]}"
+    yield seen
+    srv.shutdown()
+
+
+def test_switch_off_sets_the_service_to_no_instance(cloud, monkeypatch):
+    monkeypatch.setenv("K_SERVICE", "cases")
+    assert cases.switch_off(metadata=cloud["url"], api=cloud["url"]) == "accepted (HTTP 200)"
+    assert cloud["patch"] == [("/v2/projects/proj/locations/us-central1/services/cases"
+                               "?updateMask=scaling.scalingMode,scaling.manualInstanceCount", "Bearer tok-secret",
+                               {"scaling": {"scalingMode": "MANUAL", "manualInstanceCount": 0}})]
+
+
+def test_the_log_says_what_happened_and_never_the_token(cloud, tmp_path, capfd):
+    def once(status, api):
+        cloud["status"] = status
+        c = counter(state.LocalStore(tmp_path), limit=1, switch=lambda: cases.switch_off("cases", cloud["url"], api))
+        add(c, 1)
+        out, err = capfd.readouterr()
+        assert "tok-secret" not in out + err and err == ""
+        return out
+    assert "switching it off: accepted (HTTP 200)" in once(200, cloud["url"])
+    assert "switching it off: refused (HTTP 403)" in once(403, cloud["url"])
+    assert "switching it off: failed: URLError" in once(200, "http://127.0.0.1:1")
+    assert "switching it off: failed: InvalidURL" in once(200, cloud["url"] + "/a b")  # an exception that quotes its input
+
+
+def test_off_cloud_run_nothing_is_called(cloud, monkeypatch):
+    monkeypatch.delenv("K_SERVICE", raising=False)
+    assert cases.switch_off(metadata=cloud["url"], api=cloud["url"]) == "not on Cloud Run, nothing to switch"
+    assert cloud["patch"] == []
+
+
 # ---- the seed ----
 
 def fake_run(home):

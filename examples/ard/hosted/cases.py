@@ -3,15 +3,18 @@
 ``capsulectl book serve``, which answers auditors' Evidence Requests for the cases a sealed report page lists.
 
 serve is the responder; this front only bounds what a public endpoint can cost. It forwards two routes and nothing else
-(the manifest, read with GET or HEAD, and the request URL, POST), and it applies two limits before a request reaches serve:
+(the manifest, read with GET or HEAD, and the request URL, POST), and it applies three limits before a request reaches serve:
 
 - per client: :data:`PER_CLIENT` requests in :data:`CLIENT_WINDOW_S`, keyed on the client address Google's front end
   appended (:func:`hostlimits.client_address`), an IPv6 address on its /64 (:func:`client_key`);
 - for everyone: :data:`DAY_BYTES` of reply bytes a UTC day (:class:`Allowance`), kept in the private bucket so that it
   holds across instance restarts and across instances. Each reply is read from serve in full, charged, and only then sent:
-  no reply leaves uncharged.
+  no reply leaves uncharged;
+- for the bill: about :data:`DAY_REQUESTS` requests a UTC day, refused ones included (:class:`DayRequests`). Cloud Run bills
+  every request that reaches the container, so at that count the front answers 503 and asks Cloud Run to switch the service
+  off (:func:`switch_off`), until it is off; a person turns it on again (DEPLOY.md 10).
 
-A refusal is RFC 9457 problem details with status 429 and ``Retry-After``; its ``type`` tells the two limits apart. Nothing
+A refusal of the first two is RFC 9457 problem details with status 429 and ``Retry-After``; its ``type`` tells the two limits apart. Nothing
 here logs a request's body or a reply's: only statuses and sizes."""
 from __future__ import annotations
 
@@ -20,9 +23,13 @@ import datetime
 import http.client
 import ipaddress
 import json
+import os
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
+import uuid
 from pathlib import Path
 from typing import Callable
 
@@ -56,6 +63,15 @@ ANSWER_S = 45.0  # serve bounds one answer at 30 s (serveAnswerTimeout); the que
 CLIENT_LIMIT = "/problems/client-limit"
 DAILY_ALLOWANCE = "/problems/daily-allowance"
 ALLOWANCE_UNAVAILABLE = "/problems/allowance-unavailable"
+#: Requests a UTC day before the service switches itself off: an estimated 0.04 USD of request fees, and about 2,000 complete
+#: ``fetch --all`` runs. ``ARD_HOSTED_DAY_REQUESTS`` may only lower it (the rehearsal and the deploy's live check).
+DAY_REQUESTS = 100_000
+#: The count is written to the bucket when this many requests are not yet in it, and after a failed write not before the pause.
+REQUEST_BATCH, WRITE_RETRY_S = 1_000, 30.0
+#: Between two attempts to switch the service off while requests still arrive: the API's answer is an accepted operation,
+#: not a service that is off.
+SWITCH_RETRY_S, SWITCH_TIMEOUT_S = 30.0, 5.0
+DAILY_REQUESTS = "/problems/daily-requests"
 
 
 def client_key(address: str) -> str:
@@ -91,8 +107,8 @@ class Allowance:
     and takes again; a throttled write waits and tries again, :data:`THROTTLE_TRIES` times), then charges each reply
     against the block it holds. A block counts only from the write that succeeded, so a retry never takes twice. A block
     belongs to the day it was taken: after midnight it is dropped unused. What an instance holds when it stops is
-    forfeited: the day then serves less, never more. Once the day is spent the instance makes no bucket call until the next
-    UTC day."""
+    forfeited: the day then serves less, never more. Once the day is spent the allowance makes no bucket call until the
+    next UTC day."""
 
     def __init__(self, store: state.ObjectStore, day_bytes: int = DAY_BYTES, block: int = BLOCK,
                  clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep,
@@ -134,30 +150,171 @@ class Allowance:
     def _take(self, day: str, deadline: float) -> int:
         """One block (or what is left of the day, if less) from the bucket; 0 and the day marked spent when none is left.
         Gives up (:class:`Unavailable`) past ``deadline``, so a slow bucket never holds a request past its own time."""
-        obj, throttled, conflicts = self.name(day), 0, 0
-        while True:
-            if self.monotonic() >= deadline:
-                raise Unavailable(f"{obj}: no answer within {TAKE_S:.0f} s")
+        take = 0
+
+        def more(doc: dict | None) -> dict | None:
+            nonlocal take
+            taken = 0 if doc is None else doc["taken"]  # an object without its count is refused, never read as zero
+            take = min(self.block, self.day_bytes - taken)
+            return {"day": day, "taken": taken + take} if take > 0 else None
+
+        if update(self.store, self.name(day), more, deadline, self.sleep, self.monotonic) is None:
+            self.spent_day = day
+            return 0
+        return take
+
+
+def update(store: state.ObjectStore, obj: str, change: Callable[[dict | None], dict | None], deadline: float,
+           sleep: Callable[[float], None], monotonic: Callable[[], float]) -> dict | None:
+    """Change the JSON object ``obj`` (None when there is none) with one generation-matched write, and return what was
+    written; None when ``change`` returns None (nothing is written). A conflict reads again, a throttled call waits and tries
+    again, each a bounded number of times, and no attempt starts past ``deadline``: :class:`Unavailable` then, and on any
+    other bucket error."""
+    throttled, conflicts = 0, 0
+    while True:
+        if monotonic() >= deadline:
+            raise Unavailable(f"{obj}: no answer within {TAKE_S:.0f} s")
+        try:
+            got = store.get(obj)
+            doc, gen = (json.loads(got[0]), got[1]) if got is not None else (None, 0)
+            if got is not None and not isinstance(doc, dict):
+                raise ValueError("not a JSON object")
+            new = change(doc)
+            if new is not None:
+                store.put(obj, json.dumps(new).encode(), gen)
+            return new
+        except state.Conflict:  # another instance wrote first: read again
+            conflicts += 1
+            if conflicts >= CONFLICT_TRIES:
+                raise Unavailable(f"{obj}: {conflicts} conflicting writes") from None
+        except state.Throttled:
+            throttled += 1
+            if throttled >= THROTTLE_TRIES:
+                raise Unavailable(f"{obj}: throttled {throttled} times") from None
+            sleep(min(0.5 * 2 ** (throttled - 1), max(0.0, deadline - monotonic())))  # 0.5, 1, 2, 4 s
+        except Exception as exc:  # noqa: BLE001  a bucket error of any other kind
+            raise Unavailable(f"{obj}: {type(exc).__name__}") from None
+
+
+def request_limit(value: str | None) -> int:
+    """The day's request limit from ``ARD_HOSTED_DAY_REQUESTS``: :data:`DAY_REQUESTS`, or a smaller positive number."""
+    if value is None:
+        return DAY_REQUESTS
+    if not (value.isascii() and value.isdigit() and 0 < int(value) <= DAY_REQUESTS):
+        raise SystemExit(f"ARD_HOSTED_DAY_REQUESTS is a number from 1 to {DAY_REQUESTS}, not {value!r}")
+    return int(value)
+
+
+class DayRequests:
+    """The day's requests, and the switch that turns the service off when they reach ``limit``.
+
+    A brake on the bill, not an exact quota. ``cases/requests/<UTC day>/<revision>.json`` holds each instance's own count for
+    the day, written whenever ``batch`` requests are not yet in it; a write replaces the instance's earlier number, so one
+    repeated after a lost answer counts nothing twice. An instance that stops loses what it had not written. The day is over
+    the limit when the sum of the object or this instance's own count reaches it: a bucket that is down cannot hide a flood
+    one instance sees. One object per revision: turning the service on makes a new revision (DEPLOY.md 10), which counts from
+    zero and which no late write of an old instance can reach.
+
+    An instance over the limit stays over, past midnight too, until it stops. Its state changes only on the event loop; the
+    bucket and the switch run in threads, each at most one at a time, and go on when the request that started them is
+    cancelled."""
+
+    def __init__(self, store: state.ObjectStore, limit: int = DAY_REQUESTS, batch: int = REQUEST_BATCH,
+                 revision: str = "local", switch: Callable[[], str] | None = None, clock: Callable[[], float] = time.time,
+                 sleep: Callable[[float], None] = time.sleep, monotonic: Callable[[], float] = time.monotonic):
+        self.store, self.limit, self.batch, self.revision = store, limit, batch, revision
+        self.switch, self.clock, self.sleep, self.monotonic = switch or switch_off, clock, sleep, monotonic
+        self.instance = uuid.uuid4().hex
+        self.day, self.own, self.written, self.over = "", 0, 0, False
+        self._writing: asyncio.Task | None = None
+        self._switching: asyncio.Task | None = None
+        self._next_write = self._next_switch = float("-inf")
+
+    def name(self, day: str) -> str:
+        return f"cases/requests/{day}/{self.revision}.json"
+
+    async def add(self) -> None:
+        """Count one request; switch the service off when the day is over, then write the count when it is due. The switch
+        comes first and does not wait for another request's write."""
+        day = utc_day(self.clock())
+        if day != self.day:
+            self.day, self.own, self.written = day, 0, 0
+        self.own += 1
+        self.over = self.over or self.own >= self.limit
+        await self._switch_if_over()
+        if self._due() and (self._writing is None or self._writing.done()):
+            self._writing = asyncio.create_task(self._write())
+            await asyncio.shield(self._writing)
+
+    def _due(self) -> bool:
+        return self.own - self.written >= self.batch and self.monotonic() >= self._next_write
+
+    async def _write(self) -> None:
+        """Write this instance's count, and again while requests that came meanwhile make it due, for :data:`TAKE_S` at most;
+        switch the service off when the stored total is over (here, so that a cancelled request does not skip it)."""
+        deadline = self.monotonic() + TAKE_S
+        while self._due() and self.monotonic() < deadline:
+            day, own = self.day, self.own
+
+            def put_own(doc: dict | None) -> dict:
+                counts = {} if doc is None else doc["instances"]
+                if not all(type(n) is int and n >= 0 for n in counts.values()):
+                    raise ValueError("not request counts")
+                return {"day": day, "instances": {**counts, self.instance: own}}
             try:
-                got = self.store.get(obj)
-                taken, gen = (json.loads(got[0])["taken"], got[1]) if got is not None else (0, 0)
-                take = min(self.block, self.day_bytes - taken)
-                if take <= 0:
-                    self.spent_day = day
-                    return 0
-                self.store.put(obj, json.dumps({"day": day, "taken": taken + take}).encode(), gen)
-                return take
-            except state.Conflict:  # another instance took a block first: read again
-                conflicts += 1
-                if conflicts >= CONFLICT_TRIES:
-                    raise Unavailable(f"{obj}: {conflicts} conflicting writes") from None
-            except state.Throttled:
-                throttled += 1
-                if throttled >= THROTTLE_TRIES:
-                    raise Unavailable(f"{obj}: throttled {throttled} times") from None
-                self.sleep(min(0.5 * 2 ** (throttled - 1), max(0.0, deadline - self.monotonic())))  # 0.5, 1, 2, 4 s
-            except Exception as exc:  # noqa: BLE001  a bucket error of any other kind: refuse, never serve uncounted
-                raise Unavailable(f"{obj}: {type(exc).__name__}") from None
+                new = await asyncio.to_thread(update, self.store, self.name(day), put_own, deadline, self.sleep, self.monotonic)
+            except Unavailable as exc:
+                self._next_write = self.monotonic() + WRITE_RETRY_S
+                print(f"cases request count not written: {exc}", flush=True)
+                return
+            if self.day == day:
+                self.written = own
+            self.over = self.over or sum(new["instances"].values()) >= self.limit
+            await self._switch_if_over()
+
+    async def _switch_if_over(self) -> None:
+        if (self.over and (self._switching is None or self._switching.done())
+                and self.monotonic() >= self._next_switch):
+            self._switching = asyncio.create_task(self._switch())
+            await asyncio.shield(self._switching)
+
+    async def _switch(self) -> None:
+        try:
+            said = await asyncio.to_thread(self.switch)
+        except Exception as exc:  # noqa: BLE001  a request after SWITCH_RETRY_S tries again
+            said = f"failed: {type(exc).__name__}"
+        self._next_switch = self.monotonic() + SWITCH_RETRY_S
+        print(f"cases is over {self.limit} requests today; switching it off: {said}", flush=True)
+
+
+def switch_off(service: str | None = None, metadata: str = "http://metadata.google.internal",
+               api: str = "https://run.googleapis.com") -> str:
+    """Set this Cloud Run service to manual scaling with no instance (DEPLOY.md 10's kill switch), as the service's own account.
+    Returns what happened in one line, never the token. Off Cloud Run (no ``K_SERVICE``) it calls nothing."""
+    service = service or os.environ.get("K_SERVICE")
+    if not service:
+        return "not on Cloud Run, nothing to switch"
+
+    def meta(path: str) -> str:
+        req = urllib.request.Request(f"{metadata}/computeMetadata/v1/{path}", headers={"Metadata-Flavor": "Google"})
+        with urllib.request.urlopen(req, timeout=SWITCH_TIMEOUT_S) as resp:
+            return resp.read().decode()
+
+    try:
+        project = meta("project/project-id")
+        region = meta("instance/region").rsplit("/", 1)[-1]  # projects/<number>/regions/<region>
+        token = json.loads(meta("instance/service-accounts/default/token"))["access_token"]
+        req = urllib.request.Request(
+            f"{api}/v2/projects/{project}/locations/{region}/services/{service}"
+            "?updateMask=scaling.scalingMode,scaling.manualInstanceCount", method="PATCH",
+            data=json.dumps({"scaling": {"scalingMode": "MANUAL", "manualInstanceCount": 0}}).encode(),
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=SWITCH_TIMEOUT_S) as resp:
+            return f"accepted (HTTP {resp.status})"
+    except urllib.error.HTTPError as exc:
+        return f"refused (HTTP {exc.code})"
+    except Exception as exc:  # noqa: BLE001  said, and tried again
+        return f"failed: {type(exc).__name__}"
 
 
 def allowance_store(bucket: str) -> state.ObjectStore:
@@ -175,14 +332,21 @@ def problem(status: int, kind: str, detail: str, retry_after: int | None = None)
 
 
 class CasesFront:
-    """ASGI: the per-client limit, then the day's allowance, in front of serve at ``upstream`` (``host:port``)."""
+    """ASGI: the day's request count, the per-client limit, then the day's allowance, in front of serve at ``upstream``
+    (``host:port``)."""
 
     def __init__(self, upstream: str, allowance: Allowance, limiter: hostlimits.RateLimiter | None = None,
-                 clock: Callable[[], float] = time.time):
+                 clock: Callable[[], float] = time.time, requests: DayRequests | None = None):
         self.upstream, self.allowance, self.clock = upstream, allowance, clock
         self.limiter = limiter or hostlimits.RateLimiter(PER_CLIENT, CLIENT_WINDOW_S)
+        self.requests = requests or DayRequests(
+            allowance.store, request_limit(os.environ.get("ARD_HOSTED_DAY_REQUESTS")),
+            revision=os.environ.get("K_REVISION", "local"), clock=clock)
 
     async def __call__(self, scope, receive, send):
+        if scope["type"] == "lifespan":
+            return
+        await self.requests.add()  # everything that reaches the container is billed, so everything counts
         if scope["type"] != "http":
             return
         out = await self._answer(scope, receive)
@@ -195,6 +359,9 @@ class CasesFront:
         path, method = scope["path"], scope["method"]
         if path == "/health" and method in ("GET", "HEAD"):
             return 200, [(b"content-type", b"text/plain")], b"ok"
+        if self.requests.over:
+            return problem(503, DAILY_REQUESTS, "this endpoint had more requests today than it serves in a day and is switching "
+                           "itself off; it stays off until its operator turns it on")
         if (path, method) not in ((MANIFEST, "GET"), (MANIFEST, "HEAD"), (REQUEST, "POST")):
             return problem(404, "about:blank", f"this endpoint serves GET {MANIFEST} and POST {REQUEST}")
         headers = {k.decode().lower(): v.decode() for k, v in scope["headers"]}
@@ -468,7 +635,6 @@ def check(endpoint: str, page_url: str, page_sha256: str, checkpoint_key: str, r
     HTTP 200 alone would pass a signed refusal (serve answers refusals with 200 too); only "fetched, checked" passes."""
     import hashlib
     import tempfile
-    import urllib.request
 
     with tempfile.TemporaryDirectory() as d:
         page = Path(d) / "page.html"
