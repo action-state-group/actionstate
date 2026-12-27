@@ -20,6 +20,9 @@ const (
 	effortCheck  = "effort_recorded"
 	effortMethod = "recorded_notes_v0"
 	effortField  = "agent_effort"
+
+	effortNotSent    = "the tool sent no notes of what the agent did before this, so this version did not check it"
+	effortUnreadable = "the agent's notes could not be read, so it was not checked"
 )
 
 // recordOnly are the checks whose failure keeps its verdict and does nothing
@@ -27,16 +30,20 @@ const (
 var recordOnly = map[string]bool{effortCheck: true}
 
 // agentEffort is the input's agent_effort: which points the agent's notes
-// hold. All three are required, so a partial member is not read as "not met".
+// hold, or that the tool could not read them. A point not given is a note the
+// agent did not record.
 type agentEffort struct {
 	Searched          *bool `json:"searched"`
 	OptionsListed     *bool `json:"options_listed"`
 	RecommendedBought *bool `json:"recommended_bought"`
+	JournalUnreadable bool  `json:"journal_unreadable"`
 }
 
 // checkEffort is not applicable outside c's action classes or when the input
-// carries no agent_effort member; not evaluable, naming it, when the member is
-// not whole; otherwise it passes when all three points are recorded and fails when any is not.
+// carries no agent_effort member (a tool that predates it sends none); not
+// evaluable, naming the member, when the tool says it could not read its notes
+// or the member cannot be read; otherwise it passes when all three points are
+// recorded and fails when any is not.
 func checkEffort(a Action, raw json.RawMessage, c classConfig) (out Constraint) {
 	rd := []string{"action_class"}
 	defer func() { out.reads = rd }()
@@ -44,26 +51,29 @@ func checkEffort(a Action, raw json.RawMessage, c classConfig) (out Constraint) 
 		return outOfScope(effortCheck, effortMethod)
 	}
 	rd = append(rd, effortField)
-	// No member at all is a caller that predates it: the rule does not apply,
-	// so a released tool is not asked about something it never sends.
 	if isJSONNull(raw) {
-		return outOfScope(effortCheck, effortMethod)
+		out = outOfScope(effortCheck, effortMethod)
+		out.scopeNote = effortNotSent
+		return out
 	}
 	var e agentEffort
-	if json.Unmarshal(raw, &e) != nil ||
-		e.Searched == nil || e.OptionsListed == nil || e.RecommendedBought == nil {
-		return missingField(effortCheck, effortMethod, effortField)
+	if json.Unmarshal(raw, &e) != nil || e.JournalUnreadable {
+		out = missingField(effortCheck, effortMethod, effortField)
+		out.scopeNote = effortUnreadable
+		return out
 	}
-	evidence := canon.Obj(canon.M("searched", canon.Bool(*e.Searched)), canon.M("options_listed", canon.Bool(*e.OptionsListed)),
-		canon.M("recommended_bought", canon.Bool(*e.RecommendedBought)))
+	recorded := func(p *bool) bool { return p != nil && *p }
+	searched, listed, recommended := recorded(e.Searched), recorded(e.OptionsListed), recorded(e.RecommendedBought)
+	evidence := canon.Obj(canon.M("searched", canon.Bool(searched)), canon.M("options_listed", canon.Bool(listed)),
+		canon.M("recommended_bought", canon.Bool(recommended)))
 	var missing []string
-	if !*e.Searched {
+	if !searched {
 		missing = append(missing, "where it looked")
 	}
-	if !*e.OptionsListed {
+	if !listed {
 		missing = append(missing, "how many options it found")
 	}
-	if !*e.RecommendedBought {
+	if !recommended {
 		missing = append(missing, "a recommendation, with its reason, of the item bought")
 	}
 	r := Pass

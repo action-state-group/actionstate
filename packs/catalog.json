@@ -196,7 +196,7 @@
       "id": "asg/everyday/0.3.12",
       "version": "0.3.12",
       "scope": "live",
-      "definition_digest": "688f3f3cb0994e03eb46d34e370d41b820eeee84ce70078e3754b5abcddeb61f",
+      "definition_digest": "59ad9b3cbf6e57d9015ceb4202b856b98eb3853e4b829600fee4b28e31874b72",
       "source": "packs/everyday/pack-source.yaml",
       "compiled": "packs/everyday/compiled",
       "label": "example"
@@ -206,7 +206,7 @@
       "id": "asg/everyday-rules",
       "version": "0.3.0",
       "scope": "after_the_fact",
-      "definition_digest": "0b437fc9e4535733fbeb1cff14032e503c79668431ce1d7ab3d44efbf44ff289",
+      "definition_digest": "4ebb211c3662351b365e9e235ecd2ad0d1107f31f2712af622e19a349814406f",
       "source": "packs/everyday-rules/pack-source.yaml",
       "compiled": "packs/everyday-rules/compiled",
       "label": "supported"

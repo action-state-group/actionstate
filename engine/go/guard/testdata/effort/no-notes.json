@@ -1,7 +1,5 @@
 {
-  "agent_effort": {
-    "searched": true
-  },
+  "agent_effort": {},
   "history": [
     {
       "action_id": "deal-0000000000000001/action",

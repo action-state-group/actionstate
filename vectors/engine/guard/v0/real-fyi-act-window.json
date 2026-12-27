@@ -34,7 +34,7 @@
       "result": "n/a",
       "method": "recorded_notes_v0",
       "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-      "reason": "no account of the agent's notes was sent"
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",
@@ -165,7 +165,7 @@
       "result": "n/a",
       "method": "recorded_notes_v0",
       "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-      "reason": "no account of the agent's notes was sent"
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",
@@ -296,7 +296,7 @@
       "result": "n/a",
       "method": "recorded_notes_v0",
       "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-      "reason": "no account of the agent's notes was sent"
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",

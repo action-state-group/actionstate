@@ -25,7 +25,11 @@ func TestEffortRecorded(t *testing.T) {
 		// A member that cannot be read must not look like no purchase.
 		{"no member", "money.purchase", ``, NotApplicable, PopulationC, "", ""},
 		{"null member", "money.purchase", `null`, NotApplicable, PopulationC, "", ""},
-		{"partial member", "money.purchase", `{"searched":true}`, NotApplicable, PopulationA, effortField, ""},
+		// A new tool with no notes before a purchase: not met.
+		{"no notes", "money.purchase", `{}`, Fail, "", "", "where it looked"},
+		{"a value not given", "money.purchase", `{"searched":true}`, Fail, "", "", "how many options it found"},
+		{"journal unreadable", "money.purchase", `{"journal_unreadable":true}`, NotApplicable, PopulationA, effortField, ""},
+		{"not an object", "money.purchase", `[]`, NotApplicable, PopulationA, effortField, ""},
 		{"not a purchase", "comms.external", `{"searched":false,"options_listed":false,"recommended_bought":false}`, NotApplicable, PopulationC, "", ""},
 	}
 	for _, c := range cases {

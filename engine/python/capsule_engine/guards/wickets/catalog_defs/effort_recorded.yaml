@@ -5,12 +5,15 @@
 wicket_id: effort_recorded/1.0.0
 check: effort_recorded
 semantics: >-
-  For an action in action_classes, the agent_effort account passed beside the
-  action is read: searched, options_listed and recommended_bought, each a
-  boolean. All three true passes; any false fails, naming what was not
+  For an action in action_classes (money.purchase and booking.create: a
+  subscription counts when declared as one of these, and a payment.make with a
+  recurrence does not), the agent_effort account passed beside the action is
+  read: searched, options_listed and recommended_bought, each a boolean. All
+  three true passes; any false or not given fails, naming what was not
   recorded. It does not apply when no account is sent. It is not applicable,
-  naming the field, when a value is missing. The account is the agent's own: it says what was
-  recorded, not what was done or told to the person. A failure records only,
-  it neither asks nor refuses. Any other action class is out of scope.
+  naming the field, when the account says journal_unreadable or cannot be read.
+  The account is the agent's own: it says what was recorded, not what was done
+  or told to the person. A failure records only, it neither asks nor refuses.
+  Any other action class is out of scope.
 config:
   action_classes: [money.purchase, booking.create]

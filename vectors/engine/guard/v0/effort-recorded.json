@@ -268,11 +268,11 @@
    }
   },
   {
-   "case": "partial-account",
+   "case": "no-notes",
    "kind": "check-input",
    "pack": "everyday-0.3.12",
-   "input": "go/guard/testdata/effort/partial-account.json",
-   "input_sha256": "106c727a8c8a20eab7e19e7a8e47a23e44cfe7618c06f6c915ffd2fd7873be71",
+   "input": "go/guard/testdata/effort/no-notes.json",
+   "input_sha256": "ea582deaf505edd04c70268b32fe1257c6449679fb9f94dfdfca960e8a431ff8",
    "expected": {
     "outcome": "escalate",
     "constraints": [
@@ -297,10 +297,9 @@
      },
      {
       "id": "effort_recorded",
-      "result": "n/a",
+      "result": "fail",
       "method": "recorded_notes_v0",
-      "evidence_digest": "a849730c938d64bc608679be406647b8374c20091f5d5351334ceb5fa01d1ccf",
-      "reason": "no account of the agent's notes was given; it could not be checked"
+      "evidence_digest": "e480e7b2c8d9520ea15990ab156b4a0f03f966f418ba98cfbb04c25ebbf21fe7"
      },
      {
       "id": "destination_rail",
@@ -402,7 +401,141 @@
    }
   },
   {
-   "case": "no-account",
+   "case": "journal-unreadable",
+   "kind": "check-input",
+   "pack": "everyday-0.3.12",
+   "input": "go/guard/testdata/effort/journal-unreadable.json",
+   "input_sha256": "ad506ccd151aba7b811b92d3b2b4f81847bba94653045eba083b8bef033f7760",
+   "expected": {
+    "outcome": "escalate",
+    "constraints": [
+     {
+      "id": "dedupe",
+      "result": "pass",
+      "method": "exact_match_index_v0",
+      "evidence_digest": "3fdab38bf9d3812e85c923f93f74a1e4facfb4e18e73ef1986df0024c2b4ad53"
+     },
+     {
+      "id": "caps",
+      "result": "fail",
+      "method": "spend.weekly/3.1.0",
+      "evidence_digest": "cf406863b058a28b1857ce5adf36e57eddcf1e84c4c5f3ecb81fb5bc34950abd"
+     },
+     {
+      "id": "verify_before_dispatch",
+      "result": "n/a",
+      "method": "agent_action_capsule.verify",
+      "evidence_digest": "332ea7520b7c67c07d2cfa041b2a46cc04772908d9ac03eecb28f01f668e3e3d",
+      "reason": "action cites no mandate capsule"
+     },
+     {
+      "id": "effort_recorded",
+      "result": "n/a",
+      "method": "recorded_notes_v0",
+      "evidence_digest": "a849730c938d64bc608679be406647b8374c20091f5d5351334ceb5fa01d1ccf",
+      "reason": "the agent's notes could not be read, so it was not checked"
+     },
+     {
+      "id": "destination_rail",
+      "result": "n/a",
+      "method": "set_membership_v0",
+      "evidence_digest": "904d983a236b66b3eb661b336daeee7106c22fa6f061ff91fbc737975e8eff09",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "counterparty_identity_change",
+      "result": "n/a",
+      "method": "prior_recorded_value_v0",
+      "evidence_digest": "870b0a3e1636cab6902013f7742c0b36dfd72f324d1ff9ee3cd0976aa6d19241",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "credential_pattern",
+      "result": "n/a",
+      "method": "regex_match_v0",
+      "evidence_digest": "dc643756ca81e0fe6bc3a49c9cbfd7a4d7cfdee57087820f84f034be3ed88827",
+      "reason": "the action sends no outgoing content"
+     },
+     {
+      "id": "recurring_charge",
+      "result": "n/a",
+      "method": "structured_field_v0",
+      "evidence_digest": "ed761a48bede343570feeba08dd105fb225b9caf75b52392ea84550fdcc7b0b2",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "action_class_gate",
+      "result": "fail",
+      "method": "taxonomy_selector_v0",
+      "evidence_digest": "0d8fc57f6edbcab8e0f6b2bdf3553e6d42fb68e6f08201220d2d8d3dde20e6a6"
+     },
+     {
+      "id": "counterparty_seen_before",
+      "result": "n/a",
+      "method": "counterparty.seen_before/3.0.0",
+      "evidence_digest": "029cd64fa2475bae9a0fd960a7a61c5df24d383fdf1683885fafa87ec448486e",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "recipient_role",
+      "result": "n/a",
+      "method": "set_membership_v0",
+      "evidence_digest": "32c56c444c47acdc25539d7282272764d46278442b647e53fd8079c33a5cafeb",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "refundability",
+      "result": "pass",
+      "method": "declared_boolean_v0",
+      "evidence_digest": "6ca8fce7ec08407d52d05d853229e4513f4974da697c4a99117cc706fed406a9"
+     },
+     {
+      "id": "material_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "4d41d27620699ff9c802a768a08bdd1634fca6935adc57992c158a12db114783",
+      "reason": "the action carries no material_fields_changed; it could not be checked"
+     },
+     {
+      "id": "offer_fields_changed",
+      "result": "n/a",
+      "method": "pinned_field_count_v0",
+      "evidence_digest": "1cb0e3e6b77f138625772200c1ad9d3cd608aca57978f80f386bd9a668020bab",
+      "reason": "the action carries no offer_fields_changed; it could not be checked"
+     },
+     {
+      "id": "recipient_seen_before",
+      "result": "n/a",
+      "method": "counterparty.seen_before/2.0.0",
+      "evidence_digest": "c7a84acb724ca272de76e7ed4c699268414ba4327cd140a72c429dd565287d53",
+      "reason": "the rule is not configured for this action class"
+     },
+     {
+      "id": "channel_change",
+      "result": "n/a",
+      "method": "same_record_v0",
+      "evidence_digest": "bef9155d229a6f9868a6f51d37852b3f54a22d43fb3afdfb335a873e5bd30e97",
+      "reason": "the action carries no channel; the channels could not be compared"
+     },
+     {
+      "id": "upfront_amount",
+      "result": "n/a",
+      "method": "upfront_threshold_v0",
+      "evidence_digest": "6286d6f31789beb7de36237b614325f4a23103d7a4e035b5a23e84972b442123",
+      "reason": "the action carries no upfront_amount_minor; it could not be checked"
+     },
+     {
+      "id": "task_authority",
+      "result": "n/a",
+      "method": "bound_plan_containment_v0",
+      "evidence_digest": "3c94a44812b9f227f1da0e8ed27510ad37fccfa3b7c3035fbd75b52901b160fb",
+      "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
+     }
+    ]
+   }
+  },
+  {
+   "case": "older-tool",
    "kind": "check-input",
    "pack": "everyday-0.3.12",
    "input": "go/guard/testdata/emit/booking-55880.json",
@@ -434,7 +567,7 @@
       "result": "n/a",
       "method": "recorded_notes_v0",
       "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-      "reason": "no account of the agent's notes was sent"
+      "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
      },
      {
       "id": "destination_rail",

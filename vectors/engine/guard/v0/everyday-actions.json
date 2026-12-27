@@ -137,7 +137,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "b9dcd3753afd59da9c22bab3b78fe2964dc2cfe892b7a80abd63fbb13f6a39bb"
+      "capsule_id": "dc2408d3a5bacccd1e960ad9f4f32eb5132376a75c26cefe05dd22392a8d9ded"
      }
     ]
    }
@@ -277,7 +277,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "aed7087bf86485cf523d54734db5a8ff09fd85137bc88c6e687e9e9057fff693"
+      "capsule_id": "7ec1c458e4fb1ed3135dc99d5186578e07a39288e78757402e2a266f79f31786"
      }
     ]
    }
@@ -417,7 +417,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "93f1944bdc9cc6e07e1d4ce348060a4daddf29946b9cd0344b630bd89a5cfbcf"
+      "capsule_id": "f411c5b14c934d102c284758e1742d5e56c30c447601de2d5a5c647c8ff58908"
      },
      {
       "outcome": "deny",
@@ -426,7 +426,7 @@
         "id": "dedupe",
         "result": "fail",
         "method": "exact_match_index_v0",
-        "evidence_digest": "3e49780b04d26acc7b88320d5035572661d868e403c1c3c960124d3b5ec127a0"
+        "evidence_digest": "e00ed4790be58edf473a56dfb97c6a7bc7e30e8d0b8e72a35e08d21bbc558d75"
        },
        {
         "id": "caps",
@@ -546,7 +546,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "7c4127935c3f2eb9aed17e079d860927e0cb4344174561001b4fbe96991380cc"
+      "capsule_id": "f7565b05ffb07a950aa165affbd22322d3ed2c34c1a18355bc8068a4842d4547"
      }
     ]
    }
@@ -686,7 +686,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "053bddcc37d1e7874a24be4c500a1db611ad37d35a633fa863d08ae23b3005e5"
+      "capsule_id": "9f7cea957181ff16d3121e4cc9577b953c807a281ee1790d18191a5313f67cf0"
      }
     ]
    }
@@ -726,7 +726,7 @@
         "result": "n/a",
         "method": "recorded_notes_v0",
         "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-        "reason": "no account of the agent's notes was sent"
+        "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
        },
        {
         "id": "destination_rail",
@@ -824,7 +824,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "09d718ff3e155bbd8b727de2728a41d4abe2cce98a22007d4b048fddd49fdc23"
+      "capsule_id": "91548e13089820d1a4eb1b70f1d38faef317eb048a393e7c34c5837bcb9922ea"
      }
     ]
    }
@@ -961,7 +961,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "7d87f7742170ab88ef6b3e7c062cf428e55190c89cdfdf545a2464681607702a"
+      "capsule_id": "bdcb9fca32a57076750cd9613fade4d944838480c43b177bef365f8b974c3646"
      },
      {
       "outcome": "escalate",
@@ -1002,7 +1002,7 @@
         "id": "counterparty_identity_change",
         "result": "fail",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "2490b2ffe831dfc1edfbabb66e0879cb0c22a538405c928e1045f4be800c6a66"
+        "evidence_digest": "e429c0fca95b746766729f259db8fb0efa79d73d3e22d05949ebf63a02e10d44"
        },
        {
         "id": "credential_pattern",
@@ -1086,7 +1086,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "3603b986d209352771a60bf3a5e83bc7b68f538dd747893844c232a22fb42b26"
+      "capsule_id": "70dc1d902705e93e8bf6e5eb525519eaffc6784042c07ba89a20ff07ef8a19af"
      }
     ]
    }
@@ -1224,7 +1224,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "0a89f900607b04e71adaa995219542abba8b5f7a1728f3b86e4e21bd94bf8495"
+      "capsule_id": "e6d0b291ab63db4544bc489a78689dd0bdf20340bc9308c2100ba38e793f9e31"
      }
     ]
    }
@@ -1362,7 +1362,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "df04ec5e4487842892dd35e46c6e233a7bfe9aaa272f68802ab0c906c78cc3a0"
+      "capsule_id": "2bfbcb07ba471cb0d1634e204b24a60b7b7ede458756348626852999eeb62833"
      }
     ]
    }

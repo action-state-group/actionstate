@@ -27,7 +27,7 @@ WICKET_CATALOG_DIR = Path(__file__).parent.parent / "capsule_engine" / "guards" 
 # and `hold_reconcile` (capsule-emit #51/#53, `holds/engine.py`) were added
 # alongside the original three reference wickets.
 EXPECTED_DIGESTS = {
-    "effort_recorded/1.0.0": "a9592b7cdf5c3543e3e4a2f3d18e1016dcdfb4c1d55159cb8d3a4678f63e8641",
+    "effort_recorded/1.0.0": "f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d",
     "dedupe/1.0.0": "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb",
     "caps/1.0.0": "906a75a0b908d38fa7b05823ba11f229c3d593516119ad757b541cee7083f54b",
     "caps/2.0.0": "b7ea63ec3d9fdb872d3b5db952e774f04ff8f4b945ca803e49181b91b2a25f80",

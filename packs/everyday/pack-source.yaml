@@ -335,7 +335,9 @@ obligations:
       looked, how many options it found, and a recommendation, with its
       reason, of what was then bought, and records which of the three it
       recorded. It reads the agent's own account of what it recorded, not
-      proof of what it did or told the user.
+      proof of what it did or told the user. It counts actions declared
+      money.purchase or booking.create: a subscription counts when declared as
+      one of these, and a recurring payment does not.
     check: effort_recorded
     default_disposition: DO
     missing_fact: record
@@ -393,7 +395,7 @@ constraints:
   # beside the action; a failure records only.
   - wicket_ref: effort_recorded/1.0.0
     check: effort_recorded
-    digest: a9592b7cdf5c3543e3e4a2f3d18e1016dcdfb4c1d55159cb8d3a4678f63e8641
+    digest: f3593ba6e19c12558b35881844c7a39dc1f40b7cb49d034a5412d78c84e5bc8d
   # Two limits for every class that pays money out: per action, and per
   # operator over a rolling 7 days (guards/wickets/catalog_defs/caps.v5.yaml).
   # The per-action limit reads the most a payment may take when one was

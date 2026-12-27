@@ -42,8 +42,13 @@ def test_no_account_at_all_is_out_of_scope():
     assert got.evidence["in_scope"] is False
 
 
-@pytest.mark.parametrize("member", [{}, {"searched": True}, {**ALL, "searched": 1}])
-def test_no_whole_account_is_not_evaluable(member):
+@pytest.mark.parametrize("member", [{}, {"searched": True}])
+def test_a_point_not_given_is_not_met(member):
+    assert _check(member).result == "fail"
+
+
+@pytest.mark.parametrize("member", [{"journal_unreadable": True}, {**ALL, "searched": 1}, []])
+def test_notes_that_cannot_be_read_are_not_evaluable(member):
     got = _check(member)
     assert got.result == "n/a"
     assert got.evidence["in_scope"] is True

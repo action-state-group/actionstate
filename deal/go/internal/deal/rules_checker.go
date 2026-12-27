@@ -744,7 +744,7 @@ const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile updat
 // pinned by its definition digest, not repeated here. A constant: neither the
 // engine's result nor the pinned engine module carries the list. It mirrors
 // asg/everyday 0.3.11 (engine/go/packs/everyday-0.3.11/pack-source.yaml) and,
-// for r28 (a partial agent_effort), 0.3.12;
+// for r28 (the agent's notes unreadable), 0.3.12;
 // TestEverydayUnnamedMirrorsThePack fails when a pack's list differs.
 var everydayUnnamed = []string{"r14-", "r24-", "r25-", "r07-", "r10-", "r19-", "r21-", "r22-", "r26-", "r28-"}
 

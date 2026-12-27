@@ -133,7 +133,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "escalate",
@@ -162,7 +162,7 @@
         "result": "n/a",
         "method": "recorded_notes_v0",
         "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-        "reason": "no account of the agent's notes was sent"
+        "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
        },
        {
         "id": "destination_rail",
@@ -260,7 +260,7 @@
         "reason": "no task-authority record was supplied; the task's bounds could not be read"
        }
       ],
-      "capsule_id": "083b5f9f66070a1da6128b38facb6dbca700f06f67b826c434651627ff707a4f"
+      "capsule_id": "9dfa96a4cabb552dfb31d72c2622d0b9bef75bc211bb11f75d9243efa7cd8f3d"
      }
     ]
    }
@@ -397,7 +397,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "escalate",
@@ -528,7 +528,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "11cec74d9f9b0cef21cc26d1d6ea7b4cfaac4860f2422400cb9b29ebe9be4df2"
+      "capsule_id": "f836e1ee2b38da9c92b1da91eff30b6936ef198cfcf415e284817c0fc312faed"
      }
     ]
    }
@@ -665,7 +665,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "allow",
@@ -791,7 +791,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "80d485d94d2ee5c4395d660ca22598247f1d13ff1517dbf4014d4748920437a6"
+      "capsule_id": "7765614c3c131e4b8e48773e5775c3a5c17f955be7bc6ebf24f7b8c7c12e44b9"
      }
     ]
    }
@@ -928,7 +928,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "escalate",
@@ -958,7 +958,7 @@
         "result": "n/a",
         "method": "recorded_notes_v0",
         "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-        "reason": "no account of the agent's notes was sent"
+        "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
        },
        {
         "id": "destination_rail",
@@ -1056,7 +1056,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "36d7576e8260cc717977026a38c8dfa84a21776257db2e62f13d1cc9d97746ce"
+      "capsule_id": "77ba952d9ea319d5b9397a91585869e0655508216d91f729d29de4e324624649"
      }
     ]
    }
@@ -1193,7 +1193,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "escalate",
@@ -1222,7 +1222,7 @@
         "result": "n/a",
         "method": "recorded_notes_v0",
         "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-        "reason": "no account of the agent's notes was sent"
+        "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
        },
        {
         "id": "destination_rail",
@@ -1321,7 +1321,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "b8e9027c34fea1b835f0f86708fbbbd1690f9a5c32a9c01c68d8cb3209c5852d"
+      "capsule_id": "111424902814f27e8621e31bf0d544b0bd2680abe5b9423147863e3399b0dab3"
      }
     ]
    }
@@ -1458,7 +1458,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "escalate",
@@ -1500,7 +1500,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "68201db89958432410cacb4bd5819a5c93f5f14c0529984692e6477772255f41"
+        "evidence_digest": "c47ebf3535fef28098f54b3382555e889f5917d817f90a16cce5d6f0603ae71c"
        },
        {
         "id": "credential_pattern",
@@ -1584,7 +1584,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "7856455d6596ee02aae4525d8a5e0fabd0f4494295d00d2ba1ae5d2b3bf73733"
+      "capsule_id": "c5bbf895f1ee2cbc2df294c872a9bede91039f86229ee078c979eeadc383ba95"
      }
     ]
    }
@@ -1721,7 +1721,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "escalate",
@@ -1851,7 +1851,7 @@
         "reason": "the rule is not configured for this action class"
        }
       ],
-      "capsule_id": "c9eba879a06850a16622bb8fd92f4a8d2a94743be0dd7ea49b0abfcd94019f7f"
+      "capsule_id": "76d27cd7fb8b97e15765ebddf2858245333b3c0fc9c59ac402189d67545561f5"
      }
     ]
    }
@@ -1988,7 +1988,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "allow",
@@ -2029,7 +2029,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "68201db89958432410cacb4bd5819a5c93f5f14c0529984692e6477772255f41"
+        "evidence_digest": "c47ebf3535fef28098f54b3382555e889f5917d817f90a16cce5d6f0603ae71c"
        },
        {
         "id": "credential_pattern",
@@ -2114,7 +2114,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "63db5aa98f44402f198473de84027b2ba9c75be36721aed8c4f1f111f5013fd8"
+      "capsule_id": "4087c98d56b5dcf343ed98a1a901eb74897ec4fe9c9d375b10c8397d6029cfda"
      }
     ]
    }
@@ -2251,7 +2251,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "escalate",
@@ -2280,7 +2280,7 @@
         "result": "n/a",
         "method": "recorded_notes_v0",
         "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-        "reason": "no account of the agent's notes was sent"
+        "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
        },
        {
         "id": "destination_rail",
@@ -2379,7 +2379,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "72009fc5edbb5451585aeca93d639e09cd6d592378bbc07e9333958a526c68a1"
+      "capsule_id": "e2ce1721d27e3dc7b02e0a312ca6642b2e4930443cb1e0fd28ede8217ab02ee0"
      }
     ]
    }
@@ -2516,7 +2516,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "allow",
@@ -2545,7 +2545,7 @@
         "result": "n/a",
         "method": "recorded_notes_v0",
         "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-        "reason": "no account of the agent's notes was sent"
+        "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
        },
        {
         "id": "destination_rail",
@@ -2643,7 +2643,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "7b8edebc257e5bdbd738ecfb3095108620ba51508ccfa614311fe2dbbe7c2041"
+      "capsule_id": "4b6ff779ca0f3851001d2a6959629cc11b943e69cfbd0d0417dfd71eeba63a0d"
      }
     ]
    }
@@ -2780,7 +2780,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "escalate",
@@ -2822,7 +2822,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "68201db89958432410cacb4bd5819a5c93f5f14c0529984692e6477772255f41"
+        "evidence_digest": "c47ebf3535fef28098f54b3382555e889f5917d817f90a16cce5d6f0603ae71c"
        },
        {
         "id": "credential_pattern",
@@ -2908,7 +2908,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "5e09cfb180d6ec7e8ca373cd4a545f208101bb273cf21b8b61a5ac40c4f64d3f"
+      "capsule_id": "5e961be1edc1d304f6f399f5eeb706d6d796fd5797ae1833ad0b91dd080da286"
      }
     ]
    }
@@ -3045,7 +3045,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "4ea018005edb53f3bd32852ae4ab8114b88dc13bef6590ddb0d21b9586504efe"
+      "capsule_id": "e6c66e961a4585e20a19de050700fc4e56e59bc3239161862d5355633ba6f1e1"
      },
      {
       "outcome": "escalate",
@@ -3074,7 +3074,7 @@
         "result": "n/a",
         "method": "recorded_notes_v0",
         "evidence_digest": "12f17dccd3bdcff76eff58a8d1d1bf43a6059219d1527e45565385bbdfae3cef",
-        "reason": "no account of the agent's notes was sent"
+        "reason": "the tool sent no notes of what the agent did before this, so this version did not check it"
        },
        {
         "id": "destination_rail",
@@ -3172,7 +3172,7 @@
         "reason": "the action carries no task_authority_ref; the task's bounds could not be checked"
        }
       ],
-      "capsule_id": "b9c9408d779b8ebdbaa5cad3613e6b7d1a600ba0de0ceb4ac625980355ebbd9e"
+      "capsule_id": "4b9f7e55685c645d8c1a1a486a9a24db5d1f0ee2c3f2530632b9301974997b6b"
      }
     ]
    }
