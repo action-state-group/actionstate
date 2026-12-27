@@ -235,7 +235,9 @@ corpus's own test. It does the same for a run that files each step under
     a refusal signed here is verified in Python;
   - `testdata/evidence-request/`: the request draft's spec-derived request,
     resolution and refusal vectors, vendored with their upstream SHA-256s
-    (`TestRequestVectors`, `TestResolutionVectors`, `TestRefusalVectors`);
+    (checked in `capsule-evidence`'s `go/store` by `interop_vectors_test.go`,
+    `interop_resolution_test.go` and `unavailable_window_test.go`, and in
+    Rust and Python; see [VECTORS.md](VECTORS.md));
 - **Bundles** are Evidence Bundle v2: anything that verifies one (the Go and
   Python Agent Action Capsule bundle verifiers) checks a bundle from a book.
 

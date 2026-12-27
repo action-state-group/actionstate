@@ -35,7 +35,7 @@ dependencies = [
 test = ["pytest>=8"]
 
 [project.urls]
-Homepage = "https://github.com/action-state-group/evidencebook"
+Homepage = "https://github.com/action-state-group/actionstate"
 
 [tool.setuptools]
 packages = ["actionstate_deal", "actionstate_deal.v1"]
