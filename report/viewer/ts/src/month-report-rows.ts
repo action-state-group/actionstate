@@ -23,6 +23,7 @@ import { witnessStatus, type WitnessStatus } from "./report-provenance.js";
  * weeks keeps #3452's page.
  */
 export const MONTH_DAYS = 21;
+export const MONTH_MAX_DAYS = 366;
 export const MONTH_CASES = 10;
 
 export interface Period {
@@ -37,7 +38,9 @@ export function periodDays(period: Period): number {
 }
 
 export function isMonthSize(period: Period, cases: number): boolean {
-  return periodDays(period) >= MONTH_DAYS && cases >= MONTH_CASES;
+  const days = periodDays(period);
+  // The calendar draws every day, so a longer period keeps the other page.
+  return days >= MONTH_DAYS && days <= MONTH_MAX_DAYS && cases >= MONTH_CASES;
 }
 
 /** The period of a report drawn as a month page, or nothing: it keeps #3452's page. */

@@ -10,6 +10,7 @@ import { buildComplianceModel, regradesOfResult } from "./compliance.js";
 import { complianceGiven } from "./compliance-view.js";
 import { outcomeModelOf } from "./outcome-report-view.js";
 import type { CompliancePresentation } from "./compliance-presentation.js";
+import { monthWord } from "./month-report-wording.js";
 import {
   blindDaysOf,
   casesOfLines,
@@ -39,8 +40,14 @@ export interface MonthPageInput {
   readonly presentation?: CompliancePresentation;
   readonly facts: Pick<
     MonthReportModel,
-    "title" | "records" | "checks" | "passed" | "witness" | "alone"
-  >;
+    | "title"
+    | "records"
+    | "checks"
+    | "passed"
+    | "witness"
+    | "alone"
+    | "qualifier"
+  > & { readonly failed: boolean };
 }
 
 function deployerOf(resultDocument: unknown): string | undefined {
@@ -73,9 +80,13 @@ export async function renderMonthPage(
   const statements = obligations?.statements;
   const suite = statements?.suite;
   const judge = statements ? statements.judgeModel : given.judgeModel;
+  const judgeStated =
+    (statements ? statements.judgeModelStated : given.judgeModelStated) ===
+    true;
   const deployer = deployerOf(input.resultDocument);
+  const { failed, ...facts } = input.facts;
   const page = renderMonthReport(doc, {
-    ...input.facts,
+    ...facts,
     period,
     kind: obligations ? "obligations" : "rules",
     ...(suite === undefined
@@ -88,7 +99,13 @@ export async function renderMonthPage(
     ...(statements?.rubricVersion === undefined
       ? {}
       : { frozenRules: statements.rubricVersion }),
-    ...(judge === undefined ? {} : { judge }),
+    ...(judge === undefined
+      ? {}
+      : {
+          judge: judgeStated
+            ? monthWord("meta.judge.stated", { model: judge })
+            : judge,
+        }),
     ...(deployer === undefined ? {} : { deployer }),
     cases: cases.length,
     groups,
@@ -125,10 +142,12 @@ export async function renderMonthPage(
   // whether the report failed, and the sentence printed with its fingerprint.
   const said = doc.createElement("div");
   said.className = "cv-first-check";
-  said.dataset.failed = String(!input.facts.passed);
+  said.dataset.failed = String(failed);
   const line = doc.createElement("span");
   line.className = "cv-first-line";
-  line.textContent = [...page.querySelectorAll(".cv-month-check")]
+  line.textContent = [
+    ...page.querySelectorAll("p.cv-month-check, .cv-month-check > div"),
+  ]
     .map((p) => p.textContent)
     .join(" ");
   said.append(line);

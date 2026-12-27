@@ -69,6 +69,8 @@ describe("which reports are month pages", () => {
     expect(isMonthSize(to("2026-12-21"), 10)).toBe(true);
     expect(isMonthSize(to("2026-12-20"), 10)).toBe(false);
     expect(isMonthSize(to("2026-12-21"), 9)).toBe(false);
+    expect(isMonthSize(to("2027-12-01"), 10)).toBe(true);
+    expect(isMonthSize(to("9999-12-31"), 10)).toBe(false);
   });
 });
 

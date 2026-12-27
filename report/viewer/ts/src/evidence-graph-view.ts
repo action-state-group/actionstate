@@ -1089,7 +1089,16 @@ function trustRowNames(
       '[data-section="trust"] [data-trust-row]',
     ),
   ]
-    .filter((row) => beyondRung(root, row) === which)
+    .filter((row) => {
+      // A row the list already names is counted once (`withTrustRows`).
+      const list = which === "failed" ? "failed" : "not-checked";
+      return (
+        beyondRung(root, row) === which &&
+        root.querySelector(
+          `ul[data-checks="${list}"] > li[data-check="${row.dataset.trustRow}"]`,
+        ) === null
+      );
+    })
     .map((row) => row.querySelector(".trust-label")!.textContent!.trim());
 }
 
@@ -10485,9 +10494,24 @@ async function drawVerifiedContext(
                   ...trustRowNames(root, "notChecked"),
                 ],
               },
+              // As the seal reads it (`trustGlyphState`): records outside
+              // the checkpoint, or anything else left open, is not passed.
               passed:
-                bannerModel.state !== "failed" && checkTotals.failed === 0,
-              witness: monthWitness(bundle, withStrict(context)),
+                checkTotals.failed === 0 &&
+                coverage.uncheckpointed === 0 &&
+                (bannerModel.state === "verified" ||
+                  onlyWitnessMissing(bannerModel, coverage.uncheckpointed)),
+              failed: bannerModel.state === "failed" || checkTotals.failed > 0,
+              witness: monthWitness(
+                bundle,
+                withStrict(context),
+                context.strict?.parentWitness ?? undefined,
+              ),
+              ...(strip.judge === undefined
+                ? {}
+                : {
+                    qualifier: strip.words.t(`front.headline.${strip.judge}`),
+                  }),
               ...(model.alone === undefined ? {} : { alone: model.alone }),
             },
           });

@@ -53,6 +53,8 @@ export interface MonthReportModel {
   readonly witness: WitnessStatus;
   /** The sentence that nobody but the record holder stands behind the file (#3440), in the first screen's words. */
   readonly alone?: string;
+  /** "Mock judge:" and its like, where every counted judged verdict is a placeholder's. */
+  readonly qualifier?: string;
   readonly groups: readonly Group[];
 }
 
@@ -382,6 +384,9 @@ export function renderMonthReport(
       ),
       meta,
     ),
+    model.qualifier === undefined
+      ? undefined
+      : make(doc, "p", "cv-month-headline", model.qualifier),
     tiles,
     limitsLine(model) === ""
       ? undefined

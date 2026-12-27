@@ -61,6 +61,10 @@ describe("the month page in a report", () => {
     )!;
     expect(Number(all)).toBeGreaterThan(Number(passed));
     expect(lines.join("\n")).toMatch(/^Not run: .*Witnessed by/mu);
+    // The line printed with the fingerprint keeps the sentences apart.
+    expect(month.querySelector(".cv-first-line")!.textContent).toContain(
+      "report checks passed Not run:",
+    );
     // Every sheet the page puts in is one the sealed page's policy lists.
     const sheets = [...month.querySelectorAll("style")].map(
       (s) => s.textContent!,
