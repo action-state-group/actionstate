@@ -144,7 +144,7 @@ describe("the blind checks", () => {
     const said = text(renderBlindChecks(doc(), list, [entry]), "p");
     expect(said).toContain(monthWord("blind.stated"));
     expect(said).toContain(
-      "3 blind checks are not compared: the judge's result is unverified",
+      "3 blind checks are not compared: this page did not verify the judge's result (marked 'unverified').",
     );
     expect(said.join(" ")).not.toContain("gave no met or not-met");
   });
