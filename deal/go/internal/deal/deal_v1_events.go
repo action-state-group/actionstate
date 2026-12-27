@@ -464,6 +464,11 @@ func (s *dealSession) openV1(ctx context.Context, dealID string, raw, opening []
 		return nil, fmt.Errorf("%w: deal %s's offer is not an x-deal-v1 offer", evidencebook.ErrCorrupt, dealID)
 	}
 	open := dealOpen{Type: in.Type, Channel: in.Channel, Intent: intentIn, Who: in.Who, Terms: dealTermsOf(prop.Terms), Recourse: in.Recourse}
+	// How a sold item reaches the buyer is the seller's term: a buyer's
+	// opening of an offer that states it leaves it to the offer.
+	if intentIn.PartyRole != dealRoleSeller {
+		open.Terms.Handover = ""
+	}
 	if err := normalizeOpen(&open); err != nil {
 		return nil, err
 	}

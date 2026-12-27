@@ -1326,8 +1326,10 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		// The second deal, in the same store.
 		offered := dealRun(t, "offer", "--input", writeJSON(t, strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)), "--out", filepath.Join(t.TempDir(), "o.json"))
 		paidID := offered["deal_id"].(string)
-		intent := dealRun(t, "note", "--deal", paidID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+		intent := dealRun(t, "note", "--deal", paidID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, v1Opening))
 		dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
+		// The limit of 50, below the offer, is for the payment check.
+		dealRun(t, "note", "--deal", paidID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent))
 		paidCheck := merchantPayCheck(t, paidID, `,"payment_ref":"`+v1LnHash+`"`)
 		dealRun(t, "settle", "--deal", paidID, "--check", paidCheck, "--sent", "--payment-ref-type", "ln.payment_hash")
 		dealRun(t, "settle", "--deal", paidID, "--check", paidCheck, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))

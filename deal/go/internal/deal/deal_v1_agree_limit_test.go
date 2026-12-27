@@ -1,0 +1,180 @@
+package deal
+
+import (
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func init() { requireNotedRequest = false }
+
+// `deal agree` seals nothing the person was not asked about (actionstate#3499):
+// an offer above the most a buyer will pay or below the least a seller will
+// take, their own or a received one, and a deal with no noted request.
+func TestAgreeHoldsThePersonsPriceLimit(t *testing.T) {
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
+	// The buyer offers a lamp at 60.00; the seller takes the offer.
+	setup := func(t *testing.T) (seller, buyer v1Side, offer, dealID string) {
+		seller, buyer = newV1Side(t), newV1Side(t)
+		file := filepath.Join(t.TempDir(), "offer.json")
+		sent := dealRun(t, "offer", "--input", writeJSON(t, offerTo(seller.party.signer)), "--out", file)
+		seller.act(t)
+		dealRun(t, "receive", file)
+		return seller, buyer, sent["offer"].(string), sent["deal_id"].(string)
+	}
+	agree := func(t *testing.T, offer string) (args []string, out string) {
+		out = filepath.Join(t.TempDir(), "agreement.json")
+		return []string{"agree", offer, "--admit", sealAdmit(t, "GO"), "--out", out}, out
+	}
+	first := func(t *testing.T, dealID, input string) {
+		dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--opening", writeJSON(t, v1Opening), "--input", writeJSON(t, input))
+	}
+	note := func(t *testing.T, dealID, input string) map[string]any {
+		return dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, input))
+	}
+	confirm := func(t *testing.T, dealID string, asked map[string]any) {
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
+	}
+
+	t.Run("a received offer below the seller's lowest price, and nothing noted", func(t *testing.T) {
+		_, _, offer, dealID := setup(t)
+		args, _ := agree(t, offer)
+		assert.Contains(t, v1Err(t, args...), "what the person asked for is not noted on this deal")
+		first(t, dealID, `{"verbatim":"sell it, at least 70","party_role":"seller","min_total_minor":7000}`)
+		assert.Contains(t, v1Err(t, args...), "the offer is $60.00, below the lowest price you will take, $70.00")
+		asked := note(t, dealID, `{"verbatim":"60 is fine","min_total_minor":6000}`)
+		assert.Contains(t, v1Err(t, args...), "below the lowest price", "proposed, not confirmed")
+		confirm(t, dealID, asked)
+		dealRun(t, args...)
+	})
+
+	t.Run("the buyer's own offer above their limit, no limit said by the seller", func(t *testing.T) {
+		_, buyer, offer, dealID := setup(t)
+		first(t, dealID, `{"verbatim":"sell it, any price","party_role":"seller"}`)
+		args, agreement := agree(t, offer)
+		dealRun(t, args...)
+
+		buyer.act(t)
+		dealRun(t, "receive", agreement)
+		args, _ = agree(t, offer)
+		assert.Contains(t, v1Err(t, args...), "the person said there is no limit", "nothing noted")
+		first(t, dealID, `{"verbatim":"a lamp, at most 50","party_role":"buyer","max_total_minor":5000}`)
+		assert.Contains(t, v1Err(t, args...), "the offer is $60.00, over the most you will pay, $50.00")
+		confirm(t, dealID, note(t, dealID, `{"verbatim":"up to 60","max_total_minor":6000}`))
+		dealRun(t, args...)
+		// Written again as it was, whatever the notes say now.
+		note(t, dealID, `{"verbatim":"at most 10","max_total_minor":1000}`)
+		dealRun(t, args...)
+	})
+}
+
+// What the limit is held against, on offers that state their money in more
+// than one place.
+func TestAgreedTotal(t *testing.T) {
+	row := func(amount int64, currency string) string {
+		return fmt.Sprintf(`{"id":"r","owed_by":"buyer","owed":{"amount_minor":%d,"currency":%q}}`, amount, currency)
+	}
+	for _, c := range []struct {
+		name, terms, rows, role string
+		want                    string
+		mixed                   bool
+	}{
+		{"rows alone", `{"currency":"USD"}`, row(4000, "USD") + "," + row(2000, "USD"), "buyer", "6000", false},
+		{"a buyer is held to the larger", `{"currency":"USD","price_minor":5000}`, row(6000, "USD"), "buyer", "6000", false},
+		{"a seller is held to the smaller", `{"currency":"USD","price_minor":5000}`, row(6000, "USD"), "seller", "5000", false},
+		{"a row takes nothing off", `{"currency":"USD"}`, row(6000, "USD") + "," + row(-2000, "USD"), "buyer", "6000", false},
+		{"a deposit alone, for a buyer", `{"currency":"USD","deposit_minor":9000}`, "", "buyer", "9000", false},
+		{"a deposit is no price for a seller", `{"currency":"USD","deposit_minor":9000}`, "", "seller", "", false},
+		{"two currencies", `{"currency":"USD","price_minor":100}`, row(6000, "EUR"), "buyer", "6000", true},
+		{"rows past the type", `{"currency":"USD"}`, row(9e18, "USD") + "," + row(9e18, "USD"), "buyer", "9223372036854775807", false},
+		{"no amount", `{"currency":"USD"}`, "", "buyer", "", false},
+	} {
+		var prop xdealv1.ProposeBody
+		require.NoError(t, json.Unmarshal([]byte(`{"terms":`+c.terms+`,"terms_rows":{"rows":[`+c.rows+`]}}`), &prop), c.name)
+		got, _, mixed := agreedTotal(&prop, c.role)
+		s := ""
+		if got != nil {
+			s = fmt.Sprint(*got)
+		}
+		assert.Equal(t, c.want, s, c.name)
+		assert.Equal(t, c.mixed, mixed, c.name)
+	}
+}
+
+// A buyer can note its request on an offer that says how the item reaches it,
+// so it can agree to one.
+func TestABuyerAgreesToAnOfferThatStatesTheHandover(t *testing.T) {
+	h := newHandshakeV1With(t, func(key string) string {
+		shipped := strings.Replace(offerTo(key), `"item":`, `"handover": "shipped", "item":`, 1)
+		require.Contains(t, shipped, "handover")
+		return shipped
+	})
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
+	h.buyer.act(t)
+	dealRun(t, "receive", h.sellerAgree)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
+}
+
+// Under the retail rules the limit read at admission stands: a yes to a higher
+// one afterwards would agree a deal whose payment the pay check holds.
+func TestAgreeKeepsTheLimitTheRetailRulesAdmittedAgainst(t *testing.T) {
+	approvedRetail(t)
+	offer := strings.Replace(retailOffer(4000), `"amount_minor": 4000`, `"amount_minor": 6000`, 1)
+	require.Contains(t, offer, `"amount_minor": 6000`)
+	res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))
+	dealID := res["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"a lamp, at most 50","max_total_minor":5000}`), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
+	agree := []string{"agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json")}
+	assert.Contains(t, v1Err(t, agree...), "A new limit does not change this deal")
+	asked := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"up to 60","max_total_minor":6000}`))
+	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
+	assert.Contains(t, v1Err(t, agree...), "admitted this deal against, $50.00")
+	// A limit lowered since is the person's own, and a yes raises it again.
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"at most 40","max_total_minor":4000}`))
+	assert.Contains(t, v1Err(t, agree...), "admitted this deal against, $50.00", "over what was admitted, whatever was said since")
+}
+
+// What the person is told when an agreement is refused: why, and what to
+// say next, never "something went wrong" and no command.
+func TestAnAgreeRefusalSaysWhyToThePerson(t *testing.T) {
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
+	seller, buyer := newV1Side(t), newV1Side(t)
+	file := filepath.Join(t.TempDir(), "offer.json")
+	sent := dealRun(t, "offer", "--input", writeJSON(t, offerTo(seller.party.signer)), "--out", file)
+	offer, dealID := sent["offer"].(string), sent["deal_id"].(string)
+	said := func() string {
+		out, err := invoke(t, "", "--profile", "deal", "deal", "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
+		require.Error(t, err)
+		var res struct{ Say, Requirement string }
+		require.NoError(t, json.NewDecoder(strings.NewReader(out[strings.Index(out, "{"):])).Decode(&res), out)
+		assert.Equal(t, "input", res.Requirement)
+		assert.NotContains(t, res.Say, "deal note")
+		return res.Say
+	}
+	note := func(input string, more ...string) {
+		dealRun(t, append([]string{"note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, input)}, more...)...)
+	}
+
+	seller.act(t)
+	dealRun(t, "receive", file)
+	assert.Equal(t, "I haven't agreed yet: I don't have what you asked for noted. Tell me the least you will take, or that there's no limit.", said())
+	note(`{"verbatim":"at least 70","party_role":"seller","min_total_minor":7000}`, "--opening", writeJSON(t, v1Opening))
+	assert.Equal(t, "I haven't agreed: the offer is $60.00, below the least you will take, $70.00. If you'll take less, tell me the least you will take now.", said())
+	note(`{"verbatim":"any price","min_total_minor":0}`)
+
+	buyer.act(t)
+	assert.Equal(t, "I haven't agreed yet: I don't have what you asked for noted. Tell me the most you will pay, or that there's no limit.", said())
+	note(v1BuyerIntent, "--opening", writeJSON(t, v1Opening))
+	assert.Equal(t, "I haven't agreed: the offer is $60.00, over the most you will pay, $50.00. If you'll pay more, tell me the most you will pay now.", said())
+}

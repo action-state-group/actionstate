@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Plays the DEMO desk lamp purchase end to end, both sides, on x-deal-v1:
 # the buyer offers -> the seller receives -> each side seals its admission
-# decision -> the buyer seals its intent -> the seller agrees -> the buyer
+# decision -> each side seals its intent -> the seller agrees -> the buyer
 # receives that and agrees -> the seller receives the buyer's agreement ->
 # the buyer's check before paying pauses -> the user holds -> the report.
 # Prints the card and fails if it is not the expected one.
@@ -62,6 +62,9 @@ seller receive offer.sent.json >/dev/null
 seller admit --deal "$id" --input "$demo/admission-seller.json" >/dev/null
 buyer admit --deal "$id" --input "$demo/admission-buyer.json" >/dev/null
 buyer note --deal "$id" --kind intent --input "$demo/intent.json" --opening "$demo/opening.json" >/dev/null
+
+# Each side's request is noted before it agrees: nothing is agreed without it.
+seller note --deal "$id" --kind intent --input "$demo/seller-intent.json" --opening "$demo/opening.json" >/dev/null
 
 # The agreement exchange: the seller (the acceptor) agrees first.
 seller agree "$offer" --out seller-agreement.json >/dev/null
