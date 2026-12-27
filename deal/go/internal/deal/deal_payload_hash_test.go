@@ -94,6 +94,9 @@ func TestCarriedPayloadsAreHashed(t *testing.T) {
 		`<!doctype html><script type="application/x-aac-bundle-deflate">` + base64.StdEncoding.EncodeToString(packed.Bytes()) + `</script>`: digest,
 		container: "evidencebook/payloads",
 		other:     "",
+		// A nested bundle's container, and a script with two type attributes.
+		`{"records":[{"bundle":{"extensions":{"evidencebook/payloads":{},"evidencebook/payloads":{}}}}]}`:               "evidencebook/payloads",
+		`<!doctype html><script type="application/json" type="application/x-aac-bundle-deflate">` + twice + `</script>`: digest,
 	} {
 		path := filepath.Join(t.TempDir(), "other")
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
@@ -104,16 +107,12 @@ func TestCarriedPayloadsAreHashed(t *testing.T) {
 	entry, _ := payloadsEntry(map[string]any{
 		"records":    []any{map[string]any{"capsule_id": "r", "evidence_record_header": map[string]any{"payload_commitments": []any{cli.BytesDigest(own)}}}},
 		"extensions": map[string]any{"evidencebook/payloads": map[string]any{cli.BytesDigest(own): base64.RawURLEncoding.EncodeToString(own)}},
-	}, "")
+	})
 	assert.Equal(t, map[string]any{"status": "pass"}, entry)
 
 	untouched := filepath.Join(t.TempDir(), "once.json")
 	require.NoError(t, os.WriteFile(untouched, raw, 0o600))
 	assert.Empty(t, listedTwice(untouched))
-	entry, _ = payloadsEntry(map[string]any{}, digest)
-	assert.Equal(t, "fail", entry["status"])
-	assert.Contains(t, entry["findings"].([]string)[0], "lists contents under "+digest[:8]+" twice.")
-
 	// The command on the file: INVALID, with the sentence.
 	path := filepath.Join(t.TempDir(), "twice.json")
 	require.NoError(t, os.WriteFile(path, []byte(twice), 0o600))
@@ -121,6 +120,15 @@ func TestCarriedPayloadsAreHashed(t *testing.T) {
 	assert.Error(t, err, out)
 	assert.Contains(t, out, `"verdict":"INVALID"`)
 	assert.Contains(t, out, "lists contents under "+digest[:8]+" twice.")
+
+	// Both "extensions", the second carrying no payloads: still refused.
+	var decoded map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(raw, &decoded))
+	dropped := `{"extensions":` + string(decoded["extensions"]) + `,` + strings.Replace(string(raw[1:]), `"evidencebook/payloads"`, `"evidencebook/other"`, 1)
+	require.NoError(t, os.WriteFile(path, []byte(dropped), 0o600))
+	out, err = invoke(t, "", "verify", "--bundle", path)
+	assert.Error(t, err, out)
+	assert.Contains(t, out, "lists contents under extensions twice.")
 }
 
 // Every committed sample and fixture copy carries only payloads that hash and
@@ -146,7 +154,7 @@ func TestCommittedCopiesCarrySoundPayloads(t *testing.T) {
 				continue
 			}
 			found++
-			entry, _ := payloadsEntry(value, "")
+			entry, _ := payloadsEntry(value)
 			assert.Equal(t, map[string]any{"status": "pass"}, entry, path)
 		}
 	}

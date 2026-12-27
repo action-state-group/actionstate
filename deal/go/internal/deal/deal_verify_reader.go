@@ -116,7 +116,7 @@ func (r *dealReader) Witnesses(ctx *cli.ExtensionContext) (aacbundle.ClaimResult
 func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) {
 	switch kind {
 	case evidencebook.ExtensionPayloads:
-		entry, claims := payloadsEntry(ctx.Value, r.listedTwice)
+		entry, claims := payloadsEntry(ctx.Value)
 		return entry, claims, true
 	case DealProfile, DealProfileV1:
 		// One verdict for the deal section: with both extensions the first
@@ -170,19 +170,23 @@ func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]an
 	return nil, nil, false
 }
 
-func (r *dealReader) Finish(ctx *cli.ExtensionContext) ([]map[string]any, []aacbundle.ClaimResult) {
+func (r *dealReader) Finish(ctx *cli.ExtensionContext) (entries []map[string]any, claims []aacbundle.ClaimResult) {
+	if r.listedTwice != "" {
+		entry, claim := listedTwiceEntry(r.listedTwice)
+		entries, claims = []map[string]any{entry}, []aacbundle.ClaimResult{claim}
+	}
 	// A deal bundle that discloses a sealed report but carries no deal
 	// section at all had it removed. A copy whose report is standalone and
 	// that has lost both sections is its steps only: it shows no report text,
 	// and nothing here can tell it from a book's own bundle, so it is judged
 	// as one (a stated limit).
 	if r.dealSeen {
-		return nil, nil
+		return entries, claims
 	}
 	if entry := DealReportEntry(ctx.Value, ctx.Result); entry["status"] == "fail" {
-		return []map[string]any{entry}, []aacbundle.ClaimResult{{Status: "fail", Findings: entry["findings"].([]string)}}
+		entries, claims = append(entries, entry), append(claims, aacbundle.ClaimResult{Status: "fail", Findings: entry["findings"].([]string)})
 	}
-	return nil, nil
+	return entries, claims
 }
 
 // dealAssess is `verify --bundle`'s verdict, page verdict and report for a

@@ -27,7 +27,7 @@ import (
 // fail the copy. One no disclosed record commits to is named and keeps the
 // verdict from VALID; one a record commits to and the copy leaves out is
 // withheld, as before.
-func payloadsEntry(value map[string]interface{}, listedTwice string) (map[string]any, []aacbundle.ClaimResult) {
+func payloadsEntry(value map[string]interface{}) (map[string]any, []aacbundle.ClaimResult) {
 	extensions, _ := value["extensions"].(map[string]interface{})
 	payloads, isMap := extensions[evidencebook.ExtensionPayloads].(map[string]interface{})
 	committed := map[string]string{} // payload digest -> a record that commits to it
@@ -60,9 +60,6 @@ func payloadsEntry(value map[string]interface{}, listedTwice string) (map[string
 		commit(id, header)
 	}
 	var findings, unclaimed []string
-	if listedTwice != "" {
-		findings = append(findings, "the file lists contents under "+shortID(listedTwice)+" twice."+doNotRely)
-	}
 	if !isMap {
 		findings = append(findings, "the file's carried contents are not readable. Ask whoever sent it for the file again.")
 	}
@@ -92,6 +89,14 @@ func payloadsEntry(value map[string]interface{}, listedTwice string) (map[string
 		entry["findings"], claim.Findings = findings, findings
 	}
 	return entry, []aacbundle.ClaimResult{claim}
+}
+
+// listedTwiceEntry is the failure of a file that lists contents under key
+// twice. It is reported whatever the decoded copy still carries.
+func listedTwiceEntry(key string) (map[string]any, aacbundle.ClaimResult) {
+	findings := []string{"the file lists contents under " + shortID(key) + " twice." + doNotRely}
+	return map[string]any{"kind": evidencebook.ExtensionPayloads + " (the file)", "status": "fail", "findings": findings},
+		aacbundle.ClaimResult{Status: "fail", Findings: findings}
 }
 
 const doNotRely = " Do not rely on this file: ask whoever sent it for the original."
@@ -135,11 +140,8 @@ func pageBundle(raw []byte) []byte {
 			return
 		}
 		if n.Type == html.ElementNode && n.Namespace == "" && n.DataAtom == atom.Script {
-			for _, a := range n.Attr {
-				if a.Namespace == "" && a.Key == "type" && (strings.EqualFold(a.Val, "application/json") || strings.EqualFold(a.Val, packedBundleType)) {
-					found = append(found, n)
-					break
-				}
+			if t := scriptType(n); strings.EqualFold(t, "application/json") || strings.EqualFold(t, packedBundleType) {
+				found = append(found, n)
 			}
 		}
 		for c := n.FirstChild; c != nil; c = c.NextSibling {
@@ -151,26 +153,35 @@ func pageBundle(raw []byte) []byte {
 		return nil
 	}
 	text := found[0].FirstChild.Data
-	for _, a := range found[0].Attr {
-		if a.Key == "type" && strings.EqualFold(a.Val, packedBundleType) {
-			compressed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(text))
-			if err != nil {
-				return nil
-			}
-			inflated, err := io.ReadAll(io.LimitReader(flate.NewReader(bytes.NewReader(compressed)), cli.MaxBundleInput))
-			if err != nil {
-				return nil
-			}
-			return inflated
+	if !strings.EqualFold(scriptType(found[0]), packedBundleType) {
+		return []byte(text)
+	}
+	compressed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(text))
+	if err != nil {
+		return nil
+	}
+	inflated, err := io.ReadAll(io.LimitReader(flate.NewReader(bytes.NewReader(compressed)), cli.MaxBundleInput))
+	if err != nil {
+		return nil
+	}
+	return inflated
+}
+
+// scriptType is a script's type as the core reads it: the first such attribute.
+func scriptType(n *html.Node) string {
+	for _, a := range n.Attr {
+		if a.Namespace == "" && a.Key == "type" {
+			return a.Val
 		}
 	}
-	return []byte(text)
+	return ""
 }
 
 const packedBundleType = "application/x-aac-bundle-deflate"
 
-// keyTwice is the first key the JSON gives twice where it matters here: the
-// top level's "extensions", its "evidencebook/payloads", or a payload in that.
+// keyTwice is the first key the JSON gives twice where it matters here, in the
+// bundle or one nested in it: "extensions", its "evidencebook/payloads", or a
+// payload in that.
 func keyTwice(raw []byte) string {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
@@ -191,9 +202,9 @@ func keyTwice(raw []byte) string {
 			top = open[len(open)-1]
 		}
 		if key, ok := token.(string); ok && top != nil && top.keys != nil && !top.value {
-			if top.keys[key] && (top.path == "/" && key == "extensions" ||
-				top.path == "//extensions" && key == evidencebook.ExtensionPayloads ||
-				top.path == "//extensions/"+evidencebook.ExtensionPayloads) {
+			if top.keys[key] && (key == "extensions" ||
+				strings.HasSuffix(top.path, "/extensions") && key == evidencebook.ExtensionPayloads ||
+				strings.HasSuffix(top.path, "/extensions/"+evidencebook.ExtensionPayloads)) {
 				return key
 			}
 			top.keys[key], top.under, top.value = true, key, true
