@@ -168,7 +168,8 @@ export async function payloadsMismatched(bundle: unknown): Promise<boolean> {
       return true;
     let bytes: Uint8Array<ArrayBuffer>;
     try {
-      const raw = atob(encoded.replace(/-/gu, "+").replace(/_/gu, "/"));
+      const clean = encoded.replace(/=+$/u, "");
+      const raw = atob(clean.replace(/-/gu, "+").replace(/_/gu, "/"));
       bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
     } catch {
       return true;

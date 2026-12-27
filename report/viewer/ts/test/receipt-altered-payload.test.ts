@@ -98,6 +98,14 @@ describe("a bundle's carried payloads (#3799)", () => {
     expect(await payloadsMismatched(read())).toBe(false);
   });
 
+  it("match whatever padding they are written with", async () => {
+    const bundle = read();
+    const payloads = bundle.extensions["evidencebook/payloads"];
+    for (const key of Object.keys(payloads))
+      payloads[key] = `${payloads[key].replace(/=+$/u, "")}==`;
+    expect(await payloadsMismatched(bundle)).toBe(false);
+  });
+
   it("do not match once one is replaced under its name", async () => {
     const bundle = read();
     const payloads = bundle.extensions["evidencebook/payloads"];
