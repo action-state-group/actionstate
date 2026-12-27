@@ -18,6 +18,7 @@ const NOTE =
   "refused; no ruling will be made on this dispute; a new dispute may be filed";
 const REFUSED = "The adjudicator refused this dispute";
 const CHALLENGED = "challenged the ruling on ";
+const BY_SELLER = "The seller challenged the ruling on delivery";
 // The producer's own test key: the Ed25519 seed of 32 bytes 07 (deal/go/internal/deal/REFUSAL-NOTICE.md).
 const KEY = createPrivateKey({
   key: Buffer.concat([
@@ -75,7 +76,7 @@ function run(): {
   };
 }
 
-async function drawn(bundle: Obj) {
+async function drawn(bundle: Obj, edit?: (model: Obj) => void) {
   const mod = core["createModule"]("deal", {
     verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
     assurance: () => ({
@@ -92,6 +93,7 @@ async function drawn(bundle: Obj) {
     root: null,
     completeness: { memberships: {} },
   });
+  edit?.(model as Obj);
   const host = {
     L0: document.createElement("div"),
     L1: document.createElement("div"),
@@ -231,7 +233,16 @@ describe("a refusal and a received challenge on the receipt (#3640)", () => {
       b["extensions"]["x-deal-notices/v0"] = { challenges: [pair] };
       return (await drawn(b)).notices;
     };
-    expect(await shown(challenge(ruled, other))).toContain(CHALLENGED);
+    expect(await shown(challenge(ruled, other))).toBe(BY_SELLER);
+    // On a seller's receipt the other side is the buyer.
+    const sellers = f.bundle() as Obj;
+    sellers["extensions"]["x-deal-notices/v0"] = {
+      challenges: [challenge(ruled, other)],
+    };
+    const turned = await drawn(sellers, (model) => {
+      model["role"] = "seller";
+    });
+    expect(turned.notices).toBe(BY_SELLER.replace("seller", "buyer"));
     expect(await shown(challenge("c".repeat(64), other))).toBe("");
     expect(await shown(challenge(ruled, "d".repeat(64)))).toBe("");
     for (const block of [
