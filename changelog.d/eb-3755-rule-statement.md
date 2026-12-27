@@ -1,0 +1,1 @@
+- A rule report's sealed Result now carries each rule's description on its claim (`x-rule-statement`), so the report page can show it; a rule with none looks as before (#3755).

@@ -232,14 +232,18 @@ def _source(obj):
     return hashlib.sha256(inspect.getsource(obj).encode()).hexdigest()
 
 
-def instruction_template_digest(mode="transcript"):
-    """SHA-256 over cli_judge's shared instructions (template, options, schema, builders) plus how
-    this judge starts Goose and reads its answer. An edit to any of them moves it."""
-    basis = dict(cli_judge.shared_basis(mode), harness="goose", argv=goose_argv("{goose}"),
+def instruction_template(mode="transcript"):
+    """The instruction template object this judge publishes: cli_judge's shared instructions (template, options,
+    schema, builders) plus how this judge starts Goose and reads its answer."""
+    return dict(cli_judge.shared_basis(mode), harness="goose", argv=goose_argv("{goose}"),
                  config=goose_config("{provider}"), agent_settings=agent_settings(), kept_env=list(KEPT_ENV),
                  env=isolated_env("{root}", "{provider}", "{model}", environ={}),
                  answer=_source(answer_text), checks=_source(check_inference))
-    return hashlib.sha256(json.dumps(basis, sort_keys=True).encode()).hexdigest()
+
+
+def instruction_template_digest(mode="transcript"):
+    """SHA-256 over instruction_template(), as the judge pin names it. An edit to any part moves it."""
+    return hashlib.sha256(json.dumps(instruction_template(mode), sort_keys=True).encode()).hexdigest()
 
 
 def goose_version(binary, timeout=60):
@@ -345,6 +349,7 @@ class Goose:
                              f"and --goose-version")
         version = require_version(self.binary, self.version)
         return {"instruction_template_digest": instruction_template_digest(mode),
+                "instruction_template": instruction_template(mode),
                 "pinned_model": self.model_id, "pinned_model_name": "goose", "pinned_model_version": version,
                 "goose_version": version, "goose_provider": self.provider, "goose_model": self.model}
 

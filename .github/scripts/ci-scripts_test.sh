@@ -1058,6 +1058,7 @@ paths "paths: the shared plugin helpers reach report" true report internal/plugi
 paths "paths: deal/go does not reach report" false report deal/go/go.mod
 paths "paths: deal/rust reaches rust" true rust deal/rust/src/lib.rs
 paths "paths: the moved dealprofile reaches rust" true rust deal/go/dealprofile/testdata/parity-vectors.json
+paths "paths: the moved rowstatus reaches rust" true rust deal/go/rowstatus/rowstatus.go
 for f in release-set.pin release-set-pins.json release-set/schema.json scripts/release_set_drift.py scripts/check-release-set.sh; do
   paths "paths: $f reaches capsulectl's release dry run" true capsulectl "$f"
 done

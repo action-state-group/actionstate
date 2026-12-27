@@ -1184,6 +1184,12 @@ def build_documents(spec, rows_by_name, generated_at):
     all_claims = tuple(c["id"] for c in spec["claims"])
     tiers = {c: "recomputed" for c in all_claims}
     cref = contract_ref(spec)
+    # What each rule says, on its claim, for the report page to show (actionstate#3755): the same text the spec's
+    # evidence contract has as the requirement's `statement`. A claim with no description carries none.
+    # The two spec versions result_v0.legacy_ungranted names keep their old Results byte for byte (#798).
+    statements = {} if legacy_ungranted(cref) else {
+        c["id"]: " ".join(c["description"].split()) for c in spec["claims"]
+        if isinstance(c.get("description"), str) and c["description"].strip()}
 
     # The FIRST listed source decides which groups exist at all (desk-review
     # finding: undocumented) -- a claim/metric over a later source only ever
@@ -1207,9 +1213,11 @@ def build_documents(spec, rows_by_name, generated_at):
                 out_of_scope_allowed=frozenset(c["id"] for c in spec["claims"] if grants_out_of_scope(spec, c)),
                 # Result v0 section 1: why each undecided claim has no verdict (evaluate_group's `states`)
                 claim_extras={str(group_key): {
-                    cid: {"evidence_state": states[cid],
-                          **({"x-not-evaluable": causes[cid]} if cid in causes else {})}
-                    for cid, v in verdicts.items() if v == "not_evaluable"}})
+                    cid: {**({"x-rule-statement": statements[cid]} if cid in statements else {}),
+                          **({"evidence_state": states[cid],
+                              **({"x-not-evaluable": causes[cid]} if cid in causes else {})}
+                             if v == "not_evaluable" else {})}
+                    for cid, v in verdicts.items()}})
         except RollupError as e:
             raise ReportSpecError(f"group {group_key!r}: {e}") from e
         doc["view"]["title"] = render_title(spec, group_key, metric_values)

@@ -83,7 +83,7 @@ from clause_report import CLAUSE_REPORT  # noqa: E402
 from capsulectl_calls import EvidenceUnavailable, case_books, case_id_of, run, verify  # noqa: E402
 from case_shelf import (REPORT_ACTION, NotJudgeable, ShelfCase, _on_case_day, _utc_day, bundle_of, committed_days,  # noqa: E402
                         judge_pin_digest, read_case, read_shelf, seal_set, shelf_lock, source_day)
-from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
+from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input, template_of  # noqa: E402
 from recompute import CheckerUnavailable, OUT_OF_SCOPE_CHECKS, OUT_OF_SCOPE_PRECHECKS, RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
 from result_v0 import legacy_ungranted  # noqa: E402
 from result_v0 import EVIDENCE_STATES  # noqa: E402
@@ -112,6 +112,14 @@ def checked_answer(answer, valid_verdicts=VERDICTS):
         raise EvidenceUnavailable(f"judge returned an evidence_state that is not one of "
                                   f"{sorted(EVIDENCE_STATES)} on a not_evaluable answer: {answer!r}")
     return answer
+
+
+def as_asked(clause):
+    """The clause as the judge is asked it: a row whose applicability its pre-check decides, and which applies, is
+    asked without out_of_scope."""
+    if clause.get("recompute_precheck") in OUT_OF_SCOPE_PRECHECKS:
+        return dict(clause, never_out_of_scope=True)
+    return clause
 
 
 def effective_tier(clause, switches):
@@ -370,10 +378,7 @@ def case_answers(body, spec, switches, root, judge_cmd, judge_model_id, allow_ou
         if pre is not None:
             prechecked[clause["id"]] = pre
     answers.update(prechecked)
-    # A row whose applicability its pre-check decides, and which applies, is asked without out_of_scope.
-    judged_clauses = [dict(clause, never_out_of_scope=True)
-                      if clause.get("recompute_precheck") in OUT_OF_SCOPE_PRECHECKS else clause
-                      for clause in judged_clauses if clause["id"] not in prechecked]
+    judged_clauses = [as_asked(clause) for clause in judged_clauses if clause["id"] not in prechecked]
     if judged_clauses:
         if judge_batch_mode:
             answers.update(judge_batch(judge_cmd, body, judged_clauses, root, judge_model_id,
@@ -680,8 +685,9 @@ def run_day(args, day, resolved):
             resolved["operator"] = run(ctl, "profile", "show", profile)["Operator"]
             judge_reference_files(spec, root)
             # 1. Resolve the pinned judge before judging anything (once for the process: no day changes it).
-            resolved["pin_input"] = build_pin_input(spec, root, args.judge_model_id,
-                                                    describe_judge(args.judge_cmd, args.judge_timeout))
+            described = describe_judge(args.judge_cmd, args.judge_timeout)
+            resolved["template"] = template_of(described)
+            resolved["pin_input"] = build_pin_input(spec, root, args.judge_model_id, described)
             resolved["pin"] = judge_pin_digest(ctl, resolved["pin_input"], work)
         operator, pin_input, pin = resolved["operator"], resolved["pin_input"], resolved["pin"]
         log["judge_pin_digest"] = pin
@@ -716,7 +722,8 @@ def run_day(args, day, resolved):
                 sealed = judge_case(ctl, profile, case.book_case, case.conv_id, case.conv, case.bodies, spec,
                                     switches, pin, pin_input, args.judge_cmd, args.judge_model_id, str(day),
                                     operator, work, root, args.judge_timeout,
-                                    developer="evidencebook-skills/daily-judge-and-close")
+                                    developer="evidencebook-skills/daily-judge-and-close",
+                                    template=resolved["template"])
                 new += len(sealed)
                 have = current_reports(case.bodies + sealed, spec["contract"], pin, spec.get("pack_source_digest"),
                                        case_id, case.conv_id)

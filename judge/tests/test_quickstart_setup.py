@@ -254,6 +254,27 @@ class SetUp(unittest.TestCase):
         self.assertIn('PATH="$(brew --prefix python@3.12)/libexec/bin:$PATH" /bin/bash ' + str(script).replace(" ", "\\ ") + " --continue\n", run.stderr)  # bash's %q writes a space as backslash space
         self.assertFalse(self.checkout.exists())
 
+    def test_python_older_than_3_10_from_stdin_prints_download_retry(self):
+        # When setup.sh is piped into bash (e.g. curl ... | bash or /bin/bash -s), $0 is the shell itself, not a
+        # script file on disk: the retry hint must re-download setup.sh instead of printing "/bin/bash /bin/bash".
+        (self.t / "old-python").write_text("")
+        env = {"PATH": str(self.bin), "HOME": str(self.home), "QUICKSTART_REPO_URL": str(self.origin),
+               "QUICKSTART_REF": "a branch"}
+        for cmd in (["/bin/bash", "-s", "--", "--continue"], ["bash", "-s", "--", "--continue"]):
+            run = subprocess.run(cmd, input=SETUP.read_text(), env=env,
+                                 capture_output=True, text=True, timeout=60)
+            self.assert_stopped(run, "older than 3.10")
+            self.assertNotIn("/bin/bash bash", run.stderr)
+            self.assertNotIn("/bin/bash /bin/bash", run.stderr)
+            self.assertIn(
+                'then run: f=$(mktemp) && curl -fsSL '
+                'https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh '
+                '-o "$f" && PATH="$(brew --prefix python@3.12)/libexec/bin:$PATH" '
+                'QUICKSTART_REF=a\\ branch /bin/bash "$f" --continue\n',
+                run.stderr,
+            )
+        self.assertFalse(self.checkout.exists())
+
     def test_the_older_python_retry_line_keeps_the_variables_set_for_this_run(self):
         # a QUICKSTART_REF given to this run is not in the script's own arguments, so the line names it (#1075)
         (self.t / "old-python").write_text("")

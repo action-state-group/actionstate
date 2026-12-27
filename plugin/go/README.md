@@ -3,17 +3,18 @@
 `capsulectl-book`, the `capsulectl` plugin over evidence books: the book verbs
 (`capsulectl book close`, `reconcile`, `request`, `respond`, `remote`,
 `result`, `report`, `backfill`, `migrate`, `doctor`, `policy`, `bundle-diff`, `card`) and a book profile's log, which the
-core hands to this plugin (`publish`, `cll`, `store init`, `bundle`). It is
-this library's command-line face, a nested Go module,
-`github.com/action-state-group/actionstate/plugin/go`, with its own
-releases.
+core hands to this plugin (`publish`, `cll`, `store init`, `bundle`). It lives
+in `report/go` (`report/go/cmd/capsulectl-book`, `report/go/internal/book`),
+while `plugin/go` (`github.com/action-state-group/actionstate/plugin/go`) holds
+`capsulectl-actionstate` (`cmd/capsulectl-actionstate`) and this install page.
 
-The module also holds `capsulectl-deal` (`cmd/capsulectl-deal`, `internal/deal`,
-`skills/deal`, `examples/`): the deal verbs (`capsulectl deal ...`) and a deal
+`capsulectl-deal` lives in `deal/go` (`deal/go/cmd/capsulectl-deal`,
+`deal/go/internal/deal`, with `skills/deal/` and `examples/` at the repository
+root): the deal verbs (`capsulectl deal ...`) and a deal
 profile's SQLite store, which `capsulectl verify` cannot check alone: the
 core reports the x-deal-v1 report rule `NOT_CHECKED` until `capsulectl-deal` is
-installed and runs it. The two are separate launchers built from one source
-tree and released together under one tag, and neither links the other's
+installed and runs it. They are separate launchers built from this repository
+and released together under one tag, and neither links the other's
 package, so each carries only its own commands, hooks and wording. It moved
 here from [evidencebook-deal](https://github.com/action-state-group/evidencebook-deal)
 (evidencebook#610) with its history; the deal changelog up to that move is
@@ -102,7 +103,7 @@ Another release of `actionstate/vX.Y.Z`: change `V`, and `C` to the core version
 ## Releases tagged capsulectl/v*, and what every release holds
 
 One release carries capsulectl. It is tagged `capsulectl/$V` on this repository
-([RELEASING.md](RELEASING.md)) and has its own version `$V`. It holds the core
+([RELEASING.md](../../RELEASING.md)) and has its own version `$V`. It holds the core
 (capsule-evidence's published capsulectl release, carried unchanged, with its own
 version `$C`), the book, deal and actionstate launchers at `$V`, and capsule-cli's
 result and presentation launchers (carried unchanged, with capsule-cli's version
@@ -303,13 +304,15 @@ repository's library at a version, not the working tree: a change that needs
 both lands as a library release first.
 
 ```sh
-cd plugin/go
+cd report/go
 go build -o capsulectl-book ./cmd/capsulectl-book
 capsulectl plugin install ./capsulectl-book
 go test ./...
 ```
 
+(`capsulectl-deal` builds from `deal/go` with `./cmd/capsulectl-deal`, and `capsulectl-actionstate` from `plugin/go` with `./cmd/capsulectl-actionstate`.)
+
 `backfill` is documented in [BACKFILL.md](BACKFILL.md). CI
 (`.github/workflows/capsulectl.yml`) also runs the Go and Python interop
 round trip at the versions this module resolves, and a dry run of the release
-build. Releases: [RELEASING.md](RELEASING.md).
+build. Releases: [RELEASING.md](../../RELEASING.md).
