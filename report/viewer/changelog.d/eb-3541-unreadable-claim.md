@@ -10,5 +10,5 @@
 - A report with such a claim reads as failed: the banner and a failed page
   check say "This part of the report cannot be read, so its numbers are not
   shown.", and the reason is under Technical details (#3541).
-- The first screen's one-key sentence and the evidence fold's title without a
-  command take their confirmed words (#3307).
+- The evidence fold's title without a command takes its confirmed words
+  (#3307).
