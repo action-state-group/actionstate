@@ -3,6 +3,7 @@
 package readiness
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -51,6 +52,9 @@ type Facts struct {
 	CancelAttempt string
 	// ClaimUnanswered is that the attempt's note reads a claim with no answer.
 	ClaimUnanswered bool
+	// Contact is that a claim or cancel request the seller got says the
+	// contact used.
+	Contact bool
 	// Named are the facts whose note names what the file holds, rather than
 	// saying whose record states it.
 	Named map[string]bool
@@ -159,6 +163,13 @@ type RowAnswer struct {
 // only; the others need a claim or a dispute.
 var cancelIsAttempt = []string{"13.3", "13.7"}
 
+// The reasons whose attempt the bank asks with the contact used, from the day
+// below (11.11.2.5 and 11.11.4.5).
+var (
+	contactReasons = []string{"13.1", "13.3"}
+	contactFrom    = time.Date(2027, time.October, 23, 0, 0, 0, 0, time.UTC)
+)
+
 const answerGet = "receive the seller's answer to your cancel request (send them its file if you have not; then `capsulectl deal receive FILE`)"
 
 const (
@@ -260,6 +271,14 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		}
 		say = join(say, note)
 		get := row.Get
+		if row.Check == checkAttempt && verdict == Met && !f.Contact && slices.Contains(contactReasons, reason) {
+			// A payment made from that day can only be disputed after it.
+			if !f.PaidAt.Before(contactFrom) {
+				verdict, say = NotMet, join(say, "no contact used is recorded, and the bank asks it for this payment")
+			} else {
+				say = join(say, "the bank will need the contact used for a dispute from 23 October 2027")
+			}
+		}
 		// The request is sent: only the seller's answer is left to get.
 		sent := verdict != Met && row.Check == checkAttempt && f.CancelRequested && slices.Contains(cancelIsAttempt, reason)
 		if own, ok := f.Gets[row.Check]; ok && verdict != Met {
@@ -384,16 +403,7 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 		if p.Disputed || !p.Described || !p.SameCard || p.At.IsZero() || age < days(youngest) || age > days(oldest) {
 			continue
 		}
-		kinds := map[string]bool{}
-		for _, id := range p.Identifiers {
-			if slices.Contains(identifierKinds, id.Kind) && id.Matches && id.Owner == OwnerCardholder && id.SeenBy != "" && id.Field != "" {
-				kind := id.Kind
-				if kind == kindDeviceFingerprint {
-					kind = kindDevice // one identifier, never two
-				}
-				kinds[kind] = true
-			}
-		}
+		kinds := matched(p.Identifiers)
 		// The rule's identifiers are the device or the network address and
 		// one or more others, never two of the others.
 		if len(kinds) >= identifiers && (kinds[kindDevice] || kinds[kindIPAddress]) {
@@ -415,6 +425,58 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 		return NotMet, join(say, "no description of what was bought in this purchase")
 	}
 	return NotMet, join(say, "not enough earlier purchases in this file that are undisputed, on the same card, described, in the date window and with matching identifiers")
+}
+
+// fullAddress are the field names that hold a whole address, the last part of
+// a dotted name. A postal code or a city alone is not one.
+var fullAddress = []string{"address", "shipping_address", "delivery_address"}
+
+// matched are the identifier kinds of one purchase that count. One source
+// field is one identifier, whatever kinds it is listed under.
+func matched(ids []Identifier) map[string]bool {
+	sources := map[[2]string][]string{}
+	for _, id := range ids {
+		seenBy, field := strings.TrimSpace(id.SeenBy), strings.TrimSpace(id.Field)
+		if !slices.Contains(identifierKinds, id.Kind) || !id.Matches || id.Owner != OwnerCardholder || seenBy == "" || field == "" {
+			continue
+		}
+		kind := id.Kind
+		if kind == kindDeviceFingerprint {
+			kind = kindDevice // one identifier, never two
+		}
+		if kind == "address" && !slices.Contains(fullAddress, field[strings.LastIndex(field, ".")+1:]) {
+			continue
+		}
+		source := [2]string{seenBy, field}
+		sources[source] = append(sources[source], kind)
+	}
+	// Give each source one kind, so that as many kinds as can be are counted:
+	// device and network address first, as the rule asks for one of them.
+	holder := map[string][2]string{}
+	var assign func(source [2]string, tried map[string]bool) bool
+	assign = func(source [2]string, tried map[string]bool) bool {
+		for _, kind := range sources[source] {
+			if tried[kind] {
+				continue
+			}
+			tried[kind] = true
+			if other, taken := holder[kind]; !taken || assign(other, tried) {
+				holder[kind] = source
+				return true
+			}
+		}
+		return false
+	}
+	order := slices.SortedFunc(maps.Keys(sources), func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
+	for _, source := range order {
+		slices.SortFunc(sources[source], func(a, b string) int { return slices.Index(identifierKinds, a) - slices.Index(identifierKinds, b) })
+		assign(source, map[string]bool{})
+	}
+	kinds := map[string]bool{}
+	for kind := range holder {
+		kinds[kind] = true
+	}
+	return kinds
 }
 
 func days(n int) time.Duration { return time.Duration(n) * 24 * time.Hour }

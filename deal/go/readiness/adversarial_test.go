@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package readiness
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+)
+
+// The deals of the adversarial round that found each fault (actionstate#3420).
+
+func earlierPurchases(identifiers ...Identifier) Facts {
+	paid := time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC)
+	p := Purchase{At: paid.Add(-180 * 24 * time.Hour), Described: true, SameCard: true, Identifiers: identifiers}
+	return Facts{Rails: []string{"card"}, Held: map[string]State{factPurchaseDescription: Held}, PaidAt: paid, Earlier: []Purchase{p, p}}
+}
+
+func stateOf(t *testing.T, f Facts, reason, side string) string {
+	t.Helper()
+	pack, err := Embedded()
+	require.NoError(t, err)
+	return Evaluate(pack, f, reason, side).State
+}
+
+func TestEarlierPurchaseIdentifiers(t *testing.T) {
+	id := func(kind, field string) Identifier {
+		return Identifier{Kind: kind, Matches: true, SeenBy: "shop", Field: field, Owner: OwnerCardholder}
+	}
+	blank := id("device", "  ")
+	blank.SeenBy = "  "
+	for name, c := range map[string]struct {
+		ids  []Identifier
+		want string
+	}{
+		"a full address":                 {[]Identifier{id("device", "device"), id("address", "shipping.address")}, Ready},
+		"a postal code is no address":    {[]Identifier{id("device", "device"), id("address", "shipping.postal_code")}, Missing},
+		"one field is one identifier":    {[]Identifier{id("device", "device_id"), id("account", "device_id")}, Missing},
+		"a blank source":                 {[]Identifier{blank, id("account", "account")}, Missing},
+		"a shared field takes the other": {[]Identifier{id("device", "x"), id("account", "x"), id("device", "y")}, Ready},
+	} {
+		assert.Equal(t, c.want, stateOf(t, earlierPurchases(c.ids...), "10.4", "merchant"), name)
+	}
+}
+
+func TestAnAnswerOnNoClaimedTermAnswersNothing(t *testing.T) {
+	claim := sealed(xdealv1.RoleBuyer, "claim", &xdealv1.StatementBody{ReachedBy: "email", Statements: []xdealv1.StatementItem{{Row: "condition", Value: "not_met"}}})
+	answer := func(row string) entry {
+		return sealed(xdealv1.RoleSeller, "answer-"+row, &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}, Statements: []xdealv1.StatementItem{{Row: row, Value: "met"}}})
+	}
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
+	other := factsOf(agreement, nil, []entry{claim, answer("shipping")})
+	assert.NotEqual(t, Held, other.Held["claim_answered"])
+	assert.Contains(t, other.Notes["claim_answered"], "says nothing on this term")
+	for _, entries := range [][]entry{{claim, answer("condition"), answer("shipping")}, {claim, answer("shipping"), answer("condition")}} {
+		f := factsOf(agreement, nil, entries)
+		assert.Equal(t, Held, f.Held["claim_answered"])
+		assert.Equal(t, "as your own record states", f.Notes["claim_answered"])
+	}
+}
+
+func TestOnlyACardRefundIsACredit(t *testing.T) {
+	leg := func(rail string) entry {
+		e := sealed(xdealv1.RoleSeller, "r", &xdealv1.SettleBody{Leg: "payer", Rail: rail, Reverses: &xdealv1.Ref{}})
+		e.status, e.reference = statusSettled, "r1"
+		return e
+	}
+	for _, rail := range []string{"", xdealv1.RailSimulated, "lightning", "ach"} {
+		f := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleSeller}, nil, []entry{leg(rail)})
+		assert.NotEqual(t, Held, f.Held["credit_issued"], rail)
+		assert.Contains(t, f.Notes["credit_issued"], "not card", rail)
+	}
+}
+
+func TestTheContactUsed(t *testing.T) {
+	f := func(paid time.Time, contact bool) Facts {
+		return Facts{Rails: []string{"card"}, PaidAt: paid, Contact: contact, Held: map[string]State{
+			"item_not_received": Held, "expected_date_or_address": Held, factPurchaseDescription: Held, checkAttempt: Held}}
+	}
+	before, from := contactFrom.Add(-time.Second), contactFrom
+	assert.Equal(t, Ready, stateOf(t, f(before, false), "13.1", "cardholder"))
+	assert.Equal(t, Missing, stateOf(t, f(from, false), "13.1", "cardholder"))
+	assert.Equal(t, Ready, stateOf(t, f(from, true), "13.1", "cardholder"))
+}
+
+func TestADatedReturnIsTheDateOfTheReturn(t *testing.T) {
+	f := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil,
+		[]entry{sealed(xdealv1.RoleBuyer, "return", &xdealv1.PerformBody{Act: "return_unused"})})
+	assert.Equal(t, Held, f.Held["cancellation_date"])
+	assert.Equal(t, "the date of your own return record", f.Notes["cancellation_date"])
+}

@@ -108,7 +108,7 @@ func TestAuthenticationOrEarlierPurchases(t *testing.T) {
 	ids := func(owner string) []Identifier {
 		return []Identifier{
 			{Kind: "device", Matches: true, SeenBy: "shop", Field: "f", Owner: owner},
-			{Kind: "address", Matches: true, SeenBy: "shop", Field: "g", Owner: owner},
+			{Kind: "address", Matches: true, SeenBy: "shop", Field: "shipping.address", Owner: owner},
 		}
 	}
 	at := func(daysBefore int) Purchase {
@@ -186,6 +186,7 @@ func TestARowSaysWhatTheFileNotesBesideItsVerdict(t *testing.T) {
 	p := testPack(t)
 	f := card(map[string]State{"attempt_to_resolve": Held, "item_not_received": Unseen})
 	f.Notes = map[string]string{"attempt_to_resolve": "no answer recorded"}
+	f.Contact = true
 	got := Evaluate(p, f, "13.1", "cardholder")
 	assert.Equal(t, SayUnseen, got.Rows[0].Say)
 	assert.Equal(t, "get not_received", got.Rows[0].Get, "what to keep")

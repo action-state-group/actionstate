@@ -310,11 +310,15 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					// A bank finds a credit by its reference: a settled leg
 					// with none is the side's word alone.
 					switch {
-					case b.Rail == xdealv1.RailSimulated:
-						// A payment that moved no money pays nothing back.
-						// What a real refund lacks says more.
+					case b.Rail != railCard:
+						// Only money sent back to the card is a credit on it.
+						// What a card refund lacks says more.
 						if f.Held["credit_issued"] != Held && f.Gets["credit_issued"] != referenceGet {
-							f.Notes["credit_issued"] = whose(e.role) + " record says it settled on the simulated rail, which moves no money, so nothing shows the refund itself"
+							on := "names no rail"
+							if b.Rail != "" {
+								on = "says it settled on the " + b.Rail + " rail"
+							}
+							f.Notes["credit_issued"] = whose(e.role) + " record " + on + ", not card, so nothing shows a refund to the card; if you refunded another way, keep that proof outside the record"
 						}
 					case e.reference == "" && f.Held["credit_issued"] != Held:
 						f.Notes["credit_issued"] = whose(e.role) + " record says it settled, with no payment reference, so nothing shows the refund itself"
@@ -356,6 +360,12 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			case buyer && (b.Act == "return_used" || b.Act == "return_unused"):
 				f.Held["return_made"] = Held
 				f.Notes["return_made"] = "as " + whose(e.role) + " record states"
+				// The row asks the day of the cancellation or the return;
+				// a cancel request says it first.
+				if !f.Named["cancellation_date"] {
+					f.Held["cancellation_date"] = Held
+					f.Notes["cancellation_date"] = "the date of " + whose(e.role) + " return record"
+				}
 				if b.Carrier != "" && b.Tracking != "" {
 					f.Held["return_details"] = Held
 					f.Notes["return_details"] = whose(e.role) + " record states the carrier and tracking number; " + notByCarrier
@@ -375,6 +385,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				f.Notes["cancellation_date"] = "the date of " + whose(e.role) + " cancel request"
 				f.Named["cancellation_date"] = true
 				cancels[e.digest] = true
+				f.Contact = f.Contact || b.ReachedBy != "" && reached(e)
 				// Reached: the request says how it got there, or it is
 				// among the records the seller says it received.
 				// A way of sending is a plan, never a sign it arrived.
@@ -425,6 +436,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	if len(got) > 0 {
 		f.Held["attempt_to_resolve"] = Held
 	}
+	for claim := range got {
+		f.Contact = f.Contact || claims[claim]
+	}
 	if len(got) > 0 || len(claims) > 0 {
 		f.ClaimUnanswered = true
 		sent := false
@@ -452,8 +466,10 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		for _, ref := range []*xdealv1.Ref{b.Names.Claim, b.Names.Dispute} {
 			if ref != nil && asked[ref.Digest] {
 				answered[ref.Digest] = true
-				f.Held["claim_answered"] = Held
-				f.Notes["claim_answered"] = "as " + whose(e.role) + " record states"
+				if slices.ContainsFunc(b.Statements, func(item xdealv1.StatementItem) bool { return disputed[ref.Digest][item.Row] }) {
+					f.Held["claim_answered"] = Held
+					f.Notes["claim_answered"] = "as " + whose(e.role) + " record states"
+				}
 				{
 					f.ClaimUnanswered = false
 					// A claim answered only on other rows is still read, as
@@ -484,6 +500,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					}
 					f.Notes["attempt_to_resolve"] = answer
 					f.Named["attempt_to_resolve"] = true
+					if f.Held["claim_answered"] != Held {
+						f.Notes["claim_answered"] = answer
+					}
 				}
 			}
 		}
@@ -574,7 +593,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	switch {
 	case agreement.Role == xdealv1.RoleSeller:
 		if len(asked) > 0 && f.Held["claim_answered"] != Held {
-			f.Notes["claim_answered"] = "the buyer's claim is in your file"
+			if f.Notes["claim_answered"] == "" {
+				f.Notes["claim_answered"] = "the buyer's claim is in your file"
+			}
 			f.Gets["claim_answered"] = "your answer to it (`capsulectl deal statement --answer DIGEST --statement ROW=VALUE`)"
 		}
 	case agreement.CounterpartyKey.V != nil:
