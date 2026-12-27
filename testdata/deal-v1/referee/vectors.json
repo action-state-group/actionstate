@@ -1,0 +1,2883 @@
+{
+  "cases": [
+    {
+      "name": "an offer with a referee, a backup and both statements",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "an offer with one referee and its statement",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": null,
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "a backup without its statement",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "record"
+    },
+    {
+      "name": "a backup under the referee's key",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "record"
+    },
+    {
+      "name": "a backup statement with no backup",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": null,
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "record"
+    },
+    {
+      "name": "a null backup with no statement",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": null,
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "record"
+    },
+    {
+      "name": "a statement and no referee",
+      "record": {
+        "body": {
+          "adjudicator": null,
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "forums": [],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "record"
+    },
+    {
+      "name": "a backup and no referee",
+      "record": {
+        "body": {
+          "adjudicator": null,
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "record"
+    },
+    {
+      "name": "ties of 501 characters",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "schema"
+    },
+    {
+      "name": "an empty operator",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "schema"
+    },
+    {
+      "name": "a statement with another member",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "note": "x",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "schema"
+    },
+    {
+      "name": "a return policy file",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "files": [
+            {
+              "commitment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "kind": "return_policy"
+            }
+          ],
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "the agreement to it",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "admit": {
+            "digest": "12368f61c238927a8638cf73374b7bd35d8149456f5dd9e6903c86e26dabb5b0",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "checkpoint_key": "940fab80bbce844c05e9a1b7c130f5d7af3e647bd7ced8a2f2b9a2b12c0cdd48",
+          "counterparty_key": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+          "counterparty_layer": true,
+          "forums": [
+            "auto:ref"
+          ],
+          "kind": "agreement",
+          "offer": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "2cef9043ccfb3f29b821b6273394ec75669de6ef598abfb193b1e86786b2c178"
+          },
+          "own_ties": {
+            "adjudicator": "none",
+            "backup_adjudicator": "none"
+          },
+          "role": "seller",
+          "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+          "shelf_log_id": "339454e2bf986b16cdb650079dfc333a386a09d6b47d701804dd96b234cb63e5",
+          "side": "acceptor",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:45:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "agree",
+          "seen": null,
+          "seq": 1
+        }
+      },
+      "with": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "an agreement with no own_ties",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "admit": {
+            "digest": "12368f61c238927a8638cf73374b7bd35d8149456f5dd9e6903c86e26dabb5b0",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "checkpoint_key": "940fab80bbce844c05e9a1b7c130f5d7af3e647bd7ced8a2f2b9a2b12c0cdd48",
+          "counterparty_key": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+          "counterparty_layer": true,
+          "forums": [
+            "auto:ref"
+          ],
+          "kind": "agreement",
+          "offer": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "2cef9043ccfb3f29b821b6273394ec75669de6ef598abfb193b1e86786b2c178"
+          },
+          "role": "seller",
+          "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+          "shelf_log_id": "339454e2bf986b16cdb650079dfc333a386a09d6b47d701804dd96b234cb63e5",
+          "side": "acceptor",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:45:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "agree",
+          "seen": null,
+          "seq": 1
+        }
+      },
+      "with": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "record"
+    },
+    {
+      "name": "own_ties naming a backup the deal has not",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "admit": {
+            "digest": "12368f61c238927a8638cf73374b7bd35d8149456f5dd9e6903c86e26dabb5b0",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "backup_adjudicator": null,
+          "checkpoint_key": "940fab80bbce844c05e9a1b7c130f5d7af3e647bd7ced8a2f2b9a2b12c0cdd48",
+          "counterparty_key": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+          "counterparty_layer": true,
+          "forums": [
+            "auto:ref"
+          ],
+          "kind": "agreement",
+          "offer": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "d85894caf0c6b8d1642c70aa05999745c3ffd09a19cf617b7da5708260fd7541"
+          },
+          "own_ties": {
+            "adjudicator": "none",
+            "backup_adjudicator": "none"
+          },
+          "role": "seller",
+          "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+          "shelf_log_id": "339454e2bf986b16cdb650079dfc333a386a09d6b47d701804dd96b234cb63e5",
+          "side": "acceptor",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:45:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "agree",
+          "seen": null,
+          "seq": 1
+        }
+      },
+      "with": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": null,
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "record"
+    },
+    {
+      "name": "a null backup tie with a backup named",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "admit": {
+            "digest": "12368f61c238927a8638cf73374b7bd35d8149456f5dd9e6903c86e26dabb5b0",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "checkpoint_key": "940fab80bbce844c05e9a1b7c130f5d7af3e647bd7ced8a2f2b9a2b12c0cdd48",
+          "counterparty_key": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+          "counterparty_layer": true,
+          "forums": [
+            "auto:ref"
+          ],
+          "kind": "agreement",
+          "offer": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "2cef9043ccfb3f29b821b6273394ec75669de6ef598abfb193b1e86786b2c178"
+          },
+          "own_ties": {
+            "adjudicator": "none",
+            "backup_adjudicator": null
+          },
+          "role": "seller",
+          "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+          "shelf_log_id": "339454e2bf986b16cdb650079dfc333a386a09d6b47d701804dd96b234cb63e5",
+          "side": "acceptor",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:45:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "agree",
+          "seen": null,
+          "seq": 1
+        }
+      },
+      "with": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "record"
+    },
+    {
+      "name": "another statement than the offer's",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the seller",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "admit": {
+            "digest": "12368f61c238927a8638cf73374b7bd35d8149456f5dd9e6903c86e26dabb5b0",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "checkpoint_key": "940fab80bbce844c05e9a1b7c130f5d7af3e647bd7ced8a2f2b9a2b12c0cdd48",
+          "counterparty_key": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+          "counterparty_layer": true,
+          "forums": [
+            "auto:ref"
+          ],
+          "kind": "agreement",
+          "offer": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "2cef9043ccfb3f29b821b6273394ec75669de6ef598abfb193b1e86786b2c178"
+          },
+          "own_ties": {
+            "adjudicator": "none",
+            "backup_adjudicator": "none"
+          },
+          "role": "seller",
+          "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+          "shelf_log_id": "339454e2bf986b16cdb650079dfc333a386a09d6b47d701804dd96b234cb63e5",
+          "side": "acceptor",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:45:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "agree",
+          "seen": null,
+          "seq": 1
+        }
+      },
+      "with": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "agreement"
+    },
+    {
+      "name": "an agreement that drops the offer's referees",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "admit": {
+            "digest": "12368f61c238927a8638cf73374b7bd35d8149456f5dd9e6903c86e26dabb5b0",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "checkpoint_key": "940fab80bbce844c05e9a1b7c130f5d7af3e647bd7ced8a2f2b9a2b12c0cdd48",
+          "counterparty_key": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+          "counterparty_layer": true,
+          "forums": [
+            "auto:ref"
+          ],
+          "kind": "agreement",
+          "offer": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "2cef9043ccfb3f29b821b6273394ec75669de6ef598abfb193b1e86786b2c178"
+          },
+          "role": "seller",
+          "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+          "shelf_log_id": "339454e2bf986b16cdb650079dfc333a386a09d6b47d701804dd96b234cb63e5",
+          "side": "acceptor",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:45:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "agree",
+          "seen": null,
+          "seq": 1
+        }
+      },
+      "with": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": {
+            "key_id": "backup-key",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "backup_adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "agreement"
+    },
+    {
+      "name": "an absent backup for a null one",
+      "record": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "admit": {
+            "digest": "12368f61c238927a8638cf73374b7bd35d8149456f5dd9e6903c86e26dabb5b0",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "checkpoint_key": "940fab80bbce844c05e9a1b7c130f5d7af3e647bd7ced8a2f2b9a2b12c0cdd48",
+          "counterparty_key": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+          "counterparty_layer": true,
+          "forums": [
+            "auto:ref"
+          ],
+          "kind": "agreement",
+          "offer": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "d85894caf0c6b8d1642c70aa05999745c3ffd09a19cf617b7da5708260fd7541"
+          },
+          "own_ties": {
+            "adjudicator": "none",
+            "backup_adjudicator": null
+          },
+          "role": "seller",
+          "rows_digest": "7c7f457f9ee333bfe71ccb4a1191074224da5d854b184205b10ecddd6c0ee1ed",
+          "shelf_log_id": "339454e2bf986b16cdb650079dfc333a386a09d6b47d701804dd96b234cb63e5",
+          "side": "acceptor",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:45:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "agree",
+          "seen": null,
+          "seq": 1
+        }
+      },
+      "with": {
+        "body": {
+          "adjudicator": {
+            "key_id": "8695e224c826802e02236ac829a007c2cebe1bf5b676509a2c35604ca710ee7b",
+            "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+            "rules_url": "https://adjudicator.example/rules"
+          },
+          "adjudicator_statement": {
+            "fee_payer": "the buyer",
+            "operator": "Lamp Court Ltd",
+            "record_url": "https://referee.example/record",
+            "ties": "none"
+          },
+          "agree_by": "2026-11-02T23:59:59Z",
+          "ask": {
+            "digest": "d4339113bf6f0f1f20ed660db9e22e8e46f37581b495a1c382c0d51a9bf3b159",
+            "url": "https://buyer.example/ask"
+          },
+          "backup_adjudicator": null,
+          "forums": [
+            "auto:ref"
+          ],
+          "pack_digest": "c94cdaacd19bd6eb4085dbc01023d62fa4b0d3b910737c74daa505558e60f4e3",
+          "role": "buyer",
+          "stated_at": "2026-11-01T09:30:00Z",
+          "terms": {
+            "currency": "USD",
+            "item": "ceramic lamp",
+            "price_minor": 6000,
+            "quantity": 1
+          },
+          "terms_rows": {
+            "named": {
+              "paid": {
+                "latest": "2026-11-04T23:59:59Z",
+                "side": "buyer"
+              },
+              "received": {
+                "latest": "2026-12-01T23:59:59Z",
+                "side": "buyer"
+              }
+            },
+            "rows": [
+              {
+                "due": {
+                  "at": "2026-11-01T23:59:59Z"
+                },
+                "id": "paid_as_agreed",
+                "owed": {
+                  "amount_minor": 6000,
+                  "currency": "USD"
+                },
+                "owed_by": "buyer",
+                "recomputed": true,
+                "window_end": {
+                  "at": "2026-11-04T23:59:59Z"
+                }
+              },
+              {
+                "due": {
+                  "after": "paid",
+                  "seconds": 345600
+                },
+                "id": "delivered",
+                "owed": {
+                  "item": "ceramic lamp",
+                  "quantity": 1
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "paid",
+                  "seconds": 604800
+                }
+              },
+              {
+                "due": {
+                  "after": "received",
+                  "seconds": 0
+                },
+                "id": "as_described",
+                "owed": {
+                  "listing": "as published"
+                },
+                "owed_by": "seller",
+                "window_end": {
+                  "after": "received",
+                  "seconds": 1209600
+                }
+              }
+            ]
+          },
+          "to": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353",
+          "witnesses": [
+            {
+              "key_id": "80ae629533cb26fd2bd280e9d3445f1f8f0f071b62e3712df0c698108936aad3",
+              "url": "https://witness.example"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "at": "2026-11-01T09:30:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "propose"
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "a ruling with its dispute, stepped in",
+      "record": {
+        "body": {
+          "against": "seller",
+          "dispute": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "final": false,
+          "forum": "auto:ref",
+          "keys": {
+            "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+            "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+          },
+          "read": {
+            "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+            "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+          },
+          "remedy": {
+            "amount_minor": 6000,
+            "currency": "USD",
+            "due": "2026-11-27T23:59:59Z",
+            "kind": "refund"
+          },
+          "row": "as_described",
+          "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+          "stepped_in": "refusal",
+          "value": "not_met"
+        },
+        "x-deal-v1": {
+          "at": "2026-11-13T10:00:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "ruling",
+          "seq": 1
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "a ruling stepped in for another reason",
+      "record": {
+        "body": {
+          "against": "seller",
+          "final": false,
+          "forum": "auto:ref",
+          "keys": {
+            "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+            "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+          },
+          "read": {
+            "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+            "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+          },
+          "remedy": {
+            "amount_minor": 6000,
+            "currency": "USD",
+            "due": "2026-11-27T23:59:59Z",
+            "kind": "refund"
+          },
+          "row": "as_described",
+          "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+          "stepped_in": "holiday",
+          "value": "not_met"
+        },
+        "x-deal-v1": {
+          "at": "2026-11-13T10:00:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "profile": "x-deal-v1",
+          "record_type": "ruling",
+          "seq": 1
+        }
+      },
+      "want": "schema"
+    },
+    {
+      "name": "a delivery with a file of a kind nobody knows",
+      "record": {
+        "body": {
+          "act": "deliver",
+          "detail_commitment": "dc90b5a1930ddf57acbe8125227636e58610a99d362721a24be4b9ead9151ad9",
+          "files": [
+            {
+              "commitment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "kind": "weather_report"
+            }
+          ],
+          "observed": "carrier_scan",
+          "statements": [
+            {
+              "row": "delivered",
+              "value": "met"
+            },
+            {
+              "row": "as_described",
+              "value": "met"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "agreement_ref": {
+            "digest": "0e91d7532b004e190000bee64a29a3b15c21cfb979c137fbba30da5335ee0215",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "at": "2026-11-04T10:00:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "prev": {
+            "digest": "88ee83ce53ed4a09b82096c639e4b5bc3d4aafa9b97cde4b1e152650c355bf72",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "profile": "x-deal-v1",
+          "record_type": "perform",
+          "seen": "bd6bdd7f472e6c6c8db6adaeb37d3d54e70e377f6ac8c7bab237f18ff0ce9bf8",
+          "seq": 3
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "a payment with its authentication file",
+      "record": {
+        "body": {
+          "files": [
+            {
+              "commitment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "kind": "payment_authentication"
+            }
+          ],
+          "leg": "payee",
+          "statements": [
+            {
+              "row": "paid_as_agreed",
+              "value": "met"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "agreement_ref": {
+            "digest": "0e91d7532b004e190000bee64a29a3b15c21cfb979c137fbba30da5335ee0215",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "at": "2026-11-01T10:20:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "prev": {
+            "digest": "0e91d7532b004e190000bee64a29a3b15c21cfb979c137fbba30da5335ee0215",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "profile": "x-deal-v1",
+          "record_type": "settle",
+          "seen": "bd6bdd7f472e6c6c8db6adaeb37d3d54e70e377f6ac8c7bab237f18ff0ce9bf8",
+          "seq": 2
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "an empty file list",
+      "record": {
+        "body": {
+          "act": "deliver",
+          "detail_commitment": "dc90b5a1930ddf57acbe8125227636e58610a99d362721a24be4b9ead9151ad9",
+          "files": [],
+          "observed": "carrier_scan",
+          "statements": [
+            {
+              "row": "delivered",
+              "value": "met"
+            },
+            {
+              "row": "as_described",
+              "value": "met"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "agreement_ref": {
+            "digest": "0e91d7532b004e190000bee64a29a3b15c21cfb979c137fbba30da5335ee0215",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "at": "2026-11-04T10:00:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "prev": {
+            "digest": "88ee83ce53ed4a09b82096c639e4b5bc3d4aafa9b97cde4b1e152650c355bf72",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "profile": "x-deal-v1",
+          "record_type": "perform",
+          "seen": "bd6bdd7f472e6c6c8db6adaeb37d3d54e70e377f6ac8c7bab237f18ff0ce9bf8",
+          "seq": 3
+        }
+      },
+      "want": "schema"
+    },
+    {
+      "name": "a file that carries more than its kind and commitment",
+      "record": {
+        "body": {
+          "act": "deliver",
+          "detail_commitment": "dc90b5a1930ddf57acbe8125227636e58610a99d362721a24be4b9ead9151ad9",
+          "files": [
+            {
+              "commitment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "kind": "receipt_proof",
+              "name": "scan.jpg"
+            }
+          ],
+          "observed": "carrier_scan",
+          "statements": [
+            {
+              "row": "delivered",
+              "value": "met"
+            },
+            {
+              "row": "as_described",
+              "value": "met"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "agreement_ref": {
+            "digest": "0e91d7532b004e190000bee64a29a3b15c21cfb979c137fbba30da5335ee0215",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "at": "2026-11-04T10:00:00Z",
+          "canonicalization": "jcs",
+          "deal_id": "deal-6a1f0c93b27d4e58",
+          "prev": {
+            "digest": "88ee83ce53ed4a09b82096c639e4b5bc3d4aafa9b97cde4b1e152650c355bf72",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "profile": "x-deal-v1",
+          "record_type": "perform",
+          "seen": "bd6bdd7f472e6c6c8db6adaeb37d3d54e70e377f6ac8c7bab237f18ff0ce9bf8",
+          "seq": 3
+        }
+      },
+      "want": "schema"
+    }
+  ]
+}
