@@ -109,7 +109,8 @@ yourself; no file the dispute writes carries them.
 (deal receive took the adjudicator's file): it seals a dispute of kind
 challenge naming the ruling and the SHA-256 of your grounds. The grounds stay
 with you; only their SHA-256 is sealed, so send the file to the adjudicator
-yourself. A challenge changes no row's status: the first final ruling still
+yourself, and to the other side for its deal receive, after the statement
+naming the ruling that your deal receive --out wrote. A challenge changes no row's status: the first final ruling still
 applies and is never replaced; the adjudicator may issue a later ruling that is
 not final. It takes no --row, --forum or --withdraw.
 

@@ -25,7 +25,8 @@ func dealReceiveCommand() *cobra.Command {
 		Long: `Take a file the other side sent and keep it in your deal store. FILE holds one
 of: an offer, a decline or a cancellation (what 'deal offer' wrote), a deal-book
 record such as an agreement, or a push {record, stamp_proof} (what 'deal agree'
-writes for the acceptor), or a stamp proof alone, or the other side's copy
+writes for the acceptor), or a stamp proof alone, or an adjudicator's signed
+refusal of a dispute (kept beside the deal, not sealed), or the other side's copy
 (deal report --share counterparty --bundle), whose records for the rows,
 rulings included, are each taken in turn. Each record is checked on its
 own before it is kept, and a stamp proof against the records you hold.
@@ -84,6 +85,20 @@ Needs the deal store in the new layout (deal set-version x-deal-v1 --migrate).`,
 						return err
 					}
 					return s.receiveCopy(ctx, c, raw)
+				})
+			}
+			if isRefusalNotice(members) {
+				if err := refusalFlagRefusal(c); err != nil {
+					return err
+				}
+				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+					if _, err := s.requireMigrated(ctx); err != nil {
+						return err
+					}
+					if err := s.ensureV1Tables(ctx); err != nil {
+						return err
+					}
+					return s.receiveRefusal(ctx, c, raw)
 				})
 			}
 			_, hasProof := members["stamp_proof"]

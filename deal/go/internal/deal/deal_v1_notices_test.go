@@ -1,0 +1,212 @@
+package deal
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// signRefusal is the adjudicator's signature over a notice.
+func signRefusal(t *testing.T, key ed25519.PrivateKey, n refusalSigned) []byte {
+	t.Helper()
+	signed, err := json.Marshal(n)
+	require.NoError(t, err)
+	raw, err := json.Marshal(refusalNotice{refusalSigned: n, Signature: hex.EncodeToString(ed25519.Sign(key, append([]byte(refusalDomain), signed...)))})
+	require.NoError(t, err)
+	return raw
+}
+
+func sideKey(t *testing.T) ed25519.PrivateKey {
+	t.Helper()
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	key, err := cli.PrivateKey(p.Signing)
+	require.NoError(t, err)
+	return key
+}
+
+func notices(t *testing.T, dealID string) (out struct{ Challenges, Refusals []json.RawMessage }) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		require.NoError(t, s.ensureV1Tables(t.Context()))
+		d, err := s.v1DealOf(t.Context(), dealID)
+		require.NoError(t, err)
+		raw, err := s.v1Notices(t.Context(), d)
+		require.NoError(t, err)
+		if raw != nil {
+			require.NoError(t, json.Unmarshal(raw, &out))
+		}
+	})
+	return out
+}
+
+func noticeFile(t *testing.T, raw []byte) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "refusal.json")
+	require.NoError(t, os.WriteFile(path, raw, 0o600))
+	return path
+}
+
+// A party takes the adjudicator's signed refusal of a dispute: it is checked
+// against the deal and kept beside it, and nothing else is taken.
+func TestAReceivedRefusal(t *testing.T) {
+	h, adj := adjudicatedDeal(t)
+	h.buyer.act(t)
+	dispute := filepath.Join(t.TempDir(), "dispute.json")
+	printed := dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", dispute)["dispute"].(string)
+	// The digest deal dispute prints is the record digest of the file, which
+	// is what the referee files the dispute and its refusal under.
+	read, err := xdealv1.VerifyBook(readPush(t, dispute).Record)
+	require.NoError(t, err)
+	require.Equal(t, printed, read.Digest)
+
+	var offer string
+	withSession(t, func(s *dealSession) {
+		d, err := s.v1DealOf(t.Context(), h.dealID)
+		require.NoError(t, err)
+		offer = d.OfferDigest
+	})
+	adj.act(t)
+	key := sideKey(t)
+	good := refusalSigned{
+		Ruling: refusalRuling, Adjudicator: adj.party.signer, CaseLog: xdealv1.CaseLogID(offer, adj.party.signer), Dispute: printed,
+		Row: "paid_as_agreed", Keys: refusalKeys{Buyer: h.buyer.party.signer, Seller: h.seller.party.signer}, Reason: "not_a_case",
+		RefusedAt: "2026-10-01T10:00:00Z", Note: refusalNote,
+	}
+
+	h.buyer.act(t)
+	with := func(change func(*refusalSigned)) string {
+		n := good
+		change(&n)
+		return noticeFile(t, signRefusal(t, key, n))
+	}
+	for name, c := range map[string]struct{ file, want string }{
+		"changed after signing": {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), "not_a_case", "rules_unavailable", 1))), "signature does not verify"},
+		"a member added":        {noticeFile(t, []byte(strings.Replace(string(signRefusal(t, key, good)), `"note"`, `"why":"x","note"`, 1))), "not a refusal notice"},
+		"an unknown reason":     {with(func(n *refusalSigned) { n.Reason = "because" }), "reason codes"},
+		"another note":          {with(func(n *refusalSigned) { n.Note = "you lose" }), "reason codes"},
+		"no such case":          {with(func(n *refusalSigned) { n.CaseLog = "case/00000000000000000000000000000000" }), "no deal of yours"},
+		"other parties":         {with(func(n *refusalSigned) { n.Keys.Seller = strings.Repeat("1", 64) }), "other parties"},
+		"the sides swapped":     {with(func(n *refusalSigned) { n.Keys.Buyer, n.Keys.Seller = n.Keys.Seller, n.Keys.Buyer }), "other parties"},
+		"another row":           {with(func(n *refusalSigned) { n.Row = "delivery" }), "is on row paid_as_agreed"},
+	} {
+		assert.Contains(t, v1Err(t, "receive", c.file), c.want, name)
+	}
+	file := noticeFile(t, signRefusal(t, key, good))
+	assert.Contains(t, v1Err(t, "receive", file, "--out", filepath.Join(t.TempDir(), "x.json")), "--out does not go with a refusal")
+	assert.Empty(t, notices(t, h.dealID).Refusals, "nothing refused was kept")
+
+	got := dealRun(t, "receive", file)
+	assert.Equal(t, "refusal", got["record_type"])
+	assert.Equal(t, h.dealID, got["deal_id"])
+	assert.Equal(t, true, got["dispute_held"])
+	dealRun(t, "receive", file)
+	assert.Contains(t, v1Err(t, "receive", with(func(n *refusalSigned) { n.Reason = "rules_unavailable" })), "the first stands")
+	require.Len(t, notices(t, h.dealID).Refusals, 1)
+	assert.JSONEq(t, string(mustRead(t, file)), string(notices(t, h.dealID).Refusals[0]))
+
+	// The other side, which never received the dispute, takes it too.
+	h.seller.act(t)
+	assert.Equal(t, false, dealRun(t, "receive", file)["dispute_held"])
+	assert.Len(t, notices(t, h.dealID).Refusals, 1)
+}
+
+// A refusal signed by a key the agreement does not name is not taken.
+func TestARefusalFromAnotherKey(t *testing.T) {
+	h, _ := adjudicatedDeal(t)
+	h.buyer.act(t)
+	var offer string
+	withSession(t, func(s *dealSession) {
+		d, err := s.v1DealOf(t.Context(), h.dealID)
+		require.NoError(t, err)
+		offer = d.OfferDigest
+	})
+	_, other, err := ed25519.GenerateKey(nil)
+	require.NoError(t, err)
+	id := hex.EncodeToString(other.Public().(ed25519.PublicKey))
+	file := noticeFile(t, signRefusal(t, other, refusalSigned{
+		Ruling: refusalRuling, Adjudicator: id, CaseLog: xdealv1.CaseLogID(offer, id), Dispute: strings.Repeat("a", 64),
+		Row: "paid_as_agreed", Keys: refusalKeys{Buyer: h.buyer.party.signer, Seller: h.seller.party.signer}, Reason: "not_a_case",
+		RefusedAt: "2026-10-01T10:00:00Z", Note: refusalNote,
+	}))
+	assert.Contains(t, v1Err(t, "receive", file), "not signed by the adjudicator your agreement names")
+}
+
+// The other side's challenge, once received, is among its notices; the
+// challenger's own is not.
+func TestAReceivedChallengeIsANotice(t *testing.T) {
+	for name, final := range map[string]bool{"of a final ruling": true, "of a ruling that is not final": false} {
+		t.Run(name, func(t *testing.T) { challengeIsANotice(t, final) })
+	}
+}
+
+func challengeIsANotice(t *testing.T, final bool) {
+	t.Helper()
+	h, adj := adjudicatedDeal(t)
+	h.buyer.act(t)
+	dispute := filepath.Join(t.TempDir(), "dispute.json")
+	dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", dispute)
+	buyerCopy := adjudicatorCopy(t, h.buyer, h.dealID)
+	adj.act(t)
+	rulingFile := filepath.Join(t.TempDir(), "ruling.json")
+	args := []string{"ruling", "--deal", h.dealID, "--row", "paid_as_agreed", "--value", "met", "--against", "seller", "--offer", h.offerFile, "--dispute", dispute, "--copy", buyerCopy, "--out", rulingFile}
+	if final {
+		args = append(args, "--final")
+	}
+	digest := dealRun(t, args...)["ruling"].(string)
+	read0, err := xdealv1.VerifyBook(readPush(t, rulingFile).Record)
+	require.NoError(t, err)
+	ruled, ok := read0.Record.Body.(*xdealv1.RulingBody)
+	require.True(t, ok)
+	require.NotEmpty(t, ruled.ChallengeBy, "deal ruling states challenge_by, final or not")
+
+	h.seller.act(t)
+	grounds := filepath.Join(t.TempDir(), "grounds.txt")
+	require.NoError(t, os.WriteFile(grounds, []byte("the parcel was delivered on time"), 0o600))
+	naming, challenge := filepath.Join(t.TempDir(), "naming.json"), filepath.Join(t.TempDir(), "challenge.json")
+	dealRun(t, "receive", rulingFile, "--out", naming)
+	dealRun(t, "dispute", "--deal", h.dealID, "--challenge", digest, "--grounds", grounds, "--out", challenge)
+	assert.Empty(t, notices(t, h.dealID).Challenges, "a party's own challenge is no notice to it")
+
+	h.buyer.act(t)
+	dealRun(t, "receive", rulingFile, "--out", filepath.Join(t.TempDir(), "buyer-naming.json"))
+	// Sent without the statement naming the ruling, which comes before it in
+	// the challenger's book.
+	// It is kept, and is a notice already: the other side signed it.
+	assert.Contains(t, dealRun(t, "receive", challenge)["record"], "kept, but an earlier record")
+	assert.Len(t, notices(t, h.dealID).Challenges, 1)
+	dealRun(t, "receive", naming)
+	got := notices(t, h.dealID).Challenges
+	require.Len(t, got, 1)
+	read, err := xdealv1.VerifyBook(got[0])
+	require.NoError(t, err)
+	body, isDispute := disputeOf(read.Record)
+	require.True(t, isDispute)
+	assert.Equal(t, digest, body.Ruling.Digest)
+}
+
+// The vector of REFUSAL-NOTICE.md: a producer that signs these bytes writes a
+// notice this reader takes.
+func TestRefusalNoticeVector(t *testing.T) {
+	doc := string(mustRead(t, "REFUSAL-NOTICE.md"))
+	i := strings.Index(doc, `{"ruling":"refused"`)
+	require.Positive(t, i)
+	raw, _, _ := strings.Cut(doc[i:], "\n")
+	n, err := parseRefusalNotice([]byte(raw))
+	require.NoError(t, err)
+	key := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{7}, ed25519.SeedSize))
+	assert.Equal(t, raw, string(signRefusal(t, key, n.refusalSigned)))
+	old := strings.Replace(raw, n.Signature, hex.EncodeToString(ed25519.Sign(key, []byte("another domain\n"+raw))), 1)
+	_, err = parseRefusalNotice([]byte(old))
+	assert.ErrorContains(t, err, "does not verify")
+}

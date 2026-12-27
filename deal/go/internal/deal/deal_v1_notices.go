@@ -1,0 +1,278 @@
+package deal
+
+// What a party learns beside its deal's records (actionstate#3640): an
+// adjudicator's signed refusal of a dispute, and the other side's challenges
+// of a ruling. Neither is sealed in the holder's deal book. A refusal is kept
+// in the deal store; a challenge is among the received records. A report
+// carries both in the x-deal-notices/v0 bundle extension.
+
+import (
+	"bytes"
+	"context"
+	"crypto/ed25519"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"time"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
+)
+
+// v1NoticesExtension is the bundle extension carrying the notices.
+const v1NoticesExtension = "x-deal-notices/v0"
+
+// The refusal notice an adjudicator signs (REFUSAL-NOTICE.md): its signing
+// domain, its fixed note and its closed reason codes.
+const (
+	refusalDomain = "x-deal-v1/adjudicator-refusal/v1\n"
+	refusalRuling = "refused"
+	refusalNote   = "refused; no ruling will be made on this dispute; a new dispute may be filed"
+)
+
+var refusalReasons = map[string]bool{"not_a_case": true, "rules_unavailable": true}
+
+// refusalKeys and refusalNotice keep the format's member order: the
+// signature is over the notice marshalled in it, without "signature".
+type refusalKeys struct {
+	Buyer  string `json:"buyer"`
+	Seller string `json:"seller"`
+}
+
+type refusalSigned struct {
+	Ruling      string      `json:"ruling"`
+	Adjudicator string      `json:"adjudicator"`
+	CaseLog     string      `json:"case_log"`
+	Dispute     string      `json:"dispute"`
+	Row         string      `json:"row"`
+	Keys        refusalKeys `json:"keys"`
+	Reason      string      `json:"reason"`
+	RefusedAt   string      `json:"refused_at"`
+	Note        string      `json:"note"`
+}
+
+type refusalNotice struct {
+	refusalSigned
+	Signature string `json:"signature"`
+}
+
+const refusalSchema = `CREATE TABLE IF NOT EXISTS deal_v1_refusals (deal_id TEXT NOT NULL, dispute TEXT NOT NULL, notice BLOB NOT NULL, PRIMARY KEY (deal_id, dispute))`
+
+// isRefusalNotice says whether a received file is a refusal notice.
+func isRefusalNotice(members map[string]json.RawMessage) bool {
+	var ruling string
+	return members["signature"] != nil && members["dispute"] != nil &&
+		json.Unmarshal(members["ruling"], &ruling) == nil && ruling == refusalRuling
+}
+
+// refusalFlagRefusal refuses the receive flags that go with other files.
+func refusalFlagRefusal(c *cobra.Command) error {
+	for _, name := range []string{"item-ref", "out", "binding", "revocation"} {
+		if c.Flags().Changed(name) {
+			return cli.InputError("--" + name + " does not go with a refusal")
+		}
+	}
+	return nil
+}
+
+// parseRefusalNotice reads a notice and checks everything it says on its own,
+// its signature under the adjudicator key it names included.
+func parseRefusalNotice(raw []byte) (refusalNotice, error) {
+	var n refusalNotice
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&n); err != nil {
+		return n, cli.InputError("the refusal is not a refusal notice: " + err.Error())
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return n, cli.InputError("the refusal is not a refusal notice: it has data after it")
+	}
+	if n.Ruling != refusalRuling || !refusalReasons[n.Reason] || n.Note != refusalNote {
+		return n, cli.InputError("the refusal does not carry one of the reason codes and the fixed note this version reads")
+	}
+	if _, err := time.Parse("2006-01-02T15:04:05Z", n.RefusedAt); err != nil {
+		return n, cli.InputError("the refusal's refused_at is not a UTC time to the second")
+	}
+	key, err := hex.DecodeString(n.Adjudicator)
+	if err != nil || len(key) != ed25519.PublicKeySize {
+		return n, cli.InputError("the refusal's adjudicator is not an Ed25519 key id")
+	}
+	sig, err := hex.DecodeString(n.Signature)
+	if err != nil {
+		return n, cli.InputError("the refusal's signature is not hex")
+	}
+	signed, err := json.Marshal(n.refusalSigned)
+	if err != nil {
+		return n, err
+	}
+	if !ed25519.Verify(key, append([]byte(refusalDomain), signed...), sig) {
+		return n, cli.InputError("the refusal's signature does not verify")
+	}
+	return n, nil
+}
+
+// refusedDeal is the holder's deal whose case book the notice names, with the
+// holder's own book and the key that signs it.
+func (s *dealSession) refusedDeal(ctx context.Context, n refusalNotice) (d *v1Deal, book []xdealv1.Record, ownKey string, err error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT deal_id, offer_digest FROM deal_v1`)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	var ids []string
+	for rows.Next() {
+		var id, offer string
+		if err := rows.Scan(&id, &offer); err != nil {
+			return nil, nil, "", errors.Join(err, rows.Close())
+		}
+		if xdealv1.CaseLogID(offer, n.Adjudicator) == n.CaseLog {
+			ids = append(ids, id)
+		}
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return nil, nil, "", err
+	}
+	for _, id := range ids {
+		d, err := s.v1DealOf(ctx, id)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		if d == nil || d.OwnAgreementID == "" {
+			continue
+		}
+		book, err := s.ownBookV1(ctx, d)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		if len(book) == 0 {
+			continue
+		}
+		pair, err := s.bookPairAt(ctx, d, 1)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		first, err := xdealv1.VerifyBook(pair)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		return d, book, first.KeyID, nil
+	}
+	return nil, nil, "", cli.InputError("the refusal is for no deal of yours: no agreement of yours has the case it names")
+}
+
+// disputeRow is the row of the dispute with that record digest, from the
+// holder's own book or from the other side's as received; held false when
+// this side has neither.
+func (s *dealSession) disputeRow(ctx context.Context, dealID, digest string, book []xdealv1.Record) (row string, held bool, err error) {
+	for _, r := range book {
+		b, ok := disputeOf(r)
+		if !ok || b.Kind != xdealv1.KindDispute {
+			continue
+		}
+		got, err := xdealv1.Digest(r)
+		if err != nil {
+			return "", false, err
+		}
+		if got == digest {
+			return b.Row, true, nil
+		}
+	}
+	b, found, err := xdealv1.HeldDispute(ctx, s.shelf, dealID, digest)
+	return b.Row, found, err
+}
+
+// receiveRefusal checks a refusal notice against the deal it is for and keeps
+// it beside the deal. The first notice of a dispute stands.
+func (s *dealSession) receiveRefusal(ctx context.Context, c *cobra.Command, raw []byte) error {
+	n, err := parseRefusalNotice(raw)
+	if err != nil {
+		return err
+	}
+	d, book, ownKey, err := s.refusedDeal(ctx, n)
+	if err != nil {
+		return err
+	}
+	ag, ok := agreeOf(book[0])
+	if !ok || ag.Adjudicator.V == nil || ag.Adjudicator.V.KeyID != n.Adjudicator {
+		return cli.InputError("the refusal is not signed by the adjudicator your agreement names")
+	}
+	mine, theirs := n.Keys.Buyer, n.Keys.Seller
+	if d.Role == xdealv1.RoleSeller {
+		mine, theirs = theirs, mine
+	}
+	if mine != ownKey || (d.CounterpartyKey != "" && theirs != d.CounterpartyKey) {
+		return cli.InputError("the refusal names other parties than deal " + d.DealID + "'s")
+	}
+	row, held, err := s.disputeRow(ctx, d.DealID, n.Dispute, book)
+	if err != nil {
+		return err
+	}
+	if held && row != n.Row {
+		return cli.InputError("the refusal names row " + n.Row + ", the dispute it names is on row " + row)
+	}
+	if _, err := s.db.ExecContext(ctx, refusalSchema); err != nil {
+		return err
+	}
+	var kept []byte
+	err = s.db.QueryRowContext(ctx, `SELECT notice FROM deal_v1_refusals WHERE deal_id=? AND dispute=?`, d.DealID, n.Dispute).Scan(&kept)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		if _, err := s.db.ExecContext(ctx, `INSERT INTO deal_v1_refusals (deal_id, dispute, notice) VALUES (?, ?, ?)`, d.DealID, n.Dispute, raw); err != nil {
+			return err
+		}
+	case err != nil:
+		return err
+	default:
+		first, err := parseRefusalNotice(kept)
+		if err != nil {
+			return err
+		}
+		if first != n {
+			return cli.InputError("another refusal of this dispute is already kept, and the first stands")
+		}
+	}
+	return cli.Output(c, map[string]any{"record_type": "refusal", "deal_id": d.DealID, "dispute": n.Dispute, "dispute_held": held,
+		"row": n.Row, "reason": n.Reason, "note": n.Note, "refused_at": n.RefusedAt, "record": "kept beside the deal, not sealed in your book"})
+}
+
+// v1Notices is the x-deal-notices/v0 extension of the deal's report: the
+// other side's challenges and the refusals kept, each as received. nil when
+// there is neither.
+func (s *dealSession) v1Notices(ctx context.Context, d *v1Deal) (json.RawMessage, error) {
+	var out struct {
+		Challenges []json.RawMessage `json:"challenges,omitempty"`
+		Refusals   []json.RawMessage `json:"refusals,omitempty"`
+	}
+	if d.CounterpartyKey != "" {
+		held, err := xdealv1.HeldChallenges(ctx, s.shelf, d.DealID, d.CounterpartyKey)
+		if err != nil {
+			return nil, err
+		}
+		for _, h := range held {
+			out.Challenges = append(out.Challenges, h.Pair)
+		}
+	}
+	if _, err := s.db.ExecContext(ctx, refusalSchema); err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT notice FROM deal_v1_refusals WHERE deal_id=? ORDER BY dispute`, d.DealID)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			return nil, errors.Join(err, rows.Close())
+		}
+		out.Refusals = append(out.Refusals, raw)
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return nil, err
+	}
+	if len(out.Challenges) == 0 && len(out.Refusals) == 0 {
+		return nil, nil
+	}
+	return json.Marshal(out)
+}
