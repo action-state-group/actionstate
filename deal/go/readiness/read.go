@@ -312,7 +312,8 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 					switch {
 					case b.Rail == xdealv1.RailSimulated:
 						// A payment that moved no money pays nothing back.
-						if f.Held["credit_issued"] != Held {
+						// What a real refund lacks says more.
+						if f.Held["credit_issued"] != Held && f.Gets["credit_issued"] != referenceGet {
 							f.Notes["credit_issued"] = whose(e.role) + " record says it settled on the simulated rail, which moves no money, so nothing shows the refund itself"
 						}
 					case e.reference == "" && f.Held["credit_issued"] != Held:
@@ -337,7 +338,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				if b.Rail != "" {
 					f.Rails = append(f.Rails, b.Rail)
 				}
-				if at, err := time.Parse(time.RFC3339, e.rec.Block.At); err == nil && f.PaidAt.IsZero() {
+				if at, err := time.Parse(time.RFC3339, e.rec.Block.At); err == nil && f.PaidAt.IsZero() && b.Rail != xdealv1.RailSimulated {
 					f.PaidAt = at
 				}
 			}

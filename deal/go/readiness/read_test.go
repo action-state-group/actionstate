@@ -364,6 +364,27 @@ func TestASimulatedRefundIsNoCredit(t *testing.T) {
 	}
 }
 
+// A real refund with no reference says so, whatever a simulated one beside
+// it says; a simulated payment sets no payment time.
+func TestASimulatedLegHidesNothingAndPaysNothing(t *testing.T) {
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleSeller}
+	leg := func(digest, rail, reference string) entry {
+		e := sealed(xdealv1.RoleSeller, digest, &xdealv1.SettleBody{Leg: "payer", Rail: rail, Reverses: &xdealv1.Ref{}})
+		e.reference = reference
+		return e
+	}
+	real, simulated := leg("a", "card", ""), leg("b", xdealv1.RailSimulated, "r1")
+	for _, entries := range [][]entry{{real, simulated}, {simulated, real}} {
+		f := factsOf(agreement, nil, entries)
+		assert.Equal(t, referenceGet, f.Gets["credit_issued"])
+		assert.Contains(t, f.Notes["credit_issued"], "no payment reference")
+	}
+	paid := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, nil,
+		[]entry{sealed(xdealv1.RoleBuyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: xdealv1.RailSimulated})})
+	assert.True(t, paid.PaidAt.IsZero())
+	assert.Equal(t, []string{xdealv1.RailSimulated}, paid.Rails)
+}
+
 // 13.7 takes either day: the one it arrived, or the one the offer says it was
 // due. Neither is not enough.
 func TestACancelledOrderTakesTheExpectedOrTheReceivedDay(t *testing.T) {
