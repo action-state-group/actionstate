@@ -2252,8 +2252,7 @@
       ],
       "properties": {
         "source": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]*$"
+          "$ref": "https://agentactioncapsule.org/profiles/x-deal-v0/record.schema.json#/$defs/ns_token"
         },
         "verified": {
           "const": false
@@ -2267,8 +2266,7 @@
           ]
         },
         "row": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/row_id"
         },
         "basis": {
           "enum": [

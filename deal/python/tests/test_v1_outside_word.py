@@ -16,6 +16,12 @@ CASES = json.loads(
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_outside_word_record(case):
     text = json.dumps(case["record"])
+    try:
+        decode(text)
+        decodes = True
+    except ValueError:
+        decodes = False
+    assert decodes == case["decodes"]
     if case["valid"]:
         check(text)
         assert decode(text).body["role"] == case["record"]["body"]["role"]
