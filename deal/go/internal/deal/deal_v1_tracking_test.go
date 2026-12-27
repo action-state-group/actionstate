@@ -39,10 +39,12 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 		args := []string{"report", "--deal", h.dealID, "--share", share, "--to", "Reader", "--bundle", out}
 		assert.Contains(t, v1Err(t, args...), trackingNotShared, share)
 		assert.NoFileExists(t, out)
-		dealRun(t, append(args, "--include-tracking-numbers")...)
+		made := dealRun(t, append(args, "--include-tracking-numbers")...)
 		assert.FileExists(t, out)
+		assert.True(t, trackingRecorded(t, h.dealID, made["share"].(map[string]any)["disclosure_record"].(string)), "the record says the person was asked: %s", share)
 	}
-	dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "Buyer", "--bundle", filepath.Join(dir, "other.json"))
+	other := dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "Buyer", "--bundle", filepath.Join(dir, "other.json"))
+	assert.False(t, trackingRecorded(t, h.dealID, other["share"].(map[string]any)["disclosure_record"].(string)), "the other side is not asked")
 	h.buyer.act(t)
 	dealRun(t, append(respond, "--include-tracking-numbers")...)
 	assert.FileExists(t, answer)
@@ -54,4 +56,13 @@ func TestOnlyARecordsOwnTrackingNumberCounts(t *testing.T) {
 	// An offer's own term of that name is no number, however it is nested.
 	assert.False(t, holdsTracking(map[string]any{"owed": map[string]any{"body": map[string]any{"act": "ship", "tracking": "required"}}}))
 	assert.False(t, holdsTracking(map[string]any{"owed": map[string]any{"tracking": "required"}}))
+}
+
+// trackingRecorded is whether the disclosure record says the copy carries
+// tracking numbers.
+func trackingRecorded(t *testing.T, dealID, digest string) bool {
+	t.Helper()
+	list := dealRun(t, "disclosures", "--deal", dealID, "--record", digest)["disclosures"].([]any)
+	yes, _ := list[0].(map[string]any)["record"].(map[string]any)["tracking_numbers_included"].(bool)
+	return yes
 }
