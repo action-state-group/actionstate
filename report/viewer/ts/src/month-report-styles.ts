@@ -21,6 +21,7 @@ export const MONTH_REPORT_CSS = `
 .cv-month-tier strong{font-size:16px;}
 .cv-month-tier [data-state="not-met"]{color:color-mix(in srgb,#d92d20 75%,currentColor);}
 .cv-month-tier [data-state="unchecked"],.cv-month-tier [data-state="undecided"]{color:color-mix(in srgb,#b87817 75%,currentColor);}
+.cv-month-legend{margin:-4px 0 10px;font-size:12px;opacity:.8;}
 .cv-month-chip{border:1px solid rgba(107,114,128,.3);border-radius:6px;padding:2px 8px;font-size:12px;}
 .cv-month-full>summary{cursor:pointer;font-weight:700;padding:14px 0;}
 @media screen and (max-width:600px){.cv-month{padding:10px;}.cv-month-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}}

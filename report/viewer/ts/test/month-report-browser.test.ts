@@ -34,6 +34,7 @@ function html(): string {
       kind: "obligations",
       cases: 26,
       records: 270,
+      witness: "absent",
       groups: [
         {
           key: "a",

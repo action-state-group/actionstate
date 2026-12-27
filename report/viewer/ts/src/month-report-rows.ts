@@ -6,11 +6,15 @@
  * already state.
  */
 
-import type { ResultRoot } from "@action-state-group/agent-action-capsule";
+import type {
+  BundleVerificationResult,
+  ResultRoot,
+} from "@action-state-group/agent-action-capsule";
 import type { OutcomeReportModel } from "@action-state-group/agent-action-capsule";
 
 import { caseCount, casePeriodOf, isCaseSet } from "./case-day.js";
 import type { ComplianceModel } from "./compliance.js";
+import { witnessStatus, type WitnessStatus } from "./report-provenance.js";
 
 /**
  * A month page is drawn at this many days of stated period and cases, or more.
@@ -42,6 +46,14 @@ export function monthPeriodOf(result: ResultRoot): Period | undefined {
   const period = casePeriodOf(result);
   if (period === undefined) return undefined;
   return isMonthSize(period, caseCount(result)) ? period : undefined;
+}
+
+/** The file's outside witness, from the same reading as the seal and the first screen. */
+export function monthWitness(
+  bundle: unknown,
+  verified: BundleVerificationResult,
+): WitnessStatus {
+  return witnessStatus(bundle, verified);
 }
 
 export const STATES = [

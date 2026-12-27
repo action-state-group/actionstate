@@ -12,6 +12,7 @@ import {
   groupsOfLines,
   groupsOfObligations,
   isMonthSize,
+  monthWitness,
   noCounts,
   periodDays,
   total,
@@ -47,6 +48,7 @@ const model = (over: Partial<MonthReportModel> = {}): MonthReportModel => ({
   kind: "rules",
   cases: 12,
   records: 40,
+  witness: "absent",
   groups: [group("a", { met: 9, "not-met": 3 })],
   ...over,
 });
@@ -145,7 +147,7 @@ describe("the page", () => {
       "12Conversations12Checks in force3Checks not met40Records",
     );
     expect(page.querySelector(".cv-month-limits")!.textContent).toBe(
-      monthWord("limits.unchanged"),
+      `${monthWord("limits.unchanged")} · No outside witness.`,
     );
     expect(page.querySelector(".cv-month-meta")!.textContent).toBe("");
     expect(page.querySelector(".cv-month-check")).toBeNull();
@@ -169,6 +171,52 @@ describe("the page", () => {
     );
   });
 
+  it("says there is no outside witness only for a bundle without a receipt", () => {
+    const receipt = {
+      ts_url: "https://ts.example",
+      entry_hash: "00",
+      receipt_b64: "AAAA",
+      leaf_index: 0,
+      tree_size: 1,
+    };
+    const run = (witnesses: unknown) =>
+      ({ strict: { witnesses } }) as unknown as Parameters<
+        typeof monthWitness
+      >[1];
+    const limits = (bundle: unknown, witnesses: unknown) =>
+      draw(
+        model({ witness: monthWitness(bundle, run(witnesses)) }),
+      ).querySelector(".cv-month-limits")!.textContent;
+    const witnessed = { checkpoint: { cose: "00", witnesses: [receipt] } };
+    const passed = {
+      status: "pass",
+      findings: [],
+      receipts: [{ status: "pass", tsUrl: receipt.ts_url }],
+    };
+    expect(monthWitness(witnessed, run(passed))).toBe("verified");
+    expect(limits(witnessed, passed)).toBe(`${monthWord("limits.unchanged")}.`);
+    expect(limits({ checkpoint: { cose: "00" } }, null)).toContain(
+      "No outside witness.",
+    );
+  });
+
+  it("does not say it again where the file's alone sentence does", () => {
+    const page = draw(model({ alone: "carries no outside witness receipt." }));
+    expect(page.querySelector(".cv-month-limits")!.textContent).not.toContain(
+      "No outside witness.",
+    );
+  });
+
+  it("gives each short state its longer words once, only when present", () => {
+    const page = draw(
+      model({ groups: [group("a", { met: 1, undecided: 2, unchecked: 3 })] }),
+    );
+    expect(page.querySelector(".cv-month-legend")!.textContent).toBe(
+      "Undecided: could not decide · Unchecked: could not be checked",
+    );
+    expect(draw(model()).querySelector(".cv-month-legend")).toBeNull();
+  });
+
   it("says the short headline only with four or more states", () => {
     expect(
       monthHeadline(counts({ met: 1, "not-met": 1, undecided: 1 })),
@@ -181,7 +229,7 @@ describe("the page", () => {
       monthHeadline(
         counts({ met: 26, "not-met": 24, undecided: 100, "out-of-scope": 40 }),
       ),
-    ).toBe("Of 190 rule checks: 24 not met, 26 met, 140 with no verdict.");
+    ).toBe("Of 190 rule checks: 24 not met, 26 met, 140 neither.");
   });
 
   it("adds the count line up to the checks in force", () => {

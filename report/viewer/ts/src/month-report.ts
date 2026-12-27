@@ -20,6 +20,8 @@ import {
   type State,
 } from "./month-report-rows.js";
 import { monthWord } from "./month-report-wording.js";
+import { firstScreenWord } from "./first-screen-wording.js";
+import type { WitnessStatus } from "./report-provenance.js";
 
 export { MONTH_REPORT_CSS } from "./month-report-styles.js";
 
@@ -43,6 +45,8 @@ export interface MonthReportModel {
   readonly cases: number;
   readonly records: number;
   readonly checks?: ReportChecks;
+  /** The outside witness's receipt on this file, as the seal reads it (report-provenance.ts witnessStatus). */
+  readonly witness: WitnessStatus;
   /** The sentence that nobody but the record holder stands behind the file (#3440), in the first screen's words. */
   readonly alone?: string;
   readonly groups: readonly Group[];
@@ -124,6 +128,37 @@ export function monthHeadline(counts: Counts): string | undefined {
     met: counts.met,
     none: inForce(counts) - counts["not-met"] - counts.met,
   });
+}
+
+/**
+ * The limits every month page states. What is said of the outside witness
+ * follows the file's receipt: nothing when this page verified one, and nothing
+ * for a missing one where `alone` already says it.
+ */
+function limitsLine(model: MonthReportModel): string {
+  const witness =
+    model.witness === "absent"
+      ? model.alone === undefined
+        ? monthWord("limits.no-witness")
+        : undefined
+      : model.witness === "verified"
+        ? undefined
+        : firstScreenWord(
+            `limit.witness.${model.witness === "invalid" ? "failed" : "not-run"}`,
+          );
+  const line = [monthWord("limits.unchanged"), witness]
+    .filter((part) => part !== undefined)
+    .join(" · ");
+  return line.endsWith(".") ? line : `${line}.`;
+}
+
+/** The longer words for the short state names on the page, once, in sight. */
+function stateLegend(doc: Document, counts: Counts): HTMLElement | undefined {
+  const parts = (["undecided", "unchecked", "unverified"] as const)
+    .filter((state) => counts[state] > 0)
+    .map((state) => monthWord(`legend.${state}`));
+  if (parts.length === 0) return undefined;
+  return make(doc, "div", "cv-month-legend", parts.join(" · "));
 }
 
 function checkLines(
@@ -334,7 +369,7 @@ export function renderMonthReport(
       meta,
     ),
     tiles,
-    make(doc, "p", "cv-month-limits", monthWord("limits.unchanged")),
+    make(doc, "p", "cv-month-limits", limitsLine(model)),
     model.alone === undefined
       ? undefined
       : make(doc, "p", "cv-month-check", model.alone),
@@ -344,6 +379,7 @@ export function renderMonthReport(
       : make(doc, "p", "cv-month-headline", headline),
     make(doc, "h2", "", monthWord(`rows.title.${model.kind}`)),
     countLine(doc, model, counts),
+    stateLegend(doc, counts),
     ...model.groups
       .filter((g) => g.rules.length > 0 && decided(g))
       .map((g) => groupCard(doc, g)),
