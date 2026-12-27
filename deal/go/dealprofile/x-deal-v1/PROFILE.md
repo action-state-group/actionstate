@@ -1403,8 +1403,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   then. `agreements`, the book pairs of both sides' agreements to the new offer, each at seq 1
   of its book and signed by that side's key, is carried exactly when `state` is `replaced`
   (each passes the agreement check of section 9, and the offerer's names the acceptor's in
-  `seen`), and `at` is the later of their two times. Without them `state` is `not_agreed`, this
-  deal's agreement stands, and `at` is the offer's time. `offer` in the member is the offer's
+  `seen`), and `at` is the later of their two times. Without them `state` is `not_agreed` and `at` is
+  the offer's time: a change was proposed and this file does not hold both new agreements. The
+  other side may hold them, so a page says no more than "in this file". `offer` in the member is the offer's
   record digest, `by` the signer's role, and `agreements` the two record ids, rising. The old
   agreement stands until both new ones are held. A holder's report states the one offer both
   sides agreed to; with none agreed, the one offer not declined or cancelled, else the latest
