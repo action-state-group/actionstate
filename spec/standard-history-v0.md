@@ -1879,3 +1879,168 @@ outside the window and another inside it, or for two rows (each `counts_recomput
 another value, `holder_business` without `outside_payment` and the reverse, and a `/8` card
 answering a `/9` request and the reverse (`card_form`). Which check qualifies and when it was
 recorded (§18.2) are the host mapping's tests.
+
+## 19. `standard_history/10` (proposed): what a card covers
+
+**Status of this section.** Proposed text (actionstate#3567). Nothing reads or writes `/10`, it has
+no vectors, and no code is to be written for it before the product owner approves this text.
+
+A holder may keep one store per counterparty, each with its own record key, checkpoint key, shelf
+log and operator name, so that two counterparties comparing their records find no value in common.
+A card counted from one such store then says less than a reader may assume, and a card counted
+from all of them ties them together. `/10` is `/9` (§18) with what the card covers said on it, and
+with a form over several stores. Everything §18 says of `/9` holds of `/10`, `/9`'s rules wherever
+they name a token, except where this section says otherwise. `/1` to `/9` are unchanged by it.
+
+The holder chooses which of the two forms a party gets. Without a person's yes, the answer is
+always `this_store`: a request made under §3 is answered with a `this_store` card or refused, as
+§3 says. An `all_stores` card is not an answer to such a request, which carries `expected_pin` and
+cannot name a checkpoint not yet cut (§19.2). The holder hands it over outside the request (§19.4),
+and the reader is shown the card's time and decides itself whether that is recent enough. It is made only on the
+person's yes for that counterparty and that card; a holder never reuses one made on an earlier yes.
+The answering store cuts a checkpoint of its own for it, so it never shares an anchor with a
+`this_store` card or with another `all_stores` card, and `caller_invariance` (§3, §13; IP §7.2) is
+unchanged.
+
+A holder that asks a person puts it so, with the counterparty's name for `{seller}`:
+
+> Show {seller} your record with all your sellers, or only your record with {seller}?
+
+and, under the choice of all:
+
+> {seller} then gets a key for each of your other sellers and sees how many there are. If it
+> compares records with one of them, both can tell you are the same buyer. This cannot be taken
+> back.
+
+### 19.1 The members
+
+A `/10` card has `/9`'s members and these:
+
+| Member | Value |
+|---|---|
+| `covers` | REQUIRED: `"this_store"` or `"all_stores"` |
+| `anchor_time` | REQUIRED: the time of the checkpoint `anchor` names, in the form of the entries' `anchor_time` |
+| `stores` | REQUIRED with `all_stores`, absent with `this_store`: an array of one entry for every other store counted, sorted by `key_id`, with no `key_id` twice and not the card's own. It may be empty |
+
+An entry of `stores` is `{"key_id", "shelf_log_id", "checkpoint_key", "anchor", "anchor_time",
+"since", "coverage_start", "signature"}`: the store's signer key id (64 lowercase hex, its Ed25519
+public key); its shelf log's id (a string, as the log names itself) and checkpoint public key (64
+lowercase hex); the checkpoint of that
+log that its deals are counted as of (64 lowercase hex) and that checkpoint's time; the store's own
+`since` (§4) and `coverage_start` (§11.5); and the signature of `key_id` (128 lowercase hex).
+
+### 19.2 Counting
+
+- **`this_store`**: the counts are over the deals of the answering store alone. Deals the holder
+  had with the same counterparty in another store are not in them.
+- **`all_stores`**: the counts are over the deals of the answering store as of `anchor` and of
+  each entry's store as of its `anchor`, together. Each listed store's checkpoint is cut for this
+  card, and the answering store's after all of them: the card's time `T` is its `anchor_time`,
+  every entry's `anchor_time` is at or before `T` and no more than one hour before it, and a record
+  that is not under its store's `anchor` is not counted. Each store's deal entries are formed as of
+  that store's own anchor time, exactly as a card of that store alone would form them (§11.1 "One
+  card, one time", and every rule that reads a time, such as whether a dispute is unanswered), so
+  no count reads a time at which the store's records were not yet read. So no record made after `T`
+  is counted, and no store is counted as of a state more than an hour old. §5 and the rules of the later revisions apply
+  to the union as to one stream: one window, taken from the answering store's policy, whose digest
+  is `policy`; one time of the card; "one settlement, one row" (§18.2) across all the stores. A
+  deal is in one store: two entries with one `deal` make `counts_recompute` `FAIL`.
+- `anchor` stays the answering store's. The card's `since` and `coverage_start` are the latest of
+  the answering store's and the entries': the card never claims to cover all stores from a date
+  before one of them began.
+
+### 19.3 The signatures
+
+Each entry's `signature` is Ed25519, by the entry's key, over the bytes
+`standard_history/10 store` `0x0A`, then the answering store's signer key id (64 ASCII hex), then
+`0x0A`, then the JCS form of the card with every entry's `signature` member removed. So each
+store's key signs the same card for the same answering key (with its Ed25519 signer, also where it
+seals its records with ML-DSA): a key signs for the whole list and for
+the counts, an entry cannot be moved to another card, and another key cannot send the card on as
+its own. A `this_store` card is
+then signed and anchored as any card is, by the answering store, and an `all_stores` card is
+anchored so and handed over as §19.4 says.
+
+### 19.4 Handing over an `all_stores` card
+
+There is no request, so there is no IP envelope. The holder hands over:
+
+- the card's octets, the UTF-8 of its JCS form;
+- the answering store's signer key, and its Ed25519 signature over the bytes
+  `standard_history/10 card` `0x0A` followed by the card's octets;
+- the answering store's checkpoint that `anchor` names, its checkpoint public key and its shelf
+  log's id.
+
+How these travel is the host's. Where §1 to §18 read a card's envelope, a verifier reads for an
+`all_stores` card: the signer key as the `responder`, this signature as the envelope's signature,
+and the card's `anchor` as the envelope's `anchor.digest`. The envelope properties that compare a
+request (`request_binding`, `subject_binding`) are `NOT_CHECKED`.
+
+A verifier shows the counts of an `all_stores` card only when all of these hold, none of which needs
+another store's material; otherwise it shows none of them:
+
+- the signature verifies under the signer key;
+- the signer key is one the reader trusts for this holder, decided as `responder_trust` is for an
+  envelope. A key that only the handover itself supplies is not trusted by that;
+- the handed checkpoint verifies under its public key and log id, its digest is `anchor` and its
+  time is `anchor_time`. An anchor's witness Receipts and a
+card statement (§13) travel beside it as beside any card.
+
+### 19.5 What a verifier reports and shows
+
+- `card_form` includes §19.1.
+- `as_of` (§6) also requires, when the verifier holds the checkpoint `anchor` names, that
+  `anchor_time` is that checkpoint's time, for either form. A page shows `anchor_time` as the card's
+  time, and as the holder's statement where `as_of` is `NOT_CHECKED`.
+- A new property, `stores_signed`, only for `all_stores`: every entry's signature verifies under
+  that entry's `key_id` over §19.3's bytes, which include the key that signed the card. It needs
+  the card and its signer's key.
+- A new property, `stores_as_of`, only for `all_stores`: every entry's `anchor_time` is the time
+  of the checkpoint `anchor` names, verified under the entry's `checkpoint_key` and `shelf_log_id`,
+  and lies within §19.2's hour of the card's `anchor_time`. `NOT_CHECKED` without those
+  checkpoints.
+  A `FAIL` of either property means the card is not a standard card.
+- `as_of` (§6, §11.7) for an `all_stores` card: `anchor` is the checkpoint handed over (§19.4), and `since` and
+  `coverage_start` are the latest of the answering store's own and the entries', each checked for
+  its store as §6 and §11.5 check it. It does not require them to equal the answering store's. It
+  is `NOT_CHECKED` without every store's first checkpoint and coverage start.
+- `counts_recompute` needs, for `all_stores`, every store handed over as §11.7 says (with what §18
+  needs for a settlement), each listed store's checkpoint verified under its `checkpoint_key` and
+  `shelf_log_id` and its `since` and `coverage_start` recomputed; without that for every store it
+  is `NOT_CHECKED`.
+- **That the list is every store is the holder's statement.** No verifier can show that a holder
+  has no other store, so no property says it, and a page does not say it as checked.
+- A verifier or page shows the card's time, and with any count what it covers. Where the holder is
+  a buyer, for `this_store`:
+
+  > Counts the deals in the one store this buyer showed you. The buyer may keep others.
+
+  for `all_stores` with an empty `stores`:
+
+  > Counts this buyer's deals in 1 store. The buyer says it has no other. Nobody can check that.
+
+  and for `all_stores` with one entry or more, where `{n}` is `1 + len(stores)`, so 2 or more and
+  always "stores":
+
+  > Counts this buyer's deals in {n} stores that the buyer listed. Nobody can check that the list
+  > is complete.
+
+  For a seller's card a page shows the value of `covers` as it is until words for it exist.
+- For an `all_stores` card, a verifier or page does not say that a dispute's answer or a ruling's
+  state is as of the card's one time, as §16 and §17 have it for one store. It says that the counts
+  join readings of the holder's stores taken up to an hour before the card's time, and that a state
+  may have changed since. The card carries totals only, so no part is shown per store.
+
+### 19.6 Security and privacy considerations
+
+- An `all_stores` card discloses every listed store's key and checkpoint. A party that later sees
+  one of those keys, or is shown it by another counterparty, connects the two. This is the
+  holder's choice for that card and cannot be taken back.
+- Two stores' cards carry one `policy` digest when both stores have one policy. That connects
+  nobody while every holder has the same default policy, and does when the holder has changed it: a
+  holder keeps its per-counterparty stores on the default policy, and a claim that two such stores
+  share nothing does not cover a holder that has not.
+- A `this_store` card carries no key or checkpoint of the other stores. It can show a better record than the
+  holder has: it says what it covers, and a reader does not take it as the holder's whole record.
+- A holder can leave a store out of an `all_stores` card. The card does not protect a reader
+  against that.
