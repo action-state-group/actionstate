@@ -25,9 +25,20 @@ func TestAnIntentWithATopLevelCurrencyNamesTheField(t *testing.T) {
 		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, wrong)}, args...)...)
 		require.ErrorIs(t, err, cli.ErrInput, out)
 		assert.Contains(t, err.Error(), "an intent's currency is asked.currency")
-		assert.Contains(t, out, "I wrote the currency in the wrong place")
+		assert.Contains(t, out, "I made a mistake writing it down")
+		assert.Contains(t, err.Error(), `{"asked":{"currency":"USD"}}`)
 	}
 	refused(t, "--opening", writeJSON(t, v1Opening))
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, right), "--opening", writeJSON(t, v1Opening))
 	refused(t)
+}
+
+// A value that is no currency code is not repeated back.
+func TestTheCurrencyExampleTakesOnlyACode(t *testing.T) {
+	newV1Side(t)
+	for _, sent := range []string{`"dollars"`, `7`, `"usd"`} {
+		err := intentCurrency(cli.Profile{}, []byte(`{"currency":`+sent+`}`))
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), `{"asked":{"currency":"<currency>"}}`, sent)
+	}
 }

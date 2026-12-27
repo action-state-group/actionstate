@@ -1537,6 +1537,8 @@ func (s *dealSession) listFixed() error {
 	return s.refusedByRules("ordered.refused.list_fixed", "the list of what the agent must tell the buyer is set when an x-deal-v1 deal opens and cannot change during it: approve the one statement on this deal (deal check --action represent), or list it when a later deal opens")
 }
 
+var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
+
 // intentCurrency refuses an intent input with a currency at its top level by
 // naming the field it belongs in, asked.currency (actionstate#3605). The input
 // stays refused: there is one spelling.
@@ -1545,11 +1547,17 @@ func intentCurrency(p cli.Profile, raw []byte) error {
 	if json.Unmarshal(raw, &fields) != nil {
 		return nil // the decode says what is wrong with it
 	}
-	if _, ok := fields["currency"]; !ok {
+	sent, ok := fields["currency"]
+	if !ok {
 		return nil
 	}
+	// The example carries the agent's own value only where it is a currency code.
+	var code string
+	if json.Unmarshal(sent, &code) != nil || !currencyCode.MatchString(code) {
+		code = "<currency>"
+	}
 	w, _ := cli.ActiveWording(p)
-	return &rulesRefusal{error: cli.InputError(`--input has "currency" at the top level; an intent's currency is asked.currency. Write it there, for example {"asked":{"currency":"USD"}}, and run the note again`),
+	return &rulesRefusal{error: cli.InputError(`--input has "currency" at the top level; an intent's currency is asked.currency. Write it there, for example {"asked":{"currency":"` + code + `"}}, and run the note again`),
 		reason: w.Line("note.refused.intent_currency", nil), requirement: "input"}
 }
 
