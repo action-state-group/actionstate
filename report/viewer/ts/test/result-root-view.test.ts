@@ -650,12 +650,16 @@ it("the line stays true beside a producer's unknown-result figure", async () => 
   expect(root.querySelector("[data-core-strip]")!.textContent).toContain(
     "1 rule check with an unknown result",
   );
-  for (const tile of root.querySelectorAll<HTMLElement>(
-    "[data-core-strip] [data-bucket]",
-  ))
-    expect(
-      root.querySelector(
-        `[data-bucket-of="${tile.dataset.bucket!}"] [data-claim-ref="claim-1"]`,
-      ),
-    ).toBeNull();
+  // The met tile counts nothing: the claim is listed as failed, not met.
+  expect(
+    root.querySelector<HTMLElement>('[data-core-strip] [data-bucket="met"]')!
+      .dataset.count,
+  ).toBe("0");
+  const lists = root.querySelector('[data-buckets="verdict"]')!;
+  expect(
+    lists.querySelector('[data-bucket="failed"] [data-claim-ref="claim-1"]'),
+  ).not.toBeNull();
+  expect(
+    lists.querySelector('[data-bucket="met"] [data-claim-ref="claim-1"]'),
+  ).toBeNull();
 });
