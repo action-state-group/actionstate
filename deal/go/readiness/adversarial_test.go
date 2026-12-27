@@ -37,12 +37,13 @@ func TestEarlierPurchaseIdentifiers(t *testing.T) {
 		ids  []Identifier
 		want string
 	}{
-		"a full address":                 {[]Identifier{id("device", "device"), id("address", "shipping.address")}, Ready},
-		"a postal code is no address":    {[]Identifier{id("device", "device"), id("address", "shipping.postal_code")}, Missing},
-		"one field is one identifier":    {[]Identifier{id("device", "device_id"), id("account", "device_id")}, Missing},
-		"a billing address":              {[]Identifier{id("device", "device"), id("address", "billing.address")}, Missing},
-		"a blank source":                 {[]Identifier{blank, id("account", "account")}, Missing},
-		"a shared field takes the other": {[]Identifier{id("device", "x"), id("account", "x"), id("device", "y")}, Ready},
+		"a full address":              {[]Identifier{id("device", "device"), id("address", "shipping.address")}, Ready},
+		"a postal code is no address": {[]Identifier{id("device", "device"), id("address", "shipping.postal_code")}, Missing},
+		"one field is one identifier": {[]Identifier{id("device", "device_id"), id("account", "device_id")}, Missing},
+		"a billing address":           {[]Identifier{id("device", "device"), id("address", "billing.address")}, Missing},
+		"a blank source":              {[]Identifier{blank, id("account", "account")}, Missing},
+		"a connection's address":      {[]Identifier{id("ip_address", "agent_connection.remote_ip"), id("account", "account")}, Missing},
+		"a handset model":             {[]Identifier{id("device", "device.model"), id("account", "account")}, Missing},
 	} {
 		assert.Equal(t, c.want, stateOf(t, earlierPurchases(c.ids...), "10.4", "merchant"), name)
 	}
@@ -158,4 +159,36 @@ func TestABlankReferenceIsNone(t *testing.T) {
 	_, reference, err := legStatus([]byte(`{"record":{"settlement":{"status":"settled","payment_ref":{"value":"   "}}}}`))
 	require.NoError(t, err)
 	assert.Empty(t, reference)
+}
+
+// Round two, claims and returns.
+func TestEveryClaimedTermAndDeliveryNeedsItsOwnRecord(t *testing.T) {
+	rows := []xdealv1.Row{
+		{ID: "monitor", Kind: xdealv1.RowKindDelivery, OwedBy: xdealv1.RoleSeller},
+		{ID: "stand", Kind: xdealv1.RowKindDelivery, OwedBy: xdealv1.RoleSeller},
+		{ID: "screen", Kind: xdealv1.RowKindCondition},
+	}
+	claim := sealed(xdealv1.RoleBuyer, "claim", &xdealv1.StatementBody{ReachedBy: "email", Statements: []xdealv1.StatementItem{{Row: "monitor", Value: "not_met"}, {Row: "screen", Value: "not_met"}}})
+	stand := sealed(xdealv1.RoleBuyer, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "stand", Value: "met"}}})
+	answer := sealed(xdealv1.RoleSeller, "answer", &xdealv1.StatementBody{Names: &xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}, Statements: []xdealv1.StatementItem{{Row: "screen", Value: "met"}}})
+	f := factsOf(&xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}, rows, []entry{claim, stand, answer})
+	assert.NotEqual(t, Held, f.Held["claim_answered"])
+	assert.NotEqual(t, Held, f.Held["date_received"])
+}
+
+func TestTheSellersReceiptOfAReturnAndADayCountedFromPayment(t *testing.T) {
+	back := sealed(xdealv1.RoleBuyer, "back", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "R1"})
+	got := sealed(xdealv1.RoleSeller, "got", &xdealv1.PerformBody{Act: "return_received_unused"})
+	agreement := &xdealv1.AgreeBody{Role: xdealv1.RoleBuyer}
+	assert.NotEqual(t, Held, factsOf(agreement, nil, []entry{back}).Held["return_details"])
+	assert.Equal(t, Held, factsOf(agreement, nil, []entry{back, got}).Held["return_details"])
+	assert.Equal(t, Held, factsOf(agreement, nil, []entry{got}).Held["return_made"])
+	rows := []xdealv1.Row{
+		{ID: "ship", Kind: xdealv1.RowKindDelivery, OwedBy: xdealv1.RoleSeller, Due: xdealv1.Date{After: "paid"}},
+		{ID: "trade_in", Kind: xdealv1.RowKindDelivery, OwedBy: xdealv1.RoleBuyer, Due: xdealv1.Date{At: "2026-12-06T12:00:00Z"}},
+	}
+	assert.NotEqual(t, Held, factsOf(agreement, rows, nil).Held["expected_date_or_address"])
+	pay := sealed(xdealv1.RoleBuyer, "pay", &xdealv1.SettleBody{Leg: "payer", Rail: "card"})
+	pay.rec.Block.At = "2026-12-02T12:00:00Z"
+	assert.Equal(t, Held, factsOf(agreement, rows, []entry{pay}).Held["expected_date_or_address"])
 }

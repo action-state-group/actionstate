@@ -37,6 +37,7 @@ func TestEachFactComesFromItsOwnSideAndField(t *testing.T) {
 		sealed(seller, "ship", &xdealv1.PerformBody{Act: "delivery", Carrier: "Post", Tracking: "T1"}),
 		sealed(buyer, "got", &xdealv1.StatementBody{Statements: []xdealv1.StatementItem{{Row: "ship", Value: "met"}}}),
 		sealed(buyer, "back", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "R1"}),
+		sealed(seller, "gotback", &xdealv1.PerformBody{Act: "return_received_unused"}),
 		sealed(buyer, "claim", claim),
 		sealed(buyer, "cancel", cancel),
 		sealed(seller, "answer", answer(xdealv1.StatementNames{Claim: &xdealv1.Ref{Digest: "claim"}}, "")),

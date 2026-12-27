@@ -107,7 +107,7 @@ func TestAuthenticationOrEarlierPurchases(t *testing.T) {
 	p := testPack(t)
 	ids := func(owner string) []Identifier {
 		return []Identifier{
-			{Kind: "device", Matches: true, SeenBy: "shop", Field: "f", Owner: owner},
+			{Kind: "device", Matches: true, SeenBy: "shop", Field: "device", Owner: owner},
 			{Kind: "address", Matches: true, SeenBy: "shop", Field: "shipping.address", Owner: owner},
 		}
 	}

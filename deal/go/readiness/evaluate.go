@@ -3,7 +3,6 @@
 package readiness
 
 import (
-	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -436,62 +435,40 @@ func authenticatedOrEarlier(row Row, f Facts) (verdict, say string) {
 	return NotMet, join(say, "not enough earlier purchases in this file that are undisputed, on the same card, described, in the date window and with matching identifiers")
 }
 
-// fullAddress is whether a source field holds a whole delivery address: a
-// postal code, a city or a billing address is not one.
-func fullAddress(field string) bool {
-	parts := strings.Split(field, ".")
-	switch last := parts[len(parts)-1]; last {
-	case "shipping_address", "delivery_address":
-		return true
-	case "address":
-		return len(parts) == 1 || parts[len(parts)-2] == "shipping" || parts[len(parts)-2] == "delivery"
-	}
-	return false
+// sourceFields are the only fields each kind is read from. A billing
+// address, an update email, a handset model, part of an address and the
+// address of a connection (the agent's host's, in an agent's purchase) are
+// none of them.
+var sourceFields = map[string][]string{
+	kindDevice:            {"device", "device_id", "device.id", "checkout.device_id"},
+	kindDeviceFingerprint: {"device_fingerprint", "device.fingerprint", "checkout.device_fingerprint"},
+	kindIPAddress:         {"ip_address", "checkout.ip_address"},
+	"account":             {"account", "account.id", "account.login_id", "login_id", "checkout.account_id"},
+	"address":             {"address", "shipping_address", "delivery_address", "shipping.address", "delivery.address"},
 }
 
-// matched are the identifier kinds of one purchase that count. One source
-// field is one identifier, whatever kinds it is listed under.
+// matched are the identifier kinds of one purchase that count. No field is
+// listed under two kinds (a device and its fingerprint are one), so one
+// source field is never two identifiers.
 func matched(ids []Identifier) map[string]bool {
-	sources := map[[2]string][]string{}
+	kinds := map[string]bool{}
 	for _, id := range ids {
 		seenBy, field := strings.TrimSpace(id.SeenBy), strings.TrimSpace(id.Field)
-		if !slices.Contains(identifierKinds, id.Kind) || !id.Matches || id.Owner != OwnerCardholder || seenBy == "" || field == "" {
+		if !slices.Contains(identifierKinds, id.Kind) || !id.Matches || id.Owner != OwnerCardholder || seenBy == "" {
 			continue
 		}
 		kind := id.Kind
+		// A field listed under another kind of the device is still the device's.
+		from := sourceFields[kind]
+		if kind == kindDevice {
+			from = slices.Concat(from, sourceFields[kindDeviceFingerprint])
+		}
+		if !slices.Contains(from, field) {
+			continue
+		}
 		if kind == kindDeviceFingerprint {
 			kind = kindDevice // one identifier, never two
 		}
-		if kind == "address" && !fullAddress(field) {
-			continue
-		}
-		source := [2]string{seenBy, field}
-		sources[source] = append(sources[source], kind)
-	}
-	// Give each source one kind, so that as many kinds as can be are counted:
-	// device and network address first, as the rule asks for one of them.
-	holder := map[string][2]string{}
-	var assign func(source [2]string, tried map[string]bool) bool
-	assign = func(source [2]string, tried map[string]bool) bool {
-		for _, kind := range sources[source] {
-			if tried[kind] {
-				continue
-			}
-			tried[kind] = true
-			if other, taken := holder[kind]; !taken || assign(other, tried) {
-				holder[kind] = source
-				return true
-			}
-		}
-		return false
-	}
-	order := slices.SortedFunc(maps.Keys(sources), func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
-	for _, source := range order {
-		slices.SortFunc(sources[source], func(a, b string) int { return slices.Index(identifierKinds, a) - slices.Index(identifierKinds, b) })
-		assign(source, map[string]bool{})
-	}
-	kinds := map[string]bool{}
-	for kind := range holder {
 		kinds[kind] = true
 	}
 	return kinds
