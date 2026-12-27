@@ -324,7 +324,12 @@ import {
   resultHasNotCarried,
   withNestedCases,
 } from "./case-nested.js";
-import { markUncheckedCheckpoint, relabelBuilt } from "./checkpoint-checked.js";
+import {
+  checkedValue,
+  checkpointEarlierForm,
+  markUncheckedCheckpoint,
+  relabelBuilt,
+} from "./checkpoint-checked.js";
 import { titleParts } from "./title-dates.js";
 import { checkedLine } from "./report-trust.js";
 import {
@@ -852,7 +857,7 @@ function bannerWitnessNotice(
   // The receipt says the witness time capsulectl verified, and that this
   // file carries no receipt, in one line (#424).
   if (bookWitnessed) return undefined;
-  if (model.checkpoint !== "verified") return undefined;
+  if (!checkedValue(model.checkpoint)) return undefined;
   return witnessNotice(bundle, verification);
 }
 
@@ -2560,7 +2565,12 @@ async function memberRecords(
       group,
     );
     // A copy's rows also follow the receipt carrying it: under its unchecked checkpoint no row reads "checkpointed" (#1398).
-    markUncheckedCheckpoint(listed.node, member, false);
+    // An earlier form is the carrying file's own: a verified copy keeps "checkpointed" under it (#3710).
+    markUncheckedCheckpoint(
+      listed.node,
+      member,
+      checkpointEarlierForm(context),
+    );
     out.push({ id, records: listed.node, count: listed.count });
   }
   return out;

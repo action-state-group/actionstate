@@ -12,9 +12,31 @@ import {
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
 
-/** The checkpoint's signature was verified. */
+// The banner's value for a checkpoint whose signature was checked, signed in the
+// draft -01 claims form (agent-action-capsule#1203). The pinned release does not
+// type it yet.
+const EARLIER_FORM = "earlier-form";
+
+const banneredCheckpoint = (context: VerifiedBundleContext): string =>
+  verificationBanner(context, []).checkpoint;
+
+/**
+ * A banner's checkpoint value that says the signature was checked: verified, or
+ * in an earlier form, which a page never words as verified
+ * (markUncheckedCheckpoint). The witness notice is drawn under either.
+ */
+export function checkedValue(checkpoint: string): boolean {
+  return checkpoint === "verified" || checkpoint === EARLIER_FORM;
+}
+
+/** The checkpoint's signature was checked (checkedValue). */
 export function checkpointChecked(context: VerifiedBundleContext): boolean {
-  return verificationBanner(context, []).checkpoint === "verified";
+  return checkedValue(banneredCheckpoint(context));
+}
+
+/** The checkpoint was checked, in an earlier form. */
+export function checkpointEarlierForm(context: VerifiedBundleContext): boolean {
+  return banneredCheckpoint(context) === EARLIER_FORM;
 }
 
 /**
@@ -46,18 +68,24 @@ const FAILED_ROW = "checkpoint did not verify";
 const ROWS = "data-checkpoint-rows";
 const NOT_CHECKED = "not-checked";
 const FAILED = "failed";
+const EARLIER_ROW = "checkpointed, earlier form";
+const EARLIER_TITLE =
+  "The checkpoint's signature was checked. It is written in the format of an earlier draft, so this page does not call it verified.";
 const watching = new WeakMap<HTMLElement, MutationObserver>();
+
+const isRelabelled = (mark: string): boolean =>
+  mark === NOT_CHECKED || mark === FAILED || mark === EARLIER_FORM;
 
 // What a host held when it was marked ahead of a redraw: an earlier draw's, under no new mark.
 const earlierDraw = new WeakMap<Element, readonly Node[]>();
 
-/** The mark `node`'s rows answer to when it says they are not under a verified checkpoint, else null. */
+/** The mark `node`'s rows answer to when it says they do not read "checkpointed", else null. */
 const unverifiedMark = (node: Element): string | null => {
   const host = node.closest(`[${ROWS}]`);
   if (host === null || earlierDraw.get(host)?.some((old) => old.contains(node)))
     return null;
   const mark = host.getAttribute(ROWS);
-  return mark === NOT_CHECKED || mark === FAILED ? mark : null;
+  return mark !== null && isRelabelled(mark) ? mark : null;
 };
 
 function relabelRows(node: HTMLElement): void {
@@ -65,10 +93,12 @@ function relabelRows(node: HTMLElement): void {
     [...node.querySelectorAll<HTMLElement>(selector)].filter(
       (found) => unverifiedMark(found) !== null,
     );
-  const words = (found: Element): [string, string] =>
-    unverifiedMark(found) === FAILED
-      ? ["failed", FAILED_ROW]
-      : ["not_checked", NOT_CHECKED_ROW];
+  const words = (found: Element): [string, string] => {
+    const mark = unverifiedMark(found);
+    if (mark === FAILED) return ["failed", FAILED_ROW];
+    if (mark === EARLIER_FORM) return ["earlier_form", EARLIER_ROW];
+    return ["not_checked", NOT_CHECKED_ROW];
+  };
   for (const row of own(
     '[data-seal="checkpointed"], [data-record-status="checkpointed"]',
   )) {
@@ -76,22 +106,26 @@ function relabelRows(node: HTMLElement): void {
     if (row.dataset.seal !== undefined) row.dataset.seal = state;
     if (row.dataset.recordStatus !== undefined)
       row.dataset.recordStatus = state;
-    row.classList.remove("seal-checkpointed");
+    if (state === "earlier_form") row.title = EARLIER_TITLE;
+    // A row checked in an earlier form was checked, and keeps that look.
+    if (state !== "earlier_form") row.classList.remove("seal-checkpointed");
     row.textContent = said;
   }
   for (const count of own('[data-coverage-status="checkpointed"]')) {
     const [state, said] = words(count);
     count.dataset.coverageStatus = state;
+    if (state === "earlier_form") count.title = EARLIER_TITLE;
     count.textContent = `${count.dataset.count} × ${said}`;
   }
-  // "0 records uncheckpointed" says every record is under the checkpoint.
+  // "0 records uncheckpointed" says every record is under the checkpoint,
+  // which holds under a checked one in an earlier form.
   for (const line of own('[data-coverage="uncheckpointed"][data-count="0"]'))
-    line.remove();
+    if (unverifiedMark(line) !== EARLIER_FORM) line.remove();
 }
 
 /**
- * Sets `host`'s answer, dropping any earlier one: `NOT_CHECKED` or `FAILED`
- * relabels its rows now and whatever a draw, a click or a fold adds later.
+ * Sets `host`'s answer, dropping any earlier one: `NOT_CHECKED`, `FAILED` or
+ * `EARLIER_FORM` relabels its rows now and whatever a draw, a click or a fold adds later.
  */
 function setMark(host: HTMLElement, mark: string | null, now = true): void {
   watching.get(host)?.disconnect();
@@ -101,7 +135,7 @@ function setMark(host: HTMLElement, mark: string | null, now = true): void {
     return;
   }
   host.setAttribute(ROWS, mark);
-  if (mark !== NOT_CHECKED && mark !== FAILED) return;
+  if (!isRelabelled(mark)) return;
   // An earlier draw's rows, and what a reader opens in them while the new one
   // is built, are never relabelled.
   if (now) earlierDraw.delete(host);
@@ -115,8 +149,8 @@ function setMark(host: HTMLElement, mark: string | null, now = true): void {
 }
 
 /**
- * Under a checkpoint nobody checked, or one that did not verify, no row of
- * `host` reads "checkpointed", whatever else the bundle's checks found
+ * Under a checkpoint nobody checked, one that did not verify, or one checked in
+ * an earlier form, no row of `host` reads "checkpointed", whatever else the bundle's checks found
  * (capsule-viewer#1398, #1407). Call it before `host` is drawn, so a page around it
  * never relabels a checked bundle's rows. `inside` says `host` sits within
  * another bundle's page, so a checked one must say so too. The returned
@@ -131,23 +165,25 @@ export function markUncheckedCheckpoint(
   now = true,
 ): () => void {
   const before = host.getAttribute(ROWS);
-  const { checkpoint } = verificationBanner(context, []);
+  const checkpoint = banneredCheckpoint(context);
   setMark(
     host,
     checkpoint === "invalid"
       ? FAILED
-      : checkpoint !== "verified"
-        ? NOT_CHECKED
-        : inside
-          ? "checked"
-          : null,
+      : checkpoint === EARLIER_FORM
+        ? EARLIER_FORM
+        : checkpoint !== "verified"
+          ? NOT_CHECKED
+          : inside
+            ? "checked"
+            : null,
     now,
   );
   return () => setMark(host, before);
 }
 
 /**
- * Relabels a body just built under an unchecked checkpoint, at once: a page
+ * Relabels a body just built under a marked checkpoint, at once: a page
  * written for no script is read before any observer runs.
  */
 export function relabelBuilt(body: HTMLElement): void {
