@@ -1,49 +1,35 @@
-#!/usr/bin/env python3
-"""A stand-in for the read verbs judge/rollup_day.py calls -- `judge pin`,
-`cll list`, `get` and `book case list` (always no case books: this book is the profile's own) -- over a book held in one JSON file (FAKE_CAPSULECTL_BOOK:
-a list of {"capsule_id", "appended_at", "payload"}). Lets a test run
-rollup_day.main() end to end without building capsulectl. It seals nothing and
-verifies nothing; `judge pin` is SHA-256 over the pin input's sorted-key JSON,
-not capsulectl's own JSON-DIGEST, so a digest from here is only comparable with
-another digest from here.
-"""
-import hashlib
-import json
+"""A stand-in capsulectl for the judge's command-line tests, whose made-up bundles carry no signatures.
+FAKE_VERIFY_EXIT and FAKE_VERIFY_OUT choose its answer; FAKE_VERIFY_LOG records how it was asked."""
+
+import atexit
 import os
+import pathlib
+import shutil
 import sys
+import tempfile
+
+SCRIPT = """#!{python}
+import os, sys
+# Anything but a verify goes to the capsulectl that was there before.
+if "verify" not in sys.argv and "--version" not in sys.argv:
+    os.execv({real!r}, [{real!r}, *sys.argv[1:]])
+if "--version" in sys.argv:
+    print(os.environ.get("FAKE_DEAL_VERSION", "capsulectl-deal v0.49.0"))
+    sys.exit(0)
+log = os.environ.get("FAKE_VERIFY_LOG")
+if log:
+    open(log, "a").write(" ".join(sys.argv[1:-1]) + "\\n" + open(sys.argv[-1]).read() + "\\n")
+sys.stderr.write(os.environ.get("FAKE_VERIFY_ERR", ""))
+sys.stdout.write(os.environ.get("FAKE_VERIFY_OUT", '{{"verdict": "VALID"}}'))
+sys.exit(int(os.environ.get("FAKE_VERIFY_EXIT", "0")))
+"""
 
 
-def main(argv):
-    with open(os.environ["FAKE_CAPSULECTL_BOOK"]) as f:
-        book = json.load(f)
-    verb = argv[:2]
-    opts = dict(zip(argv[2::2], argv[3::2]))
-    if verb == ["judge", "pin"]:
-        with open(argv[2]) as f:
-            pin = json.load(f)
-        print(json.dumps({"judge_pin_digest": hashlib.sha256(json.dumps(pin, sort_keys=True).encode()).hexdigest()}))
-        return 0
-    if argv[:3] == ["book", "case", "list"]:
-        print(json.dumps({"cases": []}))  # capsulectl's answer for a profile with no case shelf
-        return 0
-    if verb == ["cll", "list"]:
-        after, limit = int(opts.get("--after", 0)), int(opts.get("--limit", 1000))
-        page = book[after:after + limit]
-        entries = [{"capsule_id": e["capsule_id"], "appended_at": e["appended_at"],
-                    **({"record_type": e["record_type"]} if "record_type" in e else {})} for e in page]
-        print(json.dumps({"entries": entries, "next_after": after + len(page)}))
-        return 0
-    if argv[:1] == ["get"]:
-        args = dict(zip(argv[1::2], argv[2::2]))
-        for e in book:
-            if e["capsule_id"] == args.get("--capsule-id"):
-                print(json.dumps({"artifacts": [{"name": "payload", "content": e["payload"]}]}))
-                return 0
-        print(f"no capsule {args.get('--capsule-id')!r}", file=sys.stderr)
-        return 1
-    print(f"fake capsulectl: unsupported verb {argv!r}", file=sys.stderr)
-    return 2
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+def install():
+    scratch = pathlib.Path(tempfile.mkdtemp(prefix="fake-capsulectl-"))
+    atexit.register(shutil.rmtree, scratch, True)
+    path = scratch / "capsulectl"
+    path.write_text(SCRIPT.format(python=sys.executable,
+                                 real=os.environ.get("CAPSULECTL") or shutil.which("capsulectl") or "/usr/bin/false"))
+    path.chmod(0o755)
+    os.environ["CAPSULECTL"] = str(path)

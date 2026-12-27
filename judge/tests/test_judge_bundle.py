@@ -57,6 +57,13 @@ OTHER_CAPSULE_ID = "b" * 64
 # reads the rental/payment content for its verdict.
 REAL_BUNDLE_PATH = ROOT / "vectors" / "skills" / "deal-bundle-jet-ski.json"
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import fake_capsulectl  # noqa: E402
+
+
+def setUpModule():
+    fake_capsulectl.install()
+
 
 def compiled_pack():
     """The pack's judged rows, which most tests here are about; full_pack() has all 28."""
