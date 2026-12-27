@@ -1318,6 +1318,42 @@
     "omitzero": true
    },
    {
+    "name": "backup_adjudicator",
+    "type": {
+     "null": {
+      "struct": "dealprofile/xdealv1.Adjudicator"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "adjudicator_statement",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.RefereeStatement"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "backup_adjudicator_statement",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.RefereeStatement"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "own_ties",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.OwnTies"
+     }
+    },
+    "omitzero": true
+   },
+   {
     "name": "forums",
     "type": {
      "slice": "string"
@@ -2038,6 +2074,16 @@
     "omitzero": true
    }
   ],
+  "dealprofile/xdealv1.File": [
+   {
+    "name": "kind",
+    "type": "string"
+   },
+   {
+    "name": "commitment",
+    "type": "string"
+   }
+  ],
   "dealprofile/xdealv1.IntentBody": [
    {
     "name": "verbatim_commitment",
@@ -2175,6 +2221,18 @@
     "type": "string"
    }
   ],
+  "dealprofile/xdealv1.OwnTies": [
+   {
+    "name": "adjudicator",
+    "type": "string"
+   },
+   {
+    "name": "backup_adjudicator",
+    "type": {
+     "null": "string"
+    }
+   }
+  ],
   "dealprofile/xdealv1.Party": [
    {
     "name": "role",
@@ -2281,6 +2339,15 @@
     "name": "tracking",
     "type": "string",
     "omitzero": true
+   },
+   {
+    "name": "files",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.File"
+     }
+    },
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.ProposeBody": [
@@ -2339,6 +2406,33 @@
       "struct": "dealprofile/xdealv1.Adjudicator"
      }
     }
+   },
+   {
+    "name": "backup_adjudicator",
+    "type": {
+     "null": {
+      "struct": "dealprofile/xdealv1.Adjudicator"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "adjudicator_statement",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.RefereeStatement"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "backup_adjudicator_statement",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.RefereeStatement"
+     }
+    },
+    "omitzero": true
    },
    {
     "name": "forums",
@@ -2406,6 +2500,15 @@
      }
     },
     "omitzero": true
+   },
+   {
+    "name": "files",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.File"
+     }
+    },
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.ReadinessRow": [
@@ -2444,6 +2547,24 @@
     "name": "alone_deny",
     "type": "bool",
     "omitzero": true
+   }
+  ],
+  "dealprofile/xdealv1.RefereeStatement": [
+   {
+    "name": "operator",
+    "type": "string"
+   },
+   {
+    "name": "ties",
+    "type": "string"
+   },
+   {
+    "name": "fee_payer",
+    "type": "string"
+   },
+   {
+    "name": "record_url",
+    "type": "string"
    }
   ],
   "dealprofile/xdealv1.RemedyFor": [
@@ -3099,6 +3220,20 @@
     "name": "challenge_by",
     "type": "string",
     "omitzero": true
+   },
+   {
+    "name": "dispute",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile.Ref"
+     }
+    },
+    "omitzero": true
+   },
+   {
+    "name": "stepped_in",
+    "type": "string",
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.RulingKeys": [
@@ -3276,6 +3411,15 @@
    {
     "name": "rail",
     "type": "string",
+    "omitzero": true
+   },
+   {
+    "name": "files",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.File"
+     }
+    },
     "omitzero": true
    }
   ],
