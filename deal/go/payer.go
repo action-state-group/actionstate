@@ -487,7 +487,7 @@ func (s *Store) payerRefundTaken(ctx context.Context, a *actDeal, target, after 
 	if err != nil {
 		return err
 	}
-	return refundTaken(standing, target, after)
+	return s.refundTaken(ctx, a, standing, target, after)
 }
 
 // settlePayer seals a payer leg when the rail answers (the design's

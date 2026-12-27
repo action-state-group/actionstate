@@ -265,7 +265,7 @@ func TestARefundOnBothSides(t *testing.T) {
 	rs := dealRun(t, append(base, "--status", "settled", "--supersedes", pending["digest"].(string), "--out", filepath.Join(t.TempDir(), "rs.json"))...)
 	assert.Equal(t, "Payment received: $45.", rs["say"], "a refund received is a payee leg too")
 	assert.Equal(t, 1, credits(), "settled: the money comes back once")
-	assert.Contains(t, v1Err(t, append(base, "--status", "settled", "--out", filepath.Join(t.TempDir(), "r2.json"))...), "already refunded")
+	assert.Contains(t, v1Err(t, append(base, "--status", "settled", "--out", filepath.Join(t.TempDir(), "r2.json"))...), "already has a refund on record")
 }
 
 // The credit write fails after the refund leg is sealed: the same settle run

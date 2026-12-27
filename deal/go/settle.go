@@ -831,6 +831,7 @@ func (s *Store) cashAlready(ctx context.Context, a *actDeal, body xdealv1.Settle
 type refundLeg struct {
 	at     int
 	latest string
+	seen   int // the book index of latest
 }
 
 // standingRefunds is the refunds of target's payment, in the holder's book,
@@ -854,28 +855,30 @@ func (s *Store) standingRefunds(ctx context.Context, a *actDeal, target, side st
 		} else if failed {
 			continue
 		}
-		latest := d
-		for _, later := range a.book[i+1:] {
-			if b, ok := settleOf(later); ok && b.Supersedes != nil && b.Supersedes.Digest == latest {
-				if latest, err = xdealv1.Digest(later); err != nil {
+		latest, seen := d, i
+		for j := i + 1; j < len(a.book); j++ {
+			if b, ok := settleOf(a.book[j]); ok && b.Supersedes != nil && b.Supersedes.Digest == latest {
+				if latest, err = xdealv1.Digest(a.book[j]); err != nil {
 					return nil, err
 				}
+				seen = j
 			}
 		}
-		out = append(out, refundLeg{at: i, latest: latest})
+		out = append(out, refundLeg{at: i, latest: latest, seen: seen})
 	}
 	return out, nil
 }
 
 // CodeSettleSecondRefund: a refund of a leg that a sealed refund already
-// stands for. Args: the leg's digest, and that refund's latest observation,
+// stands for. Args: the leg's digest; that refund's latest observation,
 // which [SettleIn.SecondRefundAfter] names once the person says this is
-// another one.
+// another one; and, for telling the person which refund is recorded, its
+// amount in minor units, its currency and when it was observed.
 const CodeSettleSecondRefund Code = "settle-second-refund"
 
 // refundTaken refuses a second refund of a leg unless after names the latest
 // refund of it that stands: the person's word that this is another one.
-func refundTaken(standing []refundLeg, target, after string) error {
+func (s *Store) refundTaken(ctx context.Context, a *actDeal, standing []refundLeg, target, after string) error {
 	if len(standing) == 0 {
 		if after != "" {
 			return fieldError("second-refund-after", " names no refund of this leg that stands")
@@ -886,7 +889,30 @@ func refundTaken(standing []refundLeg, target, after string) error {
 	if after == last {
 		return nil
 	}
-	return coded(CodeSettleSecondRefund, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again. Another refund of it names "+last+" in SecondRefundAfter", target, last)
+	held, err := s.SettlementAt(ctx, a.d, standing[len(standing)-1].seen+1)
+	if err != nil {
+		return err
+	}
+	type amount struct {
+		Value     string `json:"value"`
+		AssetCode string `json:"assetCode"`
+	}
+	var on struct {
+		Received   *amount `json:"received"`
+		Amount     *amount `json:"amount"`
+		ObservedAt string  `json:"observed_at"`
+	}
+	if err := json.Unmarshal(held, &on); err != nil {
+		return err
+	}
+	sum := on.Received
+	if sum == nil {
+		sum = on.Amount
+	}
+	if sum == nil {
+		sum = &amount{}
+	}
+	return coded(CodeSettleSecondRefund, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again. Another refund of it names "+last+" in SecondRefundAfter", target, last, sum.Value, sum.AssetCode, on.ObservedAt)
 }
 
 // payeeRefundTaken refuses a refund received of a leg that is already being
@@ -897,7 +923,7 @@ func (s *Store) payeeRefundTaken(ctx context.Context, a *actDeal, target, after 
 	if err != nil {
 		return err
 	}
-	return refundTaken(standing, target, after)
+	return s.refundTaken(ctx, a, standing, target, after)
 }
 
 // refundRecordedAfter is the place of the refund an earlier call with the

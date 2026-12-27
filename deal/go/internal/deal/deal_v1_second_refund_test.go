@@ -42,7 +42,8 @@ func TestASecondRefundReceived(t *testing.T) {
 	assert.Equal(t, first, again["second_refund_after"])
 
 	asked := v1Err(t, refund("72", "settled")...)
-	assert.Contains(t, asked, "already refunded")
+	assert.Contains(t, asked, "already has a refund on record")
+	assert.Regexp(t, `The refund on record: .*[0-9].*, observed 20\d\d-`, asked)
 	assert.Contains(t, asked, "--second-refund-after "+first)
 
 	// Only a refund of this payment confirms: the payment's own digest does
