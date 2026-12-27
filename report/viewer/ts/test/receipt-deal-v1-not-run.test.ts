@@ -98,24 +98,31 @@ describe("a check not run is not stated as fact", () => {
 describe("a copy made for someone never calls its reader 'the holder' or 'the other side'", () => {
   for (const f of [...FIXTURES, ...ARD_RUN]) {
     // In a report, and as the file sent on its own (no carrier).
-    it.each(["report", null] as const)(`${f.name} %s`, async (carrier) => {
-      const root = await drawPage(f, carrier);
-      const madeForSomeone = (root.textContent ?? "").includes(
-        "Copy made for the",
-      );
-      // The verification ladder's rung title is the record page's own, shared with every record.
-      const said = [...root.querySelectorAll('[data-src="pack"]')]
-        .map((e) => e.textContent ?? "")
-        .filter((t) => /\bholder|other side/iu.test(t));
-      expect(madeForSomeone ? said : []).toEqual([]);
-      root.parentElement?.remove();
-    }, 20_000);
+    it.each(["report", null] as const)(
+      `${f.name} %s`,
+      async (carrier) => {
+        const root = await drawPage(f, carrier);
+        const madeForSomeone = (root.textContent ?? "").includes(
+          "Copy made for the",
+        );
+        // The verification ladder's rung title is the record page's own, shared with every record.
+        const said = [...root.querySelectorAll('[data-src="pack"]')]
+          .map((e) => e.textContent ?? "")
+          .filter((t) => /\bholder|other side/iu.test(t));
+        expect(madeForSomeone ? said : []).toEqual([]);
+        root.parentElement?.remove();
+      },
+      20_000,
+    );
   }
 });
 
 it("the release that reads the newer log format is one fixed version (#3754)", () => {
   const words = JSON.parse(
-    readFileSync(resolve(process.cwd(), "../go/receipt/wording-en.json"), "utf8"),
+    readFileSync(
+      resolve(process.cwd(), "../go/receipt/wording-en.json"),
+      "utf8",
+    ),
   ) as Record<string, unknown>;
   expect(JSON.stringify(words)).toMatch(
     /"receipt_page\.verify\.since":"Needs capsulectl from actionstate \d+\.\d+\.\d+ or newer\./u,
