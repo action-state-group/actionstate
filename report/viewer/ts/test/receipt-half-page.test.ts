@@ -57,6 +57,27 @@ describe("the other side's half as its own page (#708)", () => {
     });
   }
 
+  const halfLines = (root: HTMLElement) =>
+    [...root.querySelectorAll('[data-surface="halves"] > li.cv-rcpt-half')];
+
+  it("the agreement lists the other side's record beside the holder's (#3609)", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    const lines = halfLines(root);
+    expect(lines.map((l) => l.getAttribute("data-half"))).toEqual([
+      "other",
+      "holder",
+    ]);
+    expect(lines[0]!.querySelector(".cv-mono")?.textContent).toMatch(/\S/u);
+  });
+
+  it("a copy without the other side's record says so on its line (#3609)", async () => {
+    const { fixture, bundle } = await edited("kestrel-ruled", (b) => {
+      delete (b["extensions"] as Obj)[HALF];
+    });
+    const root = await drawPage(fixture, null, bundle);
+    expect(halfLines(root)[0]?.textContent).toContain("not in this copy");
+  });
+
   it("a copy that does not carry the half has no link and no page", async () => {
     const { fixture, bundle } = await edited("kestrel-ruled", (b) => {
       delete (b["extensions"] as Obj)[HALF];

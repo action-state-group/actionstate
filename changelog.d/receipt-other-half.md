@@ -1,0 +1,1 @@
+- The deal receipt shows the seller's record of the agreement among the other side's records (#3609).

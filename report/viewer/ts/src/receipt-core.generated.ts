@@ -7044,13 +7044,22 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // The checks draw where capsulectl said something about the half or this page ran a line of its own (#708).
     var pageRan = model.counterparty_half_page !== null || this.halfLineRan(model);
     if (!halves.length || ((model.counterparty_half === null || model.counterparty_half === "not_checked") && !pageRan)) return [];
-    // The other half is a step only where the copy carries that record among its steps; otherwise its checks stand alone.
-    if (halves.length < 2) halves = [];
     halves.sort(function (a, b) { return (vof(a.book) === "other" ? 0 : 1) - (vof(b.book) === "other" ? 0 : 1); });
-    var lines = halves.map(function (h) {
+    var line = function (h) {
       return d.el("li", { class: "cv-rcpt-half", "data-half": vof(h.book) }, [d.el("strong", {}, [self.whoOf(model, h)]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [self.val(h.record, idSrc(h.record), "short")]), w("deal.sep.dot"), self.bookWord(model, h)]);
-    });
+    };
+    // The other half is a step only where the copy carries that record among its steps. Otherwise the holder's line
+    // stands beside a line of the other side's own record, from the half the copy carries, or saying it does not (#3609).
+    var lines = halves.length > 1 ? halves.map(line) : vof(halves[0].book) === "holder" ? [this.otherHalfLine(model), line(halves[0])] : [];
     return [d.el("ul", { class: "cv-rcpt-halves", "data-surface": "halves" }, lines.concat(this.halfChecks(model)))];
+  };
+  P.otherHalfLine = function (model) {
+    var d = this.d, rec = model.counterparty_half_record, page = this.halfPage(model);
+    var parts = [d.el("strong", {}, [this.whoOf(model, { book: { value: "other" } })]), w("deal.sep.dot")];
+    if (rec === null || rec === undefined) parts.push(w("deal.drawer.words.absent"));
+    else parts.push(d.el("span", { class: "cv-mono" }, [this.val(rec.record.value, rec.record.src, "short")]));
+    if (page !== null) parts.push(w("deal.sep.dot"), d.el("a", { class: "cv-rcpt-halflink", href: page.link.getAttribute("href") }, [w("deal.half.open")]));
+    return d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, parts);
   };
   // The verifier's two checks of one half against the other, in the state this receipt holds for them (none where the copy
   // says nothing): drawn in the drawer and on the half's own page (#708).
@@ -9336,7 +9345,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6e8d13e519c917de45a3d996811e92ad642f5c4059cf3ad67f3bf19a6ce29dbf",
+      "script_sha256": "51812a710c2d2f8d4f231a3d8953ce82c139f9bd91ec2f8cf765c23f3c06fdae",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9383,7 +9392,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "91fb13d75ebc8df465a6d7a855efed76158ee895ccd46a2afde7be27cdb482e3",
+      "script_sha256": "9c199599ca091b601812f5017688c51b6626a01571cbec2b298c3002ce3f517a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9429,7 +9438,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "cf18e7b66ead39698c3d3aa6a92ff14bdf4f76dbfc7a8c60928a71548eca1962",
+      "script_sha256": "4013dd5a8308fd27e5bc7ac9c998c0f7b1f607843e71e1bb2eeff3657d17be4f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9477,7 +9486,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c72edf8267ea0ff3dafba7e9f0f4af117d59ecfb705d21e36c658e0c90f5149f",
+      "script_sha256": "a71c792662428060fe41f3f85555950724e386625938cd22045adaa73b45ef2d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9519,7 +9528,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c71749e7a8b6b55ff3420a8bc243bbb6db730626ae229d17d7420d2e1acc77d7",
+      "script_sha256": "7142396ff5535ef62a7aa0f605bb2dbfaa5f3517114bdeb9ae54d8769e76fa54",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

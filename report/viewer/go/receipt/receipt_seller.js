@@ -7040,13 +7040,22 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // The checks draw where capsulectl said something about the half or this page ran a line of its own (#708).
     var pageRan = model.counterparty_half_page !== null || this.halfLineRan(model);
     if (!halves.length || ((model.counterparty_half === null || model.counterparty_half === "not_checked") && !pageRan)) return [];
-    // The other half is a step only where the copy carries that record among its steps; otherwise its checks stand alone.
-    if (halves.length < 2) halves = [];
     halves.sort(function (a, b) { return (vof(a.book) === "other" ? 0 : 1) - (vof(b.book) === "other" ? 0 : 1); });
-    var lines = halves.map(function (h) {
+    var line = function (h) {
       return d.el("li", { class: "cv-rcpt-half", "data-half": vof(h.book) }, [d.el("strong", {}, [self.whoOf(model, h)]), w("deal.sep.dot"), d.el("span", { class: "cv-mono" }, [self.val(h.record, idSrc(h.record), "short")]), w("deal.sep.dot"), self.bookWord(model, h)]);
-    });
+    };
+    // The other half is a step only where the copy carries that record among its steps. Otherwise the holder's line
+    // stands beside a line of the other side's own record, from the half the copy carries, or saying it does not (#3609).
+    var lines = halves.length > 1 ? halves.map(line) : vof(halves[0].book) === "holder" ? [this.otherHalfLine(model), line(halves[0])] : [];
     return [d.el("ul", { class: "cv-rcpt-halves", "data-surface": "halves" }, lines.concat(this.halfChecks(model)))];
+  };
+  P.otherHalfLine = function (model) {
+    var d = this.d, rec = model.counterparty_half_record, page = this.halfPage(model);
+    var parts = [d.el("strong", {}, [this.whoOf(model, { book: { value: "other" } })]), w("deal.sep.dot")];
+    if (rec === null || rec === undefined) parts.push(w("deal.drawer.words.absent"));
+    else parts.push(d.el("span", { class: "cv-mono" }, [this.val(rec.record.value, rec.record.src, "short")]));
+    if (page !== null) parts.push(w("deal.sep.dot"), d.el("a", { class: "cv-rcpt-halflink", href: page.link.getAttribute("href") }, [w("deal.half.open")]));
+    return d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, parts);
   };
   // The verifier's two checks of one half against the other, in the state this receipt holds for them (none where the copy
   // says nothing): drawn in the drawer and on the half's own page (#708).

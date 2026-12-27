@@ -677,6 +677,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "da4c9726…ee7f"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "88cb1b8d…4f88"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -3076,6 +3096,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "da4c9726…ee7f"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "88cb1b8d…4f88"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -5303,6 +5343,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "da4c9726…ee7f"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "88cb1b8d…4f88"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -17243,6 +17303,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b5d189b0…ee88"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -18905,6 +18985,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b5d189b0…ee88"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -20455,6 +20555,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b5d189b0…ee88"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -22042,6 +22162,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b5d189b0…ee88"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -23714,6 +23854,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b5d189b0…ee88"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -25264,6 +25424,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b008c07c…4be6"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "b5d189b0…ee88"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -26839,6 +27019,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9c6d5ddd…f31f"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -28503,6 +28703,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9c6d5ddd…f31f"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -30053,6 +30273,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9c6d5ddd…f31f"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -31620,6 +31860,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9c6d5ddd…f31f"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -33409,6 +33669,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9c6d5ddd…f31f"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -35076,6 +35356,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9c6d5ddd…f31f"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -36788,6 +37088,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e2db64f5…1433"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -38781,6 +39101,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e2db64f5…1433"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -40683,6 +41023,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e2db64f5…1433"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -51390,6 +51750,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e2db64f5…1433"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -53369,6 +53749,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e2db64f5…1433"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -55259,6 +55659,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e20a6e5e…5f3c"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e2db64f5…1433"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -57186,6 +57606,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "d37021fa…1d0c"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1f89e9e0…f07c"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -59167,6 +59607,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "d37021fa…1d0c"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1f89e9e0…f07c"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -61057,6 +61517,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "d37021fa…1d0c"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "1f89e9e0…f07c"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -62984,6 +63464,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ea29e587…9e89"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e98dc59a…41b3"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -64965,6 +65465,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ea29e587…9e89"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e98dc59a…41b3"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -66855,6 +67375,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "ea29e587…9e89"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "e98dc59a…41b3"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -68762,6 +69302,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "2bc77aca…3dc3"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "0abb9590…10d6"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -70807,6 +71367,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "2bc77aca…3dc3"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "0abb9590…10d6"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -72718,6 +73298,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "2bc77aca…3dc3"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "0abb9590…10d6"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -74658,6 +75258,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "73cc6164…72a3"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "c12ceaba…66de"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -76703,6 +77323,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "73cc6164…72a3"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "c12ceaba…66de"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -78614,6 +79254,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "73cc6164…72a3"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "c12ceaba…66de"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -80578,6 +81238,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3fb01eb6…0638"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "4dd18dd8…5350"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -82567,6 +83247,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3fb01eb6…0638"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "4dd18dd8…5350"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -84461,6 +85161,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "3fb01eb6…0638"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "4dd18dd8…5350"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
@@ -108385,6 +109105,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The seller ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "You (buyer) ·  · your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9c6d5ddd…f31f"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -110106,6 +110846,26 @@
     "text": "Each side sealed the agreement in its own book."
    },
    {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9c6d5ddd…f31f"
+   },
+   {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
     "text": "",
     "attrs": {
@@ -111715,6 +112475,26 @@
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
     "text": "Each side sealed the agreement in its own book."
+   },
+   {
+    "at": ".cv-rcpt-half data-half=other",
+    "text": "The other side ·  · "
+   },
+   {
+    "at": ".cv-mono",
+    "text": "98073b84…1da5"
+   },
+   {
+    "at": ".cv-rcpt-halflink",
+    "text": "Open the other side's agreement"
+   },
+   {
+    "at": ".cv-rcpt-half data-half=holder",
+    "text": "The holder ·  · the holder's book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "9c6d5ddd…f31f"
    },
    {
     "at": ".cv-rcpt-mark cv-rcpt-mark--passed",
