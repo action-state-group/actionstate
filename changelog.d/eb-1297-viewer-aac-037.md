@@ -1,0 +1,1 @@
+- The viewer's Go module (`report/viewer/go`) is built on agent-action-capsule/go v0.37.0, whose Evidence Bundle readers accept both log entry hashes, the older one and the posted CLL draft's (agent-action-capsule#1113).
