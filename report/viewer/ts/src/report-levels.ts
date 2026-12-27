@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { firstScreenTemplate } from "./first-screen-wording.js";
+import { shortHex } from "./record-page.js";
 import { trustBall, type TrustGlyphState } from "./trust-glyph.js";
 import { recordTarget } from "./record-scope.js";
 import {
@@ -61,6 +63,39 @@ import { tagSource } from "./report-legend.js";
 function element(tag: string, text?: string): HTMLElement {
   const value = document.createElement(tag);
   if (text !== undefined) value.textContent = text;
+  return value;
+}
+
+/** A count and its noun, as one word of the first screen's pack. */
+function counting(key: string, said: string, count: number): HTMLElement {
+  return packWord("span", `${key}.${count === 1 ? "one" : "many"}`, {
+    n: said,
+  });
+}
+
+/** A first-screen word outside the report pack, marked with its key, each placeholder's value in its own mark. */
+function packWord(
+  tag: string,
+  key: string,
+  vars: Readonly<Record<string, string | number | Node>> = {},
+): HTMLElement {
+  const value = element(tag);
+  // The template split at its placeholders: every odd part is a name.
+  firstScreenTemplate(key)
+    .split(/\{(\w+)\}/u)
+    .forEach((part, i) => {
+      if (i % 2 === 0) {
+        if (part !== "") value.append(part);
+        return;
+      }
+      const filled = vars[part]!;
+      const slot = element("span");
+      slot.append(typeof filled === "object" ? filled : String(filled));
+      slot.dataset.ph = part;
+      value.append(slot);
+    });
+  value.dataset.src = "pack";
+  value.dataset.key = key;
   return value;
 }
 
@@ -261,21 +296,26 @@ export function fillForNoScript(root: ParentNode): number {
  * capsule-viewer#801, and the choices inside a view, all marked
  * `data-view-choice`) are page chrome, not report levels: the rule counts
  * the toggles inside a view, and a view toggle is never counted as an
- * ancestor (docs/design/report-views.md section 6, No script).
+ * ancestor (docs/design/report-views.md section 6, No script), and so is a
+ * first screen's fold (`data-first-fold`).
  * Empty when the page keeps the rule. Run it over a page with every toggle
  * opened, so lazily built bodies are counted.
  */
 export function nestingProblems(root: ParentNode): string[] {
   const problems: string[] = [];
   for (const details of root.querySelectorAll("details")) {
-    if (details.dataset.viewChoice !== undefined) continue;
+    // The first screen's two folds hold the page, they are not a level of it
+    // (actionstate#3307).
+    const chrome = (d: HTMLElement): boolean =>
+      d.dataset.viewChoice !== undefined || d.dataset.firstFold !== undefined;
+    if (chrome(details)) continue;
     const outer: HTMLDetailsElement[] = [];
     for (
       let at = details.parentElement?.closest("details");
       at !== null && at !== undefined;
       at = at.parentElement?.closest("details")
     )
-      if (at.dataset.viewChoice === undefined) outer.push(at);
+      if (!chrome(at)) outer.push(at);
     const name = JSON.stringify(
       details.querySelector(":scope > summary")?.textContent ?? "",
     );
@@ -950,6 +990,58 @@ function citedNames(
   return names;
 }
 
+/** The disclosed payload of the record `digest`, or nothing. */
+function disclosed(
+  result: ResultRoot,
+  digest: string,
+): Record<string, unknown> {
+  const input = result.records?.get(digest)?.agentInput;
+  return input?.state === "disclosed" &&
+    typeof input.payload === "object" &&
+    input.payload !== null
+    ? (input.payload as Record<string, unknown>)
+    : {};
+}
+
+/**
+ * The one case `claim` cites by its `case_bundle` records, or nothing where they
+ * name none or several, or where any cited record cannot be read: it could be
+ * another case's.
+ */
+export function citedCase(
+  claim: ResultClaim,
+  result: ResultRoot,
+): string | undefined {
+  const cases = new Set<string>();
+  for (const ref of claim.evidence) {
+    const header = disclosed(result, ref.digest);
+    if (result.records.get(ref.digest)?.agentInput.state !== "disclosed")
+      return undefined;
+    if (header["record_type"] !== "case_bundle") continue;
+    const statement = header["statement"] as
+      | Record<string, unknown>
+      | undefined;
+    const name = statement?.["case"];
+    if (typeof name !== "string" || name.trim() === "") return undefined;
+    cases.add(name);
+  }
+  return cases.size === 1 ? [...cases][0] : undefined;
+}
+
+const claimCases = new WeakMap<ResultClaim, string>();
+
+/** Note each claim's case where the Result is at hand, for a row drawn without it. */
+export function noteClaimCases(result: ResultRoot): void {
+  for (const claim of result.claims) {
+    const name = citedCase(claim, result);
+    if (name !== undefined) claimCases.set(claim, name);
+  }
+}
+
+export function claimCase(claim: ResultClaim): string | undefined {
+  return claimCases.get(claim);
+}
+
 /**
  * Show evidence for one number: what a count counts, as records.
  * `counted` holds one entry per thing the number counts: the claim behind
@@ -990,6 +1082,8 @@ export function evidenceAction(
   markUncited: (n: string) => string = (n) => n,
   /** The count is of conversations: a list with more records than conversations says why (#2416 E). */
   explainExtra = false,
+  /** The number's column, where `what` does not name it on the button: said when every record is withheld. */
+  column: string | undefined = what,
 ): HTMLElement | undefined {
   if (counted.length === 0) return undefined;
   const claims = counted.filter((c): c is ResultClaim => c !== undefined);
@@ -1028,19 +1122,85 @@ export function evidenceAction(
   // The toggle names what it opens: the records it lists (cited here plus
   // those the bundle does not carry) and, where the cell holds more than
   // one number, which one (capsule-viewer#1283).
-  const listed = cited.size + missing.size;
+  // The list of a set's cases is cited beside each case's own record. It is no
+  // conversation's, so it is neither counted with them nor named as one.
+  const caseList = new Set(
+    [...cited].filter(
+      (digest) => disclosed(result, digest)["record_type"] === "case_set",
+    ),
+  );
+  // A record whose content is withheld could be anything, the case list
+  // included, so it is never named as a conversation's.
+  const unknown = new Set(
+    [...cited].filter(
+      (digest) => result.records?.get(digest)?.agentInput.state === "withheld",
+    ),
+  );
+  const aside = new Set([...caseList, ...unknown]);
+  // Where these are all the number cites, they are the records counted.
+  const apart =
+    aside.size < cited.size || missing.size > 0 ? aside : new Set<string>();
+  const own = [...cited].filter((digest) => !apart.has(digest));
+  const listed = own.length + missing.size;
   const n = claimsDerived(
     w,
     "evidence-records",
     claims,
     listed.toLocaleString(),
   );
-  const summary = element(
-    "summary",
+  const label =
     what === undefined
       ? w.p("evidence.show", listed, { n })
-      : w.p("evidence.show.for", listed, { what, n }),
-  );
+      : w.p("evidence.show.for", listed, { what, n });
+  const summary = element("summary", label);
+  // Every record withheld: the button says what the records stand behind,
+  // since none of them can say it itself.
+  if (unknown.size === cited.size && missing.size === 0) {
+    // Only a check that cites a record stands behind one.
+    const citing = claims.filter((c) => signedEvidence(c).length > 0).length;
+    const behind = packWord(
+      "span",
+      column === undefined ? "records.behind.plain" : "records.behind",
+      {
+        records: counting("records.count", n, listed),
+        checks: counting(
+          "checks.count",
+          claimsDerived(w, "withheld-checks", claims, citing.toLocaleString()),
+          citing,
+        ),
+        ...(column === undefined ? {} : { what: column }),
+      },
+    );
+    // A phone can wrap the longer words.
+    behind.className = "cv-ev-said";
+    summary.replaceChildren(behind);
+  }
+  if (apart.size > 0) {
+    // One box, so a chip laid out as a row does not part the words, and a
+    // phone can wrap them.
+    const said = el("span", "cv-ev-said", label);
+    summary.replaceChildren(said);
+    if ([...apart].some((digest) => caseList.has(digest)))
+      said.append(packWord("span", "records.case-list.suffix"));
+    const unsaid = [...apart].filter((digest) => unknown.has(digest)).length;
+    if (unsaid > 0)
+      said.append(
+        packWord(
+          "span",
+          unsaid === 1
+            ? "records.withheld.suffix"
+            : "records.withheld.suffix.many",
+          {
+            n: claimsDerived(
+              w,
+              "withheld-count",
+              claims,
+              unsaid.toLocaleString(),
+            ),
+          },
+        ),
+      );
+  }
   summary.setAttribute("aria-label", `${summary.textContent}: ${name}`);
   details.append(summary);
   const body = el("div", "cv-ev-body");
@@ -1049,11 +1209,34 @@ export function evidenceAction(
   // A record is named as the reader knows it, the session it belongs to
   // ("task 1, trial 0"), never by its digest: a digest is printed only in the
   // trust section and the core's records section the link lands on (#594, V5).
-  const names = citedNames(claims, [...cited, ...missing], w);
-  for (const digest of cited) {
+  const names = citedNames(claims, [...own, ...missing], w);
+  for (const digest of [...own, ...apart]) {
     const item = element("li");
     item.dataset.cited = digest;
-    const link = element("a", names.get(digest));
+    // Named apart, it is not one of the records the list counts.
+    if (apart.has(digest)) item.dataset.caseList = digest;
+    // A withheld record is told apart by its place in the whole list, and by
+    // its short id.
+    const link = caseList.has(digest)
+      ? packWord("a", "records.case-list.item")
+      : unknown.has(digest)
+        ? packWord("a", "records.withheld.item", {
+            k: claimsDerived(
+              w,
+              `withheld-place:${digest}`,
+              // The list's claims are named once, on its summary's count.
+              [],
+              ([...own, ...apart].indexOf(digest) + 1).toLocaleString(),
+            ),
+            n: claimsDerived(
+              w,
+              `withheld-of:${digest}`,
+              [],
+              (cited.size + missing.size).toLocaleString(),
+            ),
+            id: claimsDerived(w, `withheld-id:${digest}`, [], shortHex(digest)),
+          })
+        : element("a", names.get(digest));
     link.setAttribute("href", `#${recordAddress(digest)}`);
     item.append(link);
     list.append(item);
@@ -1084,14 +1267,19 @@ export function evidenceAction(
   // One line for the extra record, read from how the counted claims cite the
   // records (never assumed): a record cited by several of them is the shared
   // one, else a claim that cites more than one record has its own.
-  if (explainExtra && cited.size + missing.size > counted.length) {
+  if (explainExtra && listed > counted.length) {
     const cites = new Map<string, number>();
     for (const claim of claims)
       for (const ref of new Set(signedEvidence(claim).map((r) => r.digest)))
-        cites.set(ref, (cites.get(ref) ?? 0) + 1);
+        if (!apart.has(ref)) cites.set(ref, (cites.get(ref) ?? 0) + 1);
     const shared = [...cites.values()].some((n) => n > 1);
     const own = claims.some(
-      (c) => new Set(signedEvidence(c).map((r) => r.digest)).size > 1,
+      (c) =>
+        new Set(
+          signedEvidence(c)
+            .map((r) => r.digest)
+            .filter((digest) => !apart.has(digest)),
+        ).size > 1,
     );
     if (shared || own) {
       const why = el(
@@ -1890,6 +2078,7 @@ ${s} details.lv1.line > .convs,${s} details.lv1.line > .why-missed{margin-top:8p
 ${s} tr.drill-row > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
 ${s} details.cv-ev{display:block;margin-top:2px;font-weight:400;text-align:left}
 ${s} details.cv-ev > summary{cursor:pointer;font-size:11.5px;font-weight:600;color:var(--navy);white-space:nowrap}
+@media (max-width:600px){${s} .cv-ev-said{white-space:normal}}
 ${s} details.cv-ev > .cv-ev-body{white-space:normal;margin:6px 0;padding:8px 10px;border:1px dashed var(--aac-lit-dash,#BFC4CC);border-radius:8px;background:var(--aac-lit-paper,#FAF8F4);font-size:12px;min-width:16em}
 ${s} .cv-ev-k{margin:0 0 4px;color:var(--slate)}
 ${s} ul.cv-ev-list{margin:0;padding-left:16px;display:grid;gap:2px}
@@ -1980,6 +2169,6 @@ ${s} .pill.ne{background:var(--gold-l);color:var(--aac-lit-amber-ink-8a5a12,#8A5
 ${s} dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--aac-lit-surface,#fff);font-size:12.5px}
 ${s} dl.prov dt{color:var(--slate);font-weight:600}
 ${s} dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
-@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}${s} details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}${s} .conv.session .conv-h .cid{white-space:nowrap}${s} .conv.session .conv-h .pill{white-space:normal}}
+@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}${s} details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]){grid-template-columns:1em auto 1fr auto}${s} details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}${s} .conv.session .conv-h .cid{white-space:nowrap}${s} .conv.session .conv-h .pill{white-space:normal}}
 `;
 }

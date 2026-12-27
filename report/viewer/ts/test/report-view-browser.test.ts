@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import {
   existsSync,
   mkdtempSync,
@@ -84,6 +85,7 @@ describe.skipIf(executablePath === undefined)(
         viewport: { width: settings.width, height: 844 },
       });
       const page = await context.newPage();
+      await page.addInitScript(openFirstFold);
       const violations: string[] = [];
       page.on("console", (m) => {
         if (/Content Security Policy/u.test(m.text()))

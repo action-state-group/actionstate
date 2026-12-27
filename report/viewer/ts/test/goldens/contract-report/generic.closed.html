@@ -193,6 +193,7 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-strip .agg-buc
 .gr tr.drill-row > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
 .gr details.cv-ev{display:block;margin-top:2px;font-weight:400;text-align:left}
 .gr details.cv-ev > summary{cursor:pointer;font-size:11.5px;font-weight:600;color:var(--navy);white-space:nowrap}
+@media (max-width:600px){.gr .cv-ev-said{white-space:normal}}
 .gr details.cv-ev > .cv-ev-body{white-space:normal;margin:6px 0;padding:8px 10px;border:1px dashed var(--aac-lit-dash,#BFC4CC);border-radius:8px;background:var(--aac-lit-paper,#FAF8F4);font-size:12px;min-width:16em}
 .gr .cv-ev-k{margin:0 0 4px;color:var(--slate)}
 .gr ul.cv-ev-list{margin:0;padding-left:16px;display:grid;gap:2px}
@@ -283,7 +284,7 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-strip .agg-buc
 .gr dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--aac-lit-surface,#fff);font-size:12.5px}
 .gr dl.prov dt{color:var(--slate);font-weight:600}
 .gr dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
-@media (max-width:760px){.gr dl.pf,.gr dl.prov{grid-template-columns:1fr}.gr .chat li.turn{max-width:100%}.gr .conv-h{grid-template-columns:1fr auto}.gr .conv-h .cmodel{display:none}.gr details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}.gr details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}.gr .conv.session .conv-h .cid{white-space:nowrap}.gr .conv.session .conv-h .pill{white-space:normal}}
+@media (max-width:760px){.gr dl.pf,.gr dl.prov{grid-template-columns:1fr}.gr .chat li.turn{max-width:100%}.gr .conv-h{grid-template-columns:1fr auto}.gr .conv-h .cmodel{display:none}.gr details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}.gr details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]){grid-template-columns:1em auto 1fr auto}.gr details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}.gr .conv.session .conv-h .cid{white-space:nowrap}.gr .conv.session .conv-h .pill{white-space:normal}}
 
 .gr{--inset:clamp(20px,5vw,56px)}
 .gr .front-card{background:var(--aac-lit-surface,#fff);max-width:1080px;margin:0 auto 16px;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset)}
@@ -306,6 +307,8 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-strip .agg-buc
 .gr tr.x:has(details.rx[open]) + tr.x-detail{display:table-row}
 body:has(.aac-static-notice) .gr tr.x-detail:has(:target){display:table-row}
 .gr tr.x-detail > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
+.gr details.rx > summary data,.gr .ck > .h data{overflow-wrap:anywhere}
+.gr .ck > .h{flex-wrap:wrap}
 .gr details.rx{display:inline;border:0;margin:0;padding:0;background:transparent}
 .gr details.rx > summary{display:inline;padding:0;font-size:inherit;font-weight:inherit;color:inherit}
 .gr table tr.x td details.rx > summary > *{display:inline}

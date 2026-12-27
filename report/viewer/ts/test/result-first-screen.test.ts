@@ -68,7 +68,11 @@ const PAGES = [
 ] as const;
 
 function expectFirstScreen(root: HTMLElement, line: string): void {
-  const before = beforeBanner(root);
+  // A rule report folds this page behind the first screen (actionstate#3307);
+  // its order inside the fold is unchanged.
+  const before = beforeBanner(
+    root.querySelector<HTMLElement>(".cv-first-body") ?? root,
+  );
   expect(before).toHaveLength(1);
   const L0 = before[0] as HTMLElement;
   expect(L0.dataset.region).toBe("L0");

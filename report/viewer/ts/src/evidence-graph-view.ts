@@ -204,6 +204,7 @@ import {
   renderCoreIdentity,
   renderCoreResultIds,
   renderCoreStrip,
+  packRefs,
   notMetClaimIds,
   type CoreStripModel,
   type FailedRowLink,
@@ -251,6 +252,7 @@ import {
   revealDepth,
   revealRecord,
   revealRecordsByHash,
+  citedCase,
 } from "./report-levels.js";
 import { readPresentationBlock } from "@action-state-group/agent-action-capsule";
 import {
@@ -315,6 +317,16 @@ import {
 import { markUncheckedCheckpoint, relabelBuilt } from "./checkpoint-checked.js";
 import { titleParts } from "./title-dates.js";
 import { checkedLine } from "./report-trust.js";
+import {
+  foldBehind,
+  renderFirstScreen,
+  ruleHeadline,
+  stripTiles,
+  withUnreadable,
+  type FirstScreenLimit,
+  type FirstScreenModel,
+} from "./first-screen.js";
+import { firstScreenWord } from "./first-screen-wording.js";
 import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
@@ -572,6 +584,22 @@ export function plainBannerDetail(detail: string): string {
   );
 }
 
+/**
+ * The missing outside witness is all that keeps the page incomplete: every
+ * record is under the checkpoint and nothing was refused. The one test for
+ * saying it passed, on the first screen and in the full record (#3307).
+ */
+export function onlyWitnessMissing(
+  model: { readonly line: string; readonly refusal?: string | undefined },
+  uncheckpointed: number,
+): boolean {
+  return (
+    model.line === VERIFICATION_BANNER_LINES.noWitness &&
+    uncheckpointed === 0 &&
+    model.refusal === undefined
+  );
+}
+
 function renderVerificationBanner(
   root: HTMLElement,
   model: VerificationBanner,
@@ -691,8 +719,7 @@ function renderVerificationBanner(
   if (compact && model.state !== "failed") {
     const noWitness = model.line === VERIFICATION_BANNER_LINES.noWitness;
     // "Passed" only where the verification passed: a page that is incomplete for another reason says it, never "Passed".
-    const onlyWitness =
-      noWitness && coverage.uncheckpointed === 0 && model.refusal === undefined;
+    const onlyWitness = onlyWitnessMissing(model, coverage.uncheckpointed);
     drawStatusLine(bar, {
       integrity:
         model.state === "verified" || onlyWitness ? "Passed" : "Incomplete",
@@ -938,6 +965,149 @@ function notRunWhy(root: HTMLElement, w: Words): HTMLElement {
     link.append(words);
   }
   return why;
+}
+
+function bundleRecord(
+  bundle: unknown,
+  capsuleId: string,
+): Record<string, unknown> | undefined {
+  const records = object(bundle).records;
+  return (Array.isArray(records) ? records : [])
+    .map((r) => object(r))
+    .find((r) => r["capsule_id"] === capsuleId);
+}
+
+/** Whether each rule check is one rule on one case: every claim cites one case, and no rule that case twice. */
+function oneRuleOneCase(result: ResultRoot): boolean {
+  const seen = new Set<string>();
+  for (const claim of result.claims) {
+    const name = citedCase(claim, result);
+    if (name === undefined) return false;
+    seen.add(JSON.stringify([claim.requirementRef, name]));
+  }
+  return result.claims.length > 0 && seen.size === result.claims.length;
+}
+
+/** A rule report's first-screen model, from the Result and what the page's own checks said. */
+async function ruleReportFirstScreen(
+  root: HTMLElement,
+  input: {
+    readonly result: ResultRoot;
+    readonly bundle: unknown;
+    readonly context: VerifiedBundleContext;
+    readonly totals: { readonly passed: number; readonly failed: number };
+    readonly failed: boolean;
+    readonly seal: FirstScreenModel["seal"];
+    readonly witnessOnly: boolean;
+    readonly copy: "private" | "shared";
+    readonly notice: string | undefined;
+    /** The headline's opening where every judged verdict is a placeholder's. */
+    readonly qualifier: string | undefined;
+    readonly imported: string | undefined;
+    readonly notes: readonly string[];
+    /** The page verified a countersignature by a key that signed no record. */
+    readonly countersigned: boolean;
+    /** A part of the Result cannot be read (#3541). */
+    readonly unreadable?: boolean;
+  },
+): Promise<FirstScreenModel> {
+  const { result, totals } = input;
+  const operator = bundleRecord(input.bundle, result.capsuleId)?.["operator"];
+  // A pack's plain name reads as words; a namespaced reference stays as it is.
+  const spoken = (id: string): string =>
+    id.includes(":") ? id : id.replaceAll("-", " ");
+  const subject = [
+    ...packRefs(result.claims).map((ref) => {
+      const at = ref.lastIndexOf("@");
+      return at > 0
+        ? `${spoken(ref.slice(0, at))} · ${firstScreenWord("subject.version", { version: ref.slice(at + 1) })}`
+        : ref;
+    }),
+    ...(typeof operator === "string" && operator !== "" ? [operator] : []),
+  ].join(" · ");
+  const limits: FirstScreenLimit[] = [];
+  const witness = witnessStatus(input.bundle, withStrict(input.context));
+  if (witness !== "verified") {
+    const kind =
+      witness === "invalid"
+        ? "failed"
+        : witness === "not-checked"
+          ? "not-run"
+          : "missing";
+    limits.push({ kind, text: firstScreenWord(`limit.witness.${kind}`) });
+  }
+  // Said of a file with no witness receipt and no countersignature this page
+  // verified from another key (#3440). A re-grade is the holder's own member,
+  // and a second key is not known to be a second party, so neither ends it.
+  const records = object(input.bundle).records;
+  const keys = new Set(
+    (Array.isArray(records) ? records : [])
+      .map((r) => object(r)["key_id"])
+      .filter((key) => typeof key === "string"),
+  ).size;
+  const alone =
+    witness !== "absent" || input.countersigned
+      ? undefined
+      : keys > 1
+        ? firstScreenWord("alone.keys", { n: String(keys) })
+        : firstScreenWord("alone");
+  const models = [
+    ...new Set(
+      (await tallyJudges(result.records, result.claims)).pins.flatMap((pin) =>
+        pin.model === undefined ? [] : [pin.model.replace(/^"(.*)"$/u, "$1")],
+      ),
+    ),
+  ];
+  // The judge is said once: by its model where the file names one (#3307).
+  if (models.length === 0 && result.claims.some((c) => c.tier === "judged"))
+    limits.push({ kind: "not-run", text: firstScreenWord("limit.judge") });
+  const tiles = stripTiles(root);
+  const plain = ruleHeadline(tiles);
+  // A placeholder judge's counts never read as findings (evidencebook-skills#965).
+  const headline =
+    plain === undefined || input.qualifier === undefined
+      ? plain
+      : // What names the judge leaves the sentence in lower case (#3497).
+        `${input.qualifier} ${plain.charAt(0).toLowerCase()}${plain.slice(1)}`;
+  const generated = new Date(result.generatedAt);
+  const failed = input.failed || totals.failed > 0;
+  const model: FirstScreenModel = {
+    subject,
+    ...(headline === undefined ? {} : { headline }),
+    limits,
+    counts: tiles,
+    ...(input.notice === undefined ? {} : { story: input.notice }),
+    ...(input.imported === undefined ? {} : { imported: input.imported }),
+    notes: input.notes,
+    ...(alone === undefined ? {} : { alone }),
+    ...(models.length === 0
+      ? {}
+      : {
+          facts: firstScreenWord("judge", { model: models.join(", ") }),
+        }),
+    ...(Number.isNaN(generated.getTime())
+      ? {}
+      : {
+          date: firstScreenWord("generated", {
+            time: copyTime(generated, input.copy),
+          }),
+        }),
+    check: {
+      failed,
+      line: failed
+        ? firstScreenWord(
+            totals.failed === 1 ? "check.failed.one" : "check.failed",
+            { failed: totals.failed, passed: totals.passed },
+          )
+        : firstScreenWord(
+            totals.passed === 1 ? "check.passed.one" : "check.passed",
+            { n: totals.passed },
+          ),
+    },
+    seal: input.seal,
+    witnessOnly: input.witnessOnly,
+  };
+  return input.unreadable === true ? withUnreadable(model, totals) : model;
 }
 
 /**
@@ -2451,7 +2621,14 @@ function renderRecordsList(
       item.dataset.listed = String(listed.length);
       status.append(` · listed ${listed.length} times in this bundle`);
     }
-    const label = `${capsuleId} · ${kind ?? "kind not stated"} · `;
+    // A set's case list is named in words, its type behind them.
+    const said =
+      kind === "case_set"
+        ? `${firstScreenWord("records.case-list.item")} · `
+        : "";
+    const label = said
+      ? `${said}${kind} · ${capsuleId} · `
+      : `${capsuleId} · ${kind ?? "kind not stated"} · `;
     const read = entries.read.get(capsuleId);
     if (!entries.verified || read === undefined) {
       item.append(document.createTextNode(label), status);
@@ -2473,6 +2650,7 @@ function renderRecordsList(
       // The space before "·" never breaks, so a line breaks only before the id (#1229).
       const dot = element("span", " ·");
       dot.className = "td-dot";
+      if (said) name.prepend(said);
       name.append(dot, " ", element("code", shortHex(capsuleId)));
       head.append(name, status, element("span"));
       head.lastElementChild!.className = "td-chev";
@@ -6663,6 +6841,9 @@ function presentationServices(
       badge.dataset.badge = state;
       return badge;
     },
+    firstScreen(model: FirstScreenModel): HTMLElement {
+      return renderFirstScreen(document, model);
+    },
     disclosure(
       capsuleId: string,
       member: "agent_input" | "agent_output",
@@ -9621,6 +9802,7 @@ async function drawVerifiedContext(
       if (gap?.nodeType === 3 && gap.textContent === " ") gap.remove();
     } else summary.textContent = checked.line;
   }
+  let checkTotals: { passed: number; failed: number } | undefined;
   // The first screen's counts, and a link to every Not met row (#605).
   if (countsNode !== undefined) {
     const outcomePage =
@@ -9628,6 +9810,7 @@ async function drawVerifiedContext(
     const notice =
       root.ownerDocument.querySelector<HTMLElement>(CASE_SET_NOTICE);
     const totals = withTrustRows(root, checked.counts, checked.listed);
+    checkTotals = totals;
     fillCoreCounts(
       countsNode,
       totals,
@@ -9805,6 +9988,65 @@ async function drawVerifiedContext(
       fallback,
       ...(owns ? { address: view, page: root } : {}),
     });
+  }
+  // A rule report opens on the first screen, the page behind a fold
+  // (actionstate#3307). Every other page is as it was.
+  if (
+    verified &&
+    refusal === undefined &&
+    receipt === undefined &&
+    chrome === COMPLIANCE_CHROME &&
+    selected?.module.manifest.id === CONTRACT_REPORT_MANIFEST.id &&
+    strip !== undefined &&
+    checkTotals !== undefined
+  ) {
+    const model = await ruleReportFirstScreen(root, {
+      result: strip.result,
+      bundle,
+      context,
+      totals: checkTotals,
+      failed: bannerModel.state === "failed",
+      seal: trust,
+      witnessOnly: onlyWitnessMissing(bannerModel, coverage.uncheckpointed),
+      copy: copyOf(options),
+      notice:
+        strip.notice === undefined
+          ? undefined
+          : strip.words.t(`front.${strip.notice}`),
+      qualifier:
+        strip.judge === undefined
+          ? undefined
+          : strip.words.t(`front.headline.${strip.judge}`),
+      imported: strip.imported
+        ? strip.words.t("front.agg.imported")
+        : undefined,
+      notes: [
+        // A pack's own words say what one check is; else this page does, where
+        // the records show it (#3307).
+        strip.unitsNote ??
+          (oneRuleOneCase(strip.result)
+            ? firstScreenWord("units.case")
+            : undefined),
+        strip.sealedNote,
+        // A count in the line above the tiles that the claims give otherwise.
+        root.querySelector(".cv-strip .agg-line [data-count-mismatch]") === null
+          ? undefined
+          : root.querySelector(".cv-strip .agg-line")!.textContent!,
+      ].filter((note): note is string => note !== undefined),
+      countersigned: stamps.some(
+        (stamp) =>
+          stamp.kind === "resolved" || stamp.kind === "unresolved_signer",
+      ),
+    });
+    const own = bundleRecord(bundle, strip.result.capsuleId);
+    foldBehind(root, renderFirstScreen(root.ownerDocument, model), {
+      result: strip.result.capsuleId,
+      ...(typeof own?.["key_id"] === "string" ? { signer: own["key_id"] } : {}),
+    });
+    // An address that names a depth view asks for the report itself.
+    const search = root.ownerDocument.defaultView?.location.search ?? "";
+    if (options.format !== "embedded" && readDepthView(search) !== undefined)
+      root.querySelector('[data-first-fold="full"]')!.setAttribute("open", "");
   }
   // A page opened at a record's address shows that record.
   revealRecordsByHash(root.ownerDocument);

@@ -243,6 +243,7 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-strip .agg-buc
 .cc tr.drill-row > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
 .cc details.cv-ev{display:block;margin-top:2px;font-weight:400;text-align:left}
 .cc details.cv-ev > summary{cursor:pointer;font-size:11.5px;font-weight:600;color:var(--navy);white-space:nowrap}
+@media (max-width:600px){.cc .cv-ev-said{white-space:normal}}
 .cc details.cv-ev > .cv-ev-body{white-space:normal;margin:6px 0;padding:8px 10px;border:1px dashed var(--aac-lit-dash,#BFC4CC);border-radius:8px;background:var(--aac-lit-paper,#FAF8F4);font-size:12px;min-width:16em}
 .cc .cv-ev-k{margin:0 0 4px;color:var(--slate)}
 .cc ul.cv-ev-list{margin:0;padding-left:16px;display:grid;gap:2px}
@@ -333,7 +334,7 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-strip .agg-buc
 .cc dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--aac-lit-surface,#fff);font-size:12.5px}
 .cc dl.prov dt{color:var(--slate);font-weight:600}
 .cc dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
-@media (max-width:760px){.cc dl.pf,.cc dl.prov{grid-template-columns:1fr}.cc .chat li.turn{max-width:100%}.cc .conv-h{grid-template-columns:1fr auto}.cc .conv-h .cmodel{display:none}.cc details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}.cc details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}.cc .conv.session .conv-h .cid{white-space:nowrap}.cc .conv.session .conv-h .pill{white-space:normal}}
+@media (max-width:760px){.cc dl.pf,.cc dl.prov{grid-template-columns:1fr}.cc .chat li.turn{max-width:100%}.cc .conv-h{grid-template-columns:1fr auto}.cc .conv-h .cmodel{display:none}.cc details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}.cc details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]){grid-template-columns:1em auto 1fr auto}.cc details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}.cc .conv.session .conv-h .cid{white-space:nowrap}.cc .conv.session .conv-h .pill{white-space:normal}}
 
 .cc .cv-legend{margin:0 auto 16px;max-width:1080px;font-size:12.5px;color:var(--slate)}
 .cc .cv-legend p{margin:4px 0}
@@ -375,6 +376,8 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-strip .agg-buc
 .cc tr.x:has(details.rx[open]) + tr.x-detail{display:table-row}
 body:has(.aac-static-notice) .cc tr.x-detail:has(:target){display:table-row}
 .cc tr.x-detail > td{padding:0 10px 12px;border-bottom:1px solid var(--line)}
+.cc details.rx > summary data,.cc .ck > .h data{overflow-wrap:anywhere}
+.cc .ck > .h{flex-wrap:wrap}
 .cc details.rx{display:inline;border:0;margin:0;padding:0;background:transparent}
 .cc details.rx > summary{display:inline;padding:0;font-size:inherit;font-weight:inherit;color:inherit}
 .cc table tr.x td details.rx > summary > *{display:inline}

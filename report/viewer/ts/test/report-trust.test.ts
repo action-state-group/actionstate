@@ -443,7 +443,15 @@ describe.each([
       }
     const trust = root.querySelector('[data-section="trust"]')!;
     const above: string[] = [];
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    // The first screen holds no hash; its evidence fold is the technical
+    // receipt (actionstate#3307), so the page proper is what is walked.
+    expect(root.querySelector(".cv-first")?.textContent ?? "").not.toMatch(
+      /[0-9a-f]{16}/u,
+    );
+    const walker = document.createTreeWalker(
+      root.querySelector(".cv-first-body") ?? root,
+      NodeFilter.SHOW_TEXT,
+    );
     for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
       if (n.parentElement!.closest("style, script") !== null) continue;
       if (

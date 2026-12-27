@@ -238,6 +238,8 @@ export const OUTCOME_REPORT_CSS =
 .oi .sec{margin:0 auto 16px;padding:32px var(--inset);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
 .oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 @media (min-width:821px){.oi table.rules th{white-space:nowrap}}
+/* The assurance words would else widen their column and squeeze the rationale a line taller (#3307). */
+@media (min-width:601px){.oi table.crit.pft td.asc{width:14%}}
 @media screen and (max-width:600px){
 .oi table.lines th,.oi table.lines td{padding-left:4px;padding-right:4px}
 .oi .tscroll > table.crit.pft{display:block}
@@ -246,6 +248,10 @@ export const OUTCOME_REPORT_CSS =
 .oi table.pft > tbody > tr.x:has(details.rx[open]) + tr.x-detail,body:has(.aac-static-notice) .oi table.pft > tbody > tr.x-detail:has(:target){display:block}
 .oi table.pft > tbody > tr{border-bottom:1px solid var(--line);padding:0 0 10px}
 .oi table.crit.pft > tbody > tr > td,.oi table.hct.pft > tbody > tr > td{border-bottom:0;padding:8px 0 0;text-align:left;overflow-wrap:anywhere}
+/* The verdict and P share a line, so a long rationale and assurance keep a phone row short (#3307). */
+.oi table.crit.pft > tbody > tr[data-proof-crit]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+.oi table.crit.pft > tbody > tr[data-proof-crit] > td{grid-column:1/-1;padding-top:6px}
+.oi table.crit.pft > tbody > tr[data-proof-crit] > td:nth-child(2),.oi table.crit.pft > tbody > tr[data-proof-crit] > td:nth-child(3){grid-column:auto}
 .oi table.rules.pft > tbody > tr > td.n{border-bottom:0;padding:8px 0 0;text-align:left;width:auto;white-space:normal}
 .oi table.rules.pft > tbody > tr > td.n .nof{white-space:nowrap}
 .oi .tscroll > table.rules.pft{display:block}

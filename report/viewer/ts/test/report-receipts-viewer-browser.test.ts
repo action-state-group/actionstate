@@ -165,6 +165,8 @@ describe.skipIf(executablePath === undefined)(
       writeFileSync(file, html);
       try {
         await page.goto(`file://${file}`);
+        // The report is behind the first screen's fold (actionstate#3307).
+        await page.click('[data-first-fold="full"] > summary');
         const claim = '[data-claim-ref^="d1::"]';
         await page.waitForSelector(`${claim} button[data-receipt="open"]`);
         await page.click(`${claim} button[data-receipt="open"]`);

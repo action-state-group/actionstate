@@ -1,0 +1,13 @@
+- A rule report with no witness receipt and no verified countersignature says so beside its counts; with records signed by more than one key it says the page cannot tell whether they are different parties (#3440).
+- On a phone, a conversation's name sits beside its icon, not at the far right (#3447).
+- The first screen names the judge's model once, as reported by the producer, writes "Passed, with limits" beside the pause mark, and calls an absent item "Not in this file".
+- On a phone, a long rule name wraps instead of making the report scroll sideways (#3461).
+- A rule report's "Show records" counts each case's own records and names the set's case list apart; a claim on a page with no conversation view says the conversation is not shown; and, where the records show it, the first screen says each check is one rule on one case.
+- A rule report's first screen says "Passed, with limits" only where the missing outside witness is all that keeps the file incomplete, and "Incomplete" otherwise, by the same test as the full record.
+- A cited record whose content the holder withheld reads "A record whose content is withheld" and is not counted with the conversations' records.
+- A withheld record reads "Record k of n · id: content withheld", and the set's case list is headed "The case list" where its link lands.
+- With every record of a number withheld its button reads "Show 7 records behind 6 checks not met", and a withheld record is numbered by its place in the whole list.
+- The out-of-scope list's button reads "… behind N checks out of scope" where every record it cites is withheld.
+- The first screen's headline says every state in one sentence ("Of 190 rule checks: 26 not met, 2 could not be decided, 162 met."), its limit, evidence and date lines are reworded, and a claim's assurance line reads "evidence status, as the producer sealed it: …".
+- The first screen can say that a part of the report cannot be read: it then leads with that failure and shows no tally (#3541).
+- The outcomes report (the Outcomes wording pack) keeps its page: it has no first screen.

@@ -98,6 +98,11 @@ describe.skipIf(executablePath === undefined)(
       await page.goto(pathToFileURL(path).href);
       await page.waitForSelector("[data-core-strip]", { state: "attached" });
       const seen = await page.evaluate(() => {
+        // A rule report holds its page behind the first screen's fold
+        // (actionstate#3307): the reader opens it to see the strip.
+        document
+          .querySelector<HTMLDetailsElement>('[data-first-fold="full"]')
+          ?.setAttribute("open", "");
         const strip = document.querySelector<HTMLElement>("[data-core-strip]")!;
         const L0 = strip.parentElement!;
         const box = strip.getBoundingClientRect();

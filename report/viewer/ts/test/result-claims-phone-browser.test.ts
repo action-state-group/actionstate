@@ -2,6 +2,7 @@
 // The plain Evidence result page on a phone: its claims table is read without
 // scrolling sideways, a long requirement and every cell included (#3104).
 
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import {
   existsSync,
   mkdtempSync,
@@ -83,6 +84,7 @@ describe.skipIf(executablePath === undefined)(
         });
         try {
           const page = await context.newPage();
+          await page.addInitScript(openFirstFold);
           await page.goto(pathToFileURL(file).href);
           const buttons = page.locator(
             'table[data-claims="rows"] button[data-claim-id]',
@@ -122,6 +124,7 @@ describe.skipIf(executablePath === undefined)(
         });
         try {
           const page = await context.newPage();
+          await page.addInitScript(openFirstFold);
           await page.goto(pathToFileURL(file).href);
           await page.waitForSelector('table[data-claims="rows"]');
           const measured = await page.evaluate(() => {
@@ -166,6 +169,7 @@ describe.skipIf(executablePath === undefined)(
       });
       try {
         const page = await context.newPage();
+        await page.addInitScript(openFirstFold);
         await page.goto(pathToFileURL(file).href);
         await page.waitForSelector('table[data-claims="rows"]');
         const measured = await page.evaluate(() => {

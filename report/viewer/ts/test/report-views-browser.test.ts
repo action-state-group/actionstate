@@ -20,6 +20,7 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DRAWN_SELECTOR_MS, launchChromium } from "./helpers/hang-ceiling.js";
 import { hostPage, visualPages } from "./helpers/visual-pages.js";
+import { openFirstFold } from "./helpers/open-first-fold.js";
 
 type Obj = Record<string, unknown>;
 
@@ -99,6 +100,7 @@ describe.skipIf(executablePath === undefined)(
       });
       await context.setOffline(true);
       const tab = await context.newPage();
+      await tab.addInitScript(openFirstFold);
       await tab.goto(`file://${file}`);
       await tab.evaluate(
         () => (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,
@@ -287,18 +289,29 @@ describe.skipIf(executablePath === undefined)(
               counts: box('[data-section="check-counts"]'),
               banner: box(".cv-shell-bar"),
               height: window.innerHeight,
+              // A rule report's page starts below the first screen, in its
+              // open fold (#3307).
+              start:
+                (document
+                  .querySelector(
+                    'details[data-first-fold="full"] > .cv-first-body',
+                  )
+                  ?.getBoundingClientRect().top ?? -window.scrollY) +
+                window.scrollY,
             };
           });
           expect(seen.aggregate, "aggregate").not.toBeNull();
           expect(seen.counts, "check counts").not.toBeNull();
           expect(seen.line, "line").not.toBeNull();
           expect(seen.banner, "banner").not.toBeNull();
-          expect(seen.line!.bottom, `${page.id}: line`).toBeLessThanOrEqual(
-            seen.height,
-          );
-          expect(seen.banner!.bottom, `${page.id}: banner`).toBeLessThanOrEqual(
-            seen.height,
-          );
+          expect(
+            seen.line!.bottom - seen.start,
+            `${page.id}: line`,
+          ).toBeLessThanOrEqual(seen.height);
+          expect(
+            seen.banner!.bottom - seen.start,
+            `${page.id}: banner`,
+          ).toBeLessThanOrEqual(seen.height);
           // The answer, then the banner, then the sealed aggregate and counts.
           expect(seen.line!.bottom).toBeLessThanOrEqual(seen.banner!.top);
           expect(seen.banner!.bottom).toBeLessThanOrEqual(seen.aggregate!.top);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { build } from "esbuild";
@@ -119,6 +120,7 @@ for (const setting of SETTINGS)
           })
         ).bundle;
         page = await browser.newPage({ deviceScaleFactor: setting.scale });
+        await page.addInitScript(openFirstFold);
       });
 
       afterAll(async () => {

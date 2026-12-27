@@ -190,7 +190,7 @@
     "requirement_tier.informational": "Informational",
     "requirement_tier.unstated": "Tier not stated",
     "card.pf.assurance": "Assurance (as sealed on the claim)",
-    "card.pf.assurance.line": "tier {tier} · grade {grade} · sufficiency {sufficiency} · carrier status {status}",
+    "card.pf.assurance.line": "tier {tier} · grade {grade} · sufficiency {sufficiency} · evidence status, as the producer sealed it: {status}",
     "card.mark.withheld": "Withheld by the holder",
     "card.mark.withheld.cited": "Withheld by the holder · cites {digests}",
     "card.wording.refused": "The wording pack supplied with this page was refused, so this card is drawn with the viewer's built-in words only.",

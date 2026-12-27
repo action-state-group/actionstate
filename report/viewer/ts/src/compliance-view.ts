@@ -753,6 +753,10 @@ function renderOutOfScopeFold(
       populationClaims(row, model),
       result,
       w,
+      undefined,
+      undefined,
+      false,
+      w.t("groups.verdict.out_of_scope"),
     );
     if (action !== undefined) item.append(" ", action);
     list.append(item);

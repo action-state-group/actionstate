@@ -127,7 +127,9 @@ it("a host pack setting report.* and row.* words the title, the summary and the 
       "verdict.not_met": "missed",
     }),
   );
-  expect(root.querySelector("h1")!.textContent).toBe("Airline week");
+  expect(root.querySelector(".cv-first-body h1")!.textContent).toBe(
+    "Airline week",
+  );
   expect(root.querySelector("[data-report-summary]")!.textContent).toBe(
     "Three requirements, one claim each.",
   );
@@ -157,7 +159,9 @@ it("a host pack setting only report.title and report.summary leaves every row an
     source(),
     pack({ "report.title": "Only a title", "report.summary": "And a line." }),
   );
-  expect(root.querySelector("h1")!.textContent).toBe("Only a title");
+  expect(root.querySelector(".cv-first-body h1")!.textContent).toBe(
+    "Only a title",
+  );
   expect(root.querySelector("[data-report-summary]")!.textContent).toBe(
     "And a line.",
   );
@@ -336,6 +340,31 @@ it("a claim citing a case_bundle with payloads none says its conversation text i
   ).toBeNull();
   expect(
     (await draw(source())).querySelector("[data-case-text-withheld]"),
+  ).toBeNull();
+});
+
+// actionstate#3307: these words draw no conversation, so a claim about one says
+// so; and one check is called one rule on one case only where records show it.
+it("says a claim's conversation is not shown, and what one check is, only where the claim cites its case", async () => {
+  const ONE = "(each is one rule checked on one case)";
+  const cases = source();
+  citeCaseBundle(cases, "selected");
+  const shown = await draw(cases);
+  const said = [...shown.querySelectorAll("[data-no-conversation]")];
+  expect(said.length).toBe(shown.querySelectorAll("li[data-claim-ref]").length);
+  expect(said[0]!.textContent).toBe(
+    "This page does not show the conversation for this claim.",
+  );
+  expect(shown.querySelector(".cv-first")!.textContent).toContain(ONE);
+
+  const none = await draw(source());
+  expect(none.querySelector("[data-no-conversation]")).toBeNull();
+  expect(none.querySelector(".cv-first")!.textContent).not.toContain(ONE);
+
+  const withheld = source();
+  citeCaseBundle(withheld, "none");
+  expect(
+    (await draw(withheld)).querySelector("[data-no-conversation]"),
   ).toBeNull();
 });
 

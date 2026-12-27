@@ -8,6 +8,7 @@ import { claimText, claimsDerived, expandMarksIn } from "./report-marks.js";
 import { markNotMetRow } from "./core-strip.js";
 import { stripMarks } from "./history-marks.js";
 import { caseTextNote } from "./case-text-withheld.js";
+import { firstScreenWord } from "./first-screen-wording.js";
 import {
   subjectBundleBinding,
   type BundleVerificationResult,
@@ -27,6 +28,8 @@ import {
   withheldMark,
   wordPill,
   type Tone,
+  claimCase,
+  noteClaimCases,
 } from "./report-levels.js";
 import { tagSource } from "./report-legend.js";
 import {
@@ -543,6 +546,12 @@ function receiptLine(
   return [line];
 }
 
+function noConversationNote(): HTMLElement {
+  const note = el("p", "small", firstScreenWord("claim.no-conversation"));
+  note.dataset.noConversation = "claim";
+  return note;
+}
+
 function claimItem(
   claim: ResultClaim,
   w: Words,
@@ -562,7 +571,11 @@ function claimItem(
   const claimBox = el("div", "claim");
   claimBox.append(el("div", "claim-head", ""), claimProofs(claim, w));
   claimBox.firstElementChild!.append(head);
-  const withheldNote = caseTextNote("claim", claim);
+  // These words draw no conversation: a claim about one says so (#3307), unless
+  // it already says the holder withheld the text.
+  const withheldNote =
+    caseTextNote("claim", claim) ??
+    (claimCase(claim) === undefined ? undefined : noConversationNote());
   item.append(
     claimBox,
     ...(withheldNote === undefined ? [] : [withheldNote]),
@@ -1018,6 +1031,7 @@ export async function drawGeneric(
       ? "unstated"
       : tierOf(claim.contractRef, claim.requirementRef);
   const inForce = result.claims.filter((claim) => !claim.later);
+  noteClaimCases(result);
   const draw: GenericDraw = {
     levels,
     result,

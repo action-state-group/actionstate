@@ -97,7 +97,15 @@ describe.skipIf(executablePath === undefined)(
         fixture === "airline-case-set-week"
           ? '[data-page="outcome-report"]'
           : "[data-depth-control]",
+        { state: "attached" },
       );
+      // A rule report is behind the first screen's fold (actionstate#3307);
+      // an address that names a view opens it by itself.
+      if (search === "")
+        for (const fold of await page
+          .locator('[data-first-fold="full"] > summary')
+          .all())
+          await fold.click();
       return { page, close: () => context.close() };
     }
 
@@ -165,15 +173,23 @@ describe.skipIf(executablePath === undefined)(
         const { page, close } = await open(fixture);
         try {
           await page.getByRole("button", { name: "Summary" }).click();
-          const seen = await page.evaluate(() => ({
-            height: document.documentElement.scrollHeight,
-            banner: document
-              .querySelector("[data-verify]")!
-              .getBoundingClientRect().bottom,
-            strip: document
-              .querySelector("[data-core-strip]")
-              ?.getBoundingClientRect().bottom,
-          }));
+          // Measured from the top of the report itself, below the first
+          // screen and its folds.
+          const seen = await page.evaluate(() => {
+            const report = document.querySelector(".cv-first-body")!;
+            const top = report.getBoundingClientRect().top;
+            const below = (selector: string): number | undefined => {
+              const node = document.querySelector(selector);
+              return node === null
+                ? undefined
+                : node.getBoundingClientRect().bottom - top;
+            };
+            return {
+              height: report.getBoundingClientRect().height,
+              banner: below("[data-verify]")!,
+              strip: below("[data-core-strip]"),
+            };
+          });
           // One screen: the page ends within the viewport, give or take the fonts. The hosted runner's
           // fonts wrap the EU page 64 px taller than a developer's (871 px here, 935 px there), the
           // spread FOLD_MARGIN (layout-checks) already allows for the first screen.

@@ -757,7 +757,7 @@ export function layoutCheckedOverview(
 }
 
 /** A labelled value with a Copy button; the value is left selected where the clipboard cannot be written. */
-function copyTile(
+export function copyTile(
   doc: Document,
   label: string,
   value: string,

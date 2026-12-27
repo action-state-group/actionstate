@@ -19,6 +19,7 @@
  * job fails without one). receipt-page-checks-browser.test.ts keeps the
  * receipt-only rules (V2, V5, V6) and its own screen limits for the R1 kinds.
  */
+import { openFirstFold } from "./helpers/open-first-fold.js";
 import {
   existsSync,
   mkdtempSync,
@@ -1021,6 +1022,8 @@ describe.skipIf(executablePath === undefined)(
       });
       await context.setOffline(true);
       const tab = await context.newPage();
+      // The geometry is the page's own, so a rule report's fold is opened.
+      await tab.addInitScript(openFirstFold);
       await tab.goto(`file://${file}`);
       await tab.evaluate(
         () => (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,
@@ -1140,31 +1143,58 @@ describe.skipIf(executablePath === undefined)(
               const app = document.getElementById("app")!;
               const box = app.getBoundingClientRect();
               const pad = parseFloat(getComputedStyle(app).paddingLeft);
-              const left = box.left + pad;
-              const right = box.right - pad;
+              // A rule report's column is the design's card (#3307): the first
+              // screen and the folds span the card, and the opened record, the
+              // shell bar included, spans its own gutter inside it.
+              const card = app.querySelector<HTMLElement>(".cv-first-card");
+              const cardBox = card?.getBoundingClientRect();
+              const record =
+                card?.querySelector<HTMLElement>(".cv-first-body") ?? app;
+              const recordBox = record.getBoundingClientRect();
+              const inset = getComputedStyle(record);
+              const left = recordBox.left + parseFloat(inset.paddingLeft);
+              const right = recordBox.right - parseFloat(inset.paddingRight);
               const blocks = [
-                ...app.children,
-                ...app.querySelectorAll(
+                ...record.children,
+                ...record.querySelectorAll(
                   ":scope > [data-region] > *, :scope > [data-region] > [data-region] > *",
                 ),
-                ...app.querySelectorAll(
+                ...record.querySelectorAll(
                   ":scope > [data-region] > section.oi > *, :scope > [data-region] > section.cc > *, :scope > [data-region] > section.gr > *",
                 ),
-              ].filter(
-                (e) =>
-                  e.getClientRects().length > 0 &&
-                  !e.hasAttribute("data-region") &&
-                  !(e as HTMLElement).hidden,
-              );
-              const off = blocks
-                .map((e) => {
-                  const r = e.getBoundingClientRect();
-                  return Math.abs(r.left - left) > 1 ||
-                    Math.abs(r.right - right) > 1
-                    ? `${e.tagName.toLowerCase()}.${(e as HTMLElement).className} ${Math.round(r.left)}..${Math.round(r.right)}`
-                    : "";
-                })
-                .filter((x) => x !== "");
+              ];
+              const shown = (e: Element): boolean =>
+                e.getClientRects().length > 0 &&
+                !e.hasAttribute("data-region") &&
+                !(e as HTMLElement).hidden &&
+                e.tagName !== "STYLE";
+              const outside = (
+                all: readonly Element[],
+                from: number,
+                to: number,
+              ): string[] =>
+                all
+                  .filter(shown)
+                  .map((e) => {
+                    const r = e.getBoundingClientRect();
+                    return Math.abs(r.left - from) > 1 ||
+                      Math.abs(r.right - to) > 1
+                      ? `${e.tagName.toLowerCase()}.${(e as HTMLElement).className} ${Math.round(r.left)}..${Math.round(r.right)}`
+                      : "";
+                  })
+                  .filter((x) => x !== "");
+              const off = [
+                ...outside(blocks, left, right),
+                ...outside(
+                  [
+                    ...(card?.querySelectorAll(
+                      ":scope > :not(.cv-first-receipt)",
+                    ) ?? []),
+                  ],
+                  cardBox?.left ?? 0,
+                  cardBox?.right ?? 0,
+                ),
+              ];
               const tiles = [
                 ...document.querySelectorAll<HTMLElement>(".agg-bucket"),
               ].map((t) => ({
@@ -1177,6 +1207,7 @@ describe.skipIf(executablePath === undefined)(
               const row = tiles.filter((t) => t.top === last?.top);
               return {
                 gutter: pad,
+                card: cardBox?.width,
                 width: box.width,
                 off,
                 notes: tiles.filter((t) => t.note).length,
@@ -1187,8 +1218,26 @@ describe.skipIf(executablePath === undefined)(
             // A case-set page narrows its gutter to 12 px up to 640 px, as
             // the B-lite design does (capsule-viewer#963, core-strip.ts).
             expect(seen.gutter).toBe(
-              page.caseSet === true && width <= 640 ? 12 : 28,
+              seen.card !== undefined
+                ? 0
+                : page.caseSet === true && width <= 640
+                  ? 12
+                  : 28,
             );
+            // Every fold is open here, so the card has the record's width; with
+            // the record closed it is the design's.
+            if (seen.card !== undefined) {
+              expect(seen.card).toBe(Math.min(width, 1080));
+              const closed = await tab.evaluate(() => {
+                document.querySelector<HTMLDetailsElement>(
+                  '[data-first-fold="full"]',
+                )!.open = false;
+                return document
+                  .querySelector(".cv-first-card")!
+                  .getBoundingClientRect().width;
+              });
+              expect(closed).toBe(width > 760 ? 760 : width);
+            }
             expect(seen.width).toBe(Math.min(width, 1080));
             expect(seen.off, `${page.id} ${width}`).toEqual([]);
             expect(
@@ -1216,7 +1265,15 @@ describe.skipIf(executablePath === undefined)(
                 const pill = card.querySelector<HTMLElement>(".conv-h .pill")!;
                 const box = cid.getBoundingClientRect();
                 const edge = pill.getBoundingClientRect();
+                const glyph = card.querySelector(
+                  ".conv-h > [data-trust-glyph]",
+                );
                 return {
+                  // From the icon to the name: the name follows it (#3447).
+                  gap:
+                    glyph === null
+                      ? null
+                      : box.left - glyph.getBoundingClientRect().right,
                   label: cid.textContent,
                   pill: pill.textContent,
                   labelHeight: box.height,
@@ -1237,6 +1294,10 @@ describe.skipIf(executablePath === undefined)(
               h.lineHeight,
             );
             expect(h.pillRight).toBeLessThanOrEqual(h.innerWidth);
+            if (width === 393) {
+              expect(h.gap, h.label ?? "").not.toBeNull();
+              expect(h.gap, h.label ?? "").toBeLessThanOrEqual(16);
+            }
           }
         } finally {
           await tab.context().close();
