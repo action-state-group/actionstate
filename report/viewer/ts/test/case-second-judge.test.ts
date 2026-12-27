@@ -370,7 +370,8 @@ describe.each(LAYOUTS)("the drawn %s page", (_name, options, place) => {
       )!;
       expect([full.open, drill.open]).toEqual([false, false]);
       // Without script the fragment names the list itself.
-      expect(links[0]!.getAttribute("href")).toBe(`#${drill.id}`);
+      const target = root.querySelector(links[0]!.getAttribute("href")!)!;
+      expect(target.parentElement).toBe(drill);
       links[0]!.click();
       expect([full.open, drill.open]).toEqual([true, true]);
     }
