@@ -70,14 +70,16 @@ def test_three_windows_that_run_out_stop_the_seed_with_the_reset_commands(tmp_pa
     with pytest.raises(SystemExit, match="seed stopped") as stopped:
         seed.seed(tmp_path, say=lambda line: None)
     assert w.seen == [seed.MAKE_S, 2 * seed.MAKE_S, 4 * seed.MAKE_S] and seed.RESET_COMMAND in str(stopped.value)
+    assert ("\nThis was tried 3 times, allowing 120, 240 and 480 s. If this machine was busy with other work, stop that "
+            "work, then start over with the RUNBOOK's step 3, then step 4:\n  ") in str(stopped.value)
     assert not (tmp_path / seed.HELD_FROM).exists()
 
 
 def test_a_failure_well_inside_the_window_is_not_tried_again(tmp_path, monkeypatch):
     w = Windows(monkeypatch, slow=seed.WINDOWS, late=False)
-    with pytest.raises(SystemExit, match="seed stopped"):
+    with pytest.raises(SystemExit, match="seed stopped") as stopped:
         seed.seed(tmp_path, say=lambda line: None)
-    assert w.seen == [seed.MAKE_S]
+    assert w.seen == [seed.MAKE_S] and "\nStart over with the RUNBOOK's step 3" in str(stopped.value)
 
 
 @pytest.mark.parametrize("window_s, ran_out", [(3600, False), (0, True)], ids=["early refusal", "window over"])

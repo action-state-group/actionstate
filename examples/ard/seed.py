@@ -171,7 +171,13 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         if not errors:
             break
         if not (ran_out and fresh and attempt < WINDOWS):
-            raise SystemExit("seed stopped: " + "; ".join(errors) + "\nStart over with the RUNBOOK's step 3, then step 4:\n  "
+            again = "Start over with the RUNBOOK's step 3, then step 4:"
+            if ran_out and attempt == WINDOWS:  # one more try the same way ends the same way: say what was tried
+                tried = [MAKE_S * 2 ** i for i in range(WINDOWS)]
+                again = (f"This was tried {WINDOWS} times, allowing {', '.join(map(str, tried[:-1]))} and {tried[-1]} s. "
+                         "If this machine was busy with other work, stop that work, then start over with the RUNBOOK's "
+                         "step 3, then step 4:")
+            raise SystemExit("seed stopped: " + "; ".join(errors) + f"\n{again}\n  "
                              + RESET_COMMAND + "\n  " + seed_command(os.environ.get("ARD_RAIL", "ucp")))
         say(f"the sample deals did not finish within {window_s} s on this machine: making them again, allowing "
             f"{2 * window_s} s")
