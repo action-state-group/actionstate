@@ -152,7 +152,7 @@ func TestDealHelpGroups(t *testing.T) {
 		{"Expert", []string{"policy"}},
 	})
 	checkHelp(t, bin, []string{"standard-history"}, []helpSection{
-		{"Show", []string{"card", "staple"}},
+		{"Show", []string{"card", "show", "staple"}},
 		{"Expert", []string{"declare", "policy"}},
 	})
 	// A parent whose subcommands serve one verb keeps cobra's plain list.

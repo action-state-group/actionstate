@@ -86,6 +86,7 @@ var dealHelpGroup = map[string]string{
 	"standard-history":         "expert",
 	"standard-history card":    "show",
 	"standard-history staple":  "show",
+	"standard-history show":    "show",
 	"standard-history declare": "expert",
 	"standard-history policy":  "expert",
 
