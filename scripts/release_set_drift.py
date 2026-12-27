@@ -23,6 +23,7 @@ import hashlib
 import io
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -91,6 +92,12 @@ CORE_REPO = "action-state-group/capsule-evidence"
 RELEASED = {"capsule-cli", "capsulectl", "capsule-evidence-capsulectl"}
 # The set's Go modules capsule-cli is built from (the engine is linked by capsulectl's release, not by capsule-cli).
 CLI_REQUIRES = ("capsule-viewer-go", "capsule-emit-go", "checkpointed-local-log-go", "gate")
+#: The engine module the company's binaries link. From set ENGINE_STATED_FROM a company set states the version of it that
+#: its capsule-engine holds (``capsule-engine.engine_version``, actionstate#3698): ``go_version`` stays the old
+#: repository's tag, and the release's own version number does not say which engine was built (v0.47.0 built v0.46.0).
+ENGINE_MODULE = f"{OWNER}/actionstate/engine/go"
+ENGINE_STATED_FROM = 13
+ENGINE_BINARIES = ("capsule-engine", "capsulectl-actionstate", "capsulectl-book", "capsulectl-deal")  # these link the engine
 PLATFORMS = ("linux-amd64", "linux-arm64", "darwin-arm64")
 # One capsulectl release carries the engine and the plugins; the presentation plugin is a capsule-cli release asset.
 CTL_BINARIES = ("capsulectl", "capsulectl-book", "capsulectl-deal", "capsule-engine")
@@ -368,6 +375,11 @@ def check_set(doc, committed: bool = False) -> list[str]:
             errs.append(f"{at}: assets are the release's, so release must be true")
         if "go_version" in c and "go_module" not in c:
             errs.append(f"{at}: go_version needs go_module")
+        if name == "capsule-engine" and company and not from_main and doc["release_set"] >= ENGINE_STATED_FROM \
+                and "engine_version" not in c:
+            errs.append(f"{at}: set {doc['release_set']} must state engine_version")
+        if "engine_version" in c and name != "capsule-engine":
+            errs.append(f"{at}: engine_version belongs to capsule-engine")
         if "go_module" in c:
             if "tag" in c and c.get("go_version") != c["tag"].rsplit("/", 1)[-1]:
                 errs.append(f"{at}: go_version {c.get('go_version')} is not the tag's version {c['tag'].rsplit('/', 1)[-1]}")
@@ -430,6 +442,18 @@ class Remote:
         if status not in ("identical", "behind", "ahead", "diverged"):
             raise Cannot(f"{repo} did not say how {commit} compares with {branch}")
         return status in ("identical", "behind")
+
+    def tree(self, repo: str, commit: str, path: str) -> dict[str, str]:
+        """{file path under ``path``: blob sha} of the folder at a commit."""
+        parent, _, name = path.rpartition("/")
+        entries = self._api(f"repos/{repo}/contents/{parent}?ref={commit}")
+        sha = next((e["sha"] for e in entries if e["name"] == name and e["type"] == "dir"), None)
+        if sha is None:
+            raise Cannot(f"{repo} has no folder {path} at {commit}")
+        data = self._api(f"repos/{repo}/git/trees/{sha}?recursive=1")
+        if data.get("truncated"):
+            raise Cannot(f"{repo} did not list all of {path} at {commit}")
+        return {e["path"]: f"{e['mode']} {e['sha']}" for e in data["tree"] if e["type"] != "tree"}
 
     def release(self, repo: str, tag: str) -> dict | None:
         """{"draft": bool, "assets": {name: {"url": ..., "digest": sha256 hex or ""}}}, or None when there is no release."""
@@ -536,6 +560,63 @@ def _pairing_online(components: dict, remote: Remote) -> list[str]:
     return pairing_errs({"components": components}, pairing)
 
 
+def host_platform() -> str:
+    """This machine as an asset name ends, or "" for one no release builds."""
+    arch = {"x86_64": "amd64", "amd64": "amd64", "arm64": "arm64", "aarch64": "arm64"}.get(platform.machine().lower(), "")
+    return f"{platform.system().lower()}-{arch}" if arch else ""
+
+
+def version_output(path: Path) -> str:
+    """What the binary prints for ``--version``."""
+    try:
+        return subprocess.run([str(path), "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                              timeout=60, check=True).stdout
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
+        raise Cannot(f"cannot run {path.name} --version: {exc}") from exc
+
+
+def _engine_online(doc: dict, remote: Remote, info=None, run=version_output) -> list[str]:
+    """Each binary the company release ships that links the engine links exactly ``capsule-engine.engine_version``, read
+    from its build info on every platform; this machine's own binaries also print the version stated for them (the engine's
+    version for capsule-engine, the release's for a launcher, which ``-trimpath`` keeps out of the build info). Unlike
+    ``artifacts``, no newer build passes: these are the set's own files. Bytes that are not the set's are never run."""
+    ctl = doc["components"]["capsulectl"]
+    stated = doc["components"].get("capsule-engine", {}).get("engine_version")
+    if stated is None or "tag" not in ctl:  # check_set says from which set it must be stated
+        return []
+    rel = remote.release(ctl["repo"], ctl["tag"])
+    if rel is None:  # _entry_online says so
+        return []
+    release_version, host = ctl["tag"].rsplit("/", 1)[-1], host_platform()
+    binaries = {f"{b}-{release_version}-{pl}" for b in COMPANY_BINARIES for pl in PLATFORMS}
+    errs: list[str] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, digest in sorted(ctl.get("assets", {}).items()):
+            # the binaries only: archives and signature files hold no engine; a missing asset is _entry_online's
+            if name not in binaries or name not in rel["assets"]:
+                continue
+            data = remote.download(rel["assets"][name]["url"])
+            if hashlib.sha256(data).hexdigest() != digest:
+                errs.append(f"capsulectl: {name} downloads with another sha256 than the set's")
+                continue
+            path = Path(tmp) / name
+            path.write_bytes(data)
+            path.chmod(0o755)
+            engine = name.startswith("capsule-engine-")
+            must = any(name.startswith(f"{b}-{release_version}-") for b in ENGINE_BINARIES)
+            linked = (info or build_info)(path).get(ENGINE_MODULE)
+            if linked != stated and (linked is not None or must):
+                errs.append(f"capsule-engine: {name} links engine {linked or 'not at all'}, the set states {stated}")
+            if host and name.endswith(f"-{host}"):
+                want = stated if engine else release_version
+                words = run(path).split()
+                got = words[1] if len(words) > 1 else "nothing"
+                if got != want:
+                    errs.append(f"capsule-engine: {name} --version says {got}, the set states {want}" if engine else
+                                f"capsulectl: {name} --version says {got}, the release is {want}")
+    return errs
+
+
 def verify_online(doc: dict, remote: Remote) -> list[str]:
     """Every entry is read live. A tag exists and names its commit; a `release` entry is also a published, non-draft release
     whose listed assets are present with the digest GitHub computed from the asset's bytes (downloaded and hashed where GitHub
@@ -547,6 +628,8 @@ def verify_online(doc: dict, remote: Remote) -> list[str]:
     errs += _component_modules_online(doc["components"], remote)
     if is_company(doc["components"]) and CORE in doc["components"]:
         errs += _pairing_online(doc["components"], remote)
+    if "capsulectl" in doc["components"]:
+        errs += _engine_online(doc, remote)
     errs += _packs_online(doc["packs"], remote)
     return errs
 
@@ -720,7 +803,7 @@ def resolve_main(remote: Remote, doc: dict) -> dict:
         return heads[repo]
 
     for name, c in out["components"].items():
-        for k in ("tag", "assets", "release", "npm", "go_version"):
+        for k in ("tag", "assets", "release", "npm", "go_version", "engine_version"):
             c.pop(k, None)
         c["branch"], c["commit"] = "main", head(c["repo"], name)
     p = out["packs"]
@@ -1028,6 +1111,18 @@ def check_artifacts(doc: dict, files: list[Path], info=build_info, component: st
             errs.append(f"{f.name}: links none of the modules the set names, so nothing was compared")
         for module in linked:
             n, c = mods[module]
+            stated = c.get("engine_version")
+            if module == ENGINE_MODULE and stated:
+                got = have[module]
+                if got == stated:
+                    continue
+                now = semver_key(got)
+                why = f"links {module} {got}, the set states that its {n} holds engine {stated}"
+                if component and now is not None and now > semver_key(stated):  # a build newer than the pinned set
+                    why = ahead_error(doc, {"component": n, "module": module}, got, stated, remote or Remote(), lister)
+                if why:
+                    errs.append(f"{f.name}: {why}")
+                continue
             want = c.get("go_version")
             ok = have[module] == want if want else is_pseudo(have[module], c["commit"])
             if module in RENAMED_HOME:

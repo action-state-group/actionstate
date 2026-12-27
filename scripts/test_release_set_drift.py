@@ -66,6 +66,7 @@ class FakeRemote(rsd.Remote):
         self.d = d
         self.tags, self.heads, self.ancestors, self.rels, self.npms, self.reads = {}, {}, set(), {}, {}, []
         self.catalog = catalog_bytes(d)
+        self.trees = {}
         self.go_mod = cli_go_mod(d)
         self.ctl_go_mod = ctl_go_mod(d)
         self.old_layout = False  # a commit from before the launcher module moved to plugin/go has it in capsulectl/
@@ -95,6 +96,9 @@ class FakeRemote(rsd.Remote):
 
     def release(self, repo, tag):
         return self.rels.get((repo, tag))
+
+    def tree(self, repo, commit, path):
+        return self.trees[commit]
 
     def file(self, repo, commit, path):
         if path in self.launcher_go_mod and self.launcher_go_mod[path] is None:
@@ -1770,6 +1774,8 @@ def company_doc() -> dict:
     no capsule-cli."""
     d = json.loads((REPO / "release-set" / "release-set.json").read_text())
     d["components"].pop("capsule-cli", None)  # a committed company set has none already
+    d["release_set"] = 12  # before engine_version: a test that wants it states it itself
+    d["components"]["capsule-engine"].pop("engine_version", None)
     ctl = d["components"]["capsulectl"]
     ctl["repo"], ctl["tag"] = rsd.COMPANY_REPO, f"actionstate/{COMPANY_V}"
     ctl["assets"] = {f"{b}-{COMPANY_V}-{pl}": hashlib.sha256(f"{b}{pl}".encode()).hexdigest()
@@ -2050,3 +2056,79 @@ def test_go_origin_does_not_ask_a_refused_version_again(monkeypatch):
     with pytest.raises(rsd.Drift):
         rsd.go_origin("example.com/r", "v1.0.0")
     assert len(asked) == 1
+
+
+# ---- the engine a set's binaries hold (actionstate#3698) ------------------------------------------------------------------
+def _engine_set(linked: str, printed: str | None = None, stated: str = "v0.48.0"):
+    """A company set stating ``stated`` whose release serves small files for its binaries; each links ``linked`` and prints
+    ``printed`` (its own stated version when None)."""
+    d = company_doc()
+    d["components"]["capsule-engine"]["engine_version"] = stated
+    ctl = d["components"]["capsulectl"]
+    ctl["assets"] = {n: hashlib.sha256(n.encode()).hexdigest() for n in ctl["assets"]}
+    ctl["assets"][f"capsulectl-deal-{COMPANY_V}.sigstore.json"] = "0" * 64  # never downloaded: it is no binary
+    r = company_remote(d, pairing_of(d))
+    r.download = lambda url: url.removeprefix("https://dl/").encode()
+    ran = []
+
+    def run(path):
+        ran.append(path.name)
+        return f"x {printed or (stated if path.name.startswith('capsule-engine-') else COMPANY_V)} (commit c)\\n"
+
+    return rsd._engine_online(d, r, info=lambda p: {ENGINE_NEW: linked} if linked else {}, run=run), ran
+
+
+def test_online_passes_a_set_whose_binaries_hold_the_engine_it_states(monkeypatch):
+    monkeypatch.setattr(rsd, "host_platform", lambda: "linux-amd64")
+    errs, ran = _engine_set("v0.48.0")
+    assert errs == [] and ran and all(n.endswith("-linux-amd64") for n in ran)
+
+
+@pytest.mark.parametrize("linked", ["v0.46.0", "v0.48.1"], ids=["older", "newer-than-the-set"])
+def test_online_refuses_a_binary_with_another_engine_on_every_platform(monkeypatch, linked):
+    monkeypatch.setattr(rsd, "host_platform", lambda: "linux-amd64")
+    errs, _ = _engine_set(linked)
+    for pl in rsd.PLATFORMS:
+        assert f"capsule-engine: capsule-engine-{COMPANY_V}-{pl} links engine {linked}, the set states v0.48.0" in errs
+
+
+def test_online_refuses_a_host_binary_that_prints_another_version(monkeypatch):
+    monkeypatch.setattr(rsd, "host_platform", lambda: "linux-amd64")
+    errs, _ = _engine_set("v0.48.0", printed="v0.46.0")
+    assert f"capsule-engine: capsule-engine-{COMPANY_V}-linux-amd64 --version says v0.46.0, the set states v0.48.0" in errs
+    assert f"capsulectl: capsulectl-deal-{COMPANY_V}-linux-amd64 --version says v0.46.0, the release is {COMPANY_V}" in errs
+
+
+def test_a_set_without_the_engine_version_reads_until_set_13_and_is_refused_from_it():
+    d = company_doc()
+    assert rsd.check_set(d) == []
+    d["release_set"] = 13
+    assert rsd.check_set(d) == ["components.capsule-engine: set 13 must state engine_version"]
+    d["components"]["capsule-engine"]["engine_version"] = "v0.48.0"
+    assert rsd.check_set(d) == []
+    d["components"]["gate"]["engine_version"] = "v0.48.0"
+    assert any("engine_version belongs to capsule-engine" in e for e in rsd.check_set(d))
+
+
+def test_online_refuses_a_launcher_that_should_link_the_engine_and_does_not(monkeypatch):
+    monkeypatch.setattr(rsd, "host_platform", lambda: "")
+    errs, ran = _engine_set(None)
+    assert ran == [] and len(errs) == len(rsd.ENGINE_BINARIES) * len(rsd.PLATFORMS)
+    assert f"capsule-engine: capsulectl-actionstate-{COMPANY_V}-linux-amd64 links engine not at all, the set states v0.48.0" in errs
+
+
+@pytest.mark.parametrize("linked,component,fails", [("v0.48.0", None, False), ("v0.46.0", "capsulectl", True),
+                                                   ("v0.49.0", "capsulectl", False), ("v0.49.0", None, True)],
+                         ids=["equal", "older", "newer-for-a-component", "newer-for-a-consumer"])
+def test_artifacts_holds_a_binary_to_the_stated_engine(tmp_path, linked, component, fails):
+    d = company_doc()
+    d["components"]["capsule-engine"]["engine_version"] = "v0.48.0"
+    f = tmp_path / "capsule-engine-v0.0.0-ci-linux-arm64"
+    f.write_bytes(b"x")
+    r = FakeRemote(d)
+    r.ancestors.add((rsd.RENAMED_HOME[ENGINE_NEW], "f" * 40))
+    errs = rsd.check_artifacts(d, [f], info=lambda p: {ENGINE_NEW: linked}, component=component, remote=r,
+                               lister=lambda m, v: (f"https://github.com/{rsd.RENAMED_HOME[ENGINE_NEW]}", "f" * 40))
+    assert bool(errs) is fails, errs
+    if fails:
+        assert linked in errs[0] and "v0.48.0" in errs[0]
