@@ -93,6 +93,47 @@ describe("the payment check over several payment rows (#3476)", () => {
     expect(text).not.toContain(WHY);
   });
 
+  it.each([null, 1.5, "1", -1])(
+    "does not count an amount of %s as a payment",
+    async (amount_minor) => {
+      const text = await draw(1, [
+        { id: "other", owed: { amount_minor, currency: "USD" } },
+      ]);
+      expect(text).not.toContain(WHY);
+    },
+  );
+
+  it("does not count a currency with no known scale", async () => {
+    const owed = { amount_minor: 1, currency: "ZZZ" };
+    expect(await draw(1, [{ id: "other", owed }])).not.toContain(WHY);
+  });
+
+  it("knows exactly the currencies the Go check knows", () => {
+    const read = (...path: string[]): string =>
+      readFileSync(resolve(process.cwd(), ...path), "utf8");
+    const go = read(
+      "..",
+      "..",
+      "..",
+      "internal",
+      "plugin",
+      "currency",
+      "currency.go",
+    );
+    const two = go.split("const twoDecimalCurrencies =")[1]!;
+    const codes = new Set([
+      "BTC",
+      ...[...go.matchAll(/"([A-Z]{3})": \d/gu)].map((m) => m[1]!),
+      ...[...two.matchAll(/"([^"]*)"/gu)].flatMap((m) =>
+        m[1]!.trim().split(" "),
+      ),
+    ]);
+    const page = /PAYMENT_CURRENCIES = " ([^"]*) "/u.exec(
+      read("..", "go", "receipt", "receipt_core.js"),
+    )![1]!;
+    expect(page.split(" ")).toEqual([...codes].sort());
+  });
+
   it("leaves one payment row as it was", async () => {
     const text = await draw(1);
     expect(text).toContain("Payment check: not run");

@@ -2152,6 +2152,13 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   var V1_REMEDIES = ["none", "due", "made", "not_honoured", "not_counted"];
   var V1_SIDES = ["buyer", "seller"];
   var V1_CHECKS = ["passed", "failed", "not_run", "not_recomputed"];
+  // The currencies with a known assetScale (dealprofile.AssetScale: BTC and internal/plugin/currency); a test holds the two together.
+  var PAYMENT_CURRENCIES = " AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BOV BRL BSD BTC BTN BWP BYN BZD CAD CDF CHE CHF CHW CLF CLP CNY COP COU CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MXV MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD USN UYI UYU UYW UZS VED VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG ";
+  // xdealv1's owedAmount: exactly {amount_minor, currency}, a whole amount of zero or more, in one of those currencies.
+  var owesMoney = function (owed) {
+    var amount = int(get(owed, "amount_minor")), currency = str(get(owed, "currency"));
+    return Object.keys(owed).sort().join() === "amount_minor,currency" && amount !== null && amount >= 0 && currency !== null && currency.length === 3 && PAYMENT_CURRENCIES.indexOf(" " + currency + " ") >= 0;
+  };
 
   function closedWord(list, value, what) {
     if (typeof value !== "string" || list.indexOf(value) < 0) throw new Unavailable("the v1 report's " + what + " is not one of " + list.join(", "));
@@ -2283,7 +2290,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       id: id,
       owed_by: or(str(get(r, "owed_by")), ""),
       // Whether this is a payment row (xdealv1 PaymentRows): recomputed, and owing exactly {amount_minor, currency}.
-      payment_row: get(r, "check") !== "not_recomputed" && Object.keys(map(get(r, "owed"))).sort().join() === "amount_minor,currency" && int(get(get(r, "owed"), "amount_minor")) >= 0 && str(get(get(r, "owed"), "currency")) !== null,
+      payment_row: get(r, "check") !== "not_recomputed" && owesMoney(map(get(r, "owed"))),
       // What the term owes, as the report states it ({amount_minor, currency}; both null for a term that owes no money).
       owed: { amount_minor: int(get(get(r, "owed"), "amount_minor")), currency: str(get(get(r, "owed"), "currency")) },
       due: rowDate(get(r, "due"), "due"),

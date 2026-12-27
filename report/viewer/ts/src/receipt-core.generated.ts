@@ -2156,6 +2156,13 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   var V1_REMEDIES = ["none", "due", "made", "not_honoured", "not_counted"];
   var V1_SIDES = ["buyer", "seller"];
   var V1_CHECKS = ["passed", "failed", "not_run", "not_recomputed"];
+  // The currencies with a known assetScale (dealprofile.AssetScale: BTC and internal/plugin/currency); a test holds the two together.
+  var PAYMENT_CURRENCIES = " AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BOV BRL BSD BTC BTN BWP BYN BZD CAD CDF CHE CHF CHW CLF CLP CNY COP COU CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MXV MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD USN UYI UYU UYW UZS VED VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG ";
+  // xdealv1's owedAmount: exactly {amount_minor, currency}, a whole amount of zero or more, in one of those currencies.
+  var owesMoney = function (owed) {
+    var amount = int(get(owed, "amount_minor")), currency = str(get(owed, "currency"));
+    return Object.keys(owed).sort().join() === "amount_minor,currency" && amount !== null && amount >= 0 && currency !== null && currency.length === 3 && PAYMENT_CURRENCIES.indexOf(" " + currency + " ") >= 0;
+  };
 
   function closedWord(list, value, what) {
     if (typeof value !== "string" || list.indexOf(value) < 0) throw new Unavailable("the v1 report's " + what + " is not one of " + list.join(", "));
@@ -2287,7 +2294,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       id: id,
       owed_by: or(str(get(r, "owed_by")), ""),
       // Whether this is a payment row (xdealv1 PaymentRows): recomputed, and owing exactly {amount_minor, currency}.
-      payment_row: get(r, "check") !== "not_recomputed" && Object.keys(map(get(r, "owed"))).sort().join() === "amount_minor,currency" && int(get(get(r, "owed"), "amount_minor")) >= 0 && str(get(get(r, "owed"), "currency")) !== null,
+      payment_row: get(r, "check") !== "not_recomputed" && owesMoney(map(get(r, "owed"))),
       // What the term owes, as the report states it ({amount_minor, currency}; both null for a term that owes no money).
       owed: { amount_minor: int(get(get(r, "owed"), "amount_minor")), currency: str(get(get(r, "owed"), "currency")) },
       due: rowDate(get(r, "due"), "due"),
@@ -9871,7 +9878,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "482f1ccbd9afb9825fa3ceea31229c656af3dc5cc901bb3ae014fb556eba645e",
+      "script_sha256": "f0c39c243032b68435ae1389ab9d28cd68e3c6d869ac5d488cccbe77ffd9e422",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9918,7 +9925,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b5515c14d4b8728c80fa755458ad7e0e79b380ce3c83bf3ba73e66baa96077f8",
+      "script_sha256": "1e3c27f34dbbefb4fe11d2e606abb1a8c8409542a96d74e6871e08023d93bfa2",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -9964,7 +9971,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ba09e578e716309d1b411f522f100ad08a0d3387903debfd4da4b7bfb19d4f39",
+      "script_sha256": "05269844e1b1f9ac70f7330ac5a31c5fd87ce116c93d82936aec9bed3fe79f5a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10012,7 +10019,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "55291e0be4644e6d2049a1b1731465da19552b1bc2ada27abfb8cfa8801369bc",
+      "script_sha256": "2b4a58227b0bd0996b0246e7c7453959a9a415bdbbe323738e380f5f99bd387d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10054,7 +10061,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8ac1b61c3346edb15652ed81aedd655fc3c5c55781c80fd9c2dbebd48b4539ac",
+      "script_sha256": "90e237feb720c97f770655a4a1f5f20e18cf518086a41a7f19ee2b5ffa0a7455",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
