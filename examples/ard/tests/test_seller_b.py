@@ -433,3 +433,15 @@ def test_no_label_once_the_samples_are_gone(monkeypatch):
     th = sb.Thread("t", "becket", "k", "p", {}, samples_gone=True)
     monkeypatch.setattr(sb.ot, "BuyerRecord", lambda **kw: type("R", (), record)())
     assert sb._sample(th) == "" and sb._sample(th, rows=False) == ""
+
+
+@pytest.mark.parametrize("gone", [False, True])
+def test_the_return_sentence_follows_the_sample_label(monkeypatch, gone):
+    monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
+    monkeypatch.setattr(cast, "BACKFILL_RETURNS", 1)
+    said = sb._returns_sample(sb.Thread("t", "becket", "k", "p", {}, samples_gone=gone), 3)
+    assert said == ("" if gone else f" One of the 3 returns is {cast.BACKFILL_LABEL}.")
+
+
+def test_a_card_stamped_at_the_end_of_the_calendar_does_not_overflow():
+    assert not sb.samples_gone(_card("9999-12-31T00:00:00Z", "9999-12-31T00:00:00Z"))

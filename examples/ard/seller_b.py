@@ -79,6 +79,13 @@ def samples_gone(card: dict | None) -> bool:
     return pages._bundle_holds_samples(card or {}, SAMPLES_MADE_WITHIN) is False
 
 
+def _returns_sample(th: "Thread", used: int) -> str:
+    """The sample label of the used-returns sentence, where the count includes the seeded return."""
+    if th.buyer not in cast.BACKFILL or not cast.BACKFILL_RETURNS or th.samples_gone:
+        return ""
+    return f" One of the {used} returns is {cast.BACKFILL_LABEL}."
+
+
 def _sample(th: "Thread", rows: bool = True) -> str:
     """The label a backfilled buyer history carries wherever its rows are shown (#1818; Sherlock2 on #1920). Once the
     card also counts purchases the run made (a checkpoint a minute: scenario B's Run 8 reads Run 7's purchase), it says
@@ -393,8 +400,7 @@ class SellerB:
             if offered["used_returns_rule"]:
                 u = self.t.used_returns_rule
                 # Sherlock's approved line (Buzz 19cc8def), with the sample label where the count includes the seeded return
-                sample = (f" One of the {record.used_returns} returns is {cast.BACKFILL_LABEL}."
-                          if th.buyer in cast.BACKFILL and cast.BACKFILL_RETURNS and not th.samples_gone else "")
+                sample = _returns_sample(th, record.used_returns)
                 why["rule"] = (f"Returns are free. Our terms: with {u['min']} or more used returns in the last {u['months']} "
                                "months, we refund after inspecting the item, not at drop-off. Your History card shows "
                                f"{record.used_returns}, both recorded by you and the seller.{sample} Terms file: "

@@ -762,7 +762,7 @@ def _window_holds_samples(card, as_of: dict, margin: timedelta = timedelta(0)) -
     if year < 1:
         return None
     start = end.replace(year=year, month=month + 1, day=min(end.day, calendar.monthrange(year, month + 1)[1]))
-    return start <= began + margin
+    return start <= began or start - began <= margin  # no sum: a time at the calendar's end would overflow
 
 
 def _samples_may_remain(card, as_of: dict, n: int) -> bool:
