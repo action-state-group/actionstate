@@ -123,7 +123,7 @@ func startInput(b StartBooks) (StartInput, error) {
 		return StartInput{}, bad("the counterpart's book does not open with its agreement")
 	}
 	in.CounterpartAgreementHeld = true
-	same := cp.Offer.Digest == offerDigest && cp.RowsDigest == own.RowsDigest
+	same := cp.Offer.Digest == offerDigest && cp.RowsDigest == own.RowsDigest && sameRefereeMembers(&cp, &own)
 	in.SameOfferAndRows = &same
 	seen := offererBook[0].Record.Block.Seen
 	names := seen.V != nil && *seen.V == acceptorBook[0].RecordID

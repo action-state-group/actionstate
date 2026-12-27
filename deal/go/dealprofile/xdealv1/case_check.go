@@ -158,7 +158,7 @@ func CheckCase(dispute []byte, copies []CaseCopy, adjudicatorKey string) (Case, 
 			if !namesCounterparty(cc.ag, o.key) || !namesCounterparty(o.ag, cc.key) {
 				return Case{}, caseErr("the two copies' agreements do not name each other's keys")
 			}
-			if !sameAdjudicator(cc.ag.Adjudicator, o.ag.Adjudicator) ||
+			if !sameAdjudicator(cc.ag.Adjudicator, o.ag.Adjudicator) || !sameRefereeMembers(&cc.ag, &o.ag) ||
 				!slices.Equal(sortedCopy(cc.ag.Forums), sortedCopy(o.ag.Forums)) {
 				return Case{}, caseErr("the two copies' agreements name different adjudicator terms or forums")
 			}

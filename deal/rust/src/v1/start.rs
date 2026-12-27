@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::check::record_digest;
+use super::check::same_referee_members;
 use super::names::*;
 use super::record::{Body, Record};
 use super::types::*;
@@ -305,8 +306,11 @@ pub(crate) fn start_input(b: &StartBooks) -> Result<StartInput, Error> {
         }
     };
     input.counterpart_agreement_held = true;
-    input.same_offer_and_rows =
-        Some(cp.offer.digest == offer_digest && cp.rows_digest == own.rows_digest);
+    input.same_offer_and_rows = Some(
+        cp.offer.digest == offer_digest
+            && cp.rows_digest == own.rows_digest
+            && same_referee_members(cp, own),
+    );
     let seen = offerer_book[0].record.block.seen.value();
     input.offerer_names_acceptor =
         Some(seen.map(String::as_str) == Some(acceptor_book[0].record_id.as_str()));
@@ -332,4 +336,24 @@ fn record_time(r: &BookRecord, witnesses: &[Witness]) -> Result<Option<String>, 
         }
     }
     Ok(earliest.cloned())
+}
+
+#[cfg(test)]
+mod referee_members {
+    use super::super::check::same_referee_members;
+    use super::super::types::{AgreeBody, RefereeStatement};
+
+    #[test]
+    fn two_agreements_state_the_same_referee_members() {
+        let stated = RefereeStatement {
+            operator: "o".into(),
+            ..Default::default()
+        };
+        let a = AgreeBody {
+            adjudicator_statement: Some(stated),
+            ..Default::default()
+        };
+        assert!(same_referee_members(&a, &a.clone()));
+        assert!(!same_referee_members(&a, &AgreeBody::default()));
+    }
 }

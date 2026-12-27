@@ -702,6 +702,14 @@ func sameReferees(ag *AgreeBody, of *ProposeBody) bool {
 		equalPtr(ag.BackupAdjudicatorStatement, of.BackupAdjudicatorStatement)
 }
 
+// sameRefereeMembers is whether two agreements of one deal state the same
+// backup and referee statements; own_ties are each side's own.
+func sameRefereeMembers(a, b *AgreeBody) bool {
+	return equalPtr(a.BackupAdjudicator.V, b.BackupAdjudicator.V) &&
+		equalPtr(a.AdjudicatorStatement, b.AdjudicatorStatement) &&
+		equalPtr(a.BackupAdjudicatorStatement, b.BackupAdjudicatorStatement)
+}
+
 func equalPtr[T comparable](a, b *T) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil

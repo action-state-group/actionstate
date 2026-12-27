@@ -760,6 +760,14 @@ fn check_own_ties(ag: &AgreeBody) -> Result<(), Error> {
     }
 }
 
+/// Whether two agreements of one deal state the same backup and referee
+/// statements; own ties are each side's own.
+pub(crate) fn same_referee_members(a: &AgreeBody, b: &AgreeBody) -> bool {
+    a.backup_adjudicator.value() == b.backup_adjudicator.value()
+        && a.adjudicator_statement == b.adjudicator_statement
+        && a.backup_adjudicator_statement == b.backup_adjudicator_statement
+}
+
 fn check_witnesses(ws: &[Witness]) -> Result<(), Error> {
     let mut seen = BTreeSet::new();
     for w in ws {
@@ -1169,6 +1177,7 @@ pub fn check_agreement(
             "the agreement's adjudicator is not the offer's".into(),
         ));
     }
+    // An absent backup is a null one.
     if ag.backup_adjudicator.value() != of.backup_adjudicator.value()
         || ag.adjudicator_statement != of.adjudicator_statement
         || ag.backup_adjudicator_statement != of.backup_adjudicator_statement
