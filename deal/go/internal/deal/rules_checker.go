@@ -1115,13 +1115,22 @@ type agentEffort struct {
 	RecommendedBought bool `json:"recommended_bought"`
 }
 
-// agentEffortOf reads the agent's moves up to the check capsuleID:
-// recommended_bought is whether the latest recommendation names the item that
+// agentEffortOf reads the agent's moves up to the check capsuleID, since the
+// purchase before it: a payment, or an earlier action of the check's own kind,
+// ends a purchase, while an order and then its payment are one. recommended_bought is whether the latest recommendation names the item that
 // check is about.
 func agentEffortOf(capsuleID string, events []sealedEvent) agentEffort {
 	var out agentEffort
-	recommended, item := "", ""
+	recommended, item, action := "", "", ""
 	for _, se := range events {
+		if sn := se.Event.Snapshot; se.CapsuleID == capsuleID && sn != nil {
+			action = sn.Action
+		}
+	}
+	for _, se := range events {
+		if purchaseAct(events, se.Event) && (se.Event.Act.Action == "pay" || se.Event.Act.Action == action) {
+			out, recommended = agentEffort{}, ""
+		}
 		if m := se.Event.AgentMove; m != nil {
 			switch m.Move {
 			case moveSearched:
@@ -1132,8 +1141,11 @@ func agentEffortOf(capsuleID string, events []sealedEvent) agentEffort {
 				recommended = m.Item
 			}
 		}
-		if sn := se.Event.Snapshot; se.CapsuleID == capsuleID && sn != nil && sn.Terms != nil {
-			item = sn.Terms.Item
+		if se.CapsuleID == capsuleID {
+			if sn := se.Event.Snapshot; sn != nil && sn.Terms != nil {
+				item = sn.Terms.Item
+			}
+			break
 		}
 	}
 	if item == "" {
