@@ -153,14 +153,15 @@ export function differingJudgmentCounts(
   const said = judged.filter(
     (claim) => otherJudgmentsOf(claim)?.judge !== null,
   );
-  // "the judgments differ" is said of judgments that differ from each other, not only from the result.
-  const unsaid = judged.filter((claim) => {
-    const found = otherJudgmentsOf(claim)!;
-    return (
-      found.judge === null &&
-      new Set(found.others.map((o) => o.verdict)).size > 1
-    );
-  });
+  const unnamed = judged.filter(
+    (claim) => otherJudgmentsOf(claim)?.judge === null,
+  );
+  // "the judgments differ" is said of judgments that differ from each other; where they all give one other
+  // result, the line says that instead.
+  const verdicts = (claim: ResultClaim): number =>
+    new Set(otherJudgmentsOf(claim)!.others.map((o) => o.verdict)).size;
+  const unsaid = unnamed.filter((claim) => verdicts(claim) > 1);
+  const against = unnamed.filter((claim) => verdicts(claim) === 1);
   const counted = (
     of: readonly ResultClaim[],
     one: string,
@@ -184,6 +185,11 @@ export function differingJudgmentCounts(
       unsaid,
       "1 result does not say which judgment it rests on, and the judgments differ.",
       "results do not say which judgment they rest on, and the judgments differ.",
+    ),
+    ...counted(
+      against,
+      "1 result does not say which judgment it rests on, and every judgment in these records gives another result.",
+      "results do not say which judgment they rest on, and every judgment in these records gives another result.",
     ),
     ...counted(
       computed,

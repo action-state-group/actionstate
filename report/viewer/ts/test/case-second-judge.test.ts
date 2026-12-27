@@ -219,7 +219,7 @@ describe("a second judgment sealed in a case", () => {
     ]);
   });
 
-  it("does not say judgments differ where they agree against the result", async () => {
+  it("says every judgment gives another result where they agree against it", async () => {
     const bundle = read("case-set.json") as Obj;
     const context = await buildVerifiedBundleContext(bundle);
     const root = await buildResultRoot(context);
@@ -240,7 +240,9 @@ describe("a second judgment sealed in a case", () => {
     );
     expect(found).toHaveLength(1);
     expect(otherJudgmentSentences(found[0]!).differing).toHaveLength(3);
-    expect(differingJudgmentCounts(found)).toEqual([]);
+    expect(differingJudgmentCounts(found).map((c) => c.line)).toEqual([
+      "1 result does not say which judgment it rests on, and every judgment in these records gives another result.",
+    ]);
   });
 
   it("says no day a calendar does not have", () => {
