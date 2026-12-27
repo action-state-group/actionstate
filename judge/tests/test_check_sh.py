@@ -6,6 +6,7 @@ Needs bash 4.4 or later first on PATH, as check.sh itself does (macOS: brew inst
 
     python3 -m unittest tests.test_check_sh
 """
+import json
 import os
 import pathlib
 import re
@@ -994,7 +995,18 @@ class PullRequestCoverage(unittest.TestCase):
         for job in ("ard-demo", "tau2-live", "macos-bash3"):
             # the whole condition, however it is folded: a job that names the event may leave pull requests out
             self.assertNotIn("event_name", str(jobs[job].get("if", "")), job)
-        self.assertIn("github.event_name == 'pull_request') && '[\"local\"]'", workflow)
+        # ard-demo's matrix: a pull request takes the first of its two lists, the local-witness jobs alone (one for each
+        # end-to-end file, actionstate#3772); the hosted witness is only in the other.
+        include = jobs["ard-demo"]["strategy"]["matrix"]["include"]
+        chosen = re.fullmatch(r"\$\{\{ fromJSON\(\((.+)\) && '(\[.+?\])' \|\| '(\[.+?\])'\) \}\}", include)
+        self.assertIsNotNone(chosen, include)
+        self.assertIn("github.event_name == 'pull_request'", chosen[1])
+        on_pr, otherwise = json.loads(chosen[2]), json.loads(chosen[3])
+        self.assertEqual({leg["witness"] for leg in on_pr}, {"local"})
+        self.assertEqual(sorted(leg["e2e"] for leg in on_pr),
+                         ["examples/ard/tests/test_e2e.py", "examples/ard/tests/test_e2e_b.py"])
+        self.assertEqual([leg for leg in otherwise if leg["witness"] == "local"], on_pr)
+        self.assertEqual([leg["witness"] for leg in otherwise if leg not in on_pr], ["hosted"])
         steps = {s.split("\n", 1)[0]: s for s in workflow.split("\n      - name: ")[1:]}
         for name in ("the demo's tests", "unit tests"):
             self.assertNotIn("github.event_name", steps[name].split("run:", 1)[0], name)
