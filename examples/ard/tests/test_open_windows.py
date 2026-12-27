@@ -6,6 +6,7 @@ No Goose and no osascript run: ``subprocess.run`` is recorded."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import shlex
 import subprocess
 import types
@@ -493,3 +494,26 @@ def test_the_default_rail_is_refused_for_a_history_seeded_on_a_msat_rail(calls, 
     (tmp_path / "home" / ow.cast.SEED_RAIL).write_text("fake")
     assert ow.main([]) == 2
     assert calls == [] and "made on the fake rail" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("set_", [True, False])
+def test_the_windows_are_told_the_demo_folder_set_up_installed_into(set_, tmp_path):
+    # actionstate#3549: without it a window reads the viewer under ~/ard-demo
+    environ = {"CAPSULE_ENGINE": "/e", "ARD_EVIDENCEBOOK": "/b", "CAPSULECTL_DEAL": "/d"}
+    if set_:
+        environ["ARD_DEMO_DIR"] = str(tmp_path / "demo")
+    line = f"ARD_DEMO_DIR={tmp_path / 'demo'}"
+    assert (line in json.dumps(ow.recipe("maya", "fake", environ=environ))) is set_
+
+
+def test_goose_is_started_with_the_demo_folder(calls, monkeypatch, tmp_path):
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "demo"))
+    monkeypatch.setattr(ow.Path, "exists", lambda self: True)
+    assert ow.main(["--goose-only"]) == 0
+    assert f"ARD_DEMO_DIR={tmp_path / 'demo'}" in calls[0]
+
+
+def test_a_relative_demo_folder_reaches_the_windows_as_a_full_path(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    environ = {"CAPSULE_ENGINE": "/e", "ARD_EVIDENCEBOOK": "/b", "CAPSULECTL_DEAL": "/d", "ARD_DEMO_DIR": "./demo"}
+    assert f"ARD_DEMO_DIR={tmp_path.resolve() / 'demo'}" in json.dumps(ow.recipe("maya", "fake", environ=environ))

@@ -342,12 +342,15 @@ _LISTED_OVERLAY = {"id": "ard-demo.listed-name",
 def history_page(view_input: dict, title: str, lag: str | None = None) -> str:
     """A self-contained page: capsule-viewer's History view drawn by its own script, and nothing above it. The body has no
     margin, as in capsule-viewer's own page template, so the view's paper reaches the window's edges (no white frame).
-    ``lag`` is a line put at the top of the drawn view itself, so it takes the view's font, colours, margins and column in
-    whichever layout the view draws (evidencebook-skills#1160)."""
+    ``lag`` is a line put in the drawn view itself, under its header row (actionstate#2905; at the view's top when it draws
+    none), so it takes the view's font, colours, margins and column in whichever layout the view draws
+    (evidencebook-skills#1160)."""
     overlay = "," + _script_json(_LISTED_OVERLAY) if view_input.get("holder", {}).get("listed_name") else ""
     note = ("var root=document.getElementById('history').firstElementChild,p=document.createElement('p');"
             f"p.id='ard-lag';p.className='cvh-wide';p.style.margin='0';p.textContent={_script_json(lag)};"
-            "(root||document.getElementById('history')).prepend(p);") if lag else ""
+            "var h=root&&root.querySelector('header'),top=root&&root.querySelector('.cvh-top');"
+            "if(!top&&h)top=h.parentElement===root?h:h.parentElement;"
+            "if(top)top.after(p);else(root||document.getElementById('history')).prepend(p);") if lag else ""
     # the line naming the page's code goes to the end of the drawn view, so it takes the view's column (#2786); it stays
     # where it is in the page when nothing is drawn
     foot = ("var r=document.getElementById('history').firstElementChild,c=document.getElementById('ard-code');"
@@ -950,6 +953,8 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
         said += [LAG_SAYS] * lagging + [AGAIN]
     elif lagging:
         said = [LAG_LINE]
+    if lagging and "input.incomplete" in viewer_script():  # a card short of a ruling does not read as complete (#2838)
+        view["incomplete"] = True
     # the sample line is no part of ``said``: it says nothing is missing from the card (actionstate#2539)
     sample = _backfill_line(p, doc) if not seller and p.name in BACKFILL else None
     note = " ".join(([sample] if sample else []) + said) or None
