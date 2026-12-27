@@ -291,4 +291,9 @@ func TestRoundThree(t *testing.T) {
 		f := factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{one, two, receipt("g1", "rec-1"), receipt("g2", second)})
 		assert.Equal(t, want, f.Held["return_details"], second)
 	}
+	// One receipt is not two returns'.
+	two = sealed(buyer, "two", &xdealv1.PerformBody{Act: "return_unused", Carrier: "Post", Tracking: "P2", Answers: "rec-g1"})
+	two.recordID = "rec-2"
+	f = factsOf(&xdealv1.AgreeBody{Role: buyer}, nil, []entry{one, two, receipt("g1", "rec-1")})
+	assert.NotEqual(t, Held, f.Held["return_details"])
 }

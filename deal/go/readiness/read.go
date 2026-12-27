@@ -967,18 +967,27 @@ func eachReceived(entries []entry) bool {
 			receipts[e.recordID] = b
 		}
 	}
+	// A record pairs with the one it names when that one names nothing, and
+	// each pairs once.
+	used := map[string]bool{}
 	for _, e := range entries {
 		b, ok := e.rec.Body.(*xdealv1.PerformBody)
 		if !ok || e.role != xdealv1.RoleBuyer || !strings.HasPrefix(b.Act, "return_") {
 			continue
 		}
-		paired := b.Answers != "" && receipts[b.Answers] != nil
-		for _, receipt := range receipts {
-			paired = paired || e.recordID != "" && receipt.Answers == e.recordID
+		paired := ""
+		if receipt := receipts[b.Answers]; b.Answers != "" && receipt != nil && receipt.Answers == "" && !used[b.Answers] {
+			paired = b.Answers
 		}
-		if !paired {
+		for id, receipt := range receipts {
+			if paired == "" && b.Answers == "" && e.recordID != "" && receipt.Answers == e.recordID && !used[id] {
+				paired = id
+			}
+		}
+		if paired == "" {
 			return false
 		}
+		used[paired] = true
 	}
 	return true
 }
