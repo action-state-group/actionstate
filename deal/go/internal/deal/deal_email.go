@@ -136,18 +136,19 @@ const dealScopeLine = "This receipt covers this one exchange. It is not a record
 // proposed and approved happened in the conversation on the agent's device,
 // so a seal there is the right record of it; what the agent did happened
 // elsewhere, so the seal is the agent's own report unless an independent
-// source (such as the merchant's own email) is attached. sources names the
-// independent sources a deal recorded for what the agent did.
+// source is attached. A party's own email is that party's word, not an
+// independent source. sources names the independent sources a deal recorded
+// for what the agent did.
 func dealDidLine(sources []string) string {
 	const conversation = "What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. "
 	if len(sources) == 0 {
-		return conversation + "What the agent did is the agent's own report: no independent source, such as the merchant's own email, is attached."
+		return conversation + "What the agent did is the agent's own report: no independent source is attached."
 	}
 	return conversation + "What the agent did is the agent's own report, with an independent source attached: " + strings.Join(sources, "; ") + "."
 }
 
 // dealDidSources lists the independent sources a deal recorded for what the
-// agent did: the merchant's own emails that are merchant-confirmed.
+// agent did. A signed email is never one (merchantDidSources).
 func dealDidSources(events []sealedEvent) []string { return merchantDidSources(events) }
 
 // dealDidLineOf reads the did line the report bundle carries, so the page and
@@ -464,7 +465,7 @@ func dealEmail(view dealEmailView, page, bundle []byte, at time.Time) (eml []byt
 	view.Scope = dealScopeLine
 	view.VerifyLine = dealEmailVerify
 	view.NotClaimed = dealEmailNotClaimed
-	view.EmailScope = emailScopeLine
+	view.EmailScope = emailScopeAnySender
 	view.MerchantNote = dealEmailMerchantNote
 	view.DeadlineNote = deadlineNotEnforced
 	view.CheckedNote = "This copy cannot check itself: mail apps do not run scripts. Open the attached receipt.html in a browser, where it checks every sealed step offline, or save bundle.json and run:"

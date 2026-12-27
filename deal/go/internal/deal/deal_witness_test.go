@@ -125,9 +125,9 @@ func TestDealAuditHostApprovalsNeverCarryPersonalDetails(t *testing.T) {
 }
 
 func TestDealDidLineNamesAnIndependentSourceOnlyWhenOneIsAttached(t *testing.T) {
-	assert.Contains(t, dealDidLine(nil), "What the agent did is the agent's own report: no independent source, such as the merchant's own email, is attached.")
-	with := dealDidLine([]string{"the merchant's own email"})
-	assert.Contains(t, with, "with an independent source attached: the merchant's own email.")
+	assert.Contains(t, dealDidLine(nil), "What the agent did is the agent's own report: no independent source is attached.")
+	with := dealDidLine([]string{"a carrier's tracking record"})
+	assert.Contains(t, with, "with an independent source attached: a carrier's tracking record.")
 	assert.NotContains(t, with, "no independent source")
 	assert.Equal(t, dealDidLine(nil), dealDidLineOf(map[string]interface{}{}))
 	b := map[string]interface{}{"extensions": map[string]interface{}{"x-deal-v0": map[string]interface{}{"did_line": with}}}

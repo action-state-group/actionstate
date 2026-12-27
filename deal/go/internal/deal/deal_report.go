@@ -511,7 +511,7 @@ func (s *dealSession) dealReportExtension(events []sealedEvent, report dealRepor
 		return nil, err
 	}
 	ext["merchant"] = merchant
-	ext["email_scope"] = emailScopeLine
+	ext["email_scope"] = emailScopeAnySender
 	if notes := dealReleaseNotes(); notes != "" {
 		ext["release_notes"] = notes
 	}

@@ -283,7 +283,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 	for _, body := range []string{mail["text"].(string), mail["html"].(string)} {
 		body = strings.ReplaceAll(body, "&#39;", "'")
 		for _, want := range []string{
-			dealScopeLine, emailScopeLine, "The merchant's own email",
+			dealScopeLine, emailScopeAnySender, "The merchant's own email",
 			"DKIM signature: " + row["merchant_says"].(string), "Our seal: " + ourSealWords,
 			"You approved (the amount checked against what you already allowed)", "$48.00",
 			"The merchant's email says (read from the email)", "$64.00", "2026-10-10",
@@ -321,7 +321,7 @@ func TestDealMerchantEmailSealVerifyAndMismatch(t *testing.T) {
 	deal := dealReportOf(b)
 	assert.Contains(t, string(html), dealScopeLine, "the receipt states its scope on its face")
 	assert.Contains(t, deal["did_line"], "no independent source")
-	assert.Equal(t, emailScopeLine, deal["email_scope"])
+	assert.Equal(t, emailScopeAnySender, deal["email_scope"])
 	ext, err := json.Marshal(b["extensions"])
 	require.NoError(t, err)
 	for _, never := range []string{"all activity", "complete history", "complete record"} {

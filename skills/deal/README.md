@@ -106,14 +106,14 @@ without `--json` prints lines). `--help` on each gives every flag.
 | `deal note --kind act --input FILE` | Seals what the agent did and whether a passing check or approval covered it. |
 | `deal close --input FILE` | Compares what was delivered with what was agreed: `completed`, `mismatch` or `open`. Cuts a checkpoint. A sale's buyer thread closes as any deal does, and its sale is left as it was. |
 | `deal note --kind intent --input FILE` | Seals a change to what the user asked. It may lower the limit or drop actions; a higher limit or a new action is only a proposal until the user confirms it. |
-| `deal note --kind evidence --email FILE [--key-record FILE]` | Seals a merchant's own email (raw RFC 822, headers intact) with the DKIM key records read from DNS at that moment, checks the signature, and cuts a checkpoint. See [The merchant's own email](#the-merchants-own-email). |
-| `deal note --kind evidence --input FILE` with `obligation` | Seals a cancel-by date (a trial that becomes paid, a renewal, the end of free cancellation, a payment on a date) with its source: the merchant's email (with `--email`) or a page snapshot. Cuts a checkpoint. |
+| `deal note --kind evidence --email FILE [--key-record FILE]` | Seals an email about the deal (raw RFC 822, headers intact) with the DKIM key records read from DNS at that moment, checks the signature, and cuts a checkpoint. See [Emails on a deal](#emails-on-a-deal). |
+| `deal note --kind evidence --input FILE` with `obligation` | Seals a cancel-by date (a trial that becomes paid, a renewal, the end of free cancellation, a payment on a date) with its source: an email (with `--email`) or a page snapshot. Cuts a checkpoint. |
 | `deal deadlines [--deal ID] [--ics FILE] [--remind-days N] [--all]` | Lists open cancel-by dates (on an open deal, or CARRIED AT CLOSE on a closed one) and open deals against their expected close date, for one deal or every deal in the profile, as JSON; `--all` adds resolved, cancel-sealed and passed dates; `--ics` also writes the open ones as a calendar file with reminders for the host's scheduler. Records, never enforces. |
 | `deal close --carry-open-obligations` | Closes a deal whose cancel-by date is still open: the close seals the open dates, and they stay open after it. |
 | `deal note --kind evidence --object FILE --object-type TYPE [--octets as-transmitted\|jcs] [--headers FILE]` | On a buyer's deal kept on a book: seals an object the user holds (one the other side sent) by its SHA-256 only, in the settlement-records wrapped-object shape, with the carrier headers it arrived with as a salted commitment. The octets and headers stay on this device. `--object-digest HEX` seals a digest the user was given, without the object. See [A held object](#a-held-object). |
 | `deal verify-object [--step N] [--object FILE] [--headers FILE] [--out DIR]` | Checks a held object, and its headers, against what its step sealed; `--object` and `--headers` check other copies. `--out` writes the held bytes back out exactly. Without `--deal`, `--object FILE --digest HEX [--octets jcs]` checks an object against the digest in a record you were given. Exit 1 when it does not match. |
-| `deal verify-email [--step N] [--email FILE]` | Re-checks a sealed merchant email offline, against the key records sealed with it. `--email` checks another copy, which must match the sealed bytes. Exit 1 when it does not verify. |
-| `deal verifier-statement --deal ID [--step N] --out FILE` | Re-checks a sealed merchant email's DKIM signature, over the full sealed message and against the key records sealed with it, and only when it passes writes a statement signed by the profile's own key: the signing domain, the message date when the signature covers it, the digest the deal record already seals, the key records' digest and when it was checked. No email, header value or selector is in it. Refused when the check fails, when there is no signature, and when the key record was supplied by hand. The statement is checked by the holder's own tool, so it is no more independent than the holder's own seal; what it adds is a smaller disclosure. |
+| `deal verify-email [--step N] [--email FILE]` | Re-checks a sealed email offline, against the key records sealed with it. `--email` checks another copy, which must match the sealed bytes. Exit 1 when it does not verify. |
+| `deal verifier-statement --deal ID [--step N] --out FILE` | Re-checks a sealed email's DKIM signature, over the full sealed message and against the key records sealed with it, and only when it passes writes a statement signed by the profile's own key: the signing domain, the message date when the signature covers it, the digest the deal record already seals, the key records' digest and when it was checked. No email, header value or selector is in it. Refused when the check fails, when there is no signature, and when the key record was supplied by hand. The statement is checked by the holder's own tool, so it is no more independent than the holder's own seal; what it adds is a smaller disclosure. |
 | `deal verify-statement FILE [--key HEX]` | Checks a verifier statement's signature offline and prints what it states as V's statement. It cannot re-check DKIM (the statement carries no email) and says so. The statement names its own key: only `--key` (the holder's public key) checks that it is the holder's, and without it the result says the key is not matched to any holder. Exit 1 when it does not verify. |
 | `deal checkpoint status --deal ID` | Read-only: the deal log's latest checkpoint (`id`, the SHA-256 of its signed statement; `at`; the `mmr_size`, `entries` and `root` of the log head it covers), the log's `log_entries`, and the checkpoint's witness state as stored (`not_configured`, `scheduled`, `pending`, `witnessed` or `unverified`). It never seals, cuts a checkpoint or contacts the witness, and works on a `read_only` profile. A deal with no checkpoint yet has `checkpoint` and `witness` `null`. |
 | `deal disclosures --deal ID [--record DIGEST]` | Read-only, for your own reading only. Lists what you shared of the deal, of either version: the sealed disclosure record of each shared copy, each with its `disclosure_record` digest, its `sequence` on the deal's disclosure log and the `log_id`; and each History holding the deal that you wrote for someone else (`written_for`, and `payments`: whether it carries the payment amount and reference; for a History written by an earlier version, `payments` says that this cannot be told). The History card, agreement and settlement files are not listed. `--record` picks one record by the digest a share printed. Seals and writes nothing. The output is never a share: do not put it in a file you send. |
@@ -610,8 +610,9 @@ contacts the witness.
 The page and the email both say, on their face, "This receipt covers this
 one exchange. It is not a record of everything the agent did." They also say
 that what was asked, proposed and approved is sealed where it happened, while
-what the agent did is the agent's own report until an independent source is
-attached.
+what the agent did is the agent's own report unless an independent
+source is attached; today the report
+attaches none for what the agent did.
 
 The page also has a **What this does not claim** block: it is
 tamper-evident, not non-repudiation; it records what the agent reported; it
@@ -723,7 +724,7 @@ the receipt modules or a stylesheet, so a refreshed verifier whose strings hold 
 amount does not refuse the copy. A page whose bundle it cannot find is read
 whole.
 
-**A merchant's own email** (sealed with `deal note --kind evidence --email`)
+**An email on the deal** (sealed with `deal note --kind evidence --email`)
 is private material too. Its order number, the names and addresses in its
 headers, its text and its items are all withheld. Each shared copy shows the
 signature's verdict in fixed words, without the signing domain (that is the
@@ -764,10 +765,10 @@ each record's nonces and times):
 |---|---|
 | 4 steps (open, then a passing check: snapshot, check, approval) | about 14,570 B |
 | 5 steps (the same, then the act) | about 17,870 B |
-| Merchant deal, 5 steps (open, a passing check, the merchant's own email) | about 19,460 B |
+| Merchant deal, 5 steps (open, a passing check, an email) | about 19,460 B |
 | Merchant deal, 6 steps (the same with the act before the email) | about 22,420 B |
 
-A shared copy carries the merchant's email only as its digests
+A shared copy carries an email only as its digests
 (`message_digest`, `key_records_digest`) and the verification result (DKIM,
 DMARC, whether the signer is the deal's counterparty) with the amounts and
 dates read from it: never a header, the body or a name. The raw `.eml` stays
@@ -876,39 +877,45 @@ payload, digest and Capsule; this plugin decides what each step says.
   checks them. The Go code that builds the records is
   `internal/deal/deal_profile.go`.
 
-## The merchant's own email
+## Emails on a deal
 
 What the user asked, what was proposed and what the user approved are rightly
-recorded by the user's own agent: nobody else saw them. What was *done* is
-different, and needs a source outside the agent. A merchant's
-confirmation email is different: the sending mail server signs it with a
-DKIM key published in the signing domain's DNS (the merchant's, or its mail
-provider's), and that signature survives being passed along by an agent
-nobody has to trust.
+recorded by the user's own agent: nobody else saw them.
 
-So a sealed merchant email carries two statements, and the report never
+What was *done* needs more than the agent's word. An email adds someone else's
+word: the sending mail server signs it with a DKIM key published in the signing
+domain's DNS, and that signature survives being passed along by an agent nobody
+has to trust. The signature shows which domain signed the email, not that what
+the email says is true. When the shop's own domain signed it, it is the shop's
+word, and the shop is a party to the deal. So no email is an independent source
+for what the agent did.
+
+So a sealed email carries two statements, and the report never
 merges them:
 
 | | Who stands behind it | What it shows |
 |---|---|---|
-| **The DKIM signature** | The signing domain: the merchant's, or its mail provider's | That domain signed this email, and it has not changed since. Independent of the agent and of this device. |
+| **The DKIM signature** | The signing domain: the shop's, a mail provider's, or another's | That domain signed this email, and the signed parts have not changed since. It does not rest on the agent or on this device. |
 | **Our seal** | This device's signing key | This device held these exact bytes no later than this time. Our own record. |
 
-Only a passing signature that is DMARC-aligned with the sender's domain (the
-same organizational domain, or the exact domain when the domain sets
-`adkim=s`), verified by our own offline check, reads as **merchant-confirmed**.
-Everything else is still sealed, never refused (a failing message is still
-evidence of what the user received), and reads **not confirmed**, with the
-reason and the domain's published policy, for example "not confirmed: fails
-DMARC alignment (domain policy p=reject)". A signature from a mailing service
-on another domain shows who relayed the email, not that the merchant sent
-it. The sender's DMARC record (`_dmarc.<domain>`, then its organizational
+A passing signature is checked against the sender's domain (DMARC
+alignment: the same organizational domain, or the exact domain when the
+domain sets `adkim=s`) by our own offline check, and against the domain the
+deal names for the shop. Only when it passes both, under the same registered
+domain as the shop's, is it the shop's email. Another domain's signature
+reads "{domain} signed this email. This deal names {shopdomain} for the shop,
+so this does not show that the shop sent it." Everything else is still
+sealed, never refused (a failing message is still evidence of what the user
+received), and reads **not confirmed**, with the reason and the domain's
+published policy, for example "not confirmed: fails DMARC alignment (domain
+policy p=reject)". A signature from a mailing service on another domain shows
+who relayed the email, not that the shop sent it. The sender's DMARC record (`_dmarc.<domain>`, then its organizational
 domain's) is read from DNS at seal time and sealed with the keys, so the
 policy shown later comes from the sealed record. SPF is not evaluated: it
 depends on the connecting server, which a received message cannot prove.
 
 **Keys rotate and are revoked.** A signature that checks out today can be
-uncheckable next month, once the merchant has replaced its key. `deal note
+uncheckable next month, once the shop has replaced its key. `deal note
 --email` therefore reads the key record (`selector._domainkey.domain`) from
 DNS when the email is sealed, seals it alongside the message, and cuts a
 checkpoint at once. When a witness is configured, that checkpoint reaches it
@@ -974,7 +981,7 @@ implements no cryptography of its own here.
 
 **What is sealed where.** The raw message stays in the local store. The
 sealed record carries the message's SHA-256, the key records' SHA-256, where
-the key came from, the DKIM result, whether the merchant's own domain signed
+the key came from, the DKIM result, whether the shop's own domain signed
 it, and the amounts and dates read from the email (`parsed.method:
 heuristic`). The order number is committed, not written; the tracking
 number is not in the record at all. Addresses, names and the message text
@@ -990,12 +997,12 @@ surname they work like a password. A tracking number, found under the word
 counterparty's copy): it says where a parcel is, not who may collect it.
 
 **Scope, and what counts as independent.** Each email result says it covers
-one email from the merchant about this deal, not everything the merchant
-sent or charged. Only a merchant-confirmed email counts as an independent
-source for what the agent did: the receipt's line on what the agent did
-names it, and a sealed email that is not confirmed is not named.
+one email about this deal, not everything the shop
+sent or charged. No email counts as an independent
+source for what the agent did, the shop's included: the shop is a party to
+the deal.
 
-**The mismatch.** The report sets each sealed merchant email beside what the
+**The mismatch.** The report sets each sealed shop email beside what the
 user approved (the amount at the check that went ahead, else the user's
 limit, else the agreed price) and what the agent reported paying. It flags:
 
@@ -1128,12 +1135,12 @@ produces. The report's "Your cancellation" section says exactly:
 
 - **what is shown:** a cancel recorded at a time (this device's clock, fixed by
   the next witnessed checkpoint when a witness is configured); whether that
-  time is on or before the cancel-by date; and, when the merchant's own
-  cancellation email is merchant-confirmed, that the merchant says the
+  time is on or before the cancel-by date; and, when a cancellation email
+  signed by the shop's own domain is sealed, that the shop's email says the
   cancellation went through, and when;
-- **what is not:** that no later charge will come (only the merchant's records,
-  or the user's statement, can show that); that the merchant acted beyond what
-  its email says; and, with no confirmed email, that the merchant received the
+- **what is not:** that no later charge will come (only the shop's records,
+  or the user's statement, can show that); that the shop acted beyond what
+  its email says; and, with no such email, that the shop received the
   cancel at all.
 
 An email that does not check out is named as such, with its DMARC policy, and

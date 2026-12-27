@@ -1093,8 +1093,6 @@ const ourSealWords = "our seal shows this device held these exact bytes no later
 
 // An email result states its own scope on its face, as a receipt does
 // (dealScopeLine).
-const emailScopeLine = "This covers one email from the merchant about this exchange. It is not a record of everything the merchant sent or charged."
-
 // emailScopeAnySender is the scope line where no one sender can be named.
 const emailScopeAnySender = "This covers one email about this exchange. It is not a record of everything sent or charged."
 
