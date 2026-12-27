@@ -11,12 +11,9 @@ Each case is one field of a real checkpoint statement changed by one rule
 (its type, range, null, absence, encoding), signed again under the log key,
 so the signature never decides it.
 
-The spec decides (draft-mih-scitt-checkpointed-local-log-04 and the RFCs it
-cites); where it is silent, Go's reader does. So the Python reader must
-agree with Go on every case, except the ones GO_DEPARTS lists, where Go
-departs from the spec: there Python must give the spec's verdict and Go the
-other one (a pinned gap: the comparison fails the day Go is fixed, and the
-mark must then go).
+The Python reader must agree with Go on every case, and the cases
+BOTH_REFUSE, BOTH_REFUSE_STARTS and BOTH_ACCEPT list must get that verdict:
+two readers that agree on the wrong one fail too.
 """
 from __future__ import annotations
 
@@ -32,34 +29,44 @@ from evidencebook._cll import read_checkpoint
 
 LOG_KEY = eb.Ed25519Signer(hashlib.sha256(b"checkpoint parity: log key").digest())
 
-GO_ISSUE = "https://github.com/action-state-group/checkpointed-local-log/issues/99"
-_MUST_IGNORE = "-04 The Checkpoint: other claims MAY be present; verifiers MUST ignore claims they do not understand"
-_ENCODING = "RFC 8949 §3, §4: valid CBOR; RFC 9052 §9 requires deterministic encoding of the Sig_structure only"
-#: (case name, without its first-/second- prefix when the departure holds for
-#: both checkpoints, the spec's verdict, the basis).
-GO_DEPARTS: list[tuple[str, str, str]] = [
-    ("claims-indefinite", "accept", _ENCODING),
-    ("claims-noncanonical-order", "accept", _ENCODING),
-    ("protected-indefinite", "accept", _ENCODING),
-    ("outer-payload-long-length", "accept", _ENCODING),
-    ("outer-unprotected-noncanonical-empty", "accept", _ENCODING),
-    ("claims-issued-at-lowercase", "accept", "RFC 3339 §5.6 NOTE: t and z may be lower case"),
-    ("claims-issued-at-leap-second-1990", "accept", "RFC 3339 §5.7, §5.8: 23:59:60 UTC on a leap-second day"),
-    ("claims-issued-at-leap-second-1990-offset", "accept", "RFC 3339 §5.8: the same leap second at -08:00"),
-    ("claims-issued-at-leap-second-2016", "accept", "RFC 3339 §5.7: 23:59:60 UTC on a leap-second day"),
-    ("claims-extra-nonscalar-keys", "accept", _MUST_IGNORE + "; RFC 8949 §3.1: any data item is a map key"),
-    ("claims-extra-depth-32", "accept", _MUST_IGNORE + "; 32 levels, Go's decoder limit (the spec sets none)"),
-    ("claims-extra-one-and-true", "accept", _MUST_IGNORE + "; RFC 8949 §5.6.1: 1 and true are different keys"),
-]
+#: Cases both readers must refuse, named without the first-/second- prefix, with
+#: the reason. Sections are draft-mih-scitt-checkpointed-local-log-06's.
+_DETERMINISTIC = "§4: the claims are deterministically encoded"
+_KEYS = "§4: every map has only integer or text-string keys"
+_PROOF = "§4.4: the consistency proof is present exactly when the log grew from a size above 0, and verifies"
+_ENVELOPE = "both readers require deterministic encoding of the envelope too; the draft does not say so yet"
+_ISSUED_AT = "both readers take issued_at only with upper-case T and Z and no leap second; the draft does not say so yet"
+BOTH_REFUSE: dict[str, str] = {
+    "claims-indefinite": _DETERMINISTIC,
+    "claims-noncanonical-order": _DETERMINISTIC,
+    "claims-prev-size-equal-with-proof": _PROOF,
+    "claims-prev-commitment-of-commitment": _PROOF,
+    "claims-extra-nonscalar-keys": _KEYS,
+    "claims-extra-one-and-true": _KEYS,
+    "claims-extra-depth-32": "§4: 16 levels must be read, more may be refused; both readers refuse 32",
+    "protected-indefinite": _ENVELOPE,
+    "outer-payload-long-length": _ENVELOPE,
+    "outer-unprotected-noncanonical-empty": _ENVELOPE,
+    "claims-issued-at-lowercase": _ISSUED_AT,
+    "claims-issued-at-leap-second-1990": _ISSUED_AT,
+    "claims-issued-at-leap-second-1990-offset": _ISSUED_AT,
+    "claims-issued-at-leap-second-2016": _ISSUED_AT,
+}
+#: Every case whose name, without the first-/second- prefix, starts so: a proof changed, missing or not due.
+BOTH_REFUSE_STARTS: dict[str, str] = {"claims-consistency_proof-": _PROOF, "claims-proof-": _PROOF}
+#: Cases both readers must accept.
+BOTH_ACCEPT: dict[str, str] = {
+    "claims-prev-size-equal": "§4.4: a checkpoint of an unchanged log carries no consistency proof",
+}
 
 
-def departure(name: str) -> tuple[str, str] | None:
-    """The spec's verdict and basis where Go departs from it, for this case."""
+def required(name: str) -> tuple[str, str] | None:
+    """The verdict both readers must give this case and why, or None where they only have to agree."""
     bare = name.split("-", 1)[1]
-    for case, verdict, basis in GO_DEPARTS:
-        if case in (name, bare):
-            return verdict, basis
-    return None
+    if bare in BOTH_ACCEPT:
+        return "accept", BOTH_ACCEPT[bare]
+    why = BOTH_REFUSE.get(bare) or next((w for start, w in BOTH_REFUSE_STARTS.items() if bare.startswith(start)), None)
+    return ("refuse", why) if why else None
 
 
 def _head(major: int, n: int) -> bytes:
@@ -318,23 +325,22 @@ def main() -> int:
     if sys.argv[1:2] == ["compare"] and len(sys.argv) == 4:
         rows = json.load(open(sys.argv[2], encoding="utf-8"))
         go = json.load(open(sys.argv[3], encoding="utf-8"))
-        wrong, pinned = 0, 0
+        bare = [row["name"].split("-", 1)[1] for row in rows]
+        unknown = [case for case in (*BOTH_REFUSE, *BOTH_ACCEPT) if case not in bare]
+        unknown += [start for start in BOTH_REFUSE_STARTS if not any(name.startswith(start) for name in bare)]
+        if unknown:
+            raise SystemExit(f"the harness does not make these listed cases: {unknown}")
+        wrong = 0
         for row in rows:
             py, g = row["python"], go[row["name"]]
             py_v, go_v = ("accept" if v == "accept" else "refuse" for v in (py, g))
-            departs = departure(row["name"])
-            if departs is None:
-                ok, mark = py_v == go_v and not py.startswith("UNEXPECTED"), ""
-            else:
-                spec = departs[0]
-                ok = py_v == spec and go_v != spec
-                pinned += ok
-                mark = f"  [spec-required, Go to fix: {GO_ISSUE}; {departs[1]}]"
+            want = required(row["name"])
+            ok = py_v == go_v and not py.startswith("UNEXPECTED") and (want is None or py_v == want[0])
             wrong += not ok
-            print(f"{'ok  ' if ok else 'FAIL'} {row['name']}: go={go_v} python={py_v}{mark}"
+            print(f"{'ok  ' if ok else 'FAIL'} {row['name']}: go={go_v} python={py_v}"
+                  + (f"  [both must {want[0]}; {want[1]}]" if want else "")
                   + ("" if ok else f"\n     go: {g}\n     py: {py}"))
-        print(f"\n{len(rows)} cases: {len(rows) - wrong} as required ({pinned} where Go departs from the spec, "
-              f"pinned), {wrong} not")
+        print(f"\n{len(rows)} cases: {len(rows) - wrong} as required, {wrong} not")
         return 1 if wrong else 0
     raise SystemExit("usage: checkpoint_parity.py cases OUT | compare CASES GO_VERDICTS")
 
