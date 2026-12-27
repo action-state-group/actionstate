@@ -181,3 +181,17 @@ func TestAReadThatCannotBeSealedIsSaidAndTheOrderGoesOn(t *testing.T) {
 	require.NoError(t, err, out)
 	assert.Contains(t, out, "may not be in your journal")
 }
+
+// An agreement the price limit refuses is not made, so the shop is not asked
+// for its key file (actionstate#3499).
+func TestARefusedAgreementReadsNoKeyFile(t *testing.T) {
+	approvedRetail(t)
+	asked := shopWebsite(t, func(http.ResponseWriter, *http.Request) {})
+	dealID := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"at most 30","max_total_minor":3000}`))
+	out, err := agreeOffer(t, dealID)
+	require.Error(t, err, out)
+	assert.Contains(t, out+err.Error(), "30")
+	assert.Empty(t, *asked)
+}
