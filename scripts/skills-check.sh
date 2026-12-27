@@ -569,6 +569,10 @@ gobuild() {
   printf '%s\n' "$out"
 }
 
+# take_lock FILE: makes FILE, or fails when it is there, in one step (noclobber opens it with O_EXCL). Not mkdir: on
+# ubuntu-26.04 two concurrent mkdirs of one folder can both succeed (uutils coreutils 0.10.0, evidencebook#3734).
+take_lock() { (set -C; : >"$1") 2>/dev/null; }
+
 # ce_main: capsule-evidence's capsulectl module at its main, resolved the way scripts/build-core-main.sh does (this
 # repository's capsulectl module pins a release; asg-rules standing rule 3, evidencebook#2072): in a copy of capsulectl's module
 # files, never in the checkout. Prints "<full commit> <modfile>" and, to stderr, the commit. One run resolves it once
@@ -576,12 +580,12 @@ gobuild() {
 ce_main() {
   local ce=github.com/action-state-group/capsule-evidence/capsulectl dir="$tmp/ce-main" version json commit head waited=0 work
   mkdir -p "$dir"
-  until mkdir "$dir/lock" 2>/dev/null; do
+  until take_lock "$dir/lock"; do
     sleep 0.1
     ((++waited < 3000)) || { echo "check.sh: waited 300 s for another job to resolve capsule-evidence's main" >&2; return 1; }
   done
   # shellcheck disable=SC2064  # the folder is the one just taken
-  trap "rmdir '$dir/lock' 2>/dev/null" EXIT
+  trap "rm -f '$dir/lock'" EXIT
   if [[ ! -f "$dir/commit" ]]; then
     # Resolved in a folder of this call's own and published by renames, the commit last: whatever the lock does, no job reads
     # (or copies over) a half-written $dir/cli.mod (evidencebook#2613: `cp: cannot create regular file .../cli.mod: File exists`).
@@ -832,13 +836,13 @@ main_sha() {
   # while every other job asking for it waits on the folder lock, then reads it.
   mkdir -p "$tmp/main-sha"
   local waited=0
-  until mkdir "$tmp/main-sha/$1.lock" 2>/dev/null; do
+  until take_lock "$tmp/main-sha/$1.lock"; do
     sleep 0.1
     ((++waited < 1200)) || { echo "check.sh: waited 120 s for another job to resolve $1's main" >&2; return 1; }
   done
   # released however this call ends (it runs in a command substitution, so the trap is its own)
   # shellcheck disable=SC2064  # the folder is the one just taken
-  trap "rmdir '$tmp/main-sha/$1.lock' 2>/dev/null" EXIT
+  trap "rm -f '$tmp/main-sha/$1.lock'" EXIT
   if [[ ! -f "$tmp/main-sha/$1" ]]; then
     # `|| sha=`: a failed ls-remote reaches the message below instead of ending the job at once (errexit, pipefail).
     sha=$(git -c http.lowSpeedLimit=1 -c http.lowSpeedTime=30 ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1) || sha=

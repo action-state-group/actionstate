@@ -772,7 +772,7 @@ job_hosted_unit() { ctl_build >/dev/null; }
         go.write_text("""#!/bin/sh
 echo "$*" >>"$OUT/go.log"
 case "$1" in
-  get) exit "${GO_GET_RC:-0}" ;;
+  get) sleep "${GO_GET_SLEEP:-0}"; exit "${GO_GET_RC:-0}" ;;
   list) echo v0.0.0-20261217-abcdef123456 ;;
   mod) echo "{\\"Origin\\":{\\"Hash\\":\\"$CE_HASH\\"}}" ;;
 esac
@@ -807,6 +807,16 @@ exec "{shutil.which("git")}" "$@"
             self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}}-main GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
         # the copy is what go edits: the checkout's go.mod is never named
         self.assertNotIn(str(self.dir / "root" / "plugin" / "go" / "go.mod"), (self.dir / "go.log").read_text())
+
+    def test_it_resolves_once_where_two_mkdirs_of_one_folder_can_both_succeed(self):
+        # ubuntu-26.04's uutils mkdir (evidencebook#3734): a mkdir that always takes an existing folder, and a resolution
+        # slow enough that the second job asks while the first still resolves
+        mkdir = self.dir / "tools" / "mkdir"
+        mkdir.write_text(f'#!/bin/sh\nexec "{shutil.which("mkdir")}" -p "$@"\n')
+        mkdir.chmod(0o755)
+        run = self.run_check(GO_GET_SLEEP="1")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(len(re.findall(r"(?m)^get -modfile=", (self.dir / "go.log").read_text())), 1)
 
     def test_a_module_file_left_behind_is_replaced_not_copied_over(self):
         run = self.run_check(STALE_MODFILE="1")
