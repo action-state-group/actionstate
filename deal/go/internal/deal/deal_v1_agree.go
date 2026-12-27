@@ -87,15 +87,8 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 						return err
 					}
 				}
-				// A deal under a retail rules pack was asked at admission.
-				retail, err := s.retailDeal(ctx, offerDigest)
-				if err != nil {
+				if err := s.agreementWithinLimits(ctx, offerDigest); err != nil {
 					return err
-				}
-				if !retail {
-					if err := s.agreementWithinLimits(ctx, offerDigest); err != nil {
-						return err
-					}
 				}
 				ag, err := s.store.Agree(ctx, cad, offerDigest, dealapi.AgreeOptions{Admit: admit, Intent: intent})
 				if err != nil {

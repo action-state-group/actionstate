@@ -78,6 +78,27 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	if role == xdealv1.RoleSeller {
 		limit = limits.MinTotalMinor
 	}
+	// The retail rules admitted the deal against the buyer's limit as it was
+	// then, and the pay check reads that one again: a yes since does not raise
+	// it, or the deal would be agreed and never paid.
+	admitted, err := s.retailAdmissionUnderWay(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	for i, se := range events {
+		// The admission that admitted: a refused attempt before it set no limit.
+		if role == xdealv1.RoleSeller || admitted == nil || se.Event.Admission == nil || se.Event.Admission.AdmitDigest == "" {
+			continue
+		}
+		then, err := foldDeal(events[:i+1])
+		if err != nil {
+			return err
+		}
+		if m := then.limits().MaxTotalMinor; m != nil && (limit == nil || *m < *limit) {
+			limit = m
+		}
+		break
+	}
 	if limit == nil {
 		return nil
 	}
@@ -90,6 +111,9 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	limitCur, priceCur = cli.FirstNonEmpty(limitCur, priceCur), cli.FirstNonEmpty(priceCur, limitCur)
 	ask := ". Ask the person. Only if they say yes, note their new limit with " + note + " and confirm it with `deal note --deal " + dealID +
 		" --kind approval --check ID --choice confirm_limits --said WORDS`, ID being that note's capsule_id; then agree again"
+	if admitted != nil && role != xdealv1.RoleSeller {
+		ask = ". Ask the person. The retail rules admitted this deal against their limit as it was then, so a new limit does not change it: ask for an offer within the limit, on a new deal"
+	}
 	switch {
 	case mixed:
 		return cli.Hint(cli.ErrRefused, fmt.Sprintf("not agreed: the offer states amounts in two currencies, so it cannot be held to %s, %s. Ask the person, and ask for an offer in one currency", bound, formatMoney(*limit, limitCur)))
@@ -141,14 +165,4 @@ func agreedTotal(prop *xdealv1.ProposeBody, role string) (held *int64, currency 
 		held = dep
 	}
 	return held, currency, mixed
-}
-
-// retailDeal says the offer's deal was admitted under a retail rules pack.
-func (s *dealSession) retailDeal(ctx context.Context, offerDigest string) (bool, error) {
-	offer, err := s.offerByDigest(ctx, offerDigest)
-	if err != nil || offer == nil {
-		return false, err
-	}
-	ev, err := s.retailAdmissionUnderWay(ctx, offer.Record.Block.DealID)
-	return ev != nil, err
 }

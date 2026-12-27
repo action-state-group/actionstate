@@ -123,3 +123,20 @@ func TestABuyerAgreesToAnOfferThatStatesTheHandover(t *testing.T) {
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
 }
+
+// Under the retail rules the limit read at admission stands: a yes to a higher
+// one afterwards would agree a deal whose payment the pay check holds.
+func TestAgreeKeepsTheLimitTheRetailRulesAdmittedAgainst(t *testing.T) {
+	approvedRetail(t)
+	offer := strings.Replace(retailOffer(4000), `"amount_minor": 4000`, `"amount_minor": 6000`, 1)
+	require.Contains(t, offer, `"amount_minor": 6000`)
+	res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))
+	dealID := res["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"a lamp, at most 50","max_total_minor":5000}`), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))
+	agree := []string{"agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json")}
+	assert.Contains(t, v1Err(t, agree...), "a new limit does not change it")
+	asked := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"up to 60","max_total_minor":6000}`))
+	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
+	assert.Contains(t, v1Err(t, agree...), "over the most you will pay, $50.00")
+}
