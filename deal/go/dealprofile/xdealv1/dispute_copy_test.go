@@ -6,11 +6,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"strings"
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
@@ -109,6 +111,7 @@ type disputeCase struct {
 	report  Report
 	book    ReportBook
 	include []string
+	before  func(map[string]any)
 	yes     map[string]any
 	exts    map[string]json.RawMessage
 }
@@ -179,9 +182,13 @@ func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]an
 	doc, err := decodeJSON(b.JSON)
 	require.NoError(t, err)
 	top := doc.(map[string]any)
+	namedOnly(top)
 
 	// The yes names the copy without it; it is sealed in the journal and
 	// added with its proof.
+	if c.before != nil {
+		c.before(top)
+	}
 	proposed, err := canonical.JCS(top)
 	require.NoError(t, err)
 	sum := sha256.Sum256(proposed)
@@ -197,6 +204,22 @@ func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]an
 	out, err := json.Marshal(top)
 	require.NoError(t, err)
 	return out
+}
+
+// namedOnly makes the bundle a selection: it drops the Capsules of records the
+// bundle does not disclose (the closure of the agreement brings in the records
+// that cite it, whose Capsules state amounts and references) and the interval
+// certificate, which needs every Capsule of the log.
+func namedOnly(top map[string]any) {
+	disclosed, _ := top["disclosures"].(map[string]any)
+	var records []any
+	for _, one := range top["records"].([]any) {
+		if _, ok := disclosed[one.(map[string]any)["capsule_id"].(string)]; ok {
+			records = append(records, one)
+		}
+	}
+	top["records"] = records
+	delete(top, "completeness_certificate")
 }
 
 // journalLine seals record in the party's journal and gives it with its
@@ -274,6 +297,15 @@ func TestDisputeCopyIsReadByItsReader(t *testing.T) {
 	got, err := VerifyDisputeCopy(file, disputeDefinition(t))
 	require.NoError(t, err)
 	assert.Equal(t, RowSetMatched, got.RowSet)
+	// The Evidence Bundle's own proofs hold without the records that cite
+	// the agreement.
+	whole, err := decodeJSON(file)
+	require.NoError(t, err)
+	out, err := json.Marshal(aacbundle.VerifyBundle(whole.(map[string]any)))
+	require.NoError(t, err)
+	assert.Contains(t, string(out), `"GraphClosure":{"Status":"pass"`)
+	assert.Contains(t, string(out), `"IntervalCoverage":{"Status":"withheld"`, "it does not read as complete")
+	assert.NotContains(t, string(out), `"Status":"fail"`)
 	assert.Equal(t, "Card issuer", got.Yes.Reader.Name)
 	rows := got.Report.Report.Readiness.Rows
 	require.Len(t, rows, 4)
@@ -347,6 +379,35 @@ func TestDisputeCopyRefusals(t *testing.T) {
 			c.yes["checkpoints"] = []any{map[string]any{"log_id": "deal/other", "mmr_size": 1, "root": strings.Repeat("4", 64)}}
 		}, want: "checkpoint the yes does not name"},
 		{name: "a dispute report with no readiness", edit: func(c *disputeCase) { c.report.Readiness = nil }, want: "readiness"},
+		{name: "a payload in a header", after: func(top map[string]any) {
+			for _, one := range top["disclosures"].(map[string]any) {
+				one.(map[string]any)["agent_input"].(map[string]any)["payload"] = "private"
+			}
+		}, want: "its shape"},
+		{name: "a member in the yes's header", after: func(top map[string]any) {
+			d := section(top)["disclosure"].(ReportDisclosure)
+			d.Header = []byte(strings.Replace(string(d.Header), "{", `{"note":"private",`, 1))
+			section(top)["disclosure"] = d
+		}, want: "its shape"},
+		{name: "a member in the verification", after: func(top map[string]any) {
+			top["verification"].(map[string]any)["note"] = "private"
+		}, want: "its shape"},
+		{name: "disclosures of another type", after: func(top map[string]any) { top["disclosures"] = []any{"x"} }, want: "its shape"},
+		{name: "a float", after: func(top map[string]any) { top["root"] = 1.5 }, want: "its shape"},
+		{name: "a Capsule of a record it does not disclose", edit: func(c *disputeCase) {
+			c.before = func(top map[string]any) {
+				records := top["records"].([]any)
+				other := maps.Clone(records[0].(map[string]any))
+				other["capsule_id"] = strings.Repeat("5", 64)
+				top["records"] = append(records, other)
+			}
+		}, want: "does not disclose"},
+		{name: "another records mode", after: func(top map[string]any) {
+			top["completeness"].(map[string]any)["records_mode"] = "selected"
+		}, want: "its shape"},
+		{name: "a producer key", after: func(top map[string]any) {
+			top["extensions"].(map[string]any)["producer-key/v1"] = map[string]any{}
+		}, want: "extension"},
 		{name: "another extension", after: func(top map[string]any) {
 			top["extensions"].(map[string]any)["x-notes/v0"] = map[string]any{}
 		}, want: "extension"},
