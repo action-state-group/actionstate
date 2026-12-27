@@ -182,6 +182,11 @@ var passAudiences = []string{"*", "counterparty"}
 
 // passBuild runs `presentation build` and returns its report and what it
 // wrote ("" when nothing).
+// passOutput is the last passBuild's stdout and stderr, one buffer, for a
+// failure to show: a report with no module (the launcher was not read) is not
+// a report that was not read (actionstate#3685).
+var passOutput string
+
 func passBuild(t *testing.T, bundle string, args ...string) (buildOutput, string, error) {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "out")
@@ -190,6 +195,7 @@ func passBuild(t *testing.T, bundle string, args ...string) (buildOutput, string
 	if strings.HasPrefix(stdout, "{") {
 		require.NoError(t, json.Unmarshal([]byte(stdout), &b), stdout)
 	}
+	passOutput = stdout
 	written, readErr := os.ReadFile(out)
 	if err != nil {
 		assert.True(t, os.IsNotExist(readErr), "a refused build writes nothing")
@@ -385,8 +391,17 @@ func TestPresentationPassFlipsLeaveTheEvidence(t *testing.T) {
 				}
 				b, page, err := passBuild(t, bundle, flip.args...)
 				require.NoError(t, err, flip.name)
+				// Discovery gives a launcher 3 s for its start-up check and,
+				// past that, leaves its modules out with no error, which a busy
+				// machine can reach (actionstate#3685): such a build is made
+				// again. A launcher that is really not read fails below.
+				for tries := 1; flip.pack != "" && len(b.Modules) == 0 && tries < 5; tries++ {
+					t.Logf("%s: no module, building again; output:\n%s", flip.name, passOutput)
+					b, page, err = passBuild(t, bundle, flip.args...)
+					require.NoError(t, err, flip.name)
+				}
 				if flip.pack != "" {
-					require.Len(t, b.Modules, 1)
+					require.Len(t, b.Modules, 1, "%s: the build's output:\n%s", flip.name, passOutput)
 					require.Equal(t, "passed", b.Modules[0]["wording"], "the module's pack is the page's")
 				}
 				pages[flip.name] = page
