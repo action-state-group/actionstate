@@ -117,8 +117,9 @@ and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case book
   human: when the user's designated rater is not a person, the record still says `human_report`, and
   the report that cites it states who or what rated; `blind: true`), whose `case` cites the
   `clause-report/v1` Capsule it audits (`citation_purpose: rated_case`, the report's
-  digest), via `publish`. The ratings file is `[{packet_id, rating, rated_at, rater_ref?, rater?}]`, one
-  entry per packet; a `packet_id` outside this sample is refused. `rated_at` is when the rater
+  digest), via `publish`. The ratings file is `[{packet_id, rating, rated_at, rater_ref?, rater?,
+  packet_digest?}]`, one entry per packet (`packet_digest` only when a packet was delivered with more
+  than one content before `rated_at`; the refusal lists them); a `packet_id` outside this sample is refused. `rated_at` is when the rater
   rated the packet, as an RFC 3339 timestamp with a UTC offset (such as
   `2026-11-03T14:05:00-06:00`, to the microsecond at most), and the rating is sealed with that
   time: the time the reviewer states, sealed as given and witnessed by no one. The run never fills

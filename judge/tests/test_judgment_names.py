@@ -230,10 +230,21 @@ class Preimages(unittest.TestCase):
         request = name_judgment({"capsule": {}, "payload": {}}, "j", "met", 42, "c" * 64)
         self.assertEqual(request["agent_output"], {"verdict": "met"})
 
+    def test_deliveries_that_differ_need_the_rating_to_name_its_packet(self):
+        deliveries = [(1, ("aa", "c1")), (2, ("bb", "c2"))]
+        self.assertEqual(delivery_rated(deliveries, 1), ("aa", "c1"))
+        with self.assertRaisesRegex(ValueError, "packet_digest"):
+            delivery_rated(deliveries, 3)
+        self.assertEqual(delivery_rated(deliveries, 3, "aa"), ("aa", "c1"))
+        with self.assertRaisesRegex(ValueError, "packet_digest"):
+            delivery_rated(deliveries, 3, "cc")
+        # The same content delivered twice is one packet: the last record is cited.
+        self.assertEqual(delivery_rated([(1, ("aa", "c1")), (2, ("aa", "c2"))], 3), ("aa", "c2"))
+
     def test_a_rating_is_of_the_delivery_before_it(self):
-        deliveries = [(1, "first"), (3, "second")]
-        self.assertEqual(delivery_rated(deliveries, 2), "first")
-        self.assertEqual(delivery_rated(deliveries, 3), "second")
+        deliveries = [(1, ("aa", "c1")), (3, ("aa", "c2"))]
+        self.assertEqual(delivery_rated(deliveries, 2), ("aa", "c1"))
+        self.assertEqual(delivery_rated(deliveries, 3), ("aa", "c2"))
         self.assertIsNone(delivery_rated(deliveries, 0))
 
     def test_a_reviewer_is_offered_what_the_judge_was(self):
@@ -252,7 +263,7 @@ class Preimages(unittest.TestCase):
         records = [(c, None, {"inputs": [{"role": "packet-k", "digest": d}]}, at)
                    for c, d, at in (("c1", "ff", first), ("c2", "aa", second))]
         (deliveries,) = delivered_packets(records, {"c1": first, "c2": second}).values()
-        self.assertEqual(delivery_rated(deliveries, committed_by(second, "t")), ("aa", "c2"))
+        self.assertEqual([value for _, value in deliveries], [("ff", "c1"), ("aa", "c2")])
 
     def test_the_vectors_member_is_what_the_producer_builds(self):
         vectors = json.loads((ROOT / "testdata" / "judgment" / "vectors.json").read_text())

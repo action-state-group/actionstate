@@ -363,7 +363,8 @@ def checked_ratings(ratings, sampled_packets, allow_out_of_scope=False, never_ou
     is already sealed (main). An entry's own `rater` statement, when given, is
     checked here; whether a rating needs one depends on the same (main)."""
     if not isinstance(ratings, list) or not all(isinstance(r, dict) for r in ratings):
-        raise ValueError("the ratings file must be a JSON array of {packet_id, rating, rated_at, rater_ref?, rater?}")
+        raise ValueError("the ratings file must be a JSON array of {packet_id, rating, rated_at, rater_ref?, rater?, "
+                         "packet_digest?}")
     base = {"met", "not_met", "not_evaluable"}
     seen = set()
     for r in ratings:
@@ -598,10 +599,22 @@ def committed_by(appended_at, what):
     return parsed + datetime.timedelta(microseconds=1) if finer and finer.group(1).strip("0") else parsed
 
 
-def delivery_rated(deliveries, at):
-    """The last delivery committed by `at`, what a rating made then is of; None when there was none."""
-    seen = [digest for committed, digest in deliveries if committed <= at]
-    return seen[-1] if seen else None
+def delivery_rated(deliveries, at, named=None):
+    """The delivery a rating made at `at` is of, as (packet digest, record id): the last one committed by then;
+    None when there was none. Deliveries before `at` that differ cannot be told apart from a time (the reviewer
+    may still hold an earlier one), so the rating then names its packet (`named`, its JSON-DIGEST)."""
+    seen = [value for committed, value in deliveries if committed <= at]
+    if not seen:
+        return None
+    digests = sorted({digest for digest, _ in seen})
+    if named is None and len(digests) == 1:
+        return seen[-1]
+    of = [value for value in seen if value[0] == named]
+    if not of:
+        raise ValueError(f"the packet was delivered with more than one content, or not with the packet_digest the "
+                         f"rating names: give the rating a `packet_digest`, the digest of the packet the reviewer "
+                         f"rated, one of {', '.join(digests)}")
+    return of[-1]
 
 
 def windowed(ctl, profile):
@@ -882,14 +895,16 @@ def main(argv):
                     raise ValueError(f"rating for packet {r['packet_id']!r} by {r['rater_ref']!r} states no role and "
                                      f"qualification: give its `rater` {{role, qualification, stated_by}}, or for "
                                      f"--rater-ref's ratings pass --rater-role, --rater-qualification and --stated-by")
-                delivery = delivery_rated(delivered.get(r["packet_id"], []), at)
+                delivery = delivery_rated(delivered.get(r["packet_id"], []), at, r.get("packet_digest"))
                 if delivery is None:
                     raise ValueError(f"no blind-packets record of this sample from before rated_at carries the digest "
                                      f"of packet {r['packet_id']!r}: run the week without --ratings again, give the reviewer "
                                      f"the packets it writes, and rate those")
                 packet_digest = delivery[0]
                 on_disk = packets / f"{r['packet_id']}.json"
-                if on_disk.is_file() and json_digest(json.loads(on_disk.read_text())) != packet_digest:
+                # The folder holds the latest delivery; a rating that names an earlier one is not of it.
+                if ("packet_digest" not in r and on_disk.is_file()
+                        and json_digest(json.loads(on_disk.read_text())) != packet_digest):
                     raise ValueError(f"the packet {on_disk} differs from the one the blind-packets record sealed; "
                                      f"a rating is of the packet that was delivered")
                 new.append(r["packet_id"])
