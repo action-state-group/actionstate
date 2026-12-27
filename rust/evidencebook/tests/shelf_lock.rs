@@ -41,6 +41,7 @@ fn open(path: &Path, held_lock: Option<Box<dyn HeldLock>>) -> Result<Shelf, Shel
         developer: String::new(),
         signer: Arc::new(signer),
         checkpoint_key: SigningKey::from_bytes(&[2; 32]),
+        trusted_checkpoint_keys: Vec::new(),
         originals: Arc::new(originals),
         now: None,
         authenticated_indexes: None,

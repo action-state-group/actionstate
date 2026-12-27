@@ -11,7 +11,7 @@ publish = false
 evidencebook = { path = "../evidencebook", features = ["shelf"] }
 # The x-deal-v1 differential check's Rust side (bin deal-v1).
 actionstate-deal = { path = "../../deal/rust", features = ["shelf"] }
-evidence-request = { version = "0.8.0", default-features = false, features = ["cll"] }
+evidence-request = { version = "0.12.0", default-features = false, features = ["cll"] }
 ciborium = "0.2"
 ed25519-dalek = "2"
 hex = "0.4"
@@ -20,8 +20,8 @@ sha2 = "0.10"
 tempfile = "3"
 # The shelf storage interlock's Rust side (src/shelf.rs, bin shelf).
 # `inference-history` (added in 0.9.0), which tests/mesh_history.rs runs.
-agent-action-capsule = { version = "0.18.0", default-features = false, features = ["strict", "inference-history"] }
+agent-action-capsule = { version = "0.22.0", default-features = false, features = ["strict", "inference-history"] }
 base64 = "0.22"
-capsule-evidence-artifact = { version = "0.0.7", features = ["sqlite"] }
-checkpointed-local-log = "0.9.0"
+capsule-evidence-artifact = { version = "0.0.8", features = ["sqlite"] }
+checkpointed-local-log = "0.13.0"
 rusqlite = { version = "0.40", features = ["bundled"] }

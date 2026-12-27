@@ -209,6 +209,7 @@ fn open(
         developer: String::new(),
         signer: Arc::new(signer.clone()),
         checkpoint_key: checkpoint.clone(),
+        trusted_checkpoint_keys: Vec::new(),
         originals: Arc::new(originals),
         now: Some(Arc::new(move || *now.lock().unwrap())),
         authenticated_indexes: Some(Arc::new(|_: &str| Indexes::None)),

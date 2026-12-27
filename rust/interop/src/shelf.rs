@@ -141,6 +141,7 @@ pub fn open(
         developer: text(&v, &hp("/developer")).to_string(),
         signer: Arc::new(signer),
         checkpoint_key: key(&v, "checkpoint"),
+        trusted_checkpoint_keys: Vec::new(),
         originals: Arc::new(originals),
         now: Some(Arc::new(move || now.now())),
         authenticated_indexes: None,
