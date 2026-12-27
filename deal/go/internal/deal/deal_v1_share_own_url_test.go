@@ -103,13 +103,20 @@ func TestOnlyTheShopsOwnOriginIsReadPast(t *testing.T) {
 			assert.ErrorContains(t, err, "would carry a private value", out)
 		})
 	}
-	t.Run("two counterparties", func(t *testing.T) {
-		h := placeDealOffering(t, func(key string) string { return withRefundURL(offerTo(key), "https://kettle.example/refunds") })
-		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"or buy it from the other shop","who":{"name":"Other Shop","domain":"other.example"}}`))
-		require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
-		out, err := invoke(t, "", shareArgs(h.dealID, "counterparty", filepath.Join(t.TempDir(), "copy.json"))...)
-		assert.ErrorContains(t, err, "would carry a private value", out)
-	})
+	// With two counterparty domains in the deal, neither's address is read
+	// past, the first one's or the last one's.
+	for name, url := range map[string]string{
+		"two counterparties, the first's": "https://kettle.example/refunds",
+		"two counterparties, the last's":  "https://other.example/refunds",
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := placeDealOffering(t, func(key string) string { return withRefundURL(offerTo(key), url) })
+			dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"or buy it from the other shop","who":{"name":"Other Shop","domain":"other.example"}}`))
+			require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
+			out, err := invoke(t, "", shareArgs(h.dealID, "counterparty", filepath.Join(t.TempDir(), "copy.json"))...)
+			assert.ErrorContains(t, err, "would carry a private value", out)
+		})
+	}
 	t.Run("another member", func(t *testing.T) {
 		h := placeDealOffering(t, func(key string) string {
 			return strings.Replace(offerTo(key), `"terms": {`, `"terms": {"conditions": {"pickup_note": "https://kettle.example/refunds"},`, 1)
