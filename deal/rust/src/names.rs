@@ -120,6 +120,9 @@ pub const AUDIENCE_COUNTERPARTY: &str = "counterparty";
 pub const AUDIENCE_ADJUDICATOR: &str = "adjudicator";
 /// An x-deal-v1 copy for an outside reader who is not a party
 /// (evidencebook#1058): no personal detail, no witness evidence.
+/// A copy for one named decider, under the holder's recorded yes
+/// (actionstate#3542).
+pub const AUDIENCE_DISPUTE: &str = "dispute";
 pub const AUDIENCE_AUDIT: &str = "audit";
 
 // The evidence record header a step or report carries on a book.

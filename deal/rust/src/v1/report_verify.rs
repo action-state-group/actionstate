@@ -10,7 +10,7 @@ use super::check::{check_text, stage_err};
 use super::names::*;
 use super::report::{Report, CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED};
 use super::sent::{pair, verify_capsule};
-use crate::names::{AUDIENCE_AUDIT, REPORT_ACTION_ID, REPORT_TYPE};
+use crate::names::{AUDIENCE_AUDIT, AUDIENCE_DISPUTE, REPORT_ACTION_ID, REPORT_TYPE};
 use crate::Error;
 use capsule_evidence_store::canonical::jcs;
 
@@ -151,6 +151,11 @@ pub fn verify_report(report: &[u8], first: &[u8]) -> Result<ReportRead, Error> {
                 )));
             }
         }
+    }
+    if r.readiness.is_some() != (r.audience == AUDIENCE_DISPUTE) {
+        return Err(bad(
+            "a dispute report, and only it, has a readiness member".into()
+        ));
     }
     if r.audience == AUDIENCE_AUDIT {
         audit_withholds(&r).map_err(bad)?;

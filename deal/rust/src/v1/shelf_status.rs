@@ -1450,6 +1450,7 @@ fn report_with_book(
         offer,
         opening: None,
         words: None,
+        disclosure: None,
     };
     Ok((r, book))
 }
