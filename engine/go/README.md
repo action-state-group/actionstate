@@ -178,6 +178,6 @@ diff. CI (`.github/workflows/engine.yml`, which runs on pull requests, on pushes
 
 ## Versions
 
-Tags are `go/vX.Y.Z` (see `../RELEASING.md`). A tag pins the embedded pack
+Tags are `engine/go/vX.Y.Z` (see `../../RELEASING.md`). A tag pins the embedded pack
 set and `portedDefinitions`; `CHANGELOG.md` lists what each tag adds. The
 design is `../docs/design/go-guard-module.md`.
