@@ -471,6 +471,24 @@ func run(ctx context.Context, dir, out string) error {
 	}
 	o.Exchanges["request-without-profile-refused"] = exchange{Requests: []carried{carry(none)}, Replies: []carried{carry(replyNone.Message)}}
 
+	// A request whose profile is the empty string: request_malformed, as an
+	// identifier this book does not implement. EncodeRequest leaves an empty
+	// profile out, so the octets are written here.
+	var members map[string]any
+	if err = json.Unmarshal(none.Octets, &members); err != nil {
+		return err
+	}
+	members["nonce"], members["profile"] = "2026-10-12T00:00:44Z/empty", ""
+	if octets, err = json.Marshal(members); err != nil {
+		return err
+	}
+	empty := evidencebook.Message{Octets: octets, MediaType: evidencebook.MediaTypeJSON}
+	replyEmpty, err := respond(empty, "alice")
+	if err != nil {
+		return err
+	}
+	o.Exchanges["request-empty-profile-refused"] = exchange{Requests: []carried{carry(empty)}, Replies: []carried{carry(replyEmpty.Message)}}
+
 	// The requests the envelope mutations are paired with: another record,
 	// and the same record pinned at the earlier checkpoint.
 	other, err := request(evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: records[1].RecordID}, pin, "2026-10-12T00:00:10Z/c", evidencebook.MediaTypeJSON)

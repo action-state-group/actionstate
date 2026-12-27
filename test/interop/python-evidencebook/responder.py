@@ -139,6 +139,12 @@ def main(directory: str, out_path: str) -> None:
     none = request(subject, pin, "2026-10-12T00:00:42Z/none", eb.MEDIA_TYPE_JSON, "")
     exchanges["request-without-profile-refused"] = {"requests": [carry(none)], "replies": [carry(respond(none, "alice").message)]}
 
+    # A request whose profile is the empty string: request_malformed, as an identifier this book does not implement.
+    # request() leaves an empty profile out, so the octets are written here.
+    members = {**json.loads(none.octets), "nonce": "2026-10-12T00:00:44Z/empty", "profile": ""}
+    empty = eb.Message(json.dumps(members, sort_keys=True, separators=(",", ":")).encode(), eb.MEDIA_TYPE_JSON)
+    exchanges["request-empty-profile-refused"] = {"requests": [carry(empty)], "replies": [carry(respond(empty, "alice").message)]}
+
     # The requests the envelope mutations are paired with.
     out["other_requests"]["another-record"] = carry(request(eb.Subject("record", records[1].record_id), pin,
                                                             "2026-10-12T00:00:10Z/c", eb.MEDIA_TYPE_JSON))

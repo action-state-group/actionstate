@@ -293,6 +293,10 @@ jobs:
           only_go, only_rs = set(go) - set(rs), set(rs) - set(go)
           if only_go != carriage or only_rs:
               raise SystemExit(f"members only the Go run writes: {sorted(only_go)} (expected {sorted(carriage)}); only the Rust run: {sorted(only_rs)}")
+          # capsule-evidence-store 0.0.7 tells an empty profile that the request names none; its next release does not
+          # (capsule-evidence#1327). detail is not signed. Only that phrase of that one reply may differ.
+          reply = rs["exchanges"]["request-empty-profile-refused"]["replies"][0]
+          reply["octets_text"] = reply["octets_text"].replace('"detail":"the request names no profile; ', '"detail":"')
           differ = [name for name in rs if rs[name] != go[name]]
           if differ:
               raise SystemExit(f"members the Rust run writes differ from the Go run: {differ}")

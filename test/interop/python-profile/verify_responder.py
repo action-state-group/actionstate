@@ -73,7 +73,7 @@ CONTRACT = VECTORS["contract"]["document"]
 
 RUN = ["valid-exchange", "invariance-two-nonces-two-transports", "declined", "missing-evidence-no-such-subject",
        "unsupported-version-refused", "missing-evidence-recorded-absence", "capacity-exceeded",
-       "request-without-profile-refused", "refusal-policy-digest-absent"]
+       "request-without-profile-refused", "request-empty-profile-refused", "refusal-policy-digest-absent"]
 # A case answered by the exchange of another: a refusal with no policy_digest.
 EXCHANGE_OF = {"refusal-policy-digest-absent": "missing-evidence-no-such-subject"}
 MUTATIONS = ["tampered-artifact", "wrong-request-digest", "envelope-bad-signature", "envelope-untrusted-responder",

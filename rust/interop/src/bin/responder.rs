@@ -365,6 +365,21 @@ fn main() {
         json!({"requests": [none.carry()], "replies": [reply.message.carry()]}),
     );
 
+    // A request whose profile is the empty string: request_malformed, as an
+    // identifier this book does not implement.
+    let empty = request_under(
+        subject.clone(),
+        &pin,
+        "2026-10-12T00:00:44Z/empty",
+        MEDIA_TYPE_JSON,
+        Some(""),
+    );
+    let reply = answer(&mut book, &default_policy, &empty, "alice");
+    exchanges.insert(
+        "request-empty-profile-refused".into(),
+        json!({"requests": [empty.carry()], "replies": [reply.message.carry()]}),
+    );
+
     // The requests the envelope mutations are paired with.
     others.insert(
         "another-record".into(),
