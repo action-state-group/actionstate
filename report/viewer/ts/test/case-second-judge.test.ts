@@ -3,6 +3,7 @@
 // actionstate#3585: a second judge's verdict sealed in a case is read beside
 // the result it does not change. The fixture is a case set built by
 // test/testdata/second-judge/generate.py (mock judges).
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -275,11 +276,51 @@ describe("a second judgment sealed in a case", () => {
   });
 });
 
-describe("the drawn page", () => {
-  it("says it under the counts and on each case's claim", async () => {
-    const root = document.createElement("main");
-    document.body.append(root);
-    await renderEvidenceGraph(read("case-set.json") as Obj, root);
+/** The page's words with `layout.grouping` naming the Outcomes (`lines`) or EU (`groups`) layout. */
+function laidOut(grouping: string) {
+  const pack = JSON.stringify({
+    wording_pack_version: "aac.wording-pack/v0",
+    id: "test/words@1",
+    locale: "en",
+    entries: { "layout.grouping": grouping },
+  });
+  return {
+    wording: { pack, sha256: createHash("sha256").update(pack).digest("hex") },
+  };
+}
+
+/** The drawn page with every toggle opened. */
+async function drawn(options = {}): Promise<HTMLElement> {
+  const root = document.createElement("main");
+  document.body.append(root);
+  await renderEvidenceGraph(
+    read("case-set.json") as Obj,
+    root,
+    undefined,
+    options,
+  );
+  return root;
+}
+
+function openAll(root: HTMLElement): void {
+  // Each toggle builds its body when first opened, so open until none is new.
+  for (let i = 0; i < 5; i++)
+    for (const details of root.querySelectorAll("details")) {
+      details.open = true;
+      details.dispatchEvent(new Event("toggle"));
+    }
+}
+
+/** Each layout, its options, and the element only it draws a claim's line in. */
+const LAYOUTS = [
+  ["generic", {}, "li[data-claim-ref]"],
+  ["Outcomes", laidOut("lines"), "table.crit td"],
+  ["EU", laidOut("groups"), ".session"],
+] as const;
+
+describe.each(LAYOUTS)("the drawn %s page", (_name, options, place) => {
+  it("says it under the counts and on the case's claim", async () => {
+    const root = await drawn(options);
     // The line under the counts is there with every toggle closed.
     const drill = root.querySelector<HTMLDetailsElement>(
       '[data-drill="other-judgments-0"]',
@@ -287,22 +328,22 @@ describe("the drawn page", () => {
     expect(drill.querySelector("summary")!.textContent).toBe(
       "2 results have another judgment in these records that differs. Each is counted as the judge this report names decided.",
     );
-    // Each toggle builds its body when first opened, so open until none is new.
-    for (let i = 0; i < 5; i++)
-      for (const details of root.querySelectorAll("details")) {
-        details.open = true;
-        details.dispatchEvent(new Event("toggle"));
-      }
-    expect(drill.querySelectorAll("li")).toHaveLength(2);
-    const rows = [
-      ...root.querySelectorAll<HTMLElement>(
-        '[data-section="rows"] li[data-claim-ref]',
-      ),
-    ];
-    const said = (kind: string) =>
-      rows.filter((li) => li.querySelector(`[data-other-judgment="${kind}"]`))
-        .length;
-    expect([said("differs"), said("agrees")]).toEqual([2, 1]);
+    openAll(root);
+    // It lists what differs: the one case of this fixture, or its two claims.
+    expect(
+      drill.querySelectorAll("li, [data-row-case]").length,
+    ).toBeGreaterThan(0);
+    const shown = (kind: string) =>
+      new Set(
+        [...root.querySelectorAll(`[data-other-judgment="${kind}"]`)].map(
+          (line) => line.textContent,
+        ),
+      ).size;
+    expect([shown("differs"), shown("agrees")]).toEqual([2, 1]);
+    const inPlace = [...root.querySelectorAll("[data-other-judgment]")].filter(
+      (line) => line.closest(place) !== null,
+    );
+    expect(inPlace.length).toBeGreaterThanOrEqual(3);
     root.remove();
   });
 });
