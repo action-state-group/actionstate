@@ -3,6 +3,8 @@
 package deal
 
 import (
+	"bytes"
+	"compress/flate"
 	"encoding/base64"
 	"encoding/json"
 	"os"
@@ -78,10 +80,37 @@ func TestCarriedPayloadsAreHashed(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 		assert.Equal(t, digest, listedTwice(path), name)
 	}
+	// The same in a packed page; a second payload container; and a page's other
+	// script, which is not the bundle.
+	var packed bytes.Buffer
+	w, err := flate.NewWriter(&packed, flate.BestCompression)
+	require.NoError(t, err)
+	_, err = w.Write([]byte(twice))
+	require.NoError(t, err)
+	require.NoError(t, w.Close())
+	container := string(raw[:i]) + `"evidencebook/payloads":{},` + string(raw[i:])
+	other := `<!doctype html><script type="application/ld+json">{"` + digest + `":1,"` + digest + `":2}</script><script type="application/json">` + string(raw) + `</script>`
+	for content, want := range map[string]string{
+		`<!doctype html><script type="application/x-aac-bundle-deflate">` + base64.StdEncoding.EncodeToString(packed.Bytes()) + `</script>`: digest,
+		container: "evidencebook/payloads",
+		other:     "",
+	} {
+		path := filepath.Join(t.TempDir(), "other")
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+		assert.Equal(t, want, listedTwice(path))
+	}
+	// A record that is its own header commits in evidence_record_header.
+	own := []byte(`{"a":1}`)
+	entry, _ := payloadsEntry(map[string]any{
+		"records":    []any{map[string]any{"capsule_id": "r", "evidence_record_header": map[string]any{"payload_commitments": []any{cli.BytesDigest(own)}}}},
+		"extensions": map[string]any{"evidencebook/payloads": map[string]any{cli.BytesDigest(own): base64.RawURLEncoding.EncodeToString(own)}},
+	}, "")
+	assert.Equal(t, map[string]any{"status": "pass"}, entry)
+
 	untouched := filepath.Join(t.TempDir(), "once.json")
 	require.NoError(t, os.WriteFile(untouched, raw, 0o600))
 	assert.Empty(t, listedTwice(untouched))
-	entry, _ := payloadsEntry(map[string]any{}, digest)
+	entry, _ = payloadsEntry(map[string]any{}, digest)
 	assert.Equal(t, "fail", entry["status"])
 	assert.Contains(t, entry["findings"].([]string)[0], "lists contents under "+digest[:8]+" twice.")
 
