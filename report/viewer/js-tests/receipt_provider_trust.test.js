@@ -131,7 +131,7 @@ describe("the provider receipt's trust section (#832)", () => {
   it("no witness evidence in this record: a fact line, not a row, and not counted", async () => {
     const p = await draw();
     expect(p.row("witnesses")).toBeNull();
-    expect(p.section.querySelector('[data-trust-fact="witnesses"]').textContent).toBe("No witness time-stamp");
+    expect(p.section.querySelector('[data-trust-fact="witnesses"]').textContent).toBe("This file carries no witness time-stamp");
   });
 
   it("a witness named but not verified here is told apart from no evidence", async () => {

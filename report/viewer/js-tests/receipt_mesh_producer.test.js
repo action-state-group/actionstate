@@ -28,4 +28,12 @@ describe("who produced a Mesh payment's records", () => {
     const name = BUNDLE.records[0].developer;
     expect(await provenance()).toBe(`Produced by ${name}, as its records name it.`);
   });
+
+  it.each([
+    ["name several", (records) => (records[0].developer = "capsule-emit-mesh/0.0.1")],
+    ["leave one unnamed", (records) => delete records[0].developer],
+    ["name no version", (records) => records.forEach((r) => (r.developer = "capsule-emit-mesh"))],
+  ])("says the records do not say where they %s", async (_, edit) => {
+    expect(await provenance(edit)).toBe("These records do not say which version produced them.");
+  });
 });

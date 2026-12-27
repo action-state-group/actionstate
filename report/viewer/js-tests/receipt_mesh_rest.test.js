@@ -47,6 +47,6 @@ describe("what a Mesh payer's receipt says of the rest", () => {
   });
 
   it("says neither where the whole price was billed", async () => {
-    expect(await lines(undefined, (b) => (finalBlock(b).amount_msat = 1000000))).toEqual([false, false]);
+    expect(await lines(undefined, (b) => (finalBlock(b).amount_msat = 1000))).toEqual([false, false]);
   });
 });
