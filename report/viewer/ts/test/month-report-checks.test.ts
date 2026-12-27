@@ -118,6 +118,53 @@ describe("the blind checks", () => {
     );
   });
 
+  it("says none only where the report establishes it", () => {
+    const said = (state?: string) =>
+      renderBlindChecks(doc(), [], [entry], 0, state).querySelector("p")!
+        .textContent;
+    expect(said()).toBe(monthWord("blind.none"));
+    expect(said("none")).toBe(monthWord("blind.none"));
+    expect(said("rated_awaiting_summary")).toBe(monthWord("blind.not-counted"));
+  });
+
+  it("says producer-stated links and unverified results for what they are", () => {
+    const list: BlindPair[] = [
+      { claimId: "a", judge: "met", person: "met", checked: false },
+      {
+        claimId: "b",
+        judge: "failed",
+        person: "met",
+        uncompared: "unverified",
+      },
+    ];
+    const said = text(renderBlindChecks(doc(), list, [entry]), "p");
+    expect(said).toContain(monthWord("blind.stated"));
+    expect(said).toContain(
+      "1 blind check is not compared: the judge's result is unverified",
+    );
+    expect(said.join(" ")).not.toContain("gave no met or not-met");
+  });
+
+  it("opens a check with no tier, and lists the reader's group first", () => {
+    const panel = renderCasePanel(
+      doc(),
+      {
+        label: "c",
+        day: "2026-12-03",
+        checks: [
+          { rule: "missed", tier: "judged", state: "not-met" },
+          { rule: "gap", tier: "", state: "undecided" },
+        ],
+      },
+      [],
+      () => {},
+      undefined,
+      (check) => check.rule === "gap",
+    );
+    expect(panel.querySelector("h3")!.textContent).toBe("gap");
+    expect(panel.querySelector(".cv-month-decision small")).toBeNull();
+  });
+
   it("says there is none where the report seals none", () => {
     const root = renderBlindChecks(doc(), [], [entry]);
     expect(root.querySelector("p")!.textContent).toBe(monthWord("blind.none"));

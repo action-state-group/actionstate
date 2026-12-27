@@ -16,6 +16,10 @@ export interface BlindPair {
   readonly judge: string;
   readonly person?: string;
   readonly rater?: string;
+  /** Why the pair is not compared, as the report's reading says it (compliance.ts `RegradePair`). */
+  readonly uncompared?: string;
+  /** False when only the producer says which report the judged claim rests on (a case set). */
+  readonly checked?: boolean;
 }
 
 export function pairsOfObligations(
@@ -77,7 +81,10 @@ function notComparedLines(pairs: readonly BlindPair[]): readonly string[] {
   const say = (key: string, n: number) =>
     n === 1 ? monthWord(`${key}.one`) : monthWord(key, { n: String(n) });
 
-  const judgeNone = left.filter((p) => !decided(p.judge));
+  // A result that did not verify is not the judge giving no answer.
+  const unverified = left.filter((p) => p.uncompared === "unverified");
+  const rest = left.filter((p) => p.uncompared !== "unverified");
+  const judgeNone = rest.filter((p) => !decided(p.judge));
   const n = judgeNone.length;
   const undecided = judgeNone.filter((p) => p.judge === "not_evaluable").length;
   const scope = judgeNone.filter((p) => p.judge === "out_of_scope").length;
@@ -91,7 +98,7 @@ function notComparedLines(pairs: readonly BlindPair[]): readonly string[] {
     );
   else if (n > 0) lines.push(say("blind.not-compared.no-answer", n));
 
-  const answered = left.filter((p) => decided(p.judge));
+  const answered = rest.filter((p) => decided(p.judge));
   const graderNone = answered.filter((p) => p.person !== undefined).length;
   if (graderNone > 0)
     lines.push(
@@ -104,6 +111,8 @@ function notComparedLines(pairs: readonly BlindPair[]): readonly string[] {
     );
   const unread = answered.length - graderNone;
   if (unread > 0) lines.push(say("blind.not-compared.unread", unread));
+  if (unverified.length > 0)
+    lines.push(say("blind.not-compared.unverified", unverified.length));
   return lines;
 }
 
@@ -174,6 +183,8 @@ export function renderCasePanel(
   pairs: readonly BlindPair[],
   onBack: () => void,
   claimId?: string,
+  /** The checks the reader came for (the calendar's picked group): listed first. */
+  focus: (check: PanelCheck) => boolean = () => false,
 ): HTMLElement {
   const root = make(doc, "div", "cv-month-case");
   const tools = make(
@@ -186,7 +197,9 @@ export function renderCasePanel(
   );
   // The checks not met first: they are what a reader opens a conversation for.
   const checks = [...entry.checks].sort(
-    (a, b) => Number(b.state === "not-met") - Number(a.state === "not-met"),
+    (a, b) =>
+      Number(focus(b)) - Number(focus(a)) ||
+      Number(b.state === "not-met") - Number(a.state === "not-met"),
   );
   const menu = make(doc, "select");
   menu.setAttribute("aria-label", monthWord("case.rule"));
@@ -207,7 +220,10 @@ export function renderCasePanel(
       (p) => check.claimId !== undefined && p.claimId === check.claimId,
     );
     decision.replaceChildren(
-      make(doc, "small", "", monthWord(`tier.${check.tier}`)),
+      // A rule with no claim has no tier to name.
+      ...(check.tier === "judged" || check.tier === "recomputed"
+        ? [make(doc, "small", "", monthWord(`tier.${check.tier}`))]
+        : []),
       make(doc, "h3", "", check.rule),
       make(doc, "strong", "", monthWord(`state.${check.state}`)),
       ...reviews.map((p) =>
@@ -252,6 +268,8 @@ export function renderBlindChecks(
   cases: readonly PanelCase[],
   /** Pairs the report states that do not check against its records: counted, never drawn. */
   refused = 0,
+  /** The report's `x-human-regrades` state: absent when it states none. */
+  state?: string,
 ): HTMLElement {
   const root = make(
     doc,
@@ -260,7 +278,13 @@ export function renderBlindChecks(
     make(doc, "h2", "", monthWord("blind.title")),
   );
   if (pairs.length === 0 && refused === 0) {
-    root.append(make(doc, "p", "", monthWord("blind.none")));
+    // "None sealed" only where the report establishes it: a week rated and
+    // awaiting its summary has sealed ratings and no pairs yet (#1004).
+    const none =
+      state === undefined || state === "none" || state === "sampled_none_rated";
+    root.append(
+      make(doc, "p", "", monthWord(none ? "blind.none" : "blind.not-counted")),
+    );
     return root;
   }
   const matrix = matrixOf(pairs);
@@ -304,6 +328,10 @@ export function renderBlindChecks(
   for (const line of [...notComparedLines(pairs), refusedLine(refused)])
     if (line !== undefined) root.append(make(doc, "p", "", line));
   if (matrix.compared.length === 0) return root;
+  // Counts over a pair only the producer links to its report are the
+  // producer's statement (#1193).
+  if (matrix.compared.some((p) => p.checked === false))
+    root.append(make(doc, "p", "", monthWord("blind.stated")));
 
   const slot = make(doc, "div");
   const list = make(doc, "ul");

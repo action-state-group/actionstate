@@ -268,10 +268,17 @@ export function renderMonthCalendar(
     link.addEventListener("click", () => {
       const list = [...tray.childNodes];
       tray.replaceChildren(
-        renderCasePanel(doc, entry, model.pairs ?? [], () => {
-          tray.replaceChildren(...list);
-          link.focus();
-        }),
+        renderCasePanel(
+          doc,
+          entry,
+          model.pairs ?? [],
+          () => {
+            tray.replaceChildren(...list);
+            link.focus();
+          },
+          undefined,
+          (check) => group !== "" && (check as DayCheck).group === group,
+        ),
       );
     });
     return make(doc, "li", "", link);
