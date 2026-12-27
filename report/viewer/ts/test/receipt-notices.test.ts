@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+// What the holder was told beside the deal's records (actionstate#3640): an adjudicator's signed refusal and the other
+// side's challenge, drawn on the holder's own page from the x-deal-notices/v0 bundle extension.
+
+import {
+  createHash,
+  createPrivateKey,
+  createPublicKey,
+  sign,
+} from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { RECEIPT_CORE } from "../src/receipt-core.generated.js";
+import { ARD_RUN } from "./helpers/receipt-deal-v1-pages.js";
+
+type Obj = Record<string, any>;
+const core = RECEIPT_CORE as unknown as Obj;
+const NOTE =
+  "refused; no ruling will be made on this dispute; a new dispute may be filed";
+const REFUSED = "The adjudicator refused this dispute";
+const CHALLENGED = "The other side challenged a ruling";
+// The producer's own test key: the Ed25519 seed of 32 bytes 07 (deal/go/internal/deal/REFUSAL-NOTICE.md).
+const KEY = createPrivateKey({
+  key: Buffer.concat([
+    Buffer.from("302e020100300506032b657004220420", "hex"),
+    Buffer.alloc(32, 7),
+  ]),
+  format: "der",
+  type: "pkcs8",
+});
+const PUBLIC = createPublicKey(KEY)
+  .export({ format: "der", type: "spki" })
+  .subarray(-32)
+  .toString("hex");
+const digest = core["recordDigest"] as (v: unknown) => string;
+
+const signed = (notice: Obj): Obj => ({
+  ...notice,
+  signature: sign(null, Buffer.from(core["refusalText"](notice)), KEY).toString(
+    "hex",
+  ),
+});
+
+/** The paid-short run with the agreement naming the test key as its adjudicator, its hashes redone. */
+function run(): { bundle: Obj; holder: string; other: string; row: string } {
+  const f = ARD_RUN.find((x) => x.name === "ard-run/kestrel-paid-short")!;
+  const bundle = f.bundle() as Obj;
+  const pair = bundle["extensions"]["x-deal-v1"]["book"]["agreement"];
+  pair["payload"]["body"]["adjudicator"]["key_id"] = PUBLIC;
+  pair["header"]["payload_commitments"] = [digest(pair["payload"])];
+  const record = (bundle["records"] as Obj[]).find(
+    (r) => r["capsule_id"] === pair["record"]["capsule_id"],
+  )!;
+  record["model_attestation"]["compute_attestation"]["agent_input_digest"] =
+    digest(pair["header"]);
+  pair["record"] = record;
+  return {
+    bundle,
+    holder: record["key_id"],
+    other: pair["payload"]["body"]["counterparty_key"],
+    row: "",
+  };
+}
+
+async function drawn(bundle: Obj) {
+  const mod = core["createModule"]("deal", {
+    verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+    assurance: () => ({
+      bundle_digest: "ab".repeat(32),
+      witnesses: "withheld",
+      countersignatures: [],
+      report_checked: "pass",
+    }),
+  });
+  const model = await mod.buildModel({
+    bundle,
+    records: (bundle["records"] as Obj[]).map((r) => r["capsule_id"]),
+    resolvedDisclosures: new Map(),
+    root: null,
+    completeness: { memberships: {} },
+  });
+  const host = {
+    L0: document.createElement("div"),
+    L1: document.createElement("div"),
+    L2: document.createElement("div"),
+    depth: "L2",
+  };
+  mod.render(model, host);
+  const root = document.createElement("div");
+  root.append(host.L0, host.L1, host.L2);
+  return {
+    model: model as Obj,
+    notices: [...root.querySelectorAll('[data-surface="notice"]')]
+      .map((e) => e.textContent)
+      .join(" | "),
+  };
+}
+
+async function refusal(change: (n: Obj) => Obj = (n) => n) {
+  const r = run();
+  const row = (await drawn(r.bundle)).model["rows"][0].id as string;
+  const notice = {
+    ruling: "refused",
+    adjudicator: PUBLIC,
+    case_log: "case/" + "0".repeat(32),
+    dispute: "a".repeat(64),
+    row,
+    keys: { buyer: r.holder, seller: r.other },
+    reason: "not_a_case",
+    refused_at: "2026-12-26T12:00:00Z",
+    note: NOTE,
+  };
+  r.bundle["extensions"]["x-deal-notices/v0"] = {
+    refusals: [change(signed(notice))],
+  };
+  return (await drawn(r.bundle)).notices;
+}
+
+describe("a refusal and a received challenge on the receipt (#3640)", () => {
+  it("signs over the same bytes as the producer's vector", async () => {
+    const vector = JSON.parse(
+      '{"ruling":"refused","adjudicator":"ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c","case_log":"case/00000000000000000000000000000000","dispute":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","row":"delivery","keys":{"buyer":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","seller":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"reason":"not_a_case","refused_at":"2026-12-26T12:00:00Z","note":"refused; no ruling will be made on this dispute; a new dispute may be filed","signature":"61a74bfd78a3d960a90a209862d54e14ba09ed6388f771ce2ac7fcae8f936d46f90fc4dada66b250f83c9c7de6e2a0845c76b7982d3287530363d681cf76ea01"}',
+    ) as Obj;
+    expect(vector["adjudicator"]).toBe(PUBLIC);
+    expect(signed(vector)["signature"]).toBe(vector["signature"]);
+  });
+
+  it("says a verified refusal in the product owner's words", async () => {
+    const text = await refusal();
+    expect(text).toContain(REFUSED);
+    expect(text).toContain("A new dispute may be filed.");
+  });
+
+  it("draws nothing for a refusal that does not verify or is not this deal's", async () => {
+    for (const change of [
+      (n: Obj) => ({ ...n, signature: "0".repeat(128) }),
+      (n: Obj) => ({ ...n, refused_at: "2026-12-27T12:00:00Z" }),
+      (n: Obj) => ({ ...n, extra: "member" }),
+      (n: Obj) => signed({ ...n, row: "another" }),
+      (n: Obj) =>
+        signed({
+          ...n,
+          keys: { buyer: "1".repeat(64), seller: "2".repeat(64) },
+        }),
+      (n: Obj) => signed({ ...n, reason: "rules_unavailable" }),
+    ])
+      expect(await refusal(change)).toBe("");
+  });
+
+  it("says the other side's challenge only for a ruling in the copy, signed with the other side's key", async () => {
+    const f = ARD_RUN.find((x) => x.name === "ard-run/kestrel-ruled")!;
+    const bundle = f.bundle() as Obj;
+    const agreement = bundle["extensions"]["x-deal-v1"]["book"]["agreement"];
+    const other = agreement["payload"]["body"]["counterparty_key"];
+    const ruled = (await drawn(f.bundle() as Obj)).model["sealed_steps"].find(
+      (s: Obj) => s["ruling"],
+    )["payload_digest"];
+    const challenge = (ruling: string, key: string): Obj => {
+      const payload = {
+        body: { kind: "challenge", ruling: { digest: ruling } },
+      };
+      const header = { payload_commitments: [digest(payload)] };
+      const record = {
+        key_id: key,
+        model_attestation: {
+          compute_attestation: { agent_input_digest: digest(header) },
+        },
+      };
+      return { record, header, payload };
+    };
+    const shown = async (pair: Obj) => {
+      const b = f.bundle() as Obj;
+      b["extensions"]["x-deal-notices/v0"] = { challenges: [pair] };
+      return (await drawn(b)).notices;
+    };
+    expect(await shown(challenge(ruled, other))).toContain(CHALLENGED);
+    expect(await shown(challenge("c".repeat(64), other))).toBe("");
+    expect(await shown(challenge(ruled, "d".repeat(64)))).toBe("");
+    const altered = challenge(ruled, other);
+    altered["payload"]["body"]["extra"] = 1;
+    expect(await shown(altered)).toBe("");
+  });
+});

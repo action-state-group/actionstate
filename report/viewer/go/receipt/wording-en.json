@@ -1616,6 +1616,7 @@
     "deal.challenge.window": "Provisional. It can be challenged within 7 days of the ruling.",
     "deal.challenge.no_end": "No end date is set yet.",
     "deal.challenge.sub": "Either side may challenge. A challenge is recorded beside the ruling and never replaces it; only a later ruling by the adjudicator can change the outcome. Your grounds stay with you; only their fingerprint is sealed. Send the grounds to the adjudicator yourself.",
+    "deal.notice.refused.not_a_case": "The adjudicator refused this dispute: with the records it was given, this is not a case it can rule on. No ruling will be made on this dispute. A new dispute may be filed.",
     "deal.challenge.recorded": "You recorded a challenge on {at}. This page does not show whether the adjudicator received it.",
     "deal.challenge.note": "To challenge it:",
     "deal.challenge.cmd": "capsulectl deal dispute --profile NAME --deal {deal} --challenge {ruling} --grounds grounds.txt",
