@@ -105,6 +105,25 @@ def test_only_failures_as_the_window_runs_out_count_as_a_slow_machine(monkeypatc
     assert errors and got is ran_out
 
 
+def test_a_history_that_dies_without_saying_why_is_not_tried_again(monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+
+    class Stamper:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def add_witness(self) -> None:
+            pass
+
+        def stamp(self) -> dict:
+            raise ValueError("not a refusal")
+
+    monkeypatch.setattr(seed, "sample_deal", lambda *args, **kw: "id")
+    monkeypatch.setattr(seed.threading, "excepthook", lambda hook: None)
+    _, errors, ran_out = seed._make_history({n: Stamper(n) for n in seed._makers()}, {}, 0, lambda line: None)
+    assert errors and not ran_out
+
+
 def test_a_party_folder_that_was_there_before_is_never_removed(tmp_path, monkeypatch):
     name = seed._makers()[0]
     (tmp_path / name).mkdir()

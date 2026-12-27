@@ -268,8 +268,10 @@ def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int,
     for t in threads:
         t.join()
     if errors or finished != set(histories):
-        errors += [f"{n}: its sample deals did not finish" for n in histories if n not in finished and
-                   not any(e.startswith(f"{n}:") for e in errors)]
+        silent = [f"{n}: its sample deals did not finish" for n in histories if n not in finished and
+                  not any(e.startswith(f"{n}:") for e in errors)]
+        errors += silent
+        early += silent  # a thread that died without saying why: not known to be the window's doing
     return window_end, errors, bool(errors) and not early
 
 
