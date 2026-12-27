@@ -2048,7 +2048,7 @@ ARD demo: Becket's own History page says how many of the purchases it counts are
 
 - CI builds the repository's own pinned modules from the checkout, at each pinned commit, through a file GOPROXY, so a job no longer clones every branch and tag when proxy.golang.org times out (#3486).
 
-- The install page (`plugin/go/README.md`) installs actionstate/v0.47.0 with capsulectl v0.1.27, and Release · Prepare now moves it with each release (#3491).
+- Release · Prepare now moves the install page (`plugin/go/README.md`) with each release, so it installs that release and the capsulectl it is built for (#3491).
 
 - A released `go.mod` takes this repository's published Go modules by tag: the release plan refuses a commit version, and `report/viewer/go` and `deal/go` can be tagged ahead of a release (#3491).
 
