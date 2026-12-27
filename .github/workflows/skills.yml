@@ -78,7 +78,7 @@ jobs:
           contracts=false
           if grep -qE '^compiler/contracts/' "$RUNNER_TEMP/changed.txt"; then contracts=true; fi
           deal_page=false
-          deal_page_re='^(deal/go/internal/deal/[^/]*(page|report)[^/]*\.go|deal/go/internal/deal/(deal_v1_agree|deal_v1_events)[^/]*\.go|deal/go/internal/deal/(deal|deal_rules)\.go|deal/go/go\.mod|examples/tau2-live/|examples/ard/tests/test_e2e\.py|examples/deal_page\.py|report/viewer/(go|ts/src)/|\.github/workflows/skills\.yml$)'
+          deal_page_re='^(deal/go/internal/deal/[^/]*(page|report)[^/]*\.go|deal/go/internal/deal/(deal_v1_agree|deal_v1_events)[^/]*\.go|deal/go/internal/deal/(deal|deal_rules)\.go|deal/go/go\.mod|examples/tau2-live/|examples/ard/tests/test_e2e(_b)?\.py|examples/deal_page\.py|report/viewer/(go|ts/src)/|\.github/workflows/skills\.yml$)'
           if grep -qE "$deal_page_re" "$RUNNER_TEMP/changed.txt"; then deal_page=true; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "contracts=$contracts" >> "$GITHUB_OUTPUT"
@@ -720,7 +720,7 @@ jobs:
         run: |
           ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
-            python -m pytest -q -rs --durations=20 -n 4 --dist loadfile examples/ard/tests --ignore examples/ard/tests/test_e2e.py
+            python -m pytest -q -rs --durations=20 -n 4 --dist loadfile examples/ard/tests --ignore examples/ard/tests/test_e2e.py --ignore examples/ard/tests/test_e2e_b.py
       - name: the local witness's source and start script, the run's capsule-anchor commit (local leg)
         if: matrix.witness == 'local' && needs.changes.outputs.deal_page == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -749,7 +749,7 @@ jobs:
         run: |
           ARD_E2E=1 ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
-            python -m pytest -v examples/ard/tests/test_e2e.py
+            python -m pytest -v -n 2 --dist loadfile examples/ard/tests/test_e2e.py examples/ard/tests/test_e2e_b.py
           # the hosted seller's restore between its two stamp phases, on the same witness (evidencebook#1765)
           ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" \
             python -m pytest -v -rs examples/ard/hosted/tests/test_two_phase.py
@@ -783,7 +783,7 @@ jobs:
           ARD_E2E=1 ARD_E2E_WITNESS=hosted ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" \
             CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
-            python -m pytest -v -rf examples/ard/tests/test_e2e.py | tee "$RUNNER_TEMP/hosted-e2e.txt"
+            python -m pytest -v -rf examples/ard/tests/test_e2e.py examples/ard/tests/test_e2e_b.py | tee "$RUNNER_TEMP/hosted-e2e.txt"
       - name: report a failed hosted end-to-end test to its ci-red issue
         # Nightly, or a dispatch that asks for it (report-hosted), as the report job reports a red run.
         # !cancelled(): also after a failed probe, which would otherwise skip this step (an implied success()).
