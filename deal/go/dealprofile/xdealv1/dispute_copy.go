@@ -342,7 +342,7 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err := disputeDisclosures(top, named, r.DealID); err != nil {
 		return bad("%v", err)
 	}
-	if err := disputeCapsules(top, r.DealID); err != nil {
+	if err := disputeCapsules(top); err != nil {
 		return bad("%v", err)
 	}
 	if err := disputePayloads(exts[payloadsExtension], named); err != nil {
@@ -362,7 +362,7 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 
 // disputeCapsules refuses a Capsule in records that is not its pair's, which
 // the pair's verification reads.
-func disputeCapsules(top map[string]any, dealID string) error {
+func disputeCapsules(top map[string]any) error {
 	ext, _ := top["extensions"].(map[string]any)
 	mine, _ := ext[Profile].(map[string]any)
 	book, _ := mine["book"].(map[string]any)

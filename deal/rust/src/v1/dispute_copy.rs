@@ -290,7 +290,7 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
         )));
     }
     disclosures(&doc, &named, &r.deal_id).map_err(bad)?;
-    capsules(&doc, &r.deal_id).map_err(bad)?;
+    capsules(&doc).map_err(bad)?;
     payloads(doc["extensions"].get(PAYLOADS_EXTENSION), &named).map_err(bad)?;
     let readiness = r.readiness.as_ref().ok_or_else(|| bad("no readiness"))?;
     let row_set = check_readiness(readiness, yes, &first.digest, definition).map_err(bad)?;
@@ -325,7 +325,7 @@ fn shape(doc: &Value) -> Result<(), String> {
 }
 
 /// Each Capsule in records is its pair's, which the pair's verification reads.
-fn capsules(doc: &Value, deal_id: &str) -> Result<(), String> {
+fn capsules(doc: &Value) -> Result<(), String> {
     let book = &doc["extensions"][PROFILE]["book"];
     let pairs: BTreeMap<&str, &Value> = [&book["agreement"], &book["offer"]]
         .into_iter()
