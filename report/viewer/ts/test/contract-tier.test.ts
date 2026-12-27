@@ -885,3 +885,65 @@ describe("a requirement row whose claims read different tiers (groups)", () => {
     );
   });
 });
+
+// Sherlock's singular for the unlisted count (#3665's round, Buzz e7f04b8a).
+describe("the count of rule checks in failed records", () => {
+  it.each(["groups", "lines", "generic"])(
+    "%s: one rule check reads in the singular",
+    (frame) => {
+      const key = `${frame}.rtier.totals.failed-unlisted`;
+      const w = wordsOf(DEFAULT_PACKS[frame as keyof typeof DEFAULT_PACKS]);
+      expect(w.p(key, 1, { n: "1" })).toBe(
+        " 1 must-have rule check is in a record that failed this page's check. It is counted under no result.",
+      );
+      expect(w.p(key, 2, { n: "2" })).toBe(
+        " 2 must-have rule checks are in records that failed this page's check. They are counted under no result.",
+      );
+    },
+  );
+
+  it("is the line the page draws for one", async () => {
+    // The unsealed monthly Result, with one must-have claim the page cannot read.
+    const source = JSON.parse(
+      readFileSync(testdata("compliance-bundle.json"), "utf8"),
+    ) as {
+      disclosures: { result: { agent_input: Record<string, unknown> } };
+    };
+    const claims = source.disclosures.result.agent_input.claims as Record<
+      string,
+      unknown
+    >[];
+    const contract = fixtureContract("example-ai-act-obligations.json");
+    const mustHave = new Set(
+      (
+        JSON.parse(contract.text) as {
+          requirements: { id: string; tier?: string }[];
+        }
+      ).requirements
+        .filter((r) => r.tier === "must_have")
+        .map((r) => r.id),
+    );
+    const claim = claims.find((c) =>
+      mustHave.has(c.requirement_ref as string),
+    )!;
+    // A body only a reconcile claim has: the page cannot read the claim.
+    claim.reconcile = {};
+    // The claims cite the contract the page is given.
+    const monthly = bundleOf("monthly-compliance.bundle.json") as {
+      disclosures: Record<
+        string,
+        { agent_input: { claims: Record<string, unknown>[] } }
+      >;
+      root: string;
+    };
+    const cited = monthly.disclosures[monthly.root]!.agent_input.claims[0]!;
+    for (const c of claims) c.contract_ref = cited.contract_ref;
+    const { bundle } = await sealEvidenceBundle(source as never);
+    const root = await render(bundle, contract);
+    expect(
+      root.querySelector("[data-must-have-totals]")?.textContent,
+    ).toContain(
+      " 1 must-have rule check is in a record that failed this page's check. It is counted under no result.",
+    );
+  });
+});

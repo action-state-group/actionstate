@@ -5,6 +5,7 @@ import {
   TRUST_GLYPH_WORDS,
   trustBall,
   trustGlyphState,
+  CHECKS_PASSED_LIMIT,
   trustSeal,
   type TrustGlyphState,
 } from "./trust-glyph.js";
@@ -115,6 +116,7 @@ import {
   wordTier,
   isUnreadable,
   UNREADABLE_LINE,
+  unreadableCountedLine,
 } from "./chart-dataset.js";
 import { markUnusableValues, unusableLine } from "./not-evaluable.js";
 import { claimReasons } from "./claim-reasons.js";
@@ -245,6 +247,8 @@ import {
   judgedCounted,
   tallyJudges,
   splitJudgePins,
+  WITNESS_CHAIN_EXTENSIONS,
+  type WitnessStatus,
 } from "./report-provenance.js";
 import { selectionOnly } from "./receipt-selection.js";
 import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
@@ -606,6 +610,10 @@ export function onlyWitnessMissing(
   );
 }
 
+/** The Outcomes report's status box, where only the witness is missing (#3446). */
+const OUTCOMES_NO_WITNESS_LINE =
+  "Incomplete: no outside witness has registered these records.";
+
 function renderVerificationBanner(
   root: HTMLElement,
   model: VerificationBanner,
@@ -723,6 +731,19 @@ function renderVerificationBanner(
   // The Outcomes report's evidence status: one compact line in place of the
   // full-width banner (#2434). A failed bundle never gets one.
   if (compact && model.state !== "failed") {
+    // The Outcomes report's status box says what is missing (#3446, Sherlock): where the missing witness is the only
+    // reason, it reads Incomplete and says so; any other reason keeps the box's own words.
+    if (trust === "checked") {
+      const box = bar.querySelector(".cv-trust-word") as HTMLElement | null;
+      if (box !== null) {
+        box.textContent = OUTCOMES_NO_WITNESS_LINE;
+        box.dataset.trustWord = "incomplete";
+      }
+      bar
+        .querySelector("[data-trust-glyph]")
+        ?.setAttribute("aria-label", TRUST_GLYPH_WORDS.incomplete);
+      root.dataset.trustState = "incomplete";
+    }
     const noWitness = model.line === VERIFICATION_BANNER_LINES.noWitness;
     // "Passed" only where the verification passed: a page that is incomplete for another reason says it, never "Passed".
     const onlyWitness = onlyWitnessMissing(model, coverage.uncheckpointed);
@@ -1884,6 +1905,38 @@ function renderReceipts(
 }
 
 export { parentWitnessLine };
+
+/**
+ * *status*, but never "absent" for a file that carries any witness evidence, which the "Checks passed" line says it
+ * does not (#3418): a receipt, a checkpoint witness or a witness chain, its own or a composed member's.
+ */
+export function glyphWitness(
+  bundle: unknown,
+  status: WitnessStatus,
+): WitnessStatus {
+  type Bundle = {
+    receipts?: unknown;
+    checkpoint?: { witnesses?: unknown } | null;
+    extensions?: Record<string, unknown> | null;
+  };
+  const held = (v: unknown): boolean =>
+    v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0);
+  const carries = (value: unknown): boolean => {
+    const b = value as Bundle | null | undefined;
+    if (held(b?.receipts) || held(b?.checkpoint?.witnesses)) return true;
+    const e = b?.extensions;
+    if (e === undefined || e === null) return false;
+    if (WITNESS_CHAIN_EXTENSIONS.some((name) => e[name] !== undefined))
+      return true;
+    const composed = e["composed/v1"] as { members?: unknown } | undefined;
+    const members = composed?.members;
+    return (
+      Array.isArray(members) &&
+      members.some((m) => carries((m as { bundle?: unknown } | null)?.bundle))
+    );
+  };
+  return status === "absent" && carries(bundle) ? "not-checked" : status;
+}
 
 // The time the witness recorded the parent checkpoint, seconds since the
 // epoch, as "2026-11-04 23:22:21 UTC". AAC accepts any integer up to 2^53-1,
@@ -8725,11 +8778,13 @@ async function drawVerifiedContext(
     bannerModel = withOtherSide(bannerModel, otherSideSigned);
   // A part of the report this page cannot read is a failed check of the page's
   // (#3541): the page never reads as passed, or as only incomplete.
-  const unreadableLines = (
+  const unreadableClaims = (
     verified ? ((await resultRootOf(context))?.claims ?? []) : []
-  )
-    .filter(isUnreadable)
-    .map((c) => `${c.id}: ${c.failure ?? "verification failed"}`);
+  ).filter(isUnreadable);
+  const unreadableLines = unreadableClaims.map(
+    (c) => `${c.id}: ${c.failure ?? "verification failed"}`,
+  );
+  let countedLine: string | undefined;
   if (unreadableLines.length > 0 && bannerModel.state !== "failed")
     bannerModel = {
       ...bannerModel,
@@ -8766,6 +8821,16 @@ async function drawVerifiedContext(
         choice,
         isCaseSetWith(result, readCaseDays(options.caseDays)),
       );
+    // The generic Result page draws its tiles under the banner's line, so the
+    // line names what they leave out (#3665).
+    const generic =
+      selected?.module === resultModule ||
+      (selected?.module.manifest.id === CONTRACT_REPORT_MANIFEST.id &&
+        plan?.drawn === undefined);
+    if (generic && bannerModel.detail === UNREADABLE_LINE) {
+      countedLine = unreadableCountedLine(unreadableClaims.map((c) => c.id));
+      bannerModel = { ...bannerModel, detail: countedLine };
+    }
     const words =
       result === undefined && !charted
         ? undefined
@@ -8897,8 +8962,13 @@ async function drawVerifiedContext(
   // The trust glyph's state, from the facts the banner and the witness line draw from (#1285).
   const trust = trustGlyphState({
     bannerState: bannerModel.state,
-    witness: witnessStatus(bundle, withStrict(context)),
+    witness: glyphWitness(bundle, witnessStatus(bundle, withStrict(context))),
     bookWitnessVerified: bannerBook !== undefined,
+    verdict: bannerModel.verdict,
+    open:
+      bannerModel.refusal !== undefined ||
+      moduleRefused ||
+      coverage.uncheckpointed > 0,
   });
   const drawFrame = (): void => {
     root.dataset.trustState = trust;
@@ -8957,13 +9027,27 @@ async function drawVerifiedContext(
             receipt.bookWitness.r1 === true
             ? withheldWitnessLine(receipt.bookWitness, "banner")
             : uncheckedWitnessLine(receipt)
-          : said.line;
+          : // Under "Checks passed" an x-deal-v1 receipt's pill says what was not checked (#3418). Every other page, and
+            // a more exact witness line (the verifier made the check, or none reported), reads as before.
+            trust === "checked" &&
+              said.line === VERIFICATION_BANNER_LINES.noWitness &&
+              isDealReceipt(bundle)
+            ? CHECKS_PASSED_LIMIT
+            : said.line;
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
       strip === undefined && !receiptCountFree
         ? { ...said, line }
-        : { ...said, line, detail: plainBannerDetail(said.detail) },
+        : {
+            ...said,
+            line,
+            detail:
+              // The claims it names keep their ids as written (#3665).
+              said.detail === countedLine
+                ? said.detail
+                : plainBannerDetail(said.detail),
+          },
       coverage,
       // The banner's own line already names the missing witness: one
       // statement, not two (#1298, presentation contract 6.2).

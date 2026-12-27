@@ -173,8 +173,12 @@ export function renderFirstScreen(
     make("p", "cv-first-kicker", word("check.kicker")),
     make("p", "cv-first-line", model.check.line),
   );
-  // The pause mark says what it means in words beside it (#3307).
-  if (!model.check.failed && model.seal === "incomplete")
+  // The pause mark says what it means in words beside it (#3307). "Checks
+  // passed" (#3418) is drawn with the same pause mark, so it says them too.
+  if (
+    !model.check.failed &&
+    (model.seal === "incomplete" || model.seal === "checked")
+  )
     check.append(
       said,
       make(

@@ -628,17 +628,19 @@ export async function renderContractReport(
               : w.t(`${frame.words}.rtier.totals.unstated`, {
                   n: fmtCount(totals.unstated),
                 }),
-          failed: (
-            [
-              ["failed", totals.failed - totals.failedUnlisted],
-              ["failed-unlisted", totals.failedUnlisted],
-            ] as const
-          )
-            .filter(([, n]) => n > 0)
-            .map(([key, n]) =>
-              w.t(`${frame.words}.rtier.totals.${key}`, { n: fmtCount(n) }),
-            )
-            .join(""),
+          failed:
+            (totals.failed === totals.failedUnlisted
+              ? ""
+              : w.t(`${frame.words}.rtier.totals.failed`, {
+                  n: fmtCount(totals.failed - totals.failedUnlisted),
+                })) +
+            (totals.failedUnlisted === 0
+              ? ""
+              : w.p(
+                  `${frame.words}.rtier.totals.failed-unlisted`,
+                  totals.failedUnlisted,
+                  { n: fmtCount(totals.failedUnlisted) },
+                )),
         });
     // A 64-character digest has no break point; let it wrap on a phone.
     note.style.overflowWrap = "anywhere";
