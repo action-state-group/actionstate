@@ -75,7 +75,7 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 
 	var rows []xdealv1.Row
 	var offerDigest, offerKey string
-	described := false
+	described, handedOver := false, false
 	if book.Offer != nil {
 		offer, err := xdealv1.VerifySent(book.Offer, nil)
 		if err != nil {
@@ -84,6 +84,7 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 		if body, ok := offer.Record.Body.(*xdealv1.ProposeBody); ok {
 			rows = body.TermsRows.Rows
 			described = body.Terms.Item != ""
+			handedOver = body.Terms.Place != "" || body.Terms.Handover != ""
 			offerDigest, offerKey = offer.Digest, offer.KeyID
 		}
 	}
@@ -126,6 +127,18 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 		if acceptor == offerKey {
 			acceptor = *agreement.CounterpartyKey.V
 		}
+		// A fork's records are on no counted history, for the check too.
+		onHistory := map[string]bool{}
+		for _, e := range counted(entries) {
+			onHistory[e.digest] = true
+		}
+		var kept [][]byte
+		for i, leg := range legs {
+			if onHistory[entries[i+1].digest] {
+				kept = append(kept, leg)
+			}
+		}
+		legs = kept
 		markUnread(xdealv1.PaymentInput{Offer: book.Offer, OfferDigest: offerDigest,
 			AcceptorKey: acceptor, Row: ids[0], Legs: legs}, entries)
 	}
@@ -148,6 +161,12 @@ func FromBook(book xdealv1.ReportBook) (Facts, error) {
 		}
 	}
 	f := factsOf(agreement, rows, entries)
+	// Goods are proved by where they went, not by the buyer's word.
+	if handedOver && f.Notes["delivery_proof"] == buyersWord {
+		f.Held["delivery_proof"] = Unseen
+		delete(f.Notes, "delivery_proof")
+		delete(f.Named, "delivery_proof")
+	}
 	// The agreed offer is signed and open here: the buyer's sealed request is
 	// not needed to know what was bought.
 	if described {
@@ -221,6 +240,9 @@ func legStatus(pair []byte) (status, reference string, paid money, err error) {
 }
 
 const statusSettled = "settled"
+
+// buyersWord is the delivery proof a service rests on.
+const buyersWord = "as the buyer's record states"
 
 // money is a settlement amount: a whole number of the asset's smallest unit.
 type money struct {
@@ -445,7 +467,7 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 				continue
 			}
 			if buyer && b.Leg == xdealv1.LegPayer && b.RemedyFor == nil && !e.unread {
-				if b.Rail != "" && e.status == statusSettled {
+				if b.Rail != "" && e.status == statusSettled && !repaid[e.digest] {
 					f.Rails = append(f.Rails, b.Rail)
 				}
 				if at, err := time.Parse(time.RFC3339, e.rec.Block.At); err == nil && f.PaidAt.IsZero() && b.Rail != xdealv1.RailSimulated && e.status == statusSettled && !repaid[e.digest] {
@@ -648,8 +670,13 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 		maps.Copy(claimedRows, terms)
 	}
 	tied, elsewhere, bare := 0, 0, false
+	returns, receipts := 0, 0
 	for _, e := range entries {
+		if b, ok := e.rec.Body.(*xdealv1.PerformBody); ok && e.role == xdealv1.RoleSeller && strings.HasPrefix(b.Act, "return_received_") {
+			receipts++
+		}
 		if b, ok := e.rec.Body.(*xdealv1.PerformBody); ok && e.role == xdealv1.RoleBuyer && strings.HasPrefix(b.Act, "return_") {
+			returns++
 			bare = bare || b.Carrier == "" || b.Tracking == ""
 			if b.RemedyFor != nil {
 				tied++
@@ -662,12 +689,22 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	if len(claimedRows) > 0 && tied > 0 && tied == elsewhere {
 		delete(f.Held, "return_made")
 		f.Notes["return_made"] = "the return recorded is for another term than your claim names"
+		if !f.Named["cancellation_date"] {
+			delete(f.Held, "cancellation_date")
+			f.Notes["cancellation_date"] = f.Notes["return_made"]
+		}
 	}
 	if bare && f.Held["return_details"] == Held {
 		delete(f.Held, "return_details")
 		f.Named["return_details"] = true
 		f.Notes["return_details"] = "a return is recorded without its carrier and tracking number"
 		f.Gets["return_details"] = "the carrier and tracking number of each return"
+	}
+	if returns > 1 && receipts < returns && f.Held["return_details"] == Held {
+		delete(f.Held, "return_details")
+		f.Named["return_details"] = true
+		f.Notes["return_details"] = "not every return has the seller's record of receiving it"
+		f.Gets["return_details"] = "the seller's record of receiving each return"
 	}
 	// The buyer's own word that every delivery was done by its agreed time.
 	onTime := 0
@@ -676,6 +713,9 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 			continue
 		}
 		due, err := time.Parse(time.RFC3339, r.Due.At)
+		if r.Due.After == "paid" && r.Due.Seconds != nil && !f.PaidAt.IsZero() {
+			due, err = f.PaidAt.Add(time.Duration(*r.Due.Seconds)*time.Second), nil
+		}
 		at, said := metAt[r.ID]
 		if err != nil || !said || at.After(due) {
 			onTime = -1
@@ -686,11 +726,11 @@ func factsOf(agreement *xdealv1.AgreeBody, rows []xdealv1.Row, entries []entry) 
 	// A shipment is proved by where it went, not by the buyer's word.
 	shipped := slices.ContainsFunc(entries, func(e entry) bool {
 		b, ok := e.rec.Body.(*xdealv1.PerformBody)
-		return ok && b.Carrier != ""
+		return ok && e.role == xdealv1.RoleSeller && b.Carrier != ""
 	})
 	if onTime > 0 && !shipped {
 		f.Held["delivery_proof"] = Held
-		f.Notes["delivery_proof"] = "as the buyer's record states"
+		f.Notes["delivery_proof"] = buyersWord
 		f.Named["delivery_proof"] = true
 	}
 	// Every claimed term needs an answer.
