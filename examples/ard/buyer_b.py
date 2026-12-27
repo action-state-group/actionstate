@@ -334,6 +334,8 @@ def which_return(deals: list[tuple[str, str, str]], named: str) -> int | None:
     allowed = _NAMING_WORDS | {w for seller, title, _ in deals for w in re.findall(r"[a-z0-9]+", f"{seller} {title}".lower())}
     allowed |= {m[2] for m in marks}
     text = named.lower().replace("\u2019", "'").replace("n't", " not")
+    if re.search(r"\band (the|a|an|my|that|this)\b", text):  # "the used one and the dock": two things
+        return None
     if re.search(r"[^a-z0-9\s,.;:!?'-]", text):  # "dock & laptop", "dock/laptop": two things
         return None
     phrases = [" ".join(re.findall(r"[a-z0-9]+", title.lower())) for _, title, _ in deals]

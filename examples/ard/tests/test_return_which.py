@@ -44,6 +44,8 @@ DOCK_AGAIN = ("Tallbrook", "USB4 laptop dock", "deal-cccccccc-3")
     ("the USB4 laptop", None),  # a word of the dock's title
     ("the USB4 one and the laptop", None),
     ("the business dock", None),
+    ("the used one and the dock", None),
+    ("the Tallbrook one and that dock", None),
     ("the USB4 dock", 0),
 ])
 def test_which_return_picks_only_a_single_match(named, want):
