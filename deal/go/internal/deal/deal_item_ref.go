@@ -185,10 +185,6 @@ func (s *dealSession) setCheckItemRef(ctx context.Context, dealID string, input 
 	if err != nil {
 		return err
 	}
-	chain, err := s.counterChain(ctx, dealID)
-	if err != nil {
-		return err
-	}
 	// Every store's deals with a reference, and the store each is in.
 	refs, in := map[string]string{}, map[string]*dealSession{}
 	for _, st := range stores {
@@ -199,6 +195,10 @@ func (s *dealSession) setCheckItemRef(ctx context.Context, dealID string, input 
 		for deal, item := range more {
 			refs[deal], in[deal] = item, st
 		}
+	}
+	chain, err := s.counterChain(ctx, dealID)
+	if err != nil {
+		return err
 	}
 	// The deals of the same item whose acceptance still holds it.
 	holding := map[string]bool{}

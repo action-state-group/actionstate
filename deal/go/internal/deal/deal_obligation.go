@@ -444,7 +444,8 @@ func dealDeadlinesCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		now := cli.Clock()
+		// Taken after the first store's deal ids are read.
+		var now time.Time
 		list := []dealDeadline{}
 		items := map[string]string{}
 		deals := []dealOpenListing{}
@@ -454,6 +455,9 @@ func dealDeadlinesCommand() *cobra.Command {
 				if ids, err = st.dealIDs(ctx); err != nil {
 					return err
 				}
+			}
+			if now.IsZero() {
+				now = cli.Clock()
 			}
 			for _, id := range ids {
 				if saleIDPattern.MatchString(id) {
