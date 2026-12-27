@@ -264,6 +264,9 @@ describe("the calendar", () => {
     expect(
       [...root.querySelectorAll(".cv-month-tray li")].map((e) => e.textContent),
     ).toEqual(["c1 · 1 not met · 1 other", `c2 · ${monthWord("state.met")}`]);
+    root.querySelector<HTMLButtonElement>(".cv-month-tray li button")!.click();
+    expect(root.querySelector(".cv-month-case")).not.toBeNull();
+    root.querySelector<HTMLButtonElement>(".cv-month-case button")!.click();
     root.querySelector<HTMLButtonElement>(".cv-month-tray button")!.click();
     expect(root.querySelector(".cv-month-tray")!.childNodes.length).toBe(0);
     day(root, "03").click();

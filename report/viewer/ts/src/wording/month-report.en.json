@@ -66,6 +66,26 @@
     "month-calendar.thu": "Thu",
     "month-calendar.fri": "Fri",
     "month-calendar.sat": "Sat",
-    "month-calendar.sun": "Sun"
+    "month-calendar.sun": "Sun",
+    "blind.title": "Blind checks",
+    "blind.none": "No blind check is sealed in this report.",
+    "blind.both-met": "Both met",
+    "blind.too-strict": "Judge too strict",
+    "blind.too-lenient": "Judge too lenient",
+    "blind.both-not-met": "Both not met",
+    "blind.agreed": "{agreed}/{n} agreed",
+    "blind.not-compared": "Not compared: {n}",
+    "blind.list": "Each blind check",
+    "blind.judge": "Judge",
+    "blind.person": "Blind",
+    "blind.no-grade": "no grade",
+    "blind.pair.agreed": "Agreed",
+    "blind.pair.differs": "Disagreed",
+    "case.back": "Back to list",
+    "case.rule": "Rule",
+    "case.no-reason": "No reason is in this report.",
+    "case.no-text": "Conversation text not in this copy. Ask the holder for the case book.",
+    "case.mismatch": "The conversation text did not check out, so it is not shown.",
+    "case.cited": "The conversation the claims cite; no report here confirms it is the one the judge read."
   }
 }
