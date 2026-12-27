@@ -614,11 +614,30 @@ the digest could try each likely content against it.
   `rule` (its number), `rule_id`, `answer` (`pass`, `fail`, `not_applicable`, `not_evaluable`,
   `not_run`), `record` (a record of the same bundle for the judged half to cite: its root, since a
   check is private to the holder's journal) and `verdict` (the digest of the check's `verdict`
-  record, a name only); both are null for `not_run`. Only a
+  record, a name only); both are null for `not_run`, and `verdict` is also null for a
+  `not_evaluable` that no check answered. Only a
   check whose action went ahead or was allowed counts (it passed, the person's answer let it
   proceed, or an act or telling of its action followed with no authorization), and only checks under the newest one's definition digest. Several findings of a rule
   answer as `fail` over `not_evaluable` over `pass` over `not_applicable`; a rule the rules
   declare they do not measure, a limit left unchecked and a rule no finding names are `not_run`.
+  The rule on what was recorded before a purchase has rules of its own:
+  - A `not_run` entry has `not_run_reason: "older_tool"` when the check came from a tool that sent
+    no `agent_effort`, so what was recorded before a purchase was not looked at.
+  - Any answer of that rule from another check stands over it.
+  - That rule also reads the deal's purchases: an action of class `money.purchase` or
+    `booking.create` that is neither money received (`direction: in`) nor a failed payment.
+  - As an exception to `fail` standing over the other answers: of several counted checks of one
+    action before a purchase, the latest answers the rule, so a check made before the notes were
+    written does not fail the purchase for good.
+  - Over several purchases the worst answer stands.
+  - A purchase that no evaluated `asg/everyday/*` check of its action preceded makes the rule
+    `not_evaluable`, with `not_evaluable_reason: "purchase_not_checked"`, unless it already fails.
+  - When no such check ran at all, `rules` holds that entry alone and `ruleset_id` and
+    `definition_digest` are null.
+  - That lone entry is rule 28, `rule_id` `r28-record-how-the-purchase-was-chosen`,
+    `asg/everyday`'s rule on recorded notes; it does not say which pack version.
+  - With no purchase, that rule reads `not_applicable` when the deal is settled or cancelled, or
+    when a payment of it failed, whatever its checks found, unless it is an older tool's `not_run`.
   A `fail` entry, and no other, also has `approval`: `given` (the person said yes to that very
   action and nothing of it went ahead without that yes), `missing` (an act or telling followed
   the check with no authorization: no yes before it, a yes to something else, a later yes, or a
