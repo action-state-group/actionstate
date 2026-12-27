@@ -6,7 +6,7 @@
  */
 import type { ResultRoot } from "@action-state-group/agent-action-capsule";
 
-import { buildComplianceModel } from "./compliance.js";
+import { buildComplianceModel, regradesOfResult } from "./compliance.js";
 import { complianceGiven } from "./compliance-view.js";
 import { outcomeModelOf } from "./outcome-report-view.js";
 import type { CompliancePresentation } from "./compliance-presentation.js";
@@ -91,7 +91,13 @@ export async function renderMonthPage(
     cases: cases.length,
     groups,
   });
-  const pairs = obligations ? pairsOfObligations(obligations) : [];
+  // One reader for both layouts (compliance.ts).
+  const regrades = obligations
+    ? statements?.regrades
+    : regradesOfResult(input.resultDocument, result);
+  const pairs = obligations
+    ? pairsOfObligations(obligations)
+    : (regrades?.pairs ?? []);
   const blind = blindDaysOf(bundle as Parameters<typeof blindDaysOf>[0]);
   page.append(
     renderMonthCalendar(doc, {
@@ -103,17 +109,20 @@ export async function renderMonthPage(
       pairs,
     }),
   );
-  // The rules layout has no reader for the re-grade pairs yet: the section is
-  // left off rather than saying none were sealed.
-  if (obligations)
-    page.append(
-      renderBlindChecks(
-        doc,
-        pairs,
-        cases,
-        statements?.regrades?.refused,
-        statements?.regrades?.state,
-      ),
-    );
+  page.append(
+    renderBlindChecks(doc, pairs, cases, regrades?.refused, regrades?.state),
+  );
+  // What the fold behind reads of a screen (first-screen.ts `foldBehind`):
+  // whether the report failed, and the sentence printed with its fingerprint.
+  const said = doc.createElement("div");
+  said.className = "cv-first-check";
+  said.dataset.failed = String(!input.facts.passed);
+  const line = doc.createElement("span");
+  line.className = "cv-first-line";
+  line.textContent = [...page.querySelectorAll(".cv-month-check")]
+    .map((p) => p.textContent)
+    .join(" ");
+  said.append(line);
+  page.append(said);
   return page;
 }

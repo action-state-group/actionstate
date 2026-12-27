@@ -1210,6 +1210,18 @@ export function readRegrades(
   };
 }
 
+/** `readRegrades` over every requirement claim of a Result, for a page that builds no obligations model. */
+export function regradesOfResult(
+  doc: unknown,
+  result: ResultRoot,
+): ComplianceRegrades | undefined {
+  return readRegrades(
+    isObject(doc) ? doc : undefined,
+    result,
+    result.claims.flatMap((claim) => parseClaim(claim) ?? []),
+  );
+}
+
 /**
  * The distinct records the Result's in-force calibration claims cite, less
  * each claim's calibration summary, as the calibration reader took it. A
