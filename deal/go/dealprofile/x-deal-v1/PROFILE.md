@@ -407,10 +407,8 @@ named, that document MUST be a JSON object carrying it.
 
 **One ruling counts.** This is for two rulings of the same dispute, a referee's and a backup's, that
 could each count; a backup's ruling on `deadline` with no stamp could not, so the referee's is read.
-Each ruling's time is that of its earliest stamp, as above, and several witnesses may share that
-time. The two are ordered only when some witness made the earliest stamp of both and the two times
-differ: the earlier one counts. Otherwise, at the same time or with earliest stamps by different
-witnesses only, the referee's counts. Where only one of the two
+Each ruling's time is that of its earliest stamp, as above, and the times are compared across
+witnesses, as the deadline's are: the earlier one counts, and at the same time the referee's. Where only one of the two
 has a stamp, it counts, and the reader says the other carries no time and was not compared. Where
 neither has a stamp, the reader shows both as "which ruling came first: not checked" and counts
 neither. The order is the stamps', never the order a reader received the records in, and a stamped
