@@ -4,7 +4,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -120,6 +122,9 @@ func TestASecondRefundAfterAReplacedObservation(t *testing.T) {
 			"--received", "2000", "--receive-fee", "0", "--status", "settled", "--out", filepath.Join(t.TempDir(), "r.json")}, extra...)
 	}
 	first := dealRun(t, refund("71")...)["digest"].(string)
+	// Observed a minute later, so the two observations differ in time.
+	before := cli.Clock()
+	cli.Clock = func() time.Time { return before.Add(time.Minute) }
 	latest := filepath.Join(t.TempDir(), "latest.json")
 	replaced := dealRun(t, refund("71", "--supersedes", first, "--out", latest)...)["digest"].(string)
 	require.NotEqual(t, first, replaced)
