@@ -79,6 +79,9 @@ func startInput(b StartBooks) (StartInput, error) {
 	if own.Offer.Digest != offerDigest {
 		return StartInput{}, bad("the holder's agreement does not cite the offer")
 	}
+	if !sameReferees(&own, &of) {
+		return StartInput{}, bad("the holder's agreement does not name the offer's referee and backup")
+	}
 	in := StartInput{At: b.At, Side: own.Side, AgreeBy: of.AgreeBy,
 		CounterpartyLayer: own.CounterpartyLayer != nil && *own.CounterpartyLayer}
 	if !in.CounterpartyLayer {

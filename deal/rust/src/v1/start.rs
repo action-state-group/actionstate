@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::check::record_digest;
-use super::check::same_referee_members;
+use super::check::{same_referee_members, same_referees};
 use super::names::*;
 use super::record::{Body, Record};
 use super::types::*;
@@ -255,6 +255,11 @@ pub(crate) fn start_input(b: &StartBooks) -> Result<StartInput, Error> {
     };
     if own.offer.digest != offer_digest {
         return Err(bad("the holder's agreement does not cite the offer".into()));
+    }
+    if !same_referees(own, of) {
+        return Err(bad(
+            "the holder's agreement does not name the offer's referee and backup".into(),
+        ));
     }
     let mut input = StartInput {
         at: b.at.clone(),
