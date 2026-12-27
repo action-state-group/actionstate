@@ -204,7 +204,7 @@ function tierLine(doc: Document, tier: string, counts: Counts): HTMLElement {
     doc,
     "strong",
     "",
-    state === "unchecked" && n === all
+    state === "unchecked" && n === all && all > 1
       ? monthWord("row.all", { n })
       : monthWord("row.of", { n, total: all }),
   );

@@ -113,6 +113,29 @@ export function casesOfLines(model: OutcomeReportModel): readonly DayCase[] {
   }));
 }
 
+/**
+ * The blind checks each day holds, from the adjudication records' own times.
+ * The Result carries no claim for them, so they are read from the bundle's
+ * disclosures, which the page's verification checks against the records.
+ */
+export function blindDaysOf(bundle: {
+  readonly disclosures?: unknown;
+}): ReadonlyMap<string, number> {
+  const days = new Map<string, number>();
+  for (const disclosed of Object.values(bundle.disclosures ?? {})) {
+    const record = (disclosed as { agent_input?: unknown }).agent_input as {
+      record_type?: unknown;
+      event_time_claim?: unknown;
+    } | null;
+    if (record?.record_type !== "adjudication") continue;
+    const at = record.event_time_claim;
+    if (typeof at !== "string" || !/^\d{4}-\d{2}-\d{2}/u.test(at)) continue;
+    const day = at.slice(0, 10);
+    days.set(day, (days.get(day) ?? 0) + 1);
+  }
+  return days;
+}
+
 /** What one dot says of a group's checks of one tier on one day. */
 export type Dot = "void" | "miss" | "pass" | "limit";
 
@@ -402,8 +425,6 @@ export function renderMonthCalendar(
         ? "rows.no-claim"
         : "rows",
       "colors",
-      "marks",
-      ...(grid.querySelector(".cv-month-day.off") === null ? [] : ["off"]),
     ].map((line) =>
       make(
         doc,
@@ -412,6 +433,28 @@ export function renderMonthCalendar(
         monthWord(`month-calendar.legend.${line}`),
       ),
     ),
+    // The blind mark is explained only where a tile carries it.
+    make(
+      doc,
+      "p",
+      "cv-month-legend",
+      [
+        ...(grid.querySelector(".cv-month-blind") === null
+          ? []
+          : [monthWord("month-calendar.legend.blind")]),
+        monthWord("month-calendar.legend.empty"),
+      ].join(" · "),
+    ),
+    ...(grid.querySelector(".cv-month-day.off") === null
+      ? []
+      : [
+          make(
+            doc,
+            "p",
+            "cv-month-legend",
+            monthWord("month-calendar.legend.off"),
+          ),
+        ]),
     grid,
     tray,
   );

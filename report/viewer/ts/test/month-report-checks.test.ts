@@ -65,7 +65,41 @@ describe("the blind checks", () => {
   it("counts a pair the records refuse, and never says there is none", () => {
     const root = renderBlindChecks(doc(), [], [entry], 2);
     expect(root.querySelector("p")!.textContent).toBe(
-      monthWord("blind.not-compared", { n: "2" }),
+      monthWord("blind.refused", { n: "2" }),
+    );
+  });
+
+  it("names the blind grader and says what was not compared", () => {
+    const root = renderBlindChecks(doc(), pairs, [entry]);
+    expect(text(root, "p")).toContain("Blind grader: r1");
+    expect(text(root, "p")).toContain(
+      "2 blind checks had no met or not-met result to compare",
+    );
+  });
+
+  it("splits the not-compared by the judge's two answers, and never denies an answer it gave", () => {
+    const pair = (judge: string, person?: string): BlindPair => ({
+      claimId: "k",
+      judge,
+      ...(person === undefined ? {} : { person }),
+    });
+    const said = (list: BlindPair[]) =>
+      text(renderBlindChecks(doc(), list, [entry]), "p");
+    expect(
+      said([
+        pair("not_evaluable", "not_evaluable"),
+        pair("out_of_scope", "out_of_scope"),
+      ]),
+    ).toContain(
+      "2 blind checks are not compared: the judge said 'could not decide' in 1 and 'out of scope' in 1.",
+    );
+    expect(
+      said([pair("not_evaluable", "met"), pair("not_evaluable", "met")]),
+    ).toContain(
+      "In 2 blind checks the judge gave no met or not-met result to compare.",
+    );
+    expect(said([pair("met"), pair("out_of_scope")])).toContain(
+      "2 blind checks had no met or not-met result to compare",
     );
   });
 

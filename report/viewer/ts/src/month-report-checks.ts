@@ -64,6 +64,36 @@ export function matrixOf(pairs: readonly BlindPair[]) {
   };
 }
 
+/**
+ * Why pairs are not compared. The judge's two answers are named only where
+ * they account for every such pair; a pair whose judge did answer met or not
+ * met is never said to have had no answer.
+ */
+function notComparedLine(pairs: readonly BlindPair[]): string | undefined {
+  const left = pairs.filter((p) => !(decided(p.judge) && decided(p.person)));
+  const n = left.length;
+  if (n === 0) return undefined;
+  if (left.some((p) => decided(p.judge)))
+    return monthWord("blind.not-compared.other", { n: String(n) });
+  if (n === 1) return monthWord("blind.not-compared.one");
+  const undecided = left.filter((p) => p.judge === "not_evaluable").length;
+  const scope = left.filter((p) => p.judge === "out_of_scope").length;
+  return undecided > 0 && scope > 0 && undecided + scope === n
+    ? monthWord("blind.not-compared", {
+        n: String(n),
+        undecided: String(undecided),
+        scope: String(scope),
+      })
+    : monthWord("blind.not-compared.no-answer", { n: String(n) });
+}
+
+function refusedLine(n: number): string | undefined {
+  if (n === 0) return undefined;
+  return n === 1
+    ? monthWord("blind.refused.one")
+    : monthWord("blind.refused", { n: String(n) });
+}
+
 function make<K extends keyof HTMLElementTagNameMap>(
   doc: Document,
   tag: K,
@@ -241,18 +271,18 @@ export function renderBlindChecks(
       ),
     );
     const raters = [...new Set(matrix.compared.flatMap((p) => p.rater ?? []))];
-    if (raters.length > 0) root.append(make(doc, "p", "", raters.join(" / ")));
+    if (raters.length > 0)
+      root.append(
+        make(
+          doc,
+          "p",
+          "",
+          monthWord("blind.raters", { names: raters.join(" / ") }),
+        ),
+      );
   }
-  const notCompared = matrix.notCompared + refused;
-  if (notCompared > 0)
-    root.append(
-      make(
-        doc,
-        "p",
-        "",
-        monthWord("blind.not-compared", { n: String(notCompared) }),
-      ),
-    );
+  for (const line of [notComparedLine(pairs), refusedLine(refused)])
+    if (line !== undefined) root.append(make(doc, "p", "", line));
   if (matrix.compared.length === 0) return root;
 
   const slot = make(doc, "div");
