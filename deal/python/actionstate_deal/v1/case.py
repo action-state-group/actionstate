@@ -19,7 +19,7 @@ from capsule_evidence_store.errors import BusyError
 from ..check import StageError
 from ..names import AUDIENCE_ADJUDICATOR
 from . import gotypes
-from .check import Record, check, check_dispute, check_ruling, decode, encode, ref_to
+from .check import Record, check, check_dispute, check_ruling, decode, encode, ref_to, same_agreed_deal
 from .holder import _V1, case_log_id, _v1_payload
 from .names import (
     CANONICALIZATION, KIND_AGREEMENT, KIND_CHALLENGE, KIND_DISPUTE, KIND_WITHDRAWAL, PROFILE, ROLE_BUYER,
@@ -203,7 +203,8 @@ def check_case(dispute: bytes, copies: list[CaseCopy], adjudicator_key: str) -> 
             # the other agreement does not name is not of this deal.
             if not _names_counterparty(cc.ag, o.key) or not _names_counterparty(o.ag, cc.key):
                 raise _case_err("the two copies' agreements do not name each other's keys")
-            if not _same_adjudicator(cc.ag["adjudicator"], o.ag["adjudicator"]) \
+            if not same_agreed_deal(cc.ag, o.ag) \
+                    or not _same_adjudicator(cc.ag["adjudicator"], o.ag["adjudicator"]) \
                     or sorted(cc.ag["forums"] or []) != sorted(o.ag["forums"] or []):
                 raise _case_err("the two copies' agreements name different adjudicator terms or forums")
         cs.append(cc)
@@ -283,6 +284,8 @@ def seal_ruling(shelf: Any, c: Case, body: dict, at: datetime) -> SealedRuling:
     checked (``check``, ``check_ruling`` against ``c.agreement``, the
     case-book placement) before it is appended at the book's next place."""
     book = shelf.open(c.log_id)
+    if body.get("dispute") is not None or body.get("stepped_in"):
+        raise _case_err("a ruling's dispute and stepped_in are not written by this release")
     if body["row"] != c.row:
         raise _case_err(f"the ruling is on row {body['row']}, the case on row {c.row}")
     if body["keys"] != c.keys:

@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..check import _go_quote
-from .check import Record, _record_of, decode, digest, utc_second, same_referee_members
+from .check import Record, _record_of, decode, digest, utc_second, same_referee_members, same_agreed_deal
 from .names import KIND_AGREEMENT, SIDE_ACCEPTOR, SIDE_OFFERER, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE, TYPE_STATEMENT
 
 __all__ = [
@@ -253,9 +253,7 @@ def _start_input(b: StartBooks) -> StartInput:
         raise bad("the counterpart's book does not open with its agreement")
     cp = cp_rec.body
     fields["counterpart_agreement_held"] = True
-    fields["same_offer_and_rows"] = (
-        cp["offer"]["digest"] == offer_digest and cp["rows_digest"] == own["rows_digest"]
-        and same_referee_members(cp, own))
+    fields["same_offer_and_rows"] = same_agreed_deal(cp, own) and cp["rows_digest"] == own["rows_digest"]
     seen = offerer_book[0][0].block["seen"]
     fields["offerer_names_acceptor"] = isinstance(seen, str) and seen == acceptor_book[0][1].record_id
     offerer = offerer_book[0][0].body

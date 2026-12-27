@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::check::record_digest;
-use super::check::{same_referee_members, same_referees};
+use super::check::{same_agreed_deal, same_referees};
 use super::names::*;
 use super::record::{Body, Record};
 use super::types::*;
@@ -311,11 +311,8 @@ pub(crate) fn start_input(b: &StartBooks) -> Result<StartInput, Error> {
         }
     };
     input.counterpart_agreement_held = true;
-    input.same_offer_and_rows = Some(
-        cp.offer.digest == offer_digest
-            && cp.rows_digest == own.rows_digest
-            && same_referee_members(cp, own),
-    );
+    input.same_offer_and_rows =
+        Some(same_agreed_deal(cp, own) && cp.rows_digest == own.rows_digest);
     let seen = offerer_book[0].record.block.seen.value();
     input.offerer_names_acceptor =
         Some(seen.map(String::as_str) == Some(acceptor_book[0].record_id.as_str()));
