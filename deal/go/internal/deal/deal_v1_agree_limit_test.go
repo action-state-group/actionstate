@@ -181,10 +181,9 @@ func TestAnAgreeRefusalSaysWhyToThePerson(t *testing.T) {
 	assert.Equal(t, "I haven't agreed: the offer is $60.00, over the most you will pay, $50.00. If you'll pay more, tell me the most you will pay now.", said())
 }
 
-// While a limit is noted, an offer with no total is not agreed, on either
-// side, and no later note takes the limit away (actionstate#3650).
-func TestAgreeRefusesAnOfferWithNoTotalUnderALimit(t *testing.T) {
-	unpriced := func(key string) string {
+// unpricedOfferTo is offerTo with every amount taken out.
+func unpricedOfferTo(t *testing.T) func(key string) string {
+	return func(key string) string {
 		var offer map[string]any
 		require.NoError(t, json.Unmarshal([]byte(offerTo(key)), &offer))
 		delete(offer["terms"].(map[string]any), "price_minor")
@@ -199,6 +198,12 @@ func TestAgreeRefusesAnOfferWithNoTotalUnderALimit(t *testing.T) {
 		require.NoError(t, err)
 		return string(b)
 	}
+}
+
+// While a limit is noted, an offer with no total is not agreed, on either
+// side, and no later note takes the limit away (actionstate#3650).
+func TestAgreeRefusesAnOfferWithNoTotalUnderALimit(t *testing.T) {
+	unpriced := unpricedOfferTo(t)
 	for _, c := range []struct{ role, limit, said string }{
 		{"buyer", `"max_total_minor":5000`, "$50.00"},
 		{"seller", `"min_total_minor":7000`, "$70.00"},
@@ -237,4 +242,17 @@ func TestAgreeRefusesAnOfferWithNoTotalUnderALimit(t *testing.T) {
 			assert.Contains(t, v1Err(t, args...), "the offer states no total")
 		})
 	}
+}
+
+// With no limit noted, an offer with no total is agreed as before (#3650).
+func TestAgreeTakesAnOfferWithNoTotalWhereNoLimitIsNoted(t *testing.T) {
+	requireNotedRequest = false
+	h := newHandshakeV1With(t, unpricedOfferTo(t))
+	requireNotedRequest = true
+	t.Cleanup(func() { requireNotedRequest = false })
+	h.buyer.act(t)
+	dealRun(t, "receive", h.sellerAgree)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--opening", writeJSON(t, v1Opening),
+		"--input", writeJSON(t, `{"verbatim":"buy the lamp, there is no limit"}`))
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
 }
