@@ -22,7 +22,7 @@ const core = RECEIPT_CORE as {
 
 /** The ruled run's model with *edit* applied, drawn on the holder's own page. */
 async function drawn(
-  edit: (step: Obj, row: Obj) => void = () => {},
+  edit: (step: Obj, row: Obj, model: Obj) => void = () => {},
   hide: (bundle: Obj) => void = () => {},
 ) {
   const f = ARD_RUN.find((x) => x.name === "ard-run/kestrel-ruled")!;
@@ -46,7 +46,7 @@ async function drawn(
   });
   const step = m["sealed_steps"].find((s: Obj) => s.ruling);
   const row = m["rows"].find((r: Obj) => r.ruling !== null);
-  edit(step, row);
+  edit(step, row, m);
   const host = {
     L0: document.createElement("div"),
     L1: document.createElement("div"),
@@ -191,5 +191,56 @@ describe("the receipt after a ruling (#3631)", () => {
     });
     expect(d.challenge).not.toContain(NO_END);
     expect(d.challenge).not.toContain(WINDOW);
+  });
+});
+
+describe("a ruling the holder already challenged (#3640)", () => {
+  const challenged =
+    (book: string, names: "ruling" | "another") =>
+    (step: Obj, _row: Obj, model: Obj) => {
+      const src = step["kind"].src;
+      model["sealed_steps"].push({
+        ...step,
+        record: "challenge-record",
+        ruling: null,
+        recourse: null,
+        names: null,
+        referee_ref: null,
+        book: { value: book, src },
+        kind: { value: "dispute", src },
+        dispute: {
+          value: {
+            kind: "challenge",
+            ruling_digest: names === "ruling" ? "no-such-digest" : "another",
+            ruling_record: names === "ruling" ? step["record"] : null,
+          },
+          src,
+        },
+        time: { value: "2026-12-23T12:00:00Z", src },
+      });
+    };
+  const section = async (edit: Parameters<typeof drawn>[0]) =>
+    (await drawn(edit)).root.querySelector('[data-surface="challenge"]');
+
+  it("says it was recorded, offers no command and claims no receipt", async () => {
+    const row = await section(challenged("holder", "ruling"));
+    expect(row?.textContent).toContain("You recorded a challenge on ");
+    expect(row?.textContent).toContain(
+      "This page does not show whether the adjudicator received it.",
+    );
+    expect(row?.textContent).not.toContain("Challenge the ruling");
+    expect(row?.querySelector("[data-command]")).toBeNull();
+  });
+
+  it("still offers it when the holder has not challenged this ruling", async () => {
+    for (const edit of [
+      undefined,
+      challenged("other", "ruling"),
+      challenged("holder", "another"),
+    ]) {
+      const row = await section(edit);
+      expect(row?.textContent).toContain("Challenge the ruling");
+      expect(row?.textContent).not.toContain("You recorded a challenge");
+    }
   });
 });

@@ -8306,7 +8306,18 @@
     // A provisional ruling (final false, evidencebook#2550) is challenged as a final one is: `deal challenge` takes any ruling
     // the holder holds.
     var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.ruling !== null && r.ruling.record && (r.status === "ruled" || r.ruling.final === false); }) : [];
-    var challengeRow = offeredRuling(rulings, statusMs);
+    // A ruling the holder's own book already challenges is not offered again (#3640).
+    var ownChallenges = steps.filter(function (s) {
+      return vof(s.book) !== "other" && vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge";
+    });
+    var challengeOf = function (r) {
+      return ownChallenges.find(function (s) {
+        var named = vof(s.dispute);
+        return named.ruling_record === r.ruling.record || (r.ruling.digest !== null && named.ruling_digest === r.ruling.digest);
+      });
+    };
+    var challengeRow = offeredRuling(rulings.filter(function (r) { return challengeOf(r) === undefined; }), statusMs) || offeredRuling(rulings, statusMs);
+    var sent = challengeRow === undefined ? undefined : challengeOf(challengeRow);
     // `deal challenge` names the ruling by its record digest, never its record id: the report's digest, or for a report
     // sealed before evidencebook#2550 the digest of the ruling record this copy discloses; with neither, no command.
     var challengeDigest = null;
@@ -8330,8 +8341,14 @@
         : dated !== null ? dated : w(provisional ? "deal.challenge.no_end" : "deal.challenge.deadline");
       // The row stays where the digest is not held; only its command goes, never one naming the record id.
       var challengeCmd = challengeDigest === null ? [] : cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeDigest.value, challengeDigest.src, "shell") }));
-      out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), until,
-        [this.note(w("deal.challenge.sub"))].concat(challengeCmd), { "data-surface": "challenge" }));
+      if (sent === undefined) {
+        out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), until,
+          [this.note(w("deal.challenge.sub"))].concat(challengeCmd), { "data-surface": "challenge" }));
+      } else if (this.ownPage(model) && vof(sent.time) !== null && validUtcTime(vof(sent.time))) {
+        // The book shows the challenge was recorded, not that the adjudicator received it (Sherlock's words).
+        out.push(row(w("deal.mark.challenge"), this.timed("deal.challenge.recorded", vof(sent.time), {}, sent.time.src), null,
+          [this.note(w("deal.challenge.sub"))], { "data-surface": "challenge", "data-challenged": "" }));
+      }
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
     // A provisional ruling holds back only its own term: another term still open can be disputed beside it, and the term it
