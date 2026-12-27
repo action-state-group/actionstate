@@ -1863,6 +1863,15 @@ class CodeCheckAnswersFirst(CliRun):
         self.assertEqual(claims[15]["sufficiency"], "INSUFFICIENT")
         self.assertEqual(claims[16]["x-rationale"], judge_bundle.REASON_CODE_NOT_RUN)
 
+    def test_an_open_deal_with_changed_bytes_is_refused_too(self):
+        import base64
+        bundle = checked_bundle(False, r2="pass", r8="not_evaluable")
+        bundle["extensions"]["evidencebook/payloads"] = {
+            hashlib.sha256(b"{}").hexdigest(): base64.urlsafe_b64encode(b"[]").decode().rstrip("=")}
+        with self.assertRaisesRegex(judge_bundle.BadInput, "are not what was sealed"):
+            judge_bundle.run(compiled_pack(), bundle, ["2", "8"], None, "jev-1.13.0", GENERATED_AT,
+                             backend=never_called_backend())
+
     def test_an_open_deal_is_not_judged(self):
         sent, result = self._judged(checked_bundle(False, r2="pass", r8="not_evaluable"), "2,8")
         self.assertEqual(sent, "")

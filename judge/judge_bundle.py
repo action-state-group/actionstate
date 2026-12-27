@@ -836,6 +836,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     # The contract's dates and generated_at (Result v0 section 4.3), checked before the judge is consulted.
     contract_dates(pack.get("contract_ref"), generated_at)
     completeness_of(bundle)
+    drop_unnamed_payloads(bundle)  # before any path answers, the code checks' own included
     clauses = select_clauses(pack, rule_ids)
     # A pure function of the pack and this --rule-ids selection, independent of
     # the bundle: refused here, before the judge is ever consulted (never after

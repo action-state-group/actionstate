@@ -202,7 +202,7 @@ def carried_payloads(bundle):
     committed = {}
     disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
     held_records = bundle.get("records") if isinstance(bundle.get("records"), list) else []
-    ids = {r["capsule_id"] for r in held_records if isinstance(r, dict) and isinstance(r.get("capsule_id"), str)}
+    ids = {r["capsule_id"] for r in held_records if isinstance(r, dict) and isinstance(r.get("capsule_id"), str) and r["capsule_id"]}
     for record, entry in sorted(disclosures.items()):
         if record not in ids:
             continue  # a disclosure of no record in the bundle commits to nothing
