@@ -118,8 +118,8 @@ func (w *WordsLine) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, (*plain)(w))
 }
 
-// UnmarshalJSON implements json.Unmarshaler. The leaf format is left out,
-// or is the default's name: the only one every reader takes.
+// UnmarshalJSON implements json.Unmarshaler. The leaf format is left out
+// (cll-02), or named: cll-02 or mmr-profile-01.
 func (w *WordsInclusion) UnmarshalJSON(data []byte) error {
 	type plain WordsInclusion
 	if err := statedMembers(data, "an inclusion proof of the words", "v", "kind", "size", "leaf_index", "witness", "peaks_left", "peaks_right"); err != nil {
@@ -131,7 +131,7 @@ func (w *WordsInclusion) UnmarshalJSON(data []byte) error {
 	}
 	if raw, ok := members["leaf"]; ok {
 		var leaf string
-		if err := json.Unmarshal(raw, &leaf); err != nil || leaf != string(mmr.LeafFormatCLL02) {
+		if err := json.Unmarshal(raw, &leaf); err != nil || leaf != string(mmr.LeafFormatCLL02) && leaf != string(mmr.LeafFormatMMR01) {
 			return fmt.Errorf("an inclusion proof of the words is in a leaf format no reader takes")
 		}
 	}

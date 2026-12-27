@@ -778,7 +778,10 @@
      "maxItems": 64
     },
     "leaf": {
-     "const": "cll-02"
+     "enum": [
+      "cll-02",
+      "mmr-profile-01"
+     ]
     }
    }
   },
