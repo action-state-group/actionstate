@@ -133,8 +133,8 @@ def test_the_owners_counter_dialog_says_sherlock2s_words(counter):
                     f"{allows} Your shop has no History card from becket that it could check, so it treats becket as "
                     f"having no record. If you say yes, {yes} If you say no, or don't answer, your shop signs a decline "
                     "and your offer stands.")
-    assert ds._owner_dialog({**q, "card": "bought 7, disputes lost 0"})[1].count(
-        "becket's History card shows: bought 7, disputes lost 0.") == 1
+    assert ds._owner_dialog({**q, "card": "as buyer 7, disputes lost 0"})[1].count(
+        "becket's History card shows: as buyer 7, disputes lost 0.") == 1
 
 
 def test_the_watch_waits_for_the_next_event_and_shows_it_once(monkeypatch):

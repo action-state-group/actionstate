@@ -287,6 +287,11 @@ def test_the_standing_line_gives_the_count_of_lost_disputes(lost, words):
     assert line == f"6 deals as buyer on record in the last 3 months, paid or not, {words}"
 
 
+def test_the_standing_line_names_no_months_for_an_all_time_card():
+    line = ot.standing_line(ot.record_of(_card(7, 5), "verified"), 0)
+    assert line == "5 deals as buyer on record, paid or not, no disputes lost"
+
+
 @pytest.mark.parametrize("state", ["unavailable", "invalid"])
 def test_the_standing_line_says_nothing_of_disputes_without_a_verified_card(state):
     assert ot.standing_line(ot.record_of(None, state), 3) == "0 deals as buyer on record in the last 3 months, paid or not"
