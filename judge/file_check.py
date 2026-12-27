@@ -34,16 +34,16 @@ def _commands(deal):
     return commands + ([[launcher, "verify"]] if launcher else [])
 
 
-def _run(command, refusal):
+def _run(command):
     try:
         return subprocess.run(command, capture_output=True, text=True, timeout=TIMEOUT_SECONDS)
     except (OSError, subprocess.TimeoutExpired) as e:
-        raise Refused(f"{refusal} ({e})")
+        raise Refused(f"capsulectl did not finish checking this file, so nothing was judged: {e}")
 
 
-def _too_old(command, refusal):
+def _too_old(command):
     """Whether the deal plugin behind `command` (…, "verify") is a release older than DEAL_FLOOR."""
-    said = _run([*command[:-1], "--version"], refusal).stdout
+    said = _run([*command[:-1], "--version"]).stdout
     release = re.match(r"capsulectl-deal v(\d+)\.(\d+)\.(\d+)(?!\d)(-)?", said)
     # A build from source says "0.1.0-dev", with no "v": it is not a release and has no floor.
     if not release:
@@ -55,6 +55,8 @@ def _too_old(command, refusal):
 
 def _unchecked(result):
     """What the verdict does not cover: each part of verify's answer that did not pass."""
+    # None of these failed: any failed claim makes verify's verdict INVALID (capsulectl cli/verify_bundle.go,
+    # claimsVerdict), which is refused before this.
     names = []
     for name, part in result.items():
         for entry in part if isinstance(part, list) else [part]:
@@ -70,17 +72,17 @@ def skipped():
 def check(raw, bundle):
     """verify's answer on `raw`, the bytes `bundle` was read from, as the sidecar's file_check. Raises Refused when
     it reads INVALID, is not a bundle to verify, or nothing here can check it."""
-    refusal = ("capsulectl is not installed, so this file was not checked and nothing was judged. "
-               f"Install it: {INSTALL}. To judge the file unchecked, add --skip-verify.")
     deal = _is_deal(bundle)
     with tempfile.TemporaryDirectory(prefix="judge-verify-") as scratch:
         path = pathlib.Path(scratch) / "bundle.json"
         path.write_bytes(raw)
-        for command in _commands(deal):
-            if deal and _too_old(command, refusal):
-                raise Refused(f"capsulectl is too old to check this file. Update it: {INSTALL}")
-            done = _run([*command, "--bundle", str(path)], refusal)
+        commands, no_deal_part = _commands(deal), False
+        for command in commands:
+            if deal and _too_old(command):
+                raise Refused(f"capsulectl is too old to check this file, so nothing was judged. Update it: {INSTALL}")
+            done = _run([*command, "--bundle", str(path)])
             if 'unknown command "deal"' in done.stderr:
+                no_deal_part = True
                 continue
             name = " ".join([pathlib.Path(command[0]).name, *command[1:]])
             try:
@@ -95,7 +97,11 @@ def check(raw, bundle):
                 why = (done.stderr.strip().splitlines() or [f"exit {done.returncode}"])[-1]
                 raise Refused(f"{name} could not check this file, so nothing was judged: {why}")
             return {"status": CHECKED, "by": name, "verdict": verdict, "unchecked": _unchecked(result)}
-    raise Refused(refusal)
+    if no_deal_part:
+        raise Refused("capsulectl here cannot check a deal file, so nothing was judged. "
+                      f"Install the deal part: {INSTALL}")
+    raise Refused("capsulectl is not installed, so this file was not checked and nothing was judged. "
+                  f"Install it: {INSTALL}. To judge the file unchecked, add --skip-verify.")
 
 
 def words(file_check):

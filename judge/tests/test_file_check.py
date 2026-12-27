@@ -56,17 +56,18 @@ class TheFileIsVerifiedBeforeItIsJudged(unittest.TestCase):
                 self.check(out=out, code=code, err="Error: no")
 
     def test_without_the_tool_or_the_deal_plugin_it_names_the_install(self):
-        with self.assertRaisesRegex(file_check.Refused, "capsulectl is not installed.*install_capsulectl.sh.*--skip-verify"):
+        with self.assertRaisesRegex(file_check.Refused, "cannot check a deal file, so nothing was judged. Install the "
+                                                        "deal part: .*install_capsulectl.sh"):
             self.check(DEAL, out="", code=2, err='Error: unknown command "deal" for "capsulectl"')
         with mock.patch.dict(os.environ, {"PATH": str(self.log.parent)}), mock.patch.object(
                 file_check.shutil, "which", return_value=None):
             os.environ.pop("CAPSULECTL")
-            with self.assertRaisesRegex(file_check.Refused, "install_capsulectl.sh"):
+            with self.assertRaisesRegex(file_check.Refused, "capsulectl is not installed.*--skip-verify"):
                 file_check.check(b"{}", PLAIN)
 
     def test_a_deal_plugin_older_than_the_floor_never_says_invalid(self):
         with mock.patch.dict(os.environ, {"FAKE_DEAL_VERSION": "capsulectl-deal v0.45.0 (commit x)"}):
-            with self.assertRaisesRegex(file_check.Refused, "capsulectl is too old to check this file"):
+            with self.assertRaisesRegex(file_check.Refused, "capsulectl is too old to check this file, so nothing was judged"):
                 self.check(DEAL, out='{"verdict": "INVALID"}', code=1)
             self.assertEqual(self.check(PLAIN)["verdict"], "VALID")
         for version, old in (("v0.46.0-rc.1", True), ("v0.47.0-rc.1", True), ("v0.47.0-dev1", True), ("v0.47.0", False), ("0.1.0-dev", False)):
@@ -76,6 +77,12 @@ class TheFileIsVerifiedBeforeItIsJudged(unittest.TestCase):
                     self.assertRaisesRegex(file_check.Refused, "too old", self.check, DEAL)
                 else:
                     self.check(DEAL)
+
+    def test_a_capsulectl_that_does_not_finish_is_not_called_uninstalled(self):
+        for error in (OSError("exec format error"), file_check.subprocess.TimeoutExpired("capsulectl", 300)):
+            with self.subTest(error=error), mock.patch.object(file_check.subprocess, "run", side_effect=error):
+                with self.assertRaisesRegex(file_check.Refused, "did not finish checking this file"):
+                    self.check()
 
     def test_the_lines_a_reader_is_told(self):
         self.assertEqual(file_check.words(self.check()),
