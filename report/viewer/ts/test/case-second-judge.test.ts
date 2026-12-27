@@ -205,6 +205,30 @@ describe("a second judgment sealed in a case", () => {
     ]);
   });
 
+  it("does not say judgments differ where they agree against the result", async () => {
+    const bundle = read("case-set.json") as Obj;
+    const context = await buildVerifiedBundleContext(bundle);
+    const root = await buildResultRoot(context);
+    // The rule two judges met, its result stated as not met and naming no pin.
+    const stated = {
+      ...root,
+      claims: root.claims.map((c) =>
+        c.requirementRef === agreeing[0]!.rule
+          ? { ...c, verdict: "not_met" as const }
+          : c,
+      ),
+    };
+    const out = await withNestedCases(stated, bundle);
+    const found = out.claims.filter(
+      (c) =>
+        c.requirementRef === agreeing[0]!.rule &&
+        otherJudgmentsOf(c) !== undefined,
+    );
+    expect(found).toHaveLength(1);
+    expect(otherJudgmentSentences(found[0]!).differing).toHaveLength(3);
+    expect(differingJudgmentCounts(found)).toEqual([]);
+  });
+
   it("says no day a calendar does not have", () => {
     expect(onDay("day:2025-11-03")).toBe(", Nov 3, 2025");
     for (const period of ["day:2025-13-01", "day:2025-02-30", "week:45", ""])

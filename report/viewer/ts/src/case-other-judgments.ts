@@ -147,10 +147,17 @@ export function differingJudgmentCounts(
   );
   const computed = held.filter((claim) => claim.tier === "recomputed");
   const judged = held.filter((claim) => claim.tier !== "recomputed");
-  const unsaid = judged.filter(
-    (claim) => otherJudgmentsOf(claim)?.judge === null,
+  const said = judged.filter(
+    (claim) => otherJudgmentsOf(claim)?.judge !== null,
   );
-  const said = judged.filter((claim) => !unsaid.includes(claim));
+  // "the judgments differ" is said of judgments that differ from each other, not only from the result.
+  const unsaid = judged.filter((claim) => {
+    const found = otherJudgmentsOf(claim)!;
+    return (
+      found.judge === null &&
+      new Set(found.others.map((o) => o.verdict)).size > 1
+    );
+  });
   const counted = (
     of: readonly ResultClaim[],
     one: string,
