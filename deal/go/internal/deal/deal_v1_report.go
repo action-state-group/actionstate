@@ -493,7 +493,7 @@ func runV1Report(c *cobra.Command) (err error) {
 			// have no journey event to carry it (evidencebook#787).
 			gated := file
 			if share == dealprofile.AudienceCounterparty {
-				gated = v1WithoutOwnURL(v1WithoutAgreedPlace(file, snap.Book), snap.Book, legWho(events).Domain)
+				gated = v1WithoutOwnURL(v1WithoutAgreedPlace(file, snap.Book), snap.Book, onlyDomain(events))
 			}
 			if err := v1GateScrubbed(gated, events, share, v1OwnIDs(dealID, snap.Book)...); err != nil {
 				if share == dealprofile.AudienceAudit && strings.Contains(err.Error(), "would carry a private value") {
@@ -1115,7 +1115,7 @@ func v1WithoutOwnURL(data []byte, book xdealv1.ReportBook, domain string) []byte
 	}
 	agreed := prop.Terms.Conditions[refundPolicyCondition]
 	u, err := url.Parse(agreed)
-	if err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Host, domain) {
+	if err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Hostname(), domain) || (u.Port() != "" && u.Port() != "443") {
 		return data
 	}
 	origin := "https://" + u.Host
@@ -1130,6 +1130,24 @@ func v1WithoutOwnURL(data []byte, book xdealv1.ReportBook, domain string) []byte
 		conditions[refundPolicyCondition] = agreed[len(origin):]
 		return true
 	})
+}
+
+// onlyDomain is the one domain the deal's steps name for a counterparty, or
+// "" when they name none or more than one: which is the copy's reader is then
+// not plain, and nothing is read past for them.
+func onlyDomain(events []sealedEvent) string {
+	domain := ""
+	for i := range events {
+		d := legWho(events[:i+1]).Domain
+		switch {
+		case d == "" || strings.EqualFold(d, domain):
+		case domain == "":
+			domain = d
+		default:
+			return ""
+		}
+	}
+	return domain
 }
 
 // refundPolicyCondition is the terms condition that names the shop's refund

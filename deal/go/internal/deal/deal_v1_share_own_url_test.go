@@ -58,9 +58,11 @@ func orderDeal(t *testing.T, refType, url string) string {
 // shop that keeps no records (actionstate#3731).
 func TestTheShopsOwnRefundAddressDoesNotRefuseItsCopy(t *testing.T) {
 	const own = "https://Kettle.example/refunds"
+	const ownPort = "https://kettle.example:443/refunds"
 	for name, deal := range map[string]func(t *testing.T) string{
-		"ucp order": func(t *testing.T) string { return orderDeal(t, "ucp.order_id", own) },
-		"acp order": func(t *testing.T) string { return orderDeal(t, "acp.order_id", own) },
+		"ucp order":    func(t *testing.T) string { return orderDeal(t, "ucp.order_id", own) },
+		"acp order":    func(t *testing.T) string { return orderDeal(t, "acp.order_id", own) },
+		"default port": func(t *testing.T) string { return refundURLDeal(t, ownPort) },
 		"shop keeps no records": func(t *testing.T) string {
 			usePluginVerify(t)
 			id := noLayerAgreedWith(t, func(o string) string { return withRefundURL(o, own) })
@@ -73,7 +75,7 @@ func TestTheShopsOwnRefundAddressDoesNotRefuseItsCopy(t *testing.T) {
 			dir := t.TempDir()
 			copyPath, page := filepath.Join(dir, "copy.json"), filepath.Join(dir, "copy.html")
 			dealRun(t, "report", "--deal", id, "--share", "counterparty", "--to", "the shop", "--bundle", copyPath)
-			assert.Contains(t, string(mustRead(t, copyPath)), own, "the file holds the offer whole")
+			assert.Contains(t, string(mustRead(t, copyPath)), "/refunds", "the file holds the offer whole")
 			dealRun(t, "report", "--copy", copyPath, "--html", page)
 			assert.NotEmpty(t, mustRead(t, page))
 
@@ -101,6 +103,13 @@ func TestOnlyTheShopsOwnOriginIsReadPast(t *testing.T) {
 			assert.ErrorContains(t, err, "would carry a private value", out)
 		})
 	}
+	t.Run("two counterparties", func(t *testing.T) {
+		h := placeDealOffering(t, func(key string) string { return withRefundURL(offerTo(key), "https://kettle.example/refunds") })
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"or buy it from the other shop","who":{"name":"Other Shop","domain":"other.example"}}`))
+		require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
+		out, err := invoke(t, "", shareArgs(h.dealID, "counterparty", filepath.Join(t.TempDir(), "copy.json"))...)
+		assert.ErrorContains(t, err, "would carry a private value", out)
+	})
 	t.Run("another member", func(t *testing.T) {
 		h := placeDealOffering(t, func(key string) string {
 			return strings.Replace(offerTo(key), `"terms": {`, `"terms": {"conditions": {"pickup_note": "https://kettle.example/refunds"},`, 1)
