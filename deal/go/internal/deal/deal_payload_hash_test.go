@@ -130,7 +130,7 @@ func TestCarriedPayloadsAreHashed(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte(dropped), 0o600))
 	out, err = invoke(t, "", "verify", "--bundle", path)
 	assert.Error(t, err, out)
-	assert.Contains(t, out, "lists contents under extensions twice.")
+	assert.Contains(t, out, `has the name \"extensions\" twice.`)
 }
 
 // twiceIn is listedTwice's key, "none" when it finds none.

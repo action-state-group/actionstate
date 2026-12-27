@@ -9,7 +9,9 @@ import (
 	"encoding/json"
 	"io"
 	"maps"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -70,7 +72,7 @@ func payloadsEntry(value map[string]interface{}) (map[string]any, []aacbundle.Cl
 		switch {
 		case isText && err == nil && !strings.ContainsAny(text, "\r\n") && cli.BytesDigest(data) == digest:
 			if record == "" {
-				unclaimed = append(unclaimed, "no record in this file names the contents filed as "+shortID(digest))
+				unclaimed = append(unclaimed, "no record in this file names the contents filed as "+shortID(digest)+", so nothing here vouches for them")
 			}
 		case record != "":
 			findings = append(findings, "the contents this file carries for record "+shortID(record)+" are not what the record sealed."+doNotRely)
@@ -91,13 +93,19 @@ func payloadsEntry(value map[string]interface{}) (map[string]any, []aacbundle.Cl
 	return entry, []aacbundle.ClaimResult{claim}
 }
 
-// listedTwiceEntry is the failure of a file that lists contents under key
-// twice. It is reported whatever the decoded copy still carries.
+// listedTwiceEntry is the failure of a file that gives key twice. It is reported whatever the decoded copy still carries.
 func listedTwiceEntry(key string) (map[string]any, aacbundle.ClaimResult) {
-	findings := []string{"the file lists contents under " + shortID(key) + " twice." + doNotRely}
+	said := "the file has the name " + strconv.Quote(key) + " twice."
+	if digestName.MatchString(key) {
+		said = "the file lists contents under " + shortID(key) + " twice."
+	}
+	findings := []string{said + doNotRely}
 	return map[string]any{"kind": evidencebook.ExtensionPayloads + " (the file)", "status": "fail", "findings": findings},
 		aacbundle.ClaimResult{Status: "fail", Findings: findings}
 }
+
+// digestName is a key contents are filed under.
+var digestName = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 const doNotRely = " Do not rely on this file: ask whoever sent it for the original."
 
