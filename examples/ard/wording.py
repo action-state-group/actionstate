@@ -178,17 +178,26 @@ DOC_PINS = {
 }
 
 #: What each item a seller's evidence commitment names is, in two lines (what you get; what it shows and does not show),
-#: word for word the table of agent-action-capsule spec/bindings/evidence-commitment-words-v0.md (evidencebook#3630).
+#: word for word the table of agent-action-capsule spec/bindings/evidence-commitment-words-v0.md (evidencebook#3630),
+#: with "the seller" where the table says "the responder", as the table allows.
 COMMITMENT_ITEMS = {
     "checkpoints": ("You can ask for the seller's signed snapshots of its log, with any outside receipts for them. No records. The seller may refuse.",
                     "An answer shows what the log committed to. It does not show what any record says, or that the seller recorded everything."),
-    "history_card/2": ("You can ask for a sample of those snapshots, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse.",
+    "history_card/2": ("You can ask for a sample of the seller's signed snapshots of its log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse.",
                        "Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that the seller recorded everything."),
     "full_history": ("You can ask for every record of one log, up to the snapshot the answer names. The seller may refuse.",
                      "An answer shows what the seller recorded up to that snapshot. It does not show that a record is true, or that the seller recorded everything."),
 }
 #: Beside a commitment's ``answers_within``, and after a commitment: no page says one is current or valid (evidencebook#3630).
 COMMITMENT_PROMISE = "Its own promise. Nothing enforces it."
+
+
+def commitment_within(duration: str) -> str:
+    """A commitment's ``answers_within`` (ISO 8601: days, hours, minutes, seconds) in words; anything else as written."""
+    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", duration)
+    parts = [f"{int(n)} {unit}{'' if int(n) == 1 else 's'}"
+             for n, unit in zip(m.groups() if m else (), ("day", "hour", "minute", "second")) if n]
+    return " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts) or duration
 
 
 def commitment_signed(issued_at: str) -> str:

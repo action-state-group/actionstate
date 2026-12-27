@@ -53,9 +53,16 @@ def test_every_item_a_demo_seller_discloses_has_its_two_lines(name):
 #: The spec table's rows as written there (agent-action-capsule evidence-commitment-words-v0.md), so a changed word here fails.
 ROWS = {
     "checkpoints": "You can ask for the seller's signed snapshots of its log, with any outside receipts for them. No records. The seller may refuse. An answer shows what the log committed to. It does not show what any record says, or that the seller recorded everything.",
-    "history_card/2": "You can ask for a sample of those snapshots, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse. Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that the seller recorded everything.",
+    "history_card/2": "You can ask for a sample of the seller's signed snapshots of its log, with any outside receipts, each after the first with a proof that it extends the one listed before. No record content. The seller may refuse. Once checked, it shows the listed snapshots are one history. It does not show what happened in any deal, or that the seller recorded everything.",
     "full_history": "You can ask for every record of one log, up to the snapshot the answer names. The seller may refuse. An answer shows what the seller recorded up to that snapshot. It does not show that a record is true, or that the seller recorded everything.",
 }
+
+
+@pytest.mark.parametrize("duration,words", [("PT1H", "1 hour"), ("PT24H", "24 hours"), ("P2D", "2 days"), ("PT90S", "90 seconds"),
+                                            ("P1DT2H", "1 day and 2 hours"), ("P1DT2H30M", "1 day, 2 hours and 30 minutes"),
+                                            ("P1W", "P1W"), ("P", "P"), ("soon", "soon")])
+def test_the_time_limit_in_words(duration, words):
+    assert wording.commitment_within(duration) == words
 
 
 def test_the_lines_are_the_spec_tables():
@@ -76,7 +83,7 @@ def test_the_words_of_a_commitment(monkeypatch):
     doc = {"key_id": "ab" * 32, "issued_at": "2026-12-26T12:00:00Z", "answers_within": "PT1H",
            "answers": {"subjects": ["checkpoints"], "derivations": ["history_card/2", "unheard_of/1"]}}
     words = acp_demo.commitment_words(json.dumps(doc).encode(), "Alder Print Co.")
-    assert "within PT1H (Its own promise. Nothing enforces it.)" in words
+    assert "within 1 hour (Its own promise. Nothing enforces it.)" in words
     assert "Signed on 2026-12-26. No newer one was found here." in words
     for item in ("checkpoints", "history_card/2"):
         get, shows = wording.COMMITMENT_ITEMS[item]
