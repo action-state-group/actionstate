@@ -1,0 +1,1 @@
+- The hosted-witness probe stamps on demand and polls for each stamp: its fresh profiles seal nothing, so since a wait stopped stamping (#3293) every probe stamp timed out in the scheduled run (actionstate#3772).
