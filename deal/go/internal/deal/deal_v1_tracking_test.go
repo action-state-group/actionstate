@@ -48,6 +48,10 @@ func TestACopyAsksBeforeItCarriesATrackingNumber(t *testing.T) {
 	h.buyer.act(t)
 	dealRun(t, append(respond, "--include-tracking-numbers")...)
 	assert.FileExists(t, answer)
+	list := dealRun(t, "disclosures", "--deal", h.dealID)["disclosures"].([]any)
+	last := list[len(list)-1].(map[string]any)["record"].(map[string]any)
+	assert.Equal(t, "full_bundle", last["kind"])
+	assert.Equal(t, true, last["tracking_numbers_included"])
 }
 
 func TestOnlyARecordsOwnTrackingNumberCounts(t *testing.T) {
@@ -65,4 +69,14 @@ func trackingRecorded(t *testing.T, dealID, digest string) bool {
 	list := dealRun(t, "disclosures", "--deal", dealID, "--record", digest)["disclosures"].([]any)
 	yes, _ := list[0].(map[string]any)["record"].(map[string]any)["tracking_numbers_included"].(bool)
 	return yes
+}
+
+// A copy that holds no number says nothing of one, even with the yes given.
+func TestACopyWithoutATrackingNumberRecordsNone(t *testing.T) {
+	h, _ := adjudicatedDeal(t)
+	checkpointDeals(t)
+	h.seller.act(t)
+	made := dealRun(t, "report", "--deal", h.dealID, "--share", "adjudicator", "--to", "Reader",
+		"--bundle", filepath.Join(t.TempDir(), "copy.json"), "--include-tracking-numbers")
+	assert.False(t, trackingRecorded(t, h.dealID, made["share"].(map[string]any)["disclosure_record"].(string)))
 }
