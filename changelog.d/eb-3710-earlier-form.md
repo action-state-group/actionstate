@@ -1,0 +1,1 @@
+- A checkpoint checked in an earlier form (draft -01 claims) is drawn as "checkpoint checked, earlier form", never as verified or not checked, and the file is not refused (#3710).
