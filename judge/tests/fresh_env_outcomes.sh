@@ -368,8 +368,12 @@ printf 'airline: %s reports, %s out_of_scope (all in the out_of_scope bucket), n
 step "a variant of the pack: within_fare_rules recomputed, judge.min_confidence 0.95 (the mock answers at 0.9)"
 # The variant is compiled where its files cite it (examples/airline-support-outcomes-variant) in a copy of this
 # checkout in the run's folder, so the checkout itself is never written; its daily run and rollup run from that copy.
+# Only what the compile, the daily run and the rollup read is copied: the whole checkout is some 9,000 files and
+# took over two minutes of this script on a loaded machine (actionstate#3604).
 mkdir -p "$work/skills"
-git -C "$REPO" ls-files -z --cached --others --exclude-standard | tar -C "$REPO" --null -T - -cf - | tar -C "$work/skills" -xf -
+git -C "$REPO" ls-files -z --cached --others --exclude-standard -- \
+  compiler judge packs wording examples/airline-data/policy.md examples/airline-data/db.json |
+  tar -C "$REPO" --null -T - -cf - | tar -C "$work/skills" -xf -
 python3 - "$work/airline-variant.yaml" <<'PYEOF'
 import sys, yaml
 source = yaml.safe_load(open("packs/airline-support-outcomes/pack-source.yaml"))
