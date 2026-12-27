@@ -1,1 +1,0 @@
-- The ARD demo reads a set of terms in one order (price, delivery, warranty, battery, returns) after a counter as in the first offer (#2167).

@@ -1,1 +1,0 @@
-- The `capsulectl` workflow builds the repository's own pinned modules from the checkout too, and the release-set drift check tries a failed module lookup once more (#3486).

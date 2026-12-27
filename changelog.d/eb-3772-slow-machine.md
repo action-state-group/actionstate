@@ -1,2 +1,0 @@
-- CI's ard-demo job runs the two end-to-end files one after the other again: side by side, both sample-history seeds ran past their 120 s window on a runner, and the files could take one another's port (actionstate#3772).
-- `test_ucp_show.py` looks for the key material itself in the printed steps, not for the words "seed" or "private", which a random public key can spell (actionstate#3772).

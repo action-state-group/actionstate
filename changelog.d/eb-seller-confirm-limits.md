@@ -1,1 +1,0 @@
-- A seller can confirm a limit change again: on an x-deal-v1 deal, `deal note --kind approval --choice confirm_limits` was refused with `limits.previous is not the limits in force`, because the seller's list of ordered representations was stated in the confirmed limits, which the check does not track.

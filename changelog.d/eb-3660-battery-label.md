@@ -1,1 +1,0 @@
-- The payment question names the battery floor "battery at least (%)", not the field name `battery min pct` (actionstate#3660).

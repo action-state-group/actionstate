@@ -1,1 +1,0 @@
-- Spec (proposed, not implemented): `standard_history/10` says what a History card covers, one store or all of the holder's, and how the other stores sign (`spec/standard-history-v0.md` section 19, actionstate#3567).

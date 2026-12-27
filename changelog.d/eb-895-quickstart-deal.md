@@ -1,1 +1,0 @@
-- The one-line install (`examples/quickstart/setup.sh`) also installs the deal launcher and its receipt files, so one install has the book and deal launchers (actionstate#895).

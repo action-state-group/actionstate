@@ -1,1 +1,0 @@
-- capsule-countersign requires `agent-action-capsule[bundle]>=0.27.1`, so an install no longer takes a `checkpointed-local-log` release the capsule library does not support (0.23.0 failed bundle verification with `checkpoint_authentication_invalid`) (#3758).

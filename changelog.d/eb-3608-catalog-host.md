@@ -1,1 +1,0 @@
-- ARD demo: the static listing and each seller's own `ard.json` carry a `host` object (#3623).

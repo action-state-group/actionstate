@@ -1,1 +1,0 @@
-- A released `go.mod` takes this repository's published Go modules by tag: the release plan refuses a commit version, and `report/viewer/go` and `deal/go` can be tagged ahead of a release (#3491).

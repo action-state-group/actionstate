@@ -1,1 +1,0 @@
-- A report page no longer says its presentation failed where the reader's browser shows classic scrollbars (Windows, Linux, macOS set to always show them) and the report's content makes the page start to scroll ([#3785](https://github.com/action-state-group/actionstate/issues/3785)).

@@ -1,1 +1,0 @@
-- The History page keeps one header layout at desktop width whatever the length of the holder's name (the title and the "Your private copy" line share the top row), and a store with no deals yet shows its times in the reader's time zone (actionstate#2905, #2838).

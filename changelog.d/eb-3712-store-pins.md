@@ -1,5 +1,0 @@
-<!-- changelog: python/CHANGELOG.md -->
-- **Breaking:** `capsule-evidencebook` and `actionstate-deal` require `capsule-evidence-store` 0.0.11, `agent-action-capsule` 0.27 and `checkpointed-local-log` 0.21 ([#3712](https://github.com/action-state-group/actionstate/issues/3712), [#3668](https://github.com/action-state-group/actionstate/issues/3668)).
-  - Some checkpoints another program wrote, accepted before, are now refused, and the error names the fault: claims that are not deterministically encoded, a map key that is neither an integer nor a text string, and the others the store's README lists under "Checkpoints the store refuses". Ed25519-signed checkpoints written by these packages and by `capsulectl` still read.
-  - `agent_action_capsule.standard_history` is gone from `agent-action-capsule` 0.27; its `derive_card` and `check_card` are in `actionstate_deal.standard_history_card`, in the package `actionstate-deal`.
-  - If a MySQL or PostgreSQL log is shared, upgrade every program that reads or writes it together: `checkpointed-local-log` 0.21 can give a log there a state that earlier releases cannot load.
