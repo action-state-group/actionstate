@@ -1473,6 +1473,12 @@ class CarriedPayloadsAreHashedBeforeTheJudgeReads(unittest.TestCase):
         self.assertIn(f"does not carry the contents of record {self.bundle({})['records'][0]['capsule_id'][:8]}; "
                       "the judge rules without them", said.getvalue())
 
+    def test_a_header_is_hashed_with_its_keys_in_jcs_order(self):
+        # U+1F600 sorts before U+FF61 by UTF-16 code units and after it by code points
+        first = '{"\U0001F600":1,"\uFF61":2}'
+        self.assertEqual(judge_bundle.deal_store._sha256_jcs({"\uFF61": 2, "\U0001F600": 1}),
+                         hashlib.sha256(first.encode()).hexdigest())
+
     def test_a_header_rewritten_with_its_bytes_is_refused(self):
         other = b'{"act": "cancel_reservation"}'
         digest = hashlib.sha256(other).hexdigest()

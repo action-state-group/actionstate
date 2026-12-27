@@ -191,9 +191,17 @@ def no_duplicate_keys(pairs):
     return dict(pairs)
 
 
+def _jcs_order(value):
+    """`value` with every object's keys in JCS order, which is by UTF-16 code units, not by code points."""
+    if isinstance(value, dict):
+        return {k: _jcs_order(value[k]) for k in sorted(value, key=lambda k: k.encode("utf-16-be", "surrogatepass"))}
+    return [_jcs_order(v) for v in value] if isinstance(value, list) else value
+
+
 def _sha256_jcs(value):
     """sha256 of the JCS bytes, as a record seals a member and names itself (integers and strings only)."""
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(_jcs_order(value), separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8", "surrogatepass")).hexdigest()
 
 
 def record_identity(record):
