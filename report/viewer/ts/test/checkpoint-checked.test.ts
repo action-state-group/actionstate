@@ -55,6 +55,19 @@ describe("a checkpoint checked in an earlier form (#3710)", () => {
     expect(host.textContent).not.toMatch(/verified|not checked/);
   });
 
+  it("leaves a verified copy it carries reading checkpointed", async () => {
+    const outer = rows();
+    markUncheckedCheckpoint(outer, context);
+    const copy = rows();
+    banner.checkpoint = "verified";
+    // As the copy listing calls it under an earlier-form file.
+    markUncheckedCheckpoint(copy, context, true);
+    banner.checkpoint = "earlier-form";
+    outer.append(copy);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(copy.querySelector("[data-seal]")!.textContent).toBe("checkpointed");
+  });
+
   it("relabels a row drawn later, and the earlier mark comes back", async () => {
     const host = rows();
     const restore = markUncheckedCheckpoint(host, context);

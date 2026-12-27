@@ -29,6 +29,11 @@ export function checkpointChecked(context: VerifiedBundleContext): boolean {
   return checkpoint === "verified" || checkpoint === EARLIER_FORM;
 }
 
+/** The checkpoint was checked, in an earlier form. */
+export function checkpointEarlierForm(context: VerifiedBundleContext): boolean {
+  return banneredCheckpoint(context) === EARLIER_FORM;
+}
+
 /**
  * The checkpoint's signature was not checked (it has none, or no key here
  * covers it) and nothing was found wrong: strict verification where it ran,
