@@ -109,6 +109,60 @@ describe("the calendar", () => {
     ).toEqual(["recomputed", "untiered", "judged"]);
   });
 
+  it("counts the others beside the misses, and names the picked rule's empty day", () => {
+    const root = draw(
+      model({
+        cases: [
+          {
+            id: "c",
+            label: "c",
+            day: "2026-12-03",
+            checks: [check("a", "met"), check("a", "undecided")],
+          },
+        ],
+      }),
+    );
+    day(root, "03").click();
+    expect(root.querySelector(".cv-month-tray")!.textContent).toContain(
+      "c · 0 not met · 1 other",
+    );
+    pick(root, 2);
+    day(root, "03").click();
+    expect(root.querySelector(".cv-month-tray")!.textContent).toContain(
+      monthWord("month-calendar.no-check.rule"),
+    );
+  });
+
+  it("names the no-claim row and the day not run only where drawn", () => {
+    const plain = draw(model()).textContent!;
+    expect(plain).toContain(monthWord("month-calendar.legend.rows"));
+    expect(plain).not.toContain(monthWord("month-calendar.legend.off"));
+    const marked = draw(
+      model({
+        cases: [
+          {
+            id: "c",
+            label: "c",
+            day: "2026-12-03",
+            checks: [check("a", "met"), check("a", "undecided", "")],
+          },
+        ],
+        notRun: new Set(["2026-12-04"]),
+      }),
+    );
+    expect(marked.textContent).toContain(
+      monthWord("month-calendar.legend.rows.no-claim"),
+    );
+    expect(marked.textContent).toContain(
+      monthWord("month-calendar.legend.off"),
+    );
+    expect(
+      day(marked, "03")
+        .querySelector(".untiered [role=img]")!
+        .getAttribute("aria-label"),
+    ).toBe("A · No claim · Undecided");
+  });
+
   it("reads rules not yet in force as later, and keeps their conversations", () => {
     const criterion = { checkId: "a", criterionId: "c", verdict: "not_met" };
     const [only] = casesOfLines({
@@ -144,7 +198,7 @@ describe("the calendar", () => {
     day(root, "02").click();
     expect(
       [...root.querySelectorAll(".cv-month-tray li")].map((e) => e.textContent),
-    ).toEqual(["c1 · 1 not met", `c2 · ${monthWord("state.met")}`]);
+    ).toEqual(["c1 · 1 not met · 1 other", `c2 · ${monthWord("state.met")}`]);
     root.querySelector<HTMLButtonElement>(".cv-month-tray button")!.click();
     expect(root.querySelector(".cv-month-tray")!.childNodes.length).toBe(0);
     day(root, "03").click();

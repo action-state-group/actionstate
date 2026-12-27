@@ -132,10 +132,20 @@ function monthsOf(period: Period): string[] {
 function caseLine(entry: DayCase, group: string): string {
   const checks = entry.checks.filter((c) => group === "" || c.group === group);
   const notMet = checks.filter((c) => c.state === "not-met").length;
+  // The checks neither met nor failed are counted too, so "0 not met" never
+  // reads as clean.
+  const other = checks.filter((c) =>
+    ["undecided", "unchecked", "unverified"].includes(c.state),
+  ).length;
   const said =
     checks.length === 1
       ? monthWord(`state.${checks[0]!.state}`)
-      : monthWord("month-calendar.case.not-met", { n: String(notMet) });
+      : [
+          monthWord("month-calendar.case.not-met", { n: String(notMet) }),
+          ...(other > 0
+            ? [monthWord("month-calendar.case.other", { n: String(other) })]
+            : []),
+        ].join(" · ");
   return `${entry.label} · ${said}`;
 }
 
@@ -185,7 +195,16 @@ export function renderMonthCalendar(
       back,
       make(doc, "h3", "", day),
       cases.length === 0
-        ? make(doc, "p", "", monthWord("month-calendar.no-check"))
+        ? make(
+            doc,
+            "p",
+            "",
+            monthWord(
+              group === ""
+                ? "month-calendar.no-check"
+                : "month-calendar.no-check.rule",
+            ),
+          )
         : make(
             doc,
             "ul",
@@ -237,7 +256,9 @@ export function renderMonthCalendar(
           mark.setAttribute("role", "img");
           mark.title = [
             g.name,
-            ...(tier === "" ? [] : [monthWord(`tier.${tier}`)]),
+            tier === ""
+              ? monthWord("month-calendar.no-claim")
+              : monthWord(`tier.${tier}`),
             states.join(", ") || monthWord("month-calendar.no-row"),
           ].join(" · ");
           mark.setAttribute("aria-label", mark.title);
@@ -331,7 +352,15 @@ export function renderMonthCalendar(
     make(doc, "h2", "", monthWord("month-calendar.title")),
     picker,
     guide,
-    ...(["rows", "colors", "marks"] as const).map((line) =>
+    // Each line names only what this calendar can draw.
+    ...[
+      model.cases.some((c) => c.checks.some((k) => !TIERS.includes(k.tier)))
+        ? "rows.no-claim"
+        : "rows",
+      "colors",
+      "marks",
+      ...(grid.querySelector(".cv-month-day.off") === null ? [] : ["off"]),
+    ].map((line) =>
       make(
         doc,
         "p",
