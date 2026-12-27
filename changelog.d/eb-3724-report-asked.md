@@ -1,0 +1,1 @@
+- `deal report` on an x-deal-v1 deal prints `asked`, the item in the offer's terms (`""` when it names none), and with it `asked_by`, the role of the offer's author. They are the author's words, not a checked fact, and no record or bundle changes. A copy for an adjudicator has neither (#3724).

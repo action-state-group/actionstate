@@ -287,13 +287,33 @@ func runV1Report(c *cobra.Command) (err error) {
 	var termsPack *xdealv1.TermsPack
 	var termsPackUnreadable string
 	if share != dealprofile.AudienceAdjudicator {
-		offer, err := s.offerByDigest(ctx, d.OfferDigest)
+		// The offer the agreement cites, as the report reads it: after a
+		// counter-offer, another than the one the deal opened with. Looked up
+		// here, not read from snap.Book: a copy may carry no offer.
+		digest := d.OfferDigest
+		book, err := s.ownBookV1(ctx, d)
 		if err != nil {
 			return err
 		}
+		if len(book) > 0 {
+			if ag, ok := agreeOf(book[0]); ok {
+				digest = ag.Offer.Digest
+			}
+		}
+		offer, err := s.offerByDigest(ctx, digest)
+		if err != nil {
+			return err
+		}
+		// What was bought, in the words of the offer's author, as deal list
+		// reads it (actionstate#3724): never a checked fact, and beside the
+		// report, not in the sealed payload.
+		result["asked"] = ""
 		if offer != nil {
 			if of, ok := proposeOf(offer.Record); ok {
 				termsPack, termsPackUnreadable = xdealv1.TermsPackForReport(of.TermsRows.Rows)
+				if item := strings.TrimSpace(of.Terms.Item); item != "" {
+					result["asked"], result["asked_by"] = item, of.Role
+				}
 			}
 		}
 	}
